@@ -1,0 +1,75 @@
+# Wide universe config for PLAN 08 aligned litepanel/anchors.
+paths:
+  dataset_root: "${SIRUI_DATASET_ROOT}"
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+
+runtime:
+  price_scale: 10000
+  time_bucket_s: 1
+  continuous_only: true
+  skip_existing: true
+  max_stock_day_seconds: 120
+
+universe:
+  source: manifest_wide
+  universe_file: outputs/anchors/universe_wide.csv
+  calendar_file: outputs/anchors/calendar_wide.csv
+  notes: "PLAN 08 uses manifest-driven universe/calendar; inline rows below are fallback documentation only."
+  stocks:
+    - {code: "000001", stratum: high, board: "00"}
+    - {code: "000002", stratum: high, board: "00"}
+    - {code: "002962", stratum: high, board: "00"}
+  dates:
+    - "2024-01-02"
+    - "2024-01-03"
+    - "2024-01-04"
+
+litepanel:
+  skip_existing: true
+  max_stock_day_seconds: 120
+  continuous_only: true
+  output: outputs/panel/panel_stock_day_wide.parquet
+  universe_source: manifest_wide
+
+wide_manifest:
+  min_listing_age_days: 60
+  event_window_days: 10
+  baseline_days_per_month: 5
+
+methods:
+  enabled: [m1_ee, m2_kx, m3_ccp]
+  m1_ee:
+    fast_window_s: 1
+    link_window_s: 1
+    require_same_channel: true
+  m2_kx:
+    otr_bucket_s: 600
+    short_life_thresholds_s: [1, 10]
+    burst_window_s: 5
+    burst_min_moves: 30
+    fade_window_s: 1
+  m3_ccp:
+    bucket_s: 60
+    near_bbo_ticks: 10
+    fast_window_s: 1
+    resp_window_s: 1
+    sruns_link_window_ms: 1000
+    sruns_qty_tol: 0.3
+    sruns_abs_qty_tol_lots: 1
+    sruns_abs_qty_tol_min_lots: 2
+    sruns_price_band_ticks: 5
+    sruns_require_same_channel: false
+    run_min_len_msg: 8
+    flick_sub_bucket_s: 1
+
+eval:
+  physics:
+    human_reaction_ms: 200
+    periodicity_permutations: 100
+  stability:
+    lags_days: [1, 5]
+    threshold_fast_window_s: [0.5, 1, 2]
+  scorecard:
+    methods: [ee, kx, ccp_mess, ccp_can, ccp_sruns_all, ccp_sruns, ccp_sruns_msg10, ccp_sruns_wt]

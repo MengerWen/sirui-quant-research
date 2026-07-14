@@ -1,0 +1,102 @@
+﻿# Single source of truth for algobench. Defaults follow
+# CODEX_PLAN_ALGOBENCH_SIXPAPER_2026-07-06.md.
+paths:
+  dataset_root: "${SIRUI_DATASET_ROOT}"
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench/panel_legacy"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+
+runtime:
+  price_scale: 10000
+  time_bucket_s: 1
+  continuous_only: true
+  skip_existing: true
+  max_stock_day_seconds: 120
+
+universe:
+  anchor_date: "2024-01-02"
+  # FIX1: this config intentionally uses the existing lowlat 15-stock universe
+  # (5/5/5). Expanding to PLAN's 20-stock universe should be done by changing
+  # only this config and regenerating the list with lowlat.batch.
+  high_n: 5
+  medium_n: 5
+  low_n: 5
+  forced_high: ["000001", "000002"]
+  min_low_order_events: 20000
+  require_chinext_per_layer: true
+  stocks:
+    - {code: "000001", stratum: high, board: "00"}
+    - {code: "000002", stratum: high, board: "00"}
+    - {code: "002962", stratum: high, board: "00"}
+    - {code: "002241", stratum: high, board: "00"}
+    - {code: "300364", stratum: high, board: "30"}
+    - {code: "002884", stratum: medium, board: "00"}
+    - {code: "301421", stratum: medium, board: "30"}
+    - {code: "002141", stratum: medium, board: "00"}
+    - {code: "002344", stratum: medium, board: "00"}
+    - {code: "002899", stratum: medium, board: "00"}
+    - {code: "002867", stratum: low, board: "00"}
+    - {code: "300637", stratum: low, board: "30"}
+    - {code: "002311", stratum: low, board: "00"}
+    - {code: "300078", stratum: low, board: "30"}
+    - {code: "300111", stratum: low, board: "30"}
+  dates:
+    - "2024-01-02"
+    - "2024-01-03"
+    - "2024-01-04"
+    - "2024-01-05"
+    - "2024-01-08"
+    - "2025-01-02"
+    - "2025-01-03"
+    - "2025-01-06"
+    - "2025-01-07"
+    - "2025-01-08"
+
+methods:
+  enabled: [m1_ee, m2_kx, m3_ccp, m4_kkst, m5_hjm, m6_gb]
+  m1_ee:
+    fast_window_s: 1
+    link_window_s: 1
+    require_same_channel: true
+  m2_kx:
+    otr_bucket_s: 600
+    short_life_thresholds_s: [1, 10]
+    burst_window_s: 5
+    burst_min_moves: 30
+    fade_window_s: 1
+  m3_ccp:
+    bucket_s: 60
+    near_bbo_ticks: 10
+    fast_window_s: 1
+    resp_window_s: 1
+    sruns_link_window_ms: 1000
+    sruns_qty_tol: 0.0
+    sruns_abs_qty_tol_lots: 0
+    sruns_price_band_ticks: null
+    sruns_require_same_channel: false
+    run_min_len_msg: 10
+    run_min_len_field: n_orders
+    flick_sub_bucket_s: 1
+  m4_kkst:
+    snipe_k_trades: 20
+    resp_window_s: 1
+    regression_lags_s: 20
+  m5_hjm:
+    realized_spread_horizon_s: 300
+  m6_gb:
+    enabled: true
+    random_state: 20260706
+    max_leaf_nodes: 15
+    positive_run_min_len: 10
+    negative_life_s: 120
+    winsor_quantile: 0.9998
+
+eval:
+  physics:
+    human_reaction_ms: 200
+    periodicity_permutations: 100
+  stability:
+    lags_days: [1, 5]
+    threshold_fast_window_s: [0.5, 1, 2]
+  scorecard:
+    methods: [ee, kx, ccp_mess, ccp_can, ccp_fleet, ccp_ioc, ccp_sresp, ccp_sruns_all, ccp_sruns, ccp_sruns_msg10, ccp_sruns_wt, ccp_quoteint, ccp_flick, gb]

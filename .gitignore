@@ -1,0 +1,31 @@
+# Secrets
+*.pem
+.env
+.env.*
+!.env.example
+secrets/
+
+# Python environments and caches
+.venv/
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/*.egg-info/
+**/tests/_tmp*/
+
+# Generated data and results
+data/
+outputs/
+**/outputs/
+.local-output/
+
+# Notebook and editor files
+**/.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Logs
+*.log
+*.err
+*.out

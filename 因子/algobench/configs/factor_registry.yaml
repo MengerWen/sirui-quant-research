@@ -1,0 +1,354 @@
+consequence_vars:
+  - hjm__espread_bps
+  - hjm__rspread_bps
+  - hjm__advsel_bps
+  - hjm__trade_size
+  - hjm__msg_per_volume
+
+factors:
+  - name: ee__hft_ratio
+    method_family: m1_ee
+    claimed_class: active
+    claimed_mechanism: fast cancel and linked execution footprint
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime, response_latency]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: ee__step1_share
+    method_family: m1_ee
+    claimed_class: active
+    claimed_mechanism: subsecond cancel seed share
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: ee__flag_qty_share
+    method_family: m1_ee
+    claimed_class: active
+    claimed_mechanism: quantity share of fast-cancel flagged orders
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime, order_size]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+
+  - name: kx__otr_day
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: order-to-trade activity intensity
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness]
+    cost_tier: lite
+    notes: "Broad activity metric; interpret against liquidity controls before class attribution."
+  - name: kx__burst_count
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: short-window message burst count
+    scale: stock_day
+    direction: high_is_more
+    features_used: [burst_intensity]
+    cost_tier: lite
+    notes: "Broad burst/activity metric; may load on several algorithmic styles."
+  - name: kx__burst_seconds
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: short-window message burst duration
+    scale: stock_day
+    direction: high_is_more
+    features_used: [burst_intensity]
+    cost_tier: lite
+    notes: "Broad burst/activity metric; may load on several algorithmic styles."
+  - name: kx__fade_full_prob
+    method_family: m2_kx
+    claimed_class: active
+    claimed_mechanism: full displayed-liquidity fade around events
+    scale: stock_day
+    direction: high_is_more
+    features_used: [fade_pattern, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kx__fade_partial_prob
+    method_family: m2_kx
+    claimed_class: active
+    claimed_mechanism: partial displayed-liquidity fade around events
+    scale: stock_day
+    direction: high_is_more
+    features_used: [fade_pattern, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kx__short_cancel_lt_1s
+    method_family: m2_kx
+    claimed_class: active
+    claimed_mechanism: subsecond short-cancel intensity
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kx__short_cancel_lt_10s
+    method_family: m2_kx
+    claimed_class: active
+    claimed_mechanism: short-cancel intensity below ten seconds
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kx__life_p10
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: order-lifetime lower-tail scale
+    scale: stock_day
+    direction: low_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Lifetime distribution diagnostic; lower values indicate faster order turnover."
+  - name: kx__life_p25
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: order-lifetime first quartile scale
+    scale: stock_day
+    direction: low_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Lifetime distribution diagnostic; lower values indicate faster order turnover."
+  - name: kx__life_p50
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: order-lifetime median scale
+    scale: stock_day
+    direction: low_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Lifetime distribution diagnostic; lower values indicate faster order turnover."
+  - name: kx__life_p75
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: order-lifetime third quartile scale
+    scale: stock_day
+    direction: low_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Lifetime distribution diagnostic; lower values indicate faster order turnover."
+  - name: kx__life_p90
+    method_family: m2_kx
+    claimed_class: generic
+    claimed_mechanism: order-lifetime upper-tail scale
+    scale: stock_day
+    direction: low_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: lite
+    notes: "Lifetime distribution diagnostic; lower values indicate faster order turnover."
+
+  - name: ccp__mess
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: near-book message intensity
+    scale: stock_day
+    direction: high_is_more
+    features_used: [quote_change]
+    cost_tier: lite
+    notes: "Broad message-intensity metric; not class-specific without anchors."
+  - name: ccp__can
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: near-book cancel intensity
+    scale: stock_day
+    direction: high_is_more
+    features_used: [quote_change, cancel_lifetime]
+    cost_tier: lite
+    notes: "Broad cancel-intensity metric; not class-specific without anchors."
+  - name: ccp__fleet
+    method_family: m3_ccp
+    claimed_class: active
+    claimed_mechanism: fast fleeing cancels near the book
+    scale: stock_day
+    direction: high_is_more
+    features_used: [response_latency, cancel_lifetime, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: ccp__ioc
+    method_family: m3_ccp
+    claimed_class: active
+    claimed_mechanism: immediate-or-cancel-like lifecycle footprint
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: ccp__sresp
+    method_family: m3_ccp
+    claimed_class: active
+    claimed_mechanism: short-latency response near the book
+    scale: stock_day
+    direction: high_is_more
+    features_used: [response_latency, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: ccp__sruns_all
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: similar order-chain execution rhythm
+    scale: stock_day
+    direction: high_is_more
+    features_used: [similar_order_chain, order_size, interarrival_time]
+    cost_tier: lite
+    notes: "Execution-chain signal shared by active and passive execution algorithms."
+  - name: ccp__sruns
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: filtered similar order-chain execution rhythm
+    scale: stock_day
+    direction: high_is_more
+    features_used: [similar_order_chain, order_size, interarrival_time]
+    cost_tier: lite
+    notes: "Execution-chain signal shared by active and passive execution algorithms."
+  - name: ccp__sruns_msg10
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: long similar order-chain execution rhythm
+    scale: stock_day
+    direction: high_is_more
+    features_used: [similar_order_chain, order_size, interarrival_time]
+    cost_tier: lite
+    notes: "Execution-chain signal shared by active and passive execution algorithms."
+  - name: ccp__sruns_wt
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: size-weighted similar order-chain execution rhythm
+    scale: stock_day
+    direction: high_is_more
+    features_used: [similar_order_chain, order_size, interarrival_time]
+    cost_tier: lite
+    notes: "Execution-chain signal shared by active and passive execution algorithms."
+  - name: ccp__quoteint
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: quote interaction intensity
+    scale: stock_day
+    direction: high_is_more
+    features_used: [quote_change]
+    cost_tier: lite
+    notes: "M-type contamination caveat: high quote interaction may reflect market-making or ETF-like activity rather than target classes."
+  - name: ccp__flick
+    method_family: m3_ccp
+    claimed_class: generic
+    claimed_mechanism: short-horizon quote flicker
+    scale: stock_day
+    direction: high_is_more
+    features_used: [quote_change]
+    cost_tier: lite
+    notes: "M-type contamination caveat: high quote flicker may reflect market-making or ETF-like activity rather than target classes."
+
+  - name: kkst__aggressive_ratio_flagged
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: aggressive trade share among flagged orders
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__snipe_taker_lift
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: taker-side short-horizon snipe lift
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, response_latency]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__newlevel_maker_lift
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: maker-side new-level response lift
+    scale: stock_day
+    direction: high_is_more
+    features_used: [quote_change, response_latency]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta_lag0
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: contemporaneous order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta_lag1
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: one-lag order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta_lag2
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: two-lag order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta_lag3
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: three-lag order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta_lag4
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: four-lag order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta_lag5
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: five-lag order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+  - name: kkst__flow_price_beta0
+    method_family: m4_kkst
+    claimed_class: active
+    claimed_mechanism: primary order-flow price beta
+    scale: stock_day
+    direction: high_is_more
+    features_used: [trade_aggressiveness, quote_change]
+    cost_tier: deep
+    notes: "Active-axis caveat: current factor library is E-type tilted; T-type quant-seat and margin-short anchors may show weaker coverage."
+
+  - name: gb__sum_p
+    method_family: m6_gb
+    claimed_class: active
+    claimed_mechanism: boosted ensemble probability mass for execution-style algorithmic orders
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime, similar_order_chain, interarrival_time, order_size]
+    cost_tier: deep
+    notes: "GB caveat: seeds come from EE/SRuns, so high score_gb means execution-style algorithm probability. Active-axis caveat: current factor library is E-type tilted; T-type anchors may show weaker coverage."
+  - name: gb__sum_p_amount
+    method_family: m6_gb
+    claimed_class: active
+    claimed_mechanism: amount-weighted boosted ensemble probability mass
+    scale: stock_day
+    direction: high_is_more
+    features_used: [cancel_lifetime, similar_order_chain, interarrival_time, order_size]
+    cost_tier: deep
+    notes: "GB caveat: seeds come from EE/SRuns, so high score_gb means execution-style algorithm probability. Active-axis caveat: current factor library is E-type tilted; T-type anchors may show weaker coverage."

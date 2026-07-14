@@ -1,0 +1,152 @@
+anchor_date: '2024-01-02'
+dates:
+- '2024-01-02'
+- '2024-01-03'
+- '2024-01-04'
+- '2024-06-03'
+- '2025-01-02'
+selection_method:
+  candidate_source: batch.discover_sz_candidates
+  anchor_sort: order_events descending
+  high: 000001/000002 are forced in when present to preserve already-run samples;
+    remaining names come from the top 20 by anchor-day order events
+  medium: 40%-60% rank quantile, nearest to median rank
+  low: nearest above order_events >= 20000
+  board_constraint: at least one 30-prefix code per stratum when available
+  discovery_row_groups: 0
+stocks:
+- code: '000001'
+  tier: A
+  stratum: high
+  board: '00'
+  rank: 79
+  anchor_order_events: 90789
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '000002'
+  tier: A
+  stratum: high
+  board: '00'
+  rank: 80
+  anchor_order_events: 90475
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: 002962
+  tier: A
+  stratum: high
+  board: '00'
+  rank: 1
+  anchor_order_events: 295470
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '002241'
+  tier: B
+  stratum: high
+  board: '00'
+  rank: 2
+  anchor_order_events: 291469
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '300364'
+  tier: B
+  stratum: high
+  board: '30'
+  rank: 8
+  anchor_order_events: 212002
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: 002884
+  tier: B
+  stratum: medium
+  board: '00'
+  rank: 1417
+  anchor_order_events: 17452
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '301421'
+  tier: B
+  stratum: medium
+  board: '30'
+  rank: 1416
+  anchor_order_events: 17459
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '002141'
+  tier: B
+  stratum: medium
+  board: '00'
+  rank: 1418
+  anchor_order_events: 17450
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '002344'
+  tier: B
+  stratum: medium
+  board: '00'
+  rank: 1419
+  anchor_order_events: 17436
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: 002899
+  tier: B
+  stratum: medium
+  board: '00'
+  rank: 1415
+  anchor_order_events: 17462
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: 002867
+  tier: B
+  stratum: low
+  board: '00'
+  rank: 1177
+  anchor_order_events: 20030
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '300637'
+  tier: B
+  stratum: low
+  board: '30'
+  rank: 1176
+  anchor_order_events: 20032
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '002311'
+  tier: B
+  stratum: low
+  board: '00'
+  rank: 1175
+  anchor_order_events: 20034
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '300078'
+  tier: B
+  stratum: low
+  board: '30'
+  rank: 1174
+  anchor_order_events: 20037
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110
+- code: '300111'
+  tier: B
+  stratum: low
+  board: '30'
+  rank: 1173
+  anchor_order_events: 20053
+  anchor_date: '2024-01-02'
+  sampled_row_groups: 110
+  total_row_groups: 110

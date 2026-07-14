@@ -1,0 +1,45 @@
+raw_root: "${SIRUI_DATASET_ROOT}"
+snapshot_engine_root: "${SIRUI_REPO_ROOT}/lv2_snapshot_workspace"
+output_root: "${SIRUI_OUTPUT_ROOT}/clusterlob"
+run_name: "phase_a_000001"
+market: "SZ"
+price_scale: 10000
+universe: ["000001"]
+train_dates:
+  - "2024-01-02"
+  - "2024-01-03"
+  - "2024-01-04"
+  - "2024-01-05"
+  - "2024-01-08"
+  - "2024-01-09"
+  - "2024-01-10"
+  - "2024-01-11"
+  - "2024-01-12"
+  - "2024-01-15"
+  - "2024-01-16"
+  - "2024-01-17"
+  - "2024-01-18"
+  - "2024-01-19"
+  - "2024-01-22"
+test_dates:
+  - "2024-01-23"
+  - "2024-01-24"
+  - "2024-01-25"
+  - "2024-01-26"
+  - "2024-01-29"
+cluster:
+  k: 3
+  window: 100
+  min_window: 100
+  standardize_include_current: true
+  transform: "log1p"
+  transform_cols: ["V", "Tm", "T1", "Tprev", "SBS", "OBS"]
+  min_abs_corr: 0.10
+  reference_stock: "000001"
+  random_state: 20260701
+  n_init_reference: 10
+bucket_minutes: 30
+event_types_for_cluster: ["L", "U"]
+returns_price: "mid"
+cache_prepared: true
+save: false

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lowlat"
+version = "0.1.0"
+description = "Hasbrouck-Saar low-latency / strategic-run detection for A-share Level-2 order flow."
+requires-python = ">=3.10"
+dependencies = ["matplotlib", "numpy", "pandas", "pyarrow", "pyyaml"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+lowlat = "lowlat.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

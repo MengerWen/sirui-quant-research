@@ -1,0 +1,100 @@
+# PLAN 11 single source of truth for the targeted round-1 L1 run.
+paths:
+  dataset_root: "${SIRUI_DATASET_ROOT}"
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+
+runtime:
+  price_scale: 10000
+  time_bucket_s: 1
+  continuous_only: true
+  skip_existing: true
+  max_stock_day_seconds: 120
+
+# D1/D2 replace these documented fallbacks with the cached PIT code×date universe.
+universe:
+  source: rqdata_pit_l2_intersection
+  stocks:
+    - {code: "000001", stratum: fallback, board: "00"}
+  dates:
+    - "2024-01-02"
+
+rqdata:
+  provider: RQData
+  schema_version: "rqdata-v1"
+  start_date: "2024-01-01"
+  end_date: "2026-07-09"
+  code_batch_size: 200
+  date_batch: quarter
+  min_coverage: 0.95
+  min_listing_age_days: 60
+  local_order_filename: order.parquet
+  local_scan_batch_rows: 1000000
+  indexes:
+    hs300: 000300.XSHG
+    zz500: 000905.XSHG
+    zz1000: 000852.XSHG
+
+anchors:
+  short_ratio_p: 0.90
+  margin_buy_ratio_p: 0.90
+  min_listing_age_days: 60
+
+tasklist:
+  random_seed: 20260710
+  match_k: 5
+  match_caliper: 2.5
+  background_rows: 20000
+  background_min_per_stratum: 5
+
+litepanel:
+  skip_existing: true
+  max_stock_day_seconds: 120
+  continuous_only: true
+  output: outputs/panel/panel_stock_day_wide.parquet
+  tasklist: outputs/anchors/task_list.parquet
+  shard_root: outputs/panel/wide_shards
+  record_batch_rows: 1000000
+
+methods:
+  enabled: [m1_ee, m2_kx, m3_ccp]
+  m1_ee:
+    fast_window_s: 1
+    link_window_s: 1
+    require_same_channel: true
+  m2_kx:
+    otr_bucket_s: 600
+    short_life_thresholds_s: [1, 10]
+    burst_window_s: 5
+    burst_min_moves: 30
+    fade_window_s: 1
+  m3_ccp:
+    bucket_s: 60
+    near_bbo_ticks: 10
+    fast_window_s: 1
+    resp_window_s: 1
+    sruns_link_window_ms: 1000
+    sruns_qty_tol: 0.3
+    sruns_abs_qty_tol_lots: 1
+    sruns_abs_qty_tol_min_lots: 2
+    sruns_price_band_ticks: 5
+    sruns_require_same_channel: false
+    run_min_len_msg: 8
+    flick_sub_bucket_s: 1
+
+eval:
+  physics:
+    human_reaction_ms: 200
+    periodicity_permutations: 100
+  stability:
+    lags_days: [1, 5]
+    threshold_fast_window_s: [0.5, 1, 2]
+  scorecard:
+    methods: [ee, kx, ccp_mess, ccp_can, ccp_sruns_all, ccp_sruns, ccp_sruns_msg10, ccp_sruns_wt]
+
+evalv2:
+  l0_controls_min_coverage: 0.95
+  power_min_codes: 30
+  power_min_dates: 10
+  bootstrap_min_clusters: 30

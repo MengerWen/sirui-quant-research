@@ -1,0 +1,9 @@
+dataset_root: "${SIRUI_DATASET_ROOT}"
+output_root: "${SIRUI_OUTPUT_ROOT}/lv2_snapshot_workspace"
+ref_root: "${SIRUI_OUTPUT_ROOT}/lv2_snapshot_workspace/ref"
+snapshot_root: "${SIRUI_OUTPUT_ROOT}/lv2_snapshot_workspace/snapshots"
+price_scale: 10000
+grid_ms: 100
+top_n: 5
+default_code: "000001"
+default_date: "2024-01-02"

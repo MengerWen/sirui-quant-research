@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+
+ALGOBENCH_ROOT = Path(__file__).resolve().parents[2]
+RESEARCH_ROOT = ALGOBENCH_ROOT.parent
+WORKSPACE_ROOT = RESEARCH_ROOT.parent
+
+
+def _environment_path(name: str, fallback: Path) -> Path:
+    value = os.environ.get(name)
+    path = Path(value).expanduser() if value else fallback
+    return path.resolve()
+
+
+DEFAULT_OUTPUT_ROOT = (
+    _environment_path("SIRUI_OUTPUT_ROOT", WORKSPACE_ROOT / "outputs") / "algobench"
+).resolve()
+DEFAULT_CONFIG = ALGOBENCH_ROOT / "configs" / "default.yaml"
+DEFAULT_FACTOR_REGISTRY = ALGOBENCH_ROOT / "configs" / "factor_registry.yaml"
+DEFAULT_EVALV2_CONFIG = ALGOBENCH_ROOT / "configs" / "evalv2.yaml"
+DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
+DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
+DEFAULT_DATASET_ROOT = _environment_path(
+    "SIRUI_DATASET_ROOT",
+    WORKSPACE_ROOT / "data" / "rql2_tick_20240102_20260622",
+)
+ATTENTION_PERIODS = ("m202507",)
+
+
+def resolve_path(value: str | Path, *, base: str | Path = ALGOBENCH_ROOT) -> Path:
+    expanded = os.path.expandvars(os.fspath(value))
+    if "${SIRUI_" in expanded:
+        raise ValueError(f"unresolved Sirui environment variable in path: {value}")
+    path = Path(expanded).expanduser()
+    if path.is_absolute():
+        return path.resolve()
+    return (Path(base) / path).resolve()
+
+
+def ensure_on_path(path: str | Path) -> Path:
+    resolved = Path(path).resolve()
+    if not resolved.exists():
+        raise FileNotFoundError(resolved)
+    text = str(resolved)
+    if text not in sys.path:
+        sys.path.insert(0, text)
+    return resolved
+
+
+def ensure_reuse_paths(*, lowlat_src: str | Path | None = None, snapshot_src: str | Path | None = None) -> None:
+    ensure_on_path(lowlat_src or DEFAULT_LOWLAT_SRC)
+    ensure_on_path(snapshot_src or DEFAULT_SNAPSHOT_SRC)
+
+
+def day_output_dir(output_root: str | Path, code: str, date: str) -> Path:
+    return Path(output_root) / f"code={code}" / f"date={date}"
+
+
+def lifecycle_path(output_root: str | Path, code: str, date: str) -> Path:
+    return Path(output_root) / "lifecycle" / f"code={code}" / f"date={date}" / "lifecycle.parquet"
+
+
+def flags_path(output_root: str | Path, code: str, date: str) -> Path:
+    return Path(output_root) / "flags" / f"code={code}" / f"date={date}" / "order_flags.parquet"
+
+
+def panel_day_path(output_root: str | Path) -> Path:
+    return Path(output_root) / "panel" / "panel_stock_day.parquet"
+
+
+def panel_day_wide_path(output_root: str | Path) -> Path:
+    return Path(output_root) / "panel" / "panel_stock_day_wide.parquet"
+
+
+def litepanel_manifest_path(output_root: str | Path) -> Path:
+    return Path(output_root) / "panel" / "panel_stock_day_wide_manifest.md"
+
+
+def panel_bucket_path(output_root: str | Path) -> Path:
+    return Path(output_root) / "panel" / "panel_stock_bucket.parquet"
+
+
+def eval_path(output_root: str | Path, name: str) -> Path:
+    return Path(output_root) / "eval" / name
+
+
+def evalv2_path(output_root: str | Path, name: str) -> Path:
+    return Path(output_root) / "evalv2" / name
+
+
+def scorecard_v2_path(output_root: str | Path) -> Path:
+    return evalv2_path(output_root, "scorecard_v2.parquet")
+
+
+def anchors_path(output_root: str | Path) -> Path:
+    return Path(output_root) / "anchors"
+
+
+def anchors_raw_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "raw"
+
+
+def rqdata_raw_path(output_root: str | Path) -> Path:
+    return anchors_raw_path(output_root) / "rqdata"
+
+
+def rqdata_manifest_path(output_root: str | Path) -> Path:
+    return rqdata_raw_path(output_root) / "manifest.md"
+
+
+def rqdata_batch_manifest_path(output_root: str | Path) -> Path:
+    return rqdata_raw_path(output_root) / "batch_manifest.jsonl"
+
+
+def rqdata_preflight_path(output_root: str | Path) -> Path:
+    return rqdata_raw_path(output_root) / "preflight.parquet"
+
+
+def anchor_stock_day_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "anchor_stock_day.parquet"
+
+
+def anchor_stock_static_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "anchor_stock_static.parquet"
+
+
+def anchor_manifest_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "data_manifest.md"
+
+
+def quant_seats_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "quant_seats.yaml"
+
+
+def event_calendar_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "event_calendar.yaml"
+
+
+def universe_wide_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "universe_wide.csv"
+
+
+def calendar_wide_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "calendar_wide.csv"
+
+
+def anchor_build_manifest_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "build_manifest.md"
+
+
+def anchor_thresholds_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "daily_thresholds.parquet"
+
+
+def quant_seat_scores_path(output_root: str | Path) -> Path:
+    return anchors_path(output_root) / "quant_seat_scores.parquet"
+
+
+def factor_registry_path() -> Path:
+    return DEFAULT_FACTOR_REGISTRY
+
+
+def evalv2_config_path() -> Path:
+    return DEFAULT_EVALV2_CONFIG
+
+
+def _attention_period(period: str) -> str:
+    value = str(period)
+    if value not in ATTENTION_PERIODS:
+        allowed = "|".join(ATTENTION_PERIODS)
+        raise ValueError(f"attention period must be one of {allowed}, got {value!r}")
+    return value
+
+
+def attention_root(output_root: str | Path) -> Path:
+    return Path(output_root) / "attention"
+
+
+def attention_price_root(output_root: str | Path) -> Path:
+    return attention_root(output_root) / "prices"
+
+
+def attention_adjusted_price_root(output_root: str | Path) -> Path:
+    return attention_price_root(output_root) / "adjusted_daily"
+
+
+def attention_adjusted_price_manifest_path(output_root: str | Path) -> Path:
+    return attention_price_root(output_root) / "adjusted_price_manifest.jsonl"
+
+
+def attention_price_smoke_root(output_root: str | Path) -> Path:
+    return attention_price_root(output_root) / "live_smoke"
+
+
+def attention_panel_shard_path(output_root: str | Path, date: str) -> Path:
+    return attention_root(output_root) / "panel" / "shards" / f"date={date}.parquet"
+
+
+def attention_panel_shard_manifest_path(output_root: str | Path, date: str) -> Path:
+    return attention_root(output_root) / "panel" / "shards" / f"date={date}.manifest.json"
+
+
+def attention_panel_snapshot_path(output_root: str | Path, period: str) -> Path:
+    value = _attention_period(period)
+    return attention_root(output_root) / "panel" / "snapshots" / f"period={value}" / "panel_stock_day_attention.parquet"
+
+
+def attention_panel_period_manifest_path(output_root: str | Path, period: str) -> Path:
+    value = _attention_period(period)
+    return attention_root(output_root) / "panel" / "manifests" / f"panel_{value}.json"
+
+
+def attention_panel_path(output_root: str | Path) -> Path:
+    return attention_root(output_root) / "panel" / "panel_stock_day_attention.parquet"
+
+
+def attention_label_path(output_root: str | Path, period: str) -> Path:
+    value = _attention_period(period)
+    return attention_root(output_root) / "labels" / f"period={value}" / "forward_returns_1d3d.parquet"
+
+
+def attention_label_manifest_path(output_root: str | Path, period: str) -> Path:
+    value = _attention_period(period)
+    return attention_root(output_root) / "labels" / f"period={value}" / "label_manifest.json"
+
+
+def attention_eval_path(output_root: str | Path, period: str, name: str) -> Path:
+    value = _attention_period(period)
+    return attention_root(output_root) / "eval" / f"period={value}" / name
+
+
+def attention_report_path(output_root: str | Path) -> Path:
+    return attention_root(output_root) / "ATTENTION_FACTOR_IC_1D3D_REPORT.md"
