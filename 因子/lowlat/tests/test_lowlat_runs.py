@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
 
@@ -7,6 +9,7 @@ import pandas as pd
 
 from lowlat.aggregate import collect_evidence_matrix, summarize_evidence_matrix, write_aggregate_report
 from lowlat.batch import CORE_OUTPUTS, discover_sz_candidates, make_batch_manifest
+from lowlat.cli import run_batch_evidence
 from lowlat.cases import case_event_tables, select_run_cases
 from lowlat.hazard import response_hazard
 from lowlat.lifecycle import build_lifecycle, conservation_report
@@ -561,17 +564,20 @@ def test_aggregate_evidence_matrix_and_report_from_saved_outputs():
 
 
 def test_batch_candidate_discovery_and_manifest_skip_existing():
-    root = Path(__file__).with_name("_tmp_batch_dataset")
     out_root = Path(__file__).with_name("_tmp_batch_outputs")
     try:
-        day = root / "data" / "parquet_by_day" / "2024-01-02"
-        day.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame(
-            {
-                "code": [b"000001", b"000001", b"300001", b"600000", b"000002"],
-            }
-        ).to_parquet(day / "order.parquet", index=False)
-        candidates = discover_sz_candidates("2024-01-02", dataset_root=root, max_codes=2)
+        order_frames = {
+            "000001": pd.DataFrame({"code": ["000001", "000001"]}),
+            "300001": pd.DataFrame({"code": ["300001"]}),
+            "600000": pd.DataFrame({"code": ["600000"] * 99}),
+            "000002": pd.DataFrame({"code": ["000002"]}),
+        }
+        candidates = discover_sz_candidates(
+            "2024-01-02",
+            codes=["000001", "300001", "600000", "000002"],
+            order_frames=order_frames,
+            max_codes=2,
+        )
         assert candidates["code"].tolist() == ["000001", "000002"]
         assert candidates["order_events"].tolist() == [2, 1]
 
@@ -582,7 +588,6 @@ def test_batch_candidate_discovery_and_manifest_skip_existing():
         manifest = make_batch_manifest(
             dates=["2024-01-02"],
             codes=["000001", "000002"],
-            dataset_root=root,
             output_root=out_root,
             skip_existing=True,
         )
@@ -593,5 +598,63 @@ def test_batch_candidate_discovery_and_manifest_skip_existing():
         assert not bool(row2["already_complete"])
         assert bool(row2["run"])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
         shutil.rmtree(out_root, ignore_errors=True)
+
+
+def test_batch_evidence_queries_each_date_table_once(monkeypatch, tmp_path):
+    from lowlat.paths import ensure_snapshot_on_path
+
+    ensure_snapshot_on_path()
+    import snapshot.query_plan as query_plan
+
+    calls: list[tuple[str, str, tuple[str, ...] | None]] = []
+
+    def fake_iter(spec, **kwargs):
+        calls.append((spec.date, spec.table, spec.codes))
+        metrics = kwargs["metrics"]
+        for code in spec.codes or ():
+            metrics.rows += 1
+            yield code, pd.DataFrame({"code": [code]})
+
+    monkeypatch.setattr(query_plan, "iter_table_by_code", fake_iter)
+    monkeypatch.setattr(
+        "lowlat.cli.events_from_tables",
+        lambda *_frames, **_kwargs: pd.DataFrame({"phase": ["cont"]}),
+    )
+    computed: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "lowlat.cli.run_evidence_from_events",
+        lambda args, _events, **_kwargs: computed.append((args.date, args.code)) or 0,
+    )
+
+    args = argparse.Namespace(
+        dates="2024-01-02,2024-01-03",
+        codes="000001,000002",
+        output_root=str(tmp_path / "outputs"),
+        no_skip_existing=False,
+        universe_config=None,
+        execute=True,
+        slim=False,
+        no_slim=False,
+        with_hazard=False,
+        skip_cases=True,
+        no_refresh_aggregate=True,
+    )
+    assert (
+        run_batch_evidence(
+            args,
+            extraction_executor_factory=ThreadPoolExecutor,
+            compute_executor_factory=ThreadPoolExecutor,
+        )
+        == 0
+    )
+    assert sorted(calls) == sorted([
+        (day, table, ("000001", "000002"))
+        for day in ("2024-01-02", "2024-01-03")
+        for table in ("order", "trade", "cancel")
+    ])
+    assert sorted(computed) == sorted([
+        (day, code)
+        for day in ("2024-01-02", "2024-01-03")
+        for code in ("000001", "000002")
+    ])

@@ -2,14 +2,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from algobench.attention import ATTENTION_FACTOR_COLUMNS, TRACE_NAMES
 from algobench.config import load_config
+
+
+@pytest.fixture(autouse=True)
+def _server_paths(monkeypatch, tmp_path):
+    repository = Path(__file__).resolve().parents[3]
+    monkeypatch.setenv("SIRUI_REPO_ROOT", str(repository))
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "outputs"))
 
 
 def test_attention13_m202507_config_is_frozen():
     cfg = load_config("configs/attention13_m202507.yaml")
 
-    assert cfg.raw["runtime"]["attention_workers"] == 1
+    assert "attention_workers" not in cfg.raw["runtime"]
     assert cfg.raw["evaluation"]["periods"] == {
         "m202507": ["2025-07-01", "2025-07-31"]
     }

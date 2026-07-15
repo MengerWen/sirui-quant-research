@@ -9,16 +9,15 @@ from pathlib import Path
 import pandas as pd
 
 from .rqref import load_ref
-from .snapshot import build_day_snapshots, write_snapshots
+from .snapshot import build_day_snapshots, build_snapshots_from_tables, write_snapshots
 from .validate import compare_three_way, compare_to_ref, internal_checks, validate_against_ref_eventwise
 from .events import build_event_stream
-from .io import available_dates, read_day_code
-from .paths import DATASET_ROOT, DEFAULT_OUTPUT_ROOT
+from .io import read_day_code, validate_explicit_dates
+from .paths import DEFAULT_OUTPUT_ROOT
 
 
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build and validate 100ms LV2 snapshots.")
-    parser.add_argument("--dataset-root", default=str(DATASET_ROOT))
     parser.add_argument("--output-root", default=str(DEFAULT_OUTPUT_ROOT))
     sub = parser.add_subparsers(dest="command")
 
@@ -31,6 +30,22 @@ def make_parser() -> argparse.ArgumentParser:
     build.add_argument("--top-n", type=int, default=5)
     build.add_argument("--non-strict", action="store_true")
     build.add_argument("--skip-existing", action="store_true")
+
+    build_universe = sub.add_parser(
+        "build-day-universe",
+        help="Build an explicit universe, or the full market, with one query per LV2 table.",
+    )
+    build_universe.add_argument("--date", required=True)
+    build_universe.add_argument(
+        "--codes",
+        default=None,
+        help="Optional comma-separated codes. Omit for the full market.",
+    )
+    build_universe.add_argument("--price-scale", type=int, default=10000)
+    build_universe.add_argument("--grid-ms", type=int, default=100)
+    build_universe.add_argument("--top-n", type=int, default=5)
+    build_universe.add_argument("--non-strict", action="store_true")
+    build_universe.add_argument("--skip-existing", action="store_true")
 
     ref = sub.add_parser("cache-ref", help="Fetch and cache Ricequant tick ground truth.")
     ref.add_argument("--code", default="000001")
@@ -68,10 +83,9 @@ def make_parser() -> argparse.ArgumentParser:
     eventwise.add_argument("--refresh-ref", action="store_true")
     eventwise.add_argument("--non-strict", action="store_true")
 
-    build_range = sub.add_parser("build-range", help="Build one code across a date range from manifests/dates.tsv.")
+    build_range = sub.add_parser("build-range", help="Build one code for an explicit comma-separated date list.")
     build_range.add_argument("--code", default="000001")
-    build_range.add_argument("--start-date", default=None)
-    build_range.add_argument("--end-date", default=None)
+    build_range.add_argument("--dates", required=True, help="Comma-separated exact YYYY-MM-DD dates; each date is queried separately.")
     build_range.add_argument("--prev-close", type=float, default=0.0)
     build_range.add_argument("--price-scale", type=int, default=10000)
     build_range.add_argument("--grid-ms", type=int, default=100)
@@ -89,9 +103,11 @@ def make_parser() -> argparse.ArgumentParser:
     report.add_argument("--code", default="000001")
     report.add_argument("--summary-path", default=None)
     report.add_argument("--output-path", default=None)
+    report.add_argument("--dates", default=None, help="Optional comma-separated expected dates; defaults to dates already in the summary.")
 
     render = sub.add_parser("render-sz-sh", help="Create mentor-facing SZ/SSE summary tables and representative plots.")
     render.add_argument("--codes", nargs="+", default=["600000", "000001"])
+    render.add_argument("--dates", required=True, help="Comma-separated exact YYYY-MM-DD dates.")
     render.add_argument("--representative-date", default="2024-01-02")
     render.add_argument("--max-days", type=int, default=7)
     render.add_argument("--price-scale", type=int, default=10000)
@@ -115,7 +131,6 @@ def main(argv: list[str] | None = None) -> int:
             df = build_day_snapshots(
                 args.code,
                 args.date,
-                dataset_root=args.dataset_root,
                 prev_close_i=prev_close_i,
                 price_scale=args.price_scale,
                 grid_ms=args.grid_ms,
@@ -125,6 +140,49 @@ def main(argv: list[str] | None = None) -> int:
             write_snapshots(df, out)
             print(f"wrote {len(df):,} rows to {out}")
         print(internal_checks(df))
+        return 0
+    if args.command == "build-day-universe":
+        from .query_plan import QueryPlan, append_query_telemetry, load_raw_day
+
+        output_root = Path(args.output_root)
+        codes = tuple(x.strip() for x in args.codes.split(",") if x.strip()) if args.codes else None
+        plan = QueryPlan.create(args.date, codes)
+        raw = load_raw_day(
+            plan,
+            telemetry_sink=lambda row: append_query_telemetry(row, output_root=output_root),
+        )
+        built = 0
+        skipped = 0
+        for code in raw.codes:
+            out = (
+                output_root
+                / "snapshots"
+                / f"code={code}"
+                / f"grid={_grid_label(args.grid_ms)}"
+                / f"date={args.date}"
+                / "snapshots.parquet"
+            )
+            if args.skip_existing and out.exists():
+                skipped += 1
+                continue
+            order, trade, cancel = raw.for_code(code)
+            frame = build_snapshots_from_tables(
+                order,
+                trade,
+                cancel,
+                code=code,
+                date=args.date,
+                price_scale=args.price_scale,
+                grid_ms=args.grid_ms,
+                top_n=args.top_n,
+                strict=not args.non_strict,
+            )
+            write_snapshots(frame, out)
+            built += 1
+        print(
+            f"date={args.date} observed_codes={len(raw.codes):,} "
+            f"built={built:,} skipped_existing={skipped:,}"
+        )
         return 0
     if args.command == "cache-ref":
         df = load_ref(args.code, args.date, cache_root=Path(args.output_root) / "ref", refresh=args.refresh)
@@ -179,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote summary to {summary_path}")
         return 0
     if args.command == "eventwise-ref":
-        order, trade, cancel = read_day_code(args.date, args.code, dataset_root=args.dataset_root)
+        order, trade, cancel = read_day_code(args.date, args.code)
         events = build_event_stream(order, trade, cancel, price_scale=args.price_scale)
         ref = load_ref(args.code, args.date, cache_root=Path(args.output_root) / "ref", refresh=args.refresh_ref)
         prev_close_i = int(ref["prev_close_i"].iloc[0]) if "prev_close_i" in ref.columns and len(ref) else 0
@@ -227,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote summary to {summary_path}")
         return 0
     if args.command == "build-range":
-        dates = _select_dates(available_dates(args.dataset_root), args.start_date, args.end_date, args.max_days)
+        dates = _parse_dates_arg(args.dates, max_days=args.max_days)
         if not dates:
             raise SystemExit("no dates selected")
         summary_rows = []
@@ -266,7 +324,6 @@ def main(argv: list[str] | None = None) -> int:
                     df = build_day_snapshots(
                         args.code,
                         date,
-                        dataset_root=args.dataset_root,
                         prev_close_i=prev_close_i,
                         price_scale=args.price_scale,
                         grid_ms=args.grid_ms,
@@ -315,13 +372,17 @@ def main(argv: list[str] | None = None) -> int:
         summary = pd.read_csv(summary_path, dtype={"code": str, "date": str})
         output_path = Path(args.output_path) if args.output_path else Path(args.output_root) / "reports" / f"{args.code}_validation_report.md"
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        manifest_dates = available_dates(args.dataset_root)
+        manifest_dates = (
+            _parse_dates_arg(args.dates)
+            if args.dates
+            else validate_explicit_dates(summary["date"].dropna().astype(str).tolist())
+        )
         output_path.write_text(_render_range_report(summary, code=args.code, summary_path=summary_path, manifest_dates=manifest_dates), encoding="utf-8")
         print(f"wrote report to {output_path}")
         return 0
     if args.command == "render-sz-sh":
         output_root = Path(args.output_root)
-        dates = _select_dates(available_dates(args.dataset_root), None, None, args.max_days)
+        dates = _parse_dates_arg(args.dates, max_days=args.max_days)
         summary_path = Path(args.output_summary) if args.output_summary else output_root / "reports" / "summary_sz_vs_sh.csv"
         png_path = Path(args.output_png) if args.output_png else output_root / "reports" / "summary_sz_vs_sh.png"
         summary = _build_sz_sh_summary(output_root, args.codes, dates, price_scale=args.price_scale)
@@ -338,8 +399,8 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _select_dates(dates: list[str], start_date: str | None, end_date: str | None, max_days: int | None) -> list[str]:
-    selected = [d for d in dates if (start_date is None or d >= start_date) and (end_date is None or d <= end_date)]
+def _parse_dates_arg(value: str, *, max_days: int | None = None) -> list[str]:
+    selected = validate_explicit_dates([item.strip() for item in value.split(",") if item.strip()])
     if max_days is not None:
         selected = selected[:max_days]
     return selected

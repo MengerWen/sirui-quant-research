@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import sys
 import time
 from pathlib import Path
@@ -8,12 +9,12 @@ from pathlib import Path
 import pandas as pd
 
 from .aggregate import collect_evidence_matrix, summarize_evidence_matrix, write_aggregate_report
-from .batch import DEFAULT_EXPAND_UNIVERSE, build_expand_universe, make_batch_manifest, update_manifest_status, write_batch_manifest
+from .batch import CORE_OUTPUTS, DEFAULT_EXPAND_UNIVERSE, build_expand_universe, make_batch_manifest, update_manifest_status, write_batch_manifest
 from .book_replay import replay_best_quotes
 from .cases import case_event_tables, select_run_cases
-from .events import load_day_events, normalize_code, write_parquet
+from .events import events_from_tables, load_day_events, normalize_code, write_parquet
 from .lifecycle import build_lifecycle, conservation_report
-from .paths import DEFAULT_DATASET_ROOT, DEFAULT_OUTPUT_ROOT, output_dir
+from .paths import DEFAULT_OUTPUT_ROOT, ensure_snapshot_on_path, output_dir
 from .hazard import response_hazard
 from .periodicity import clock_periodicity, timestamp_resolution_diagnostics
 from .plots import (
@@ -30,25 +31,67 @@ from .runs_metric import run_stats_table, runs_in_process, sweep_runs
 from .validate import cross_method_consistency, stability_report, synthetic_recovery_experiment
 
 
+@dataclass(frozen=True)
+class LowlatEvidenceConsumer:
+    """Picklable scheduler consumer for one preloaded stock-day."""
+
+    task_options: dict[tuple[str, str], dict[str, object]]
+    output_root: str
+    no_slim: bool
+    with_hazard: bool
+    skip_cases: bool
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput
+
+        options = self.task_options[(item.date, item.code)]
+        tier = str(options.get("tier", "B") or "B")
+        task_args = argparse.Namespace(
+            code=item.code,
+            date=item.date,
+            output_root=self.output_root,
+            save=True,
+            tier=tier,
+            stratum=str(options.get("stratum", "")),
+            slim=bool(options.get("slim", False)),
+            no_slim=self.no_slim,
+            skip_hazard=(not self.with_hazard) if tier == "A" else True,
+            skip_sweep_runs=tier == "B",
+            skip_cases=self.skip_cases,
+            link_window_ms=100,
+            qty_tol=0.0,
+        )
+        full_events = events_from_tables(
+            item.order,
+            item.trade,
+            item.cancel,
+            continuous_only=False,
+        )
+        run_evidence_from_events(task_args, full_events)
+        out = output_dir(item.code, item.date, output_root=self.output_root)
+        artifacts = tuple(
+            str(out / name) for name in CORE_OUTPUTS if (out / name).exists()
+        )
+        return ConsumerOutput(artifact_paths=artifacts)
+
+
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="H&S low-latency trace detection for A-share Level-2 events.")
     sub = parser.add_subparsers(dest="command")
     diagnose = sub.add_parser("diagnose")
     diagnose.add_argument("--code", required=True)
     diagnose.add_argument("--date", required=True)
-    diagnose.add_argument("--dataset-root", default=str(DEFAULT_DATASET_ROOT))
     diagnose.add_argument("--output-root", default=None)
     diagnose.add_argument("--save", action="store_true")
 
     evidence = sub.add_parser("evidence")
     evidence.add_argument("--code", required=True)
     evidence.add_argument("--date", required=True)
-    evidence.add_argument("--dataset-root", default=str(DEFAULT_DATASET_ROOT))
     evidence.add_argument("--output-root", default=None)
     evidence.add_argument("--save", action="store_true")
     evidence.add_argument("--tier", choices=["A", "B"], default=None, help="A runs full modules except cross-clusterlob; B runs core modules only.")
     evidence.add_argument("--stratum", default="", help="Optional liquidity stratum label persisted to sample_metadata.parquet.")
-    evidence.add_argument("--slim", action="store_true", help="Avoid saving rebuildable event parquet and drop bulky lifecycle list columns.")
+    evidence.add_argument("--slim", action="store_true", help="Drop bulky lifecycle list columns; raw event rows are never persisted.")
     evidence.add_argument("--skip-hazard", action="store_true", help="Skip HS2 hazard for faster multi-day stability runs.")
     evidence.add_argument("--skip-sweep-runs", action="store_true", help="Skip HS3 sensitivity grid.")
     evidence.add_argument("--skip-cases", action="store_true", help="Skip case-event tables and case plots.")
@@ -67,7 +110,7 @@ def make_parser() -> argparse.ArgumentParser:
     cross.add_argument("--output-root", default=None, help="lowlat output root")
     cross.add_argument(
         "--clusterlob-root",
-        default=str(Path(__file__).resolve().parents[3] / "clusterlob" / "outputs"),
+        default=str(DEFAULT_OUTPUT_ROOT.parent / "clusterlob"),
         help="ClusterLOB outputs root containing <code>/<date>/clustered_orders.parquet",
     )
     cross.add_argument("--save", action="store_true")
@@ -75,7 +118,6 @@ def make_parser() -> argparse.ArgumentParser:
     synth = sub.add_parser("synthetic-recovery")
     synth.add_argument("--code", required=True)
     synth.add_argument("--date", required=True)
-    synth.add_argument("--dataset-root", default=str(DEFAULT_DATASET_ROOT))
     synth.add_argument("--output-root", default=None)
     synth.add_argument("--n-runs", type=int, default=3)
     synth.add_argument("--n-orders-per-run", type=int, default=5)
@@ -98,28 +140,25 @@ def make_parser() -> argparse.ArgumentParser:
     aggregate.add_argument("--universe-config", default=str(DEFAULT_EXPAND_UNIVERSE), help="Optional expand_universe.yaml for tier/stratum metadata.")
 
     batch = sub.add_parser("batch-evidence")
-    batch.add_argument("--dates", default=None, help="Comma-separated dates. Defaults to the first available dataset date.")
-    batch.add_argument("--codes", default=None, help="Optional comma-separated codes. Defaults to discovered SZSE candidates.")
-    batch.add_argument("--discover-date", default=None, help="Date used to rank discovered codes. Defaults to the first requested date.")
-    batch.add_argument("--dataset-root", default=str(DEFAULT_DATASET_ROOT))
+    batch.add_argument("--dates", default=None, help="Comma-separated exact dates; required unless universe-config supplies dates.")
+    batch.add_argument("--codes", default=None, help="Comma-separated exact codes; required unless universe-config supplies stocks.")
     batch.add_argument("--output-root", default=None)
-    batch.add_argument("--max-codes", type=int, default=20)
-    batch.add_argument("--min-order-events", type=int, default=1)
-    batch.add_argument("--discovery-row-groups", type=int, default=8, help="Row groups sampled from order.parquet for code discovery; 0 scans all.")
     batch.add_argument("--no-skip-existing", action="store_true")
     batch.add_argument("--with-hazard", action="store_true", help="Compute HS2 hazard in batch runs. Default skips it for speed.")
-    batch.add_argument("--universe-config", default=None, help="expand_universe.yaml; when omitted, batch uses codes/discovery arguments.")
+    batch.add_argument("--universe-config", default=None, help="expand_universe.yaml; when omitted, both --codes and --dates are required.")
     batch.add_argument("--slim", action="store_true", help="Force slim output for all batch samples.")
     batch.add_argument("--no-slim", action="store_true", help="Disable Tier-B default slim output.")
     batch.add_argument("--skip-cases", action="store_true", help="Skip case rendering in batch runs.")
     batch.add_argument("--execute", action="store_true", help="Actually run evidence tasks. Without this, only writes the manifest.")
     batch.add_argument("--no-refresh-aggregate", action="store_true")
+    batch.add_argument("--extract-workers", type=int, default=None)
+    batch.add_argument("--compute-workers", type=int, default=None)
 
     universe = sub.add_parser("expand-universe")
     universe.add_argument("--anchor-date", default="2024-01-02")
-    universe.add_argument("--dataset-root", default=str(DEFAULT_DATASET_ROOT))
+    universe.add_argument("--codes", required=True, help="Comma-separated candidate codes; counted by one streamed order-table query.")
+    universe.add_argument("--dates", required=True, help="Comma-separated exact dates to store in the universe config.")
     universe.add_argument("--path", default=str(DEFAULT_EXPAND_UNIVERSE))
-    universe.add_argument("--discovery-row-groups", type=int, default=0, help="0 scans all row groups.")
     return parser
 
 
@@ -154,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run_diagnose(args: argparse.Namespace) -> int:
-    events = load_day_events(args.code, args.date, dataset_root=args.dataset_root, continuous_only=True)
+    events = load_day_events(args.code, args.date, continuous_only=True)
     subsecond, delta_hist = timestamp_resolution_diagnostics(events)
     summary = subsecond.attrs["summary"]
     print(summary.to_string(index=False))
@@ -168,6 +207,22 @@ def run_diagnose(args: argparse.Namespace) -> int:
 
 
 def run_evidence(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    full_events = load_day_events(args.code, args.date, continuous_only=False)
+    return run_evidence_from_events(
+        args,
+        full_events,
+        load_seconds=time.perf_counter() - started,
+    )
+
+
+def run_evidence_from_events(
+    args: argparse.Namespace,
+    full_events: pd.DataFrame,
+    *,
+    load_seconds: float = 0.0,
+) -> int:
+    """Run evidence computation without performing any database access."""
     tier = getattr(args, "tier", None)
     if tier == "B":
         args.skip_hazard = True
@@ -176,9 +231,13 @@ def run_evidence(args: argparse.Namespace) -> int:
             args.slim = True
     timings: list[dict[str, object]] = []
     evidence_started = time.perf_counter()
-    step_started = time.perf_counter()
-    full_events = load_day_events(args.code, args.date, dataset_root=args.dataset_root, continuous_only=False)
-    timings.append(_timing_row("load_day_events", step_started))
+    timings.append(
+        {
+            "module": "load_day_events",
+            "elapsed_seconds": float(load_seconds),
+            "skipped": load_seconds == 0.0,
+        }
+    )
     events = full_events[full_events["phase"] == "cont"].reset_index(drop=True)
     events["event_pos"] = range(len(events))
     step_started = time.perf_counter()
@@ -273,8 +332,6 @@ def run_evidence(args: argparse.Namespace) -> int:
             ("case_candidates.parquet", cases),
             ("case_events.parquet", case_events),
         ]
-        if not getattr(args, "slim", False):
-            tables = [("events.parquet", events), ("events_full.parquet", full_events)] + tables
         for name, df in [
             *tables,
         ]:
@@ -335,7 +392,7 @@ def run_cross_clusterlob(args: argparse.Namespace) -> int:
 
 def run_synthetic_recovery(args: argparse.Namespace) -> int:
     code = normalize_code(args.code)
-    events = load_day_events(code, args.date, dataset_root=args.dataset_root, continuous_only=True)
+    events = load_day_events(code, args.date, continuous_only=True)
     result = synthetic_recovery_experiment(
         events,
         n_runs=int(args.n_runs),
@@ -397,19 +454,19 @@ def run_aggregate(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_batch_evidence(args: argparse.Namespace) -> int:
+def run_batch_evidence(
+    args: argparse.Namespace,
+    *,
+    extraction_executor_factory=None,
+    compute_executor_factory=None,
+) -> int:
     root = Path(args.output_root) if args.output_root else DEFAULT_OUTPUT_ROOT
     dates = _split_csv(args.dates)
     codes = _split_csv(args.codes)
     manifest = make_batch_manifest(
         dates=dates,
         codes=codes,
-        discover_date=args.discover_date,
-        dataset_root=args.dataset_root,
         output_root=root,
-        max_codes=int(args.max_codes),
-        min_order_events=int(args.min_order_events),
-        discovery_row_groups=int(args.discovery_row_groups),
         skip_existing=not bool(args.no_skip_existing),
         universe_config=args.universe_config,
     )
@@ -421,39 +478,82 @@ def run_batch_evidence(args: argparse.Namespace) -> int:
         print("dry-run only; add --execute to run evidence tasks")
         return 0
 
-    for task in manifest[manifest["run"]].itertuples(index=False):
-        code = str(task.code)
-        date = str(task.date)
-        print(f"running evidence: {code} {date}")
-        tier = str(getattr(task, "tier", "B") or "B")
-        slim = bool(args.slim) or (tier == "B" and not bool(args.no_slim))
-        started = time.perf_counter()
-        task_args = argparse.Namespace(
-            code=code,
-            date=date,
-            dataset_root=args.dataset_root,
+    ensure_snapshot_on_path()
+    from snapshot.query_plan import QueryPlan, append_query_telemetry
+    from snapshot.scheduler import DailyScheduler, SchedulerSettings
+
+    runnable = manifest[manifest["run"]]
+    task_options: dict[tuple[str, str], dict[str, object]] = {}
+    plans: list[QueryPlan] = []
+    for date, day_tasks in runnable.groupby("date", sort=False):
+        date_text = str(date)
+        day_codes = [str(value) for value in day_tasks["code"].tolist()]
+        plans.append(QueryPlan.create(date_text, day_codes))
+        for task in day_tasks.itertuples(index=False):
+            tier = str(getattr(task, "tier", "B") or "B")
+            task_options[(date_text, str(task.code))] = {
+                "tier": tier,
+                "stratum": str(getattr(task, "stratum", "")),
+                "slim": bool(args.slim) or (
+                    tier == "B" and not bool(args.no_slim)
+                ),
+            }
+
+    settings = SchedulerSettings.from_env(
+        extract_workers=getattr(args, "extract_workers", None),
+        compute_workers=getattr(args, "compute_workers", None),
+    )
+    scheduler_kwargs = {
+        "telemetry_sink": lambda row: append_query_telemetry(row, output_root=root)
+    }
+    if extraction_executor_factory is not None:
+        scheduler_kwargs["extraction_executor_factory"] = extraction_executor_factory
+    if compute_executor_factory is not None:
+        scheduler_kwargs["compute_executor_factory"] = compute_executor_factory
+    scheduler = DailyScheduler(settings, **scheduler_kwargs)
+    scheduler.register(
+        "lowlat",
+        LowlatEvidenceConsumer(
+            task_options=task_options,
             output_root=str(root),
-            save=True,
-            tier=tier,
-            stratum=str(getattr(task, "stratum", "")),
-            slim=slim,
             no_slim=bool(args.no_slim),
-            skip_hazard=(not bool(args.with_hazard)) if tier == "A" else True,
-            skip_sweep_runs=tier == "B",
+            with_hazard=bool(args.with_hazard),
             skip_cases=bool(args.skip_cases),
-            link_window_ms=100,
-            qty_tol=0.0,
+        ),
+    )
+    scheduler_run = scheduler.run(
+        plans,
+        manifest_path=root / "batch" / "scheduler_manifest.jsonl",
+    )
+    task_records = {
+        (task.date, task.code): task
+        for task in scheduler_run.tasks
+        if task.consumer == "lowlat"
+    }
+    date_records = {record.date: record for record in scheduler_run.dates}
+    for task in runnable.itertuples(index=False):
+        code = str(task.code)
+        date_text = str(task.date)
+        record = task_records.get((date_text, code))
+        if record is not None:
+            manifest = update_manifest_status(
+                manifest,
+                code=code,
+                date=date_text,
+                status=record.status,
+                error=record.error,
+                elapsed_seconds=record.elapsed_seconds,
+            )
+            continue
+        date_record = date_records[date_text]
+        manifest = update_manifest_status(
+            manifest,
+            code=code,
+            date=date_text,
+            status="failed",
+            error=date_record.error or "date extraction produced no task record",
+            elapsed_seconds=date_record.elapsed_seconds,
         )
-        try:
-            run_evidence(task_args)
-            elapsed = time.perf_counter() - started
-            manifest = update_manifest_status(manifest, code=code, date=date, status="done", elapsed_seconds=elapsed)
-        except Exception as exc:  # pragma: no cover - exercised in real batch operations
-            elapsed = time.perf_counter() - started
-            status = "skipped_no_data" if isinstance(exc, FileNotFoundError) else "failed"
-            manifest = update_manifest_status(manifest, code=code, date=date, status=status, error=str(exc), elapsed_seconds=elapsed)
-            print(f"failed: {code} {date}: {exc}")
-        write_batch_manifest(manifest, root, name="batch_manifest_last_run.parquet")
     done_path = write_batch_manifest(manifest, root, name="batch_manifest_last_run.parquet")
     print(f"updated_manifest: {done_path}")
     if not args.no_refresh_aggregate:
@@ -463,11 +563,19 @@ def run_batch_evidence(args: argparse.Namespace) -> int:
 
 
 def run_expand_universe(args: argparse.Namespace) -> int:
+    candidate_codes = _split_csv(args.codes) or []
+    ensure_snapshot_on_path()
+    from snapshot.io import iter_table_by_code, make_query_spec
+
+    order_frames = dict(
+        iter_table_by_code(make_query_spec(args.anchor_date, "order", candidate_codes))
+    )
     path, payload = build_expand_universe(
         anchor_date=args.anchor_date,
-        dataset_root=args.dataset_root,
+        candidate_codes=candidate_codes,
+        order_frames=order_frames,
+        dates=_split_csv(args.dates) or [],
         path=args.path,
-        discovery_row_groups=None if int(args.discovery_row_groups) <= 0 else int(args.discovery_row_groups),
     )
     print(f"saved: {path}")
     print(pd.DataFrame(payload["stocks"])[["code", "tier", "stratum", "board", "rank", "anchor_order_events"]].to_string(index=False))

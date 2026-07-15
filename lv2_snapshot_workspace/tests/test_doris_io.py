@@ -1,0 +1,246 @@
+from __future__ import annotations
+
+from io import BytesIO
+import inspect
+
+import pandas as pd
+import pytest
+
+from snapshot import io as doris_io
+from snapshot.io import (
+    DorisQueryError,
+    DorisQuerySpec,
+    StreamMetrics,
+    TABLE_COLUMNS,
+    build_select_sql,
+    iter_table_by_code,
+    make_query_spec,
+)
+
+
+class _InputPipe:
+    def __init__(self) -> None:
+        self.data = bytearray()
+        self.closed = False
+
+    def write(self, value: bytes) -> int:
+        self.data.extend(value)
+        return len(value)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _FakeProcess:
+    def __init__(self, stdout: bytes = b"", stderr: bytes = b"", returncode: int = 0) -> None:
+        self.stdin = _InputPipe()
+        self.stdout = BytesIO(stdout)
+        self.stderr = BytesIO(stderr)
+        self.target_returncode = returncode
+        self.finished = False
+        self.terminated = False
+        self.killed = False
+
+    def poll(self) -> int | None:
+        return self.target_returncode if self.finished else None
+
+    def wait(self, timeout: float | None = None) -> int:
+        self.finished = True
+        return self.target_returncode
+
+    def terminate(self) -> None:
+        self.terminated = True
+        self.target_returncode = -15
+        self.finished = True
+
+    def kill(self) -> None:
+        self.killed = True
+        self.target_returncode = -9
+        self.finished = True
+
+
+class _FakePopen:
+    def __init__(self, *processes: _FakeProcess) -> None:
+        self.processes = list(processes)
+        self.calls: list[tuple[list[str], dict[str, object]]] = []
+
+    def __call__(self, command: list[str], **kwargs: object) -> _FakeProcess:
+        self.calls.append((command, kwargs))
+        if not self.processes:
+            raise AssertionError("unexpected mysql process")
+        return self.processes.pop(0)
+
+
+def _tsv_row(table: str, code: str, *, seq: int = 1, null_side: bool = False) -> bytes:
+    values: dict[str, object] = {
+        "seq": seq,
+        "channel_no": 2010,
+        "code": code,
+        "qty": 100,
+        "price": 10.01,
+        "data_time": "2024-01-02 01:30:00.000000",
+        "received_time": "2024-01-02 01:30:00.000001",
+        "side": r"\N" if null_side else "B",
+        "order_id": 1000 + seq,
+        "ord_type": "L",
+        "bid_id": 1000 + seq,
+        "ask_id": 0,
+    }
+    return ("\t".join(str(values[column]) for column in TABLE_COLUMNS[table]) + "\n").encode()
+
+
+def test_full_market_order_sql_is_one_exact_day_and_backticked() -> None:
+    spec = make_query_spec("2024-01-02", "order", None)
+    sql = build_select_sql(spec)
+
+    assert "FROM `order`" in sql
+    assert sql.count("date = '2024-01-02'") == 1
+    assert "code =" not in sql
+    assert "code IN" not in sql
+    assert "SELECT *" not in sql
+    assert "ORDER BY code, channel_no, seq" in sql
+
+
+def test_single_stock_and_complete_universe_have_one_query_shape() -> None:
+    single = build_select_sql(make_query_spec("2024-01-02", "trade", ["000001"]))
+    universe = build_select_sql(
+        make_query_spec("2024-01-02", "cancel", ["000001", "000002", "300001"])
+    )
+
+    assert "code = '000001'" in single
+    assert "code IN ('000001', '000002', '300001')" in universe
+    assert single.count(";") == universe.count(";") == 1
+
+
+def test_complete_universe_is_deduplicated_but_never_split() -> None:
+    process = _FakeProcess()
+    factory = _FakePopen(process)
+    codes = [f"{value:06d}" for value in range(100)] + ["000001"]
+    spec = make_query_spec("2024-01-02", "cancel", codes)
+
+    assert list(iter_table_by_code(spec, popen_factory=factory)) == []
+    sql = process.stdin.data.decode()
+    assert len(factory.calls) == 1
+    assert sql.count("code IN") == 1
+    assert sql.count("'000001'") == 1
+
+
+@pytest.mark.parametrize(
+    "spec_args",
+    [
+        ("2024-01-02' OR 1=1 --", "order", ("000001",), TABLE_COLUMNS["order"]),
+        ("2024-01-32", "order", ("000001",), TABLE_COLUMNS["order"]),
+        ("20240102", "order", ("000001",), TABLE_COLUMNS["order"]),
+        ("2024-01-02", "order", ("000001' OR 1=1 --",), TABLE_COLUMNS["order"]),
+        ("2024-01-02", "secret", ("000001",), ("seq",)),
+        ("2024-01-02", "order", (), TABLE_COLUMNS["order"]),
+        ("2024-01-02", "order", ("000001",), ("secret",)),
+        ("2024-01-02", "order", ("000001",), ("seq", "seq")),
+    ],
+)
+def test_invalid_query_spec_is_rejected_before_execution(spec_args: tuple[object, ...]) -> None:
+    with pytest.raises((TypeError, ValueError)):
+        DorisQuerySpec(*spec_args)  # type: ignore[arg-type]
+
+
+def test_gateway_does_not_accept_arbitrary_sql_text() -> None:
+    with pytest.raises(TypeError, match="DorisQuerySpec"):
+        build_select_sql("SELECT * FROM order")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("backend", ["pyarrow", "pandas"])
+def test_stream_parser_handles_empty_result(backend: str) -> None:
+    spec = make_query_spec("2024-01-02", "cancel", None)
+    process = _FakeProcess()
+
+    assert list(
+        iter_table_by_code(
+            spec,
+            backend=backend,  # type: ignore[arg-type]
+            popen_factory=_FakePopen(process),
+        )
+    ) == []
+    assert process.stdin.closed
+
+
+def test_pyarrow_stream_preserves_code_boundary_across_parser_blocks_and_nulls() -> None:
+    stdout = b"".join(
+        [
+            _tsv_row("order", "000001", seq=1),
+            _tsv_row("order", "000001", seq=2, null_side=True),
+            _tsv_row("order", "000002", seq=3),
+        ]
+    )
+    process = _FakeProcess(stdout=stdout, stderr=b"diagnostic that must be drained")
+    metrics = StreamMetrics()
+    spec = make_query_spec("2024-01-02", "order", ["000001", "000002"])
+
+    chunks = list(
+        iter_table_by_code(
+            spec,
+            popen_factory=_FakePopen(process),
+            parser_block_size=180,
+            metrics=metrics,
+            peak_rss_reader=lambda: 1234,
+        )
+    )
+
+    assert [code for code, _ in chunks] == ["000001", "000002"]
+    assert [len(frame) for _, frame in chunks] == [2, 1]
+    assert pd.isna(chunks[0][1].loc[1, "side"])
+    assert metrics.rows == 3
+    assert metrics.bytes_read == len(stdout)
+    assert metrics.peak_rss_bytes == 1234
+
+
+def test_nonzero_exit_raises_redacted_error_after_stderr_is_drained() -> None:
+    process = _FakeProcess(
+        stderr=b"failure --login-path=private --database=secret " + b"x" * 70_000,
+        returncode=2,
+    )
+    spec = make_query_spec("2024-01-02", "cancel", None)
+
+    with pytest.raises(DorisQueryError) as exc_info:
+        list(iter_table_by_code(spec, popen_factory=_FakePopen(process)))
+
+    message = str(exc_info.value)
+    assert "private" not in message
+    assert "secret" not in message
+    assert len(message) <= 1000
+
+
+def test_consumer_cancellation_terminates_mysql_process() -> None:
+    process = _FakeProcess(
+        stdout=_tsv_row("cancel", "000001") + _tsv_row("cancel", "000002")
+    )
+    stream = iter_table_by_code(
+        make_query_spec("2024-01-02", "cancel", None),
+        popen_factory=_FakePopen(process),
+        parser_block_size=120,
+    )
+
+    assert next(stream)[0] == "000001"
+    stream.close()
+
+    assert process.terminated
+
+
+def test_mysql_command_uses_stdin_pipes_and_never_capture_output() -> None:
+    process = _FakeProcess()
+    factory = _FakePopen(process)
+    list(
+        iter_table_by_code(
+            make_query_spec("2024-01-02", "cancel", None),
+            popen_factory=factory,
+        )
+    )
+
+    command, kwargs = factory.calls[0]
+    assert "--quick" in command
+    assert "--skip-column-names" in command
+    assert kwargs["stdin"] is not None
+    assert kwargs["stdout"] is not None
+    assert kwargs["stderr"] is not None
+    source = inspect.getsource(doris_io)
+    assert "capture_output=True" not in source
+    assert "subprocess.run" not in source

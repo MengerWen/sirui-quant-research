@@ -1,5 +1,9 @@
 # lowlat Run Notes
 
+> 数据访问说明（2026-07-16）：下文保留的是历史研究范围、耗时和结论。当前生产读取统一为
+> 共享 `QueryPlan` 的整日抽取、内存按 code 分发；不再按股票发 SQL，不使用固定 code
+> batch，也不保存 raw-like events。历史命令不代表已批准重新连接 Doris。
+
 ## 2026-07-01 Migration And Fix Pass
 
 - Migrated `factor_lab.lowlat` into standalone package `lowlat`.
@@ -44,14 +48,14 @@ Engineering prep:
 - Added `--tier {A,B}` and `--slim` to `lowlat.cli evidence`.
 - Tier B skips HS2 hazard and HS3 sensitivity sweep; cross-clusterlob remains disabled for all tiers.
 - Batch manifests now persist `tier / stratum / board / elapsed_seconds / status / error` and are flushed after each sample.
-- Slim mode skips rebuildable `events.parquet` / `events_full.parquet` and stores `trade_count` instead of bulky lifecycle `trades` lists.
+- Raw `events.parquet` / `events_full.parquet` caches are prohibited and no longer produced. Slim mode additionally stores `trade_count` instead of bulky derived lifecycle `trades` lists.
 
 Sampling:
 
 - Universe config: `configs/expand_universe.yaml`.
 - Anchor date: `2024-01-02`.
 - Dates: `2024-01-02`, `2024-01-03`, `2024-01-04`, `2024-06-03`, `2025-01-02`.
-- High stratum includes `000001` and `000002` explicitly to preserve already-run samples. Full anchor-day scan ranked them 79 and 80, so the config records this forced-inclusion rule.
+- High stratum includes `000001` and `000002` explicitly to preserve already-run samples. Ranks 79 and 80 are historical metadata from the original local study；当前服务器流程只消费调用方给出的 universe，并通过共享单日计划一次读取后在内存中完成统计。
 - Each stratum includes at least one `30`-prefix stock.
 
 Benchmark before batch:

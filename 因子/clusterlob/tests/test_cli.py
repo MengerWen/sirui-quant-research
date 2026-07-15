@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from clusterlob.cli import main
@@ -11,7 +13,9 @@ def test_cli_requires_command() -> None:
         main([])
 
 
-def test_config_run_names_are_separate() -> None:
+def test_config_run_names_are_separate(monkeypatch) -> None:
+    monkeypatch.setenv("SIRUI_REPO_ROOT", str(Path(__file__).resolve().parents[3]))
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(Path(__file__).resolve().parent / "_tmp_outputs"))
     smoke = load_config("configs/mvp_smoke.yaml")
     phase = load_config("configs/phase_a_000001.yaml")
     assert smoke.run_name == "mvp_smoke"

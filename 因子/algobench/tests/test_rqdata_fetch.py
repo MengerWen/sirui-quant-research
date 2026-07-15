@@ -11,7 +11,7 @@ from algobench.anchors.rqdata_fetch import (
     BatchManifest,
     RQDataSchemaError,
     _conform_frame,
-    _scan_l2_codes,
+    _explicit_doris_scope,
     fetch_daily_price,
     fetch_daily_price_adjusted,
     merge_adjusted_price_suspension,
@@ -24,6 +24,7 @@ from algobench.anchors.rqdata_fetch import (
     normalize_turnover,
     partition_date_chunks,
     run_rqdata_preflight,
+    scan_doris_l2_availability,
     to_rq_code,
 )
 
@@ -311,21 +312,88 @@ def test_instrument_filter_keeps_only_overlapping_shenzhen_common_stocks():
     assert set(result["code"]) == {"000001", "300001"}
 
 
-def test_local_l2_scan_streams_code_column_and_filters_universe(local_tmp):
-    path = local_tmp / "order.parquet"
-    pd.DataFrame({"code": [b"000001", b"000001", b"300001", b"600000"], "qty": [1, 2, 3, 4]}).to_parquet(path, index=False)
-    result = _scan_l2_codes(path, "2024-01-02", valid_codes={"000001", "300001"}, batch_rows=2)
-    assert result.to_dict("records") == [
-        {"code": "000001", "date": "2024-01-02"},
-        {"code": "300001", "date": "2024-01-02"},
+def test_doris_l2_availability_checks_each_exact_stock_date(monkeypatch, local_tmp):
+    repository = Path(__file__).resolve().parents[3]
+    cfg = SimpleNamespace(
+        lowlat_src=repository / "因子" / "lowlat" / "src",
+        snapshot_src=repository / "lv2_snapshot_workspace" / "src",
+    )
+    from algobench.paths import ensure_reuse_paths
+
+    ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+    import snapshot.io as snapshot_io
+
+    calls: list[tuple[str, tuple[str, ...]]] = []
+
+    def iter_orders(spec, **_kwargs):
+        calls.append((spec.date, tuple(spec.codes or ())))
+        for code in spec.codes or ():
+            if (spec.date, code) in {("2024-01-02", "000001"), ("2024-01-03", "300001")}:
+                yield code, pd.DataFrame({"code": [code]})
+
+    monkeypatch.setattr(snapshot_io, "iter_table_by_code", iter_orders)
+    root = local_tmp / "rqdata"
+    manifest = BatchManifest(local_tmp / "batch_manifest.jsonl")
+    dates = scan_doris_l2_availability(
+        cfg,
+        instruments=pd.DataFrame({"code": ["000001", "300001"]}),
+        manifest=manifest,
+        root=root,
+        dates=["2024-01-02", "2024-01-03"],
+        force=False,
+    )
+
+    assert dates == ["2024-01-02", "2024-01-03"]
+    assert calls == [
+        ("2024-01-02", ("000001", "300001")),
+        ("2024-01-03", ("000001", "300001")),
     ]
+    saved = pd.concat(
+        [pd.read_parquet(path) for path in sorted((root / "doris_l2_availability").rglob("*.parquet"))],
+        ignore_index=True,
+    )
+    assert saved[["code", "date"]].to_dict("records") == [
+        {"code": "000001", "date": "2024-01-02"},
+        {"code": "300001", "date": "2024-01-03"},
+    ]
+
+
+def test_doris_scope_must_be_an_explicit_subset():
+    instruments = pd.DataFrame({"code": ["000001", "000002", "300001"]})
+    cfg = SimpleNamespace(
+        raw={
+            "universe": {
+                "stocks": [{"code": "000001"}, {"code": "300001"}],
+                "dates": ["2024-01-02"],
+            }
+        }
+    )
+
+    scoped, dates = _explicit_doris_scope(
+        cfg,
+        instruments=instruments,
+        trading_dates=["2024-01-02", "2024-01-03"],
+    )
+
+    assert scoped["code"].tolist() == ["000001", "300001"]
+    assert dates == ["2024-01-02"]
+
+
+def test_doris_scope_rejects_implicit_full_market_discovery():
+    cfg = SimpleNamespace(raw={"universe": {"exchange": "XSHE"}})
+    with pytest.raises(ValueError, match="explicit universe.stocks and universe.dates"):
+        _explicit_doris_scope(
+            cfg,
+            instruments=pd.DataFrame({"code": ["000001"]}),
+            trading_dates=["2024-01-02"],
+        )
 
 
 def test_preflight_coverage_uses_l2_pit_core_denominator(local_tmp):
     output_root = local_tmp / "outputs"
     root = output_root / "anchors" / "raw" / "rqdata"
     for dataset, frame in {
-        "local_l2_availability": pd.DataFrame({"code": ["000001", "000002"], "date": ["2024-04-01", "2024-04-01"]}),
+        "doris_l2_availability": pd.DataFrame({"code": ["000001", "000002"], "date": ["2024-04-01", "2024-04-01"]}),
         "st_status": pd.DataFrame({"code": ["000001", "000002"], "date": ["2024-04-01", "2024-04-01"], "is_st": [False, True]}),
         "daily_price": pd.DataFrame({"code": ["000001"], "date": ["2024-04-01"], "total_turnover": [100.0], "volume": [10.0]}),
         "turnover": pd.DataFrame({"code": ["000001"], "date": ["2024-04-01"], "turnover_rate": [0.01]}),

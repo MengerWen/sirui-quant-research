@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from .config import load_config
-from .events import audit_order_types
+from .events import audit_order_types, load_raw_day_slice
 from .run import run_single_day, run_train_test
 
 
@@ -30,12 +30,16 @@ def main(argv: list[str] | None = None) -> int:
     experiment = sub.add_parser("mvp", help="Run configured train/test MVP pipeline.")
     experiment.add_argument("--save", action="store_true")
     experiment.add_argument("--require-sklearn", action="store_true", help="Fail fast if sklearn KMeans is unavailable.")
+    experiment.add_argument("--extract-workers", type=int, default=None)
+    experiment.add_argument("--compute-workers", type=int, default=None)
 
     args = parser.parse_args(argv)
     cfg = load_config(Path(args.config))
 
     if args.cmd == "audit-types":
-        print(json.dumps(audit_order_types(cfg.raw_root, args.date, args.code), ensure_ascii=False, indent=2))
+        raw = load_raw_day_slice(cfg.snapshot_engine_root, args.date, [args.code])
+        order, _, _ = raw.for_code(args.code)
+        print(json.dumps(audit_order_types(order, args.date, args.code), ensure_ascii=False, indent=2))
         return 0
     if args.cmd == "single-day":
         result = run_single_day(cfg, code=args.code, date=args.date, save=args.save, require_sklearn=args.require_sklearn)
@@ -51,7 +55,13 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
         return 0
     if args.cmd == "mvp":
-        result = run_train_test(cfg, save=args.save, require_sklearn=args.require_sklearn)
+        result = run_train_test(
+            cfg,
+            save=args.save,
+            require_sklearn=args.require_sklearn,
+            extract_workers=args.extract_workers,
+            compute_workers=args.compute_workers,
+        )
         fits = result["fits"]
         ref = result["reference_stock"]
         payload = {

@@ -3,6 +3,12 @@
 This file records real algobench runs. The CLI appends date, config hash,
 elapsed seconds and failed stock-days here.
 
+> Data-access note (2026-07-16): historical worker, memory and wall-clock
+> observations below are preserved as research evidence, not current scheduler
+> defaults. The current attention path shares one date-level Doris extraction,
+> drains each table fully, distributes by code in memory, and never persists raw
+> or raw-like rows. Re-running live scopes requires separate approval.
+
 ## PLAN 08 Remediation Run 2026-07-09
 - config: `configs/wide.yaml`
 - wide_manifest: `2921` stocks x `232` dates; calendar extended with business-day fallback to cover enabled event windows because cached market dates were July-only.
@@ -21,72 +27,72 @@ elapsed seconds and failed stock-days here.
 - F4 full wide litepanel still not executed; existing panel remains `9` rows and panel-positive-anchor intersection remains `0`.
 
 ## Run 2026-07-06T16:05:31
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: e2c7497623f76b60
 - 000001 2024-01-02: error 11.86s KeyError('flag_ee')
 
 ## Run 2026-07-06T16:14:44
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: e2c7497623f76b60
 - 002141 2024-01-02: ok 38.11s 
 
 ## Run 2026-07-06T16:34:45
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: e2c7497623f76b60
 - 000001 2024-01-02: ok 151.72s 
 
 ## Run 2026-07-06T17:11:02
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 002141 2024-01-02: error 151.14s MergeError("incompatible merge keys [0] dtype('<M8[ms]') and dtype('<M8[ns]'), must be the same type")
 
 ## Run 2026-07-06T17:13:47
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 002141 2024-01-02: slow 131.83s 
 
 ## Run 2026-07-06T17:17:50
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 002141 2024-01-02: ok 37.88s 
 
 ## Run 2026-07-06T17:27:14
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: ok 0.00s 
 
 ## Run 2026-07-06T17:29:26
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: ok 111.53s 
 
 ## Run 2026-07-06T17:35:48
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 002141 2024-01-03: ok 19.82s 
 
 ## Run 2026-07-06T21:35:26
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: slow 256.90s 
 
 ## Run 2026-07-06T21:39:21
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: slow 126.76s 
 
 ## Run 2026-07-06T21:41:46
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: ok 106.15s 
 
 ## Run 2026-07-06T21:44:57
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: ok 99.18s 
 
 ## Run 2026-07-07T01:30:32
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\default.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/default.yaml`
 - config_hash: bb680caa57be0376
 - 000001 2024-01-02: ok 101.91s 
 - 000001 2024-01-03: ok 74.36s 
@@ -240,18 +246,18 @@ elapsed seconds and failed stock-days here.
 - 300111 2025-01-08: ok 27.18s 
 
 ## Litepanel Run 2026-07-09T17:18:48
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\wide.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/wide.yaml`
 - config_hash: 326a9c58d5787136
-- output: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\outputs\panel\panel_stock_day_wide.parquet
+- output: `$SIRUI_OUTPUT_ROOT/algobench/panel/panel_stock_day_wide.parquet`
 - stock_days: 1
 - avg_elapsed_seconds: 25.7228
 - 000001 2024-01-02: ok 25.72s 
 - deferred_na_columns: kx__burst_count: requires reliable L1 quote-change reconstruction; deferred from PLAN 03 lite run.; kx__burst_seconds: requires reliable L1 quote-change reconstruction; deferred from PLAN 03 lite run.; ccp__flick: requires stable sub-bucket quote flicker bars; deferred from PLAN 03 lite run.
 
 ## Litepanel Run 2026-07-09T17:24:13
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\wide.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/wide.yaml`
 - config_hash: 326a9c58d5787136
-- output: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\outputs\panel\panel_stock_day_wide.parquet
+- output: `$SIRUI_OUTPUT_ROOT/algobench/panel/panel_stock_day_wide.parquet`
 - stock_days: 9
 - avg_elapsed_seconds: 33.1465
 - 000001 2024-01-02: ok 20.11s 
@@ -266,9 +272,9 @@ elapsed seconds and failed stock-days here.
 - deferred_na_columns: kx__burst_count: requires reliable L1 quote-change reconstruction; deferred from PLAN 03 lite run.; kx__burst_seconds: requires reliable L1 quote-change reconstruction; deferred from PLAN 03 lite run.; ccp__flick: requires stable sub-bucket quote flicker bars; deferred from PLAN 03 lite run.
 
 ## Litepanel Run 2026-07-09T17:24:33
-- config: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\configs\wide.yaml
+- config: `$SIRUI_REPO_ROOT/因子/algobench/configs/wide.yaml`
 - config_hash: 326a9c58d5787136
-- output: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\algobench\outputs\panel\panel_stock_day_wide.parquet
+- output: `$SIRUI_OUTPUT_ROOT/algobench/panel/panel_stock_day_wide.parquet`
 - stock_days: 0
 - avg_elapsed_seconds: 0.0000
 - 000001 2024-01-02: skipped 0.00s 

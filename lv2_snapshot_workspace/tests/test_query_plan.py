@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+import json
+
+import pandas as pd
+import pytest
+
+from snapshot import query_plan as query_plan_module
+from snapshot.io import StreamMetrics, TABLE_COLUMNS
+from snapshot.query_plan import (
+    QueryPlan,
+    QueryTelemetry,
+    append_query_telemetry,
+    load_raw_day,
+)
+
+
+def test_query_plan_is_one_day_and_never_contains_physical_batches() -> None:
+    plan = QueryPlan.create("2024-01-02", ["000001", "000002", "000001"])
+
+    assert plan.codes == ("000001", "000002")
+    assert [spec.table for spec in plan.specs()] == ["order", "trade", "cancel"]
+    assert all(spec.date == "2024-01-02" for spec in plan.specs())
+    assert all(spec.codes == plan.codes for spec in plan.specs())
+
+
+def test_full_market_plan_has_three_specs_without_code_predicates() -> None:
+    plan = QueryPlan.create("2024-01-02", None)
+
+    assert len(plan.specs()) == 3
+    assert all(spec.codes is None for spec in plan.specs())
+
+
+@pytest.mark.parametrize(
+    ("date", "codes"),
+    [("2024-01-32", None), ("2024-01-02", []), ("2024-01-02", ["bad"])],
+)
+def test_query_plan_rejects_invalid_scope(date, codes) -> None:
+    with pytest.raises(ValueError):
+        QueryPlan.create(date, codes)
+
+
+def test_load_raw_day_calls_each_table_once_and_partitions_in_memory(monkeypatch) -> None:
+    calls: list[str] = []
+
+    def fake_iter(spec, **kwargs):
+        calls.append(spec.table)
+        metrics: StreamMetrics = kwargs["metrics"]
+        metrics.rows = 1
+        metrics.bytes_read = 10
+        metrics.first_row_seconds = 0.1
+        metrics.elapsed_seconds = 0.2
+        metrics.peak_rss_bytes = 30
+        frame = pd.DataFrame({column: [0] for column in TABLE_COLUMNS[spec.table]})
+        frame["code"] = "000001"
+        yield "000001", frame
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    telemetry: list[QueryTelemetry] = []
+    raw = load_raw_day(
+        QueryPlan.create("2024-01-02", ["000001"]),
+        telemetry_sink=telemetry.append,
+    )
+
+    assert calls == ["order", "trade", "cancel"]
+    assert raw.codes == ("000001",)
+    assert raw.input_rows("000001") == 3
+    assert [item.rows for item in telemetry] == [1, 1, 1]
+
+
+def test_retry_discards_partial_table_and_reuses_identical_spec(monkeypatch) -> None:
+    calls: list[tuple[str, str, tuple[str, ...] | None]] = []
+    attempts = {"order": 0}
+
+    def fake_iter(spec, **kwargs):
+        calls.append((spec.date, spec.table, spec.codes))
+        if spec.table == "order" and attempts["order"] == 0:
+            attempts["order"] += 1
+            yield "999999", pd.DataFrame({"code": ["999999"]})
+            raise RuntimeError("synthetic failure")
+        metrics: StreamMetrics = kwargs["metrics"]
+        metrics.rows = 0
+        if False:
+            yield None
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    raw = load_raw_day(QueryPlan.create("2024-01-02", ["000001"]), retries=1)
+
+    assert raw.codes == ()
+    assert calls[:2] == [
+        ("2024-01-02", "order", ("000001",)),
+        ("2024-01-02", "order", ("000001",)),
+    ]
+
+
+def test_empty_non_trading_day_is_graceful(monkeypatch) -> None:
+    def empty_iter(spec, **kwargs):
+        if False:
+            yield None
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", empty_iter)
+    raw = load_raw_day(QueryPlan.create("2024-01-06", None))
+
+    assert raw.codes == ()
+    assert all(not frames for frames in raw.table_frames.values())
+
+
+def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
+    telemetry = QueryTelemetry(
+        date="2024-01-02",
+        table="order",
+        code_count=5812,
+        rows=123,
+        bytes_read=456,
+        first_row_seconds=0.1,
+        elapsed_seconds=1.2,
+        peak_rss_bytes=789,
+    )
+    path = append_query_telemetry(telemetry, output_root=tmp_path)
+    payload = json.loads(path.read_text(encoding="utf-8"))
+
+    assert payload == {
+        "bytes_read": 456,
+        "code_count": 5812,
+        "date": "2024-01-02",
+        "elapsed_seconds": 1.2,
+        "first_row_seconds": 0.1,
+        "peak_rss_bytes": 789,
+        "rows": 123,
+        "table": "order",
+    }
+    assert "raw" not in payload

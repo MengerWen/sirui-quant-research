@@ -1,6 +1,5 @@
 # PLAN 11 single source of truth for the targeted round-1 L1 run.
 paths:
-  dataset_root: "${SIRUI_DATASET_ROOT}"
   output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
   lowlat_src: ../lowlat/src
   snapshot_src: ../../lv2_snapshot_workspace/src
@@ -15,6 +14,8 @@ runtime:
 # D1/D2 replace these documented fallbacks with the cached PIT code×date universe.
 universe:
   source: rqdata_pit_l2_intersection
+  # Doris access is restricted to these explicit stock/date keys. Expanding the
+  # research scope requires editing these lists; no full-market discovery occurs.
   stocks:
     - {code: "000001", stratum: fallback, board: "00"}
   dates:
@@ -29,8 +30,6 @@ rqdata:
   date_batch: quarter
   min_coverage: 0.95
   min_listing_age_days: 60
-  local_order_filename: order.parquet
-  local_scan_batch_rows: 1000000
   indexes:
     hs300: 000300.XSHG
     zz500: 000905.XSHG

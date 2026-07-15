@@ -10,8 +10,6 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
-import pyarrow.compute as pc
-import pyarrow.parquet as pq
 
 from ..config import BenchConfig
 from ..paths import (
@@ -79,7 +77,7 @@ SCHEMAS: dict[str, DatasetSchema] = {
         ("date",),
         {},
     ),
-    "local_l2_availability": DatasetSchema(
+    "doris_l2_availability": DatasetSchema(
         ("code", "date") + COMMON_COLUMNS,
         ("code", "date"),
         {},
@@ -797,17 +795,21 @@ def fetch_rqdata(
     if not trading_dates:
         warnings.append("trading calendar is empty; all date-dependent datasets are blocked")
 
-    l2_dates = scan_local_l2_availability(
+    doris_instruments, doris_dates = _explicit_doris_scope(
         cfg,
         instruments=instruments,
+        trading_dates=trading_dates,
+    )
+    l2_dates = scan_doris_l2_availability(
+        cfg,
+        instruments=doris_instruments,
         manifest=manifest,
         root=root,
-        start=start,
-        end=end,
+        dates=doris_dates,
         force=force,
     )
     if not l2_dates:
-        warnings.append("no local L2 dates were discovered in the configured date window")
+        warnings.append("no Doris L2 availability rows were found for the explicit stock-date checks")
 
     codes = instruments.get("rq_code", pd.Series(dtype=str)).dropna().astype(str).tolist()
     date_chunks = partition_date_chunks(start, end, frequency=str(params.get("date_batch", "month")))
@@ -1139,52 +1141,108 @@ def fetch_trading_calendar(
     return pd.read_parquet(path)["date"].dropna().astype(str).tolist()
 
 
-def scan_local_l2_availability(
+def scan_doris_l2_availability(
     cfg: BenchConfig,
     *,
     instruments: pd.DataFrame,
     manifest: BatchManifest,
     root: Path,
-    start: str,
-    end: str,
+    dates: Sequence[str],
     force: bool,
 ) -> list[str]:
-    params = dict(cfg.raw.get("rqdata", {}))
-    day_root = cfg.dataset_root / "data" / "parquet_by_day"
-    if not day_root.exists():
-        return []
-    order_filename = str(params.get("local_order_filename", "order.parquet"))
-    batch_rows = int(params.get("local_scan_batch_rows", 1_000_000))
+    """Persist derived availability from one streamed order-table query per day."""
+    from ..paths import ensure_reuse_paths
+
+    ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+    from snapshot.io import iter_table_by_code, make_query_spec, validate_explicit_dates
+
     valid_codes = set(instruments.get("code", pd.Series(dtype=str)).dropna().astype(str))
-    dates = sorted(
-        child.name
-        for child in day_root.iterdir()
-        if child.is_dir() and start <= child.name <= end and (child / order_filename).exists()
-    )
-    for date in dates:
-        source_path = day_root / date / order_filename
-        key = f"local_l2_availability__{date}"
-        path = root / "local_l2_availability" / f"date={date}" / f"{key}.parquet"
-        manifest.run(
-            dataset="local_l2_availability",
+    if not valid_codes:
+        raise ValueError("Doris availability requires at least one explicit stock code")
+    code_scope_hash = hashlib.sha256("|".join(sorted(valid_codes)).encode("utf-8")).hexdigest()[:12]
+    checked_dates = validate_explicit_dates([str(value) for value in dates])
+    completed_dates: list[str] = []
+    for date in checked_dates:
+        key = f"doris_l2_availability__{date}__{code_scope_hash}"
+        path = root / "doris_l2_availability" / f"date={date}" / "availability.parquet"
+        matching = next(
+            (
+                item
+                for item in manifest.records
+                if item.dataset == "doris_l2_availability" and item.batch_key == key
+            ),
+            None,
+        )
+        cached_hash = _sha256_file(path) if path.exists() else ""
+        refresh = bool(
+            force
+            or matching is None
+            or matching.status == "failed"
+            or not cached_hash
+            or matching.content_sha256 != cached_hash
+        )
+
+        def fetch(day: str = date) -> pd.DataFrame:
+            available = [
+                code
+                for code, frame in iter_table_by_code(
+                    make_query_spec(day, "order", sorted(valid_codes))
+                )
+                if len(frame) > 0
+            ]
+            return pd.DataFrame({"code": available, "date": day})
+
+        item = manifest.run(
+            dataset="doris_l2_availability",
             batch_key=key,
             path=path,
-            fetcher=lambda p=source_path, d=date: _scan_l2_codes(p, d, valid_codes=valid_codes, batch_rows=batch_rows),
-            force=force,
-            provider="local_l2",
+            fetcher=fetch,
+            force=refresh,
+            provider="Apache Doris",
         )
-    return dates
+        if item.status != "failed":
+            completed_dates.append(date)
+    return completed_dates
 
 
-def _scan_l2_codes(path: Path, date: str, *, valid_codes: set[str], batch_rows: int) -> pd.DataFrame:
-    parquet = pq.ParquetFile(path)
-    codes: set[str] = set()
-    for batch in parquet.iter_batches(batch_size=batch_rows, columns=["code"]):
-        for value in pc.unique(batch.column(0)).to_pylist():
-            code = _normalize_code(value)
-            if code in valid_codes:
-                codes.add(code)
-    return pd.DataFrame({"code": sorted(codes), "date": date})
+def _explicit_doris_scope(
+    cfg: BenchConfig,
+    *,
+    instruments: pd.DataFrame,
+    trading_dates: Sequence[str],
+) -> tuple[pd.DataFrame, list[str]]:
+    """Require a caller-authored stock/date list before any Doris availability query."""
+
+    universe = dict(cfg.raw.get("universe", {}))
+    stock_items = universe.get("stocks", [])
+    date_items = universe.get("dates", [])
+    codes = sorted(
+        {
+            _normalize_code(item.get("code") if isinstance(item, Mapping) else item)
+            for item in stock_items
+        }
+        - {""}
+    )
+    dates = [str(value) for value in date_items]
+    if not codes or not dates:
+        raise ValueError(
+            "Doris availability requires explicit universe.stocks and universe.dates; "
+            "automatic full-market or date-range discovery is forbidden"
+        )
+    if "code" not in instruments:
+        raise ValueError("instrument set has no code column for the explicit Doris scope")
+
+    available_codes = set(instruments.get("code", pd.Series(dtype=str)).dropna().astype(str))
+    unknown_codes = sorted(set(codes).difference(available_codes))
+    if unknown_codes:
+        raise ValueError(f"explicit Doris codes are absent from the instrument set: {unknown_codes}")
+    calendar = {str(value) for value in trading_dates}
+    unknown_dates = sorted(set(dates).difference(calendar))
+    if unknown_dates:
+        raise ValueError(f"explicit Doris dates are absent from the trading calendar: {unknown_dates}")
+
+    scoped = instruments[instruments["code"].astype(str).isin(codes)].copy()
+    return scoped, dates
 
 
 def fetch_daily_price(
@@ -1617,7 +1675,7 @@ def run_rqdata_preflight(
             }
         )
 
-    availability = _read_dataset(root, "local_l2_availability", columns=["code", "date"])
+    availability = _read_dataset(root, "doris_l2_availability", columns=["code", "date"])
     expected = _eligible_core_keys(
         availability,
         instruments=instruments,

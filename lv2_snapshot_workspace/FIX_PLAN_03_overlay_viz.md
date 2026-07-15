@@ -9,7 +9,7 @@
 - ✅ **只改绘图代码**，重新出图即可（`render-sz-sh` 读现有 parquet/CSV，不重算）。
 - ❌ 不改 `orderbook/events/auction/snapshot/sessions/validate` 的任何逻辑；不改任何指标、CSV 数值、对齐方式。
 - ❌ 不重建快照、不扩日期、不跑 `build-range`。
-- ✅ 影响的 14 张图 = `{600000, 000001} × available_dates()[:7]`，用现有命令重新渲染。
+- ✅ 影响的 14 张图 = `{600000, 000001} × {2024-01-02, 01-03, 01-04, 01-05, 01-08, 01-09, 01-10}`，用现有命令重新渲染。
 
 ---
 
@@ -61,7 +61,10 @@ for col, label in [("fine_last_px","100ms"), ("coarse_last_px","3s"), ("rice_las
 
 ## 3. 重新出图（不重算数据）
 ```bash
-python -m snapshot.cli render-sz-sh
+python -m snapshot.cli render-sz-sh \
+  --codes 600000 000001 \
+  --dates 2024-01-02,2024-01-03,2024-01-04,2024-01-05,2024-01-08,2024-01-09,2024-01-10 \
+  --representative-date 2024-01-02
 ```
 确认重写了这 14 个 `outputs/reports/threeway/code=*/date=*/threeway_overlay.png`（以及汇总 `summary_sz_vs_sh.png` 若受影响则一并刷新）。
 

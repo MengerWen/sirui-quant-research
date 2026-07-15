@@ -1,5 +1,9 @@
 # ClusterLOB C1 Run Notes
 
+> 数据访问说明（2026-07-16）：本文件保留历史研究结果。当前 `mvp` 以交易日为调度单位，
+> 同日三表各读取一次并在内存按 code 分发；standardized rows、event records、midpoints 等
+> raw-like 对象始终只驻留内存。历史命令不构成真实 Doris 重跑授权。
+
 Scope: ClusterLOB-style detection/attribution only. This package intentionally does not implement PnL, SR, Sortino, Calmar, hit-rate, PPT, strategy selection, or any backtest logic.
 
 ## Engineering Decisions
@@ -9,11 +13,11 @@ Scope: ClusterLOB-style detection/attribution only. This package intentionally d
 - Time key: `data_time` converted to Asia/Shanghai by the snapshot event builder. `received_time` is not used for replay.
 - Cluster universe: `L` and `U` orders only. `M` orders do not enter the 6-feature clustering path.
 - Standardization: causal rolling z-score, default `window=100`, `min_window=100`, `include_current=true`; zero standard deviation maps to zero.
-- K-means: sklearn is used when available. The current `D:\MG\rq\python.exe` environment does not have sklearn, so the package includes a deterministic K-means++ fallback.
+- K-means: sklearn is used when available; the package also includes a deterministic K-means++ fallback for environments without sklearn.
 - MVP train/test CLI: `clusterlob ... mvp --save` reads `train_dates` and `test_dates` from config, writes aggregated parquet, centroids, heatmaps, lifecycle/event composition figures, cluster health, and `REPORT.md`.
 - Cluster degeneration: every assigned code-date emits a health table with `ok/small/empty` status at the 1% threshold so a 2-cluster outcome is not silent.
 - Run isolation: mvp artifacts write to `outputs/<run_name>/`; `mvp_smoke` and `phase_a_000001` no longer overwrite each other.
-- Prepared-day cache: when `cache_prepared=true` or `--save` is used, per-day standardized features, event records, midpoints, and quality metadata are cached under `outputs/prepared_cache/` so interrupted 15+5 runs can resume without replaying completed days.
+- Prepared-day raw-like cache has been disabled: standardized order rows, event records, and midpoint streams remain in memory only; resumability is tracked through derived-artifact and scheduler manifests.
 
 ## Initial Ord-Type Audit
 
@@ -29,9 +33,9 @@ This supports the MVP default that `L` dominates, `U` is rare but allowed, and `
 
 Command:
 
-```powershell
-$env:PYTHONPATH='src'
-D:\MG\rq\python.exe -m clusterlob.cli --config configs/mvp_smoke.yaml mvp --save
+```bash
+export PYTHONPATH=src
+python -m clusterlob.cli --config configs/mvp_smoke.yaml mvp --save
 ```
 
 Inputs:
@@ -73,9 +77,9 @@ Smoke-run cluster shares:
 
 Command:
 
-```powershell
-$env:PYTHONPATH='src'
-D:\MG\rq\python.exe -m clusterlob.cli --config configs/phase_a_000001.yaml mvp --save
+```bash
+export PYTHONPATH=src
+python -m clusterlob.cli --config configs/phase_a_000001.yaml mvp --save
 ```
 
 Observed outputs:
@@ -92,9 +96,9 @@ Observed outputs:
 
 Command:
 
-```powershell
-$env:PYTHONPATH='src'
-D:\MG\rq\python.exe -m clusterlob.cli --config configs/phase_a_000001.yaml mvp --save
+```bash
+export PYTHONPATH=src
+python -m clusterlob.cli --config configs/phase_a_000001.yaml mvp --save
 ```
 
 Implemented from `CODEX_PLAN_C1_FIX1_2026-07-03.md`:
@@ -127,21 +131,21 @@ FIX1 Phase A observed outputs:
 
 Verification:
 
-- `D:\MG\rq\python.exe -m pytest`: `24 passed, 1 skipped`
+- Historical verification: `python -m pytest` produced `24 passed, 1 skipped`.
 
 ## FIX2 sklearn 正典重跑与 fallback 对拍记录
 
 Environment update:
 
-- Installed `umap-learn 0.5.12` and `pynndescent 0.6.0` into `D:\MG\rq\python.exe`.
+- The historical research environment used `umap-learn 0.5.12` and `pynndescent 0.6.0`; install equivalent dependencies in the server virtual environment before reproducing that run.
 - Runtime versions recorded in REPORT: Python `3.14.6`, numpy `2.4.6`, pandas `2.3.3`, scipy `1.18.0`, scikit-learn `1.9.0`, pyarrow `24.0.0`.
 - Added `--require-sklearn`; canonical Phase A runs now fail fast if sklearn is unavailable. Non-canonical runs still warn and use the deterministic numpy fallback.
 
 Command:
 
-```powershell
-$env:PYTHONPATH='src'
-D:\MG\rq\python.exe -m clusterlob.cli --config configs/phase_a_000001.yaml mvp --save --require-sklearn
+```bash
+export PYTHONPATH=src
+python -m clusterlob.cli --config configs/phase_a_000001.yaml mvp --save --require-sklearn
 ```
 
 Notes:
@@ -188,4 +192,4 @@ Cluster-image update:
 
 Verification:
 
-- `D:\MG\rq\python.exe -m pytest`: `26 passed`
+- Historical verification: `python -m pytest` produced `26 passed`.

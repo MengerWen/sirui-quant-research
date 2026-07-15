@@ -31,16 +31,35 @@ def price_scale(cfg: BenchConfig | None = None) -> float:
 
 
 def load_events(code: str, date: str, cfg: BenchConfig) -> pd.DataFrame:
+    """Single-stock debug loader; batch panel paths pass preloaded tables."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from lowlat.events import load_day_events
 
     return load_day_events(
         normalize_code(code),
         date,
-        dataset_root=cfg.dataset_root,
         price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
         continuous_only=bool(cfg.raw["runtime"].get("continuous_only", True)),
         snapshot_src=cfg.snapshot_src,
+    )
+
+
+def events_from_tables(
+    order: pd.DataFrame,
+    trade: pd.DataFrame,
+    cancel: pd.DataFrame,
+    cfg: BenchConfig,
+) -> pd.DataFrame:
+    """Build algobench input events without database access."""
+    ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+    from lowlat.events import events_from_tables as _events_from_tables
+
+    return _events_from_tables(
+        order,
+        trade,
+        cancel,
+        price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
+        continuous_only=bool(cfg.raw["runtime"].get("continuous_only", True)),
     )
 
 

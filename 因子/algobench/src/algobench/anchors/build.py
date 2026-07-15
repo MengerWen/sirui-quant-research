@@ -148,7 +148,7 @@ def build_anchor_tables(
     market_daily = _load_rq_market_daily(rq_root) if rq_root.exists() else pd.DataFrame()
     if market_daily.empty:
         market_daily = _load_market_daily(raw, warnings)
-    l2_availability = _load_rq_dataset(rq_root, "local_l2_availability") if rq_root.exists() else pd.DataFrame()
+    l2_availability = _load_rq_dataset(rq_root, "doris_l2_availability") if rq_root.exists() else pd.DataFrame()
 
     registry = load_seat_registry(quant_seats_file) if quant_seats_file is not None else {"manual_seats": (), "manual_hot_money_seats": (), "hot_money_candidates": ()}
     manual_names = tuple(manual_quant_seats or ())

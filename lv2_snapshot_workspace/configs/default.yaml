@@ -1,4 +1,5 @@
-dataset_root: "${SIRUI_DATASET_ROOT}"
+db_login_path: "${SIRUI_DB_LOGIN_PATH}"
+db_name: "${SIRUI_DB_NAME}"
 output_root: "${SIRUI_OUTPUT_ROOT}/lv2_snapshot_workspace"
 ref_root: "${SIRUI_OUTPUT_ROOT}/lv2_snapshot_workspace/ref"
 snapshot_root: "${SIRUI_OUTPUT_ROOT}/lv2_snapshot_workspace/snapshots"

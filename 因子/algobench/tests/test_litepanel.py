@@ -76,7 +76,6 @@ def _cfg(root: Path, *, stocks: list[str], dates: list[str]):
     config.write_text(
         f"""
 paths:
-  dataset_root: E:/rql2_tick_20240102_20260622
   output_root: {root.as_posix()}/outputs
   lowlat_src: ../lowlat/src
   snapshot_src: ../../lv2_snapshot_workspace/src

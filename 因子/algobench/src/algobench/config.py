@@ -17,7 +17,6 @@ class BenchConfig:
     raw: dict[str, Any]
     path: Path
     output_root: Path
-    dataset_root: Path
     lowlat_src: Path
     snapshot_src: Path
     config_hash: str
@@ -47,7 +46,6 @@ def load_config(path: str | Path = DEFAULT_CONFIG) -> BenchConfig:
     _validate(raw)
     paths = raw["paths"]
     output_root = resolve_path(paths.get("output_root", DEFAULT_OUTPUT_ROOT), base=ALGOBENCH_ROOT)
-    dataset_root = resolve_path(paths["dataset_root"], base=ALGOBENCH_ROOT)
     lowlat_src = resolve_path(paths.get("lowlat_src", "../lowlat/src"), base=ALGOBENCH_ROOT)
     snapshot_src = resolve_path(paths.get("snapshot_src", "../../lv2_snapshot_workspace/src"), base=ALGOBENCH_ROOT)
     digest = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
@@ -55,7 +53,6 @@ def load_config(path: str | Path = DEFAULT_CONFIG) -> BenchConfig:
         raw=raw,
         path=cfg_path,
         output_root=output_root,
-        dataset_root=dataset_root,
         lowlat_src=lowlat_src,
         snapshot_src=snapshot_src,
         config_hash=digest,
@@ -69,12 +66,6 @@ def _validate(raw: dict[str, Any]) -> None:
     runtime = raw["runtime"]
     if float(runtime.get("time_bucket_s", 0)) <= 0:
         raise ValueError("runtime.time_bucket_s must be positive")
-    try:
-        attention_workers = int(runtime.get("attention_workers", 1))
-    except (TypeError, ValueError) as exc:
-        raise ValueError("runtime.attention_workers must be a positive integer") from exc
-    if attention_workers <= 0:
-        raise ValueError("runtime.attention_workers must be a positive integer")
     if "attention" in raw:
         for top in ["labels", "evaluation"]:
             if top not in raw:

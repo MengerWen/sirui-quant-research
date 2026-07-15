@@ -1,6 +1,5 @@
 # Wide universe config for PLAN 08 aligned litepanel/anchors.
 paths:
-  dataset_root: "${SIRUI_DATASET_ROOT}"
   output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
   lowlat_src: ../lowlat/src
   snapshot_src: ../../lv2_snapshot_workspace/src

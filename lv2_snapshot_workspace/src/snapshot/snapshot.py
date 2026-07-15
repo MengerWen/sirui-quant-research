@@ -7,9 +7,10 @@ import pandas as pd
 
 from .auction import indicative_auction
 from .events import build_event_stream
-from .io import DATASET_ROOT, read_day_code
+from .io import read_day_code
 from .orderbook import BUY, SELL, OrderBook
 from .sessions import phase_for_time, trading_grid
+from .storage_policy import assert_allowed_derived_artifact
 
 
 @dataclass
@@ -95,15 +96,43 @@ def build_day_snapshots(
     code: str,
     date: str,
     *,
-    dataset_root: str | Path = DATASET_ROOT,
     prev_close_i: int = 0,
     price_scale: int = 10000,
     grid_ms: int = 100,
     top_n: int = 5,
     strict: bool = True,
 ) -> pd.DataFrame:
-    # 给某只股票某天生成快照
-    order, trade, cancel = read_day_code(date, code, dataset_root=dataset_root)
+    # Single-stock debugging compatibility. Batch callers must preload one day
+    # through snapshot.query_plan and call build_snapshots_from_tables instead.
+    order, trade, cancel = read_day_code(date, code)
+    return build_snapshots_from_tables(
+        order,
+        trade,
+        cancel,
+        code=code,
+        date=date,
+        prev_close_i=prev_close_i,
+        price_scale=price_scale,
+        grid_ms=grid_ms,
+        top_n=top_n,
+        strict=strict,
+    )
+
+
+def build_snapshots_from_tables(
+    order: pd.DataFrame,
+    trade: pd.DataFrame,
+    cancel: pd.DataFrame,
+    *,
+    code: str,
+    date: str,
+    prev_close_i: int = 0,
+    price_scale: int = 10000,
+    grid_ms: int = 100,
+    top_n: int = 5,
+    strict: bool = True,
+) -> pd.DataFrame:
+    """Build snapshots from an already-loaded in-memory day slice."""
     events = build_event_stream(order, trade, cancel, price_scale=price_scale)
     return build_snapshots(events, code=code, date=date, prev_close_i=prev_close_i, price_scale=price_scale, grid_ms=grid_ms, top_n=top_n, strict=strict)
 
@@ -170,5 +199,6 @@ def _fill_call_auction_wide(row: dict[str, object], price_i: int, matched_vol: i
 
 
 def write_snapshots(df: pd.DataFrame, path: str | Path) -> None:
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(path, index=False)
+    target = assert_allowed_derived_artifact(path, kind="snapshot")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(target, index=False)

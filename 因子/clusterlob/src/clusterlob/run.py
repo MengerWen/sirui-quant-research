@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import json
-from hashlib import sha256
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +10,7 @@ from .book_state import replay_day
 from .cluster import ClusterFit, assign_dataframe, check_cluster_health, env_versions, fit_kmeans, fit_reference_and_base
 from .cluster_ofi import compute_cluster_ofi, propagate_event_clusters
 from .config import Config
-from .events import audit_order_types
+from .events import add_snapshot_engine_path, audit_order_types, build_event_stream, load_raw_day_slice
 from .features import FEATURE_COLUMNS
 from .lifecycle import build_lifecycle
 from .naming import correlation_table, name_clusters
@@ -37,16 +36,59 @@ from .validate import generate_synthetic_child_orders, stability_metrics_by_grou
 Z_COLUMNS = [f"z_{col}" for col in FEATURE_COLUMNS]
 
 
-def prepare_day(cfg: Config, *, code: str, date: str, use_cache: bool = False) -> dict[str, object]:
-    cache_dir = _prepared_cache_dir(cfg, code=code, date=date)
-    if use_cache and _prepared_cache_exists(cache_dir):
-        print(f"[clusterlob] prepared cache hit {code} {date}", flush=True)
-        return _read_prepared_cache(cache_dir)
+@dataclass(frozen=True)
+class ClusterPrepareConsumer:
+    """Picklable ClusterLOB preparation consumer for the shared scheduler."""
 
+    cfg: Config
+    synthetic_date: str
+    date_splits: dict[str, str]
+    save: bool
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput
+
+        events = build_event_stream(
+            self.cfg.snapshot_engine_root,
+            item.order,
+            item.trade,
+            item.cancel,
+            price_scale=self.cfg.price_scale,
+        )
+        prepared = prepare_day(
+            self.cfg,
+            code=item.code,
+            date=item.date,
+            events=events,
+        )
+        payload = {
+            "prepared": prepared,
+            "audit": audit_order_types(item.order, item.date, item.code),
+        }
+        if item.date == self.synthetic_date:
+            payload["source_events"] = events
+        artifact_paths: tuple[str, ...] = ()
+        if self.save:
+            split = self.date_splits[item.date]
+            out = Path(self.cfg.output_root) / self.cfg.run_name
+            artifact_paths = tuple(
+                str(out / f"{split}_{name}.parquet")
+                for name in ("orders", "lifecycle", "returns", "ofi")
+            )
+        return ConsumerOutput(artifact_paths=artifact_paths, payload=payload)
+
+
+def prepare_day(
+    cfg: Config,
+    *,
+    code: str,
+    date: str,
+    events: pd.DataFrame,
+) -> dict[str, object]:
     print(f"[clusterlob] replay/standardize {code} {date}", flush=True)
     replay = replay_day(
-        raw_root=str(cfg.raw_root),
         snapshot_engine_root=str(cfg.snapshot_engine_root),
+        events=events,
         code=code,
         date=date,
         price_scale=cfg.price_scale,
@@ -62,10 +104,12 @@ def prepare_day(cfg: Config, *, code: str, date: str, use_cache: bool = False) -
         transform_cols=cfg.cluster.standardize_transform_cols,
     )
     eligible = standardized[standardized["eligible_for_cluster"]].copy()
-    prepared = {"replay": replay, "standardized": standardized, "eligible": eligible, "standardize_stats": stats}
-    if use_cache:
-        _write_prepared_cache(cache_dir, prepared)
-        print(f"[clusterlob] prepared cache wrote {code} {date}", flush=True)
+    prepared = {
+        "replay": replay,
+        "standardized": standardized,
+        "eligible": eligible,
+        "standardize_stats": stats,
+    }
     return prepared
 
 
@@ -86,6 +130,22 @@ def assign_prepared_day(prepared: dict[str, object], centroids: np.ndarray, *, b
     }
 
 
+def _iter_day_inputs(cfg: Config, dates: list[str]):
+    """Yield per-code inputs after exactly one logical load for each date."""
+    for date in dates:
+        raw = load_raw_day_slice(cfg.snapshot_engine_root, date, cfg.universe)
+        for code in cfg.universe:
+            order, trade, cancel = raw.for_code(code)
+            events = build_event_stream(
+                cfg.snapshot_engine_root,
+                order,
+                trade,
+                cancel,
+                price_scale=cfg.price_scale,
+            )
+            yield date, code, order, events
+
+
 def run_single_day(
     cfg: Config,
     *,
@@ -95,7 +155,21 @@ def run_single_day(
     require_sklearn: bool = False,
 ) -> dict[str, object]:
     do_save = cfg.save if save is None else bool(save)
-    prepared = prepare_day(cfg, code=code, date=date, use_cache=(do_save or cfg.cache_prepared))
+    raw = load_raw_day_slice(cfg.snapshot_engine_root, date, [code])
+    order, trade, cancel = raw.for_code(code)
+    events = build_event_stream(
+        cfg.snapshot_engine_root,
+        order,
+        trade,
+        cancel,
+        price_scale=cfg.price_scale,
+    )
+    prepared = prepare_day(
+        cfg,
+        code=code,
+        date=date,
+        events=events,
+    )
     replay = prepared["replay"]
     standardized = prepared["standardized"]
     stats: StandardizeStats = prepared["standardize_stats"]
@@ -132,13 +206,11 @@ def run_single_day(
     corr = correlation_table(ofi, returns) if len(ofi) else pd.DataFrame()
     names = name_clusters(corr, prof, min_abs_corr=cfg.cluster.naming_min_abs_corr) if len(corr) else {}
     composition = event_composition(clustered_events) if len(assigned) else pd.DataFrame()
-    audit = audit_order_types(cfg.raw_root, date, code)
+    audit = audit_order_types(order, date, code)
 
     out_dir = Path(cfg.output_root) / code / date
     artifacts = {
-        "order_features": maybe_write_parquet(standardized, out_dir / "order_features.parquet", save=do_save),
         "clustered_orders": maybe_write_parquet(assigned, out_dir / "clustered_orders.parquet", save=do_save),
-        "event_records": maybe_write_parquet(clustered_events, out_dir / "event_records.parquet", save=do_save),
         "order_lifecycle": maybe_write_parquet(lifecycle, out_dir / "order_lifecycle.parquet", save=do_save),
         "cluster_ofi": maybe_write_parquet(ofi, out_dir / "cluster_ofi.parquet", save=do_save),
     }
@@ -172,7 +244,16 @@ def run_single_day(
     }
 
 
-def run_train_test(cfg: Config, *, save: bool | None = None, require_sklearn: bool = False) -> dict[str, object]:
+def run_train_test(
+    cfg: Config,
+    *,
+    save: bool | None = None,
+    require_sklearn: bool = False,
+    extract_workers: int | None = None,
+    compute_workers: int | None = None,
+    extraction_executor_factory=None,
+    compute_executor_factory=None,
+) -> dict[str, object]:
     do_save = cfg.save if save is None else bool(save)
     train_dates = cfg.train_dates
     test_dates = cfg.test_dates
@@ -184,11 +265,63 @@ def run_train_test(cfg: Config, *, save: bool | None = None, require_sklearn: bo
     quality_rows: list[dict[str, object]] = []
     stats_rows: list[dict[str, object]] = []
     audits: list[dict[str, object]] = []
+    synthetic_date = test_dates[0] if test_dates else train_dates[0]
+    all_dates = list(dict.fromkeys([*train_dates, *test_dates]))
+    add_snapshot_engine_path(cfg.snapshot_engine_root)
+    from snapshot.query_plan import QueryPlan, append_query_telemetry
+    from snapshot.scheduler import DailyScheduler, SchedulerSettings
+
+    settings = SchedulerSettings.from_env(
+        extract_workers=extract_workers,
+        compute_workers=compute_workers,
+    )
+    scheduler_kwargs = {
+        "telemetry_sink": lambda row: append_query_telemetry(
+            row, output_root=cfg.output_root
+        )
+    }
+    if extraction_executor_factory is not None:
+        scheduler_kwargs["extraction_executor_factory"] = extraction_executor_factory
+    if compute_executor_factory is not None:
+        scheduler_kwargs["compute_executor_factory"] = compute_executor_factory
+    scheduler = DailyScheduler(settings, **scheduler_kwargs)
+    scheduler.register(
+        "clusterlob",
+        ClusterPrepareConsumer(
+            cfg=cfg,
+            synthetic_date=synthetic_date,
+            date_splits={
+                **{date: "train" for date in train_dates},
+                **{date: "test" for date in test_dates},
+            },
+            save=do_save,
+        ),
+    )
+    scheduler_run = scheduler.run(
+        [QueryPlan.create(date, cfg.universe) for date in all_dates],
+        manifest_path=Path(cfg.output_root)
+        / cfg.run_name
+        / "scheduler_manifest.jsonl",
+    )
+    failed_dates = [record for record in scheduler_run.dates if record.status == "failed"]
+    failed_tasks = [task for task in scheduler_run.tasks if task.status != "done"]
+    if failed_dates or failed_tasks:
+        details = [record.error for record in failed_dates] + [
+            f"{task.date}/{task.code}: {task.error}" for task in failed_tasks
+        ]
+        raise RuntimeError("ClusterLOB scheduler failures: " + "; ".join(details))
+    payloads = {
+        (task.date, task.code): task.payload
+        for task in scheduler_run.tasks
+        if task.consumer == "clusterlob"
+    }
+    synthetic_events: dict[str, pd.DataFrame] = {}
 
     for split, dates in [("train", train_dates), ("test", test_dates)]:
-        for code in cfg.universe:
-            for date in dates:
-                item = prepare_day(cfg, code=code, date=date, use_cache=(do_save or cfg.cache_prepared))
+        for date in dates:
+            for code in cfg.universe:
+                payload = payloads[(date, code)]
+                item = payload["prepared"]
                 prepared[(split, code, date)] = item
                 replay = item["replay"]
                 stats: StandardizeStats = item["standardize_stats"]
@@ -204,7 +337,9 @@ def run_train_test(cfg: Config, *, save: bool | None = None, require_sklearn: bo
                         "transform_cols": list(stats.transform_cols),
                     }
                 )
-                audits.append({"split": split, **audit_order_types(cfg.raw_root, date, code)})
+                audits.append({"split": split, **payload["audit"]})
+                if date == synthetic_date:
+                    synthetic_events[code] = payload["source_events"]
                 if split == "train" and len(item["eligible"]):
                     panels[code].append(item["eligible"][Z_COLUMNS].to_numpy(dtype=float))
 
@@ -274,7 +409,8 @@ def run_train_test(cfg: Config, *, save: bool | None = None, require_sklearn: bo
     synthetic_result = run_synthetic_recovery(
         cfg,
         code=reference,
-        date=(test_dates[0] if test_dates else train_dates[0]),
+        date=synthetic_date,
+        events=synthetic_events[reference],
         centroids=fits[reference].centroids,
     )
     print("[clusterlob] synthetic recovery complete", flush=True)
@@ -288,6 +424,8 @@ def run_train_test(cfg: Config, *, save: bool | None = None, require_sklearn: bo
         np.save(out_dir / "centroids_reference.npy", fits[reference].centroids)
         for split in ["train", "test"]:
             for name, df in outputs[split].items():
+                if name == "events":
+                    continue
                 artifacts[f"{split}_{name}"] = maybe_write_parquet(df, out_dir / f"{split}_{name}.parquet", save=True)
         artifacts["train_correlation"] = maybe_write_parquet(train_corr, out_dir / "train_correlation.parquet", save=True)
         artifacts["test_correlation"] = maybe_write_parquet(test_corr, out_dir / "test_correlation.parquet", save=True)
@@ -398,13 +536,14 @@ def run_synthetic_recovery(
     *,
     code: str,
     date: str,
+    events: pd.DataFrame,
     centroids: np.ndarray,
     n_children: int = 200,
     interval_ms: int = 1000,
 ) -> dict[str, pd.DataFrame]:
     baseline = replay_day(
-        raw_root=str(cfg.raw_root),
         snapshot_engine_root=str(cfg.snapshot_engine_root),
+        events=events,
         code=code,
         date=date,
         price_scale=cfg.price_scale,
@@ -449,8 +588,8 @@ def run_synthetic_recovery(
     ]
     synthetic = pd.concat(synthetic_parts, ignore_index=True)
     replay = replay_day(
-        raw_root=str(cfg.raw_root),
         snapshot_engine_root=str(cfg.snapshot_engine_root),
+        events=events,
         code=code,
         date=date,
         price_scale=cfg.price_scale,
@@ -526,15 +665,6 @@ def _stability_table(outputs: dict[str, dict[str, pd.DataFrame]]) -> pd.DataFram
             frames.append(orders)
     combined = _concat_or_empty(frames)
     return stability_metrics_by_group(combined) if len(combined) else pd.DataFrame()
-
-
-def _prepared_cache_dir(cfg: Config, *, code: str, date: str) -> Path:
-    flavor = (
-        f"w{cfg.cluster.window}_min{cfg.cluster.min_window}_"
-        f"inc{int(cfg.cluster.standardize_include_current)}_"
-        f"{_transform_cache_tag(cfg)}_tmv2_ps{cfg.price_scale}"
-    )
-    return Path(cfg.output_root) / "prepared_cache" / flavor / code / date
 
 
 def _cluster_share_dict(orders: pd.DataFrame) -> dict[int, float]:
@@ -708,73 +838,3 @@ def _format_markdown_cell(value: object) -> str:
     if isinstance(value, float):
         return f"{value:.6f}"
     return str(value).replace("|", "\\|")
-
-
-def _transform_cache_tag(cfg: Config) -> str:
-    cols = tuple(cfg.cluster.standardize_transform_cols)
-    if cfg.cluster.standardize_transform == "log1p" and cols == tuple(FEATURE_COLUMNS):
-        return "log1p"
-    if cfg.cluster.standardize_transform == "none":
-        return "none"
-    digest = sha256(",".join(cols).encode("utf-8")).hexdigest()[:8]
-    return f"{cfg.cluster.standardize_transform}_{digest}"
-
-
-def _prepared_cache_exists(cache_dir: Path) -> bool:
-    required = [
-        cache_dir / "standardized.parquet",
-        cache_dir / "event_records.parquet",
-        cache_dir / "midpoints.parquet",
-        cache_dir / "quality.json",
-        cache_dir / "standardize_stats.json",
-    ]
-    return all(path.exists() for path in required)
-
-
-def _write_prepared_cache(cache_dir: Path, prepared: dict[str, object]) -> None:
-    replay = prepared["replay"]
-    stats: StandardizeStats = prepared["standardize_stats"]
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    prepared["standardized"].to_parquet(cache_dir / "standardized.parquet", index=False)
-    replay.event_records.to_parquet(cache_dir / "event_records.parquet", index=False)
-    replay.midpoints.to_parquet(cache_dir / "midpoints.parquet", index=False)
-    (cache_dir / "quality.json").write_text(json.dumps(replay.quality, ensure_ascii=False, indent=2), encoding="utf-8")
-    (cache_dir / "standardize_stats.json").write_text(
-        json.dumps(
-            {
-                "degenerate_std": stats.degenerate_std,
-                "insufficient_rows": stats.insufficient_rows,
-                "transform": stats.transform,
-                "transform_cols": list(stats.transform_cols),
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-
-
-def _read_prepared_cache(cache_dir: Path) -> dict[str, object]:
-    from .book_state import ReplayResult
-
-    standardized = pd.read_parquet(cache_dir / "standardized.parquet")
-    event_records = pd.read_parquet(cache_dir / "event_records.parquet")
-    midpoints = pd.read_parquet(cache_dir / "midpoints.parquet")
-    quality = json.loads((cache_dir / "quality.json").read_text(encoding="utf-8"))
-    stats_raw = json.loads((cache_dir / "standardize_stats.json").read_text(encoding="utf-8"))
-    lifecycle = build_lifecycle(standardized, event_records)
-    replay = ReplayResult(
-        order_features=standardized,
-        event_records=event_records,
-        midpoints=midpoints,
-        lifecycle=lifecycle,
-        quality=quality,
-    )
-    eligible = standardized[standardized["eligible_for_cluster"]].copy()
-    stats = StandardizeStats(
-        degenerate_std={str(k): int(v) for k, v in stats_raw.get("degenerate_std", {}).items()},
-        insufficient_rows=int(stats_raw.get("insufficient_rows", 0)),
-        transform=str(stats_raw.get("transform", "none")),
-        transform_cols=tuple(stats_raw.get("transform_cols", FEATURE_COLUMNS)),
-    )
-    return {"replay": replay, "standardized": standardized, "eligible": eligible, "standardize_stats": stats}

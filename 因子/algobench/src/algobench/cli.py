@@ -44,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--end-date", default="")
     parser.add_argument("--period", default="")
     parser.add_argument("--workers", type=int, default=None)
+    parser.add_argument("--compute-workers", type=int, default=None)
     parser.add_argument(
         "--benchmark-sresp",
         action="store_true",
@@ -102,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             dates=dates,
             codes=codes or None,
             workers=args.workers,
+            compute_workers=args.compute_workers,
             force=args.force,
             benchmark_sresp=args.benchmark_sresp,
         )

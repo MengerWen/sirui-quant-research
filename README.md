@@ -1,41 +1,96 @@
 # Sirui Quant Research
 
-This private repository is the server-ready source of truth for the Sirui
-Level-2 snapshot and factor research code. The legacy files in
-`Quant_Research-Trading/26 Summer/❗思瑞投资` are retained only as historical
-reference.
+这是思瑞 Level-2 快照重建与因子研究代码在远程服务器上的源代码仓库。服务器工作目录为
+`/home/wenjie/hdd-store/sirui-quant-research`；代码本身不依赖这个绝对路径，仓库位置由
+`scripts/server-env.sh` 动态识别。
 
-## Included projects
+本地开发时，本仓库是 `D:/MG/_GitLinked/Quant_Research-Trading` 超级仓库中的子模块，
+当前工作区可通过实习目录的链接访问。远程仓库为
+`https://github.com/MengerWen/sirui-quant-research.git`。不要在业务代码中写入本地链接路径
+或服务器绝对路径。
 
-- `lv2_snapshot_workspace`: reconstruct full-depth snapshots from raw LV2 events.
-- `因子/lowlat`: low-latency and strategic-run evidence.
-- `因子/clusterlob`: order-flow clustering.
-- `因子/factor_lab`: short-horizon factor evaluation.
-- `因子/algobench`: unified algorithmic-footprint benchmark.
+## 项目结构
 
-The dashboard, private keys, credentials, raw datasets, caches, and generated
-outputs are intentionally excluded.
+- `lv2_snapshot_workspace`：Level-2 事件读取、订单簿回放与快照重建。
+- `因子/lowlat`：低延迟与策略性订单流证据。
+- `因子/clusterlob`：订单流聚类。
+- `因子/factor_lab`：短周期因子评价。
+- `因子/algobench`：统一算法足迹基准。
 
-## Required path variables
+## 服务器环境
 
-Copy `.env.example` only as a reference. On the server, run:
+进入仓库后执行：
 
 ```bash
 source scripts/server-env.sh
 ```
 
-This defines:
+关键设置为：
 
-- `SIRUI_REPO_ROOT`
-- `SIRUI_DATASET_ROOT`
-- `SIRUI_OUTPUT_ROOT`
+- `SIRUI_REPO_ROOT`：自动解析为当前仓库根目录。
+- `SIRUI_DB_LOGIN_PATH=l2`：MySQL 客户端登录配置；其中应包含 Doris 端口 `9030`。
+- `SIRUI_DB_NAME=l2`：Doris 数据库。
+- `SIRUI_OUTPUT_ROOT=/home/wenjie/hdd-store/outputs/sirui`：快照、因子与报告等中间产物。
+- `SIRUI_SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui`：大体积研究临时目录。
+- `SIRUI_CPU_QUOTA=16`、`SIRUI_MEM_QUOTA_GIB=128`：个人资源配额；程序不会探测整机资源。
 
-Keep the real `RQDATAC_CONF` in a permission-restricted file outside this
-repository, for example `~/.config/sirui/secrets.sh` with mode `600`.
+真实凭据由 `mysql_config_editor` 维护在服务器用户目录的登录配置中，不写入 Git。
+`RQDATAC_CONF` 同样只从仓库外、权限为 `600` 的文件载入。
 
-## Local verification
+如服务器尚未建立 `l2` 登录项，由本人在服务器终端交互式设置（主机名和密码不要写入
+脚本或聊天记录）：
 
-With the five projects installed in the active Python environment:
+```bash
+mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读用户>' --port=9030 --password
+```
+
+## Doris 查询红线
+
+原始订单簿数据仅通过 `lv2_snapshot_workspace/src/snapshot/io.py` 查询 Apache Doris
+4.0.6（MySQL 协议）。每条查询必须满足：明确字段、恰好一个交易日；全市场整日任务不加
+股票谓词，子集任务使用完整、经过审核的 `code =` 或 `code IN (...)` universe；`order`
+必须保留反引号。单个交易日、单张表始终只生成一条 SQL，不按股票数拆批。
+
+```sql
+SELECT seq, channel_no, code, qty, price
+FROM `order`
+WHERE date = '2024-01-02'
+  AND code IN ('000001', '000002', '002962')
+ORDER BY code, channel_no, seq;
+```
+
+禁止 `SELECT *`、日期范围或日期列表查询、批量导出数据库，以及把 Doris 原始
+`order`/`trade`/`cancel` 行缓存为 Parquet。快照、生命周期、因子面板、可用性清单和报告
+属于可复用的中间产物，可以写入 `SIRUI_OUTPUT_ROOT`。
+
+生产架构是“整日抽取、内存计算”：调度器以交易日为并发单位，默认同时处理 4 个日期；
+同一日期内三张表顺序、全速抽干，按 code 在内存中分发给 snapshot、lowlat、clusterlob
+和 algobench 消费者。数据库读取端不设置背压，也不存在固定 code 批量或按数据量动态拆批。
+
+## 运行入口
+
+```bash
+# 单日快照：显式子集；省略 --codes 表示全市场
+python -m snapshot.cli build-day-universe --date 2024-01-02 --codes 000001,600000
+
+# lowlat：不加 --execute 时只生成清单
+python -m lowlat.cli batch-evidence --dates 2024-01-02,2024-01-03 \
+  --codes 000001,600000 --execute --extract-workers 2
+
+# ClusterLOB：日期和 universe 来自配置
+python -m clusterlob.cli --config configs/mvp_smoke.yaml mvp --save
+
+# AlgoBench attention：--workers 表示日级抽取并发
+python -m algobench.cli attention-panel --config configs/attention13_m202507.yaml \
+  --date 2025-07-01 --workers 1
+```
+
+多日列表必须来自研究配置、RQData 或交易所日历，并在进入网关前展开为精确日期；不能从
+Doris 发现日期。全历史、全产品运行在存储容量核算完成前保持禁用。
+
+## 验证
+
+依赖安装完成后，可在服务器上执行非慢速测试：
 
 ```bash
 python -m pytest \
@@ -47,4 +102,5 @@ python -m pytest \
   -m "not slow" -q
 ```
 
-Generated files must be written below `SIRUI_OUTPUT_ROOT`, never into Git.
+连接真实 Doris 的 smoke 或 benchmark 必须另行批准精确日期、表、universe 和运行窗口。
+`scripts/benchmark_doris_streaming.py` 默认只做 dry-run，未通过显式审批门禁不会打开连接。

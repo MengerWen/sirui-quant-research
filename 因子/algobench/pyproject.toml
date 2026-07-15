@@ -23,5 +23,5 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-  "slow: requires real L2 parquet data",
+  "slow: requires an explicitly enabled live Doris stock-date query",
 ]

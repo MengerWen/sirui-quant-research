@@ -14,10 +14,8 @@ from algobench.paths import flags_path, lifecycle_path
 @pytest.mark.slow
 def test_one_stock_day_real_pipeline():
     if os.environ.get("RUN_ALGOBENCH_SLOW") != "1":
-        pytest.skip("set RUN_ALGOBENCH_SLOW=1 to run real-data smoke test")
+        pytest.skip("set RUN_ALGOBENCH_SLOW=1 to run the live Doris smoke test")
     cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "default.yaml")
-    if not cfg.dataset_root.exists():
-        pytest.skip(f"dataset not found: {cfg.dataset_root}")
     raw = dict(cfg.raw)
     raw["paths"] = dict(raw["paths"])
     temp_dir = Path(tempfile.mkdtemp(prefix="algobench_slow_"))
@@ -28,7 +26,6 @@ def test_one_stock_day_real_pipeline():
         raw=raw,
         path=cfg.path,
         output_root=temp_dir / "outputs",
-        dataset_root=cfg.dataset_root,
         lowlat_src=cfg.lowlat_src,
         snapshot_src=cfg.snapshot_src,
         config_hash=params_hash(raw),

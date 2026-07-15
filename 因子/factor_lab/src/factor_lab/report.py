@@ -100,7 +100,7 @@ def write_run_notes(
     lines += [
         "",
         "## 默认处理",
-        "- 路径统一采用 `_GitLinked` 规范路径（见 `configs/default.yaml`）。",
+        "- 仓库与产物路径分别由 `SIRUI_REPO_ROOT`、`SIRUI_OUTPUT_ROOT` 解析，不依赖本机绝对路径。",
         "- 单票 Phase A 的分布、关系、池化分组图用于端到端链路验证；截面 IC 与真实多空换手等待 Phase B 篮子数据。",
         "- `received_time` 未读取，所有时间均使用快照 `dt`。",
     ]

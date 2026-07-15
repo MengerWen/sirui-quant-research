@@ -2,17 +2,9 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Literal
+from typing import Sequence
 
 import pandas as pd
-import pyarrow.parquet as pq
-
-
-TABLE_COLUMNS = {
-    "order": ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side", "order_id", "ord_type"],
-    "trade": ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "bid_id", "ask_id"],
-    "cancel": ["seq", "channel_no", "code", "qty", "data_time", "received_time", "order_id"],
-}
 
 
 def add_snapshot_engine_path(snapshot_engine_root: str | Path) -> None:
@@ -24,48 +16,36 @@ def add_snapshot_engine_path(snapshot_engine_root: str | Path) -> None:
         sys.path.insert(0, text)
 
 
-def table_path(raw_root: str | Path, date: str, table: Literal["order", "trade", "cancel"]) -> Path:
-    return Path(raw_root) / "data" / "parquet_by_day" / str(date) / f"{table}.parquet"
-
-
-def read_table_for_code(
-    raw_root: str | Path,
+def load_raw_day_slice(
+    snapshot_engine_root: str | Path,
     date: str,
-    table: Literal["order", "trade", "cancel"],
-    code: str,
-) -> pd.DataFrame:
-    path = table_path(raw_root, date, table)
-    if not path.exists():
-        raise FileNotFoundError(path)
-    filters = [("code", "==", str(code).zfill(6).encode("ascii"))]
-    return pq.read_table(path, columns=TABLE_COLUMNS[table], filters=filters).to_pandas()
+    codes: Sequence[str] | None,
+):
+    """Load one logical day at the orchestration boundary."""
+    add_snapshot_engine_path(snapshot_engine_root)
+    from snapshot.query_plan import QueryPlan, load_raw_day
 
-
-def read_day_code(raw_root: str | Path, date: str, code: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    return (
-        read_table_for_code(raw_root, date, "order", code),
-        read_table_for_code(raw_root, date, "trade", code),
-        read_table_for_code(raw_root, date, "cancel", code),
-    )
+    normalized = None if codes is None else [str(code).zfill(6) for code in codes]
+    return load_raw_day(QueryPlan.create(date, normalized))
 
 
 def build_event_stream(
-    raw_root: str | Path,
     snapshot_engine_root: str | Path,
-    date: str,
-    code: str,
+    order: pd.DataFrame,
+    trade: pd.DataFrame,
+    cancel: pd.DataFrame,
     *,
     price_scale: int = 10000,
 ) -> pd.DataFrame:
+    """Build events from already-loaded in-memory tables."""
     add_snapshot_engine_path(snapshot_engine_root)
     from snapshot.events import build_event_stream as snapshot_build_event_stream
 
-    order, trade, cancel = read_day_code(raw_root, date, code)
     return snapshot_build_event_stream(order, trade, cancel, price_scale=price_scale)
 
 
-def audit_order_types(raw_root: str | Path, date: str, code: str) -> dict[str, object]:
-    order = read_table_for_code(raw_root, date, "order", code)
+def audit_order_types(order: pd.DataFrame, date: str, code: str) -> dict[str, object]:
+    """Audit order types without issuing another database query."""
     ord_type = order["ord_type"].map(_decode)
     price0 = pd.to_numeric(order["price"], errors="coerce").eq(0)
     counts = ord_type.value_counts(dropna=False).to_dict()

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from .events import add_snapshot_engine_path, build_event_stream
+from .events import add_snapshot_engine_path
 from .features import BUY, SELL, FeatureState, compute_order_features, midpoint_i, normalize_ord_type, normalize_side, update_mid_change_state
 from .lifecycle import build_lifecycle
 from .returns import session_name
@@ -21,8 +21,8 @@ class ReplayResult:
 
 def replay_day(
     *,
-    raw_root: str,
     snapshot_engine_root: str,
+    events: pd.DataFrame,
     code: str,
     date: str,
     price_scale: int = 10000,
@@ -34,7 +34,6 @@ def replay_day(
     add_snapshot_engine_path(snapshot_engine_root)
     from snapshot.orderbook import OrderBook
 
-    events = build_event_stream(raw_root, snapshot_engine_root, date, code, price_scale=price_scale)
     book = OrderBook(strict=strict)
     feature_state = FeatureState()
     clusterable_types = {x.upper()[:1] for x in event_types_for_cluster}

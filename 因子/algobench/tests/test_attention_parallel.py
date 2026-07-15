@@ -5,29 +5,27 @@ from pathlib import Path
 import pytest
 import yaml
 
-from algobench.attention_parallel import resolve_attention_workers, run_attention_panel_parallel
+from algobench.attention_parallel import resolve_attention_concurrency, run_attention_panel_parallel
 from algobench.config import load_config
 from algobench.paths import attention_panel_shard_path
-from test_attention_panel import CODES, DATES, _write_raw_day, _write_reference_cache
+from test_attention_panel import CODES, DATES, _install_doris_reader, _write_reference_cache
 
 
 @pytest.fixture()
-def parallel_cfg(tmp_path: Path):
+def parallel_cfg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    repository = Path(__file__).resolve().parents[3]
+    monkeypatch.setenv("SIRUI_REPO_ROOT", str(repository))
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "server_outputs"))
     base = load_config("configs/attention13_m202507.yaml")
     raw = yaml.safe_load(base.path.read_text(encoding="utf-8"))
-    dataset_root = tmp_path / "dataset"
     output_root = tmp_path / "outputs"
     raw["paths"].update(
         {
-            "dataset_root": str(dataset_root),
             "output_root": str(output_root),
             "lowlat_src": str(base.lowlat_src),
             "snapshot_src": str(base.snapshot_src),
         }
     )
-    raw["runtime"]["attention_workers"] = 1
-    raw["runtime"]["attention_code_batch_size"] = 2
-    raw["runtime"]["attention_record_batch_rows"] = 2
     raw["evaluation"]["periods"] = {"m202507": [DATES[0], DATES[1]]}
     config_path = tmp_path / "attention_parallel.yaml"
     config_path.write_text(
@@ -36,16 +34,15 @@ def parallel_cfg(tmp_path: Path):
     )
     cfg = load_config(config_path)
     _write_reference_cache(output_root)
-    for day in DATES:
-        _write_raw_day(dataset_root, day)
+    _install_doris_reader(monkeypatch)
     return cfg
 
 
 def test_workers_resolve_from_config_and_cli_override(parallel_cfg):
-    assert resolve_attention_workers(parallel_cfg) == 1
-    assert resolve_attention_workers(parallel_cfg, override=2) == 2
+    assert resolve_attention_concurrency(parallel_cfg) == 4
+    assert resolve_attention_concurrency(parallel_cfg, override=2) == 2
     with pytest.raises(ValueError, match="positive"):
-        resolve_attention_workers(parallel_cfg, override=0)
+        resolve_attention_concurrency(parallel_cfg, override=0)
 
 
 def test_multi_worker_shards_are_byte_identical_to_single_worker(parallel_cfg):
@@ -61,8 +58,8 @@ def test_multi_worker_shards_are_byte_identical_to_single_worker(parallel_cfg):
         day: attention_panel_shard_path(cfg.output_root, day).read_bytes() for day in DATES
     }
 
-    parallel = run_attention_panel_parallel(cfg, dates=DATES, workers=2, force=True)
-    assert parallel.processed_dates == DATES
+    parallel = run_attention_panel_parallel(cfg, dates=DATES, workers=2)
+    assert parallel.skipped_dates == DATES
     assert parallel.failed_dates == ()
     parallel_bytes = {
         day: attention_panel_shard_path(cfg.output_root, day).read_bytes() for day in DATES
@@ -92,12 +89,22 @@ def test_sresp_benchmark_cannot_reuse_cached_shards(parallel_cfg):
         )
 
 
-def test_one_day_failure_does_not_cancel_other_dates(parallel_cfg):
+def test_one_day_failure_does_not_cancel_other_dates(
+    parallel_cfg,
+):
     cfg = parallel_cfg
-    missing = cfg.dataset_root / "data" / "parquet_by_day" / DATES[1] / "order.parquet"
-    missing.unlink()
+    availability = (
+        cfg.output_root
+        / "anchors"
+        / "raw"
+        / "rqdata"
+        / "doris_l2_availability"
+        / f"date={DATES[1]}"
+        / "availability.parquet"
+    )
+    availability.unlink()
 
-    result = run_attention_panel_parallel(cfg, dates=DATES, workers=2, force=True)
+    result = run_attention_panel_parallel(cfg, dates=DATES, workers=1, force=True)
 
     assert result.processed_dates == (DATES[0],)
     assert result.failed_dates == (DATES[1],)

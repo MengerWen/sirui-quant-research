@@ -1,99 +1,67 @@
 # LV2 Snapshot Workspace
 
-This workspace rebuilds 100ms snapshots from raw LV2 event Parquet files.
+该项目通过唯一 Apache Doris 网关读取精确单日 Level-2 事件，在内存中重放订单簿并生成
+100ms、3s 或其他频率的派生快照。默认登录项和数据库均为 `l2`，分别由
+`SIRUI_DB_LOGIN_PATH`、`SIRUI_DB_NAME` 覆盖。
 
-## Scope
+## 数据访问契约
 
-- Source data is read-only and selected by `SIRUI_DATASET_ROOT`.
-- Generated artifacts go under `$SIRUI_OUTPUT_ROOT/lv2_snapshot_workspace/`.
-- Prices are stored as integer ticks with `price_scale=10000`.
-- Event replay order is `channel_no, seq`; snapshot grid points consume all events with `data_time <= t`.
-- `src/snapshot/orderbook.py` only consumes standardized events and does not read Parquet directly.
+- 生产原始入口只有 `src/snapshot/io.py`；业务模块和 notebook 不接收任意 SQL。
+- 每个交易日、每张表只有一条 SQL：明确字段、精确 `date =`、
+  `ORDER BY code, channel_no, seq`。
+- 全市场整日任务省略 code 条件；子集任务使用完整、显式的 code universe。
+- 同日三表顺序抽取，pyarrow 流式解析并全速抽干 stdout；不存在固定 code 分批、动态拆批
+  或向数据库传导的消费背压。
+- 日期来自配置、RQData 或交易所日历；禁止通过 Doris 查询发现日期。
+- 原始三表和标准化事件只驻留内存。允许保存快照、验证结果、查询遥测和报告；详见
+  [`docs/storage-boundary.md`](../docs/storage-boundary.md)。
 
-## Quick Start
+## 环境与安装
+
+从仓库根目录执行：
 
 ```bash
-python -m pip install -e '.[dev]'
+source scripts/server-env.sh
+python -m pip install -e 'lv2_snapshot_workspace[dev]'
 python -m snapshot.cli --help
-python -m pytest
 ```
 
-Build the mentor sample after Ricequant reference data is cached or a previous close is known:
+输出默认写到 `$SIRUI_OUTPUT_ROOT/lv2_snapshot_workspace`，临时数据写到
+`$SIRUI_SCRATCH_ROOT/lv2_snapshot_workspace`。程序只读取显式配额
+`SIRUI_CPU_QUOTA`、`SIRUI_MEM_QUOTA_GIB`，不探测整机资源。
+
+## 运行
+
+单票入口只用于调试：
 
 ```bash
-python -m snapshot.cli build-day --code 000001 --date 2024-01-02 --prev-close 9.39
-python -m snapshot.cli build-day --code 000001 --date 2024-01-02 --grid-ms 3000 --prev-close 9.39
-python -m snapshot.cli compare3 --code 000001 --date 2024-01-02
+python -m snapshot.cli build-day --code 000001 --date 2024-01-02 \
+  --grid-ms 100 --prev-close 9.39
 ```
 
-The sample artifacts are `outputs/sample/000001_2024-01-02_100ms.parquet` and `outputs/sample/000001_2024-01-02_3s.parquet`. The three-way validation outputs are written under `outputs/reports/threeway/code=000001/date=2024-01-02/`.
-
-## 000001 Range Workflow
-
-Phase 3 is run through the resumable range command. With `--compare-ref`, the command also fetches/caches Ricequant tick data, uses its `prev_close` for the day, splits top-5 book diffs from trade-stat diffs, and records anomalous days without stopping the whole batch unless `--fail-fast` is supplied.
-The summary CSV is merged by `code,date` on each run, so smaller batches can be run repeatedly without losing earlier dates. Use `--replace-summary` only when intentionally rebuilding the report from scratch.
+批量生产入口按日共享三表读取：
 
 ```bash
-python -m snapshot.cli eventwise-ref --code 000001 --date 2024-01-02
-python -m snapshot.cli build-range --code 000001 --compare-ref --skip-existing --max-days 26 --replace-summary
-python -m snapshot.cli report-range --code 000001
+# 明确子集
+python -m snapshot.cli build-day-universe --date 2024-01-02 \
+  --codes 000001,600000 --grid-ms 100 --non-strict
+
+# 全市场；大规模运行前必须先完成存储容量核算
+python -m snapshot.cli build-day-universe --date 2024-01-02 \
+  --grid-ms 100 --non-strict
 ```
 
-Outputs:
-
-- Historical 100ms range outputs: `outputs/snapshots/code=000001/date=YYYY-MM-DD/snapshots.parquet`
-- New grid-partitioned range outputs: `outputs/snapshots/code=000001/grid=<grid_label>/date=YYYY-MM-DD/snapshots.parquet`
-- `outputs/reports/000001_range_summary.csv`
-- `outputs/reports/000001_validation_report.md`
-- `outputs/reports/eventwise/code=000001/date=YYYY-MM-DD/summary.csv`
-- `outputs/reports/diffs/code=000001/date=YYYY-MM-DD/diffs.csv` when Ricequant comparison has differences
-
-For validation-only refreshes, keep the range locked to existing snapshot partitions with `--skip-existing --max-days <existing_day_count>`. The current regenerated report covers 26 existing days and does not expand to the full 595-day manifest.
-
-The primary proof for `000001 / 2024-01-02` is eventwise replay against Ricequant ticks: open call, continuous trading, and close call all hit 100% within the reported empirical window. Grid-sampled comparison is retained as an auxiliary measurement; it now really compares top-5 book fields and reports the remaining timing-window diffs instead of claiming `book_diff_rows=0`.
-
-## SZ/SSE Seven-Day Mentor Pack
-
-Plan 03 validates one Shanghai stock and one Shenzhen stock over the first seven manifest dates only:
-
-- SSE: `600000` (Shanghai main board)
-- SZSE: `000001` (Shenzhen main board)
-- Dates: `available_dates()[:7]`, 2024-01-02 through 2024-01-10 trading days
-
-The bounded workflow is:
+多个日期必须显式列出；`build-range` 仍是单票验证工具，不是全市场生产调度器：
 
 ```bash
-python -m snapshot.cli cache-ref --code 600000 --date 2024-01-02
-python -m snapshot.cli build-day --code 600000 --date 2024-01-02 --grid-ms 100 --non-strict
-python -m snapshot.cli build-day --code 600000 --date 2024-01-02 --grid-ms 3000 --non-strict
-python -m snapshot.cli eventwise-ref --code 600000 --date 2024-01-02 --non-strict
-python -m snapshot.cli compare3 --code 600000 --date 2024-01-02
-python -m snapshot.cli render-sz-sh --codes 600000 000001 --representative-date 2024-01-02 --max-days 7
+python -m snapshot.cli build-range --code 000001 \
+  --dates 2024-01-02,2024-01-03,2024-01-04 --compare-ref --skip-existing
 ```
 
-Repeat the first five commands for each `(code, date)` in `{600000, 000001} x available_dates()[:7]`. Do not run an unbounded `build-range`; keep batch scope pinned to seven dates. For Fix 02, rebuild the 14 sample 100ms/3s files because auction encoding changed.
+测试不需要连接 Doris：
 
-Outputs:
+```bash
+python -m pytest tests -m 'not slow' -q
+```
 
-- `outputs/reports/summary_sz_vs_sh.csv`
-- `outputs/reports/summary_sz_vs_sh.png`
-- `outputs/reports/auction_boundary_misses.csv`
-- `outputs/reports/crossed_book_points.csv`
-- `outputs/reports/threeway/code=<code>/date=2024-01-02/threeway_overlay.png`
-- `outputs/reports/threeway/code=<code>/date=2024-01-02/threeway_table.png`
-- `notebooks/05_sz_sh.ipynb`
-
-SSE details that should not be misread as reconstruction bugs:
-
-- Shanghai `order_id` is not the same as `seq`; replay order remains `channel_no, seq`, while book identity remains `order_id`.
-- Shanghai trades can reference an aggressor order id that never appeared as a standalone order record. This is normal for immediately filled aggressor orders. Run SSE with `--non-strict`; `missing_refs` is not a correctness criterion.
-- The authority metric for the continuous session is `volume_keyed_cont_hit_rate`: same cumulative volume and same top-5 book signature, with no wall-clock window. In the Plan 03 run, both `600000` and `000001` are 100% on all seven dates.
-- `600000` has small `continuous_crossed_book` counts on the seven dates. Inspection shows these are session-boundary grid points around 09:25 and/or 15:00, not continuous trading mismatches; the volume-keyed Ricequant proof remains 100%.
-
-Fix 02 notes:
-
-- `compare_to_ref` uses nearest-grid alignment inside a 1600ms symmetric window for Ricequant wall-clock ticks. This fixes the SSE sub-second timestamp artifact without changing field equality checks.
-- `indicative_auction` returns `(0, 0, 0)` when the accumulated auction book has no executable overlap (`matched_vol == 0`). Crossed auction behavior is unchanged.
-- The mentor-facing table leads with `c1_exact_rate`, `cont_volume_keyed_hit_rate`, and `auction_hit_rate`. `c2_wallclock_match_rate` is a diagnostic column only.
-- 墙钟对齐为诊断用途，受米筐快照打标时刻与逐笔事件时间的差异影响（深市标签滞后约 0.1–1s；沪市时间戳带约 0.7s 亚秒偏移），故数值偏低且沪深不可直接横比；正确性以“成交量对齐命中率”列为准。
-- After Fix 02, all 14 daily rows keep `c1_exact_rate=1.0`, `c1_mismatch_count=0`, and `cont_volume_keyed_hit_rate=1.0`. SSE diagnostic C2 is no longer 0.0 and falls in the same broad range as SZSE. Remaining auction misses are listed in `outputs/reports/auction_boundary_misses.csv`; they are Ricequant boundary placeholder rows with zero top-1 auction quote.
+真实 Doris smoke/benchmark 只能在另行批准的精确日期、表、universe 和窗口内执行。

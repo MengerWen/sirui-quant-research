@@ -7,7 +7,7 @@ from pathlib import Path
 
 ALGOBENCH_ROOT = Path(__file__).resolve().parents[2]
 RESEARCH_ROOT = ALGOBENCH_ROOT.parent
-WORKSPACE_ROOT = RESEARCH_ROOT.parent
+_DISCOVERED_WORKSPACE_ROOT = RESEARCH_ROOT.parent
 
 
 def _environment_path(name: str, fallback: Path) -> Path:
@@ -16,6 +16,9 @@ def _environment_path(name: str, fallback: Path) -> Path:
     return path.resolve()
 
 
+WORKSPACE_ROOT = _environment_path("SIRUI_REPO_ROOT", _DISCOVERED_WORKSPACE_ROOT)
+RESEARCH_ROOT = (WORKSPACE_ROOT / "因子").resolve()
+ALGOBENCH_ROOT = (RESEARCH_ROOT / "algobench").resolve()
 DEFAULT_OUTPUT_ROOT = (
     _environment_path("SIRUI_OUTPUT_ROOT", WORKSPACE_ROOT / "outputs") / "algobench"
 ).resolve()
@@ -24,10 +27,6 @@ DEFAULT_FACTOR_REGISTRY = ALGOBENCH_ROOT / "configs" / "factor_registry.yaml"
 DEFAULT_EVALV2_CONFIG = ALGOBENCH_ROOT / "configs" / "evalv2.yaml"
 DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
 DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
-DEFAULT_DATASET_ROOT = _environment_path(
-    "SIRUI_DATASET_ROOT",
-    WORKSPACE_ROOT / "data" / "rql2_tick_20240102_20260622",
-)
 ATTENTION_PERIODS = ("m202507",)
 
 

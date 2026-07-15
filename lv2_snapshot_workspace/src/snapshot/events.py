@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 
@@ -88,8 +86,3 @@ def _copy_common(out: pd.DataFrame, df: pd.DataFrame, *, price_scale: int, has_p
 
 def _decode_series(series: pd.Series) -> pd.Series:
     return series.map(lambda x: x.decode("ascii", errors="ignore") if isinstance(x, (bytes, bytearray)) else str(x))
-
-
-def write_events(events: pd.DataFrame, path: str | Path) -> None:
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    events.to_parquet(path, index=False)

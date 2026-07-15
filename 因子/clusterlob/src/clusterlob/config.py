@@ -24,7 +24,6 @@ class ClusterConfig:
 
 @dataclass(frozen=True)
 class Config:
-    raw_root: Path
     snapshot_engine_root: Path
     output_root: Path
     run_name: str
@@ -37,7 +36,6 @@ class Config:
     bucket_minutes: int
     event_types_for_cluster: list[str]
     returns_price: str
-    cache_prepared: bool
     save: bool
     config_path: Path
 
@@ -49,7 +47,6 @@ def load_config(path: str | Path) -> Config:
 
     c = raw.get("cluster", {}) or {}
     cfg = Config(
-        raw_root=_resolve_config_path(raw["raw_root"], config_path),
         snapshot_engine_root=_resolve_config_path(raw["snapshot_engine_root"], config_path),
         output_root=_resolve_config_path(raw["output_root"], config_path),
         run_name=str(raw.get("run_name", config_path.stem)),
@@ -73,7 +70,6 @@ def load_config(path: str | Path) -> Config:
         bucket_minutes=int(raw.get("bucket_minutes", 30)),
         event_types_for_cluster=[str(x).upper()[:1] for x in raw.get("event_types_for_cluster", ["L", "U"])],
         returns_price=str(raw.get("returns_price", "mid")),
-        cache_prepared=bool(raw.get("cache_prepared", False)),
         save=bool(raw.get("save", False)),
         config_path=config_path,
     )

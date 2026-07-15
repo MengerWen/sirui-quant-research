@@ -1,61 +1,556 @@
-# 去 E 盘大数据仓库里，只把某天、某只股票、必要字段拿出来
+"""The repository's only production gateway for raw Apache Doris rows.
+
+Callers provide a structured :class:`DorisQuerySpec`; arbitrary SQL text is
+never accepted. The mysql subprocess is drained at full speed, rows are split
+at ordered ``code`` boundaries, and this module exposes no disk writer.
+"""
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Literal
+from dataclasses import dataclass
+from datetime import date as date_type
+import io
+import re
+import subprocess
+import sys
+import threading
+import time
+from typing import Any, Callable, Iterator, Literal, Sequence
 
 import pandas as pd
-import pyarrow.parquet as pq
 
-from .paths import DATASET_ROOT
+from .paths import DB_LOGIN_PATH, DB_NAME
 
-TABLE_COLUMNS = {
-    "order": ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side", "order_id", "ord_type"],
-    "trade": ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "bid_id", "ask_id"],
-    "cancel": ["seq", "channel_no", "code", "qty", "data_time", "received_time", "order_id"],
+
+TableName = Literal["order", "trade", "cancel"]
+ParserBackend = Literal["pyarrow", "pandas"]
+
+TABLE_COLUMNS: dict[TableName, tuple[str, ...]] = {
+    "order": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "received_time",
+        "side",
+        "order_id",
+        "ord_type",
+    ),
+    "trade": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "received_time",
+        "bid_id",
+        "ask_id",
+    ),
+    "cancel": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "received_time",
+        "order_id",
+    ),
 }
 
+_SAFE_OPTION_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+_CODE_RE = re.compile(r"^[0-9]{6}$")
+_EXACT_DATE_RE = re.compile(r"\bdate\s*=\s*'(\d{4}-\d{2}-\d{2})'", re.IGNORECASE)
+_FORBIDDEN_DATE_RE = re.compile(
+    r"\bdate\s*(?:<|>|BETWEEN\b|IN\s*\()", re.IGNORECASE
+)
+_FORBIDDEN_SQL_RE = re.compile(r"\b(?:JOIN|UNION)\b|--|/\*", re.IGNORECASE)
+_STRING_COLUMNS = {"code", "side", "ord_type"}
+_TIMESTAMP_COLUMNS = {"data_time", "received_time"}
+_STDERR_LIMIT = 64 * 1024
 
-def day_dir(date: str, dataset_root: str | Path = DATASET_ROOT) -> Path:
-    return Path(dataset_root) / "data" / "parquet_by_day" / date
+PopenFactory = Callable[..., Any]
+PeakRssReader = Callable[[], int]
 
 
-def table_path(date: str, table: Literal["order", "trade", "cancel"], dataset_root: str | Path = DATASET_ROOT) -> Path:
-    return day_dir(date, dataset_root) / f"{table}.parquet"
+class DorisQueryError(RuntimeError):
+    """Raised when the MySQL-protocol client cannot complete a Doris query."""
+
+
+@dataclass
+class StreamMetrics:
+    rows: int = 0
+    bytes_read: int = 0
+    first_row_seconds: float = 0.0
+    elapsed_seconds: float = 0.0
+    peak_rss_bytes: int = 0
+
+
+def validate_date(value: str) -> str:
+    text = str(value)
+    if len(text) != 10:
+        raise ValueError(f"date must be YYYY-MM-DD, got {value!r}")
+    try:
+        parsed = date_type.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(f"date must be a real YYYY-MM-DD date, got {value!r}") from exc
+    if parsed.isoformat() != text:
+        raise ValueError(f"date must be canonical YYYY-MM-DD, got {value!r}")
+    return text
+
+
+def validate_code(value: str) -> str:
+    text = str(value)
+    if not _CODE_RE.fullmatch(text):
+        raise ValueError(f"code must contain exactly six digits, got {value!r}")
+    return text
+
+
+def validate_codes(values: Sequence[str]) -> tuple[str, ...]:
+    if isinstance(values, (str, bytes)):
+        raise TypeError("codes must be a sequence of six-digit strings")
+    codes = tuple(dict.fromkeys(validate_code(value) for value in values))
+    if not codes:
+        raise ValueError("explicit universe must contain at least one stock code")
+    return codes
+
+
+def validate_table(value: str) -> TableName:
+    if value not in TABLE_COLUMNS:
+        raise ValueError(f"table must be one of {sorted(TABLE_COLUMNS)}, got {value!r}")
+    return value  # type: ignore[return-value]
+
+
+def validate_columns(table: TableName, values: Sequence[str]) -> tuple[str, ...]:
+    if isinstance(values, (str, bytes)):
+        raise TypeError("columns must be a sequence of allow-listed names")
+    columns = tuple(str(value) for value in values)
+    if not columns:
+        raise ValueError("at least one explicit column is required")
+    if len(set(columns)) != len(columns):
+        raise ValueError("columns must not contain duplicates")
+    invalid = [column for column in columns if column not in TABLE_COLUMNS[table]]
+    if invalid:
+        raise ValueError(f"columns outside the {table} allow-list: {invalid}")
+    return columns
+
+
+@dataclass(frozen=True)
+class DorisQuerySpec:
+    """One table and exactly one day; ``codes=None`` means the full market."""
+
+    date: str
+    table: TableName
+    codes: tuple[str, ...] | None
+    columns: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        table = validate_table(self.table)
+        object.__setattr__(self, "date", validate_date(self.date))
+        object.__setattr__(self, "table", table)
+        if self.codes is not None:
+            object.__setattr__(self, "codes", validate_codes(self.codes))
+        object.__setattr__(self, "columns", validate_columns(table, self.columns))
+
+
+def make_query_spec(
+    date: str,
+    table: TableName,
+    codes: Sequence[str] | None,
+    *,
+    columns: Sequence[str] | None = None,
+) -> DorisQuerySpec:
+    table_name = validate_table(table)
+    return DorisQuerySpec(
+        date=date,
+        table=table_name,
+        codes=None if codes is None else tuple(codes),
+        columns=tuple(TABLE_COLUMNS[table_name] if columns is None else columns),
+    )
+
+
+def build_select_sql(spec: DorisQuerySpec) -> str:
+    """Build the only supported raw-row query shape."""
+
+    if not isinstance(spec, DorisQuerySpec):
+        raise TypeError("build_select_sql requires a DorisQuerySpec")
+    table_sql = "`order`" if spec.table == "order" else spec.table
+    clauses = [f"date = '{spec.date}'"]
+    if spec.codes is not None:
+        if len(spec.codes) == 1:
+            clauses.append(f"code = '{spec.codes[0]}'")
+        else:
+            quoted = ", ".join(f"'{code}'" for code in spec.codes)
+            clauses.append(f"code IN ({quoted})")
+    sql = (
+        f"SELECT {', '.join(spec.columns)}\n"
+        f"FROM {table_sql}\n"
+        f"WHERE {' AND '.join(clauses)}\n"
+        "ORDER BY code, channel_no, seq;"
+    )
+    _validate_generated_select(spec, sql)
+    return sql
+
+
+def _validate_generated_select(spec: DorisQuerySpec, sql: str) -> None:
+    statement = sql.strip()
+    if not statement.startswith("SELECT ") or statement.count(";") != 1:
+        raise ValueError("Doris gateway must generate exactly one SELECT statement")
+    if "SELECT *" in statement.upper() or _FORBIDDEN_SQL_RE.search(statement):
+        raise ValueError("Doris gateway generated a forbidden SQL construct")
+    dates = _EXACT_DATE_RE.findall(statement)
+    if dates != [spec.date] or _FORBIDDEN_DATE_RE.search(statement):
+        raise ValueError("Doris gateway requires exactly one exact date predicate")
+    if spec.table == "order" and "FROM `order`" not in statement:
+        raise ValueError("the reserved order table must be backticked")
+    if spec.codes is None and re.search(r"\bcode\s*(?:=|IN\s*\()", statement, re.IGNORECASE):
+        raise ValueError("full-market queries must not invent a code predicate")
+
+
+def _validate_client_option(name: str, value: str) -> str:
+    text = str(value)
+    if not _SAFE_OPTION_RE.fullmatch(text):
+        raise ValueError(f"{name} contains unsupported characters")
+    return text
+
+
+def _mysql_command(*, login_path: str, database: str) -> list[str]:
+    profile = _validate_client_option("login path", login_path)
+    schema = _validate_client_option("database", database)
+    # --raw is safe only because TABLE_COLUMNS contains numbers, timestamps,
+    # six-digit codes, and enum-like side/type fields. If a free-text column is
+    # ever allow-listed, remove --raw and implement MySQL escape decoding first.
+    return [
+        "mysql",
+        f"--login-path={profile}",
+        f"--database={schema}",
+        "--batch",
+        "--raw",
+        "--quick",
+        "--skip-column-names",
+        "--default-character-set=utf8mb4",
+    ]
+
+
+def _safe_diagnostic(stderr: str | None) -> str:
+    text = (stderr or "Doris query failed").strip()
+    text = re.sub(r"--(?:login-path|database)=\S+", "[redacted option]", text)
+    return text[:1000]
+
+
+class _CountingRaw(io.RawIOBase):
+    def __init__(self, raw: Any, *, started: float) -> None:
+        self.raw = raw
+        self.started = started
+        self.bytes_read = 0
+        self.first_byte_seconds = 0.0
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: bytearray) -> int:
+        if hasattr(self.raw, "readinto"):
+            count = self.raw.readinto(buffer)
+        else:
+            chunk = self.raw.read(len(buffer))
+            count = len(chunk)
+            buffer[:count] = chunk
+        count = int(count or 0)
+        if count:
+            if self.bytes_read == 0:
+                self.first_byte_seconds = time.perf_counter() - self.started
+            self.bytes_read += count
+        return count
+
+
+class _StderrDrain:
+    def __init__(self, stream: Any) -> None:
+        self.stream = stream
+        self.chunks: list[bytes] = []
+        self.kept = 0
+        self.thread = threading.Thread(target=self._run, name="doris-stderr-drain", daemon=True)
+
+    def start(self) -> None:
+        self.thread.start()
+
+    def join(self) -> None:
+        self.thread.join(timeout=5.0)
+
+    def text(self) -> str:
+        return b"".join(self.chunks).decode("utf-8", errors="replace")
+
+    def _run(self) -> None:
+        while True:
+            chunk = self.stream.read(64 * 1024)
+            if not chunk:
+                return
+            if isinstance(chunk, str):
+                chunk = chunk.encode("utf-8", errors="replace")
+            remaining = _STDERR_LIMIT - self.kept
+            if remaining > 0:
+                kept = bytes(chunk[:remaining])
+                self.chunks.append(kept)
+                self.kept += len(kept)
+
+
+def iter_table_by_code(
+    spec: DorisQuerySpec,
+    *,
+    backend: ParserBackend = "pyarrow",
+    login_path: str = DB_LOGIN_PATH,
+    database: str = DB_NAME,
+    popen_factory: PopenFactory = subprocess.Popen,
+    arrow_threads: int | None = None,
+    parser_block_size: int = 32 << 20,
+    metrics: StreamMetrics | None = None,
+    peak_rss_reader: PeakRssReader | None = None,
+) -> Iterator[tuple[str, pd.DataFrame]]:
+    """Drain one table/day query and yield contiguous per-code frames."""
+
+    if "code" not in spec.columns:
+        raise ValueError("iter_table_by_code requires the code column")
+    if backend not in {"pyarrow", "pandas"}:
+        raise ValueError("backend must be 'pyarrow' or 'pandas'")
+    if arrow_threads is not None and int(arrow_threads) <= 0:
+        raise ValueError("arrow_threads must be positive")
+    if int(parser_block_size) <= 0:
+        raise ValueError("parser_block_size must be positive")
+
+    current_metrics = metrics if metrics is not None else StreamMetrics()
+    current_metrics.rows = 0
+    current_metrics.bytes_read = 0
+    current_metrics.first_row_seconds = 0.0
+    current_metrics.elapsed_seconds = 0.0
+    started = time.perf_counter()
+    sql = build_select_sql(spec)
+    process = popen_factory(
+        _mysql_command(login_path=login_path, database=database),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=0,
+    )
+    if process.stdin is None or process.stdout is None or process.stderr is None:
+        _terminate_process(process)
+        raise DorisQueryError("mysql subprocess did not expose all required pipes")
+
+    stderr_drain = _StderrDrain(process.stderr)
+    stderr_drain.start()
+    counting = _CountingRaw(process.stdout, started=started)
+    completed = False
+    try:
+        process.stdin.write((sql + "\n").encode("utf-8"))
+        process.stdin.close()
+        frames = (
+            _iter_pyarrow_frames(
+                counting,
+                spec.columns,
+                arrow_threads=arrow_threads,
+                block_size=int(parser_block_size),
+            )
+            if backend == "pyarrow"
+            else _iter_pandas_frames(counting, spec.columns)
+        )
+        for code, frame in _split_frames_by_code(frames):
+            current_metrics.rows += len(frame)
+            yield code, frame
+        completed = True
+    finally:
+        if not completed and _process_running(process):
+            _terminate_process(process)
+        try:
+            process.stdout.close()
+        except Exception:  # noqa: BLE001 - cleanup must not mask the query result.
+            pass
+        returncode = _wait_process(process)
+        stderr_drain.join()
+        current_metrics.bytes_read = counting.bytes_read
+        current_metrics.first_row_seconds = counting.first_byte_seconds
+        current_metrics.elapsed_seconds = time.perf_counter() - started
+        current_metrics.peak_rss_bytes = int((peak_rss_reader or process_peak_rss_bytes)())
+        if completed and returncode != 0:
+            raise DorisQueryError(_safe_diagnostic(stderr_drain.text()))
+
+
+def _iter_pyarrow_frames(
+    raw: _CountingRaw,
+    columns: Sequence[str],
+    *,
+    arrow_threads: int | None,
+    block_size: int,
+) -> Iterator[pd.DataFrame]:
+    import pyarrow as pa
+    import pyarrow.csv as pacsv
+
+    if arrow_threads is not None:
+        pa.set_cpu_count(int(arrow_threads))
+    column_types: dict[str, Any] = {}
+    for column in columns:
+        if column in _STRING_COLUMNS:
+            column_types[column] = pa.string()
+        elif column in _TIMESTAMP_COLUMNS:
+            column_types[column] = pa.timestamp("ns")
+        elif column == "price":
+            column_types[column] = pa.float64()
+        elif column == "channel_no":
+            column_types[column] = pa.int32()
+        else:
+            column_types[column] = pa.int64()
+    source = pa.PythonFile(raw, mode="r")
+    try:
+        reader = pacsv.open_csv(
+            source,
+            read_options=pacsv.ReadOptions(
+                column_names=list(columns),
+                block_size=block_size,
+                use_threads=True,
+            ),
+            parse_options=pacsv.ParseOptions(delimiter="\t"),
+            convert_options=pacsv.ConvertOptions(
+                column_types=column_types,
+                null_values=[r"\N"],
+                strings_can_be_null=True,
+            ),
+        )
+    except pa.ArrowInvalid:
+        if raw.bytes_read == 0:
+            return
+        raise
+    for batch in reader:
+        if batch.num_rows:
+            yield batch.to_pandas(split_blocks=True)
+
+
+def _iter_pandas_frames(raw: _CountingRaw, columns: Sequence[str]) -> Iterator[pd.DataFrame]:
+    buffered = io.BufferedReader(raw, buffer_size=8 << 20)
+    dtype = {column: "string" for column in columns if column in _STRING_COLUMNS}
+    parse_dates = [column for column in columns if column in _TIMESTAMP_COLUMNS]
+    try:
+        chunks = pd.read_csv(
+            buffered,
+            sep="\t",
+            names=list(columns),
+            header=None,
+            chunksize=1_000_000,
+            dtype=dtype,
+            parse_dates=parse_dates,
+            na_values=[r"\N"],
+            keep_default_na=True,
+            low_memory=False,
+        )
+        yield from chunks
+    except pd.errors.EmptyDataError:
+        return
+
+
+def _split_frames_by_code(
+    frames: Iterator[pd.DataFrame],
+) -> Iterator[tuple[str, pd.DataFrame]]:
+    current_code: str | None = None
+    current_parts: list[pd.DataFrame] = []
+    last_code: str | None = None
+    for frame in frames:
+        if frame.empty:
+            continue
+        normalised_codes = frame["code"].astype("string").str.zfill(6)
+        if normalised_codes.isna().any():
+            raise DorisQueryError("Doris returned NULL in the code column")
+        frame = frame.copy()
+        frame["code"] = normalised_codes
+        for code, group in frame.groupby("code", sort=False, observed=True):
+            code_text = validate_code(str(code))
+            if last_code is not None and code_text < last_code:
+                raise DorisQueryError("Doris rows are not ordered by code")
+            last_code = code_text
+            group = group.reset_index(drop=True)
+            if current_code is None:
+                current_code = code_text
+            if code_text != current_code:
+                yield current_code, _combine_code_parts(current_parts)
+                current_code = code_text
+                current_parts = []
+            current_parts.append(group)
+    if current_code is not None:
+        yield current_code, _combine_code_parts(current_parts)
+
+
+def _combine_code_parts(parts: list[pd.DataFrame]) -> pd.DataFrame:
+    if len(parts) == 1:
+        return parts[0]
+    # This concat is bounded to one stock crossing parser blocks; an all-day
+    # concat is deliberately impossible in this module.
+    return pd.concat(parts, ignore_index=True)
 
 
 def read_table_for_code(
     date: str,
-    table: Literal["order", "trade", "cancel"],
+    table: TableName,
     code: str,
-    *,
-    dataset_root: str | Path = DATASET_ROOT,
+    **kwargs: Any,
 ) -> pd.DataFrame:
-    path = table_path(date, table, dataset_root)
-    if not path.exists():
-        raise FileNotFoundError(path)
-    filters = [("code", "==", code.encode("ascii"))]
-    arrow_table = pq.read_table(path, columns=TABLE_COLUMNS[table], filters=filters)
-    return arrow_table.to_pandas()
+    """Compatibility/debug API that materialises only one stock."""
+
+    spec = make_query_spec(date, table, (code,))
+    frames = [frame for _, frame in iter_table_by_code(spec, **kwargs)]
+    if not frames:
+        return pd.DataFrame(columns=spec.columns)
+    if len(frames) != 1:
+        raise DorisQueryError("single-stock query returned more than one code")
+    return frames[0]
 
 
-def read_day_code(date: str, code: str, *, dataset_root: str | Path = DATASET_ROOT) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    return (
-        read_table_for_code(date, "order", code, dataset_root=dataset_root),
-        read_table_for_code(date, "trade", code, dataset_root=dataset_root),
-        read_table_for_code(date, "cancel", code, dataset_root=dataset_root),
-    )
+def read_day_code(
+    date: str,
+    code: str,
+    **kwargs: Any,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Single-stock debug API; batch paths must use a date-level QueryPlan."""
+
+    return tuple(
+        read_table_for_code(date, table, code, **kwargs) for table in TABLE_COLUMNS
+    )  # type: ignore[return-value]
 
 
-def available_dates(dataset_root: str | Path = DATASET_ROOT) -> list[str]:
-    manifest = Path(dataset_root) / "manifests" / "dates.tsv"
-    if not manifest.exists():
-        return []
-    dates: list[str] = []
-    with manifest.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if line:
-                dates.append(line.split("\t", 1)[0])
-    return dates
+def _process_running(process: Any) -> bool:
+    poll = getattr(process, "poll", None)
+    return bool(callable(poll) and poll() is None)
+
+
+def _terminate_process(process: Any) -> None:
+    try:
+        process.terminate()
+    except Exception:  # noqa: BLE001
+        return
+    try:
+        process.wait(timeout=5)
+    except Exception:  # noqa: BLE001
+        try:
+            process.kill()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _wait_process(process: Any) -> int:
+    try:
+        return int(process.wait())
+    except Exception as exc:  # noqa: BLE001
+        raise DorisQueryError("failed to reap mysql subprocess") from exc
+
+
+def process_peak_rss_bytes() -> int:
+    """Read this process' peak RSS; never inspect whole-machine resources."""
+
+    try:
+        import resource
+    except ImportError:
+        return 0
+    value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    return value if sys.platform == "darwin" else value * 1024
+
+
+def validate_explicit_dates(values: Sequence[str]) -> list[str]:
+    """Validate caller-supplied dates without discovering dates from Doris."""
+
+    return list(dict.fromkeys(validate_date(value) for value in values))

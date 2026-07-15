@@ -5,7 +5,7 @@ from typing import Literal
 
 import pandas as pd
 
-from .paths import DEFAULT_DATASET_ROOT, ensure_snapshot_on_path
+from .paths import ensure_snapshot_on_path
 
 
 EventKind = Literal["order", "trade", "cancel"]
@@ -80,7 +80,6 @@ def load_day_tables(
     code: str,
     date: str,
     *,
-    dataset_root: str | Path = DEFAULT_DATASET_ROOT,
     snapshot_src: str | Path | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     if not is_sz_code(code):
@@ -91,44 +90,54 @@ def load_day_tables(
         ensure_snapshot_on_path()
     from snapshot.io import read_day_code
 
-    return read_day_code(date, normalize_code(code), dataset_root=dataset_root)
+    return read_day_code(date, normalize_code(code))
 
 
 def load_day_events(
     code: str,
     date: str,
     *,
-    dataset_root: str | Path = DEFAULT_DATASET_ROOT,
     price_scale: int = 10000,
     continuous_only: bool = True,
     snapshot_src: str | Path | None = None,
 ) -> pd.DataFrame:
-    """Read raw order/trade/cancel parquet through the snapshot workspace."""
+    """Single-stock debug loader; batch paths must pass preloaded tables."""
     if snapshot_src is not None:
         ensure_snapshot_on_path(snapshot_src)
     else:
         ensure_snapshot_on_path()
-    from snapshot.events import build_event_stream
-
     order, trade, cancel = load_day_tables(
         code,
         date,
-        dataset_root=dataset_root,
         snapshot_src=snapshot_src,
     )
+    return events_from_tables(
+        order,
+        trade,
+        cancel,
+        price_scale=price_scale,
+        continuous_only=continuous_only,
+    )
+
+
+def events_from_tables(
+    order: pd.DataFrame,
+    trade: pd.DataFrame,
+    cancel: pd.DataFrame,
+    *,
+    price_scale: int = 10000,
+    continuous_only: bool = True,
+) -> pd.DataFrame:
+    """Create lowlat events from an already-loaded in-memory day slice."""
+    ensure_snapshot_on_path()
+    from snapshot.events import build_event_stream
+
     events = build_event_stream(order, trade, cancel, price_scale=price_scale)
     events = standardize_events(events)
     if continuous_only:
         events = events[events["phase"] == "cont"].reset_index(drop=True)
         events["event_pos"] = range(len(events))
     return events
-
-
-def available_dates(dataset_root: str | Path = DEFAULT_DATASET_ROOT) -> list[str]:
-    ensure_snapshot_on_path()
-    from snapshot.io import available_dates as _available_dates
-
-    return _available_dates(dataset_root=dataset_root)
 
 
 def write_parquet(df: pd.DataFrame, path: str | Path) -> None:

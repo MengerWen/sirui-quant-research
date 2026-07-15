@@ -7,7 +7,7 @@ from pathlib import Path
 
 LOWLAT_ROOT = Path(__file__).resolve().parents[2]
 RESEARCH_ROOT = LOWLAT_ROOT.parent
-REPO_ROOT = RESEARCH_ROOT.parent
+_DISCOVERED_REPO_ROOT = RESEARCH_ROOT.parent
 
 
 def _environment_path(name: str, fallback: Path) -> Path:
@@ -16,13 +16,12 @@ def _environment_path(name: str, fallback: Path) -> Path:
     return path.resolve()
 
 
+REPO_ROOT = _environment_path("SIRUI_REPO_ROOT", _DISCOVERED_REPO_ROOT)
+LOWLAT_ROOT = (REPO_ROOT / "因子" / "lowlat").resolve()
+RESEARCH_ROOT = LOWLAT_ROOT.parent
 DEFAULT_OUTPUT_ROOT = (
     _environment_path("SIRUI_OUTPUT_ROOT", REPO_ROOT / "outputs") / "lowlat"
 ).resolve()
-DEFAULT_DATASET_ROOT = _environment_path(
-    "SIRUI_DATASET_ROOT",
-    REPO_ROOT / "data" / "rql2_tick_20240102_20260622",
-)
 DEFAULT_SNAPSHOT_SRC = REPO_ROOT / "lv2_snapshot_workspace" / "src"
 
 

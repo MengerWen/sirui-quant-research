@@ -1,6 +1,5 @@
 # PLAN 13: active algorithm attention factors over the frozen recent-one-year window.
 paths:
-  dataset_root: "${SIRUI_DATASET_ROOT}"
   output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
   lowlat_src: ../lowlat/src
   snapshot_src: ../../lv2_snapshot_workspace/src
@@ -11,14 +10,15 @@ runtime:
   continuous_only: true
   skip_existing: true
   max_stock_day_seconds: 120
-  attention_workers: 1
-  attention_code_batch_size: 16
-  attention_record_batch_rows: 250000
 
 universe:
   exchange: XSHE
   security_type: CS
   require_forward_label_for_inclusion: false
+  # Required before live Doris access. List every reviewed stock/date key;
+  # evaluation.periods below must never be converted into a Doris date range.
+  stocks: []
+  dates: []
 
 attention:
   orientation: higher_is_more_attention

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Mapping
 
 import pandas as pd
-import pyarrow.parquet as pq
 import yaml
 
-from .events import available_dates, normalize_code
-from .paths import DEFAULT_DATASET_ROOT, DEFAULT_OUTPUT_ROOT, LOWLAT_ROOT, output_dir
+from .events import normalize_code
+from .paths import DEFAULT_OUTPUT_ROOT, LOWLAT_ROOT, ensure_snapshot_on_path, output_dir
 
 
 CORE_OUTPUTS = [
@@ -26,33 +26,32 @@ DEFAULT_EXPAND_UNIVERSE = LOWLAT_ROOT / "configs" / "expand_universe.yaml"
 def discover_sz_candidates(
     date: str,
     *,
-    dataset_root: str | Path = DEFAULT_DATASET_ROOT,
+    codes: list[str],
+    order_frames: Mapping[str, pd.DataFrame],
     max_codes: int = 50,
     min_order_events: int = 1,
-    max_row_groups: int | None = 8,
 ) -> pd.DataFrame:
-    """Rank SZSE 0/3-prefix codes by sampled order-event count for a day."""
-    path = Path(dataset_root) / "data" / "parquet_by_day" / date / "order.parquet"
-    if not path.exists():
-        raise FileNotFoundError(path)
-    parquet = pq.ParquetFile(path)
-    if max_row_groups is None or int(max_row_groups) <= 0:
-        row_groups = list(range(parquet.metadata.num_row_groups))
-    else:
-        row_groups = list(range(min(int(max_row_groups), parquet.metadata.num_row_groups)))
-    table = parquet.read_row_groups(row_groups, columns=["code"])
-    codes = pd.Series(_decode_codes(table.column("code").to_pylist()), name="code")
-    counts = codes.value_counts().rename_axis("code").reset_index(name="order_events")
-    counts["code"] = counts["code"].map(normalize_code)
-    counts = counts[counts["code"].str.startswith(("0", "3"))]
+    """Rank an explicit SZSE code list from a preloaded order-table stream."""
+    ensure_snapshot_on_path()
+    from snapshot.io import validate_date
+
+    day = validate_date(date)
+    selected_codes = [
+        code
+        for code in dict.fromkeys(normalize_code(value) for value in codes)
+        if code.startswith(("0", "3"))
+    ]
+    rows = [
+        {"code": code, "order_events": len(order_frames.get(code, pd.DataFrame()))}
+        for code in selected_codes
+    ]
+    counts = pd.DataFrame(rows, columns=["code", "order_events"])
     counts = counts[counts["order_events"] >= int(min_order_events)]
     counts = counts.sort_values(["order_events", "code"], ascending=[False, True], kind="mergesort").reset_index(drop=True)
     if max_codes > 0:
         counts = counts.head(int(max_codes)).copy()
     counts.insert(0, "rank", range(1, len(counts) + 1))
-    counts["date"] = date
-    counts["sampled_row_groups"] = len(row_groups)
-    counts["total_row_groups"] = parquet.metadata.num_row_groups
+    counts["date"] = day
     return counts
 
 
@@ -60,28 +59,19 @@ def make_batch_manifest(
     *,
     dates: list[str] | None = None,
     codes: list[str] | None = None,
-    discover_date: str | None = None,
-    dataset_root: str | Path = DEFAULT_DATASET_ROOT,
     output_root: str | Path = DEFAULT_OUTPUT_ROOT,
-    max_codes: int = 50,
-    min_order_events: int = 1,
-    discovery_row_groups: int | None = 8,
     skip_existing: bool = True,
     universe_config: str | Path | None = None,
 ) -> pd.DataFrame:
     """Create a deterministic code-date evidence task manifest."""
     universe = load_expand_universe(universe_config) if universe_config is not None else None
-    chosen_dates = _resolve_dates(dates, dataset_root=dataset_root, universe=universe)
+    chosen_dates = _resolve_dates(dates, universe=universe)
     if universe is not None and not codes:
         stocks = universe["stocks"]
     else:
-        chosen_codes = [normalize_code(c) for c in codes] if codes else _discover_codes(
-            discover_date or chosen_dates[0],
-            dataset_root=dataset_root,
-            max_codes=max_codes,
-            min_order_events=min_order_events,
-            discovery_row_groups=discovery_row_groups,
-        )
+        if not codes:
+            raise ValueError("codes are required when universe_config is not supplied")
+        chosen_codes = [normalize_code(c) for c in codes]
         stocks = [{"code": code, "tier": "B", "stratum": "", "board": code[:2], "anchor_order_events": 0} for code in chosen_codes]
     rows: list[dict[str, object]] = []
     for stock in stocks:
@@ -136,22 +126,23 @@ def update_manifest_status(
 def build_expand_universe(
     *,
     anchor_date: str = "2024-01-02",
-    dataset_root: str | Path = DEFAULT_DATASET_ROOT,
+    candidate_codes: list[str],
+    order_frames: Mapping[str, pd.DataFrame],
+    dates: list[str],
     path: str | Path = DEFAULT_EXPAND_UNIVERSE,
     high_n: int = 5,
     mid_n: int = 5,
     low_n: int = 5,
     tier_a_n: int = 3,
     min_low_order_events: int = 20_000,
-    discovery_row_groups: int | None = None,
 ) -> tuple[Path, dict[str, object]]:
-    """Programmatically select and persist the 15-stock expand universe."""
+    """Select and persist a universe from an explicit candidate list."""
     candidates = discover_sz_candidates(
         anchor_date,
-        dataset_root=dataset_root,
+        codes=candidate_codes,
+        order_frames=order_frames,
         max_codes=0,
         min_order_events=1,
-        max_row_groups=discovery_row_groups,
     )
     if candidates.empty:
         raise ValueError(f"No SZSE 0/3 candidates discovered for {anchor_date}")
@@ -180,18 +171,17 @@ def build_expand_universe(
     selected.extend(low)
 
     selected = _assign_tiers(selected, tier_a_n=tier_a_n)
-    dates = _select_expand_dates(dataset_root=dataset_root)
+    chosen_dates = _validate_dates(dates)
     payload: dict[str, object] = {
         "anchor_date": anchor_date,
-        "dates": dates,
+        "dates": chosen_dates,
         "selection_method": {
-            "candidate_source": "batch.discover_sz_candidates",
+            "candidate_source": "explicit candidate codes, counted from one streamed order-table query for one exact date",
             "anchor_sort": "order_events descending",
             "high": "000001/000002 are forced in when present to preserve already-run samples; remaining names come from the top 20 by anchor-day order events",
             "medium": "40%-60% rank quantile, nearest to median rank",
             "low": f"nearest above order_events >= {int(min_low_order_events)}",
             "board_constraint": "at least one 30-prefix code per stratum when available",
-            "discovery_row_groups": discovery_row_groups or 0,
         },
         "stocks": selected,
     }
@@ -223,35 +213,20 @@ def load_expand_universe(path: str | Path | None = None) -> dict[str, object]:
 def _resolve_dates(
     dates: list[str] | None,
     *,
-    dataset_root: str | Path,
     universe: dict[str, object] | None = None,
 ) -> list[str]:
     if dates:
-        return [str(d) for d in dates]
+        return _validate_dates(dates)
     if universe is not None and universe.get("dates"):
-        return [str(d) for d in universe["dates"]]
-    found = available_dates(dataset_root=dataset_root)
-    if not found:
-        raise ValueError("No dates supplied and no dates.tsv found in dataset manifests")
-    return [found[0]]
+        return _validate_dates([str(d) for d in universe["dates"]])
+    raise ValueError("dates are required when universe_config does not provide them")
 
 
-def _discover_codes(
-    date: str,
-    *,
-    dataset_root: str | Path,
-    max_codes: int,
-    min_order_events: int,
-    discovery_row_groups: int | None,
-) -> list[str]:
-    candidates = discover_sz_candidates(
-        date,
-        dataset_root=dataset_root,
-        max_codes=max_codes,
-        min_order_events=min_order_events,
-        max_row_groups=discovery_row_groups,
-    )
-    return candidates["code"].tolist()
+def _validate_dates(dates: list[str]) -> list[str]:
+    ensure_snapshot_on_path()
+    from snapshot.io import validate_explicit_dates
+
+    return validate_explicit_dates(dates)
 
 
 def _is_complete(day_dir: Path) -> bool:
@@ -298,8 +273,6 @@ def _stock_record(row: pd.Series, *, stratum: str) -> dict[str, object]:
         "rank": int(row.get("rank", 0)),
         "anchor_order_events": int(row.get("order_events", 0)),
         "anchor_date": str(row.get("date", "")),
-        "sampled_row_groups": int(row.get("sampled_row_groups", 0)),
-        "total_row_groups": int(row.get("total_row_groups", 0)),
     }
 
 
@@ -313,31 +286,3 @@ def _assign_tiers(stocks: list[dict[str, object]], *, tier_a_n: int) -> list[dic
     for stock in out:
         stock["tier"] = "A" if str(stock["code"]) in tier_a else "B"
     return out
-
-
-def _select_expand_dates(*, dataset_root: str | Path) -> list[str]:
-    found = available_dates(dataset_root=dataset_root)
-    keep = [d for d in ["2024-01-02", "2024-01-03", "2024-01-04"] if d in found]
-    for target in ["2024-06-03", "2025-01-02"]:
-        nearest = _nearest_date(found, target, excluded=set(keep))
-        if nearest:
-            keep.append(nearest)
-    return keep[:5]
-
-
-def _nearest_date(dates: list[str], target: str, *, excluded: set[str]) -> str | None:
-    target_ts = pd.Timestamp(target)
-    candidates = [d for d in dates if d not in excluded]
-    if not candidates:
-        return None
-    return min(candidates, key=lambda d: abs((pd.Timestamp(d) - target_ts).days))
-
-
-def _decode_codes(values: list[object]) -> list[str]:
-    decoded: list[str] = []
-    for value in values:
-        if isinstance(value, bytes):
-            decoded.append(value.decode("ascii"))
-        else:
-            decoded.append(str(value))
-    return decoded

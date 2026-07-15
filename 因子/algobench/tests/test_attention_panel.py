@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -31,28 +30,26 @@ CODES = ("000001", "000002", "002962")
 
 
 @pytest.fixture()
-def prepared(tmp_path: Path):
+def prepared(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    repository = Path(__file__).resolve().parents[3]
+    monkeypatch.setenv("SIRUI_REPO_ROOT", str(repository))
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "server_outputs"))
     base = load_config("configs/attention13_m202507.yaml")
     raw = yaml.safe_load(base.path.read_text(encoding="utf-8"))
-    dataset_root = tmp_path / "dataset"
     output_root = tmp_path / "outputs"
     raw["paths"].update(
         {
-            "dataset_root": str(dataset_root),
             "output_root": str(output_root),
             "lowlat_src": str(base.lowlat_src),
             "snapshot_src": str(base.snapshot_src),
         }
     )
-    raw["runtime"]["attention_code_batch_size"] = 2
-    raw["runtime"]["attention_record_batch_rows"] = 2
     raw["evaluation"]["periods"] = {"m202507": [DATES[0], DATES[1]]}
     config_path = tmp_path / "attention.yaml"
     config_path.write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
     cfg = load_config(config_path)
     _write_reference_cache(output_root)
-    for day in DATES:
-        _write_raw_day(dataset_root, day)
+    object.__setattr__(cfg, "query_plan_calls", _install_doris_reader(monkeypatch))
     return cfg
 
 
@@ -66,15 +63,23 @@ def test_authoritative_columns_come_only_from_snapshot_io(prepared):
     }
     source = inspect.getsource(__import__("algobench.attention_panel", fromlist=["dummy"]))
     assert "clusterlob" not in source
-    assert "scanner.to_batches()" in source
+    assert "DailyScheduler" in source
+    assert "QueryPlan.create(day, expected_codes)" in source
+    assert "read_table_for_codes" not in source
+    assert "scanner.to_batches()" not in source
+    assert "pyarrow.dataset" not in source
     assert "dataset.to_table().to_pandas" not in source
 
 
-def test_daily_shards_are_sorted_resumable_and_raw_fingerprint_aware(prepared):
+def test_daily_shards_are_sorted_resumable_and_source_fingerprint_aware(prepared):
     cfg = prepared
     first = run_attention_panel(cfg, dates=DATES)
     assert first.processed_dates == DATES
     assert first.skipped_dates == ()
+    assert cfg.query_plan_calls == [
+        (DATES[0], CODES),
+        (DATES[1], CODES),
+    ]
     for day in DATES:
         shard = pd.read_parquet(attention_panel_shard_path(cfg.output_root, day))
         assert shard[["code", "date"]].values.tolist() == [[code, day] for code in CODES]
@@ -85,9 +90,10 @@ def test_daily_shards_are_sorted_resumable_and_raw_fingerprint_aware(prepared):
     assert resumed.processed_dates == ()
     assert resumed.skipped_dates == DATES
 
-    changed = cfg.dataset_root / "data" / "parquet_by_day" / DATES[1] / "order.parquet"
-    stat = changed.stat()
-    os.utime(changed, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10_000_000))
+    changed = attention_panel_shard_manifest_path(cfg.output_root, DATES[1])
+    manifest = json.loads(changed.read_text(encoding="utf-8"))
+    manifest["fingerprint"] = "stale"
+    changed.write_text(json.dumps(manifest), encoding="utf-8")
     rerun = run_attention_panel(cfg, dates=DATES)
     assert rerun.processed_dates == (DATES[1],)
     assert rerun.skipped_dates == (DATES[0],)
@@ -119,7 +125,9 @@ def test_one_stock_failure_is_an_error_row_and_does_not_drop_other_tasks(prepare
     )
     assert manifest["output_rows"] == 3
     assert manifest["error_count"] == 1
-    assert set(manifest["raw_files"]) == {"order", "trade", "cancel"}
+    assert manifest["source"]["engine"] == "Apache Doris"
+    assert manifest["source"]["query_scope"] == "one exact date and the full eligible universe per table SELECT"
+    assert set(manifest["source"]["table_columns"]) == {"order", "trade", "cancel"}
 
 
 def test_period_loader_reads_only_valid_day_shards_and_fails_loudly(prepared):
@@ -185,58 +193,83 @@ def _write_reference_cache(output_root: Path) -> None:
     calendar.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"date": list(DATES)}).to_parquet(calendar, index=False)
     for day in DATES:
-        availability = root / "local_l2_availability" / f"date={day}" / "availability.parquet"
+        availability = root / "doris_l2_availability" / f"date={day}" / "availability.parquet"
         availability.parent.mkdir(parents=True, exist_ok=True)
         pd.DataFrame({"code": list(CODES), "date": [day] * 3}).to_parquet(availability, index=False)
 
 
-def _write_raw_day(dataset_root: Path, day: str) -> None:
-    root = dataset_root / "data" / "parquet_by_day" / day
-    root.mkdir(parents=True, exist_ok=True)
+def _install_doris_reader(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    failing_dates: set[str] | None = None,
+) -> list[tuple[str, tuple[str, ...]]]:
+    failures = set(failing_dates or ())
+    calls: list[tuple[str, tuple[str, ...]]] = []
+
+    def loader(plan, **_kwargs):
+        from snapshot.query_plan import RawDaySlice
+
+        codes = tuple(plan.codes or ())
+        calls.append((plan.date, codes))
+        if plan.date in failures:
+            raise RuntimeError(f"synthetic Doris failure for {plan.date}")
+        table_frames = {
+            table: {
+                code: _synthetic_doris_table(plan.date, table, code)
+                for code in codes
+            }
+            for table in ("order", "trade", "cancel")
+        }
+        return RawDaySlice(plan=plan, table_frames=table_frames)
+
+    monkeypatch.setattr("snapshot.query_plan.load_raw_day", loader)
+    return calls
+
+
+def _synthetic_doris_table(day: str, table: str, code: str) -> pd.DataFrame:
+    index = CODES.index(code) + 1
+    order_id = 10_000 + index
     base_utc = pd.Timestamp(f"{day} 01:30:00", tz="UTC")
-    orders = []
-    trades = []
-    cancels = []
-    for index, code in enumerate(CODES, start=1):
-        order_id = 10_000 + index
-        orders.append(
-            {
+    common = {
+        "channel_no": index,
+        "code": code,
+        "qty": 100,
+        "data_time": base_utc,
+        "received_time": base_utc,
+    }
+    if table == "order":
+        return pd.DataFrame(
+            [{
+                **common,
                 "seq": 1,
-                "channel_no": index,
-                "code": code,
-                "qty": 100,
                 "price": 10.0 + index / 100,
-                "data_time": base_utc,
-                "received_time": base_utc,
                 "side": "B" if index % 2 else "S",
                 "order_id": order_id,
                 "ord_type": "L",
-            }
+            }]
         )
-        trades.append(
-            {
+    if table == "trade":
+        return pd.DataFrame(
+            [{
+                **common,
                 "seq": 2,
-                "channel_no": index,
-                "code": code,
                 "qty": 1,
                 "price": 10.0 + index / 100,
                 "data_time": base_utc + pd.Timedelta(seconds=1),
                 "received_time": base_utc + pd.Timedelta(seconds=1),
                 "bid_id": order_id if index % 2 else 0,
                 "ask_id": 0 if index % 2 else order_id,
-            }
+            }]
         )
-        cancels.append(
-            {
+    if table == "cancel":
+        return pd.DataFrame(
+            [{
+                **common,
                 "seq": 3,
-                "channel_no": index,
-                "code": code,
                 "qty": 99,
                 "data_time": base_utc + pd.Timedelta(seconds=2),
                 "received_time": base_utc + pd.Timedelta(seconds=2),
                 "order_id": order_id,
-            }
+            }]
         )
-    pd.DataFrame(orders).to_parquet(root / "order.parquet", index=False)
-    pd.DataFrame(trades).to_parquet(root / "trade.parquet", index=False)
-    pd.DataFrame(cancels).to_parquet(root / "cancel.parquet", index=False)
+    raise ValueError(f"unexpected table: {table}")

@@ -8,13 +8,12 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Iterator, Sequence
+from typing import Callable, Iterable, Sequence
 
 import pandas as pd
-import pyarrow as pa
-import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 
 from .attention import (
@@ -51,6 +50,55 @@ class AttentionPanelRun:
 StockDayBuilder = Callable[..., AttentionStockDayResult]
 
 
+@dataclass(frozen=True)
+class AttentionPanelConsumer:
+    """Picklable attention-factor consumer for a shared stock-day slice."""
+
+    cfg: BenchConfig
+    metadata: dict[tuple[str, str], dict[str, object]]
+    stock_day_builder: StockDayBuilder
+    benchmark_sresp: bool
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput
+
+        from .data import events_from_tables
+
+        event_started = time.perf_counter()
+        events = events_from_tables(
+            item.order,
+            item.trade,
+            item.cancel,
+            self.cfg,
+        )
+        event_seconds = time.perf_counter() - event_started
+        factor_started = time.perf_counter()
+        builder_kwargs = {"code": item.code, "date": item.date, "cfg": self.cfg}
+        if self.benchmark_sresp:
+            builder_kwargs["benchmark_sresp"] = True
+        result = self.stock_day_builder(events, **builder_kwargs)
+        factor_seconds = time.perf_counter() - factor_started
+        row = result.row.copy()
+        for column, value in self.metadata.get((item.date, item.code), {}).items():
+            if column not in {"code", "date"}:
+                row[column] = value
+        return ConsumerOutput(
+            artifact_paths=(
+                str(attention_panel_shard_path(self.cfg.output_root, item.date)),
+            ),
+            payload={
+                "row": row,
+                "table_rows": {
+                    "order": len(item.order),
+                    "trade": len(item.trade),
+                    "cancel": len(item.cancel),
+                },
+                "event_seconds": event_seconds,
+                "factor_seconds": factor_seconds,
+            },
+        )
+
+
 def authoritative_table_columns(cfg: BenchConfig) -> dict[str, tuple[str, ...]]:
     """Return the only allowed raw schema authority: snapshot.io.TABLE_COLUMNS."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
@@ -79,7 +127,7 @@ def expected_attention_dates(
     calendar_dates = set(calendar["date"].map(_normalise_date))
     availability_dates = {
         path.name.split("=", 1)[1]
-        for path in (raw_root / "local_l2_availability").glob("date=*")
+        for path in (raw_root / "doris_l2_availability").glob("date=*")
         if path.is_dir() and "=" in path.name
     }
     return sorted(day for day in calendar_dates & availability_dates if start <= day <= end)
@@ -110,7 +158,7 @@ def load_attention_universe(cfg: BenchConfig, dates: Sequence[str]) -> pd.DataFr
     availability_paths = [
         path
         for day in requested
-        for path in sorted((raw_root / "local_l2_availability" / f"date={day}").glob("*.parquet"))
+        for path in sorted((raw_root / "doris_l2_availability" / f"date={day}").glob("*.parquet"))
     ]
     availability = _read_parquet_files(availability_paths, columns=["code", "date"])
     st_paths = _paths_overlapping_dates(raw_root / "st_status", requested)
@@ -121,7 +169,7 @@ def load_attention_universe(cfg: BenchConfig, dates: Sequence[str]) -> pd.DataFr
     if instruments.empty:
         raise FileNotFoundError("cached instruments is required for attention panel")
     if availability.empty:
-        raise FileNotFoundError(f"cached local_l2_availability is missing for dates={requested}")
+        raise FileNotFoundError(f"cached doris_l2_availability is missing for dates={requested}")
     return build_attention_universe(
         instruments=instruments,
         l2_availability=availability,
@@ -137,6 +185,10 @@ def run_attention_panel(
     force: bool = False,
     stock_day_builder: StockDayBuilder = build_attention_stock_day,
     benchmark_sresp: bool = False,
+    extract_workers: int | None = None,
+    compute_workers: int | None = None,
+    extraction_executor_factory=None,
+    compute_executor_factory=None,
 ) -> AttentionPanelRun:
     requested_dates = tuple(sorted(dict.fromkeys(str(day) for day in dates)))
     if not requested_dates:
@@ -157,6 +209,9 @@ def run_attention_panel(
     skipped: list[str] = []
     shard_paths: list[Path] = []
     manifests: list[dict[str, object]] = []
+    contexts: dict[str, dict[str, object]] = {}
+    plans = []
+    consumer_metadata: dict[tuple[str, str], dict[str, object]] = {}
     for day in requested_dates:
         day_universe = universe[universe["date"].astype(str).eq(day)].copy()
         expected_codes = day_universe["code"].astype(str).sort_values().tolist()
@@ -168,49 +223,130 @@ def run_attention_panel(
             shard_paths.append(shard_path)
             manifests.append(_read_json(manifest_path))
             continue
+        metadata = day_universe.set_index("code").to_dict(orient="index")
+        contexts[day] = {
+            "expected_codes": expected_codes,
+            "fingerprint": fingerprint,
+            "shard_path": shard_path,
+            "manifest_path": manifest_path,
+            "metadata": metadata,
+        }
+        consumer_metadata.update(
+            {(day, code): dict(values) for code, values in metadata.items()}
+        )
+        if expected_codes:
+            ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+            from snapshot.query_plan import QueryPlan
 
-        started = time.perf_counter()
+            plans.append(QueryPlan.create(day, expected_codes))
+
+    scheduler_run = None
+    if plans:
+        from snapshot.query_plan import append_query_telemetry
+        from snapshot.scheduler import DailyScheduler, SchedulerSettings
+
+        settings = SchedulerSettings.from_env(
+            extract_workers=extract_workers,
+            compute_workers=compute_workers,
+        )
+        scheduler_kwargs = {
+            "telemetry_sink": lambda row: append_query_telemetry(
+                row, output_root=cfg.output_root
+            )
+        }
+        if extraction_executor_factory is not None:
+            scheduler_kwargs["extraction_executor_factory"] = extraction_executor_factory
+        if compute_executor_factory is not None:
+            scheduler_kwargs["compute_executor_factory"] = compute_executor_factory
+        elif stock_day_builder is not build_attention_stock_day:
+            scheduler_kwargs["compute_executor_factory"] = ThreadPoolExecutor
+        scheduler = DailyScheduler(settings, **scheduler_kwargs)
+        scheduler.register(
+            "algobench",
+            AttentionPanelConsumer(
+                cfg=cfg,
+                metadata=consumer_metadata,
+                stock_day_builder=stock_day_builder,
+                benchmark_sresp=benchmark_sresp,
+            ),
+        )
+        scheduler_run = scheduler.run(
+            plans,
+            manifest_path=Path(cfg.output_root)
+            / "attention"
+            / f"scheduler_{requested_dates[0]}_{requested_dates[-1]}.jsonl",
+        )
+
+    task_records = (
+        {
+            (task.date, task.code): task
+            for task in scheduler_run.tasks
+            if task.consumer == "algobench"
+        }
+        if scheduler_run is not None
+        else {}
+    )
+    date_records = (
+        {record.date: record for record in scheduler_run.dates}
+        if scheduler_run is not None
+        else {}
+    )
+    for day in requested_dates:
+        if day not in contexts:
+            continue
+        context = contexts[day]
+        expected_codes = context["expected_codes"]
+        fingerprint = context["fingerprint"]
+        shard_path = context["shard_path"]
+        manifest_path = context["manifest_path"]
+        metadata = context["metadata"]
         rows: list[pd.DataFrame] = []
         scanned_rows = {name: 0 for name in TABLE_NAMES}
-        scan_seconds = 0.0
+        date_record = date_records.get(day)
+        scan_seconds = float(date_record.elapsed_seconds) if date_record else 0.0
         factor_seconds = 0.0
         stock_day_factor_seconds: list[float] = []
-        batch_size = int(cfg.raw["runtime"].get("attention_code_batch_size", 16))
-        if batch_size <= 0:
-            raise ValueError("runtime.attention_code_batch_size must be positive")
-        metadata = day_universe.set_index("code").to_dict(orient="index")
-        for code_batch in _chunks(expected_codes, batch_size):
-            scan_started = time.perf_counter()
-            try:
-                event_parts, batch_counts = _load_code_batch_events(cfg, day, code_batch)
-                for table, count in batch_counts.items():
-                    scanned_rows[table] += int(count)
-            except Exception as exc:
-                scan_seconds += time.perf_counter() - scan_started
-                for code in code_batch:
-                    rows.append(_error_row(code, day, cfg, exc, metadata.get(code, {})))
+        for code in expected_codes:
+            if date_record is not None and date_record.status == "failed":
+                rows.append(
+                    _error_row(
+                        code,
+                        day,
+                        cfg,
+                        date_record.error,
+                        metadata.get(code, {}),
+                    )
+                )
                 continue
-            scan_seconds += time.perf_counter() - scan_started
-            for code in code_batch:
+            task = task_records[(day, code)]
+            if task.status == "done":
+                payload = task.payload
+                rows.append(payload["row"])
+                for table, count in payload["table_rows"].items():
+                    scanned_rows[table] += int(count)
+                scan_seconds += float(payload["event_seconds"])
+                factor_elapsed = float(payload["factor_seconds"])
+            elif task.status == "skipped_no_data":
                 factor_started = time.perf_counter()
                 try:
-                    builder_kwargs = {"code": code, "date": day, "cfg": cfg}
-                    if benchmark_sresp:
-                        builder_kwargs["benchmark_sresp"] = True
-                    result = stock_day_builder(event_parts.get(code, pd.DataFrame()), **builder_kwargs)
+                    result = stock_day_builder(
+                        pd.DataFrame(), code=code, date=day, cfg=cfg
+                    )
                     row = result.row.copy()
-                except Exception as exc:
-                    row = _error_row(code, day, cfg, exc, metadata.get(code, {}))
-                else:
                     for column, value in metadata.get(code, {}).items():
                         if column not in {"code", "date"}:
                             row[column] = value
-                finally:
-                    stock_day_elapsed = time.perf_counter() - factor_started
-                    factor_seconds += stock_day_elapsed
-                    stock_day_factor_seconds.append(stock_day_elapsed)
+                except Exception as exc:
+                    row = _error_row(code, day, cfg, exc, metadata.get(code, {}))
                 rows.append(row)
-                event_parts.pop(code, None)
+                factor_elapsed = time.perf_counter() - factor_started
+            else:
+                rows.append(
+                    _error_row(code, day, cfg, task.error, metadata.get(code, {}))
+                )
+                factor_elapsed = float(task.elapsed_seconds)
+            factor_seconds += factor_elapsed
+            stock_day_factor_seconds.append(factor_elapsed)
 
         panel = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
         if not panel.empty:
@@ -226,7 +362,7 @@ def run_attention_panel(
         write_started = time.perf_counter()
         _atomic_write_parquet(panel, shard_path)
         write_seconds = time.perf_counter() - write_started
-        elapsed = time.perf_counter() - started
+        elapsed = scan_seconds + factor_seconds + write_seconds
         counts = panel.get("factor_status", pd.Series(dtype=str)).astype(str).value_counts().to_dict()
         stock_day_timing = _timing_distribution(stock_day_factor_seconds)
         manifest = {
@@ -313,81 +449,11 @@ def merge_attention_period(cfg: BenchConfig, *, period: str) -> tuple[Path, Path
     return snapshot, manifest_path
 
 
-def _load_code_batch_events(
-    cfg: BenchConfig,
-    date: str,
-    codes: Sequence[str],
-) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
-    ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
-    from lowlat.events import filter_continuous
-    from snapshot.events import build_event_stream
-    from snapshot.io import table_path
-
-    columns = authoritative_table_columns(cfg)
-    by_table: dict[str, dict[str, list[pd.DataFrame]]] = {
-        table: {code: [] for code in codes} for table in TABLE_NAMES
-    }
-    scanned_rows = {table: 0 for table in TABLE_NAMES}
-    for table in TABLE_NAMES:
-        path = table_path(date, table, dataset_root=cfg.dataset_root)
-        if not path.exists():
-            raise FileNotFoundError(path)
-        dataset = ds.dataset(str(path), format="parquet")
-        code_type = dataset.schema.field("code").type
-        filter_values: list[object]
-        if pa.types.is_binary(code_type) or pa.types.is_large_binary(code_type) or pa.types.is_fixed_size_binary(code_type):
-            filter_values = [code.encode("ascii") for code in codes]
-        else:
-            filter_values = list(codes)
-        scanner = dataset.scanner(
-            columns=list(columns[table]),
-            filter=ds.field("code").isin(filter_values),
-            batch_size=int(cfg.raw["runtime"].get("attention_record_batch_rows", 250000)),
-            use_threads=True,
-        )
-        for record_batch in scanner.to_batches():
-            frame = record_batch.to_pandas()
-            scanned_rows[table] += len(frame)
-            normalised_codes = frame["code"].map(_normalise_code)
-            for code, part in frame.groupby(normalised_codes, sort=False):
-                if code in by_table[table]:
-                    by_table[table][code].append(part.reset_index(drop=True))
-
-    events: dict[str, pd.DataFrame] = {}
-    for code in codes:
-        frames = {
-            table: (
-                pd.concat(by_table[table][code], ignore_index=True)
-                if by_table[table][code]
-                else pd.DataFrame(columns=columns[table])
-            )
-            for table in TABLE_NAMES
-        }
-        stream = build_event_stream(
-            frames["order"],
-            frames["trade"],
-            frames["cancel"],
-            price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
-        )
-        events[code] = filter_continuous(stream)
-    return events, scanned_rows
-
-
 def _day_fingerprint(cfg: BenchConfig, date: str, expected_codes: Sequence[str]) -> dict[str, object]:
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
-    from snapshot.io import table_path
+    from snapshot.io import TABLE_COLUMNS
+    from snapshot.paths import DB_LOGIN_PATH, DB_NAME
 
-    raw_files: dict[str, dict[str, object]] = {}
-    for table in TABLE_NAMES:
-        path = table_path(date, table, dataset_root=cfg.dataset_root)
-        if not path.exists():
-            raise FileNotFoundError(path)
-        stat = path.stat()
-        raw_files[table] = {
-            "path": str(path.resolve()),
-            "size": int(stat.st_size),
-            "mtime_ns": int(stat.st_mtime_ns),
-        }
     attention_source = Path(inspect.getsourcefile(build_attention_stock_day) or "")
     code_hash = hashlib.sha256(attention_source.read_bytes()).hexdigest()[:16]
     payload = {
@@ -395,7 +461,13 @@ def _day_fingerprint(cfg: BenchConfig, date: str, expected_codes: Sequence[str])
         "config_hash": cfg.config_hash,
         "factor_registry_hash": factor_registry_hash(),
         "attention_code_hash": code_hash,
-        "raw_files": raw_files,
+        "source": {
+            "engine": "Apache Doris",
+            "database": DB_NAME,
+            "login_path": DB_LOGIN_PATH,
+            "query_scope": "one exact date and the full eligible universe per table SELECT",
+            "table_columns": {name: list(TABLE_COLUMNS[name]) for name in TABLE_NAMES},
+        },
         "expected_codes": list(expected_codes),
     }
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
@@ -422,7 +494,7 @@ def _manifest_matches(manifest: dict[str, object], expected: dict[str, object]) 
         "config_hash",
         "factor_registry_hash",
         "attention_code_hash",
-        "raw_files",
+        "source",
         "expected_codes",
     )
     return all(manifest.get(key) == expected.get(key) for key in keys)
@@ -432,14 +504,14 @@ def _error_row(
     code: str,
     date: str,
     cfg: BenchConfig,
-    exc: Exception,
+    exc: Exception | str,
     metadata: dict[str, object],
 ) -> pd.DataFrame:
     row: dict[str, object] = {
         "code": _normalise_code(code),
         "date": _normalise_date(date),
         "factor_status": "error",
-        "factor_error": f"{type(exc).__name__}: {exc}",
+        "factor_error": str(exc) if isinstance(exc, str) else f"{type(exc).__name__}: {exc}",
         "order_count": 0,
         "submit_qty_total": 0.0,
         "amount_weight_total": 0.0,
@@ -479,11 +551,6 @@ def _paths_overlapping_dates(root: Path, dates: Sequence[str]) -> list[Path]:
             continue
         selected.append(path)
     return selected
-
-
-def _chunks(values: Sequence[str], size: int) -> Iterator[list[str]]:
-    for start in range(0, len(values), size):
-        yield list(values[start : start + size])
 
 
 def _timing_distribution(values: Sequence[float]) -> dict[str, float | int]:

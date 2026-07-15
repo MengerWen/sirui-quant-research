@@ -1,6 +1,9 @@
 # RUN_NOTES
 
-- command: `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\因子\factor_lab\src\factor_lab\cli.py run --config configs/default.yaml`
+> `factor_lab` 只消费已落盘的派生快照，不访问 Doris 原始三表。下列历史命令与指标保留作
+> 研究记录，不表示已批准扩大数据范围或运行真实 Doris 任务。
+
+- historical command (server form): `python -m factor_lab.cli run --config configs/default.yaml`
 - elapsed_s: `151.10`
 - universe: `000001`
 - dates_count: `26`
@@ -17,6 +20,6 @@
 | OFI_L1   |         1 |    10 |    10 | mid     | time_series   |   0.104992 |   0.126986 |        nan |          nan |                   1 |            nan |       1 |      1.83092 |     -18.1691 |        nan |           1 |
 
 ## 默认处理
-- 任务书中的 `_GitLinked` 路径在当前工作区以 `D:/MG/！Internship/26 Summer/❗思瑞投资` 访问，配置已采用当前可访问路径。
+- 当前服务器路径由 `SIRUI_REPO_ROOT` 与 `SIRUI_OUTPUT_ROOT` 解析，配置不再依赖 Windows 绝对路径。
 - 单票 Phase A 的分布、关系、池化分组图用于端到端链路验证；截面 IC 与真实多空换手等待 Phase B 篮子数据。
 - `received_time` 未读取，所有时间均使用快照 `dt`。
