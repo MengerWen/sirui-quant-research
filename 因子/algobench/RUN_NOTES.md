@@ -798,3 +798,8 @@ Options for user decision:
 - 缓存目录按评审决策改名 `anchors/raw/rqdata/` → `anchors/raw/reference/`（`paths.rqdata_raw_path` 单点改动 + `anchors/build.py`、`formal_label_pipeline` 默认值、`configs/labels_d1_1030.yaml` 与 4 个测试文件的字面量）；`configs/default.yaml` 新增 `l1:` 段，`scripts/server-env.sh` 新增 `SIRUI_L1_DB_NAME=l1`。
 - 离线实测（本地 venv，pandas 3.x）：`test_l1_fetch.py` 8 passed（含复权重锚定手算已知答案、停牌 volume=0、断点续跑零重复 SQL、故障入 manifest 不抛异常、SQL 字面量校验）；改名波及面 `test_rqdata_fetch` 15 passed、`test_formal_label_pipeline` 5 passed、`test_attention_parallel` 4 passed、`test_attention_panel` 6 passed + 1 failed（`test_table_event_vendor_side_mapping_*`，已用未改动代码对照复跑同样失败，属环境/前置遗留，与本次改名无关）；formal engine/scorers/hist_baselines/validate_preregister 聚焦回归 38 passed。本地未访问 Doris/RQData，未生成真实数据，未执行 git commit/push。
 - 待办：README/docs/storage-boundary.md/PLAN 最初构建因子.md 的红线措辞修订待用户确认后写入；服务器端 `l1-fetch` 真实运行与 §5 验收（日历 1,579 天对账、抽 3 股跨除权日与米筐对照、VWAP 单位审计、pilot 全链路）未执行。
+
+## VWAP 单位审计容差升级 v2（2026-07-16）
+
+- 服务器首跑 `audit_rqdata_vwap_units`（l1 数据、price-batch e396f0c9…、anchor 2026-07-09）实测:eligible=valid=4,186,515,coverage=1.0,越界 1,854 行(0.044%)。逐行取证:越界幅度 max 0.000094 元/股 = 0.08 bp、中位 0.0003 bp,方向 100% 低于 low、0 行高于 high,集中在 2020(1300)/2021(549)/2024(5),典型样本为创业板新股一字板日(low==high,如 300846 2020-07-02:5.34×21744 股,成交额截断到分,商差 0.08 bp)。结论:交易所成交额按 0.01 元截断的舍入噪声,非单位错误。
+- 审计规则升级 `rqdata-vwap-unit-audit-v1` → `v2`:区间判定加入 `relative_tolerance=1e-4`(1 bp,高出实测噪声上界一个数量级,距真实单位错误 ≥100x 仍差 4 个数量级),绝对容差 1e-8 保留;报告新增两个容差字段。新增测试 `test_vwap_unit_audit_tolerates_turnover_fen_truncation`(截断噪声放行),原 1000x 单位错误拒绝用例不变。实测 `test_formal_labels.py + test_formal_label_pipeline.py` 11 passed。

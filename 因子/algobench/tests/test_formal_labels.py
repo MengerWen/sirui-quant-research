@@ -199,6 +199,25 @@ def test_vwap_unit_audit_records_missing_volume_and_rejects_bad_scale() -> None:
     assert failed["out_of_price_range_rows"] == 1
 
 
+def test_vwap_unit_audit_tolerates_turnover_fen_truncation() -> None:
+    # One-price day (low == high): exchange turnover is truncated to 0.01 CNY,
+    # so turnover/volume lands a fraction of a bp below the bound.  Measured
+    # server maximum was 0.08 bp; the relative tolerance must absorb it while
+    # still rejecting >=100x unit errors (covered by the test above).
+    frame = _synthetic_batch().frame
+    truncated = frame.copy()
+    row = truncated.index[(~truncated["is_suspended"]) & truncated["volume"].gt(0)][0]
+    price = float(truncated.loc[row, "low_raw"])
+    truncated.loc[row, "high_raw"] = price
+    volume = float(truncated.loc[row, "volume"])
+    truncated.loc[row, "total_turnover"] = float(np.floor(price * volume * 100.0) / 100.0)
+    report = audit_rqdata_vwap_units(truncated, sample_size=4, min_coverage=0.90)
+    assert report["passed"] is True
+    assert report["out_of_price_range_rows"] == 0
+    assert report["schema_version"] == "rqdata-vwap-unit-audit-v2"
+    assert report["relative_tolerance"] == pytest.approx(1e-4)
+
+
 def test_duplicate_price_cache_keys_are_rejected() -> None:
     adjusted = pd.DataFrame(
         {

@@ -210,8 +210,18 @@ def audit_rqdata_vwap_units(
     sample_size: int = 20,
     min_coverage: float = 0.95,
     price_tolerance: float = 1e-8,
+    relative_tolerance: float = 1e-4,
 ) -> dict[str, object]:
-    """Check that RQData turnover/volume yields a raw-price-scale daily VWAP."""
+    """Check that turnover/volume yields a raw-price-scale daily VWAP.
+
+    The range check allows ``price_tolerance`` (absolute CNY) plus
+    ``relative_tolerance`` (fraction of the daily bound) because exchange
+    turnover is truncated to 0.01 CNY: on one-price days (low == high) the
+    quotient lands just below the bound.  Server measurement 2026-07-16:
+    1,854 / 4,186,515 rows violated the old zero-tolerance rule, all below
+    ``low``, maximum excess 0.08 bp (GEM one-price days, 2020-2021).  Real
+    unit errors (CNY vs 1e4 CNY, share vs lot) are >=100x and stay detected.
+    """
 
     required = {
         "code",
@@ -247,10 +257,11 @@ def audit_rqdata_vwap_units(
     )
     computed = pd.Series(np.nan, index=work.index, dtype=float)
     computed.loc[valid] = work.loc[valid, "total_turnover"] / work.loc[valid, "volume"]
-    in_range = (
-        computed.ge(work["low_raw"] - price_tolerance)
-        & computed.le(work["high_raw"] + price_tolerance)
-    )
+    if not 0 <= relative_tolerance < 1:
+        raise ValueError("relative_tolerance must be within [0, 1)")
+    low_bound = work["low_raw"] * (1.0 - relative_tolerance) - price_tolerance
+    high_bound = work["high_raw"] * (1.0 + relative_tolerance) + price_tolerance
+    in_range = computed.ge(low_bound) & computed.le(high_bound)
     out_of_range = valid & ~in_range
     eligible_rows = int(eligible.sum())
     valid_rows = int(valid.sum())
@@ -281,7 +292,9 @@ def audit_rqdata_vwap_units(
 
     missing_volume = eligible & ~(work["volume"].gt(0))
     return {
-        "schema_version": "rqdata-vwap-unit-audit-v1",
+        "schema_version": "rqdata-vwap-unit-audit-v2",
+        "price_tolerance": float(price_tolerance),
+        "relative_tolerance": float(relative_tolerance),
         "expected_units": {
             "total_turnover": "CNY",
             "volume": "share",
