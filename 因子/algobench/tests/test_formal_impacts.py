@@ -1,0 +1,207 @@
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+from algobench.formal_impacts import (
+    MARKET_IMPACT_SCHEMA_VERSION,
+    MARKET_IMPACT_STRENGTH_COLUMNS,
+    build_market_impacts,
+)
+
+
+DAY = "2024-01-02"
+
+
+def _row(
+    seq: int,
+    *,
+    etype: str,
+    event_leg: str,
+    action_order_id: int,
+    action_side: str,
+    price_tick: int,
+    qty: int,
+    bid: int,
+    ask: int,
+    bid_qty: int,
+    ask_qty: int,
+    bid_depth: int,
+    ask_depth: int,
+    imbalance: float,
+    microprice: float,
+    last_trade_direction: int = 0,
+    recent_trade_count: int = 2,
+    recent_trade_qty: int = 20,
+) -> dict[str, object]:
+    return {
+        "date": DAY,
+        "code": "000001",
+        "channel_no": 1,
+        "seq": seq,
+        "ts": pd.Timestamp(f"{DAY} 09:30:00") + pd.Timedelta(milliseconds=10 * seq),
+        "event_pos": seq - 1,
+        "etype": etype,
+        "event_leg": event_leg,
+        "action_order_id": action_order_id,
+        "action_side": action_side,
+        "ord_type": "L",
+        "price_tick": price_tick,
+        "qty": qty,
+        "best_bid_tick_pre": bid,
+        "best_ask_tick_pre": ask,
+        "best_bid_qty_pre": bid_qty,
+        "best_ask_qty_pre": ask_qty,
+        "bid_depth_topn_pre": bid_depth,
+        "ask_depth_topn_pre": ask_depth,
+        "spread_ticks_pre": ask - bid,
+        "book_imbalance_pre": imbalance,
+        "microprice_tick_pre": microprice,
+        "same_depth_topn_pre": bid_depth if action_side == "B" else ask_depth,
+        "opponent_depth_topn_pre": ask_depth if action_side == "B" else bid_depth,
+        "last_trade_direction_pre": last_trade_direction,
+        "recent_trade_count_pre": recent_trade_count,
+        "recent_trade_qty_pre": recent_trade_qty,
+        "amount_reference_price_tick_pre": price_tick,
+    }
+
+
+def _transition_prestate() -> pd.DataFrame:
+    rows = [
+        _row(
+            1,
+            etype="order",
+            event_leg="order",
+            action_order_id=11,
+            action_side="B",
+            price_tick=101,
+            qty=100,
+            bid=100,
+            ask=104,
+            bid_qty=100,
+            ask_qty=100,
+            bid_depth=200,
+            ask_depth=200,
+            imbalance=-0.50,
+            microprice=101.0,
+        ),
+        _row(
+            2,
+            etype="trade",
+            event_leg="trade_bid",
+            action_order_id=11,
+            action_side="B",
+            price_tick=101,
+            qty=80,
+            bid=101,
+            ask=104,
+            bid_qty=100,
+            ask_qty=100,
+            bid_depth=300,
+            ask_depth=200,
+            imbalance=0.40,
+            microprice=102.0,
+        ),
+        _row(
+            2,
+            etype="trade",
+            event_leg="trade_ask",
+            action_order_id=22,
+            action_side="S",
+            price_tick=104,
+            qty=80,
+            bid=101,
+            ask=104,
+            bid_qty=100,
+            ask_qty=100,
+            bid_depth=300,
+            ask_depth=200,
+            imbalance=0.40,
+            microprice=102.0,
+        ),
+        _row(
+            3,
+            etype="order",
+            event_leg="order",
+            action_order_id=33,
+            action_side="S",
+            price_tick=106,
+            qty=10,
+            bid=101,
+            ask=106,
+            bid_qty=100,
+            ask_qty=20,
+            bid_depth=300,
+            ask_depth=80,
+            imbalance=0.58,
+            microprice=105.0,
+            last_trade_direction=1,
+        ),
+        _row(
+            4,
+            etype="cancel",
+            event_leg="cancel",
+            action_order_id=33,
+            action_side="S",
+            price_tick=106,
+            qty=10,
+            bid=101,
+            ask=106,
+            bid_qty=100,
+            ask_qty=30,
+            bid_depth=300,
+            ask_depth=90,
+            imbalance=0.54,
+            microprice=105.0,
+            last_trade_direction=1,
+        ),
+    ]
+    return pd.DataFrame(rows)
+
+
+def test_market_impact_flow_orients_bbo_queue_trade_spread_and_flip_by_side():
+    impacts = build_market_impacts(
+        _transition_prestate(), volatility_short_events=2, volatility_normal_events=4
+    )
+
+    assert impacts.attrs["market_impact_schema_version"] == MARKET_IMPACT_SCHEMA_VERSION
+    assert not impacts.duplicated(["shock_seq", "response_side"]).any()
+
+    buy_after_order = impacts.query("shock_seq == 1 and response_side == 'B'").iloc[0]
+    sell_after_order = impacts.query("shock_seq == 1 and response_side == 'S'").iloc[0]
+    assert buy_after_order["own_bbo_aggressive_strength"] > 0.0
+    assert buy_after_order["queue_dilution_strength"] > 0.0
+    assert buy_after_order["spread_narrowing_strength"] > 0.0
+    assert buy_after_order["aggressive_imbalance_flip_strength"] == pytest.approx(0.45)
+    assert sell_after_order["opponent_bbo_toward_strength"] > 0.0
+    assert sell_after_order["retreat_imbalance_flip_strength"] == pytest.approx(0.45)
+
+    buy_after_trade = impacts.query("shock_seq == 2 and response_side == 'B'").iloc[0]
+    sell_after_trade = impacts.query("shock_seq == 2 and response_side == 'S'").iloc[0]
+    assert buy_after_trade["aggressive_trade_pressure_strength"] > 0.0
+    assert buy_after_trade["opponent_bbo_away_strength"] > 0.0
+    assert buy_after_trade["spread_widening_strength"] > 0.0
+    assert sell_after_trade["retreat_trade_pressure_strength"] == pytest.approx(
+        buy_after_trade["aggressive_trade_pressure_strength"]
+    )
+    assert set(buy_after_trade["trigger_order_ids"]) == {11, 22}
+
+
+def test_all_market_impact_strengths_are_finite_and_bounded():
+    impacts = build_market_impacts(
+        _transition_prestate(), volatility_short_events=2, volatility_normal_events=4
+    )
+
+    strengths = impacts.loc[:, list(MARKET_IMPACT_STRENGTH_COLUMNS)]
+    assert strengths.notna().all().all()
+    assert strengths.ge(0.0).all().all()
+    assert strengths.le(1.0).all().all()
+    assert impacts["volatility_jump_strength"].max() > 0.0
+
+
+def test_market_impact_rejects_non_unique_stock_day_identity():
+    prestate = _transition_prestate()
+    prestate.loc[prestate.index[-1], "code"] = "000002"
+
+    with pytest.raises(ValueError, match="one code and date"):
+        build_market_impacts(prestate)

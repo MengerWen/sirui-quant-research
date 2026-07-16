@@ -92,6 +92,30 @@ def _lifetime_observations() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _response_observations() -> pd.DataFrame:
+    rows = []
+    for date, code, order_id, response_seq, latency in (
+        ("2020-01-02", "000001", 20, 21, 10.0),
+        ("2020-01-03", "000002", 30, 31, 20.0),
+        ("2020-01-06", "000001", 40, 41, 0.5),
+    ):
+        rows.append(
+            {
+                "date": date,
+                "code": code,
+                "liquidity_group": "liq_1",
+                "order_id": order_id,
+                "response_seq": response_seq,
+                "response_kind": "own_bbo_aggressive",
+                "response_direction": "aggressive",
+                "response_latency_seconds": latency,
+                "action_consistency": 0.85,
+                **CONDITION,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def _config() -> BaselineBuildConfig:
     return BaselineBuildConfig(
         min_stock_activity_days=2,
@@ -106,6 +130,7 @@ def test_known_medians_strict_prior_day_and_liquidity_fallback():
         _activity_observations(),
         _cancel_observations(),
         _lifetime_observations(),
+        response_observations=_response_observations(),
         config=_config(),
     )
 
@@ -135,7 +160,23 @@ def test_known_medians_strict_prior_day_and_liquidity_fallback():
     counts = json.loads(lifetime["lifetime_hist_counts_json"])
     assert sum(counts) == 3
 
-    for frame in (result.activity, result.cancel_intensity, result.lifetime):
+    response = result.response_latency.query(
+        "effective_date == '2020-01-06' and code == '000001'"
+    ).iloc[0]
+    assert response["calibration"] == "calib_placebo"
+    assert response["response_latency_median_seconds"] == pytest.approx(15.0)
+    assert response["consistency_bucket"] == 4
+    assert response["history_observations"] == 2
+    assert response["version_date"] == "2020-01-03"
+    response_counts = json.loads(response["response_latency_hist_counts_json"])
+    assert sum(response_counts) == 2
+
+    for frame in (
+        result.activity,
+        result.cancel_intensity,
+        result.lifetime,
+        result.response_latency,
+    ):
         assert (
             pd.to_datetime(frame["version_date"])
             < pd.to_datetime(frame["effective_date"])
@@ -147,6 +188,7 @@ def test_writes_date_versioned_baseline_artifacts_and_manifest(tmp_path):
         _activity_observations(),
         _cancel_observations(),
         _lifetime_observations(),
+        response_observations=_response_observations(),
         config=_config(),
     )
 
@@ -155,6 +197,7 @@ def test_writes_date_versioned_baseline_artifacts_and_manifest(tmp_path):
     day_root = tmp_path / "hist_baselines" / "hist_baseline_v1" / "date=2020-01-06"
     assert day_root / "activity.parquet" in written
     assert day_root / "cancel_intensity.parquet" in written
+    assert day_root / "response_latency.parquet" in written
     manifest_path = day_root / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["strict_prior_day"] is True

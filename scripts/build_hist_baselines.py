@@ -2,8 +2,9 @@
 """Build strict-prior-day formal historical baselines from offline observations.
 
 The input root must contain normalized parquet shards named ``activity.parquet``,
-``cancel_intensity.parquet``, and ``lifetime.parquet``.  This entry point never
-opens Doris or RQData and never reads a return, label, target, or IC column.
+``cancel_intensity.parquet``, ``lifetime.parquet``, and
+``response_latency.parquet``.  This entry point never opens Doris or RQData and
+never reads a return, label, target, or IC column.
 """
 
 from __future__ import annotations
@@ -79,7 +80,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--observation-root",
         type=Path,
         default=DEFAULT_OUTPUT_ROOT / "hist_baselines" / "observations",
-        help="root containing normalized */activity|cancel_intensity|lifetime.parquet shards",
+        help=(
+            "root containing normalized activity/cancel_intensity/lifetime/"
+            "response_latency parquet shards"
+        ),
     )
     parser.add_argument(
         "--output-root",
@@ -108,6 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             observations["activity"],
             observations["cancel_intensity"],
             observations["lifetime"],
+            response_observations=observations["response_latency"],
             config=config,
         )
         paths = write_hist_baselines(result, output_root=args.output_root)
@@ -121,6 +126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "activity_rows": int(len(result.activity)),
                 "cancel_intensity_rows": int(len(result.cancel_intensity)),
                 "lifetime_rows": int(len(result.lifetime)),
+                "response_latency_rows": int(len(result.response_latency)),
                 "written_paths": len(paths),
             },
             ensure_ascii=False,

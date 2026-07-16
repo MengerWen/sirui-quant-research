@@ -23,13 +23,15 @@ RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 STOCK_CALIBRATION = "calib_histmed_stock"
 LIQUIDITY_FALLBACK_CALIBRATION = "calib_histmed_liqfallback"
-BASELINE_KINDS = ("activity", "cancel_intensity", "lifetime")
+PLACEBO_CALIBRATION = "calib_placebo"
+BASELINE_KINDS = ("activity", "cancel_intensity", "lifetime", "response_latency")
 
 # Fixed once for hist_baseline_v1.  The exact conditional median is stored
 # separately; these bins provide a compact monotone CDF approximation.
 LIFETIME_HISTOGRAM_EDGES_SECONDS = tuple(
     [0.0, *np.geomspace(1e-3, 3600.0, 63).astype("float64").tolist()]
 )
+RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS = LIFETIME_HISTOGRAM_EDGES_SECONDS
 
 CONDITION_COLUMNS = (
     "intraday_bucket",
@@ -64,6 +66,18 @@ LIFETIME_OBSERVATION_COLUMNS = {
     "lifetime_seconds",
     *CONDITION_COLUMNS,
 }
+RESPONSE_LATENCY_OBSERVATION_COLUMNS = {
+    "date",
+    "code",
+    "liquidity_group",
+    "order_id",
+    "response_seq",
+    "response_kind",
+    "response_direction",
+    "response_latency_seconds",
+    "action_consistency",
+    *CONDITION_COLUMNS,
+}
 
 BASE_COLUMNS = (
     "baseline_schema_version",
@@ -90,6 +104,16 @@ LIFETIME_BASELINE_COLUMNS = BASE_COLUMNS + (
     *CONDITION_COLUMNS,
     "lifetime_median_seconds",
     "lifetime_hist_counts_json",
+)
+RESPONSE_LATENCY_BASELINE_COLUMNS = BASE_COLUMNS + (
+    "order_id",
+    "response_seq",
+    *CONDITION_COLUMNS,
+    "response_kind",
+    "response_direction",
+    "consistency_bucket",
+    "response_latency_median_seconds",
+    "response_latency_hist_counts_json",
 )
 
 
@@ -134,6 +158,7 @@ class HistoricalBaselineResult:
     activity: pd.DataFrame
     cancel_intensity: pd.DataFrame
     lifetime: pd.DataFrame
+    response_latency: pd.DataFrame
     config: BaselineBuildConfig
 
     def bundle_for(self, *, date: str, code: str) -> dict[str, pd.DataFrame]:
@@ -151,6 +176,7 @@ class HistoricalBaselineResult:
             "activity": self.activity,
             "cancel_intensity": self.cancel_intensity,
             "lifetime": self.lifetime,
+            "response_latency": self.response_latency,
         }
 
 
@@ -232,11 +258,44 @@ class _LifetimeAccumulator:
         self.histogram[position] += 1
 
 
+class _ResponseLatencyAccumulator:
+    def __init__(self) -> None:
+        self.median_state = _MedianAccumulator()
+        self.histogram = np.zeros(
+            len(RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS) - 1, dtype="int64"
+        )
+
+    @property
+    def count(self) -> int:
+        return self.median_state.count
+
+    @property
+    def version_date(self) -> str | None:
+        return self.median_state.version_date
+
+    @property
+    def median(self) -> float:
+        return self.median_state.median
+
+    def add(self, value: float, date: str) -> None:
+        number = _non_negative(value, "response_latency_seconds")
+        self.median_state.add(number, date)
+        position = int(
+            np.searchsorted(
+                RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS, number, side="right"
+            )
+            - 1
+        )
+        position = min(max(position, 0), len(self.histogram) - 1)
+        self.histogram[position] += 1
+
+
 def build_hist_baselines(
     activity_observations: pd.DataFrame,
     cancel_observations: pd.DataFrame,
     lifetime_observations: pd.DataFrame,
     *,
+    response_observations: pd.DataFrame | None = None,
     config: BaselineBuildConfig | None = None,
 ) -> HistoricalBaselineResult:
     """Build causal baselines for every observed target context."""
@@ -251,12 +310,30 @@ def build_hist_baselines(
     lifetime = _prepare_observations(
         lifetime_observations, LIFETIME_OBSERVATION_COLUMNS, "lifetime"
     )
+    response_source = (
+        response_observations
+        if response_observations is not None
+        else pd.DataFrame(columns=sorted(RESPONSE_LATENCY_OBSERVATION_COLUMNS))
+    )
+    response = _prepare_observations(
+        response_source,
+        RESPONSE_LATENCY_OBSERVATION_COLUMNS,
+        "response_latency",
+    )
+    response["consistency_bucket"] = response["action_consistency"].map(
+        response_consistency_bucket
+    )
     _validate_activity_units(activity)
     _validate_non_negative_column(cancel, "cancel_intensity")
     _validate_non_negative_column(lifetime, "lifetime_seconds")
+    _validate_non_negative_column(response, "response_latency_seconds")
+    _validate_response_observations(response)
 
     dates = sorted(
-        set(activity["date"]) | set(cancel["date"]) | set(lifetime["date"])
+        set(activity["date"])
+        | set(cancel["date"])
+        | set(lifetime["date"])
+        | set(response["date"])
     )
     dates = [day for day in dates if cfg.research_start <= day <= cfg.research_end]
 
@@ -266,15 +343,18 @@ def build_hist_baselines(
     cancel_group: dict[tuple[object, ...], _MomentAccumulator] = {}
     lifetime_stock: dict[tuple[object, ...], _LifetimeAccumulator] = {}
     lifetime_group: dict[tuple[object, ...], _LifetimeAccumulator] = {}
+    response_group: dict[tuple[object, ...], _ResponseLatencyAccumulator] = {}
 
     activity_rows: list[dict[str, object]] = []
     cancel_rows: list[dict[str, object]] = []
     lifetime_rows: list[dict[str, object]] = []
+    response_rows: list[dict[str, object]] = []
 
     for day in dates:
         day_activity = activity.loc[activity["date"].eq(day)]
         day_cancel = cancel.loc[cancel["date"].eq(day)]
         day_lifetime = lifetime.loc[lifetime["date"].eq(day)]
+        day_response = response.loc[response["date"].eq(day)]
 
         activity_rows.extend(
             _activity_targets(
@@ -307,6 +387,14 @@ def build_hist_baselines(
                 kind="lifetime",
             )
         )
+        response_rows.extend(
+            _response_targets(
+                day_response,
+                day,
+                response_group,
+                cfg.min_group_condition_observations,
+            )
+        )
 
         if cfg.train_start <= day <= cfg.train_end:
             _add_activity_history(
@@ -326,6 +414,7 @@ def build_hist_baselines(
                 lifetime_group,
                 kind="lifetime",
             )
+            _add_response_history(day_response, day, response_group)
 
     return HistoricalBaselineResult(
         activity=pd.DataFrame(activity_rows, columns=ACTIVITY_BASELINE_COLUMNS),
@@ -333,6 +422,9 @@ def build_hist_baselines(
             cancel_rows, columns=CANCEL_BASELINE_COLUMNS
         ),
         lifetime=pd.DataFrame(lifetime_rows, columns=LIFETIME_BASELINE_COLUMNS),
+        response_latency=pd.DataFrame(
+            response_rows, columns=RESPONSE_LATENCY_BASELINE_COLUMNS
+        ),
         config=cfg,
     )
 
@@ -487,6 +579,58 @@ def lifetime_cdf_from_histogram(value: float, counts_json: str) -> float:
     return min(max((estimated_rank + 0.5) / (total + 1.0), 1e-12), 1.0 - 1e-12)
 
 
+def response_consistency_bucket(value: object) -> int:
+    """Map a causal action-consistency score into one of five fixed strata."""
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("action_consistency must be finite and within [0, 1]") from exc
+    if not math.isfinite(number) or not 0.0 <= number <= 1.0:
+        raise ValueError("action_consistency must be finite and within [0, 1]")
+    return min(int(number * 5.0), 4)
+
+
+def response_latency_cdf_from_histogram(value: float, counts_json: str) -> float:
+    """Approximate the strict-prior conditional response-latency CDF."""
+
+    latency = _non_negative(value, "response_latency_seconds")
+    try:
+        raw = json.loads(str(counts_json))
+    except json.JSONDecodeError as exc:
+        raise ValueError("invalid response_latency_hist_counts_json") from exc
+    counts = np.asarray(raw, dtype="float64")
+    if counts.shape != (len(RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS) - 1,):
+        raise ValueError("response-latency histogram has an invalid bin count")
+    if not np.isfinite(counts).all() or (counts < 0).any():
+        raise ValueError(
+            "response-latency histogram counts must be finite and non-negative"
+        )
+    total = float(counts.sum())
+    if total <= 0:
+        raise ValueError("response-latency histogram requires positive history")
+    position = int(
+        np.searchsorted(
+            RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS, latency, side="right"
+        )
+        - 1
+    )
+    position = min(max(position, 0), len(counts) - 1)
+    lower = RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS[position]
+    upper = RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS[position + 1]
+    fraction = (
+        0.0
+        if upper <= lower
+        else min(max((latency - lower) / (upper - lower), 0.0), 1.0)
+    )
+    estimated_rank = float(counts[:position].sum()) + fraction * float(
+        counts[position]
+    )
+    return min(
+        max((estimated_rank + 0.5) / (total + 1.0), 1e-12), 1.0 - 1e-12
+    )
+
+
 def _activity_targets(
     frame: pd.DataFrame,
     day: str,
@@ -571,6 +715,57 @@ def _condition_targets(
     return rows
 
 
+def _response_targets(
+    frame: pd.DataFrame,
+    day: str,
+    group_state: Mapping[tuple[object, ...], _ResponseLatencyAccumulator],
+    min_group: int,
+) -> list[dict[str, object]]:
+    identity = [
+        "code",
+        "liquidity_group",
+        "order_id",
+        "response_seq",
+        *CONDITION_COLUMNS,
+        "response_kind",
+        "response_direction",
+        "consistency_bucket",
+    ]
+    targets = frame.loc[:, identity].drop_duplicates()
+    rows: list[dict[str, object]] = []
+    for target in targets.itertuples(index=False):
+        conditions = tuple(getattr(target, column) for column in CONDITION_COLUMNS)
+        key = (
+            target.liquidity_group,
+            *conditions,
+            target.response_kind,
+            target.response_direction,
+            int(target.consistency_bucket),
+        )
+        selected = group_state.get(key)
+        if selected is None or selected.count < min_group:
+            continue
+        rows.append(
+            {
+                **_base_row(target, day, selected, PLACEBO_CALIBRATION),
+                "order_id": int(target.order_id),
+                "response_seq": int(target.response_seq),
+                **{
+                    column: getattr(target, column)
+                    for column in CONDITION_COLUMNS
+                },
+                "response_kind": str(target.response_kind),
+                "response_direction": str(target.response_direction),
+                "consistency_bucket": int(target.consistency_bucket),
+                "response_latency_median_seconds": selected.median,
+                "response_latency_hist_counts_json": json.dumps(
+                    selected.histogram.tolist(), separators=(",", ":")
+                ),
+            }
+        )
+    return rows
+
+
 def _add_activity_history(
     frame: pd.DataFrame,
     day: str,
@@ -610,6 +805,25 @@ def _add_condition_history(
         group_state.setdefault(
             (row.liquidity_group, *conditions), accumulator_type()
         ).add(getattr(row, value_column), day)
+
+
+def _add_response_history(
+    frame: pd.DataFrame,
+    day: str,
+    group_state: dict[tuple[object, ...], _ResponseLatencyAccumulator],
+) -> None:
+    for row in frame.itertuples(index=False):
+        conditions = tuple(getattr(row, column) for column in CONDITION_COLUMNS)
+        key = (
+            row.liquidity_group,
+            *conditions,
+            row.response_kind,
+            row.response_direction,
+            int(row.consistency_bucket),
+        )
+        group_state.setdefault(key, _ResponseLatencyAccumulator()).add(
+            row.response_latency_seconds, day
+        )
 
 
 def _select_accumulator(exact, fallback, *, min_stock: int, min_group: int):
@@ -669,6 +883,26 @@ def _validate_non_negative_column(frame: pd.DataFrame, column: str) -> None:
     if numeric.isna().any() or ~np.isfinite(numeric).all() or numeric.lt(0).any():
         raise ValueError(f"{column} must be finite and non-negative")
     frame[column] = numeric.astype("float64")
+
+
+def _validate_response_observations(frame: pd.DataFrame) -> None:
+    consistency = pd.to_numeric(frame["action_consistency"], errors="coerce")
+    if (
+        consistency.isna().any()
+        or not np.isfinite(consistency).all()
+        or consistency.lt(0).any()
+        or consistency.gt(1).any()
+    ):
+        raise ValueError("action_consistency must be finite and within [0, 1]")
+    frame["action_consistency"] = consistency.astype("float64")
+    if frame["response_kind"].isna().any() or frame["response_kind"].astype(
+        str
+    ).str.strip().eq("").any():
+        raise ValueError("response_kind must be non-empty")
+    directions = set(frame["response_direction"].astype(str))
+    unsupported = sorted(directions - {"aggressive", "retreat", "queue"})
+    if unsupported:
+        raise ValueError(f"unsupported response_direction values: {unsupported}")
 
 
 def _non_negative(value: object, name: str) -> float:

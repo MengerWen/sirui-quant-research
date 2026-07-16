@@ -34,15 +34,15 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
 
     assert stats["main_base_factors"] == 53
     assert stats["ctrl_base_factors"] == 5
-    assert stats["specification_variants"] == 70
-    assert stats["formal_columns"] == 210
-    assert stats["statuses"] == {"preregistered": 207, "rejected": 3}
+    assert stats["specification_variants"] == 71
+    assert stats["formal_columns"] == 213
+    assert stats["statuses"] == {"preregistered": 210, "rejected": 3}
     assert stats["layers"] == {
         "layer1": {"base_factors": 9, "specifications": 14, "columns": 42},
         "layer2": {"base_factors": 12, "specifications": 14, "columns": 42},
         "layer3": {"base_factors": 7, "specifications": 7, "columns": 21},
         "layer4": {"base_factors": 13, "specifications": 13, "columns": 39},
-        "layer5": {"base_factors": 6, "specifications": 8, "columns": 24},
+        "layer5": {"base_factors": 6, "specifications": 9, "columns": 27},
         "layer6": {"base_factors": 6, "specifications": 7, "columns": 21},
         "ctrl": {"base_factors": 5, "specifications": 7, "columns": 21},
     }
@@ -64,7 +64,7 @@ def test_registry_freezes_server_measured_coverage_and_szse_research_filter():
         validator.validate_document(document, repo_root=REPO_ROOT)
 
 
-def test_queue_and_chain_artifacts_are_ready_and_factor34_is_unblocked():
+def test_queue_chain_and_market_impact_artifacts_are_ready():
     document = _registry()
     factor34 = [record for record in document["records"] if record["base_factor_id"] == "f34"]
 
@@ -72,6 +72,24 @@ def test_queue_and_chain_artifacts_are_ready_and_factor34_is_unblocked():
     assert document["parameter_sets"]["params_set43"]["shock_normalization_version"] == (
         "queue_ahead_increase_fraction_v1"
     )
+    assert document["parameter_sets"]["params_set43_formal_v2"][
+        "shock_normalization_version"
+    ] == "market_impact_v1"
+    factor43_formal = [
+        record
+        for record in document["records"]
+        if record["specification_id"] == "f43_formal_v2"
+    ]
+    assert len(factor43_formal) == 3
+    assert {record["logic"] for record in factor43_formal} == {
+        "queue_dilution_response_formal"
+    }
+    assert all("market_impact" in record["dependencies"] for record in factor43_formal)
+    assert {record["supersedes_record_id"] for record in factor43_formal} == {
+        "f43_default_v1_count",
+        "f43_default_v1_qty",
+        "f43_default_v1_amount",
+    }
     assert len(factor34) == 3
     assert {record["status"] for record in factor34} == {"preregistered"}
     assert all("chain" in record["dependencies"] for record in factor34)

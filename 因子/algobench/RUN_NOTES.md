@@ -767,3 +767,26 @@ Options for user decision:
 - 从 `因子/algobench` 按 `scripts/server-env.sh` 的仓库根/输出根环境变量模式运行最终全量离线回归，实测 `244 passed, 1 skipped in 48.97s`；skip 为既有需显式启用真实 Doris 的慢流水线门禁。设置 `JUPYTER_PLATFORM_DIRS=1` 后无 warning。
 - `python -m compileall -q`、`python scripts/validate_preregister.py --json`、`git diff --check` 均通过；validator 实测 `53 main + 5 ctrl, 70 specs, 210 columns, 207 preregistered + 3 rejected`。新增业务模块/测试/实施计划的 Windows 与 `/home/...` 绝对路径扫描无命中。
 - `snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` diff 均为空；未访问 Doris/RQData，未生成真实深市 panel/coverage/耗时或 theta，未执行 git commit/push。
+
+## `market_impact_v1` 统一冲击 artifact（2026-07-16，步骤一）
+
+- 新增 `src/algobench/formal_impacts.py`，只消费现有 `event_prestate_v1`，以后一条唯一事件的 pre-state 作为当前事件 post-state，按事件×响应侧输出本方/对手方 BBO、队列稀释、深度消耗/正常成交量归一的大成交、价差收窄/扩大、不平衡翻转与短/正常窗波动上升；12 个 strength 列全部在构建边界验证为有限 `[0,1]`。
+- `formal_engine.build_shared_artifacts` 在既有股票日内存切片中构建一次 `market_impacts` 并交给所有 scorer；没有读取原始表第二遍，没有改动 Doris 网关、query plan 或 scheduler。
+- TDD 红灯为新测试 collection 时 `algobench.formal_impacts` 不存在；实现后 artifact 定向实测 `3 passed in 0.83s`。artifact+formal engine 首次组合得到 `11 passed, 3 errors`，3 项均为本机全局 pytest temp 根权限拒绝；改用仓库内 basetemp 后同一组合实测 `14 passed in 11.69s`。响应 scorer、条件延迟历史基准和真实数据定标仍待后续步骤；未访问 Doris/RQData，未执行 git commit/push。
+
+## 因子 38/41/42–47、43 formal v2 与统一响应 scorer（2026-07-16，步骤二）
+
+- `formal_scorers.py` 增加统一 pair-response 核：冲击必须严格位于旧单申报与首个撤/替动作之间，排除旧单/替代单自身触发，得分为有界 `ShockStrength × hybrid K_t × ActionConsistency`。因子 42 的 own/opponent BBO 两版、44、45 narrowing/widening 两版、46、47 均已注册；45 冻结为收窄奖励激进、扩大奖励撤退。
+- 38/41 复用 `chain_v1` 和同一冲击响应核；38 为链质量×链长饱和×状态响应，41 再乘申报间隔 $CV/(1+CV)$。无冲击的同链为 0，非周期不能脱离状态响应单独得分。
+- 43 旧 `queue_ahead_increase_fraction_v1` scorer 保留以维持旧已知答案；`ScoreParameters.registered_logic` 让同一 base scorer 路由到追加的 `queue_dilution_response_formal`。三元对照覆盖冲击后一致动作高分、无冲击同动作 0 分、冲击后矛盾动作 0 分；45 另有相反语义断言。
+
+## 因子 50 条件响应延迟基准与 fail-closed scorer（2026-07-16，步骤三）
+
+- `hist_baseline_v1` 新增 `response_latency` kind，按流动性组、现有五个盘口条件、response kind/direction 和 action-consistency 五分位箱，只累积训练期严格 $d'<d$ 的延迟中位数/固定直方图。`scripts/build_hist_baselines.py` 已接入 `response_latency.parquet`，`paths.py`/加载/日 manifest 全链支持该 kind；未新增数据访问路径。
+- `score_unexpected_response` 使用 `ShockStrength × ActionConsistency × (1-F_null(latency))`。缺整套 `calib_placebo` 基准、缺精确的 order/response-seq/kind/direction/consistency 条件或条件不唯一都抛 `HistoricalBaselineBlocked`，引擎 telemetry 保持 blocked/NaN，不把缺失当 0。基准构建/写入与 scorer 聚焦组实测 `14 passed in 1.63s`。
+
+## 预注册、全量离线回归与红线复核（2026-07-16，步骤四）
+
+- `factor_preregister.yaml` 升为 `preregister_v7_20260716_market_impact_v1_ready`，登记 repository-relative `market_impact_v1` producer 并标 ready。保留旧 f43 记录，追加 `params_set43_formal_v2` 与 `f43_formal_v2` 三口径记录，逐条写明 `supersedes_record_id`。validator 实测 53 main + 5 ctrl、71 specs、213 columns，状态 `210 preregistered + 3 rejected`；测试 `9 passed in 4.65s`。
+- artifact/scorer/engine/historical/preregister 聚焦回归实测 `69 passed in 21.88s`。按 `scripts/server-env.sh` 模式设置隔离的 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT`后，AlgoBench 全量离线回归实测 `259 passed, 1 skipped in 55.10s`；skip 为既有需显式启用真实 Doris 的慢流水线门禁。
+- `python -m compileall -q`、`python scripts/build_hist_baselines.py --help`、`python scripts/validate_preregister.py --json` 与 `git diff --check` 均通过；新业务模块/脚本的 Windows 和 `/home/...` 绝对路径扫描无命中。`snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` 均无 diff，本地未访问 Doris/RQData，未生成或伪造真实 response-latency shard/theta/panel/coverage，未执行 git commit/push。因子 50 在服务器产出真实条件基准前仍如实 blocked；热门股/全市场共同冲击校正和 raw/idiosyncratic 成对产物仍待后续版本。

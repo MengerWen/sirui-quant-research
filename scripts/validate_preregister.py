@@ -30,6 +30,7 @@ ALLOWED_DEPENDENCIES = {
     "pairing",
     "fifo_queue",
     "chain",
+    "market_impact",
     "hist_baseline",
     "placebo",
 }
@@ -70,6 +71,11 @@ EXPECTED_ARTIFACT_REGISTRY = {
     "chain": {
         "artifact_version": "chain_v1",
         "producer": "因子/algobench/src/algobench/formal_chains.py",
+        "status": "ready",
+    },
+    "market_impact": {
+        "artifact_version": "market_impact_v1",
+        "producer": "因子/algobench/src/algobench/formal_impacts.py",
         "status": "ready",
     },
 }

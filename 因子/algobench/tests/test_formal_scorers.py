@@ -316,11 +316,11 @@ def test_conditional_lifetime_surprise_has_short_tail_score_shape():
     assert scores.loc[4] == 0.0  # longer than the conditional median
 
 
-def test_all_44_scorers_register_expected_submit_cancel_chain_or_cluster_anchors():
+def test_all_52_scorers_register_expected_submit_cancel_chain_or_cluster_anchors():
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 44
+    assert len(registry) == 52
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
         "submit_ts",
         "pair_cancel_ts",
@@ -343,6 +343,12 @@ def test_all_44_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
         "fill_then_reallocate",
         "cancel_repost_burst",
         "queue_dilution_response",
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+        "unexpected_response",
     }
     assert {
         logic

@@ -23,7 +23,11 @@ from .formal_engine import (
     ScorerOutput,
     SharedArtifacts,
 )
-from .historical_baselines import lifetime_cdf_from_histogram
+from .historical_baselines import (
+    lifetime_cdf_from_histogram,
+    response_consistency_bucket,
+    response_latency_cdf_from_histogram,
+)
 from .formal_aggregation import EvidenceAssignment, assign_evidence_scores
 from .formal_pairing import (
     filter_candidate_sequence,
@@ -80,6 +84,14 @@ FORMAL_SCORER_LOGICS = (
     "aggressive_escalation_run",
     "execution_completing_run",
     "iceberg_like_replenishment",
+    "state_adaptive_run",
+    "reactive_nonperiodic_run",
+    "best_quote_response",
+    "depletion_or_large_trade_response",
+    "spread_regime_response",
+    "imbalance_flip_response",
+    "volatility_jump_response",
+    "unexpected_response",
     "ctrl_periodic_slicing",
     "ctrl_fixed_clip",
     "ctrl_volume_participation",
@@ -567,7 +579,22 @@ def score_queue_optimizing_run(
 def score_queue_dilution_response(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    """Factor 43 Response using queue_ahead_increase_fraction_v1 shock strength."""
+    """Factor 43, preserving score_v1 while routing the appended formal version."""
+
+    if params.registered_logic == "queue_dilution_response_formal":
+        return _score_response_pairs(
+            artifacts,
+            params,
+            name="queue_dilution_response",
+            rules=(("queue_dilution_strength", "queue", "queue_dilution"),),
+        )
+    return _score_queue_dilution_simple(artifacts, params)
+
+
+def _score_queue_dilution_simple(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Frozen score_v1 using queue_ahead_increase_fraction_v1."""
 
     edges = _scored_pair_edges(artifacts, params, include_price=False)
     cancel_rows = _cancel_prestate_map(artifacts)
@@ -618,6 +645,231 @@ def score_queue_dilution_response(
 
     edges["edge_score"] = [response_score(row) for row in edges.itertuples(index=False)]
     return _matched_pair_output(artifacts, "queue_dilution_response", edges, params)
+
+
+def score_best_quote_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 42 own/opponent BBO variants selected by registered logic."""
+
+    if params.registered_logic == "best_quote_response_own_bbo":
+        rules = (
+            ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
+            ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
+        )
+    elif params.registered_logic == "best_quote_response_opposite_bbo":
+        rules = (
+            ("opponent_bbo_away_strength", "aggressive", "opponent_bbo_away"),
+            ("opponent_bbo_toward_strength", "retreat", "opponent_bbo_toward"),
+        )
+    else:
+        raise ValueError(
+            "best_quote_response requires own_bbo or opposite_bbo registered logic"
+        )
+    return _score_response_pairs(
+        artifacts, params, name="best_quote_response", rules=rules
+    )
+
+
+def score_depletion_or_large_trade_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 44 directional response to depth depletion or a large trade."""
+
+    return _score_response_pairs(
+        artifacts,
+        params,
+        name="depletion_or_large_trade_response",
+        rules=(
+            (
+                "aggressive_trade_pressure_strength",
+                "aggressive",
+                "trade_pressure_aggressive",
+            ),
+            ("retreat_trade_pressure_strength", "retreat", "trade_pressure_retreat"),
+        ),
+    )
+
+
+def score_spread_regime_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 45 with opposite narrowing/aggression and widening/retreat semantics."""
+
+    if params.registered_logic == "spread_narrowing_response":
+        rules = (("spread_narrowing_strength", "aggressive", "spread_narrowing"),)
+    elif params.registered_logic == "spread_widening_response":
+        rules = (("spread_widening_strength", "retreat", "spread_widening"),)
+    else:
+        raise ValueError("spread_regime_response requires narrowing or widening logic")
+    return _score_response_pairs(
+        artifacts, params, name="spread_regime_response", rules=rules
+    )
+
+
+def score_imbalance_flip_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 46 directional response to a depth-normalized imbalance flip."""
+
+    return _score_response_pairs(
+        artifacts,
+        params,
+        name="imbalance_flip_response",
+        rules=(
+            (
+                "aggressive_imbalance_flip_strength",
+                "aggressive",
+                "imbalance_flip_aggressive",
+            ),
+            (
+                "retreat_imbalance_flip_strength",
+                "retreat",
+                "imbalance_flip_retreat",
+            ),
+        ),
+    )
+
+
+def score_volatility_jump_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 47 adverse-selection control after a causal volatility jump."""
+
+    return _score_response_pairs(
+        artifacts,
+        params,
+        name="volatility_jump_response",
+        rules=(("volatility_jump_strength", "retreat", "volatility_jump"),),
+    )
+
+
+def score_unexpected_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 50: response surprise under a strict-prior conditional null."""
+
+    baseline = _historical_baseline_table(
+        artifacts, "response_latency", params.calibration
+    )
+    required = {
+        "order_id",
+        "response_seq",
+        "response_kind",
+        "response_direction",
+        "consistency_bucket",
+        "response_latency_hist_counts_json",
+    }
+    missing = sorted(required - set(baseline.columns))
+    if missing:
+        raise HistoricalBaselineBlocked(
+            f"response_latency baseline missing columns: {missing}"
+        )
+
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    if edges.empty:
+        return _evidence_output(artifacts, "unexpected_response", [])
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
+    scores: list[float] = []
+    anchors: list[pd.Timestamp] = []
+    sources: list[str] = []
+    for edge in edges.itertuples(index=False):
+        old = lifecycle.get(int(edge.cancel_order_id))
+        replacement = lifecycle.get(int(edge.replacement_order_id))
+        action_seq, action_ts = _response_action_anchor(edge)
+        anchors.append(action_ts)
+        if old is None or replacement is None or pd.isna(edge.edge_score):
+            scores.append(math.nan)
+            sources.append("unavailable_action")
+            continue
+        profile = _response_action_profile(
+            artifacts, edge, params, cancel_rows=cancel_rows
+        )
+        candidates = _response_candidates_for_edge(
+            artifacts,
+            edge,
+            old,
+            action_seq=action_seq,
+            action_ts=action_ts,
+            link_score=float(edge.edge_score),
+            action_profile=profile,
+            params=params,
+            rules=_unified_response_rules(),
+        )
+        if not candidates:
+            scores.append(0.0)
+            sources.append("no_shock")
+            continue
+
+        scored_candidates: list[tuple[float, dict[str, object]]] = []
+        for candidate in candidates:
+            consistency_bucket = response_consistency_bucket(
+                candidate["action_consistency"]
+            )
+            selected = baseline.loc[
+                pd.to_numeric(baseline["order_id"], errors="coerce").eq(
+                    int(edge.cancel_order_id)
+                )
+                & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
+                    int(candidate["action_seq"])
+                )
+                & baseline["response_kind"].astype(str).eq(
+                    str(candidate["response_kind"])
+                )
+                & baseline["response_direction"].astype(str).eq(
+                    str(candidate["response_direction"])
+                )
+                & pd.to_numeric(
+                    baseline["consistency_bucket"], errors="coerce"
+                ).eq(consistency_bucket)
+            ]
+            if selected.empty:
+                raise HistoricalBaselineBlocked(
+                    "missing_hist_baseline:response_latency:conditional_response"
+                )
+            if len(selected) != 1:
+                raise HistoricalBaselineBlocked(
+                    "ambiguous_hist_baseline:response_latency:conditional_response"
+                )
+            null_cdf = response_latency_cdf_from_histogram(
+                float(candidate["latency_seconds"]),
+                str(selected.iloc[0]["response_latency_hist_counts_json"]),
+            )
+            score = (
+                float(candidate["shock_strength"])
+                * float(candidate["action_consistency"])
+                * (1.0 - null_cdf)
+            )
+            scored_candidates.append((min(max(score, 0.0), 1.0), candidate))
+
+        score, best = max(
+            scored_candidates,
+            key=lambda value: (
+                value[0],
+                int(value[1]["shock_seq"]),
+                str(value[1]["response_kind"]),
+            ),
+        )
+        scores.append(score)
+        sources.append(str(best["response_kind"]))
+
+    scored = edges.copy()
+    scored["edge_score"] = scores
+    scored["response_action_ts"] = anchors
+    scored["response_source"] = sources
+    matched = match_candidate_edges(scored, mode=params.matching)
+    evidence = [
+        (
+            (int(row.cancel_order_id), int(row.replacement_order_id)),
+            float(row.edge_score),
+            pd.Timestamp(row.response_action_ts),
+            f"{row.sequence_mode}:{row.response_source}:{int(row.cancel_seq)}",
+        )
+        for row in matched.itertuples(index=False)
+        if not pd.isna(row.edge_score)
+    ]
+    return _evidence_output(artifacts, "unexpected_response", evidence)
 
 
 def score_marketable_fill(
@@ -910,6 +1162,53 @@ def score_execution_completing_run(
     }
     return _chain_output(
         artifacts, "execution_completing_run", chain_artifact, scores
+    )
+
+
+def score_state_adaptive_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 38: soft-chain quality times consistent market-state response."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    state_response = _chain_state_response(artifacts, params, chain_artifact)
+    scores = {
+        str(chain.chain_id): float(chain.edge_quality_q20)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * state_response.get(str(chain.chain_id), 0.0)
+        for chain in chain_artifact.chains.itertuples(index=False)
+    }
+    return _chain_output(artifacts, "state_adaptive_run", chain_artifact, scores)
+
+
+def score_reactive_nonperiodic_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 41: state response multiplied by one minus clock periodicity."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    state_response = _chain_state_response(artifacts, params, chain_artifact)
+    lifecycle = _lifecycle_by_order(artifacts)
+    scores: dict[str, float] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        timestamps = [
+            pd.Timestamp(lifecycle[int(order_id)].submit_ts)
+            for order_id in chain.order_ids
+            if int(order_id) in lifecycle
+        ]
+        intervals = [
+            max((timestamps[index] - timestamps[index - 1]).total_seconds(), 0.0)
+            for index in range(1, len(timestamps))
+        ]
+        nonperiodicity = _interval_nonperiodicity(intervals)
+        scores[str(chain.chain_id)] = (
+            float(chain.edge_quality_q20)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * state_response.get(str(chain.chain_id), 0.0)
+            * nonperiodicity
+        )
+    return _chain_output(
+        artifacts, "reactive_nonperiodic_run", chain_artifact, scores
     )
 
 
@@ -1328,6 +1627,64 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             horizon_anchor_column="chain_end_ts",
             sequences=("seq_both",),
             matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "state_adaptive_run",
+            score_state_adaptive_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "reactive_nonperiodic_run",
+            score_reactive_nonperiodic_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "best_quote_response",
+            score_best_quote_response,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "depletion_or_large_trade_response",
+            score_depletion_or_large_trade_response,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "spread_regime_response",
+            score_spread_regime_response,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "imbalance_flip_response",
+            score_imbalance_flip_response,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "volatility_jump_response",
+            score_volatility_jump_response,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "unexpected_response",
+            score_unexpected_response,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+            calibrations=("calib_placebo",),
+            baseline_kinds=("response_latency",),
         ),
         ScorerRegistration(
             "ctrl_periodic_slicing",
@@ -2031,6 +2388,329 @@ def _cancel_seq_for_anchor(row: object, anchor: pd.Timestamp) -> int | None:
         and pd.Timestamp(event["ts"]) == target
     ]
     return max(candidates) if candidates else None
+
+
+def _score_response_pairs(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    name: str,
+    rules: tuple[tuple[str, str, str], ...],
+) -> ScorerOutput:
+    """Apply PLAN §3.11 to every soft cancel/replacement action."""
+
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    if edges.empty:
+        return _evidence_output(artifacts, name, [])
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
+    response_scores: list[float] = []
+    response_anchors: list[pd.Timestamp] = []
+    response_sources: list[str] = []
+    for edge in edges.itertuples(index=False):
+        old = lifecycle.get(int(edge.cancel_order_id))
+        replacement = lifecycle.get(int(edge.replacement_order_id))
+        action_seq, action_ts = _response_action_anchor(edge)
+        response_anchors.append(action_ts)
+        if old is None or replacement is None or pd.isna(edge.edge_score):
+            response_scores.append(math.nan)
+            response_sources.append("unavailable_action")
+            continue
+        profile = _response_action_profile(
+            artifacts,
+            edge,
+            params,
+            cancel_rows=cancel_rows,
+        )
+        candidates = _response_candidates_for_edge(
+            artifacts,
+            edge,
+            old,
+            action_seq=action_seq,
+            action_ts=action_ts,
+            link_score=float(edge.edge_score),
+            action_profile=profile,
+            params=params,
+            rules=rules,
+        )
+        if not candidates:
+            response_scores.append(0.0)
+            response_sources.append("no_shock")
+            continue
+        best = max(
+            candidates,
+            key=lambda candidate: (
+                float(candidate["score"]),
+                int(candidate["shock_seq"]),
+                str(candidate["response_kind"]),
+            ),
+        )
+        response_scores.append(float(best["score"]))
+        response_sources.append(str(best["response_kind"]))
+
+    scored = edges.copy()
+    scored["edge_score"] = response_scores
+    scored["response_action_ts"] = response_anchors
+    scored["response_source"] = response_sources
+    matched = match_candidate_edges(scored, mode=params.matching)
+    evidence = [
+        (
+            (int(row.cancel_order_id), int(row.replacement_order_id)),
+            float(row.edge_score),
+            pd.Timestamp(row.response_action_ts),
+            f"{row.sequence_mode}:{row.response_source}:{int(row.cancel_seq)}",
+        )
+        for row in matched.itertuples(index=False)
+        if not pd.isna(row.edge_score)
+    ]
+    return _evidence_output(artifacts, name, evidence)
+
+
+def _response_action_anchor(edge: object) -> tuple[int, pd.Timestamp]:
+    cancel_seq = int(edge.cancel_seq)
+    replacement_seq = int(edge.replacement_submit_seq)
+    if replacement_seq < cancel_seq:
+        return replacement_seq, pd.Timestamp(edge.replacement_submit_ts)
+    return cancel_seq, pd.Timestamp(edge.cancel_ts)
+
+
+def _response_action_profile(
+    artifacts: SharedArtifacts,
+    edge: object,
+    params: ScoreParameters,
+    *,
+    cancel_rows: dict[tuple[int, int], pd.Series],
+) -> dict[str, float]:
+    directed = _optional_signed(edge.directed_price_change_ticks)
+    aggressive = sat(max(directed, 0.0), c=params.c_price) if directed is not None else 0.0
+    retreat_price = sat(max(-directed, 0.0), c=params.c_price) if directed is not None else 0.0
+    old_qty = _optional_positive(edge.cancel_remaining_before)
+    new_qty = _optional_non_negative(edge.replacement_submit_qty)
+    quantity_reduction = (
+        sat(max(old_qty - new_qty, 0.0) / old_qty, c=params.c_depth)
+        if old_qty is not None and new_qty is not None
+        else 0.0
+    )
+    retreat = max(retreat_price, quantity_reduction)
+
+    cancel = cancel_rows.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
+    replacement = _prestate_for_order(artifacts, int(edge.replacement_order_id))
+    old_ahead = (
+        _optional_non_negative(cancel.get("qty_ahead_pre")) if cancel is not None else None
+    )
+    new_ahead = (
+        _optional_non_negative(replacement.get("qty_ahead_pre"))
+        if replacement is not None
+        else None
+    )
+    queue = _queue_improvement(old_ahead, new_ahead, params)
+    return {
+        "aggressive": aggressive,
+        "retreat": retreat,
+        "queue": 0.0 if math.isnan(queue) else queue,
+    }
+
+
+def _response_candidates_for_edge(
+    artifacts: SharedArtifacts,
+    edge: object,
+    old: object,
+    *,
+    action_seq: int,
+    action_ts: pd.Timestamp,
+    link_score: float,
+    action_profile: dict[str, float],
+    params: ScoreParameters,
+    rules: tuple[tuple[str, str, str], ...],
+) -> list[dict[str, object]]:
+    frame = artifacts.market_impacts
+    required = {
+        "shock_seq",
+        "shock_ts",
+        "response_side",
+        "trigger_order_ids",
+        *(column for column, _, _ in rules),
+    }
+    if frame.empty or not required.issubset(frame.columns):
+        return []
+    side = str(edge.side)
+    old_submit_seq = int(old.submit_seq)
+    selected = frame.loc[
+        frame["response_side"].astype(str).eq(side)
+        & pd.to_numeric(frame["shock_seq"], errors="coerce").gt(old_submit_seq)
+        & pd.to_numeric(frame["shock_seq"], errors="coerce").lt(int(action_seq))
+    ]
+    excluded_ids = {int(edge.cancel_order_id), int(edge.replacement_order_id)}
+    candidates: list[dict[str, object]] = []
+    for impact in selected.itertuples(index=False):
+        trigger_ids = _integer_collection(getattr(impact, "trigger_order_ids", ()))
+        if trigger_ids & excluded_ids:
+            continue
+        shock_ts = pd.Timestamp(impact.shock_ts)
+        shock_seq = int(impact.shock_seq)
+        if shock_ts > action_ts:
+            continue
+        time_score = _hybrid_kernel(
+            shock_ts,
+            action_ts,
+            shock_seq,
+            action_seq,
+            params,
+        )
+        if math.isnan(time_score):
+            continue
+        for strength_column, action_mode, response_kind in rules:
+            strength = _optional_non_negative(getattr(impact, strength_column, None))
+            action = _optional_non_negative(action_profile.get(action_mode))
+            if strength is None or action is None or strength <= 0.0 or action <= 0.0:
+                continue
+            consistency = min(max(link_score * action, 0.0), 1.0)
+            score = min(max(strength * time_score * consistency, 0.0), 1.0)
+            candidates.append(
+                {
+                    "score": score,
+                    "shock_strength": strength,
+                    "time_score": time_score,
+                    "action_consistency": consistency,
+                    "response_kind": response_kind,
+                    "response_direction": action_mode,
+                    "shock_seq": shock_seq,
+                    "shock_ts": shock_ts,
+                    "action_seq": int(action_seq),
+                    "action_ts": action_ts,
+                    "latency_seconds": max((action_ts - shock_ts).total_seconds(), 0.0),
+                }
+            )
+    return candidates
+
+
+def _integer_collection(value: object) -> set[int]:
+    if isinstance(value, (list, tuple, set, frozenset)):
+        items = value
+    elif value is None or pd.isna(value):
+        items = ()
+    else:
+        items = (value,)
+    result: set[int] = set()
+    for item in items:
+        try:
+            result.add(int(item))
+        except (TypeError, ValueError):
+            continue
+    return result
+
+
+def _unified_response_rules() -> tuple[tuple[str, str, str], ...]:
+    return (
+        ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
+        ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
+        ("opponent_bbo_away_strength", "aggressive", "opponent_bbo_away"),
+        ("opponent_bbo_toward_strength", "retreat", "opponent_bbo_toward"),
+        ("queue_dilution_strength", "queue", "queue_dilution"),
+        (
+            "aggressive_trade_pressure_strength",
+            "aggressive",
+            "trade_pressure_aggressive",
+        ),
+        ("retreat_trade_pressure_strength", "retreat", "trade_pressure_retreat"),
+        ("spread_narrowing_strength", "aggressive", "spread_narrowing"),
+        ("spread_widening_strength", "retreat", "spread_widening"),
+        (
+            "aggressive_imbalance_flip_strength",
+            "aggressive",
+            "imbalance_flip_aggressive",
+        ),
+        (
+            "retreat_imbalance_flip_strength",
+            "retreat",
+            "imbalance_flip_retreat",
+        ),
+        ("volatility_jump_strength", "retreat", "volatility_jump"),
+    )
+
+
+def _chain_state_response(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    chain_artifact: ChainArtifact,
+) -> dict[str, float]:
+    rules = (
+        ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
+        ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
+        ("opponent_bbo_away_strength", "aggressive", "opponent_bbo_away"),
+        ("opponent_bbo_toward_strength", "retreat", "opponent_bbo_toward"),
+        ("queue_dilution_strength", "queue", "queue_dilution"),
+        (
+            "aggressive_trade_pressure_strength",
+            "aggressive",
+            "trade_pressure_aggressive",
+        ),
+        ("retreat_trade_pressure_strength", "retreat", "trade_pressure_retreat"),
+        ("spread_narrowing_strength", "aggressive", "spread_narrowing"),
+        ("spread_widening_strength", "retreat", "spread_widening"),
+        (
+            "aggressive_imbalance_flip_strength",
+            "aggressive",
+            "imbalance_flip_aggressive",
+        ),
+        (
+            "retreat_imbalance_flip_strength",
+            "retreat",
+            "imbalance_flip_retreat",
+        ),
+        ("volatility_jump_strength", "retreat", "volatility_jump"),
+    )
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
+    by_chain: dict[str, list[float]] = {}
+    for edge in chain_artifact.edges.itertuples(index=False):
+        chain_id = str(edge.chain_id)
+        old = lifecycle.get(int(edge.cancel_order_id))
+        action_seq, action_ts = _response_action_anchor(edge)
+        if old is None or pd.isna(edge.edge_score):
+            by_chain.setdefault(chain_id, []).append(0.0)
+            continue
+        profile = _response_action_profile(
+            artifacts, edge, params, cancel_rows=cancel_rows
+        )
+        candidates = _response_candidates_for_edge(
+            artifacts,
+            edge,
+            old,
+            action_seq=action_seq,
+            action_ts=action_ts,
+            link_score=float(edge.edge_score),
+            action_profile=profile,
+            params=params,
+            rules=rules,
+        )
+        best = max((float(value["score"]) for value in candidates), default=0.0)
+        by_chain.setdefault(chain_id, []).append(best)
+    return {
+        chain_id: sum(values) / len(values) if values else 0.0
+        for chain_id, values in by_chain.items()
+    }
+
+
+def _interval_nonperiodicity(intervals: list[float]) -> float:
+    if len(intervals) < 2:
+        return 0.0
+    mean = sum(intervals) / len(intervals)
+    if mean <= 0.0:
+        return 0.0
+    variance = sum((value - mean) ** 2 for value in intervals) / len(intervals)
+    cv = math.sqrt(max(variance, 0.0)) / mean
+    return min(max(cv / (1.0 + cv), 0.0), 1.0)
+
+
+def _optional_signed(value: object) -> float | None:
+    if value is None or pd.isna(value):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _row_scores(

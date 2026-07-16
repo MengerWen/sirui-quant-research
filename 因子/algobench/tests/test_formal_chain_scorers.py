@@ -433,6 +433,8 @@ def test_registry_contains_all_prompt_scorers():
         "aggressive_escalation_run",
         "execution_completing_run",
         "iceberg_like_replenishment",
+        "state_adaptive_run",
+        "reactive_nonperiodic_run",
         "ctrl_periodic_slicing",
         "ctrl_fixed_clip",
         "ctrl_volume_participation",
@@ -441,4 +443,4 @@ def test_registry_contains_all_prompt_scorers():
 
     assert expected.issubset(FORMAL_SCORER_LOGICS)
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 44
+    assert len(registry) == 52

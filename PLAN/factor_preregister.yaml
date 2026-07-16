@@ -1,7 +1,7 @@
 # 清单冻结规则：任何修改只能追加新版本记录，不回写、不删除、不覆盖既有记录。
 # 校准脚本冻结 theta 后，必须以新 registry_version 和新 record_version 追加记录。
 schema_version: "factor_preregister_v1"
-registry_version: "preregister_v6_20260716_chain_v1_ready"
+registry_version: "preregister_v7_20260716_market_impact_v1_ready"
 mutation_policy: "append_only_new_version_records"
 research_scope:
   market: "mkt_szse"
@@ -53,7 +53,7 @@ notebook_layout:
     layer5: "第五层*盘口事件响应"
     layer6: "第六层_非随机校准与闭环"
     ctrl: "对照_ctrl"
-allowed_dependencies: ["lifecycle", "prestate", "pairing", "fifo_queue", "chain", "hist_baseline", "placebo"]
+allowed_dependencies: ["lifecycle", "prestate", "pairing", "fifo_queue", "chain", "market_impact", "hist_baseline", "placebo"]
 allowed_statuses: ["preregistered", "blocked", "running", "retained", "rejected"]
 artifact_registry:
   fifo_queue:
@@ -63,6 +63,10 @@ artifact_registry:
   chain:
     artifact_version: "chain_v1"
     producer: "因子/algobench/src/algobench/formal_chains.py"
+    status: "ready"
+  market_impact:
+    artifact_version: "market_impact_v1"
+    producer: "因子/algobench/src/algobench/formal_impacts.py"
     status: "ready"
 calibration_protocols:
   calibration_protocol_v1:
@@ -458,11 +462,18 @@ parameter_sets:
     theta_other: "pending_calibration"
     criterion_version: "one_minus_local_best_pair_link_v1"
     implementation_note: "C_i * (1 - max_j L_ij); resolved only by params_set01_frozen.yaml"
+  params_set43_formal_v2:
+    formula_source: "PLAN §3.11 and §4, factor 43; unified market-impact response"
+    theta_time: "pending_calibration"
+    theta_qty: "pending_calibration"
+    theta_price: "pending_calibration"
+    theta_other: "pending_calibration"
+    shock_normalization_version: "market_impact_v1"
 expected_inventory:
   main_base_factors: 53
   ctrl_base_factors: 5
-  specification_variants: 70
-  formal_columns: 210
+  specification_variants: 71
+  formal_columns: 213
 records:
   - record_id: "f01_default_v1_count"
     record_version: "v1"
@@ -7394,3 +7405,102 @@ records:
     status: "preregistered"
     status_reason: null
     supersedes_record_id: null
+  - record_id: "f43_formal_v2_count"
+    record_version: "v2"
+    base_factor_id: "f43"
+    specification_id: "f43_formal_v2"
+    formal_column: "queue_dilution_response_formal__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set43_formal_v2__score_v1__count"
+    short_alias: "f43_qdformal_c"
+    plan_layer: "layer5"
+    notebook: "因子/algobench/research/新factors/第五层*盘口事件响应/f43_qdformal_c.ipynb"
+    base_logic: "queue_dilution_response"
+    formula_source: "PLAN §3.11 and §4, factor 43; unified market-impact response"
+    logic: "queue_dilution_response_formal"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_both"
+    matching: "match_local_best"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set43_formal_v2"
+    score_version: "score_v1"
+    aggregation: "count"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","market_impact"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: "market_impact_v1 formal scorer ready; theta remains pending calibration"
+    supersedes_record_id: "f43_default_v1_count"
+  - record_id: "f43_formal_v2_qty"
+    record_version: "v2"
+    base_factor_id: "f43"
+    specification_id: "f43_formal_v2"
+    formal_column: "queue_dilution_response_formal__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set43_formal_v2__score_v1__qty"
+    short_alias: "f43_qdformal_q"
+    plan_layer: "layer5"
+    notebook: "因子/algobench/research/新factors/第五层*盘口事件响应/f43_qdformal_q.ipynb"
+    base_logic: "queue_dilution_response"
+    formula_source: "PLAN §3.11 and §4, factor 43; unified market-impact response"
+    logic: "queue_dilution_response_formal"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_both"
+    matching: "match_local_best"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set43_formal_v2"
+    score_version: "score_v1"
+    aggregation: "qty"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","market_impact"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: "market_impact_v1 formal scorer ready; theta remains pending calibration"
+    supersedes_record_id: "f43_default_v1_qty"
+  - record_id: "f43_formal_v2_amount"
+    record_version: "v2"
+    base_factor_id: "f43"
+    specification_id: "f43_formal_v2"
+    formal_column: "queue_dilution_response_formal__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set43_formal_v2__score_v1__amount"
+    short_alias: "f43_qdformal_a"
+    plan_layer: "layer5"
+    notebook: "因子/algobench/research/新factors/第五层*盘口事件响应/f43_qdformal_a.ipynb"
+    base_logic: "queue_dilution_response"
+    formula_source: "PLAN §3.11 and §4, factor 43; unified market-impact response"
+    logic: "queue_dilution_response_formal"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_both"
+    matching: "match_local_best"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set43_formal_v2"
+    score_version: "score_v1"
+    aggregation: "amount"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","market_impact"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: "market_impact_v1 formal scorer ready; theta remains pending calibration"
+    supersedes_record_id: "f43_default_v1_amount"

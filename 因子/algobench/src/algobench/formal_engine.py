@@ -30,6 +30,7 @@ from .formal_aggregation import (
     with_factor_observability,
 )
 from .formal_lifecycle import build_formal_lifecycle
+from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
     build_pair_candidates,
@@ -89,6 +90,7 @@ class ScoreParameters:
     sequence: str = "seq_cancel_first"
     matching: str = "match_na"
     calibration: str = "calib_na"
+    registered_logic: str = ""
 
     def __post_init__(self) -> None:
         positive = (
@@ -141,6 +143,7 @@ class ScoreParameters:
         registered_sequence: str | None = None,
         registered_matching: str | None = None,
         registered_calibration: str | None = None,
+        registered_logic: str | None = None,
     ) -> "ScoreParameters":
         if _contains_pending_calibration(values):
             raise ValueError("cannot resolve pending_calibration parameter set")
@@ -206,6 +209,7 @@ class ScoreParameters:
             calibration=str(
                 registered_calibration or values.get("calibration") or "calib_na"
             ),
+            registered_logic=str(registered_logic or values.get("logic") or ""),
         )
 
 
@@ -219,6 +223,7 @@ class SharedArtifacts:
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
     pair_candidates: pd.DataFrame
+    market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     historical_baselines: Mapping[str, pd.DataFrame] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -326,6 +331,7 @@ class ScorerRegistry(Mapping[str, ScorerRegistration]):
 class RegisteredSpecification:
     specification_id: str
     base_logic: str
+    logic: str
     formal_columns: Mapping[str, str]
     params_set_id: str
     parameters: Mapping[str, object]
@@ -527,6 +533,7 @@ def build_shared_artifacts(
         max_wall_seconds=pair_candidate_window_seconds,
         max_event_count=pair_candidate_window_events,
     )
+    market_impacts = build_market_impacts(event_prestate)
     return SharedArtifacts(
         code=codes[0],
         date=dates[0],
@@ -534,6 +541,7 @@ def build_shared_artifacts(
         event_prestate=event_prestate,
         order_prestate=order_prestate,
         pair_candidates=pair_candidates,
+        market_impacts=market_impacts,
         historical_baselines=MappingProxyType(
             {
                 str(kind): frame.copy()
@@ -654,6 +662,7 @@ class FormalFactorEngine:
                 registered_sequence=specification.sequence,
                 registered_matching=specification.matching,
                 registered_calibration=specification.calibration,
+                registered_logic=specification.logic,
             )
             horizon = HorizonSpec(
                 logic=specification.specification_id,
@@ -886,6 +895,7 @@ def _build_registered_specification(
         )
     invariant_fields = (
         "base_logic",
+        "logic",
         "params_set_id",
         "status",
         "status_reason",
@@ -907,6 +917,7 @@ def _build_registered_specification(
     return RegisteredSpecification(
         specification_id=specification_id,
         base_logic=str(first.get("base_logic", "")),
+        logic=str(first.get("logic", "")),
         formal_columns=MappingProxyType(
             {
                 aggregation: str(by_aggregation[aggregation].get("formal_column", ""))

@@ -300,7 +300,12 @@ def hist_baseline_day_root(output_root: str | Path, date: str) -> Path:
 
 def hist_baseline_path(output_root: str | Path, date: str, kind: str) -> Path:
     value = str(kind).strip()
-    if value not in {"activity", "cancel_intensity", "lifetime"}:
+    if value not in {
+        "activity",
+        "cancel_intensity",
+        "lifetime",
+        "response_latency",
+    }:
         raise ValueError(f"unsupported historical baseline kind: {kind!r}")
     return hist_baseline_day_root(output_root, date) / f"{value}.parquet"
 
