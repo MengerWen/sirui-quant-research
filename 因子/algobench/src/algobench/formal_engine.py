@@ -8,6 +8,7 @@ coverage/activity audit fields use a separate ``diag__`` namespace.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 import hashlib
 import json
@@ -29,9 +30,15 @@ from .formal_aggregation import (
     with_factor_observability,
 )
 from .formal_lifecycle import build_formal_lifecycle
+from .formal_pairing import (
+    build_pair_candidates,
+    write_pair_candidates,
+)
 from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
+    formal_pair_candidate_path,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
 )
@@ -58,15 +65,56 @@ class ScoreParameters:
     theta_wall_seconds: float
     theta_events: float
     p: float = 1.0
+    theta_qty: float = 1.0
+    theta_price: float = 1.0
     theta_bbo_ticks: float = 1.0
     theta_marketability_ticks: float = 1.0
+    c_price: float = 1.0
     c_depth: float = 1.0
     c_levels: float = 1.0
+    c_group: float = 1.0
+    same_level_theta_ticks: float = 1.0
+    w_t: float = 1.0
+    w_q: float = 1.0
+    w_p: float = 1.0
+    group_max_orders: int = 6
+    sequence: str = "seq_cancel_first"
+    matching: str = "match_na"
 
     def __post_init__(self) -> None:
-        for name in self.__dataclass_fields__:
+        positive = (
+            "theta_wall_seconds",
+            "theta_events",
+            "p",
+            "theta_qty",
+            "theta_price",
+            "theta_bbo_ticks",
+            "theta_marketability_ticks",
+            "c_price",
+            "c_depth",
+            "c_levels",
+            "c_group",
+            "same_level_theta_ticks",
+        )
+        for name in positive:
             value = _positive(getattr(self, name), name)
             object.__setattr__(self, name, value)
+        for name in ("w_t", "w_q", "w_p"):
+            value = _non_negative(getattr(self, name), name)
+            object.__setattr__(self, name, value)
+        group_max = int(self.group_max_orders)
+        if group_max < 2 or float(group_max) != float(self.group_max_orders):
+            raise ValueError("group_max_orders must be an integer >= 2")
+        object.__setattr__(self, "group_max_orders", group_max)
+        if self.sequence not in {"seq_cancel_first", "seq_replace_first", "seq_both", "seq_na"}:
+            raise ValueError(f"unsupported registered sequence: {self.sequence!r}")
+        if self.matching not in {
+            "match_local_best",
+            "match_mutual_best",
+            "match_global1to1",
+            "match_na",
+        }:
+            raise ValueError(f"unsupported registered matching: {self.matching!r}")
 
     @classmethod
     def from_mapping(
@@ -74,6 +122,8 @@ class ScoreParameters:
         values: Mapping[str, object],
         *,
         registered_scale: str | None = None,
+        registered_sequence: str | None = None,
+        registered_matching: str | None = None,
     ) -> "ScoreParameters":
         if _contains_pending_calibration(values):
             raise ValueError("cannot resolve pending_calibration parameter set")
@@ -92,6 +142,8 @@ class ScoreParameters:
             theta_wall_seconds=wall,
             theta_events=_mapping_number(values, "theta_events", default=theta_other),
             p=_mapping_number(values, "p", default=1.0),
+            theta_qty=_mapping_number(values, "theta_qty", default=1.0),
+            theta_price=_mapping_number(values, "theta_price", default=1.0),
             theta_bbo_ticks=_mapping_number(
                 values,
                 "theta_bbo_ticks",
@@ -102,12 +154,31 @@ class ScoreParameters:
                 "theta_marketability_ticks",
                 default=_mapping_number(values, "theta_price", default=1.0),
             ),
+            c_price=_mapping_number(
+                values,
+                "c_price",
+                default=_mapping_number(values, "theta_price", default=1.0),
+            ),
             c_depth=_mapping_number(
                 values,
                 "c_depth",
                 default=_mapping_number(values, "theta_qty", default=1.0),
             ),
             c_levels=_mapping_number(values, "c_levels", default=theta_other),
+            c_group=_mapping_number(values, "c_group", default=theta_other),
+            same_level_theta_ticks=_mapping_number(
+                values, "same_level_theta_ticks", default=1.0
+            ),
+            w_t=_mapping_non_negative(values, "w_t", default=1.0),
+            w_q=_mapping_non_negative(values, "w_q", default=1.0),
+            w_p=_mapping_non_negative(values, "w_p", default=1.0),
+            group_max_orders=_mapping_positive_integer(
+                values, "group_max_orders", default=6
+            ),
+            sequence=str(registered_sequence or values.get("sequence") or "seq_both"),
+            matching=str(
+                registered_matching or values.get("matching") or "match_local_best"
+            ),
         )
 
 
@@ -120,9 +191,26 @@ class SharedArtifacts:
     lifecycle: pd.DataFrame
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
+    pair_candidates: pd.DataFrame
 
 
-ScoreFunction = Callable[[SharedArtifacts, ScoreParameters], pd.Series]
+@dataclass(frozen=True)
+class ScorerOutput:
+    """Scores plus optional factor-specific horizon anchors by order id."""
+
+    scores: pd.Series
+    horizon_anchors: pd.Series | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.scores, pd.Series):
+            raise TypeError("ScorerOutput.scores must be a pandas Series")
+        if self.horizon_anchors is not None and not isinstance(
+            self.horizon_anchors, pd.Series
+        ):
+            raise TypeError("ScorerOutput.horizon_anchors must be a pandas Series")
+
+
+ScoreFunction = Callable[[SharedArtifacts, ScoreParameters], pd.Series | ScorerOutput]
 
 
 @dataclass(frozen=True)
@@ -234,13 +322,22 @@ class PreregisterCatalog:
 
     @classmethod
     def from_path(
-        cls, path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
+        cls,
+        path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
+        *,
+        frozen_parameters_path: str | Path | None = DEFAULT_FORMAL_PARAMS_FROZEN,
     ) -> "PreregisterCatalog":
         registry_path = Path(path)
         with registry_path.open("r", encoding="utf-8") as handle:
             document = yaml.safe_load(handle)
         if not isinstance(document, Mapping):
             raise ValueError("factor preregister root must be a mapping")
+        if frozen_parameters_path is not None:
+            frozen_path = Path(frozen_parameters_path)
+            if frozen_path.exists():
+                with frozen_path.open("r", encoding="utf-8") as handle:
+                    frozen_document = yaml.safe_load(handle)
+                document = _merge_frozen_parameters(document, frozen_document)
         return cls.from_document(document)
 
     @classmethod
@@ -285,6 +382,8 @@ class EngineConfig:
     prestate_top_n: int = 5
     trade_lookback_ms: int = 1000
     kernel_floor: float = 0.01
+    pair_candidate_window_seconds: float = 300.0
+    pair_candidate_window_events: int = 100_000
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
 
     def __post_init__(self) -> None:
@@ -301,6 +400,15 @@ class EngineConfig:
         object.__setattr__(self, "prestate_top_n", int(self.prestate_top_n))
         object.__setattr__(self, "trade_lookback_ms", int(self.trade_lookback_ms))
         object.__setattr__(self, "kernel_floor", floor)
+        object.__setattr__(
+            self,
+            "pair_candidate_window_seconds",
+            _positive(self.pair_candidate_window_seconds, "pair_candidate_window_seconds"),
+        )
+        pair_events = int(self.pair_candidate_window_events)
+        if pair_events <= 0 or float(pair_events) != float(self.pair_candidate_window_events):
+            raise ValueError("pair_candidate_window_events must be a positive integer")
+        object.__setattr__(self, "pair_candidate_window_events", pair_events)
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -312,6 +420,8 @@ class EngineConfig:
             "prestate_top_n": self.prestate_top_n,
             "trade_lookback_ms": self.trade_lookback_ms,
             "kernel_floor": self.kernel_floor,
+            "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
+            "pair_candidate_window_events": self.pair_candidate_window_events,
         }
         return _mapping_hash(payload)
 
@@ -333,6 +443,7 @@ class FormalStockDayResult:
     row: pd.DataFrame
     telemetry: tuple[FactorTelemetry, ...]
     formal_columns: tuple[str, ...]
+    pair_candidates: pd.DataFrame
 
 
 @dataclass(frozen=True)
@@ -348,6 +459,8 @@ def build_shared_artifacts(
     *,
     prestate_top_n: int = 5,
     trade_lookback_ms: int = 1000,
+    pair_candidate_window_seconds: float = 300.0,
+    pair_candidate_window_events: int = 100_000,
 ) -> SharedArtifacts:
     """Build each shared formal artifact exactly once for one stock-day."""
 
@@ -370,12 +483,20 @@ def build_shared_artifacts(
         raise ValueError("order prestate must contain one submit row per order_id")
     order_prestate = order_prestate.set_index("action_order_id", drop=False)
     order_prestate.index = pd.Index(order_prestate.index.astype("int64"), name="order_id")
+    pair_candidates = build_pair_candidates(
+        lifecycle,
+        event_prestate,
+        source_events=windows.evidence_events,
+        max_wall_seconds=pair_candidate_window_seconds,
+        max_event_count=pair_candidate_window_events,
+    )
     return SharedArtifacts(
         code=codes[0],
         date=dates[0],
         lifecycle=lifecycle,
         event_prestate=event_prestate,
         order_prestate=order_prestate,
+        pair_candidates=pair_candidates,
     )
 
 
@@ -430,6 +551,8 @@ class FormalFactorEngine:
                 events,
                 prestate_top_n=self.config.prestate_top_n,
                 trade_lookback_ms=self.config.trade_lookback_ms,
+                pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
+                pair_candidate_window_events=self.config.pair_candidate_window_events,
             )
         except NoEvidenceOrders:
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
@@ -471,6 +594,8 @@ class FormalFactorEngine:
             params = ScoreParameters.from_mapping(
                 specification.parameters,
                 registered_scale=specification.scale,
+                registered_sequence=specification.sequence,
+                registered_matching=specification.matching,
             )
             horizon = HorizonSpec(
                 logic=specification.specification_id,
@@ -479,8 +604,24 @@ class FormalFactorEngine:
                 p=params.p,
                 kernel_floor=self.config.kernel_floor,
             )
-            lifecycle = with_factor_observability(artifacts.lifecycle, horizon)
-            scores = _validated_scores(registration.scorer(artifacts, params))
+            raw_output = registration.scorer(artifacts, params)
+            if isinstance(raw_output, ScorerOutput):
+                scores = _validated_scores(raw_output.scores)
+                anchors = _validated_horizon_anchors(raw_output.horizon_anchors)
+            else:
+                scores = _validated_scores(raw_output)
+                anchors = None
+            lifecycle = artifacts.lifecycle.copy()
+            if registration.horizon_anchor_column not in lifecycle.columns:
+                if anchors is None:
+                    raise ValueError(
+                        f"{specification.specification_id}: scorer did not supply "
+                        f"dynamic horizon anchors for {registration.horizon_anchor_column!r}"
+                    )
+                lifecycle[registration.horizon_anchor_column] = lifecycle["order_id"].map(
+                    anchors
+                )
+            lifecycle = with_factor_observability(lifecycle, horizon)
             result = aggregate_order_scores(
                 lifecycle,
                 scores,
@@ -532,6 +673,7 @@ class FormalFactorEngine:
             row=output,
             telemetry=tuple(telemetry),
             formal_columns=formal_columns,
+            pair_candidates=artifacts.pair_candidates,
         )
 
     def _empty_stock_day_result(self, code: str, date: str) -> FormalStockDayResult:
@@ -579,6 +721,18 @@ class FormalFactorEngine:
             row=output,
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
+            pair_candidates=build_pair_candidates(
+                pd.DataFrame(
+                    columns=[
+                        "date", "code", "channel_no", "order_id", "submit_seq",
+                        "submit_ts", "side", "submit_price_tick", "submit_qty",
+                        "trade_events", "cancel_events",
+                    ]
+                ),
+                pd.DataFrame(
+                    columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
+                ),
+            ),
         )
 
     def run_day(
@@ -601,6 +755,10 @@ class FormalFactorEngine:
                 raise ValueError(f"stock-day date mismatch: expected={day} actual={actual['date']}")
             results.append(result)
             telemetry.extend(result.telemetry)
+            write_pair_candidates(
+                result.pair_candidates,
+                formal_pair_candidate_path(self.config.output_root, str(expected_code), day),
+            )
         if not results:
             raise ValueError("run_day requires at least one stock-day event frame")
 
@@ -713,6 +871,16 @@ def _validated_scores(scores: pd.Series) -> pd.Series:
     return result
 
 
+def _validated_horizon_anchors(anchors: pd.Series | None) -> pd.Series | None:
+    if anchors is None:
+        return None
+    if anchors.index.duplicated().any():
+        raise ValueError("horizon anchor index must contain unique order_ids")
+    result = pd.to_datetime(anchors, errors="coerce")
+    result.index = pd.Index([int(value) for value in anchors.index], name="order_id")
+    return result
+
+
 def _stock_day_identity(
     events: pd.DataFrame,
     *,
@@ -753,11 +921,82 @@ def _contains_pending_calibration(value: object) -> bool:
     return False
 
 
+def _merge_frozen_parameters(
+    preregister: Mapping[str, object], frozen: object
+) -> Mapping[str, object]:
+    if not isinstance(frozen, Mapping):
+        raise ValueError("frozen parameter root must be a mapping")
+    if frozen.get("schema_version") != "formal_kernel_params_v1":
+        raise ValueError("unsupported frozen parameter schema_version")
+    calibration = frozen.get("calibration")
+    if not isinstance(calibration, Mapping):
+        raise ValueError("frozen calibration metadata must be a mapping")
+    if calibration.get("train_start") != "2020-01-01" or calibration.get(
+        "train_end"
+    ) != "2022-12-31":
+        raise ValueError("frozen parameters must use the preregistered training split")
+    if calibration.get("return_labels_read") is not False:
+        raise ValueError("frozen parameters must attest return_labels_read=false")
+    overlay_sets = frozen.get("parameter_sets")
+    if not isinstance(overlay_sets, Mapping):
+        raise ValueError("frozen parameter_sets must be a mapping")
+
+    effective = deepcopy(dict(preregister))
+    base_sets = effective.get("parameter_sets")
+    if not isinstance(base_sets, dict):
+        raise ValueError("preregister parameter_sets must be a mutable mapping")
+    for params_id, values in overlay_sets.items():
+        if params_id not in base_sets:
+            raise ValueError(f"frozen overlay references unknown parameter set {params_id!r}")
+        if not isinstance(values, Mapping):
+            raise ValueError(f"frozen parameter set {params_id!r} must be a mapping")
+        base = base_sets[params_id]
+        if not isinstance(base, dict):
+            raise ValueError(f"preregister parameter set {params_id!r} must be a mapping")
+        for key, value in values.items():
+            existing = base.get(key)
+            if existing not in (None, "pending_calibration") and existing != value:
+                raise ValueError(
+                    f"frozen overlay cannot replace non-pending {params_id}.{key}"
+                )
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"frozen {params_id}.{key} must be numeric")
+            number = float(value)
+            if not math.isfinite(number) or number < 0:
+                raise ValueError(f"frozen {params_id}.{key} must be finite and non-negative")
+            base[key] = value
+    effective["frozen_parameter_overlay"] = {
+        "schema_version": frozen.get("schema_version"),
+        "params_version": frozen.get("params_version"),
+        "calibration": dict(calibration),
+    }
+    return effective
+
+
 def _mapping_number(values: Mapping[str, object], key: str, *, default: float) -> float:
     value = values.get(key, default)
     if value == "pending_calibration":
         raise ValueError(f"{key} is pending_calibration")
     return _positive(value, key)
+
+
+def _mapping_non_negative(values: Mapping[str, object], key: str, *, default: float) -> float:
+    value = values.get(key, default)
+    if value == "pending_calibration":
+        raise ValueError(f"{key} is pending_calibration")
+    return _non_negative(value, key)
+
+
+def _mapping_positive_integer(
+    values: Mapping[str, object], key: str, *, default: int
+) -> int:
+    value = values.get(key, default)
+    if value == "pending_calibration":
+        raise ValueError(f"{key} is pending_calibration")
+    number = _positive(value, key)
+    if not number.is_integer():
+        raise ValueError(f"{key} must be a positive integer")
+    return int(number)
 
 
 def _positive(value: object, name: str) -> float:
@@ -767,6 +1006,16 @@ def _positive(value: object, name: str) -> float:
         raise ValueError(f"{name} must be a positive number") from exc
     if not math.isfinite(number) or number <= 0:
         raise ValueError(f"{name} must be a positive number")
+    return number
+
+
+def _non_negative(value: object, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a non-negative number") from exc
+    if not math.isfinite(number) or number < 0:
+        raise ValueError(f"{name} must be a non-negative number")
     return number
 
 

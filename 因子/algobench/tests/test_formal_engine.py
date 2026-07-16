@@ -120,6 +120,42 @@ def test_catalog_groups_yaml_aggregation_families_and_pending_parameters():
     assert catalog.registry_hash == PreregisterCatalog.from_path(PREREGISTER_PATH).registry_hash
 
 
+def test_catalog_resolves_only_sets_present_in_valid_frozen_overlay(tmp_path):
+    overlay = {
+        "schema_version": "formal_kernel_params_v1",
+        "params_version": "params_set01_frozen",
+        "calibration": {
+            "train_start": "2020-01-01",
+            "train_end": "2022-12-31",
+            "return_labels_read": False,
+        },
+        "parameter_sets": {
+            "params_set10": {
+                "theta_time": 2.0,
+                "theta_wall_seconds": 2.0,
+                "theta_events": 20.0,
+                "theta_qty": 0.5,
+                "theta_price": 1.0,
+                "theta_other": 1.0,
+            }
+        },
+    }
+    frozen = tmp_path / "params_set01_frozen.yaml"
+    frozen.write_text(yaml.safe_dump(overlay), encoding="utf-8")
+
+    catalog = PreregisterCatalog.from_path(
+        PREREGISTER_PATH, frozen_parameters_path=frozen
+    )
+    soft = [spec for spec in catalog.specifications if spec.base_logic == "soft_repost"]
+    urgent = next(
+        spec for spec in catalog.specifications if spec.base_logic == "urgent_repost"
+    )
+
+    assert len(soft) == 3 and not any(spec.pending_calibration for spec in soft)
+    assert all(spec.parameters["theta_wall_seconds"] == 2.0 for spec in soft)
+    assert urgent.pending_calibration
+
+
 def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     import algobench.formal_engine as module
 
@@ -142,6 +178,7 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert calls == {"prestate": 1, "lifecycle": 1}
     assert artifacts.lifecycle.attrs["lifecycle_schema_version"] == "lifecycle_v1"
     assert artifacts.event_prestate.attrs["event_prestate_schema_version"] == "event_prestate_v1"
+    assert artifacts.pair_candidates.attrs["pair_candidate_schema_version"] == "pair_candidates_v1"
     assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
 
 
@@ -188,11 +225,11 @@ def test_stock_day_without_evidence_orders_keeps_the_daily_row():
 
     assert result.row.loc[0, ["date", "code"]].tolist() == [DAY, "000001"]
     assert result.row.loc[0, list(result.formal_columns)].isna().all()
-    assert len(result.telemetry) == 13
+    assert len(result.telemetry) == 28
     assert {item.reason for item in result.telemetry} == {"no_evidence_orders"}
 
 
-def test_one_synthetic_stock_day_runs_all_13_and_uses_yaml_columns():
+def test_one_synthetic_stock_day_runs_all_28_specs_and_uses_yaml_columns():
     catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
     registry = build_formal_scorer_registry()
     engine = FormalFactorEngine(catalog=catalog, scorer_registry=registry, config=EngineConfig())
@@ -201,8 +238,8 @@ def test_one_synthetic_stock_day_runs_all_13_and_uses_yaml_columns():
     supported = catalog.supported_specifications(registry)
     yaml_columns = [column for spec in supported for column in spec.formal_columns.values()]
 
-    assert len(supported) == 13
-    assert len(yaml_columns) == 39
+    assert len(supported) == 28
+    assert len(yaml_columns) == 84
     assert result.formal_columns == tuple(yaml_columns)
     assert [column for column in result.row.columns if column in yaml_columns] == yaml_columns
     assert {item.status for item in result.telemetry} == {"computed"}
@@ -240,9 +277,18 @@ def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
     assert restored["registry_hash"].unique().tolist() == [catalog.registry_hash]
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
     assert telemetry["output_rows"] == 2
-    assert telemetry["computed_count"] == 26
+    assert telemetry["computed_count"] == 56
     assert telemetry["config_hash"] == engine.config.config_hash
     assert telemetry["registry_hash"] == catalog.registry_hash
+    for code in ("000001", "000002"):
+        assert (
+            tmp_path
+            / "pair_candidates"
+            / "win_0930_1030"
+            / f"code={code}"
+            / f"date={DAY}"
+            / "components.parquet"
+        ).exists()
 
 
 def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path):
@@ -257,6 +303,6 @@ def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path)
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
 
     assert telemetry["computed_count"] == 0
-    assert telemetry["skipped_count"] == 13
+    assert telemetry["skipped_count"] == 28
     assert {item["reason"] for item in telemetry["factors"]} == {"pending_calibration"}
     assert {item["horizon_seconds"] for item in telemetry["factors"]} == {None}

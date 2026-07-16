@@ -11,7 +11,14 @@ from .formal_engine import (
     ScoreParameters,
     ScorerRegistration,
     ScorerRegistry,
+    ScorerOutput,
     SharedArtifacts,
+)
+from .formal_aggregation import EvidenceAssignment, assign_evidence_scores
+from .formal_pairing import (
+    filter_candidate_sequence,
+    match_candidate_edges,
+    score_candidate_components,
 )
 from .formal_primitives import (
     bbo_proximity,
@@ -31,6 +38,17 @@ FORMAL_SCORER_LOGICS = (
     "fleeting_unfilled",
     "near_touch_fleeting",
     "partial_fill_exit",
+    "soft_repost",
+    "urgent_repost",
+    "residual_size_repost",
+    "same_level_refresh",
+    "price_saving_repost",
+    "aggressive_repost",
+    "split_reallocation",
+    "merge_reallocation",
+    "cancel_to_marketable",
+    "fill_then_reallocate",
+    "cancel_repost_burst",
     "marketable_fill",
     "instant_fill_fraction",
     "depth_consuming",
@@ -156,6 +174,166 @@ def score_partial_fill_exit(
     return _row_scores(artifacts, "partial_fill_exit", score)
 
 
+def score_soft_repost(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    return _matched_pair_output(artifacts, "soft_repost", edges, params)
+
+
+def score_urgent_repost(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    lifecycle = _lifecycle_by_order(artifacts)
+
+    def urgent(row: object) -> float:
+        old = lifecycle.get(int(row.cancel_order_id))
+        if old is None:
+            return math.nan
+        kernel = _hybrid_kernel(
+            old.submit_ts,
+            row.cancel_ts,
+            old.submit_seq,
+            row.cancel_seq,
+            params,
+        )
+        return float(row.edge_score) * kernel if not math.isnan(kernel) else math.nan
+
+    edges["edge_score"] = [urgent(row) for row in edges.itertuples(index=False)]
+    return _matched_pair_output(artifacts, "urgent_repost", edges, params)
+
+
+def score_residual_size_repost(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(
+        artifacts,
+        params,
+        include_price=True,
+        quantity_component="residual",
+    )
+    return _matched_pair_output(artifacts, "residual_size_repost", edges, params)
+
+
+def score_same_level_refresh(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    distance = pd.to_numeric(edges["abs_price_diff_ticks"], errors="coerce")
+    edges["edge_score"] *= (-distance / params.same_level_theta_ticks).map(math.exp)
+    return _matched_pair_output(artifacts, "same_level_refresh", edges, params)
+
+
+def score_price_saving_repost(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    directed = pd.to_numeric(edges["directed_price_change_ticks"], errors="coerce")
+    direction_score = directed.map(
+        lambda value: sat(max(-float(value), 0.0), c=params.c_price)
+        if pd.notna(value)
+        else math.nan
+    )
+    edges["edge_score"] *= direction_score
+    return _matched_pair_output(artifacts, "price_saving_repost", edges, params)
+
+
+def score_aggressive_repost(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    directed = pd.to_numeric(edges["directed_price_change_ticks"], errors="coerce")
+    direction_score = directed.map(
+        lambda value: sat(max(float(value), 0.0), c=params.c_price)
+        if pd.notna(value)
+        else math.nan
+    )
+    edges["edge_score"] *= direction_score
+    return _matched_pair_output(artifacts, "aggressive_repost", edges, params)
+
+
+def score_split_reallocation(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    evidence = _best_split_groups(artifacts, params, minimum_size=2)
+    return _evidence_output(artifacts, "split_reallocation", evidence)
+
+
+def score_merge_reallocation(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    evidence = _best_merge_groups(artifacts, params)
+    return _evidence_output(artifacts, "merge_reallocation", evidence)
+
+
+def score_cancel_to_marketable(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    lifecycle = _lifecycle_by_order(artifacts)
+
+    def switch_score(row: object) -> float:
+        replacement = lifecycle.get(int(row.replacement_order_id))
+        if replacement is None:
+            return math.nan
+        marketable = _marketability_for_order(artifacts, replacement, params)
+        speed = _execution_speed(replacement, params)
+        if math.isnan(marketable) or math.isnan(speed):
+            return math.nan
+        return float(row.edge_score) * marketable * speed
+
+    edges["edge_score"] = [switch_score(row) for row in edges.itertuples(index=False)]
+    return _matched_pair_output(artifacts, "cancel_to_marketable", edges, params)
+
+
+def score_fill_then_reallocate(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    lifecycle = _lifecycle_by_order(artifacts)
+    groups = _best_split_groups(artifacts, params, minimum_size=1)
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+    for order_ids, link_score, anchor, source in groups:
+        old = lifecycle.get(int(order_ids[0]))
+        if old is None:
+            continue
+        execution_fraction = _fraction(old.fill_ratio)
+        if (
+            math.isnan(execution_fraction)
+            or not 0.0 < execution_fraction < 1.0
+            or pd.isna(old.last_trade_ts)
+            or pd.isna(old.last_trade_seq)
+        ):
+            continue
+        cancel_seq = _cancel_seq_for_anchor(old, anchor)
+        if cancel_seq is None or int(old.last_trade_seq) >= cancel_seq:
+            continue
+        fill_to_cancel = _hybrid_kernel(
+            old.last_trade_ts,
+            anchor,
+            old.last_trade_seq,
+            cancel_seq,
+            params,
+        )
+        if math.isnan(fill_to_cancel):
+            continue
+        closure = _geometric_mean(
+            [execution_fraction, fill_to_cancel, float(link_score)]
+        )
+        evidence.append((order_ids, closure, anchor, f"fill_then:{source}"))
+    return _evidence_output(artifacts, "fill_then_reallocate", evidence)
+
+
+def score_cancel_repost_burst(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    return _evidence_output(
+        artifacts,
+        "cancel_repost_burst",
+        _burst_evidence(artifacts, params),
+    )
+
+
 def score_marketable_fill(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
@@ -242,11 +420,52 @@ def score_ctrl_one_shot_taker(
 
 def score_ctrl_random_cancel(
     artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    """Simplified v1: C_i if no later same-side submit exists before 10:30."""
+) -> pd.Series | ScorerOutput:
+    """Historical simple version or pairing-based ``C_i(1-max_j L_ij)``."""
 
-    del params
     lifecycle = artifacts.lifecycle
+
+    if params.matching != "match_na":
+        edges = _scored_pair_edges(artifacts, params, include_price=True)
+        matched = match_candidate_edges(edges, mode=params.matching)
+        best_by_cancel = {
+            (int(row.cancel_order_id), int(row.cancel_seq)): float(row.edge_score)
+            for row in matched.itertuples(index=False)
+        }
+        scores = {int(value): 0.0 for value in lifecycle["order_id"]}
+        anchors = {int(value): pd.NaT for value in lifecycle["order_id"]}
+        for row in lifecycle.itertuples(index=False):
+            order_id = int(row.order_id)
+            for cancel in _event_dicts(row.cancel_events):
+                seq = _optional_non_negative(cancel.get("seq"))
+                anchor = cancel.get("ts")
+                before = _optional_non_negative(cancel.get("remaining_before"))
+                after = _optional_non_negative(cancel.get("remaining_after"))
+                submitted = _optional_positive(row.submit_qty)
+                if (
+                    seq is None
+                    or pd.isna(anchor)
+                    or before is None
+                    or after is None
+                    or submitted is None
+                    or after > before
+                ):
+                    continue
+                cancel_fraction = (before - after) / submitted
+                random_score = cancel_fraction * (
+                    1.0 - best_by_cancel.get((order_id, int(seq)), 0.0)
+                )
+                if random_score >= scores[order_id]:
+                    scores[order_id] = random_score
+                    anchors[order_id] = pd.Timestamp(anchor)
+        return ScorerOutput(
+            scores=pd.Series(scores, name="ctrl_random_cancel", dtype="float64").rename_axis(
+                "order_id"
+            ),
+            horizon_anchors=pd.Series(anchors, name="last_cancel_ts").rename_axis(
+                "order_id"
+            ),
+        )
 
     def score(row: object) -> float:
         cancel_fraction = _fraction(row.cancel_ratio)
@@ -280,6 +499,83 @@ def build_formal_scorer_registry() -> ScorerRegistry:
         ScorerRegistration("fleeting_unfilled", score_fleeting_unfilled),
         ScorerRegistration("near_touch_fleeting", score_near_touch_fleeting),
         ScorerRegistration("partial_fill_exit", score_partial_fill_exit),
+        ScorerRegistration(
+            "soft_repost",
+            score_soft_repost,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_cancel_first", "seq_replace_first", "seq_both"),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "urgent_repost",
+            score_urgent_repost,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "residual_size_repost",
+            score_residual_size_repost,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "same_level_refresh",
+            score_same_level_refresh,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "price_saving_repost",
+            score_price_saving_repost,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "aggressive_repost",
+            score_aggressive_repost,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "split_reallocation",
+            score_split_reallocation,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "merge_reallocation",
+            score_merge_reallocation,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "cancel_to_marketable",
+            score_cancel_to_marketable,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_cancel_first",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "fill_then_reallocate",
+            score_fill_then_reallocate,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "cancel_repost_burst",
+            score_cancel_repost_burst,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
         ScorerRegistration("marketable_fill", score_marketable_fill),
         ScorerRegistration("instant_fill_fraction", score_instant_fill_fraction),
         ScorerRegistration("depth_consuming", score_depth_consuming),
@@ -288,12 +584,319 @@ def build_formal_scorer_registry() -> ScorerRegistry:
         ScorerRegistration(
             "ctrl_random_cancel",
             score_ctrl_random_cancel,
-            clocks=("clock_na",),
-            sequences=("seq_cancel_first",),
-            matchings=("match_na",),
+            horizon_anchor_column="last_cancel_ts",
+            clocks=("clock_na", "clock_hybrid"),
+            sequences=("seq_cancel_first", "seq_both"),
+            matchings=("match_na", "match_local_best"),
         ),
     )
     return ScorerRegistry(registrations)
+
+
+def _scored_pair_edges(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    include_price: bool,
+    quantity_component: str = "cancelled",
+) -> pd.DataFrame:
+    candidates = filter_candidate_sequence(artifacts.pair_candidates, params.sequence)
+    return score_candidate_components(
+        candidates,
+        theta_wall_seconds=params.theta_wall_seconds,
+        theta_events=params.theta_events,
+        theta_qty=params.theta_qty,
+        theta_price=params.theta_price,
+        p=params.p,
+        w_t=params.w_t,
+        w_q=params.w_q,
+        w_p=params.w_p,
+        quantity_component=quantity_component,
+        include_price=include_price,
+    )
+
+
+def _matched_pair_output(
+    artifacts: SharedArtifacts,
+    name: str,
+    edges: pd.DataFrame,
+    params: ScoreParameters,
+) -> ScorerOutput:
+    matched = match_candidate_edges(edges, mode=params.matching)
+    evidence = [
+        (
+            (int(row.cancel_order_id), int(row.replacement_order_id)),
+            float(row.edge_score),
+            pd.Timestamp(row.cancel_ts),
+            f"{row.sequence_mode}:{int(row.cancel_seq)}",
+        )
+        for row in matched.itertuples(index=False)
+        if not pd.isna(row.edge_score)
+    ]
+    return _evidence_output(artifacts, name, evidence)
+
+
+def _evidence_output(
+    artifacts: SharedArtifacts,
+    name: str,
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
+) -> ScorerOutput:
+    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    assignments = [
+        EvidenceAssignment(order_ids=ids, score=score, source=source)
+        for ids, score, _, source in evidence
+        if not math.isnan(float(score))
+    ]
+    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    anchors: dict[int, pd.Timestamp | pd.NaT] = {
+        order_id: pd.NaT for order_id in order_ids
+    }
+    # A cancellation with no selected replacement is a determinable zero once
+    # its cancellation horizon fits.  Unrelated non-cancel orders have no pair
+    # anchor and remain outside this factor's determinable denominator.
+    for row in artifacts.lifecycle.itertuples(index=False):
+        if not pd.isna(row.last_cancel_ts):
+            anchors[int(row.order_id)] = pd.Timestamp(row.last_cancel_ts)
+    best = scores.to_dict()
+    selected_score = {order_id: 0.0 for order_id in order_ids}
+    for ids, score, anchor, _ in evidence:
+        timestamp = pd.Timestamp(anchor)
+        for order_id in ids:
+            order_id = int(order_id)
+            current = selected_score.get(order_id, 0.0)
+            current_anchor = anchors.get(order_id, pd.NaT)
+            if score > current or (
+                score == current
+                and (pd.isna(current_anchor) or timestamp > pd.Timestamp(current_anchor))
+            ):
+                selected_score[order_id] = float(score)
+                anchors[order_id] = timestamp
+    # Guard against accidental divergence between assignment max and anchor max.
+    for order_id, score in selected_score.items():
+        if score > float(best.get(order_id, 0.0)) + 1e-15:
+            raise RuntimeError("pair horizon anchor selection exceeded assigned evidence score")
+    return ScorerOutput(
+        scores=scores,
+        horizon_anchors=pd.Series(anchors, name="pair_cancel_ts").rename_axis(
+            "order_id"
+        ),
+    )
+
+
+def _best_split_groups(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    minimum_size: int,
+) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    if edges.empty:
+        return []
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+    for key, members in edges.groupby(["cancel_order_id", "cancel_seq"], sort=True):
+        members = members.sort_values(
+            ["abs_delta_t_seconds", "abs_delta_event_count", "replacement_submit_seq"],
+            kind="mergesort",
+        ).drop_duplicates("replacement_order_id", keep="first")
+        members = members.head(params.group_max_orders)
+        best: tuple[tuple[int, ...], float, pd.Timestamp, str] | None = None
+        start = max(int(minimum_size), 1)
+        for size in range(start, len(members) + 1):
+            group = members.iloc[:size]
+            score = _reallocation_group_score(
+                group,
+                total_new=float(group["replacement_submit_qty"].sum()),
+                total_cancel=float(group["cancel_event_qty"].iloc[0]),
+                theta_qty=params.theta_qty,
+            )
+            if math.isnan(score):
+                continue
+            order_ids = (
+                int(key[0]),
+                *tuple(int(value) for value in group["replacement_order_id"]),
+            )
+            candidate = (
+                tuple(dict.fromkeys(order_ids)),
+                score,
+                pd.Timestamp(group["cancel_ts"].iloc[0]),
+                f"split:{int(key[0])}:{int(key[1])}:n={size}",
+            )
+            if best is None or score > best[1]:
+                best = candidate
+        if best is not None:
+            evidence.append(best)
+    return evidence
+
+
+def _best_merge_groups(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    if edges.empty:
+        return []
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+    for replacement_id, members in edges.groupby("replacement_order_id", sort=True):
+        members = members.sort_values(
+            ["abs_delta_t_seconds", "abs_delta_event_count", "cancel_seq"],
+            kind="mergesort",
+        ).drop_duplicates(["cancel_order_id", "cancel_seq"], keep="first")
+        members = members.head(params.group_max_orders)
+        best: tuple[tuple[int, ...], float, pd.Timestamp, str] | None = None
+        for size in range(2, len(members) + 1):
+            group = members.iloc[:size]
+            score = _reallocation_group_score(
+                group,
+                total_new=float(group["replacement_submit_qty"].iloc[0]),
+                total_cancel=float(group["cancel_event_qty"].sum()),
+                theta_qty=params.theta_qty,
+            )
+            if math.isnan(score):
+                continue
+            order_ids = (
+                *tuple(int(value) for value in group["cancel_order_id"]),
+                int(replacement_id),
+            )
+            candidate = (
+                tuple(dict.fromkeys(order_ids)),
+                score,
+                pd.to_datetime(group["cancel_ts"]).max(),
+                f"merge:{int(replacement_id)}:n={size}",
+            )
+            if best is None or score > best[1]:
+                best = candidate
+        if best is not None:
+            evidence.append(best)
+    return evidence
+
+
+def _reallocation_group_score(
+    group: pd.DataFrame,
+    *,
+    total_new: float,
+    total_cancel: float,
+    theta_qty: float,
+) -> float:
+    if total_new <= 0 or total_cancel <= 0:
+        return math.nan
+    time_score = _geometric_mean(
+        pd.to_numeric(group["time_similarity"], errors="coerce").tolist()
+    )
+    price_score = _geometric_mean(
+        pd.to_numeric(group["price_similarity"], errors="coerce").tolist()
+    )
+    quantity_score = math.exp(
+        -abs(math.log((total_new + 1e-12) / (total_cancel + 1e-12)))
+        / params_or_positive(theta_qty, "theta_qty")
+    )
+    return _geometric_mean([time_score, quantity_score, price_score])
+
+
+def _burst_evidence(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    if edges.empty:
+        return []
+    close = edges.loc[
+        pd.to_numeric(edges["abs_delta_t_seconds"], errors="coerce").le(
+            params.theta_wall_seconds * params.c_group
+        )
+        & pd.to_numeric(edges["abs_delta_event_count"], errors="coerce").le(
+            params.theta_events * params.c_group
+        )
+    ].copy()
+    if close.empty:
+        return []
+
+    parent: dict[tuple[object, ...], tuple[object, ...]] = {}
+
+    def find(node: tuple[object, ...]) -> tuple[object, ...]:
+        parent.setdefault(node, node)
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    def union(left: tuple[object, ...], right: tuple[object, ...]) -> None:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            parent[max(root_left, root_right)] = min(root_left, root_right)
+
+    for row in close.itertuples(index=False):
+        union(
+            ("c", int(row.cancel_order_id), int(row.cancel_seq)),
+            ("r", int(row.replacement_order_id)),
+        )
+    component_rows: dict[tuple[object, ...], list[int]] = {}
+    for index, row in close.iterrows():
+        root = find(("c", int(row["cancel_order_id"]), int(row["cancel_seq"])))
+        component_rows.setdefault(root, []).append(int(index))
+
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+    for number, indices in enumerate(component_rows.values(), start=1):
+        group = close.loc[indices]
+        cancels = group.drop_duplicates(["cancel_order_id", "cancel_seq"])
+        replacements = group.drop_duplicates("replacement_order_id")
+        if len(cancels) < 2 or len(replacements) < 2:
+            continue
+        score = _reallocation_group_score(
+            group,
+            total_new=float(replacements["replacement_submit_qty"].sum()),
+            total_cancel=float(cancels["cancel_event_qty"].sum()),
+            theta_qty=params.theta_qty,
+        )
+        order_ids = (
+            *tuple(int(value) for value in cancels["cancel_order_id"]),
+            *tuple(int(value) for value in replacements["replacement_order_id"]),
+        )
+        evidence.append(
+            (
+                tuple(dict.fromkeys(order_ids)),
+                score,
+                pd.to_datetime(cancels["cancel_ts"]).max(),
+                f"burst_component:{number}",
+            )
+        )
+    return evidence
+
+
+def _geometric_mean(values: list[float]) -> float:
+    numeric = [float(value) for value in values]
+    if not numeric or any(not math.isfinite(value) or value < 0 for value in numeric):
+        return math.nan
+    if any(value == 0 for value in numeric):
+        return 0.0
+    return math.exp(sum(math.log(value) for value in numeric) / len(numeric))
+
+
+def params_or_positive(value: object, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be positive") from exc
+    if not math.isfinite(number) or number <= 0:
+        raise ValueError(f"{name} must be positive")
+    return number
+
+
+def _lifecycle_by_order(artifacts: SharedArtifacts) -> dict[int, object]:
+    return {
+        int(row.order_id): row for row in artifacts.lifecycle.itertuples(index=False)
+    }
+
+
+def _cancel_seq_for_anchor(row: object, anchor: pd.Timestamp) -> int | None:
+    target = pd.Timestamp(anchor)
+    candidates = [
+        int(event["seq"])
+        for event in _event_dicts(row.cancel_events)
+        if event.get("seq") is not None
+        and not pd.isna(event.get("ts"))
+        and pd.Timestamp(event["ts"]) == target
+    ]
+    return max(candidates) if candidates else None
 
 
 def _row_scores(

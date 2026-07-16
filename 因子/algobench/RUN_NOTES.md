@@ -625,3 +625,29 @@ Options for user decision:
 - 最终焦点回归实测 `35 passed in 9.62s`（engine/scorers/lifecycle/preregister）；AlgoBench 全量离线回归实测 `191 passed, 1 skipped in 34.91s`。
 - `python scripts/validate_preregister.py --json` 通过：主/ctrl 基础因子 `53/5`，规格 `67`，正式列 `201`，状态 `198 preregistered + 3 rejected`；ctrl 层为 6 规格、18 列。`python -m compileall -q src tests` 通过。
 - snapshot 唯一 Doris 网关、QueryPlan、DailyScheduler 与存储策略焦点回归实测 `43 passed in 3.09s`；这些红线模块 diff 为空。最终未访问 Doris/RQData、未覆盖 `outputs/attention`、未修改 `research/旧factors`、未执行 git commit/push。
+
+## PLAN §3.8/§3.9、第二层 10—21（排除 16）与核尺度定标入口（2026-07-16）
+
+### 共享候选 artifact 与 matching
+
+- 新增 `src/algobench/formal_pairing.py` 的 `pair_candidates_v1`。每个 evidence 撤单事件在宽计算裁剪内收集同方向新单，分别审计 cancel-first / replace-first；replace-first 只有“旧单撤时替代单仍有剩余量”或“重叠期已有成交”才合法。候选只保存 $Delta t/\Delta n$、撤单事件量与撤前 remaining 两类 log 数量差、价格档差/方向、sequence、撤单 `_pre` spread 与 segment，不保存 $L_{ij}$ 或任何 frozen theta。
+- `formal_engine.SharedArtifacts` 现每股票—日一次性附带候选表；日级运行把 component 写到 `pair_candidates/win_0930_1030/code=<code>/date=<date>/components.parquet`。09:30/10:30 由三视图硬截断；显式 trading segment 不同或 suspension marker 为真时禁止成边；整日停牌/无 evidence 股票写空 component，不新增抽取。
+- `match_candidate_edges` 已实现 deterministic local-best、mutual-best 和最大权 global1to1；合成反例的 global 选择 $0.80+0.85$，优于局部组合 $0.90+0.10$。本批 registry 只接受 `match_local_best`；mutual/global 未注册、未伪称正式产物。
+
+### 第二层 scorer 与对照版本
+
+- `src/algobench/formal_scorers.py` 新增 10、11、12、13、14、15、17、18、19、20、21 共 11 个实际列举逻辑。10 支持三 sequence；12 使用撤单事件的 `remaining_before`；13 从 $L^{(-p)}$ 出发只乘一次价格指数；14/15 的买卖方向相反且均有断言；17/18/21 使用组/簇总量核；19 只允许 cancel-first 并乘 $M_jX_j$；20 对 partial fill、fill→cancel 时间核、单张或拆分部署 link 取三步几何平均。
+- 配对证据复用 `EvidenceAssignment` 同赋旧单和替代单，同订单只取 max；scorer 额外返回对应证据的撤单时刻，使替代单的 H_k 也锚定旧单撤单，而不是替代单申报或自己的撤单时刻。没有候选的撤单订单在观察窗充分时为可判定 0；没有任何撤单/配对锚点的无关订单不冒充可判定 0。
+- `ctrl_random_cancel` 正式配对版为 $C_i(1-\max_jL_{ij}^{full})$，只给撤单单记对照分。`PLAN/factor_preregister.yaml` 以 append-only 方式新增 `params_set58_pairing + ctrl05_pairing_v3` 三口径并保留 v1/v2；清单实测 `68` 个规格、`204` 列、状态 `201 preregistered + 3 rejected`，ctrl 层为 `7` 规格 / `21` 列。
+
+### 训练期无收益定标入口
+
+- 新增仓库根 `scripts/calibrate_kernel_scales.py`。默认只读 `$SIRUI_OUTPUT_ROOT/algobench/pair_candidates`，硬筛 2020-01-01—2022-12-31，并拒绝任何列名含 return/label/target/forward/future/IC 的输入；没有 Doris/RQData 调用。
+- 时间用结构性 local pair 的 $|\Delta t|/|\Delta n|$ 25%/50%/75% 分位形成 short/mid/long，本批只把 mid 写入 overlay；数量用同 `date/code/side` 时点置换与真实 log 数量差的最大 CDF 分离点定 $\theta_q$；价格/BBO 用 tick 与撤单 `_pre` spread 结构定 $\theta_p/\theta_{bbo}$。脚本将原子写 `configs/params_set01_frozen.yaml`、Markdown 报告和三联分布图。
+- `PreregisterCatalog.from_path` 只在 frozen YAML 存在、训练期恰为预注册区间且声明 `return_labels_read=false` 时覆盖原参数集中的 pending 字段；不能覆盖已有非 pending 值。当前本地没有真实候选全期数据，故仓库中没有生成 `params_set01_frozen.yaml`，相关因子默认仍 skip 为 `pending_calibration`。服务器运行方式为先 `source scripts/server-env.sh`，完成日级共享 artifact 后执行 `python scripts/calibrate_kernel_scales.py`。
+
+### 离线实测与红线复核
+
+- 最终焦点回归：`43 passed in 11.83s`，覆盖候选时序合法性、local/mutual/global、segment/停牌边界、component parquet 往返、第二层方向/总量/三步/簇级已知答案、frozen overlay 与 preregister。
+- 最终 AlgoBench 全量离线回归：按 `scripts/server-env.sh` 同类环境变量显式设置 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT`，实测 `206 passed, 1 skipped in 35.50s`。第一次未设置环境变量的命令结果为 `199 passed, 1 skipped, 2 failed, 5 errors`，7 项均为旧 attention 配置中的 `${SIRUI_OUTPUT_ROOT}` 未展开；设置仓库约定环境后未修改业务代码即全量通过，因此只采用第二次为有效验收结果。
+- `python scripts/validate_preregister.py` 通过；`git diff --check` 通过。新增业务代码和脚本未出现 Windows/server 绝对路径；未修改 `snapshot.io/query_plan/scheduler`，未新增 Doris 网关、小时 SQL 或同日重复抽取，未修改 `research/旧factors`，未写/覆盖 `outputs/attention`，未执行 git commit/push。

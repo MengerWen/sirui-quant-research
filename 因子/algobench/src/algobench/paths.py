@@ -27,6 +27,7 @@ DEFAULT_FACTOR_REGISTRY = ALGOBENCH_ROOT / "configs" / "factor_registry.yaml"
 DEFAULT_EVALV2_CONFIG = ALGOBENCH_ROOT / "configs" / "evalv2.yaml"
 DEFAULT_FORMAL_LABEL_CONFIG = ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"
 DEFAULT_FORMAL_FACTOR_PREREGISTER = WORKSPACE_ROOT / "PLAN" / "factor_preregister.yaml"
+DEFAULT_FORMAL_PARAMS_FROZEN = ALGOBENCH_ROOT / "configs" / "params_set01_frozen.yaml"
 DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
 DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
 ATTENTION_PERIODS = ("m202507",)
@@ -276,3 +277,14 @@ def formal_panel_shard_path(output_root: str | Path, date: str) -> Path:
 
 def formal_panel_telemetry_path(output_root: str | Path, date: str) -> Path:
     return formal_panel_root(output_root) / "shards" / f"date={date}.telemetry.json"
+
+
+def formal_pair_candidate_path(output_root: str | Path, code: str, date: str) -> Path:
+    return (
+        Path(output_root)
+        / "pair_candidates"
+        / "win_0930_1030"
+        / f"code={code}"
+        / f"date={date}"
+        / "components.parquet"
+    )
