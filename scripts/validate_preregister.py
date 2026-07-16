@@ -78,6 +78,21 @@ EXPECTED_ARTIFACT_REGISTRY = {
         "producer": "因子/algobench/src/algobench/formal_impacts.py",
         "status": "ready",
     },
+    "placebo_sufficient": {
+        "artifact_version": "placebo_sufficient_v1",
+        "producer": "因子/algobench/src/algobench/formal_placebo.py",
+        "status": "ready",
+    },
+    "nonrandom_stage2": {
+        "artifact_version": "nonrandom_placebo_stage2_v1",
+        "producer": "因子/algobench/src/algobench/formal_stage2.py",
+        "status": "ready",
+    },
+    "idiosyncratic_stage2": {
+        "artifact_version": "idiosyncratic_active_stage2_v1",
+        "producer": "因子/algobench/src/algobench/idio_decomposition.py",
+        "status": "ready",
+    },
 }
 REQUIRED_RECORD_FIELDS = {
     "record_id",
@@ -288,8 +303,8 @@ def _validate_record(
 
     if record["status"] not in ALLOWED_STATUSES:
         _append_error(errors, label, f"illegal status {record['status']!r}")
-    if record["status"] == "rejected" and not record["status_reason"]:
-        _append_error(errors, label, "rejected records require status_reason")
+    if record["status"] in {"blocked", "rejected"} and not record["status_reason"]:
+        _append_error(errors, label, "blocked/rejected records require status_reason")
     if record["params_set_id"] not in parameter_sets:
         _append_error(errors, label, f"unknown params_set_id {record['params_set_id']!r}")
     protocols = document.get("calibration_protocols", {})
@@ -425,6 +440,72 @@ def _build_stats(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _execution_classes(
+    document: Mapping[str, Any],
+    records: Sequence[Mapping[str, Any]],
+    *,
+    repo_root: Path,
+    errors: list[str],
+) -> dict[str, dict[str, int]]:
+    algobench_src = repo_root / "因子" / "algobench" / "src"
+    source_text = str(algobench_src)
+    if source_text not in sys.path:
+        sys.path.insert(0, source_text)
+    from algobench.formal_engine import PreregisterCatalog
+    from algobench.formal_scorers import build_formal_scorer_registry
+    from algobench.formal_stage2 import build_stage2_processor_registry
+
+    try:
+        catalog = PreregisterCatalog.from_document(document)
+    except (TypeError, ValueError) as exc:
+        errors.append(f"producer classification unavailable: {exc}")
+        return {}
+    stock_registry = build_formal_scorer_registry()
+    stage2_registry = build_stage2_processor_registry()
+    record_count = Counter(str(record["specification_id"]) for record in records)
+    classes: Counter[str] = Counter()
+    columns: Counter[str] = Counter()
+    for specification in catalog.specifications:
+        if specification.status == "blocked":
+            execution_class = "blocked"
+        elif specification.status == "rejected":
+            execution_class = "rejected"
+        else:
+            stage2 = stage2_registry.producer_for(specification)
+            stock = (
+                specification.base_logic in stock_registry
+                and stock_registry[specification.base_logic].supports(specification)
+            )
+            if stage2 is not None and stock:
+                errors.append(
+                    f"{specification.specification_id}: cannot be both stock-day scorer and stage-2 processor"
+                )
+                continue
+            if stage2 is not None:
+                execution_class = "stage2_processor"
+            elif stock:
+                execution_class = "stock_day_scorer"
+            else:
+                errors.append(
+                    f"{specification.specification_id}: active specification has no registered producer"
+                )
+                continue
+        classes[execution_class] += 1
+        columns[execution_class] += int(record_count[specification.specification_id])
+    return {
+        name: {
+            "specifications": int(classes[name]),
+            "columns": int(columns[name]),
+        }
+        for name in (
+            "stock_day_scorer",
+            "stage2_processor",
+            "blocked",
+            "rejected",
+        )
+    }
+
+
 def _validate_inventory(
     document: Mapping[str, Any], records: Sequence[Mapping[str, Any]], stats: Mapping[str, Any], errors: list[str]
 ) -> None:
@@ -469,6 +550,9 @@ def validate_document(document: Mapping[str, Any], *, repo_root: str | Path) -> 
     _validate_decomposition_pairs(records, errors)
     _validate_special_variants(records, errors)
     stats = _build_stats(records)
+    stats["execution_classes"] = _execution_classes(
+        document, records, repo_root=resolved_root, errors=errors
+    )
     _validate_inventory(document, records, stats, errors)
     if errors:
         details = "\n".join(f"- {error}" for error in errors)

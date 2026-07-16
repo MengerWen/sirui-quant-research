@@ -116,3 +116,26 @@ def test_only_layer_limits_generation(tmp_path):
     assert result.generated == 1
     assert (output_root / "对照_ctrl" / "c01_one_c.ipynb").exists()
     assert not (output_root / "第一层_单订单生命周期").exists()
+
+
+def test_f53_notebook_metadata_exposes_raw_idio_quadrants() -> None:
+    module = _load_module()
+    record = module.NotebookRecord(
+        formal_column="idiosyncratic_active__score_v1__count",
+        short_alias="f53_active_raw_c",
+        plan_layer="layer6",
+        formula_source="PLAN factor 53",
+        base_factor_id="f53",
+        decomposition="decomp_raw",
+        decomposition_pair_id="f53_raw_idio_count_v1",
+        paired_formal_column="idiosyncratic_active__idio__score_v1__count",
+    )
+    notebook = module.build_notebook(record)
+
+    assert notebook.metadata["sirui"]["quadrant_interpretation"] == (
+        "raw high/low × idiosyncratic high/low"
+    )
+    assert notebook.metadata["sirui"]["paired_formal_column"] == (
+        "idiosyncratic_active__idio__score_v1__count"
+    )
+    assert "Raw × idiosyncratic 四象限" in notebook.cells[0].source

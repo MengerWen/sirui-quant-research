@@ -20,7 +20,16 @@ from algobench.formal_impacts import (
     MARKET_IMPACT_STRENGTH_COLUMNS,
 )
 from algobench.formal_pairing import PAIR_CANDIDATE_COLUMNS, PAIR_CANDIDATE_SCHEMA_VERSION
+from algobench.formal_placebo import (
+    ANCHOR_COLUMNS,
+    ORDER_COLUMNS,
+    PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+    PlaceboSufficientArtifact,
+    sufficient_fingerprint,
+)
 from algobench.formal_scorers import (
+    score_active_revision_cycle,
+    score_two_sided_quote_management,
     score_best_quote_response,
     score_depletion_or_large_trade_response,
     score_imbalance_flip_response,
@@ -227,6 +236,223 @@ def _artifacts(
 def _old_score(output: ScorerOutput) -> float:
     assert isinstance(output, ScorerOutput)
     return float(output.scores.loc[1])
+
+
+def test_active_revision_cycle_requires_all_five_observable_rings() -> None:
+    complete = _artifacts(
+        new_price=101,
+        shock_column="own_bbo_aggressive_strength",
+        replacement_ahead=0.0,
+    )
+    full = _old_score(score_active_revision_cycle(complete, _params("active_revision_cycle")))
+
+    no_response = _artifacts(
+        new_price=101,
+        shock_column=None,
+        replacement_ahead=0.0,
+    )
+    absent = _old_score(
+        score_active_revision_cycle(no_response, _params("active_revision_cycle"))
+    )
+    missing = SharedArtifacts(
+        **{
+            **complete.__dict__,
+            "market_impacts": pd.DataFrame(),
+        }
+    )
+    unavailable = _old_score(
+        score_active_revision_cycle(missing, _params("active_revision_cycle"))
+    )
+
+    assert 0.0 < full <= 1.0
+    assert absent == 0.0
+    assert pd.isna(unavailable)
+
+
+def _nonempty_placebo() -> PlaceboSufficientArtifact:
+    anchor = {column: None for column in ANCHOR_COLUMNS}
+    anchor.update(
+        {
+            "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+            "date": DAY,
+            "code": "000001",
+            "channel_no": 1,
+            "cancel_order_id": 1,
+            "cancel_seq": 30,
+            "cancel_ts": _ts(1.0),
+            "old_submit_seq": 1,
+            "old_submit_ts": _ts(0.0),
+            "side": "B",
+            "state_key": "1|B|0|1|1|1|0",
+            "observable_state": True,
+        }
+    )
+    order = {column: None for column in ORDER_COLUMNS}
+    order.update(
+        {
+            "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+            "date": DAY,
+            "code": "000001",
+            "channel_no": 1,
+            "order_id": 2,
+            "submit_seq": 31,
+            "submit_ts": _ts(1.01),
+            "terminal_ts": pd.NaT,
+            "side": "B",
+            "state_key": "1|B|0|1|1|1|0",
+            "observable_state": True,
+        }
+    )
+    anchors = pd.DataFrame([anchor], columns=ANCHOR_COLUMNS)
+    orders = pd.DataFrame([order], columns=ORDER_COLUMNS)
+    return PlaceboSufficientArtifact(
+        anchors=anchors,
+        orders=orders,
+        fingerprint=sufficient_fingerprint(anchors, orders),
+    )
+
+
+def _two_sided_artifacts() -> SharedArtifacts:
+    buy = _artifacts(
+        new_price=101,
+        shock_column="own_bbo_aggressive_strength",
+        replacement_ahead=0.0,
+    )
+    buy.event_prestate.loc[
+        buy.event_prestate["action_order_id"].eq(2), "best_bid_tick_pre"
+    ] = 100
+    buy_order_prestate = buy.event_prestate.loc[
+        buy.event_prestate["event_leg"].eq("order")
+    ].set_index("action_order_id", drop=False)
+    buy_order_prestate.index.name = "order_id"
+    buy = SharedArtifacts(
+        **{
+            **buy.__dict__,
+            "order_prestate": buy_order_prestate,
+        }
+    )
+    sell_life = pd.DataFrame(
+        [_life(3, 2, price=101, cancel=True), _life(4, 32, price=100, cancel=False)]
+    )
+    sell_life["side"] = "S"
+    sell_life.loc[sell_life["order_id"].eq(3), "submit_price_tick"] = 101
+    sell_life.loc[sell_life["order_id"].eq(4), "submit_price_tick"] = 100
+    sell_life.loc[sell_life["order_id"].eq(3), ["first_cancel_seq", "last_cancel_seq", "terminal_seq"]] = 31
+    sell_life.loc[sell_life["order_id"].eq(3), ["first_cancel_ts", "last_cancel_ts", "terminal_ts"]] = _ts(1.0)
+    cancel_events = list(sell_life.loc[sell_life["order_id"].eq(3), "cancel_events"].iloc[0])
+    cancel_events[0] = {**cancel_events[0], "seq": 31}
+    sell_life.at[sell_life.index[sell_life["order_id"].eq(3)][0], "cancel_events"] = cancel_events
+    sell_edge = _edge(100)
+    sell_edge.update(
+        {
+            "cancel_order_id": 3,
+            "cancel_seq": 31,
+            "replacement_order_id": 4,
+            "replacement_submit_seq": 32,
+            "side": "S",
+            "old_price_tick": 101.0,
+            "new_price_tick": 100.0,
+            "price_change_ticks": -1.0,
+            "directed_price_change_ticks": 1.0,
+        }
+    )
+    sell_pre = pd.DataFrame(
+        [
+            {
+                "event_leg": "order",
+                "action_order_id": 3,
+                "seq": 2,
+                "ts": _ts(0.0),
+                "best_bid_tick_pre": 99,
+                "best_ask_tick_pre": 101,
+                "qty_ahead_pre": 20.0,
+            },
+            {
+                "event_leg": "cancel",
+                "action_order_id": 3,
+                "seq": 31,
+                "ts": _ts(1.0),
+                "best_bid_tick_pre": 99,
+                "best_ask_tick_pre": 101,
+                "qty_ahead_pre": 100.0,
+            },
+            {
+                "event_leg": "order",
+                "action_order_id": 4,
+                "seq": 32,
+                "ts": _ts(1.01),
+                "best_bid_tick_pre": 99,
+                "best_ask_tick_pre": 101,
+                "qty_ahead_pre": 0.0,
+            },
+        ]
+    )
+    lifecycle = pd.concat([buy.lifecycle, sell_life], ignore_index=True)
+    prestate = pd.concat([buy.event_prestate, sell_pre], ignore_index=True)
+    order_prestate = prestate.loc[prestate["event_leg"].eq("order")].set_index(
+        "action_order_id", drop=False
+    )
+    order_prestate.index.name = "order_id"
+    impacts = pd.concat([buy.market_impacts, _impact("own_bbo_aggressive_strength")])
+    impacts.iloc[1, impacts.columns.get_loc("shock_seq")] = 22
+    impacts.iloc[1, impacts.columns.get_loc("shock_ts")] = _ts(0.6)
+    impacts.iloc[1, impacts.columns.get_loc("response_side")] = "S"
+    impacts.attrs["common_shock_controlled"] = True
+    return SharedArtifacts(
+        code=buy.code,
+        date=buy.date,
+        lifecycle=lifecycle,
+        event_prestate=prestate,
+        order_prestate=order_prestate,
+        pair_candidates=pd.DataFrame(
+            [buy.pair_candidates.iloc[0].to_dict(), sell_edge],
+            columns=PAIR_CANDIDATE_COLUMNS,
+        ),
+        market_impacts=impacts,
+        placebo_sufficient=_nonempty_placebo(),
+    )
+
+
+def test_two_sided_experimental_scorer_rejects_weak_identification() -> None:
+    artifacts = _two_sided_artifacts()
+    params = _params("two_sided_quote_management")
+    assert score_two_sided_quote_management(artifacts, params).scores.max() > 0.0
+
+    single = SharedArtifacts(
+        **{
+            **artifacts.__dict__,
+            "pair_candidates": artifacts.pair_candidates.iloc[:1].copy(),
+        }
+    )
+    assert score_two_sided_quote_management(single, params).scores.max() == 0.0
+
+    far_prestate = artifacts.event_prestate.copy()
+    far_prestate.loc[far_prestate["action_order_id"].eq(4), "best_ask_tick_pre"] = 120
+    far_order = far_prestate.loc[far_prestate["event_leg"].eq("order")].set_index(
+        "action_order_id", drop=False
+    )
+    far_order.index.name = "order_id"
+    far = SharedArtifacts(
+        **{
+            **artifacts.__dict__,
+            "event_prestate": far_prestate,
+            "order_prestate": far_order,
+        }
+    )
+    assert score_two_sided_quote_management(far, params).scores.max() == 0.0
+
+    common_impacts = artifacts.market_impacts.copy()
+    common_impacts.loc[:, "shock_seq"] = 20
+    common_impacts.attrs["common_shock_controlled"] = True
+    common = SharedArtifacts(**{**artifacts.__dict__, "market_impacts": common_impacts})
+    assert score_two_sided_quote_management(common, params).scores.isna().all()
+
+    uncontrolled_impacts = artifacts.market_impacts.copy()
+    uncontrolled_impacts.attrs.clear()
+    uncontrolled = SharedArtifacts(
+        **{**artifacts.__dict__, "market_impacts": uncontrolled_impacts}
+    )
+    assert score_two_sided_quote_management(uncontrolled, params).scores.isna().all()
 
 
 @pytest.mark.parametrize(

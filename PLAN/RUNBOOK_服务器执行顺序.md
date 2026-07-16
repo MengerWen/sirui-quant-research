@@ -15,7 +15,7 @@ python -m pytest 因子/algobench/tests/test_formal_panel_runner.py \
 df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
 ```
 
-预期：validator 报告 53 个主因子、5 个 ctrl、68 个规格、204 列，状态为 198 preregistered、3 blocked、3 rejected；新增焦点测试全绿。以下任一步失败时保留已有 shard，不删目录，修复后只用对应的 resume 命令。
+预期：validator 必须以当前 `factor_preregister.yaml` 的实际库存通过，并同时打印 `stock_day_scorer / stage2_processor / blocked / rejected` 四类执行身份；不得把本 RUNBOOK 历史文字中的列数作为门禁。2026-07-16 本地基线实际为 53 main、5 ctrl、71 specifications、213 columns，执行身份为 stock-day 63 specs/189 columns、stage-2 4/12、blocked 3/9、rejected 1/3；后续追加版本时以脚本的新输出为准。以下任一步失败时保留已有 shard，不删目录，修复后只用对应的 resume 命令。
 
 ## 1. Pilot：约 10 股票 × 2020/2023/2026 各 5 日
 
@@ -25,7 +25,9 @@ cd "$SIRUI_REPO_ROOT"
 python scripts/run_pilot.py --workers 4 --kernel rq
 ```
 
-脚本从缓存的 SZSE 交易日中，在三个年份各选取靠近 7 月 1 日的连续 5 日，并从 15 日共同可用的 RQData instruments/L2 universe 中等距选最多 10 股票。因子消费者和 D1 10:30 标签价格消费者注册在同一个 `DailyScheduler` 日计划内；每天每表只有一个带显式深市 codes 的 SQL。
+脚本从 `anchors/raw/reference/` 的 provider-neutral L1 缓存取得 SZSE 日历/instruments；公司 Doris `l1` 只在 fetch 阶段使用，RQData fetch 只作回退。因子消费者和 D1 10:30 标签价格消费者注册在同一个 `DailyScheduler` 日计划内；每天每表只有一个带显式深市 codes 的 SQL。
+
+**历史状态不能当验收证据：** 时区修复后的服务器 pilot 曾由人工在 27/150 stock-days 中止。它只证明 L1 cache/audit 与真实因子计算能够启动；未形成完整 panel、formal9 labels、notebook 或 coverage，因此状态仍是“未通过 pilot”。继续运行时必须从既有 fingerprint/resume 续跑并重新完成全部门。
 
 预期产物：
 
@@ -34,7 +36,7 @@ python scripts/run_pilot.py --workers 4 --kernel rq
 - `$SIRUI_OUTPUT_ROOT/pilot_win0930_1030/algobench/labels_d1_1030/shards/` 的九标签；
 - `$SIRUI_OUTPUT_ROOT/pilot_win0930_1030/notebooks/` 的代表 notebook。
 
-验收：15 个日 shard；每个 shard 恰有所选股票数行；所有 code 为六位且只以 `0/3` 开头；正式列顺序与 engine 从 YAML 读取的 93 列一致；检查清单逐列打印非 NaN 覆盖率、全 YAML 活跃 198 列库存差异、三个年份的单股票日耗时和九标签覆盖率。当前尚无 frozen theta 时，首批列覆盖率为 0 且 notebook 只生成、不执行，是如实的工程 pilot 结果，不得当成有效因子结果。
+验收：15 个日 shard；每个 shard 恰有所选股票数行；所有 code 为六位且只以 `0/3` 开头；正式列顺序必须逐列等于当前 engine/YAML 生成顺序，不使用固定列数；检查清单逐列打印非 NaN coverage、当前 validator 执行身份差异、三个年份的单股票日耗时和九标签 coverage。当前尚无 frozen theta 时，pending 列为 NaN 且 notebook 只生成、不执行，是如实的工程启动结果，不得当成有效因子或 pilot 通过。
 
 断点：pilot 是小样本一致性门，任一步不完整时原命令重跑；它只覆盖独立 pilot 根，不触碰正式 panel 或历史 attention。
 
@@ -56,7 +58,7 @@ jq '{date, universe, table_rows, output_rows, timing_seconds,
   "$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030/shards/date=2026-06-30.telemetry.json"
 ```
 
-预期产物：一个正式 panel shard/telemetry，以及每股票一个 `pair_candidates/win_0930_1030/code=*/date=2026-06-30/components.parquet`。未定标时 panel share 可为 NaN，但候选 component 必须存在。
+预期产物：一个正式 raw panel shard/telemetry，以及每股票一个 `pair_candidates/win_0930_1030/code=*/date=2026-06-30/components.parquet` 和一个 `placebo_sufficient/placebo_sufficient_v1/win_0930_1030/code=*/date=2026-06-30/{anchors,orders,manifest}`。未定标时 panel share 可为 NaN，但两个派生 artifact 必须存在；它们都不含原始 L2 行。
 
 验收：telemetry 的 `universe.version=rqdata_instruments_szse_cs_l2_v1`；`universe.code_count=output_rows`；`table_rows.trade` 与服务器重日统计约 1.7 亿的量级对账（若显式深市过滤后的口径不同，记录两者口径，不得放宽过滤）；error date 为 0；内存峰值未触碰 128 GiB 配额；候选体积和股票日 p50/p95/max 已记录。
 
@@ -99,7 +101,7 @@ python scripts/run_formal_panel.py \
 
 frozen overlay 会改变 registry fingerprint，所以训练期先前的 pending panel 会自动失效并按日重算；不需要也禁止先删除 shard。
 
-预期产物：`$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030/shards/` 覆盖研究窗口 2020-01-02—2026-07-01 内的全部 SZSE 交易日；每个日 shard 一行/当日 eligible 股票。数据源的 1,579 日覆盖统计延伸到 2026-07-10，不能误当成本步预期 shard 数。首批 registry 93 列中 3 个 chain blocked 列保持 NaN，其余已实现规格按 frozen theta 计算。全 YAML 第二阶段列不在本步伪造。
+预期产物：`$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030/shards/` 覆盖研究窗口 2020-01-02—2026-07-01 内的全部 SZSE 交易日；每个日 shard 一行/当日 eligible 股票。数据源的 1,579 日覆盖统计延伸到 2026-07-10，不能误当成本步预期 shard 数。第一阶段还必须在同一次整日回放中写出 `algobench/pair_candidates/` 和 `algobench/placebo_sufficient/placebo_sufficient_v1/`；后者只含不可逆的最小锚点、订单生命周期终态和预状态充分统计，不含原始 L2 行。正式 panel 只发布当前 `stock_day_scorer` 身份的列，stage-2 列不得在这里伪造。
 
 验收：逐日 fingerprint、universe count、输出行数和正式列顺序一致；所有 code 只以 `0/3` 开头；非 blocked 且已 frozen 的首批列不应全期全 NaN；逐列 count/qty/amount coverage 和 `H_k` 诊断存在；失败日为 0。随机抽取首、中、尾三年各 5 日复核窗口边界和 vendor side 不影响 score_v1。
 
@@ -129,27 +131,38 @@ print({'shards': len(files), 'legacy_columns': len(legacy), 'root': str(root)})
 PY
 ```
 
-第二阶段当前在 preregister 中有 notebook/列定义，但 scorer registry 尚未覆盖全部 198 个活跃列；本批代码不得伪造这些值。其生产入口必须在后续实现时使用同一个 formal day replay/已有派生 artifact，并通过新的 scorer-registry hash 写入独立版本列。当前 fail-closed 库存命令为：
+只有在某日 raw panel shard 与其 telemetry 都完成、pair candidates 与 placebo sufficient 对该日的所有 eligible 股票写完后，才能启动二阶段。先准备预注册的严格历史流动性分组文件；分组只能由当前日期之前的信息构造，列为 `date/code/liquidity_group`，不得由当日未来信息、收益或标签构造。
 
 ```bash
-python - <<'PY'
-from pathlib import Path
-import sys, yaml
-root = Path.cwd()
-sys.path.insert(0, str(root / '因子' / 'algobench' / 'src'))
-from algobench.formal_engine import FormalFactorEngine
+source scripts/server-env.sh
+cd "$SIRUI_REPO_ROOT"
+LIQUIDITY_GROUPS="$SIRUI_OUTPUT_ROOT/algobench/anchors/liquidity_group_strict_prior_v1.parquet"
+test -r "$LIQUIDITY_GROUPS"
 
-doc = yaml.safe_load((root / 'PLAN' / 'factor_preregister.yaml').read_text(encoding='utf-8'))
-active = {r['formal_column'] for r in doc['records'] if r['status'] in {'preregistered','running','retained'}}
-engine = FormalFactorEngine.from_defaults()
-missing = sorted(active - set(engine.formal_columns))
-print({'active_yaml': len(active), 'current_engine': len(engine.formal_columns), 'phase2_missing': len(missing)})
-if missing:
-    raise SystemExit('phase-2 scorer entry is not implemented; stop before claiming completion')
-PY
+for shard in "$SIRUI_OUTPUT_ROOT"/algobench/panel_win0930_1030/shards/date=*.parquet; do
+  day="$(basename "$shard" .parquet)"
+  day="${day#date=}"
+  python scripts/build_nonrandom_placebo.py \
+    --date "$day" --output-root "$SIRUI_OUTPUT_ROOT/algobench" --resume
+  python scripts/build_idio_decomposition.py \
+    --date "$day" --liquidity-groups "$LIQUIDITY_GROUPS" \
+    --output-root "$SIRUI_OUTPUT_ROOT/algobench" --resume
+done
 ```
 
-预期：本批该命令明确非零退出，表示第 5 步中的“第二阶段”仍 blocked；这不是服务器故障。验收只有在后续 scorer 实现、离线测试和新 RUN_NOTES 证据使 `phase2_missing=0` 后才可通过。断点规则由后续入口继承日 shard fingerprint，不得回填或改名历史 27 列。
+`build_nonrandom_placebo.py` 用四种条件空样本生成 f48/f49；`build_idio_decomposition.py` 用同时点横截面生成 f53 raw/idio 成对列。二者只能读取第一阶段允许落盘的 panel、telemetry、pair candidates、placebo sufficient 及严格历史分组文件；严禁重新调用 `DailyScheduler`、Doris L2 或任何第二条/小时切片 L2 网关。第一阶段整日回放每个股票日只做一次。
+
+预期产物：`$SIRUI_OUTPUT_ROOT/algobench/stage2/nonrandom_placebo_v1/shards/date=*.parquet`、`$SIRUI_OUTPUT_ROOT/algobench/stage2/idiosyncratic_active_v1/shards/date=*.parquet` 及逐日 manifest。每个 manifest 记录 schema version、输入 fingerprint、config hash、样本数、有效置换数/分组覆盖和失败原因；parquet 与 manifest 均原子替换。f53 必须同时保留 raw 与 idio 的 count/qty/amount 三口径，不能只发布残差。
+
+验收与资源门：
+
+- f48/f49 的四类 placebo 都保留股票、交易日、频道、方向、局部时段、盘口状态和消息强度条件；有效置换不足时为 NaN/blocked，不能回退到全市场分布。
+- f49 必须由多边链的链长、边质量、数量守恒、价格路径和完成度共同识别；单边不能冒充链。
+- f53 的 common benchmark 只来自同一时点、流动性组和 observable state 的其他股票；横截面不足时 idio 为 NaN，raw 仍保留。
+- 所有正式分数只能为 `[0,1]` 或 NaN；二阶段输入列不得含 return/label/target/forward/future/IC。
+- 正式全量前用训练期样本和重日实测 pair/placebo sufficient 与 stage-2 产物体积、峰值内存和有效置换率；本地合成测试不构成真实分布、coverage、耗时或磁盘验收。
+
+断点：常规续跑只用 `--resume`。已有 shard 的 schema、输入 fingerprint、config hash 与当前完全一致时跳过；raw shard、telemetry、任一充分统计 artifact、严格历史分组或配置变化时旧产物自动失效并原子重建。失败日保留其他日产物；不得通过删历史 27 列、补零或重抽 L2 解锁。
 
 ## 6. 全量九标签与 2026-07-10 价格余量
 
@@ -189,9 +202,9 @@ python scripts/build_formal_notebooks.py --execute --kernel rq
 python scripts/build_formal_notebooks.py --execute --kernel rq --only-layer layer2
 ```
 
-预期产物：`因子/algobench/research/新factors/` 七层共 198 本 `<短别名>.ipynb`；每本为 1 个说明 markdown + 4 个 code cells，并固定 `fl.evaluate(..., labels="formal9")`。
+预期产物：`因子/algobench/research/新factors/` 下为当前 YAML 中非 rejected/blocked 的全部正式列各一本 `<短别名>.ipynb`；每本为 1 个说明 markdown + 4 个 code cells，并固定 `fl.evaluate(..., labels="formal9")`。f53 notebook 的标题元数据必须注明 reciprocal raw/idio 配对，并展示 raw 高/低 × idio 高/低四象限解释。
 
-验收：生成数等于 YAML 非 rejected/blocked 列数 198；目录计数为 layer1/2/3/4/5/6/ctrl = `33/42/21/36/24/21/21`；执行失败数为 0；每本输出九标签 summary/weekly/groups/diagnostics/availability。第 5 步第二阶段未解除前，不得通过“全量执行”验收；可先按已经有列的层做工程检查，但不能发布缺列 notebook 结果。
+验收：生成数与分层计数必须从当前 `factor_preregister.yaml` 和 `scripts/validate_preregister.py --json` 动态取得，禁止把历史库存数字写成门禁；执行失败数为 0；每本输出九标签 summary/weekly/groups/diagnostics/availability。f48/f49/f53 对应日的 stage-2 shard 未完成前，不得通过这些 notebook 的全量执行验收。
 
 断点：生成器逐本原子写文件；失败汇总后返回非零。用 `--only-layer` 重跑失败层，不删除已成功 notebook。
 
@@ -205,10 +218,10 @@ python scripts/build_formal_notebooks.py --execute --kernel rq --only-layer laye
 | 全期 pair candidates | 0.75–2.25 TB | 暂按 1.5 TB 原始体积的 0.5–1.5 倍情景；必须用 pilot/重日更新 |
 | 正式 panel + diagnostics/telemetry | 20–60 GB | 数百万股票日、约百列 share 与数百诊断列，Parquet 压缩 |
 | 九标签 + manifest/audit | 5–15 GB | 每股票日 10 价格 + 9 收益及元数据 |
-| 第二阶段派生产物 | 50–200 GB | 当前未实现，只预留，不算作已用 |
-| 198 notebooks/图表/执行输出 | 5–20 GB | 输出体积受图表和 cell output 影响 |
-| 小计 | 0.84–2.55 TB | 不含原始 1.5 TB，不重复计算历史 27 列 |
-| 含 40% 安全系数 | 1.18–3.57 TB | 上取整要求正式开跑前至少 3.6 TB 可用 |
+| 第二阶段派生产物 | 待服务器实测 | 已实现原子/resume 入口；本地合成数据不能提供真实体积 |
+| notebooks/图表/执行输出 | 待服务器实测 | 数量由当前 preregister 动态决定，体积受图表和 cell output 影响 |
+| 小计 | 待服务器重新估算 | stage-2 与 notebook 未实测，旧小计不再作为门禁 |
+| 含 40% 安全系数 | 待服务器重新估算 | 以完成的 pilot/重日及 stage-2 样本实测为输入 |
 
 另给 `$SIRUI_SCRATCH_ROOT` 保留至少 300 GB 运行余量；如果重日进程峰值显示更高临时需求，按实测上调。
 
@@ -217,7 +230,9 @@ pilot 与重日后执行：
 ```bash
 du -sh "$SIRUI_OUTPUT_ROOT/pilot_win0930_1030"
 du -sh "$SIRUI_OUTPUT_ROOT/algobench/pair_candidates"
+du -sh "$SIRUI_OUTPUT_ROOT/algobench/placebo_sufficient"
 du -sh "$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030"
+du -sh "$SIRUI_OUTPUT_ROOT/algobench/stage2"
 df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
 ```
 

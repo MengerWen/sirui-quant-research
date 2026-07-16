@@ -226,11 +226,11 @@ def test_stock_day_without_evidence_orders_keeps_the_daily_row():
 
     assert result.row.loc[0, ["date", "code"]].tolist() == [DAY, "000001"]
     assert result.row.loc[0, list(result.formal_columns)].isna().all()
-    assert len(result.telemetry) == 61
+    assert len(result.telemetry) == 64
     assert {item.reason for item in result.telemetry} == {"no_evidence_orders"}
 
 
-def test_one_synthetic_stock_day_runs_all_61_specs_and_uses_yaml_columns():
+def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_columns():
     catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
     registry = build_formal_scorer_registry()
     engine = FormalFactorEngine(catalog=catalog, scorer_registry=registry, config=EngineConfig())
@@ -239,8 +239,8 @@ def test_one_synthetic_stock_day_runs_all_61_specs_and_uses_yaml_columns():
     supported = catalog.supported_specifications(registry)
     yaml_columns = [column for spec in supported for column in spec.formal_columns.values()]
 
-    assert len(supported) == 61
-    assert len(yaml_columns) == 183
+    assert len(supported) == 64
+    assert len(yaml_columns) == 192
     assert result.formal_columns == tuple(yaml_columns)
     assert [column for column in result.row.columns if column in yaml_columns] == yaml_columns
     assert {item.status for item in result.telemetry} == {"computed", "skipped"}
@@ -346,8 +346,8 @@ def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
     assert restored["registry_hash"].unique().tolist() == [catalog.registry_hash]
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
     assert telemetry["output_rows"] == 2
-    assert telemetry["computed_count"] == 110
-    assert telemetry["skipped_count"] == 12
+    assert telemetry["computed_count"] == 114
+    assert telemetry["skipped_count"] == 14
     assert telemetry["config_hash"] == engine.config.config_hash
     assert telemetry["registry_hash"] == catalog.registry_hash
     for code in ("000001", "000002"):
@@ -373,12 +373,16 @@ def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path)
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
 
     assert telemetry["computed_count"] == 0
-    assert telemetry["skipped_count"] == 61
+    assert telemetry["skipped_count"] == 64
     assert {item["reason"] for item in telemetry["factors"]} == {
         "pending_calibration",
         "blocked: missing_hist_baseline:cancel_intensity",
         "blocked: missing_hist_baseline:lifetime",
         "blocked: missing_hist_baseline:activity",
         "blocked: missing_hist_baseline:response_latency",
+        (
+            "blocked: experimental stock motif implemented, but participant identity "
+            "and panel common-shock/placebo control are not jointly identifiable"
+        ),
     }
     assert {item["horizon_seconds"] for item in telemetry["factors"]} == {None}

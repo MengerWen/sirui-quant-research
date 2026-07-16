@@ -25,6 +25,10 @@ class NotebookRecord:
     short_alias: str
     plan_layer: str
     formula_source: str
+    base_factor_id: str = ""
+    decomposition: str = ""
+    decomposition_pair_id: str = ""
+    paired_formal_column: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,6 +93,10 @@ def load_notebook_registry(
             short_alias=str(value.get("short_alias", "")),
             plan_layer=str(value.get("plan_layer", "")),
             formula_source=str(value.get("formula_source", "")),
+            base_factor_id=str(value.get("base_factor_id", "")),
+            decomposition=str(value.get("decomposition", "")),
+            decomposition_pair_id=str(value.get("decomposition_pair_id") or ""),
+            paired_formal_column=str(value.get("paired_formal_column") or ""),
         )
         if not record.formal_column or not record.short_alias:
             raise ValueError("active notebook record needs formal_column and short_alias")
@@ -121,13 +129,30 @@ def build_notebook(
         "short_alias": record.short_alias,
         "plan_layer": record.plan_layer,
         "labels": "formal9",
+        "base_factor_id": record.base_factor_id,
+        "decomposition": record.decomposition,
+        "decomposition_pair_id": record.decomposition_pair_id,
+        "paired_formal_column": record.paired_formal_column,
     }
+    quadrant = ""
+    if record.base_factor_id == "f53":
+        nb.metadata["sirui"]["quadrant_interpretation"] = (
+            "raw high/low × idiosyncratic high/low"
+        )
+        quadrant = (
+            "\n\n## Raw × idiosyncratic 四象限\n\n"
+            "- raw 高 / idio 低：主动行为强，但主要随共同市场共振；\n"
+            "- raw 高 / idio 高：主动行为强，且显著超出同组同时点共同基准；\n"
+            "- raw 低 / idio 低：主动行为弱且无显著特异成分；\n"
+            "- raw 低 / idio 高：仅在严格低基准情形解释，并先检查横截面覆盖。"
+        )
     nb.cells = [
         nbf.v4.new_markdown_cell(
             f"# `{record.short_alias}`\n\n"
             f"正式列：`{record.formal_column}`  \n"
             f"预注册来源：{record.formula_source}\n\n"
             "评价固定使用九个正式标签（含 VWAP）；重跑会读取最新正式日 shard。"
+            f"{quadrant}"
         ),
         nbf.v4.new_code_cell(
             "import sys\n"

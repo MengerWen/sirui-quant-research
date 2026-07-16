@@ -27,12 +27,14 @@ from .formal_engine import (
     PreregisterCatalog,
 )
 from .formal_pairing import write_pair_candidates
+from .formal_placebo import write_placebo_sufficient
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
     formal_pair_candidate_path,
+    formal_placebo_sufficient_root,
     formal_panel_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
@@ -124,9 +126,15 @@ class FormalPanelConsumer:
             self.output_root, item.code, item.date
         )
         write_pair_candidates(result.pair_candidates, pair_path)
+        placebo_root = formal_placebo_sufficient_root(
+            self.output_root, item.code, item.date
+        )
+        placebo_paths = write_placebo_sufficient(
+            result.placebo_sufficient, placebo_root
+        )
         factor_seconds = time.perf_counter() - factor_started
         return ConsumerOutput(
-            artifact_paths=(str(pair_path),),
+            artifact_paths=(str(pair_path), *(str(path) for path in placebo_paths)),
             payload={
                 "row": result.row,
                 "factor_telemetry": tuple(asdict(value) for value in result.telemetry),
@@ -432,6 +440,10 @@ def run_formal_panel(
                 row = empty.row.copy()
                 pair_path = formal_pair_candidate_path(root, code, day)
                 write_pair_candidates(empty.pair_candidates, pair_path)
+                write_placebo_sufficient(
+                    empty.placebo_sufficient,
+                    formal_placebo_sufficient_root(root, code, day),
+                )
                 stock_seconds.append(0.0)
                 for value in empty.telemetry:
                     factor_counts[value.specification_id][value.status] += 1

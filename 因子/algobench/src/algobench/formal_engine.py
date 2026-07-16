@@ -36,11 +36,18 @@ from .formal_pairing import (
     build_pair_candidates,
     write_pair_candidates,
 )
+from .formal_placebo import (
+    PlaceboSufficientArtifact,
+    build_placebo_sufficient,
+    empty_placebo_sufficient,
+    write_placebo_sufficient,
+)
 from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
     formal_pair_candidate_path,
+    formal_placebo_sufficient_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
 )
@@ -224,6 +231,9 @@ class SharedArtifacts:
     order_prestate: pd.DataFrame
     pair_candidates: pd.DataFrame
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
+    placebo_sufficient: PlaceboSufficientArtifact = field(
+        default_factory=empty_placebo_sufficient
+    )
     historical_baselines: Mapping[str, pd.DataFrame] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -486,6 +496,7 @@ class FormalStockDayResult:
     telemetry: tuple[FactorTelemetry, ...]
     formal_columns: tuple[str, ...]
     pair_candidates: pd.DataFrame
+    placebo_sufficient: PlaceboSufficientArtifact
 
 
 @dataclass(frozen=True)
@@ -534,6 +545,9 @@ def build_shared_artifacts(
         max_event_count=pair_candidate_window_events,
     )
     market_impacts = build_market_impacts(event_prestate)
+    placebo_sufficient = build_placebo_sufficient(
+        lifecycle, event_prestate, pair_candidates
+    )
     return SharedArtifacts(
         code=codes[0],
         date=dates[0],
@@ -542,6 +556,7 @@ def build_shared_artifacts(
         order_prestate=order_prestate,
         pair_candidates=pair_candidates,
         market_impacts=market_impacts,
+        placebo_sufficient=placebo_sufficient,
         historical_baselines=MappingProxyType(
             {
                 str(kind): frame.copy()
@@ -756,6 +771,7 @@ class FormalFactorEngine:
             telemetry=tuple(telemetry),
             formal_columns=formal_columns,
             pair_candidates=artifacts.pair_candidates,
+            placebo_sufficient=artifacts.placebo_sufficient,
         )
 
     def _empty_stock_day_result(self, code: str, date: str) -> FormalStockDayResult:
@@ -815,6 +831,7 @@ class FormalFactorEngine:
                     columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
                 ),
             ),
+            placebo_sufficient=empty_placebo_sufficient(),
         )
 
     def empty_stock_day_result(self, *, code: str, date: str) -> FormalStockDayResult:
@@ -847,6 +864,12 @@ class FormalFactorEngine:
             write_pair_candidates(
                 result.pair_candidates,
                 formal_pair_candidate_path(self.config.output_root, str(expected_code), day),
+            )
+            write_placebo_sufficient(
+                result.placebo_sufficient,
+                formal_placebo_sufficient_root(
+                    self.config.output_root, str(expected_code), day
+                ),
             )
         if not results:
             raise ValueError("run_day requires at least one stock-day event frame")

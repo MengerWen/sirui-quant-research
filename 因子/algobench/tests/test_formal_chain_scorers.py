@@ -16,6 +16,7 @@ from algobench.formal_scorers import (
     score_bbo_following_run,
     score_child_execution_sequence,
     score_cost_saving_run,
+    score_cost_improving_completed_cycle,
     score_ctrl_fixed_clip,
     score_ctrl_periodic_slicing,
     score_ctrl_volume_participation,
@@ -394,6 +395,67 @@ def test_queue_optimizing_run_rewards_repeated_queue_improvement():
     assert improving_score > 0.0
 
 
+def _cost_cycle_artifacts(actual_price: int) -> SharedArtifacts:
+    artifacts = _chain_artifacts([102, actual_price], fill_tail=True)
+    lifecycle = artifacts.lifecycle.copy(deep=True)
+    tail = lifecycle["order_id"].eq(2)
+    trade = dict(lifecycle.loc[tail, "trade_events"].iloc[0][0])
+    trade["price_tick"] = actual_price
+    lifecycle.at[lifecycle.index[tail][0], "trade_events"] = [trade]
+    reference_trade = _aggressive_trade(99, 5, _ts(5.0), 100)
+    reference_trade["price_tick"] = 105
+    reference = _life(
+        99,
+        4,
+        _ts(4.0),
+        price=105,
+        trades=[reference_trade],
+        terminal_ts=_ts(5.0),
+    )
+    lifecycle = pd.concat([lifecycle, pd.DataFrame([reference])], ignore_index=True)
+    prestate = artifacts.event_prestate.copy()
+    cancel = prestate["event_leg"].eq("cancel") & prestate["action_order_id"].eq(1)
+    prestate.loc[cancel, "best_bid_tick_pre"] = 99.0
+    prestate.loc[cancel, "best_ask_tick_pre"] = 101.0
+    prestate.loc[cancel, "microprice_tick_pre"] = 100.0
+    prestate.loc[cancel, "spread_ticks_pre"] = 2.0
+    return SharedArtifacts(
+        **{
+            **artifacts.__dict__,
+            "lifecycle": lifecycle,
+            "event_prestate": prestate,
+        }
+    )
+
+
+def test_cost_improving_cycle_rewards_buying_lower_and_ignores_post_1030() -> None:
+    improved = _cost_cycle_artifacts(98)
+    worsened = _cost_cycle_artifacts(103)
+
+    positive = _scores(score_cost_improving_completed_cycle(improved, PARAMS)).mean()
+    reverse = _scores(score_cost_improving_completed_cycle(worsened, PARAMS)).mean()
+    assert positive > 0.0
+    assert reverse == 0.0
+
+    lifecycle = improved.lifecycle.copy(deep=True)
+    tail = lifecycle["order_id"].eq(2)
+    events = list(lifecycle.loc[tail, "trade_events"].iloc[0])
+    events.append(
+        {
+            **events[0],
+            "seq": 9999,
+            "ts": pd.Timestamp(DAY) + pd.Timedelta(hours=10, minutes=30),
+            "price_tick": 1,
+        }
+    )
+    lifecycle.at[lifecycle.index[tail][0], "trade_events"] = events
+    contaminated = SharedArtifacts(**{**improved.__dict__, "lifecycle": lifecycle})
+    unchanged = _scores(
+        score_cost_improving_completed_cycle(contaminated, PARAMS)
+    ).mean()
+    assert unchanged == pytest.approx(positive)
+
+
 def test_remaining_requested_scorers_return_bounded_motif_scores():
     chain = _chain_artifacts(
         [99, 100, 101], fill_tail=True, queue_pairs=[(80.0, 20.0), (60.0, 10.0)]
@@ -443,4 +505,4 @@ def test_registry_contains_all_prompt_scorers():
 
     assert expected.issubset(FORMAL_SCORER_LOGICS)
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 52
+    assert len(registry) == 55

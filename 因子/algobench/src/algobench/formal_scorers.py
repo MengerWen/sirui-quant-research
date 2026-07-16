@@ -83,6 +83,7 @@ FORMAL_SCORER_LOGICS = (
     "cost_saving_run",
     "aggressive_escalation_run",
     "execution_completing_run",
+    "two_sided_quote_management",
     "iceberg_like_replenishment",
     "state_adaptive_run",
     "reactive_nonperiodic_run",
@@ -92,6 +93,8 @@ FORMAL_SCORER_LOGICS = (
     "imbalance_flip_response",
     "volatility_jump_response",
     "unexpected_response",
+    "active_revision_cycle",
+    "cost_improving_completed_cycle",
     "ctrl_periodic_slicing",
     "ctrl_fixed_clip",
     "ctrl_volume_participation",
@@ -1181,6 +1184,115 @@ def score_state_adaptive_run(
     return _chain_output(artifacts, "state_adaptive_run", chain_artifact, scores)
 
 
+def score_two_sided_quote_management(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 39 experimental high-precision two-sided maintenance motif.
+
+    The stock-day scorer is intentionally fail-closed unless a panel-stage
+    common-shock controller has marked the market-impact artifact.  Even then
+    it measures a stock-level two-sided motif only; without participant ids it
+    never claims that the buy and sell legs belong to one account.
+    """
+
+    if artifacts.market_impacts.attrs.get("common_shock_controlled") is not True:
+        return _all_nan_output(
+            artifacts, "two_sided_quote_management", "pair_cancel_ts"
+        )
+    if artifacts.placebo_sufficient.anchors.empty:
+        return _all_nan_output(
+            artifacts, "two_sided_quote_management", "pair_cancel_ts"
+        )
+    edges = match_candidate_edges(
+        _scored_pair_edges(artifacts, params, include_price=True),
+        mode=params.matching,
+    )
+    if edges.empty or set(edges["side"].astype(str)) != {"B", "S"}:
+        return _matched_component_output(
+            artifacts, "two_sided_quote_management", edges.assign(edge_score=0.0)
+        )
+    cancel_rows = _cancel_prestate_map(artifacts)
+    lifecycle = _lifecycle_by_order(artifacts)
+    candidates: list[tuple[object, object, float]] = []
+    for buy in edges.loc[edges["side"].astype(str).eq("B")].itertuples(index=False):
+        for sell in edges.loc[edges["side"].astype(str).eq("S")].itertuples(index=False):
+            separation = abs(
+                (pd.Timestamp(buy.cancel_ts) - pd.Timestamp(sell.cancel_ts)).total_seconds()
+            )
+            synchrony = math.exp(-((separation / params.theta_wall_seconds) ** params.p))
+            if synchrony <= 0.0:
+                continue
+            buy_quality = _two_sided_leg_quality(
+                artifacts, buy, params, cancel_rows=cancel_rows, lifecycle=lifecycle
+            )
+            sell_quality = _two_sided_leg_quality(
+                artifacts, sell, params, cancel_rows=cancel_rows, lifecycle=lifecycle
+            )
+            buy_response = _best_unified_response_candidate(
+                artifacts,
+                buy,
+                params,
+                lifecycle=lifecycle,
+                cancel_rows=cancel_rows,
+            )
+            sell_response = _best_unified_response_candidate(
+                artifacts,
+                sell,
+                params,
+                lifecycle=lifecycle,
+                cancel_rows=cancel_rows,
+            )
+            if (
+                buy_response is None
+                or sell_response is None
+                or int(buy_response["shock_seq"]) == int(sell_response["shock_seq"])
+            ):
+                continue
+            buy_change = _optional_signed(buy.directed_price_change_ticks)
+            sell_change = _optional_signed(sell.directed_price_change_ticks)
+            if buy_change is None or sell_change is None:
+                symmetry = math.nan
+            else:
+                symmetry = math.exp(
+                    -abs(abs(buy_change) - abs(sell_change)) / params.c_price
+                )
+            quality = _geometric_mean(
+                [
+                    buy_quality,
+                    sell_quality,
+                    float(buy_response["score"]),
+                    float(sell_response["score"]),
+                    synchrony,
+                    symmetry,
+                ]
+            )
+            candidates.append((buy, sell, quality))
+    finite = [item for item in candidates if math.isfinite(item[2])]
+    if not finite:
+        return _all_nan_output(
+            artifacts, "two_sided_quote_management", "pair_cancel_ts"
+        )
+    buy, sell, score = max(finite, key=lambda item: item[2])
+    evidence = [
+        (
+            tuple(
+                dict.fromkeys(
+                    (
+                        int(buy.cancel_order_id),
+                        int(buy.replacement_order_id),
+                        int(sell.cancel_order_id),
+                        int(sell.replacement_order_id),
+                    )
+                )
+            ),
+            float(score),
+            max(pd.Timestamp(buy.cancel_ts), pd.Timestamp(sell.cancel_ts)),
+            "experimental_two_sided_stock_motif",
+        )
+    ]
+    return _evidence_output(artifacts, "two_sided_quote_management", evidence)
+
+
 def score_reactive_nonperiodic_run(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
@@ -1209,6 +1321,149 @@ def score_reactive_nonperiodic_run(
         )
     return _chain_output(
         artifacts, "reactive_nonperiodic_run", chain_artifact, scores
+    )
+
+
+def score_active_revision_cycle(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 51 five-ring active revision cycle with missingness preserved."""
+
+    edges = match_candidate_edges(
+        _scored_pair_edges(artifacts, params, include_price=True),
+        mode=params.matching,
+    ).copy()
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
+    market_observable = _response_surface_observable(artifacts)
+    scores: list[float] = []
+    for edge in edges.itertuples(index=False):
+        old = lifecycle.get(int(edge.cancel_order_id))
+        replacement = lifecycle.get(int(edge.replacement_order_id))
+        cancel = cancel_rows.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
+        replacement_pre = _prestate_for_order(
+            artifacts, int(edge.replacement_order_id)
+        )
+        if old is None or replacement is None or cancel is None or replacement_pre is None:
+            scores.append(math.nan)
+            continue
+        old_distance = _same_side_bbo_distance(old, cancel)
+        new_distance = _same_side_bbo_distance(replacement, replacement_pre)
+        k_bbo = _geometric_mean(
+            [
+                bbo_proximity(old_distance, theta_bbo=params.theta_bbo_ticks)
+                if math.isfinite(old_distance)
+                else math.nan,
+                bbo_proximity(new_distance, theta_bbo=params.theta_bbo_ticks)
+                if math.isfinite(new_distance)
+                else math.nan,
+            ]
+        )
+        cancel_fraction = _fraction(getattr(old, "cancel_ratio", math.nan))
+        urgency = _hybrid_kernel(
+            old.submit_ts, edge.cancel_ts, old.submit_seq, edge.cancel_seq, params
+        )
+        cancel_evidence = _geometric_mean([cancel_fraction, urgency])
+        queue = _queue_improvement(
+            _optional_non_negative(cancel.get("qty_ahead_pre")),
+            _optional_non_negative(replacement_pre.get("qty_ahead_pre")),
+            params,
+        )
+        directed = _optional_signed(edge.directed_price_change_ticks)
+        cost_logic = (
+            sat(abs(directed), c=params.c_price)
+            if directed is not None
+            else math.nan
+        )
+        cost_or_queue = (
+            math.nan
+            if math.isnan(cost_logic) and math.isnan(queue)
+            else 1.0
+            - (1.0 - (0.0 if math.isnan(cost_logic) else cost_logic))
+            * (1.0 - (0.0 if math.isnan(queue) else queue))
+        )
+        response = _best_unified_response_for_edge(
+            artifacts,
+            edge,
+            params,
+            lifecycle=lifecycle,
+            cancel_rows=cancel_rows,
+            surface_observable=market_observable,
+        )
+        scores.append(
+            _geometric_mean(
+                [
+                    k_bbo,
+                    cancel_evidence,
+                    float(edge.edge_score),
+                    cost_or_queue,
+                    response,
+                ]
+            )
+        )
+    edges["edge_score"] = scores
+    return _matched_component_output(artifacts, "active_revision_cycle", edges)
+
+
+def score_cost_improving_completed_cycle(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 52 causal cost improvement times within-window completion."""
+
+    chain_artifact = _evidence_chain_artifact(artifacts, params)
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
+    all_prints = _causal_trade_prints(artifacts.lifecycle)
+    scores: dict[str, float] = {}
+    anchors: dict[str, pd.Timestamp] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        edges = chain_artifact.edges.loc[
+            chain_artifact.edges["chain_id"].eq(chain.chain_id)
+        ].sort_values(["cancel_seq", "replacement_submit_seq"], kind="mergesort")
+        if edges.empty:
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        first = edges.iloc[0]
+        cancel_ts = pd.Timestamp(first["cancel_ts"])
+        cancel = cancel_rows.get(
+            (int(first["cancel_order_id"]), int(first["cancel_seq"]))
+        )
+        references = _causal_cost_references(
+            first, cancel, all_prints, cancel_ts=cancel_ts, params=params
+        )
+        executions = _chain_execution_prints(
+            chain.order_ids, lifecycle, after=cancel_ts
+        )
+        if references is None or not executions:
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        traded_qty = sum(qty for _, _, qty in executions)
+        target_qty = sum(
+            _optional_non_negative(lifecycle[int(order_id)].submit_qty) or 0.0
+            for order_id in chain.root_order_ids
+            if int(order_id) in lifecycle
+        )
+        if target_qty <= 0.0 or traded_qty > target_qty + 1e-12:
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        actual = sum(price * qty for _, price, qty in executions) / traded_qty
+        direction = -1.0 if str(chain.side) == "B" else 1.0
+        improvements = [direction * (actual - value) for value in references["prices"]]
+        minimum = min(improvements)
+        improvement = 0.0 if minimum <= 0.0 else sat(
+            minimum, c=params.c_price * references["normalizer"]
+        )
+        completion = traded_qty / target_qty
+        scores[str(chain.chain_id)] = _geometric_mean(
+            [float(chain.edge_quality_q20), completion, improvement]
+        )
+        anchors[str(chain.chain_id)] = max(value[0] for value in executions)
+    return _chain_output_with_anchors(
+        artifacts,
+        "cost_improving_completed_cycle",
+        chain_artifact,
+        scores,
+        anchors,
     )
 
 
@@ -1622,6 +1877,13 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             matchings=("match_local_best",),
         ),
         ScorerRegistration(
+            "two_sided_quote_management",
+            score_two_sided_quote_management,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
             "iceberg_like_replenishment",
             score_iceberg_like_replenishment,
             horizon_anchor_column="chain_end_ts",
@@ -1685,6 +1947,20 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             matchings=("match_local_best",),
             calibrations=("calib_placebo",),
             baseline_kinds=("response_latency",),
+        ),
+        ScorerRegistration(
+            "active_revision_cycle",
+            score_active_revision_cycle,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "cost_improving_completed_cycle",
+            score_cost_improving_completed_cycle,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
         ),
         ScorerRegistration(
             "ctrl_periodic_slicing",
@@ -1757,6 +2033,56 @@ def _chain_artifact(
     )
 
 
+def _evidence_chain_artifact(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ChainArtifact:
+    """Build a chain after removing every lifecycle child at/after 10:30."""
+
+    lifecycle = artifacts.lifecycle.copy(deep=True)
+    for index, row in lifecycle.iterrows():
+        day = pd.Timestamp(row["submit_ts"]).normalize()
+        end = day + pd.Timedelta(hours=10, minutes=30)
+        trades = [
+            event
+            for event in _event_dicts(row.get("trade_events"))
+            if not pd.isna(event.get("ts")) and pd.Timestamp(event["ts"]) < end
+        ]
+        cancels = [
+            event
+            for event in _event_dicts(row.get("cancel_events"))
+            if not pd.isna(event.get("ts")) and pd.Timestamp(event["ts"]) < end
+        ]
+        lifecycle.at[index, "trade_events"] = trades
+        lifecycle.at[index, "cancel_events"] = cancels
+        lifecycle.at[index, "traded_qty"] = sum(
+            _optional_non_negative(event.get("qty")) or 0.0 for event in trades
+        )
+        endpoints = [
+            (pd.Timestamp(row["submit_ts"]), int(row["submit_seq"])),
+            *[
+                (pd.Timestamp(event["ts"]), int(event["seq"]))
+                for event in [*trades, *cancels]
+                if _optional_non_negative(event.get("seq")) is not None
+            ],
+        ]
+        terminal_ts, terminal_seq = max(endpoints, key=lambda value: (value[0], value[1]))
+        lifecycle.at[index, "terminal_ts"] = terminal_ts
+        lifecycle.at[index, "terminal_seq"] = terminal_seq
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    if not edges.empty:
+        cancel_time = pd.to_datetime(edges["cancel_ts"], errors="coerce")
+        replacement_time = pd.to_datetime(
+            edges["replacement_submit_ts"], errors="coerce"
+        )
+        within = cancel_time.dt.time.lt(pd.Timestamp("10:30").time()) & replacement_time.dt.time.lt(
+            pd.Timestamp("10:30").time()
+        )
+        edges = edges.loc[within].copy()
+    return build_order_chains(
+        lifecycle, artifacts.event_prestate, edges, matching=params.matching
+    )
+
+
 def _aggressive_cluster_artifact(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> AggressiveClusterArtifact:
@@ -1799,6 +2125,81 @@ def _chain_output(
     for order_id in unavailable:
         scores.loc[order_id] = math.nan
     return _chain_node_output(artifacts, name, artifact, scores)
+
+
+def _chain_output_with_anchors(
+    artifacts: SharedArtifacts,
+    name: str,
+    artifact: ChainArtifact,
+    score_by_chain: dict[str, float],
+    anchor_by_chain: dict[str, pd.Timestamp],
+) -> ScorerOutput:
+    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    assignments: list[EvidenceAssignment] = []
+    anchors: dict[int, pd.Timestamp | pd.NaT] = {
+        order_id: pd.NaT for order_id in order_ids
+    }
+    unavailable: set[int] = set()
+    for chain in artifact.chains.itertuples(index=False):
+        ids = tuple(int(value) for value in chain.order_ids)
+        score = float(score_by_chain.get(str(chain.chain_id), math.nan))
+        anchor = anchor_by_chain.get(str(chain.chain_id))
+        if not math.isfinite(score) or anchor is None:
+            unavailable.update(ids)
+            continue
+        assignments.append(
+            EvidenceAssignment(ids, score, f"{name}:{chain.chain_id}")
+        )
+        for order_id in ids:
+            anchors[order_id] = pd.Timestamp(anchor)
+    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    for order_id in unavailable:
+        scores.loc[order_id] = math.nan
+    return ScorerOutput(
+        scores=scores,
+        horizon_anchors=pd.Series(anchors, name="chain_end_ts").rename_axis(
+            "order_id"
+        ),
+    )
+
+
+def _all_nan_output(
+    artifacts: SharedArtifacts, name: str, anchor_name: str
+) -> ScorerOutput:
+    ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    return ScorerOutput(
+        scores=pd.Series(math.nan, index=ids, name=name, dtype="float64").rename_axis(
+            "order_id"
+        ),
+        horizon_anchors=pd.Series(pd.NaT, index=ids, name=anchor_name).rename_axis(
+            "order_id"
+        ),
+    )
+
+
+def _matched_component_output(
+    artifacts: SharedArtifacts, name: str, matched: pd.DataFrame
+) -> ScorerOutput:
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+    unavailable: set[int] = set()
+    for row in matched.itertuples(index=False):
+        ids = (int(row.cancel_order_id), int(row.replacement_order_id))
+        if pd.isna(row.edge_score):
+            unavailable.update(ids)
+            continue
+        evidence.append(
+            (
+                ids,
+                float(row.edge_score),
+                pd.Timestamp(row.cancel_ts),
+                f"{name}:{int(row.cancel_seq)}",
+            )
+        )
+    output = _evidence_output(artifacts, name, evidence)
+    result = output.scores.copy()
+    for order_id in unavailable:
+        result.loc[order_id] = math.nan
+    return ScorerOutput(scores=result, horizon_anchors=output.horizon_anchors)
 
 
 def _chain_node_output(
@@ -2629,6 +3030,116 @@ def _unified_response_rules() -> tuple[tuple[str, str, str], ...]:
     )
 
 
+def _response_surface_observable(artifacts: SharedArtifacts) -> bool:
+    required = {
+        "shock_seq",
+        "shock_ts",
+        "response_side",
+        "trigger_order_ids",
+        *(column for column, _, _ in _unified_response_rules()),
+    }
+    return required.issubset(artifacts.market_impacts.columns)
+
+
+def _best_unified_response_candidate(
+    artifacts: SharedArtifacts,
+    edge: object,
+    params: ScoreParameters,
+    *,
+    lifecycle: dict[int, object],
+    cancel_rows: dict[tuple[int, int], pd.Series],
+) -> dict[str, object] | None:
+    if not _response_surface_observable(artifacts):
+        return None
+    old = lifecycle.get(int(edge.cancel_order_id))
+    if old is None or pd.isna(edge.edge_score):
+        return None
+    action_seq, action_ts = _response_action_anchor(edge)
+    profile = _response_action_profile(
+        artifacts, edge, params, cancel_rows=cancel_rows
+    )
+    candidates = _response_candidates_for_edge(
+        artifacts,
+        edge,
+        old,
+        action_seq=action_seq,
+        action_ts=action_ts,
+        link_score=float(edge.edge_score),
+        action_profile=profile,
+        params=params,
+        rules=_unified_response_rules(),
+    )
+    return (
+        max(
+            candidates,
+            key=lambda value: (
+                float(value["score"]),
+                int(value["shock_seq"]),
+                str(value["response_kind"]),
+            ),
+        )
+        if candidates
+        else None
+    )
+
+
+def _best_unified_response_for_edge(
+    artifacts: SharedArtifacts,
+    edge: object,
+    params: ScoreParameters,
+    *,
+    lifecycle: dict[int, object],
+    cancel_rows: dict[tuple[int, int], pd.Series],
+    surface_observable: bool,
+) -> float:
+    if not surface_observable:
+        return math.nan
+    candidate = _best_unified_response_candidate(
+        artifacts,
+        edge,
+        params,
+        lifecycle=lifecycle,
+        cancel_rows=cancel_rows,
+    )
+    # A complete response surface with no eligible causal shock is observed
+    # absence, not missing data.
+    return float(candidate["score"]) if candidate is not None else 0.0
+
+
+def _two_sided_leg_quality(
+    artifacts: SharedArtifacts,
+    edge: object,
+    params: ScoreParameters,
+    *,
+    cancel_rows: dict[tuple[int, int], pd.Series],
+    lifecycle: dict[int, object],
+) -> float:
+    old = lifecycle.get(int(edge.cancel_order_id))
+    replacement = lifecycle.get(int(edge.replacement_order_id))
+    cancel = cancel_rows.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
+    replacement_pre = _prestate_for_order(artifacts, int(edge.replacement_order_id))
+    if old is None or replacement is None or cancel is None or replacement_pre is None:
+        return math.nan
+    old_distance = _same_side_bbo_distance(old, cancel)
+    replacement_distance = _same_side_bbo_distance(replacement, replacement_pre)
+    if not math.isfinite(old_distance) or not math.isfinite(replacement_distance):
+        return math.nan
+    if (
+        old_distance > params.theta_bbo_ticks
+        or replacement_distance > params.theta_bbo_ticks
+    ):
+        return 0.0
+    return _geometric_mean(
+        [
+            float(edge.edge_score),
+            bbo_proximity(old_distance, theta_bbo=params.theta_bbo_ticks),
+            bbo_proximity(
+                replacement_distance, theta_bbo=params.theta_bbo_ticks
+            ),
+        ]
+    )
+
+
 def _chain_state_response(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
@@ -2701,6 +3212,128 @@ def _interval_nonperiodicity(intervals: list[float]) -> float:
     variance = sum((value - mean) ** 2 for value in intervals) / len(intervals)
     cv = math.sqrt(max(variance, 0.0)) / mean
     return min(max(cv / (1.0 + cv), 0.0), 1.0)
+
+
+def _causal_trade_prints(
+    lifecycle: pd.DataFrame,
+) -> list[tuple[pd.Timestamp, float, float]]:
+    """Deduplicate lifecycle trade children without inspecting future prices."""
+
+    by_identity: dict[tuple[int, int], tuple[pd.Timestamp, float, float]] = {}
+    for row in lifecycle.itertuples(index=False):
+        channel = int(getattr(row, "channel_no"))
+        for event in _event_dicts(getattr(row, "trade_events", [])):
+            timestamp_value = event.get("ts")
+            seq_value = _optional_non_negative(event.get("seq"))
+            if pd.isna(timestamp_value) or seq_value is None:
+                continue
+            timestamp = pd.Timestamp(timestamp_value)
+            end = timestamp.normalize() + pd.Timedelta(hours=10, minutes=30)
+            start = timestamp.normalize() + pd.Timedelta(hours=9, minutes=30)
+            if not start <= timestamp < end:
+                continue
+            price = _optional_positive(event.get("price_tick"))
+            qty = _optional_positive(event.get("qty"))
+            if price is None or qty is None:
+                continue
+            key = (channel, int(seq_value))
+            value = (timestamp, price, qty)
+            existing = by_identity.get(key)
+            if existing is not None and existing != value:
+                raise ValueError("conflicting duplicated lifecycle trade print")
+            by_identity[key] = value
+    return sorted(by_identity.values(), key=lambda value: value[0])
+
+
+def _causal_cost_references(
+    edge: pd.Series,
+    cancel: pd.Series | None,
+    prints: list[tuple[pd.Timestamp, float, float]],
+    *,
+    cancel_ts: pd.Timestamp,
+    params: ScoreParameters,
+) -> dict[str, object] | None:
+    if cancel is None:
+        return None
+    bid = _optional_positive(cancel.get("best_bid_tick_pre"))
+    ask = _optional_positive(cancel.get("best_ask_tick_pre"))
+    microprice = _optional_positive(cancel.get("microprice_tick_pre"))
+    old_price = _optional_positive(edge.get("old_price_tick"))
+    spread = _optional_non_negative(cancel.get("spread_ticks_pre"))
+    side = str(edge.get("side"))
+    opponent = ask if side == "B" else bid if side == "S" else None
+    if (
+        bid is None
+        or ask is None
+        or ask <= bid
+        or microprice is None
+        or old_price is None
+        or spread is None
+        or opponent is None
+    ):
+        return None
+    start = cancel_ts - pd.Timedelta(seconds=params.theta_wall_seconds)
+    recent = [value for value in prints if start <= value[0] < cancel_ts]
+    if not recent:
+        return None
+    total_qty = sum(value[2] for value in recent)
+    if total_qty <= 0.0:
+        return None
+    vwap = sum(value[1] * value[2] for value in recent) / total_qty
+    durations: list[float] = []
+    for index, value in enumerate(recent):
+        next_ts = recent[index + 1][0] if index + 1 < len(recent) else cancel_ts
+        durations.append(max((next_ts - value[0]).total_seconds(), 0.0))
+    duration_total = sum(durations)
+    twap = (
+        sum(value[1] * duration for value, duration in zip(recent, durations))
+        / duration_total
+        if duration_total > 0.0
+        else sum(value[1] for value in recent) / len(recent)
+    )
+    prices = [value[1] for value in recent]
+    mean = sum(prices) / len(prices)
+    variance = sum((value - mean) ** 2 for value in prices) / len(prices)
+    normalizer = max(spread, math.sqrt(variance), 1.0)
+    references = [old_price, (bid + ask) / 2.0, microprice, vwap, twap, opponent]
+    if any(not math.isfinite(value) or value <= 0.0 for value in references):
+        return None
+    return {"prices": references, "normalizer": normalizer}
+
+
+def _chain_execution_prints(
+    order_ids: tuple[int, ...],
+    lifecycle: dict[int, object],
+    *,
+    after: pd.Timestamp,
+) -> list[tuple[pd.Timestamp, float, float]]:
+    end = after.normalize() + pd.Timedelta(hours=10, minutes=30)
+    values: dict[int, tuple[pd.Timestamp, float, float]] = {}
+    for order_id in order_ids:
+        row = lifecycle.get(int(order_id))
+        if row is None:
+            continue
+        for event in _event_dicts(getattr(row, "trade_events", [])):
+            timestamp_value = event.get("ts")
+            seq_value = _optional_non_negative(event.get("seq"))
+            if pd.isna(timestamp_value) or seq_value is None:
+                continue
+            timestamp = pd.Timestamp(timestamp_value)
+            # Price/quantity are read only after the event passes the causal
+            # evidence-window gate.
+            if not after <= timestamp < end:
+                continue
+            price = _optional_positive(event.get("price_tick"))
+            qty = _optional_positive(event.get("qty"))
+            if price is None or qty is None:
+                continue
+            identity = int(seq_value)
+            candidate = (timestamp, price, qty)
+            existing = values.get(identity)
+            if existing is not None and existing != candidate:
+                raise ValueError("conflicting chain execution print")
+            values[identity] = candidate
+    return sorted(values.values(), key=lambda value: value[0])
 
 
 def _optional_signed(value: object) -> float | None:

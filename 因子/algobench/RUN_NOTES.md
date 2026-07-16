@@ -810,3 +810,40 @@ Options for user decision:
 - 根因:`formal_labels.extract_d1_1030_close_raw` 与 `snapshot/events.py:_copy_common` 对裸时间戳强制 `pd.to_datetime(utc=True)` 再转 Asia/Shanghai,等效 +8 小时,把全部早盘事件挪出 [09:30,10:30) 窗口。旧单测全部使用 tz-aware 合成时间戳,该转换对 tz-aware 输入无害,故从未暴露;影响面包括标签 D1 价与**全部因子的证据窗口**(此前被 pending_calibration 跳过所掩盖)。
 - 修复:两处统一为"naive 视为交易所本地时间原样保留;tz-aware 转 Asia/Shanghai 后去时区;object 混合列回退 utc 解析"。新增回归测试 `test_event_stream_keeps_naive_beijing_timestamps_and_converts_aware`(lv2)与 `test_d1_close_accepts_naive_beijing_data_time`(algobench),两种输入同一时刻必须同结果。实测 lv2 全套 + formal_labels/label_pipeline/event_windows/formal_lifecycle 共 86 passed;formal_engine/event_prestate/formal_impacts 亦通过。
 - 注意:首轮 pilot 的分年耗时(0.13~0.17 s/股票日)是在证据窗口为空的状态下测得,**不可用于全量外推**;修复后须重跑 pilot 重新计时。
+
+## 非随机校准、完整主动闭环与 raw/idiosyncratic 分解（2026-07-16）
+
+### 共享 placebo 与第一阶段充分统计
+
+- 新增 `formal_placebo.py`：`placebo_sufficient_v1` 在第一次、也是唯一一次整日回放中保存不可逆的撤单锚点、订单生命周期终态、聚合 eligibility、动作前 BBO/状态等最小充分统计，不保存原始 L2 行；与既有 `pair_candidates_v1` 一起由 `SharedArtifacts` 构造并写入正式股票日 artifact 路径。`conditional_placebo_v1` 实现四种条件空样本：同状态撤单时点平移、状态箱内替代量打乱、非撤单时点同方向新单抽样、保持局部强度/边际分布的撤单—替代/响应关系随机化。
+- 条件键显式包含股票、日期、channel、方向、5 分钟局部时段、spread/imbalance、60 秒消息强度和价格箱；硬限制 `[09:30,10:30)`，不跨股票、日期、频道或方向。seed、置换数、最小状态箱、最小有效置换和 batch size 全部来自 `factor_preregister.yaml:stage2_processor_registry`，没有函数内魔法随机参数；样本不足按原因 fail closed，不用全市场无条件分布补洞。
+- 结果保存 schema version、输入/充分统计 fingerprint、config hash、真实/空样本数、逐机制有效数、有效置换数和失败原因。置换按股票日分层索引和 permutation batch 向量化，避免逐候选×逐置换 Python 双循环及无界中间表；任何 return/label/target/forward/future/IC 输入列在入口拒绝。
+
+### 第六层 scorer 与正式二阶段身份
+
+- `formal_scorers.py` 注册 f51 `active_revision_cycle` 和 f52 `cost_improving_completed_cycle` 为 stock-day scorer。f51 按 `K_bbo × CancelEvidence × L_repost × CostOrQueueLogic × ResponseOrNonrandomness` 五项几何平均，缺失证据面保持 NaN，完整可观测但环节不存在为 0。f52 只在 evidence 窗口内比较实际成交价与撤单基准价、mid、microprice、短窗 VWAP/TWAP 和可见立即成交成本，买低/卖高才为正，并乘完成度、按 spread/局部波动归一；10:30 及以后 lifecycle child 会先被剔除。
+- f39 `two_sided_quote_management` 已有保守 scorer，但 preregister 身份为 `experimental + blocked`：必须同时存在近 BBO 的真实买卖两侧、近同步维护、数量/时序对称、两个独立明确冲击、`common_shock_controlled=true` 和 placebo artifact；单边、远离 BBO、共同机械冲击或不可判定都拒绝。由于 L2 没有账户/参与者 ID，当前不能声称两侧属于同一参与者；服务器共同冲击基准也尚未验收，故不发布正式 f39 值。
+- 新增 `formal_stage2.py` 和 `scripts/build_nonrandom_placebo.py`。`nonrandom_placebo_v1` 明确注册 f48/f49；f48 的真实连接与四类 null 复用完全相同的 `L_full/L_minus_p` kernel 和 matching 口径，f49 对多边链的链长、边质量低分位、数量守恒、价格/BBO 路径和完成度联合求条件百分位，单条边显式为 `observed_no_multiedge_chain`/0，不能冒充高质量链。三口径继续使用统一 coverage 与动态 horizon anchor/H_k。
+- 新增 `idio_decomposition.py` 和 `scripts/build_idio_decomposition.py`。`idiosyncratic_active_v1` 明确注册 f53 reciprocal raw/idio 两个规格，底层同时覆盖 `soft_repost` 与 `cancel_urgency`；共同基准为同日 `market time × strict-prior liquidity group × observable state` 的 leave-one-stock-out 横截面。同股票同状态多事件先聚合为一个股票值，避免高消息量股票重复加权；横截面不足/状态不可识别时 idio 为 NaN，raw 仍保留。count/qty/amount 分别成对发布，日 shard/manifest 原子写入并由 raw panel、telemetry、pair/sufficient artifacts、分组文件和配置联合 fingerprint 驱动 resume 失效。
+- `factor_lab.py` 可按日合并独立 stage-2 shards；f53 notebook 标题 metadata 记录 reciprocal decomposition，并展示 raw 高/低 × idio 高/低四象限含义。`paths.py` 固定 `stage2/nonrandom_placebo_v1` 与 `stage2/idiosyncratic_active_v1` 版本目录。
+
+### 预注册事实基线与文档差异
+
+- `factor_preregister.yaml` 升为 `preregister_v8_20260716_stage2_processors_ready`，新增 artifact 与 stage-2 processor registry。validator 不再只问 stock-day engine 是否有同名 scorer，而是逐规格区分 `stock_day_scorer / stage2_processor / blocked / rejected`，并拒绝活跃规格无 producer 或同时有两个 producer；没有给 f53 伪造 stock-day scorer。
+- 2026-07-16 末次 `python scripts/validate_preregister.py --json` 实测：53 main、5 ctrl、71 specifications、213 columns；状态为 201 preregistered、9 blocked、3 rejected；执行身份为 stock-day 63 specs/189 columns、stage-2 4/12、blocked 3/9、rejected 1/3。旧 RUNBOOK/RUN_NOTES 中的 93/198/204/210 等数字只是历史阶段快照，不再作为当前门禁。
+- 当前代码与旧文档的真实差异已收敛：f48/f49/f53 已有正式二阶段入口，不再写成“二阶段未实现”；f03 wall/event 两个未注册变体此前仍是 active 文本，本轮按事实标 blocked，已实现的 hybrid 版本不受影响；f39 虽有实验 scorer，仍因参与者身份和共同冲击控制不足而 blocked。`RUNBOOK_服务器执行顺序.md` 已写明第一阶段整日 L2 回放只做一次，placebo/idio 只读允许落盘的派生 artifact/panel，并补齐命令、输入、产物、resume、资源门和失败排查。
+
+### 合成测试、静态验证与红线复核
+
+- 本阶段相关测试命令（placebo/stage-2/idio/scorer/engine/panel/validator/notebook 共 10 个模块）末次实测 `82 passed in 25.80s`。覆盖固定种子逐值复现、局部置换分配近似均匀、不跨 channel/股票/日期/方向/边界、强真实联系与高质量多边链、单边链拒绝、f51 五环缺失语义、f52 买低卖高及 10:30 后不变性、f39 四类拒绝、idio 四象限/等股票权重/横截面不足、reciprocal 三口径/列顺序/范围、nonrandom/idio 两入口的 resume/fingerprint 失效及 forbidden outcome 字段拒绝。
+- 按旧测试相对配置约定从 `因子/algobench` 运行 `python -m pytest tests -q --basetemp ../../.pytest_tmp/full_final3`，末次全量实测 `287 passed, 1 skipped in 53.91s`；skip 为既有真实慢流水线门禁。两次从子模块根直接运行用户给出的路径形式均为 `267 passed, 1 skipped, 2 failed, 16 errors`，18 项全部因为旧 `load_config("configs/...")` 按当前目录解析到不存在的子模块根 `configs/`；另一次把 basetemp 嵌到测试目录深层时为 `282 passed, 1 skipped, 5 failed`，5 项均为旧 L1 写临时 parquet 时超过 Windows 路径长度。改回测试套件既有工作目录和仓库根短 basetemp 后未改旧 attention/L1 业务代码即全绿。
+- `python -m compileall -q 因子/algobench/src scripts`、`python scripts/validate_preregister.py --json`、两个新 stage-2 CLI 的 `--help` 与 `git diff --check` 均通过。新增业务模块/入口的 Windows 绝对路径和 `/home/...` 扫描无命中；`lv2_snapshot_workspace/src/snapshot/io.py`、`research/旧factors`、`outputs/attention` diff 均为空，未新增第二条 L2 网关、小时切片或同日重复抽取，未恢复 `anchors/raw/rqdata/`。
+- 本地没有访问 Doris、RQData 或互联网，没有运行真实 pilot、没有读取收益/formal9/未来价格来定参或构造 placebo，也没有填写真实 coverage、耗时、磁盘、placebo 分布或 idio 统计。L1 `anchors/raw/reference/` 和 naive Beijing `data_time` 修复保持不变。修复后的服务器 pilot 仅运行到 27/150 股票日后人工中止，只证明 L1 cache/audit 与真实因子计算能启动，**不代表 panel、formal9 labels、notebook 或完整 coverage 通过**。未执行 git commit/push，改动只留在本子模块工作区。
+
+### 仍 blocked 与服务器验收清单
+
+- f39：缺账户/参与者 ID，且真实共同冲击基准和条件 placebo 尚未做服务器全样本验收；维持 experimental blocked/NaN。
+- f03 wall/event 两变体：没有独立注册 scorer，不能借 hybrid scorer 冒充；维持 blocked。f50：服务器真实 `response_latency` 条件基准仍未产出时必须继续 `missing_hist_baseline:response_latency` fail-closed/NaN。
+- f48/f49：代码与合成已通过，但需要服务器先完成 frozen 参数、逐日 pair/placebo sufficient，再验收四类条件箱样本量、有效置换率、真实 null 分布、coverage、资源和跨日 resume；不足条件必须保留 blocked/NaN。
+- f53：需要服务器生成并审核 strict-prior liquidity group 文件，完成每个交易日 raw panel/telemetry 后验收分组覆盖、可识别横截面、raw/idio reciprocal 三口径、四象限、fingerprint/resume 及真实资源；不得用当日未来信息或收益构组。
+- 全链路仍需服务器完成：修复后 150 股票日 pilot 全跑、panel/telemetry/manifest、formal9 labels、notebook 全量执行、正式列 coverage/H_k、磁盘/内存/耗时、第一阶段只回放一次审计。此前 27/150 的人工中止运行不能复用为通过证据。

@@ -1,0 +1,389 @@
+from __future__ import annotations
+
+import json
+from types import MappingProxyType
+
+import pandas as pd
+
+from algobench.formal_aggregation import CoverageThresholds
+from algobench.formal_chains import CHAIN_COLUMNS, CHAIN_SCHEMA_VERSION, ChainArtifact
+from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
+from algobench.formal_pairing import (
+    PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    write_pair_candidates,
+)
+from algobench.formal_placebo import (
+    ANCHOR_COLUMNS,
+    ORDER_COLUMNS,
+    PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+    PlaceboConfig,
+    PlaceboSufficientArtifact,
+    sufficient_fingerprint,
+    write_placebo_sufficient,
+)
+from algobench.formal_stage2 import (
+    NonrandomStage2Config,
+    build_nonrandom_stock_day,
+    build_stage2_processor_registry,
+    calibrate_nonrandom_run,
+    run_nonrandom_stage2_date,
+)
+from algobench.paths import (
+    formal_pair_candidate_path,
+    formal_panel_shard_path,
+    formal_panel_telemetry_path,
+    formal_placebo_sufficient_root,
+)
+
+
+DAY = "2024-01-02"
+PLACEBO = PlaceboConfig(
+    seed=20260716,
+    permutations=96,
+    min_stratum_size=4,
+    min_effective_permutations=32,
+    permutation_batch_size=13,
+)
+CONFIG = NonrandomStage2Config(
+    placebo=PLACEBO,
+    coverage_thresholds=CoverageThresholds(0.0, 0.0, 0.0),
+    price_tick_scale=10000.0,
+    kernel_floor=0.01,
+)
+
+
+def _spec(specification_id: str, logic: str, prefix: str) -> RegisteredSpecification:
+    return RegisteredSpecification(
+        specification_id=specification_id,
+        base_logic=logic,
+        logic=logic,
+        formal_columns=MappingProxyType(
+            {name: f"{prefix}_{name}" for name in ("count", "qty", "amount")}
+        ),
+        params_set_id="params_test",
+        parameters=MappingProxyType(
+            {
+                "theta_wall_seconds": 0.25,
+                "theta_events": 5.0,
+                "theta_qty": 1.0,
+                "theta_price": 1.0,
+                "theta_other": 1.0,
+                "c_group": 1.0,
+                "c_price": 1.0,
+            }
+        ),
+        status="preregistered",
+        status_reason=None,
+        clock="clock_hybrid",
+        scale="scale_mid",
+        sequence="seq_both",
+        matching="match_local_best",
+        calibration="calib_placebo",
+        record_ids=(f"{specification_id}_count",),
+    )
+
+
+def _sufficient(count: int = 12) -> tuple[PlaceboSufficientArtifact, pd.DataFrame]:
+    anchors: list[dict[str, object]] = []
+    orders: list[dict[str, object]] = []
+    pairs: list[dict[str, object]] = []
+    state_key = "7|B|0|1|1|3|0"
+    for index in range(count):
+        base = index * 100
+        cancel_ts = pd.Timestamp(DAY) + pd.Timedelta(hours=9, minutes=35, seconds=index * 5)
+        old_id = 10_000 + index
+        replacement_id = 20_000 + index
+        anchors.append(
+            {
+                **{column: None for column in ANCHOR_COLUMNS},
+                "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+                "date": DAY,
+                "code": "000001",
+                "channel_no": 7,
+                "cancel_order_id": old_id,
+                "cancel_seq": base + 20,
+                "cancel_ts": cancel_ts,
+                "old_submit_seq": base + 10,
+                "old_submit_ts": cancel_ts - pd.Timedelta(milliseconds=200),
+                "side": "B",
+                "cancel_event_qty": 100.0,
+                "cancel_remaining_before": 100.0,
+                "old_price_tick": 100.0,
+                "spread_ticks_pre": 1.0,
+                "state_key": state_key,
+                "observable_state": True,
+            }
+        )
+        for order_id, seq, ts, qty, price, observed, terminal in (
+            (
+                old_id,
+                base + 10,
+                cancel_ts - pd.Timedelta(milliseconds=200),
+                100.0,
+                100.0,
+                False,
+                cancel_ts,
+            ),
+            (
+                replacement_id,
+                base + 21,
+                cancel_ts + pd.Timedelta(milliseconds=10),
+                100.0,
+                100.0,
+                True,
+                cancel_ts + pd.Timedelta(milliseconds=20),
+            ),
+            (
+                30_000 + index,
+                base + 70,
+                cancel_ts + pd.Timedelta(seconds=2),
+                25.0 + index,
+                104.0,
+                False,
+                cancel_ts + pd.Timedelta(seconds=2),
+            ),
+        ):
+            orders.append(
+                {
+                    **{column: None for column in ORDER_COLUMNS},
+                    "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+                    "date": DAY,
+                    "code": "000001",
+                    "channel_no": 7,
+                    "order_id": order_id,
+                    "submit_seq": seq,
+                    "submit_ts": ts,
+                    "terminal_seq": seq + 1,
+                    "terminal_ts": terminal,
+                    "first_trade_seq": -1,
+                    "traded_qty": 0.0,
+                    "side": "B",
+                    "submit_qty": qty,
+                    "submit_price_tick": price,
+                    "amount_reference_price_tick_pre": 100.0,
+                    "count_eligible_pre": True,
+                    "qty_eligible_pre": True,
+                    "amount_eligible_pre": True,
+                    "observable_for_lifecycle": True,
+                    "is_observed_replacement": observed,
+                    "best_bid_tick_pre": 100.0,
+                    "best_ask_tick_pre": 101.0,
+                    "state_key": state_key,
+                    "observable_state": True,
+                }
+            )
+        pair = {column: None for column in PAIR_CANDIDATE_COLUMNS}
+        pair.update(
+            {
+                "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+                "date": DAY,
+                "code": "000001",
+                "channel_no": 7,
+                "cancel_order_id": old_id,
+                "cancel_seq": base + 20,
+                "cancel_ts": cancel_ts,
+                "replacement_order_id": replacement_id,
+                "replacement_submit_seq": base + 21,
+                "replacement_submit_ts": cancel_ts + pd.Timedelta(milliseconds=10),
+                "side": "B",
+                "sequence_mode": "cancel_first",
+                "cancel_segment_id": "A",
+                "replacement_segment_id": "A",
+                "delta_t_seconds": 0.01,
+                "delta_event_count": 0.0,
+                "abs_delta_t_seconds": 0.01,
+                "abs_delta_event_count": 0.0,
+                "cancel_event_qty": 100.0,
+                "cancel_remaining_before": 100.0,
+                "cancel_remaining_after": 0.0,
+                "replacement_submit_qty": 100.0,
+                "abs_log_qty_ratio_cancelled": 0.0,
+                "abs_log_qty_ratio_residual": 0.0,
+                "old_price_tick": 100.0,
+                "new_price_tick": 100.0,
+                "price_change_ticks": 0.0,
+                "directed_price_change_ticks": 0.0,
+                "abs_price_diff_ticks": 0.0,
+                "cancel_spread_ticks_pre": 1.0,
+                "price_distance_spread_units": 0.0,
+                "replace_live_at_cancel": False,
+                "replace_traded_before_cancel": False,
+            }
+        )
+        pairs.append(pair)
+    anchor_frame = pd.DataFrame(anchors, columns=ANCHOR_COLUMNS)
+    order_frame = pd.DataFrame(orders, columns=ORDER_COLUMNS)
+    artifact = PlaceboSufficientArtifact(
+        anchors=anchor_frame,
+        orders=order_frame,
+        fingerprint=sufficient_fingerprint(anchor_frame, order_frame),
+    )
+    return artifact, pd.DataFrame(pairs, columns=PAIR_CANDIDATE_COLUMNS)
+
+
+def test_nonrandom_stock_day_publishes_f48_f49_three_weight_pairs() -> None:
+    artifact, pairs = _sufficient()
+    frame, manifest = build_nonrandom_stock_day(
+        artifact,
+        pairs,
+        repost_specification=_spec("f48_default_v1", "nonrandom_repost", "f48"),
+        run_specification=_spec("f49_default_v1", "nonrandom_run", "f49"),
+        config=CONFIG,
+    )
+    assert frame.columns.tolist()[-6:] == [
+        "f48_count",
+        "f48_qty",
+        "f48_amount",
+        "f49_count",
+        "f49_qty",
+        "f49_amount",
+    ]
+    assert frame[[f"f48_{name}" for name in ("count", "qty", "amount")]].min(axis=1).iloc[0] > 0.5
+    assert frame[[f"f49_{name}" for name in ("count", "qty", "amount")]].max(axis=1).iloc[0] == 0.0
+    assert manifest["l2_replay_count"] == 0
+
+
+def _chain_calibration_fixture() -> tuple[ChainArtifact, PlaceboSufficientArtifact]:
+    artifact, _ = _sufficient(count=16)
+    chain_rows: list[dict[str, object]] = []
+    edge_rows: list[dict[str, object]] = []
+    for index, anchor in artifact.anchors.reset_index(drop=True).iterrows():
+        high = index == 0
+        selector = index % 4
+        edge_quality = 0.99 if high or selector == 0 else 0.2
+        quantity = 0.99 if high or selector == 1 else 0.2
+        path_high = high or selector == 2
+        completion = 0.99 if high or selector == 3 else 0.2
+        chain_id = f"chain_{index:06d}"
+        values = {column: None for column in CHAIN_COLUMNS}
+        values.update(
+            {
+                "schema_version": CHAIN_SCHEMA_VERSION,
+                "chain_id": chain_id,
+                "date": DAY,
+                "code": "000001",
+                "side": "B",
+                "order_ids": (index * 3 + 1, index * 3 + 2, index * 3 + 3),
+                "root_order_ids": (index * 3 + 1,),
+                "tail_order_ids": (index * 3 + 3,),
+                "node_count": 3,
+                "edge_count": 2,
+                "edge_quality_mean": edge_quality,
+                "edge_quality_q20": edge_quality,
+                "edge_quality_geomean": edge_quality,
+                "quantity_log_error_mean": 0.0,
+                "quantity_conservation": quantity,
+                "directed_price_change_total": 0.0,
+                "aggressive_price_change_total": 0.0,
+                "saving_price_change_total": 0.0,
+                "absolute_price_change_mean": 0.01 if path_high else 3.0,
+                "repricing_edge_fraction": 1.0,
+                "price_direction_consistency": 1.0,
+                "bbo_follow_residual_mean": 0.0,
+                "bbo_follow_similarity": 0.99 if path_high else 0.2,
+                "target_qty": 100.0,
+                "traded_qty": 99.0 if high else completion * 100.0,
+                "completion_ratio": completion,
+                "chain_start_ts": anchor["old_submit_ts"],
+                "chain_end_ts": anchor["cancel_ts"],
+            }
+        )
+        chain_rows.append(values)
+        edge_rows.append(
+            {
+                "chain_id": chain_id,
+                "channel_no": int(anchor["channel_no"]),
+                "cancel_order_id": int(anchor["cancel_order_id"]),
+                "cancel_seq": int(anchor["cancel_seq"]),
+            }
+        )
+    chains = pd.DataFrame(chain_rows, columns=CHAIN_COLUMNS)
+    return ChainArtifact(edges=pd.DataFrame(edge_rows), chains=chains), artifact
+
+
+def test_nonrandom_run_rewards_joint_high_quality_chain_and_is_reproducible() -> None:
+    chains, sufficient = _chain_calibration_fixture()
+    first = calibrate_nonrandom_run(
+        chains, sufficient, placebo=PLACEBO, c_group=1.0, c_price=1.0
+    )
+    second = calibrate_nonrandom_run(
+        chains, sufficient, placebo=PLACEBO, c_group=1.0, c_price=1.0
+    )
+    pd.testing.assert_frame_equal(first.results, second.results)
+    assert first.manifest == second.manifest
+    assert first.results.set_index("chain_id").loc["chain_000000", "nonrandom_score"] > 0.75
+
+    single = chains.chains.iloc[[0]].copy()
+    single.loc[:, "node_count"] = 2
+    single.loc[:, "edge_count"] = 1
+    single_artifact = ChainArtifact(edges=chains.edges.iloc[[0]].copy(), chains=single)
+    rejected = calibrate_nonrandom_run(
+        single_artifact, sufficient, placebo=PLACEBO, c_group=1.0, c_price=1.0
+    ).results.iloc[0]
+    assert rejected["nonrandom_score"] == 0.0
+    assert rejected["failure_reason"] == "observed_no_multiedge_chain"
+
+
+def test_stage2_registry_has_real_processors_not_fake_stock_day_scorers() -> None:
+    registry = build_stage2_processor_registry()
+    assert set(registry) == {"nonrandom_placebo_v1", "idiosyncratic_active_v1"}
+    assert registry["nonrandom_placebo_v1"].specification_ids == (
+        "f48_default_v1",
+        "f49_default_v1",
+    )
+    assert registry["idiosyncratic_active_v1"].specification_ids == (
+        "f53_raw_v1",
+        "f53_idio_v1",
+    )
+
+
+def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(tmp_path) -> None:
+    raw_path = formal_panel_shard_path(tmp_path, DAY)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"date": [DAY], "code": ["000001"]}).to_parquet(
+        raw_path, index=False
+    )
+    telemetry_path = formal_panel_telemetry_path(tmp_path, DAY)
+    telemetry = {
+        "date": DAY,
+        "expected_codes": ["000001"],
+        "output_rows": 1,
+        "source_revision": 1,
+    }
+    telemetry_path.write_text(json.dumps(telemetry), encoding="utf-8")
+    sufficient, pairs = _sufficient()
+    write_placebo_sufficient(
+        sufficient, formal_placebo_sufficient_root(tmp_path, "000001", DAY)
+    )
+    write_pair_candidates(pairs, formal_pair_candidate_path(tmp_path, "000001", DAY))
+    catalog = PreregisterCatalog(
+        document={"test": True},
+        specifications=(
+            _spec("f48_default_v1", "nonrandom_repost", "f48"),
+            _spec("f49_default_v1", "nonrandom_run", "f49"),
+        ),
+    )
+
+    _, manifest_path, first_skipped = run_nonrandom_stage2_date(
+        tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
+    )
+    first_fingerprint = json.loads(manifest_path.read_text(encoding="utf-8"))[
+        "input_fingerprint"
+    ]
+    _, _, second_skipped = run_nonrandom_stage2_date(
+        tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
+    )
+    telemetry["source_revision"] = 2
+    telemetry_path.write_text(json.dumps(telemetry), encoding="utf-8")
+    _, manifest_path, changed_skipped = run_nonrandom_stage2_date(
+        tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
+    )
+    changed_fingerprint = json.loads(manifest_path.read_text(encoding="utf-8"))[
+        "input_fingerprint"
+    ]
+
+    assert first_skipped is False
+    assert second_skipped is True
+    assert changed_skipped is False
+    assert changed_fingerprint != first_fingerprint

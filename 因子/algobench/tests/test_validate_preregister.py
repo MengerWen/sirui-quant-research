@@ -36,7 +36,13 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
     assert stats["ctrl_base_factors"] == 5
     assert stats["specification_variants"] == 71
     assert stats["formal_columns"] == 213
-    assert stats["statuses"] == {"preregistered": 210, "rejected": 3}
+    assert stats["statuses"] == {"blocked": 9, "preregistered": 201, "rejected": 3}
+    assert stats["execution_classes"] == {
+        "stock_day_scorer": {"specifications": 63, "columns": 189},
+        "stage2_processor": {"specifications": 4, "columns": 12},
+        "blocked": {"specifications": 3, "columns": 9},
+        "rejected": {"specifications": 1, "columns": 3},
+    }
     assert stats["layers"] == {
         "layer1": {"base_factors": 9, "specifications": 14, "columns": 42},
         "layer2": {"base_factors": 12, "specifications": 14, "columns": 42},
@@ -64,7 +70,7 @@ def test_registry_freezes_server_measured_coverage_and_szse_research_filter():
         validator.validate_document(document, repo_root=REPO_ROOT)
 
 
-def test_queue_chain_and_market_impact_artifacts_are_ready():
+def test_shared_and_stage2_artifacts_are_ready():
     document = _registry()
     factor34 = [record for record in document["records"] if record["base_factor_id"] == "f34"]
 
@@ -94,6 +100,32 @@ def test_queue_chain_and_market_impact_artifacts_are_ready():
     assert {record["status"] for record in factor34} == {"preregistered"}
     assert all("chain" in record["dependencies"] for record in factor34)
     assert {record["status_reason"] for record in factor34} == {None}
+    processors = document["stage2_processor_registry"]
+    assert processors["nonrandom_placebo_v1"]["specification_ids"] == [
+        "f48_default_v1",
+        "f49_default_v1",
+    ]
+    assert processors["idiosyncratic_active_v1"]["specification_ids"] == [
+        "f53_raw_v1",
+        "f53_idio_v1",
+    ]
+
+
+def test_validator_classifies_f53_as_stage2_and_truthful_blocks() -> None:
+    stats = validator.validate_document(_registry(), repo_root=REPO_ROOT)
+    assert stats["execution_classes"]["stage2_processor"] == {
+        "specifications": 4,
+        "columns": 12,
+    }
+    document = _registry()
+    f53 = [record for record in document["records"] if record["base_factor_id"] == "f53"]
+    assert {record["status"] for record in f53} == {"preregistered"}
+    blocked = [record for record in document["records"] if record["status"] == "blocked"]
+    assert {record["specification_id"] for record in blocked} == {
+        "f03_wall_v1",
+        "f03_event_v1",
+        "f39_default_v1",
+    }
 
 
 def test_validator_rebuilds_every_formal_name_with_formal_naming():

@@ -293,6 +293,38 @@ def formal_pair_candidate_path(output_root: str | Path, code: str, date: str) ->
     )
 
 
+def formal_placebo_sufficient_root(
+    output_root: str | Path, code: str, date: str
+) -> Path:
+    return (
+        Path(output_root)
+        / "placebo_sufficient"
+        / "placebo_sufficient_v1"
+        / "win_0930_1030"
+        / f"code={code}"
+        / f"date={date}"
+    )
+
+
+def formal_stage2_root(output_root: str | Path, processor_id: str) -> Path:
+    value = str(processor_id).strip()
+    if value not in {"nonrandom_placebo_v1", "idiosyncratic_active_v1"}:
+        raise ValueError(f"unsupported formal stage-2 processor: {processor_id!r}")
+    return Path(output_root) / "stage2" / value
+
+
+def formal_stage2_shard_path(
+    output_root: str | Path, processor_id: str, date: str
+) -> Path:
+    return formal_stage2_root(output_root, processor_id) / "shards" / f"date={date}.parquet"
+
+
+def formal_stage2_manifest_path(
+    output_root: str | Path, processor_id: str, date: str
+) -> Path:
+    return formal_stage2_root(output_root, processor_id) / "shards" / f"date={date}.manifest.json"
+
+
 def hist_baseline_root(output_root: str | Path) -> Path:
     return Path(output_root) / "hist_baselines" / "hist_baseline_v1"
 
