@@ -677,3 +677,22 @@ Options for user decision:
 - snapshot 全量：`62 passed in 8.96s`；lowlat 全量：`24 passed in 2.84s`；AlgoBench 最终全量：`214 passed, 1 skipped in 36.57s`。
 - `python -m compileall -q`、`python scripts/validate_preregister.py --json`、`git diff --check` 均通过。业务模块绝对路径扫描通过；`snapshot/query_plan.py`、`snapshot/scheduler.py`、`research/旧factors` 与 `outputs/attention` diff 为空。
 - 本地未连接 Doris 或 RQData，未生成新的逐笔缓存，因而没有伪造全期 B/S/N、集合竞价 N 分布、cancel 一致率或 vendor/formal 一致率。未执行 git commit/push，所有改动留在子模块工作区供用户审核。
+
+## PLAN §2.5 FIFO `qty_ahead_pre`（2026-07-16，本步）
+
+- `event_prestate_v1` 在原有单遍 OrderBook 顺序回放内并行维护 `fifo_queue_v1`：价格坐标压缩 Fenwick 统计本方更优价位余量，价位内 append-only Fenwick 统计同价更早订单余量；order/trade/cancel 的动作行均先查询 `qty_ahead_pre`，再作 O(log n) 单点增减。同价旧单终结后其历史位置不删除，新订单只能追加到尾部。
+- TDD 首轮实测为 `2 failed, 5 passed`，失败均因 schema 尚无 `qty_ahead_pre`；实现后 `python -m pytest 因子/algobench/tests/test_event_prestate.py -q` 实测 `7 passed in 1.00s`。新增手工序列逐项断言 10 个动作值 `[60, 160, 0, 40, 0, 25, 25, 65, 25, 75]`，另断言两条 trade ask leg 均为 0，覆盖同价重挂排队尾、前方部分成交推进、前方撤单缩短及更优价位优先级。
+- 本步只改 AlgoBench pre-state、对应合成测试和 PLAN/RUN_NOTES；没有访问真实数据，没有改 Doris 网关、query_plan、scheduler、旧 factors 或 attention 27 列，也没有执行 git commit/push。
+
+## PLAN §4 因子 16/34/43 scorer（2026-07-16，本步）
+
+- 因子 16 `score_queue_improving_repost` 使用 $L^{(-p)}\times sat((A_{old}-A_{new})_+/A_{old};c_A)$，$A_{old}$ 只取旧单匹配 cancel 的动作前 `qty_ahead_pre`，$A_{old}=0$ 时改善项为 0。已知答案 `A_old=80, A_new=20, c_A=1, L^(-p)=1` 精确断言 `1-exp(-0.75)`。
+- 因子 43 `score_queue_dilution_response` 遵循 `ShockStrength × K_t × ActionConsistency`。预注册简版 `queue_ahead_increase_fraction_v1` 以净前方量增幅除以撤前前方量；冲击锚为撤单前最近的独立同侧更优价 order，ActionConsistency 为 $L^{(-p)}\times QueueImprovement$。该版本没有历史条件基准、超额冲击或 placebo，未虚报为完整版。
+- `PLAN/factor_preregister.yaml` 升为 `preregister_v4_20260716_queue_fifo`，登记 `fifo_queue_v1=ready`、`chain_v1=blocked/producer Prompt 9`。因子 34 三口径均新增 `chain` 依赖并保持 blocked；fail-closed scorer 注册 `chain_end_ts` 接口，正常引擎会先按 blocked 跳过。CLI 校验实测仍为 53 个主因子、5 个 ctrl、68 个规格、204 列，状态变为 `198 preregistered + 3 blocked + 3 rejected`。
+- scorer 首轮因 factor 43 相邻 seq 的 event distance 按公共核定义为 0 而出现 `1 failed, 8 passed`；修正合成用例为中间隔一条消息后，`test_formal_layer2_scorers.py` 实测 `9 passed in 1.00s`。FIFO/scorer/engine/preregister 焦点组合实测 `34 passed in 12.03s`。
+
+### 最终离线验证与红线复核
+
+- 从 `因子/algobench` 按项目既有相对配置入口运行，显式设置 `SIRUI_REPO_ROOT`、`SIRUI_OUTPUT_ROOT`，最终全量实测 `218 passed, 1 skipped in 41.21s`；skip 为既有真实慢流水线门禁。末次小型性能整理后的 FIFO/scorer/engine/preregister 组合复核为 `48 passed in 14.40s`。本轮第一次误从仓库根运行得到 `199 passed, 1 skipped, 3 failed, 16 errors`，其中 18 项均为旧 attention 配置相对路径被解析到仓库根，另 1 项为 scorer 数量旧断言；改回既有工作目录并更新新增 scorer 的库存断言后全绿，未修改 attention 业务路径。
+- `python -m compileall -q`、`python scripts/validate_preregister.py --json` 与 `git diff --check` 均通过；validator 实测 53 个主因子、5 个 ctrl、68 个规格、204 列、状态 `198 preregistered + 3 blocked + 3 rejected`。新增三个业务模块的 Windows/server 绝对路径扫描无命中。
+- diff 仅涉及 AlgoBench FIFO/pre-state、formal scorer/engine、预注册 validator、对应 tests、PLAN/RUN_NOTES 与实施计划；`snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` 均无改动。未访问 Doris/RQData，未执行 git commit/push。

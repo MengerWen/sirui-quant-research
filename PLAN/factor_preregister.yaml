@@ -1,7 +1,7 @@
 # 清单冻结规则：任何修改只能追加新版本记录，不回写、不删除、不覆盖既有记录。
 # 校准脚本冻结 theta 后，必须以新 registry_version 和新 record_version 追加记录。
 schema_version: "factor_preregister_v1"
-registry_version: "preregister_v3_20260716_data_coverage"
+registry_version: "preregister_v4_20260716_queue_fifo"
 mutation_policy: "append_only_new_version_records"
 research_scope:
   market: "mkt_szse"
@@ -50,8 +50,18 @@ notebook_layout:
     layer5: "第五层*盘口事件响应"
     layer6: "第六层_非随机校准与闭环"
     ctrl: "对照_ctrl"
-allowed_dependencies: ["lifecycle", "prestate", "pairing", "fifo_queue", "hist_baseline", "placebo"]
+allowed_dependencies: ["lifecycle", "prestate", "pairing", "fifo_queue", "chain", "hist_baseline", "placebo"]
 allowed_statuses: ["preregistered", "blocked", "running", "retained", "rejected"]
+artifact_registry:
+  fifo_queue:
+    artifact_version: "fifo_queue_v1"
+    producer: "因子/algobench/src/algobench/event_prestate.py"
+    status: "ready"
+  chain:
+    artifact_version: "chain_v1"
+    producer: "Prompt 9"
+    status: "blocked"
+    status_reason: "Prompt 9 formal chain artifact is not ready"
 calibration_protocols:
   calibration_protocol_v1:
     lambda_cross_day_history: "train_period_only"
@@ -336,6 +346,7 @@ parameter_sets:
     theta_qty: "pending_calibration"
     theta_price: "pending_calibration"
     theta_other: "pending_calibration"
+    shock_normalization_version: "queue_ahead_increase_fraction_v1"
   params_set44:
     formula_source: "PLAN §4, factor 44"
     theta_time: "pending_calibration"
@@ -4234,14 +4245,14 @@ records:
     aggregation: "count"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","prestate","pairing","fifo_queue"]
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","chain"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
     decomposition_pair_id: null
     paired_formal_column: null
-    status: "preregistered"
-    status_reason: null
+    status: "blocked"
+    status_reason: "Prompt 9 chain_v1 artifact is not ready"
     supersedes_record_id: null
   - record_id: "f34_default_v1_qty"
     record_version: "v1"
@@ -4267,14 +4278,14 @@ records:
     aggregation: "qty"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","prestate","pairing","fifo_queue"]
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","chain"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
     decomposition_pair_id: null
     paired_formal_column: null
-    status: "preregistered"
-    status_reason: null
+    status: "blocked"
+    status_reason: "Prompt 9 chain_v1 artifact is not ready"
     supersedes_record_id: null
   - record_id: "f34_default_v1_amount"
     record_version: "v1"
@@ -4300,14 +4311,14 @@ records:
     aggregation: "amount"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","prestate","pairing","fifo_queue"]
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","chain"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
     decomposition_pair_id: null
     paired_formal_column: null
-    status: "preregistered"
-    status_reason: null
+    status: "blocked"
+    status_reason: "Prompt 9 chain_v1 artifact is not ready"
     supersedes_record_id: null
   - record_id: "f35_default_v1_count"
     record_version: "v1"

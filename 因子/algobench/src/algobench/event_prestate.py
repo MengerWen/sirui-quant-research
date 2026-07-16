@@ -48,6 +48,7 @@ PRE_STATE_FEATURE_COLUMNS = (
     "book_imbalance_pre",
     "microprice_tick_pre",
     "price_level_qty_pre",
+    "qty_ahead_pre",
     "last_trade_side_pre",
     "last_trade_direction_pre",
     "last_trade_qty_pre",
@@ -95,6 +96,130 @@ class _SubmitMeta:
     best_ask_tick_pre: int | None
 
 
+class _FenwickTree:
+    """Integer prefix sums with O(log n) point updates and tail appends."""
+
+    __slots__ = ("_tree",)
+
+    def __init__(self, size: int = 0) -> None:
+        self._tree = [0] * (int(size) + 1)
+
+    @property
+    def size(self) -> int:
+        return len(self._tree) - 1
+
+    def append(self, value: int) -> int:
+        index = len(self._tree)
+        lower = index - (index & -index)
+        covered = self.prefix_sum(index - 1) - self.prefix_sum(lower)
+        self._tree.append(covered + int(value))
+        return index
+
+    def add(self, index: int, delta: int) -> None:
+        position = int(index)
+        if position <= 0 or position > self.size:
+            raise IndexError(f"Fenwick index out of range: {position}")
+        while position <= self.size:
+            self._tree[position] += int(delta)
+            position += position & -position
+
+    def prefix_sum(self, index: int) -> int:
+        position = min(max(int(index), 0), self.size)
+        total = 0
+        while position > 0:
+            total += self._tree[position]
+            position -= position & -position
+        return int(total)
+
+
+@dataclass
+class _FifoOrder:
+    side: str
+    price_tick: int
+    position: int
+    remaining: int
+
+
+class _PriceTimeFifo:
+    """Incremental price-priority totals plus FIFO within each price level."""
+
+    __slots__ = ("_levels", "_orders", "_price_index", "_side_totals")
+
+    def __init__(self, price_ticks: list[int]) -> None:
+        prices = sorted({int(value) for value in price_ticks if int(value) > 0})
+        self._price_index = {price: index for index, price in enumerate(prices, start=1)}
+        self._side_totals = {
+            "B": _FenwickTree(len(prices)),
+            "S": _FenwickTree(len(prices)),
+        }
+        self._levels: dict[tuple[str, int], _FenwickTree] = {}
+        self._orders: dict[int, _FifoOrder] = {}
+
+    def qty_ahead(self, action: _Action, common: dict[str, object]) -> object:
+        if action.leg == "order":
+            price_tick = _action_level_price(action, common)
+            if action.side not in self._side_totals or price_tick <= 0 or action.ord_type == "M":
+                return pd.NA
+            level = self._level(action.side, price_tick)
+            return self._better_price_qty(action.side, price_tick) + level.prefix_sum(
+                level.size
+            )
+
+        state = self._orders.get(int(action.order_id))
+        if state is None:
+            return pd.NA
+        same_level_ahead = self._level(state.side, state.price_tick).prefix_sum(
+            state.position - 1
+        )
+        return self._better_price_qty(state.side, state.price_tick) + same_level_ahead
+
+    def add_from_book(self, book: object, order_id: int) -> None:
+        state = book.orders.get(int(order_id))
+        if state is None or not bool(state.resting) or int(state.remaining) <= 0:
+            return
+        previous = self._orders.get(int(order_id))
+        if previous is not None and previous.remaining > 0:
+            raise ValueError(f"duplicate live FIFO order_id={order_id}")
+        side = str(state.side)
+        price_tick = int(state.price_i)
+        remaining = int(state.remaining)
+        if side not in self._side_totals or price_tick not in self._price_index:
+            raise ValueError(
+                f"FIFO order has an unregistered price side={side!r} price_tick={price_tick}"
+            )
+        position = self._level(side, price_tick).append(remaining)
+        self._orders[int(order_id)] = _FifoOrder(
+            side=side,
+            price_tick=price_tick,
+            position=position,
+            remaining=remaining,
+        )
+        self._side_totals[side].add(self._price_index[price_tick], remaining)
+
+    def reduce(self, order_id: int, requested_qty: int) -> None:
+        state = self._orders.get(int(order_id))
+        if state is None:
+            return
+        reduction = min(max(int(requested_qty), 0), max(int(state.remaining), 0))
+        if reduction == 0:
+            return
+        self._level(state.side, state.price_tick).add(state.position, -reduction)
+        self._side_totals[state.side].add(self._price_index[state.price_tick], -reduction)
+        state.remaining -= reduction
+
+    def _level(self, side: str, price_tick: int) -> _FenwickTree:
+        return self._levels.setdefault((str(side), int(price_tick)), _FenwickTree())
+
+    def _better_price_qty(self, side: str, price_tick: int) -> int:
+        index = self._price_index.get(int(price_tick))
+        if index is None:
+            raise ValueError(f"FIFO price is absent from the stock-day coordinates: {price_tick}")
+        totals = self._side_totals[str(side)]
+        if side == "B":
+            return totals.prefix_sum(totals.size) - totals.prefix_sum(index)
+        return totals.prefix_sum(index - 1)
+
+
 def build_event_prestate(
     windows: EventWindows,
     *,
@@ -133,6 +258,13 @@ def build_event_prestate(
         raise ValueError("event pre-state requires unique seq within the stock-day channel")
 
     book = OrderBook(strict=False)
+    order_prices = pd.to_numeric(
+        events.loc[events["etype"].astype(str).eq("order"), "price_tick"],
+        errors="coerce",
+    )
+    fifo = _PriceTimeFifo(
+        [int(value) for value in order_prices.dropna().tolist() if int(value) > 0]
+    )
     submit_meta_by_order: dict[int, _SubmitMeta] = {}
     recent_trades: deque[_PriorTrade] = deque()
     last_trade_side = ""
@@ -182,6 +314,7 @@ def build_event_prestate(
                         "qty": int(event.qty),
                         **common,
                         **_side_relative_prestate(book, action, common),
+                        "qty_ahead_pre": fifo.qty_ahead(action, common),
                         "last_trade_side_pre": last_trade_side,
                         "last_trade_direction_pre": last_trade_direction,
                         "last_trade_qty_pre": last_trade_qty,
@@ -213,6 +346,7 @@ def build_event_prestate(
                 int(event.qty),
                 str(event.ord_type),
             )
+            fifo.add_from_book(book, order_id)
         elif event_kind == "trade":
             bid_id = int(event.bid_id)
             ask_id = int(event.ask_id)
@@ -230,6 +364,8 @@ def build_event_prestate(
                     _PriorTrade(ts=event_ts, qty=int(event.qty), direction=direction)
                 )
             book.apply_trade(bid_id, ask_id, int(event.qty))
+            fifo.reduce(bid_id, int(event.qty))
+            fifo.reduce(ask_id, int(event.qty))
             for order_id in (bid_id, ask_id):
                 meta = submit_meta_by_order.get(order_id)
                 if meta is not None:
@@ -237,6 +373,7 @@ def build_event_prestate(
         elif event_kind == "cancel":
             order_id = int(event.order_id)
             book.apply_cancel(order_id, int(event.qty))
+            fifo.reduce(order_id, int(event.qty))
             meta = submit_meta_by_order.get(order_id)
             if meta is not None:
                 meta.last_related_event_pos = int(event.event_pos)
@@ -250,6 +387,7 @@ def build_event_prestate(
         "best_bid_tick_pre",
         "best_ask_tick_pre",
         "spread_ticks_pre",
+        "qty_ahead_pre",
         "amount_reference_price_tick_pre",
     ):
         result[column] = pd.array(result[column], dtype="Int64")
@@ -265,6 +403,7 @@ def build_event_prestate(
     result.attrs["window"] = "win_0930_1030"
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
+    result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
     return result
 
 
@@ -532,4 +671,5 @@ def _empty_event_prestate(*, top_n: int, trade_lookback_ms: int) -> pd.DataFrame
     result.attrs["window"] = "win_0930_1030"
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
+    result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
     return result

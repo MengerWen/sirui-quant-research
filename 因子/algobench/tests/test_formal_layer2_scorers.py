@@ -16,6 +16,8 @@ from algobench.formal_scorers import (
     score_fill_then_reallocate,
     score_merge_reallocation,
     score_price_saving_repost,
+    score_queue_dilution_response,
+    score_queue_improving_repost,
     score_residual_size_repost,
     score_same_level_refresh,
     score_soft_repost,
@@ -161,24 +163,35 @@ def _edge(
     return values
 
 
-def _artifacts(lifecycle_rows: list[dict[str, object]], edges: list[dict[str, object]]) -> SharedArtifacts:
+def _artifacts(
+    lifecycle_rows: list[dict[str, object]],
+    edges: list[dict[str, object]],
+    *,
+    event_prestate_rows: list[dict[str, object]] | None = None,
+) -> SharedArtifacts:
     lifecycle = pd.DataFrame(lifecycle_rows)
-    prestates = []
-    for row in lifecycle_rows:
-        prestates.append(
-            {
-                "action_order_id": row["order_id"],
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 100,
-            }
+    if event_prestate_rows is None:
+        event_prestate = pd.DataFrame(
+            [
+                {
+                    "action_order_id": row["order_id"],
+                    "event_leg": "order",
+                    "best_bid_tick_pre": 99,
+                    "best_ask_tick_pre": 100,
+                }
+                for row in lifecycle_rows
+            ]
         )
-    order_prestate = pd.DataFrame(prestates).set_index("action_order_id", drop=False)
+    else:
+        event_prestate = pd.DataFrame(event_prestate_rows)
+    order_prestate = event_prestate.loc[event_prestate["event_leg"].eq("order")].copy()
+    order_prestate = order_prestate.set_index("action_order_id", drop=False)
     order_prestate.index.name = "order_id"
     return SharedArtifacts(
         code="000001",
         date=DAY,
         lifecycle=lifecycle,
-        event_prestate=pd.DataFrame(),
+        event_prestate=event_prestate,
         order_prestate=order_prestate,
         pair_candidates=pd.DataFrame(edges, columns=PAIR_CANDIDATE_COLUMNS),
     )
@@ -347,3 +360,42 @@ def test_pairing_based_random_cancel_is_one_minus_best_link():
 
     assert scores.loc[1] == pytest.approx(0.0)
     assert scores.loc[4] == pytest.approx(1.0)
+
+
+def test_queue_improving_repost_uses_cancel_pre_ahead_as_denominator():
+    artifacts = _artifacts(
+        [_life(1, 10, cancels=[_cancel(100, 100)]), _life(2, 101)],
+        [_edge(1, 100, 2, 101)],
+        event_prestate_rows=[
+            {"action_order_id": 1, "seq": 10, "ts": _ts("09:30:00.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 100, "qty": 100, "qty_ahead_pre": 120},
+            {"action_order_id": 1, "seq": 100, "ts": _ts("09:30:10.000"), "event_leg": "cancel", "action_side": "B", "ord_type": "L", "price_tick": 100, "qty": 100, "qty_ahead_pre": 80},
+            {"action_order_id": 2, "seq": 101, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 101, "qty": 100, "qty_ahead_pre": 20},
+        ],
+    )
+
+    scores = _scores(score_queue_improving_repost(artifacts, BASE_PARAMS))
+    expected = 1.0 - math.exp(-0.75)
+
+    assert scores.to_dict() == pytest.approx({1: expected, 2: expected})
+
+
+def test_queue_dilution_response_uses_registered_simple_response_formula():
+    artifacts = _artifacts(
+        [
+            _life(1, 10, price=100, cancels=[_cancel(100, 100)]),
+            _life(2, 101, price=102),
+            _life(3, 98, price=101, qty=50),
+        ],
+        [_edge(1, 100, 2, 101, old_price=100, new_price=102)],
+        event_prestate_rows=[
+            {"action_order_id": 1, "seq": 10, "ts": _ts("09:30:00.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 100, "qty": 100, "qty_ahead_pre": 0},
+            {"action_order_id": 3, "seq": 98, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 101, "qty": 50, "qty_ahead_pre": 0},
+            {"action_order_id": 1, "seq": 100, "ts": _ts("09:30:10.000"), "event_leg": "cancel", "action_side": "B", "ord_type": "L", "price_tick": 100, "qty": 100, "qty_ahead_pre": 50},
+            {"action_order_id": 2, "seq": 101, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 102, "qty": 100, "qty_ahead_pre": 0},
+        ],
+    )
+
+    scores = _scores(score_queue_dilution_response(artifacts, BASE_PARAMS))
+    expected = math.exp(-0.5) * (1.0 - math.exp(-1.0))
+
+    assert scores.to_dict() == pytest.approx({1: expected, 2: expected, 3: 0.0})

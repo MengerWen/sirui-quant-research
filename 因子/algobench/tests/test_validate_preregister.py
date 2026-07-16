@@ -36,7 +36,7 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
     assert stats["ctrl_base_factors"] == 5
     assert stats["specification_variants"] == 68
     assert stats["formal_columns"] == 204
-    assert stats["statuses"] == {"preregistered": 201, "rejected": 3}
+    assert stats["statuses"] == {"blocked": 3, "preregistered": 198, "rejected": 3}
     assert stats["layers"] == {
         "layer1": {"base_factors": 9, "specifications": 12, "columns": 36},
         "layer2": {"base_factors": 12, "specifications": 14, "columns": 42},
@@ -62,6 +62,22 @@ def test_registry_freezes_server_measured_coverage_and_szse_research_filter():
     document["data_coverage"]["ingest_failures"] = 1
     with pytest.raises(validator.PreregisterValidationError, match="data_coverage"):
         validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+def test_queue_artifact_versions_and_factor34_block_are_frozen():
+    document = _registry()
+    factor34 = [record for record in document["records"] if record["base_factor_id"] == "f34"]
+
+    assert document["artifact_registry"] == validator.EXPECTED_ARTIFACT_REGISTRY
+    assert document["parameter_sets"]["params_set43"]["shock_normalization_version"] == (
+        "queue_ahead_increase_fraction_v1"
+    )
+    assert len(factor34) == 3
+    assert {record["status"] for record in factor34} == {"blocked"}
+    assert all("chain" in record["dependencies"] for record in factor34)
+    assert {record["status_reason"] for record in factor34} == {
+        "Prompt 9 chain_v1 artifact is not ready"
+    }
 
 
 def test_validator_rebuilds_every_formal_name_with_formal_naming():

@@ -89,7 +89,7 @@ def test_event_prestate_schema_is_evidence_only_and_pre_only():
     assert not set(frame["seq"]).intersection({1, 2, 3, 100})
     assert all(column.endswith("_pre") for column in PRE_STATE_FEATURE_COLUMNS)
     assert not any("_post" in column for column in frame.columns)
-    assert not any("qty_ahead" in column.lower() or "fifo" in column.lower() for column in frame.columns)
+    assert "qty_ahead_pre" in frame.columns
     source = inspect.getsource(build_event_prestate)
     assert "snapshot.snapshot" not in source
 
@@ -166,6 +166,7 @@ def test_m_and_u_amount_references_use_action_before_bbo():
     assert market["price_tick"] == 0
     assert market["amount_reference_price_tick_pre"] == 102
     assert market["amount_reference_reason_pre"] == "opponent_bbo"
+    assert pd.isna(market["qty_ahead_pre"])
     assert bool(market["count_eligible_pre"])
     assert bool(market["qty_eligible_pre"])
     assert bool(market["amount_eligible_pre"])
@@ -175,6 +176,7 @@ def test_m_and_u_amount_references_use_action_before_bbo():
     assert own_best["amount_reference_price_tick_pre"] == 102
     assert own_best["amount_reference_reason_pre"] == "same_side_bbo"
     assert own_best["price_level_qty_pre"] == 100
+    assert own_best["qty_ahead_pre"] == 100
     assert bool(own_best["amount_eligible_pre"])
 
 
@@ -207,3 +209,48 @@ def test_missing_special_order_reference_only_excludes_amount():
     assert bool(sell_u["count_eligible_pre"])
     assert bool(sell_u["qty_eligible_pre"])
     assert not bool(sell_u["amount_eligible_pre"])
+
+
+def test_qty_ahead_price_time_fifo_is_updated_before_every_action():
+    windows = split_event_windows(
+        pd.DataFrame(
+            [
+                _event(1, "09:29:59.980", "order", order_id=1, qty=60, price_tick=100, side="B", ord_type="L"),
+                _event(2, "09:29:59.990", "order", order_id=900, qty=300, price_tick=101, side="S", ord_type="L"),
+                _event(10, "09:30:00.000", "order", order_id=10, qty=100, price_tick=100, side="B", ord_type="L"),
+                _event(11, "09:30:00.010", "order", order_id=11, qty=40, price_tick=100, side="B", ord_type="L"),
+                # A partial fill of the front order advances both later orders.
+                _event(12, "09:30:00.020", "trade", bid_id=1, ask_id=900, qty=20, price_tick=101),
+                _event(13, "09:30:00.030", "cancel", order_id=10, qty=10),
+                # A front cancellation shortens the queue again.
+                _event(14, "09:30:00.040", "cancel", order_id=1, qty=15),
+                _event(15, "09:30:00.050", "trade", bid_id=10, ask_id=900, qty=10, price_tick=101),
+                _event(16, "09:30:00.060", "cancel", order_id=10, qty=80),
+                # A same-price repost is a new order and must join behind id=11.
+                _event(17, "09:30:00.070", "order", order_id=12, qty=50, price_tick=100, side="B", ord_type="L"),
+                _event(18, "09:30:00.080", "cancel", order_id=11, qty=40),
+                # A better-priced order has all live price-100 quantity ahead.
+                _event(19, "09:30:00.090", "order", order_id=13, qty=30, price_tick=99, side="B", ord_type="L"),
+            ]
+        )
+    )
+
+    frame = build_event_prestate(windows)
+
+    assert [
+        (_row(frame, seq, leg)["qty_ahead_pre"])
+        for seq, leg in [
+            (10, "order"),
+            (11, "order"),
+            (12, "trade_bid"),
+            (13, "cancel"),
+            (14, "cancel"),
+            (15, "trade_bid"),
+            (16, "cancel"),
+            (17, "order"),
+            (18, "cancel"),
+            (19, "order"),
+        ]
+    ] == [60, 160, 0, 40, 0, 25, 25, 65, 25, 75]
+    assert _row(frame, 12, "trade_ask")["qty_ahead_pre"] == 0
+    assert _row(frame, 15, "trade_ask")["qty_ahead_pre"] == 0

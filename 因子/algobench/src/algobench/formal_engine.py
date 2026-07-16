@@ -71,6 +71,7 @@ class ScoreParameters:
     theta_marketability_ticks: float = 1.0
     c_price: float = 1.0
     c_depth: float = 1.0
+    c_queue: float = 1.0
     c_levels: float = 1.0
     c_group: float = 1.0
     same_level_theta_ticks: float = 1.0
@@ -92,6 +93,7 @@ class ScoreParameters:
             "theta_marketability_ticks",
             "c_price",
             "c_depth",
+            "c_queue",
             "c_levels",
             "c_group",
             "same_level_theta_ticks",
@@ -162,6 +164,11 @@ class ScoreParameters:
             c_depth=_mapping_number(
                 values,
                 "c_depth",
+                default=_mapping_number(values, "theta_qty", default=1.0),
+            ),
+            c_queue=_mapping_number(
+                values,
+                "c_queue",
                 default=_mapping_number(values, "theta_qty", default=1.0),
             ),
             c_levels=_mapping_number(values, "c_levels", default=theta_other),

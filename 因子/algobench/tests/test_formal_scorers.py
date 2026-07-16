@@ -208,15 +208,16 @@ def test_one_shot_taker_known_answer_and_three_aggregation_answers():
     assert result.activity_amount == pytest.approx(10100.0 * expected)
 
 
-def test_all_24_scorers_register_expected_submit_or_cancel_horizon_anchors():
+def test_all_27_scorers_register_expected_submit_cancel_or_chain_horizon_anchors():
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 24
+    assert len(registry) == 27
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
         "submit_ts",
         "pair_cancel_ts",
         "last_cancel_ts",
+        "chain_end_ts",
     }
     pair_logics = {
         "soft_repost",
@@ -225,11 +226,13 @@ def test_all_24_scorers_register_expected_submit_or_cancel_horizon_anchors():
         "same_level_refresh",
         "price_saving_repost",
         "aggressive_repost",
+        "queue_improving_repost",
         "split_reallocation",
         "merge_reallocation",
         "cancel_to_marketable",
         "fill_then_reallocate",
         "cancel_repost_burst",
+        "queue_dilution_response",
     }
     assert {
         logic

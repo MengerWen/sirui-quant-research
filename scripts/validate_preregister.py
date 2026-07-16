@@ -29,6 +29,7 @@ ALLOWED_DEPENDENCIES = {
     "prestate",
     "pairing",
     "fifo_queue",
+    "chain",
     "hist_baseline",
     "placebo",
 }
@@ -58,6 +59,19 @@ EXPECTED_DATA_COVERAGE = {
         "universe_filter": "explicit_szse_code_filter_required",
         "research_start": "2020-01-02",
         "research_end": "2026-07-01",
+    },
+}
+EXPECTED_ARTIFACT_REGISTRY = {
+    "fifo_queue": {
+        "artifact_version": "fifo_queue_v1",
+        "producer": "因子/algobench/src/algobench/event_prestate.py",
+        "status": "ready",
+    },
+    "chain": {
+        "artifact_version": "chain_v1",
+        "producer": "Prompt 9",
+        "status": "blocked",
+        "status_reason": "Prompt 9 formal chain artifact is not ready",
     },
 }
 REQUIRED_RECORD_FIELDS = {
@@ -193,6 +207,8 @@ def _validate_top_level(document: Mapping[str, Any], errors: list[str]) -> None:
         errors.append("allowed_statuses does not match the frozen status vocabulary")
     if document.get("data_coverage") != EXPECTED_DATA_COVERAGE:
         errors.append("data_coverage does not match the server-measured coverage record")
+    if document.get("artifact_registry") != EXPECTED_ARTIFACT_REGISTRY:
+        errors.append("artifact_registry does not match the frozen artifact versions")
 
 
 def _validate_record(

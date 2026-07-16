@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from typing import Callable
 
 import pandas as pd
@@ -44,11 +45,14 @@ FORMAL_SCORER_LOGICS = (
     "same_level_refresh",
     "price_saving_repost",
     "aggressive_repost",
+    "queue_improving_repost",
     "split_reallocation",
     "merge_reallocation",
     "cancel_to_marketable",
     "fill_then_reallocate",
     "cancel_repost_burst",
+    "queue_optimizing_run",
+    "queue_dilution_response",
     "marketable_fill",
     "instant_fill_fraction",
     "depth_consuming",
@@ -253,6 +257,31 @@ def score_aggressive_repost(
     return _matched_pair_output(artifacts, "aggressive_repost", edges, params)
 
 
+def score_queue_improving_repost(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 16: L^(-p) times improvement from cancel-pre queue ahead."""
+
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    cancel_ahead = _cancel_qty_ahead_map(artifacts)
+
+    def queue_score(row: object) -> float:
+        old_ahead = cancel_ahead.get((int(row.cancel_order_id), int(row.cancel_seq)))
+        replacement = _prestate_for_order(artifacts, int(row.replacement_order_id))
+        new_ahead = (
+            _optional_non_negative(replacement.get("qty_ahead_pre"))
+            if replacement is not None
+            else None
+        )
+        improvement = _queue_improvement(old_ahead, new_ahead, params)
+        if math.isnan(improvement) or pd.isna(row.edge_score):
+            return math.nan
+        return float(row.edge_score) * improvement
+
+    edges["edge_score"] = [queue_score(row) for row in edges.itertuples(index=False)]
+    return _matched_pair_output(artifacts, "queue_improving_repost", edges, params)
+
+
 def score_split_reallocation(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
@@ -332,6 +361,73 @@ def score_cancel_repost_burst(
         "cancel_repost_burst",
         _burst_evidence(artifacts, params),
     )
+
+
+def score_queue_optimizing_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Fail closed until Prompt 9 supplies the preregistered chain artifact."""
+
+    del artifacts, params
+    raise RuntimeError(
+        "queue_optimizing_run is blocked until Prompt 9 provides chain_v1"
+    )
+
+
+def score_queue_dilution_response(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 43 Response using queue_ahead_increase_fraction_v1 shock strength."""
+
+    edges = _scored_pair_edges(artifacts, params, include_price=False)
+    cancel_rows = _cancel_prestate_map(artifacts)
+    lifecycle = _lifecycle_by_order(artifacts)
+    order_actions = _queue_order_actions(artifacts)
+
+    def response_score(row: object) -> float:
+        old = lifecycle.get(int(row.cancel_order_id))
+        replacement = _prestate_for_order(artifacts, int(row.replacement_order_id))
+        old_submit = _prestate_for_order(artifacts, int(row.cancel_order_id))
+        cancel = cancel_rows.get((int(row.cancel_order_id), int(row.cancel_seq)))
+        if old is None or replacement is None or old_submit is None or cancel is None:
+            return math.nan
+
+        submit_ahead = _optional_non_negative(old_submit.get("qty_ahead_pre"))
+        cancel_ahead = _optional_non_negative(cancel.get("qty_ahead_pre"))
+        new_ahead = _optional_non_negative(replacement.get("qty_ahead_pre"))
+        if submit_ahead is None or cancel_ahead is None or new_ahead is None:
+            return math.nan
+        net_increase = max(cancel_ahead - submit_ahead, 0.0)
+        shock_strength = net_increase / cancel_ahead if cancel_ahead > 0.0 else 0.0
+        if shock_strength == 0.0:
+            return 0.0
+
+        old_price = _effective_queue_price(old, old_submit)
+        shock = _latest_better_price_order(
+            order_actions.get(str(old.side), ()),
+            old_side=str(old.side),
+            old_price=old_price,
+            after_seq=int(old.submit_seq),
+            through_seq=int(row.cancel_seq),
+            excluded_order_ids={int(row.cancel_order_id), int(row.replacement_order_id)},
+        )
+        if shock is None:
+            return math.nan
+        time_score = _hybrid_kernel(
+            shock[1],
+            cancel.get("ts"),
+            shock[0],
+            cancel.get("seq"),
+            params,
+        )
+        queue_improvement = _queue_improvement(cancel_ahead, new_ahead, params)
+        if math.isnan(time_score) or math.isnan(queue_improvement) or pd.isna(row.edge_score):
+            return math.nan
+        action_consistency = float(row.edge_score) * queue_improvement
+        return shock_strength * time_score * action_consistency
+
+    edges["edge_score"] = [response_score(row) for row in edges.itertuples(index=False)]
+    return _matched_pair_output(artifacts, "queue_dilution_response", edges, params)
 
 
 def score_marketable_fill(
@@ -542,6 +638,13 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             matchings=("match_local_best",),
         ),
         ScorerRegistration(
+            "queue_improving_repost",
+            score_queue_improving_repost,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
             "split_reallocation",
             score_split_reallocation,
             horizon_anchor_column="pair_cancel_ts",
@@ -572,6 +675,20 @@ def build_formal_scorer_registry() -> ScorerRegistry:
         ScorerRegistration(
             "cancel_repost_burst",
             score_cancel_repost_burst,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "queue_optimizing_run",
+            score_queue_optimizing_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "queue_dilution_response",
+            score_queue_dilution_response,
             horizon_anchor_column="pair_cancel_ts",
             sequences=("seq_both",),
             matchings=("match_local_best",),
@@ -885,6 +1002,125 @@ def _lifecycle_by_order(artifacts: SharedArtifacts) -> dict[int, object]:
     return {
         int(row.order_id): row for row in artifacts.lifecycle.itertuples(index=False)
     }
+
+
+def _cancel_prestate_map(
+    artifacts: SharedArtifacts,
+) -> dict[tuple[int, int], pd.Series]:
+    frame = artifacts.event_prestate
+    required = {"event_leg", "action_order_id", "seq"}
+    if frame.empty or not required.issubset(frame.columns):
+        return {}
+    cancel = frame.loc[frame["event_leg"].astype(str).eq("cancel")]
+    if cancel.duplicated(["action_order_id", "seq"]).any():
+        raise ValueError("duplicate cancel event prestate rows")
+    return {
+        (int(row["action_order_id"]), int(row["seq"])): row
+        for _, row in cancel.iterrows()
+    }
+
+
+def _cancel_qty_ahead_map(
+    artifacts: SharedArtifacts,
+) -> dict[tuple[int, int], float | None]:
+    return {
+        key: _optional_non_negative(row.get("qty_ahead_pre"))
+        for key, row in _cancel_prestate_map(artifacts).items()
+    }
+
+
+def _queue_improvement(
+    old_ahead: float | None,
+    new_ahead: float | None,
+    params: ScoreParameters,
+) -> float:
+    if old_ahead is None or new_ahead is None:
+        return math.nan
+    if old_ahead <= 0.0:
+        return 0.0
+    fraction = max(old_ahead - new_ahead, 0.0) / old_ahead
+    return sat(fraction, c=params.c_queue)
+
+
+def _queue_order_actions(
+    artifacts: SharedArtifacts,
+) -> dict[str, tuple[tuple[int, pd.Timestamp, int, int], ...]]:
+    frame = artifacts.event_prestate
+    required = {
+        "event_leg",
+        "action_order_id",
+        "action_side",
+        "seq",
+        "ts",
+        "ord_type",
+        "price_tick",
+    }
+    if frame.empty or not required.issubset(frame.columns):
+        return {}
+    result: dict[str, list[tuple[int, pd.Timestamp, int, int]]] = {}
+    for _, row in frame.loc[frame["event_leg"].astype(str).eq("order")].iterrows():
+        price = _event_queue_price(row)
+        if price is None:
+            continue
+        side = str(row["action_side"])
+        result.setdefault(side, []).append(
+            (
+                int(row["seq"]),
+                pd.Timestamp(row["ts"]),
+                int(row["action_order_id"]),
+                price,
+            )
+        )
+    return {
+        side: tuple(sorted(values, key=lambda value: (value[0], value[2])))
+        for side, values in result.items()
+    }
+
+
+def _event_queue_price(row: pd.Series) -> int | None:
+    kind = str(row.get("ord_type", "")).upper()
+    if kind == "L":
+        value = _optional_positive(row.get("price_tick"))
+    elif kind == "U":
+        value = _optional_positive(row.get("amount_reference_price_tick_pre"))
+    else:
+        value = None
+    return int(value) if value is not None else None
+
+
+def _effective_queue_price(row: object, prestate: pd.Series) -> int | None:
+    kind = str(row.ord_type).upper()
+    if kind == "L":
+        value = _optional_positive(row.submit_price_tick)
+    elif kind == "U":
+        value = _optional_positive(prestate.get("amount_reference_price_tick_pre"))
+    else:
+        value = None
+    return int(value) if value is not None else None
+
+
+def _latest_better_price_order(
+    actions: tuple[tuple[int, pd.Timestamp, int, int], ...],
+    *,
+    old_side: str,
+    old_price: int | None,
+    after_seq: int,
+    through_seq: int,
+    excluded_order_ids: set[int],
+) -> tuple[int, pd.Timestamp, int, int] | None:
+    if old_price is None or old_side not in {"B", "S"} or not actions:
+        return None
+    index = bisect_right(actions, int(through_seq), key=lambda value: value[0]) - 1
+    while index >= 0:
+        candidate = actions[index]
+        seq, _, order_id, price = candidate
+        if seq <= int(after_seq):
+            break
+        better = price > old_price if old_side == "B" else price < old_price
+        if order_id not in excluded_order_ids and better:
+            return candidate
+        index -= 1
+    return None
 
 
 def _cancel_seq_for_anchor(row: object, anchor: pd.Timestamp) -> int | None:
