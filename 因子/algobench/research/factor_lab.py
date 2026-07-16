@@ -37,11 +37,12 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_labels import FORMAL_PRICE_COLUMNS, FORMAL_RETURN_COLUMNS
-from algobench.paths import DEFAULT_OUTPUT_ROOT, formal_label_root
+from algobench.paths import DEFAULT_OUTPUT_ROOT, formal_label_root, formal_panel_root
 
 SHARD_DIR = DEFAULT_OUTPUT_ROOT / "attention" / "panel" / "shards"
 PRICE_GLOB = str(DEFAULT_OUTPUT_ROOT / "attention" / "prices" / "adjusted_daily" / "**" / "*.parquet")
 FORMAL_LABEL_SHARD_DIR = formal_label_root(DEFAULT_OUTPUT_ROOT) / "shards"
+FORMAL_PANEL_SHARD_DIR = formal_panel_root(DEFAULT_OUTPUT_ROOT) / "shards"
 
 HORIZONS = (1, 2, 3)
 FAMILIES = ("cc", "co", "oc")
@@ -70,6 +71,38 @@ def load_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame
     day_counts = panel.groupby("date")["code"].size()
     panel = panel[panel["date"].isin(day_counts[day_counts >= MIN_NAMES].index)]
     return panel.reset_index(drop=True)
+
+
+def load_formal_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame:
+    """Load schema-validated formal 09:30--10:30 daily shards."""
+
+    files = sorted(FORMAL_PANEL_SHARD_DIR.glob("date=*.parquet"))
+    if not files:
+        raise FileNotFoundError(f"no formal panel shards under {FORMAL_PANEL_SHARD_DIR}")
+    frames: list[pd.DataFrame] = []
+    expected_columns: list[str] | None = None
+    for path in files:
+        day = path.stem.split("=", 1)[1]
+        if (start and day < start) or (end and day > end):
+            continue
+        frame = pd.read_parquet(path)
+        if not {"code", "date"}.issubset(frame.columns):
+            raise ValueError(f"formal panel shard {path.name} missing code/date")
+        if expected_columns is None:
+            expected_columns = list(frame.columns)
+        elif list(frame.columns) != expected_columns:
+            raise ValueError(f"formal panel shard schema drift: {path.name}")
+        frame["date"] = frame["date"].astype(str)
+        frame["code"] = frame["code"].astype(str).str.zfill(6)
+        if not frame["date"].eq(day).all():
+            raise ValueError(f"formal panel shard date mismatch: {path.name}")
+        frames.append(frame)
+    if not frames:
+        return pd.DataFrame(columns=expected_columns or ["code", "date"])
+    panel = pd.concat(frames, ignore_index=True)
+    if panel.duplicated(["code", "date"]).any():
+        raise ValueError("formal panel shards contain duplicate code-date keys")
+    return panel.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
 
 
 def factor_columns(panel: pd.DataFrame) -> list[str]:

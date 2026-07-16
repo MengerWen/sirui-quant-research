@@ -742,6 +742,13 @@ class FormalFactorEngine:
             ),
         )
 
+    def empty_stock_day_result(self, *, code: str, date: str) -> FormalStockDayResult:
+        """Return the schema-complete row used for an explicit no-data task."""
+
+        resolved_code = str(code).zfill(6)
+        resolved_date = pd.Timestamp(date).date().isoformat()
+        return self._empty_stock_day_result(resolved_code, resolved_date)
+
     def run_day(
         self,
         *,

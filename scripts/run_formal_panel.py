@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Build resumable full-SZSE formal-factor daily shards."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import sys
+
+
+def _repo_root() -> Path:
+    configured = os.environ.get("SIRUI_REPO_ROOT")
+    return (
+        Path(configured).expanduser().resolve()
+        if configured
+        else Path(__file__).resolve().parents[1]
+    )
+
+
+REPO_ROOT = _repo_root()
+ALGOBENCH_ROOT = REPO_ROOT / "因子" / "algobench"
+SRC = ALGOBENCH_ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from algobench.config import load_config  # noqa: E402
+from algobench.formal_panel import (  # noqa: E402
+    PHASE_BOUNDS,
+    RESEARCH_END,
+    RESEARCH_START,
+    run_formal_panel,
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--start", default=RESEARCH_START)
+    parser.add_argument("--end", default=RESEARCH_END)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="bounded concurrent whole-day extractions (scheduler maximum: 4)",
+    )
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=ALGOBENCH_ROOT / "configs" / "attention_ic_1d3d.yaml",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    cfg = load_config(args.config)
+    result = run_formal_panel(
+        cfg,
+        start=args.start,
+        end=args.end,
+        workers=args.workers,
+        resume=args.resume,
+        phase=args.phase,
+    )
+    print(
+        "formal-panel "
+        f"dates={len(result.dates)} processed={len(result.processed_dates)} "
+        f"skipped={len(result.skipped_dates)} failed={len(result.failed_dates)}"
+    )
+    for day in result.failed_dates:
+        print(f"FAILED {day}", file=sys.stderr)
+    return int(bool(result.failed_dates))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,667 @@
+"""Resumable full-sample orchestration for the formal 09:30--10:30 panel.
+
+This module is an orchestration layer only.  It reuses the cached RQData
+instrument universe, the one-plan-per-date snapshot scheduler, and the formal
+single-replay engine.  It never opens Doris or RQData directly.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
+from functools import lru_cache
+import hashlib
+import json
+import os
+from pathlib import Path
+import time
+from typing import Callable, Mapping, Sequence
+
+import pandas as pd
+import pyarrow.parquet as pq
+
+from .config import BenchConfig
+from .formal_engine import (
+    EngineConfig,
+    FormalFactorEngine,
+    PreregisterCatalog,
+)
+from .formal_pairing import write_pair_candidates
+from .paths import (
+    DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    DEFAULT_FORMAL_PARAMS_FROZEN,
+    DEFAULT_OUTPUT_ROOT,
+    formal_pair_candidate_path,
+    formal_panel_root,
+    formal_panel_shard_path,
+    formal_panel_telemetry_path,
+)
+
+
+FORMAL_PANEL_CONSUMER_NAME = "formal_panel_win0930_1030"
+FORMAL_PANEL_RUNNER_SCHEMA_VERSION = "formal_panel_runner_v1"
+UNIVERSE_VERSION = "rqdata_instruments_szse_cs_l2_v1"
+RESEARCH_START = "2020-01-02"
+RESEARCH_END = "2026-07-01"
+PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
+    "all": (RESEARCH_START, RESEARCH_END),
+    "train": ("2020-01-02", "2022-12-31"),
+    "validation": ("2023-01-01", "2024-12-31"),
+    "holdout": ("2025-01-01", "2026-07-01"),
+}
+
+
+@dataclass(frozen=True)
+class FormalPanelRun:
+    dates: tuple[str, ...]
+    processed_dates: tuple[str, ...]
+    skipped_dates: tuple[str, ...]
+    failed_dates: tuple[str, ...]
+    shard_paths: tuple[Path, ...]
+    manifests: tuple[dict[str, object], ...]
+    scheduler_run: object | None
+
+
+@dataclass(frozen=True)
+class FormalPanelConsumer:
+    """Picklable stock-day consumer backed by one cached engine per worker."""
+
+    cfg: BenchConfig
+    output_root: Path
+    preregister_path: Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
+    frozen_parameters_path: Path = DEFAULT_FORMAL_PARAMS_FROZEN
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput
+
+        from .data import events_from_tables
+
+        assert_szse_codes((item.code,), label="formal scheduler task")
+        for table, frame in (
+            ("order", item.order),
+            ("trade", item.trade),
+            ("cancel", item.cancel),
+        ):
+            assert_szse_extracted_frame(
+                frame, expected_code=item.code, table=table
+            )
+
+        event_started = time.perf_counter()
+        events = events_from_tables(
+            item.order,
+            item.trade,
+            item.cancel,
+            self.cfg,
+            continuous_only=False,
+            passthrough_vendor_side=True,
+        )
+        if not events.empty:
+            assert_szse_codes(
+                events["code"].astype(str).unique(),
+                label="post-extraction formal events",
+            )
+        event_seconds = time.perf_counter() - event_started
+
+        factor_started = time.perf_counter()
+        engine = _cached_engine(
+            str(Path(self.output_root).resolve()),
+            str(Path(self.preregister_path).resolve()),
+            str(Path(self.frozen_parameters_path).resolve()),
+        )
+        result = engine.run_stock_day(events, code=item.code, date=item.date)
+        pair_path = formal_pair_candidate_path(
+            self.output_root, item.code, item.date
+        )
+        write_pair_candidates(result.pair_candidates, pair_path)
+        factor_seconds = time.perf_counter() - factor_started
+        return ConsumerOutput(
+            artifact_paths=(str(pair_path),),
+            payload={
+                "row": result.row,
+                "factor_telemetry": tuple(asdict(value) for value in result.telemetry),
+                "table_rows": {
+                    "order": int(len(item.order)),
+                    "trade": int(len(item.trade)),
+                    "cancel": int(len(item.cancel)),
+                },
+                "event_seconds": float(event_seconds),
+                "factor_seconds": float(factor_seconds),
+            },
+        )
+
+
+@lru_cache(maxsize=None)
+def _cached_engine(
+    output_root: str,
+    preregister_path: str,
+    frozen_parameters_path: str,
+) -> FormalFactorEngine:
+    from .formal_scorers import build_formal_scorer_registry
+
+    return FormalFactorEngine(
+        catalog=PreregisterCatalog.from_path(
+            preregister_path,
+            frozen_parameters_path=frozen_parameters_path,
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(output_root=Path(output_root)),
+    )
+
+
+def assert_szse_codes(codes: Sequence[object], *, label: str) -> tuple[str, ...]:
+    """Validate the formal SZSE A-share code scope (0/3 six-digit prefixes)."""
+
+    normalised: list[str] = []
+    invalid: list[str] = []
+    for value in codes:
+        text = str(value).strip()
+        if text.endswith(".0") and text[:-2].isdigit():
+            text = text[:-2]
+        for prefix in ("sz", "SZ"):
+            if text.startswith(prefix):
+                text = text[2:]
+        text = text.zfill(6) if text.isdigit() else text
+        if len(text) != 6 or not text.isdigit() or not text.startswith(("0", "3")):
+            invalid.append(str(value))
+        else:
+            normalised.append(text)
+    if invalid:
+        raise ValueError(f"{label} violates explicit SZSE 0/3 code scope: {invalid[:10]}")
+    return tuple(dict.fromkeys(normalised))
+
+
+def assert_szse_extracted_frame(
+    frame: pd.DataFrame,
+    *,
+    expected_code: str,
+    table: str,
+) -> None:
+    """Second-line assertion applied after the existing Doris gateway returns."""
+
+    expected = assert_szse_codes(
+        (expected_code,), label="post-extraction expected code"
+    )[0]
+    if frame.empty:
+        return
+    if "code" not in frame.columns:
+        raise ValueError(f"post-extraction {table} frame is missing code")
+    observed = assert_szse_codes(
+        frame["code"].astype(str).unique(),
+        label=f"post-extraction {table}",
+    )
+    unexpected = sorted(set(observed).difference({expected}))
+    if unexpected:
+        raise ValueError(
+            f"post-extraction {table} contains rows outside task {expected}: {unexpected[:10]}"
+        )
+
+
+def resolve_phase_bounds(start: str, end: str, phase: str) -> tuple[str, str]:
+    if phase not in PHASE_BOUNDS:
+        raise ValueError(f"phase must be one of {sorted(PHASE_BOUNDS)}, got {phase!r}")
+    start_day = _normalise_date(start)
+    end_day = _normalise_date(end)
+    if not start_day or not end_day or start_day > end_day:
+        raise ValueError(f"invalid formal panel range: {start!r} to {end!r}")
+    phase_start, phase_end = PHASE_BOUNDS[phase]
+    resolved = max(start_day, phase_start), min(end_day, phase_end)
+    if resolved[0] > resolved[1]:
+        raise ValueError(
+            f"requested range {start_day}..{end_day} does not overlap phase {phase}"
+        )
+    return resolved
+
+
+def run_formal_panel(
+    cfg: BenchConfig,
+    *,
+    start: str = RESEARCH_START,
+    end: str = RESEARCH_END,
+    workers: int = 4,
+    resume: bool = False,
+    phase: str = "all",
+    output_root: str | Path | None = None,
+    dates: Sequence[str] | None = None,
+    codes: Sequence[str] | None = None,
+    universe_loader: Callable[[BenchConfig, Sequence[str]], pd.DataFrame] | None = None,
+    date_loader: Callable[..., Sequence[str]] | None = None,
+    scheduler_factory=None,
+    settings_factory=None,
+    engine: FormalFactorEngine | None = None,
+    extra_consumers: Sequence[tuple[str, object]] = (),
+) -> FormalPanelRun:
+    """Run missing whole-day shards with one explicit SZSE plan per date."""
+
+    start_day, end_day = resolve_phase_bounds(start, end, phase)
+    worker_count = int(workers)
+    if worker_count <= 0:
+        raise ValueError("workers must be positive")
+    root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
+
+    if date_loader is None:
+        from .attention_panel import expected_attention_dates as date_loader
+    if universe_loader is None:
+        from .attention_panel import load_attention_universe as universe_loader
+    if scheduler_factory is None or settings_factory is None:
+        from .paths import ensure_reuse_paths
+
+        ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+        from snapshot.scheduler import DailyScheduler, SchedulerSettings
+
+        scheduler_factory = scheduler_factory or DailyScheduler
+        settings_factory = settings_factory or SchedulerSettings.from_env
+
+    if dates is None:
+        requested_dates = tuple(
+            sorted(
+                dict.fromkeys(
+                    str(day)
+                    for day in date_loader(
+                        cfg, start_date=start_day, end_date=end_day
+                    )
+                )
+            )
+        )
+    else:
+        requested_dates = tuple(
+            sorted(
+                dict.fromkeys(
+                    day
+                    for day in (_normalise_date(value) for value in dates)
+                    if day and start_day <= day <= end_day
+                )
+            )
+        )
+    if not requested_dates:
+        raise ValueError("formal panel range contains no cached SZSE trading dates")
+
+    universe = universe_loader(cfg, requested_dates).copy()
+    required_universe = {"code", "date"}
+    missing_universe = sorted(required_universe.difference(universe.columns))
+    if missing_universe:
+        raise ValueError(f"formal universe missing columns: {missing_universe}")
+    universe["date"] = universe["date"].map(_normalise_date)
+    universe["code"] = universe["code"].astype(str).str.zfill(6)
+    assert_szse_codes(universe["code"].unique(), label="RQData formal universe")
+    requested_code_filter = (
+        set(assert_szse_codes(codes, label="requested formal codes"))
+        if codes is not None
+        else None
+    )
+    if requested_code_filter is not None:
+        universe = universe[universe["code"].isin(requested_code_filter)].copy()
+
+    current_engine = engine or FormalFactorEngine.from_defaults(
+        config=EngineConfig(output_root=root)
+    )
+    formal_columns = tuple(current_engine.formal_columns)
+    if not formal_columns or len(formal_columns) != len(set(formal_columns)):
+        raise ValueError("formal engine must expose unique YAML-backed formal columns")
+
+    contexts: dict[str, dict[str, object]] = {}
+    processed: list[str] = []
+    skipped: list[str] = []
+    failed: list[str] = []
+    shard_paths: list[Path] = []
+    manifests: list[dict[str, object]] = []
+    for day in requested_dates:
+        day_universe = universe.loc[universe["date"].eq(day)].copy()
+        expected_codes = sorted(day_universe["code"].astype(str).unique())
+        assert_szse_codes(expected_codes, label=f"formal universe {day}")
+        if not expected_codes:
+            raise ValueError(f"formal universe is empty for {day}")
+        if requested_code_filter is not None:
+            missing_codes = sorted(requested_code_filter.difference(expected_codes))
+            if missing_codes:
+                raise ValueError(
+                    f"requested pilot/formal codes are not eligible on {day}: {missing_codes}"
+                )
+        universe_identity = _universe_identity(day_universe)
+        fingerprint = _day_fingerprint(
+            date=day,
+            phase=phase,
+            expected_codes=expected_codes,
+            universe_identity=universe_identity,
+            engine=current_engine,
+            formal_columns=formal_columns,
+        )
+        shard = formal_panel_shard_path(root, day)
+        telemetry = formal_panel_telemetry_path(root, day)
+        if resume and _completed_day_matches(
+            shard,
+            telemetry,
+            fingerprint=fingerprint,
+            expected_codes=expected_codes,
+            formal_columns=formal_columns,
+        ):
+            skipped.append(day)
+            shard_paths.append(shard)
+            manifests.append(_read_json(telemetry))
+            continue
+        contexts[day] = {
+            "expected_codes": expected_codes,
+            "universe": universe_identity,
+            "fingerprint": fingerprint,
+            "shard": shard,
+            "telemetry": telemetry,
+        }
+
+    scheduler_run = None
+    if contexts:
+        from snapshot.query_plan import QueryPlan, append_query_telemetry
+
+        plans = [
+            QueryPlan.create(day, context["expected_codes"])
+            for day, context in contexts.items()
+        ]
+        settings = settings_factory(
+            extract_workers=worker_count,
+            compute_workers=None,
+        )
+        scheduler = scheduler_factory(
+            settings,
+            telemetry_sink=lambda row: append_query_telemetry(
+                row, output_root=root
+            ),
+        )
+        scheduler.register(
+            FORMAL_PANEL_CONSUMER_NAME,
+            FormalPanelConsumer(cfg=cfg, output_root=root),
+        )
+        for name, consumer in extra_consumers:
+            scheduler.register(name, consumer)
+        scheduler_manifest = (
+            formal_panel_root(root)
+            / "scheduler"
+            / f"scheduler_{min(contexts)}_{max(contexts)}.jsonl"
+        )
+        scheduler_run = scheduler.run(plans, manifest_path=scheduler_manifest)
+
+    task_records = (
+        {
+            (task.date, task.code): task
+            for task in scheduler_run.tasks
+            if task.consumer == FORMAL_PANEL_CONSUMER_NAME
+        }
+        if scheduler_run is not None
+        else {}
+    )
+    date_records = (
+        {record.date: record for record in scheduler_run.dates}
+        if scheduler_run is not None
+        else {}
+    )
+    for day, context in contexts.items():
+        date_record = date_records.get(day)
+        if date_record is None or date_record.status == "failed":
+            failed.append(day)
+            continue
+        rows: list[pd.DataFrame] = []
+        stock_seconds: list[float] = []
+        table_rows: Counter[str] = Counter()
+        factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
+        day_error = ""
+        for code in context["expected_codes"]:
+            task = task_records.get((day, code))
+            if task is None:
+                day_error = f"missing formal scheduler task for {day} {code}"
+                break
+            if task.status == "done":
+                payload = task.payload
+                row = payload["row"].copy()
+                for table, count in payload.get("table_rows", {}).items():
+                    table_rows[str(table)] += int(count)
+                stock_seconds.append(float(payload.get("factor_seconds", task.elapsed_seconds)))
+                for value in payload.get("factor_telemetry", ()):
+                    factor_counts[str(value.get("specification_id", ""))][
+                        str(value.get("status", "unknown"))
+                    ] += 1
+            elif task.status == "skipped_no_data":
+                empty = current_engine.empty_stock_day_result(code=code, date=day)
+                row = empty.row.copy()
+                pair_path = formal_pair_candidate_path(root, code, day)
+                write_pair_candidates(empty.pair_candidates, pair_path)
+                stock_seconds.append(0.0)
+                for value in empty.telemetry:
+                    factor_counts[value.specification_id][value.status] += 1
+            else:
+                day_error = f"formal task failed for {day} {code}: {task.error}"
+                break
+            _validate_stock_day_row(
+                row,
+                expected_code=code,
+                expected_date=day,
+                formal_columns=formal_columns,
+            )
+            rows.append(row)
+        if day_error:
+            failed.append(day)
+            continue
+
+        panel = pd.concat(rows, ignore_index=True)
+        panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
+            drop=True
+        )
+        _validate_day_panel(
+            panel,
+            expected_codes=context["expected_codes"],
+            expected_date=day,
+            formal_columns=formal_columns,
+        )
+        write_started = time.perf_counter()
+        _atomic_write_parquet(panel, context["shard"])
+        write_seconds = time.perf_counter() - write_started
+        manifest = {
+            **context["fingerprint"],
+            "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
+            "date": day,
+            "phase": phase,
+            "expected_codes": list(context["expected_codes"]),
+            "output_rows": int(len(panel)),
+            "formal_columns": list(formal_columns),
+            "universe": context["universe"],
+            "table_rows": dict(table_rows),
+            "factor_status_counts": {
+                key: dict(value) for key, value in sorted(factor_counts.items()) if key
+            },
+            "stock_day_factor_timing_seconds": _timing_distribution(stock_seconds),
+            "timing_seconds": {
+                "daily_extraction": float(date_record.elapsed_seconds),
+                "factor_sum": float(sum(stock_seconds)),
+                "shard_write": float(write_seconds),
+            },
+            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+        }
+        _atomic_write_json(manifest, context["telemetry"])
+        processed.append(day)
+        shard_paths.append(context["shard"])
+        manifests.append(manifest)
+
+    order = {day: index for index, day in enumerate(requested_dates)}
+    paired = sorted(
+        zip(shard_paths, manifests), key=lambda value: order[str(value[1]["date"])]
+    )
+    return FormalPanelRun(
+        dates=requested_dates,
+        processed_dates=tuple(processed),
+        skipped_dates=tuple(skipped),
+        failed_dates=tuple(failed),
+        shard_paths=tuple(value[0] for value in paired),
+        manifests=tuple(value[1] for value in paired),
+        scheduler_run=scheduler_run,
+    )
+
+
+def _universe_identity(frame: pd.DataFrame) -> dict[str, object]:
+    columns = [
+        column
+        for column in (
+            "date",
+            "code",
+            "exchange",
+            "board_type",
+            "listed_date",
+            "de_listed_date",
+            "is_st",
+            "is_new_listing_60d",
+            "has_l2",
+        )
+        if column in frame.columns
+    ]
+    stable = frame.loc[:, columns].copy().sort_values(["date", "code"])
+    encoded = stable.fillna("").astype(str).to_csv(index=False).encode("utf-8")
+    return {
+        "version": UNIVERSE_VERSION,
+        "fingerprint": hashlib.sha256(encoded).hexdigest(),
+        "code_count": int(frame["code"].nunique()),
+        "source": "existing cached RQData instruments + daily L2 availability",
+    }
+
+
+def _day_fingerprint(
+    *,
+    date: str,
+    phase: str,
+    expected_codes: Sequence[str],
+    universe_identity: Mapping[str, object],
+    engine: FormalFactorEngine,
+    formal_columns: Sequence[str],
+) -> dict[str, object]:
+    payload = {
+        "date": date,
+        "phase": phase,
+        "expected_codes_hash": hashlib.sha256(
+            "\n".join(expected_codes).encode("utf-8")
+        ).hexdigest(),
+        "universe_version": universe_identity["version"],
+        "universe_fingerprint": universe_identity["fingerprint"],
+        "engine_config_hash": engine.config.config_hash,
+        "registry_hash": engine.catalog.registry_hash,
+        "scorer_registry_hash": engine.scorer_registry.registry_hash,
+        "formal_columns_hash": hashlib.sha256(
+            "\n".join(formal_columns).encode("utf-8")
+        ).hexdigest(),
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
+    return {**payload, "fingerprint": hashlib.sha256(encoded).hexdigest()}
+
+
+def _completed_day_matches(
+    shard: Path,
+    telemetry_path: Path,
+    *,
+    fingerprint: Mapping[str, object],
+    expected_codes: Sequence[str],
+    formal_columns: Sequence[str],
+) -> bool:
+    if not shard.exists() or not telemetry_path.exists():
+        return False
+    try:
+        telemetry = _read_json(telemetry_path)
+        parquet = pq.ParquetFile(shard)
+        keys = pd.read_parquet(shard, columns=["date", "code"])
+    except (OSError, ValueError, json.JSONDecodeError):
+        return False
+    return (
+        telemetry.get("fingerprint") == fingerprint.get("fingerprint")
+        and telemetry.get("formal_columns") == list(formal_columns)
+        and telemetry.get("expected_codes") == list(expected_codes)
+        and telemetry.get("output_rows") == len(expected_codes)
+        and parquet.metadata.num_rows == len(expected_codes)
+        and all(column in parquet.schema_arrow.names for column in formal_columns)
+        and keys["date"].astype(str).eq(str(fingerprint["date"])).all()
+        and sorted(keys["code"].astype(str).tolist()) == list(expected_codes)
+        and not keys.duplicated(["date", "code"]).any()
+    )
+
+
+def _validate_stock_day_row(
+    row: pd.DataFrame,
+    *,
+    expected_code: str,
+    expected_date: str,
+    formal_columns: Sequence[str],
+) -> None:
+    required = {"date", "code", *formal_columns}
+    missing = sorted(required.difference(row.columns))
+    if missing:
+        raise ValueError(f"formal column contract missing columns: {missing[:10]}")
+    if len(row) != 1:
+        raise ValueError("formal stock-day consumer must return exactly one row")
+    actual = row.iloc[0]
+    if str(actual["code"]) != expected_code or str(actual["date"]) != expected_date:
+        raise ValueError(
+            "formal stock-day identity mismatch: "
+            f"expected={expected_code}/{expected_date} "
+            f"actual={actual['code']}/{actual['date']}"
+        )
+    observed_formal = [column for column in row.columns if column in formal_columns]
+    if observed_formal != list(formal_columns):
+        raise ValueError("formal column contract order differs from YAML engine order")
+
+
+def _validate_day_panel(
+    panel: pd.DataFrame,
+    *,
+    expected_codes: Sequence[str],
+    expected_date: str,
+    formal_columns: Sequence[str],
+) -> None:
+    if panel.duplicated(["date", "code"]).any():
+        raise ValueError(f"duplicate formal panel keys for {expected_date}")
+    if not panel["date"].astype(str).eq(expected_date).all():
+        raise ValueError(f"formal panel date mismatch for {expected_date}")
+    actual_codes = panel["code"].astype(str).tolist()
+    assert_szse_codes(actual_codes, label=f"post-extraction panel {expected_date}")
+    if actual_codes != list(expected_codes):
+        raise ValueError(
+            f"formal panel code set mismatch for {expected_date}: "
+            f"expected={len(expected_codes)} actual={len(actual_codes)}"
+        )
+    missing = sorted(set(formal_columns).difference(panel.columns))
+    if missing:
+        raise ValueError(f"formal column contract missing columns: {missing[:10]}")
+
+
+def _timing_distribution(values: Sequence[float]) -> dict[str, float]:
+    if not values:
+        return {"count": 0, "mean": 0.0, "p50": 0.0, "p95": 0.0, "max": 0.0}
+    series = pd.Series(values, dtype=float)
+    return {
+        "count": int(len(series)),
+        "mean": float(series.mean()),
+        "p50": float(series.quantile(0.50)),
+        "p95": float(series.quantile(0.95)),
+        "max": float(series.max()),
+    }
+
+
+def _normalise_date(value: object) -> str:
+    parsed = pd.to_datetime(value, errors="coerce")
+    return "" if pd.isna(parsed) else parsed.date().isoformat()
+
+
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.tmp")
+    frame.to_parquet(temporary, index=False)
+    os.replace(temporary, path)
+
+
+def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def _read_json(path: Path) -> dict[str, object]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"JSON object required: {path}")
+    return value

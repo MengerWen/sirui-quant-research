@@ -6,6 +6,7 @@ schema_version: formal9-d1-1030-v1
 research_window:
   start: "2020-01-01"
   end: "2026-07-01"
+  price_margin_end: "2026-07-10"
   market: szse_all
   train: ["2020-01-01", "2022-12-31"]
   validation: ["2023-01-01", "2024-12-31"]

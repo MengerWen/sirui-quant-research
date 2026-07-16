@@ -696,3 +696,33 @@ Options for user decision:
 - 从 `因子/algobench` 按项目既有相对配置入口运行，显式设置 `SIRUI_REPO_ROOT`、`SIRUI_OUTPUT_ROOT`，最终全量实测 `218 passed, 1 skipped in 41.21s`；skip 为既有真实慢流水线门禁。末次小型性能整理后的 FIFO/scorer/engine/preregister 组合复核为 `48 passed in 14.40s`。本轮第一次误从仓库根运行得到 `199 passed, 1 skipped, 3 failed, 16 errors`，其中 18 项均为旧 attention 配置相对路径被解析到仓库根，另 1 项为 scorer 数量旧断言；改回既有工作目录并更新新增 scorer 的库存断言后全绿，未修改 attention 业务路径。
 - `python -m compileall -q`、`python scripts/validate_preregister.py --json` 与 `git diff --check` 均通过；validator 实测 53 个主因子、5 个 ctrl、68 个规格、204 列、状态 `198 preregistered + 3 blocked + 3 rejected`。新增三个业务模块的 Windows/server 绝对路径扫描无命中。
 - diff 仅涉及 AlgoBench FIFO/pre-state、formal scorer/engine、预注册 validator、对应 tests、PLAN/RUN_NOTES 与实施计划；`snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` 均无改动。未访问 Doris/RQData，未执行 git commit/push。
+
+## 正式全样本 runner、跨年份 pilot、formal notebook 与服务器 RUNBOOK（2026-07-16，本步）
+
+### 全样本 runner 与深市双保险
+
+- 新增 `src/algobench/formal_panel.py` 与仓库根 `scripts/run_formal_panel.py`。CLI 默认研究窗口 2020-01-02—2026-07-01，提供 `--start/--end/--workers/--resume/--phase all|train|validation|holdout`；phase 与显式日期取交集。`--workers` 控制既有 `DailyScheduler` 的有界整日并发，未新增调度器或查询入口。
+- 每日 universe 继续读取现有 RQData instruments + Doris L2 availability 缓存，只保留 XSHE common share `0/3` 代码；这些 codes 显式进入唯一 `QueryPlan`。消费者在网关抽回后逐表再次断言 code 为任务 code 且只以 `0/3` 开头，再用一次完整日 `events_from_tables(..., continuous_only=False, passthrough_vendor_side=True)` 交给正式 engine 的唯一三视图入口。
+- 日 shard/telemetry 使用 engine config、preregister、scorer registry、formal columns、universe 和 codes 的组合 fingerprint。只有 parquet 行数、code set、正式列和 telemetry 全部匹配才 resume；缺列、失败任务或不完整日不落正式 shard。telemetry 保存 universe version/fingerprint/count、三表行数、股票日耗时和逐规格状态计数。
+- 当前 scorer registry 如实覆盖 31 个规格/93 个 YAML 列，内含因子 34 的 3 个 blocked 列；全 YAML 198 个活跃列中的第二阶段缺口没有补 NaN 占位后冒充已计算。无原始行的显式 universe 股票使用 engine 的 schema-complete empty row，仍保留股票—日键和 no-evidence telemetry。
+
+### Pilot、九标签与 notebook
+
+- 新增 `scripts/run_pilot.py`：从缓存交易日选 2020/2023/2026 各靠近 7 月 1 日的连续 5 日，从 15 日共同可用 universe 等距选最多 10 股票。正式 factor consumer 与现有 `FormalLabelPriceConsumer` 注册在同一个日计划内，D1 10:30 原始价不触发第二次同日抽取；D2—D4 只从锁定 RQData price batch 组装。
+- pilot 独立写 `$SIRUI_OUTPUT_ROOT/pilot_win0930_1030/algobench`，结束逐列打印 factor 非 NaN 覆盖率、shard/engine/YAML 列顺序契约、93 个当前 engine 列与 198 个 YAML 活跃列的明确缺口、分年份单股票日耗时和九标签覆盖率。若 frozen theta 不存在，代表 notebook 只生成不执行并如实保留 0 覆盖；存在非 NaN 因子时默认执行代表 notebook。
+- `research/factor_lab.py` 新增 schema/键验证后的 `load_formal_panel`。新增 `scripts/build_formal_notebooks.py`，按 YAML 排除 rejected/blocked，支持 `--execute/--only-layer`；每本为 1 markdown + 4 code cells，固定 `fl.evaluate(..., labels="formal9")`。
+- 历史冻结 YAML 的 layer1/2/4/5 展示路径含 Windows 非法 `*`；遵守其 append-only 规则，本步未回写 YAML。生成器只在输出边界把 `*` 规范为 `_`，同时拒绝绝对路径和多级/穿越目录。生成 198 本 notebook，layer1/2/3/4/5/6/ctrl 实测 `33/42/21/36/24/21/21`，每本 metadata formal column 与 YAML 一一对应。
+- `configs/default.yaml` 的 RQData target-price 余量延至 2026-07-10；`labels_d1_1030.yaml` 显式登记 `price_margin_end=2026-07-10`。D1 因子/标签结束日仍为 2026-07-01，余量不得进入因子。
+
+### RUNBOOK 与容量门
+
+- 新增 `PLAN/RUNBOOK_服务器执行顺序.md`，固定 pilot → 2026-06-30 重日 → 训练期候选/θ 人工冻结 → 全量一期 → 历史 27 列只读基准/二阶段 fail-closed → 九标签 → notebook 的顺序；每步含命令、产物、验收和 resume 方法。
+- 原始分区实测基准为约 1.5 TB、2026 单月 23—42 GB、重日 trade 约 1.7 亿行。候选边按 0.5—1.5 倍原始体积作 0.75—2.25 TB 情景，加 panel/标签/二阶段预留/notebook 后乘 40% 安全系数，正式开跑前暂要求至少 3.6 TB 可用输出空间与 300 GB scratch；pilot/重日必须用实测候选字节重新外推，安全后才放行。
+- 第二阶段当前没有完整 scorer 生产入口，RUNBOOK 明确用库存命令非零退出，不能把 198 本 notebook 的存在当成 198 列因子已经计算。历史 attention 27 列只读检查，不运行 `--force`。
+
+### TDD、离线实测与红线复核
+
+- TDD 首轮在实现前因 `algobench.formal_panel` 不存在而 collection error；实现后第一次默认系统 temp 运行得到 `5 passed, 4 errors`，4 errors 均为 Windows pytest 临时根拒绝访问。改用仓库既有短 basetemp 后新增焦点测试实测 `9 passed in 3.51s`；runner/engine/factor_lab/notebook 合并焦点为 `21 passed in 12.71s`。
+- AlgoBench 全量离线回归在按 `server-env.sh` 模式显式设置隔离的 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT` 后最终实测 `227 passed, 1 skipped, 1 warning in 47.11s`；skip 为既有真实慢流水线门禁，warning 为 Jupyter platformdirs 迁移提示。最终复跑前有一次未设置这两个变量的命令得到 `220 passed, 1 skipped, 2 failed, 5 errors in 44.69s`，7 项均在 attention 配置加载时因 `${SIRUI_OUTPUT_ROOT}` 未展开而停止；补齐环境后同一测试集全绿。snapshot 全量 `62 passed in 8.47s`，lowlat 全量 `24 passed in 2.60s`，clusterlob 全量 `29 passed in 9.09s`。
+- `python -m compileall -q` 通过；`python scripts/validate_preregister.py --json` 通过并实测 53 主因子、5 ctrl、68 规格、204 列、状态 `198 preregistered + 3 blocked + 3 rejected`；`git diff --check` 通过。198 本 notebook 全量静态审计为每本 4 个 code cells、formal column metadata 与 YAML 一致。
+- 新业务代码/生成 notebook 的 Windows/服务器绝对路径扫描无命中；`snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` diff 为空。本地没有访问 Doris/RQData，没有生成或伪造真实 pilot coverage/耗时、1.7 亿行重日 telemetry、正式 theta 或全样本 shard；未执行 git commit/push。

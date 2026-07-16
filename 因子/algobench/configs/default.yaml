@@ -16,7 +16,9 @@ runtime:
 # factor D1 dates still stop at 2026-07-01.
 rqdata:
   start_date: "2020-01-01"
-  end_date: "2026-07-09"
+  # D1 factors stop at 2026-07-01; keep the reviewed target-price margin
+  # through 2026-07-10 for D2/D3/D4 labels and cache completeness checks.
+  end_date: "2026-07-10"
   date_batch: month
   code_batch_size: 150
   min_coverage: 0.95

@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Generate or execute one formal9 notebook per active preregistered column."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import sys
+import time
+from typing import Mapping, Sequence
+
+import nbformat as nbf
+from nbclient import NotebookClient
+import yaml
+
+
+ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
+
+
+@dataclass(frozen=True)
+class NotebookRecord:
+    formal_column: str
+    short_alias: str
+    plan_layer: str
+    formula_source: str
+
+
+@dataclass(frozen=True)
+class NotebookBuildResult:
+    generated: int
+    executed: int
+    paths: tuple[Path, ...]
+    failed: tuple[tuple[str, str], ...]
+
+
+def _normalise_layer_dir(value: object) -> str:
+    """Map legacy display separators to a portable single directory name."""
+
+    normalised = str(value).replace("*", "_")
+    path = Path(normalised)
+    if (
+        not normalised
+        or path.is_absolute()
+        or len(path.parts) != 1
+        or normalised in {".", ".."}
+    ):
+        raise ValueError(f"unsafe notebook layer directory: {value!r}")
+    return normalised
+
+
+def _repo_root() -> Path:
+    configured = os.environ.get("SIRUI_REPO_ROOT")
+    return (
+        Path(configured).expanduser().resolve()
+        if configured
+        else Path(__file__).resolve().parents[1]
+    )
+
+
+def load_notebook_registry(
+    registry_path: str | Path,
+) -> tuple[dict[str, str], tuple[NotebookRecord, ...]]:
+    document = yaml.safe_load(Path(registry_path).read_text(encoding="utf-8"))
+    if not isinstance(document, Mapping):
+        raise ValueError("factor preregister must be a YAML mapping")
+    layout = document.get("notebook_layout")
+    records = document.get("records")
+    if not isinstance(layout, Mapping) or not isinstance(layout.get("layers"), Mapping):
+        raise ValueError("factor preregister notebook_layout.layers is required")
+    if not isinstance(records, list):
+        raise ValueError("factor preregister records must be a list")
+    layers = {
+        str(key): _normalise_layer_dir(value)
+        for key, value in layout["layers"].items()
+    }
+    selected: list[NotebookRecord] = []
+    aliases: set[str] = set()
+    columns: set[str] = set()
+    for value in records:
+        if not isinstance(value, Mapping):
+            raise ValueError("factor preregister record must be a mapping")
+        status = str(value.get("status", ""))
+        if status not in ACTIVE_STATUSES:
+            continue
+        record = NotebookRecord(
+            formal_column=str(value.get("formal_column", "")),
+            short_alias=str(value.get("short_alias", "")),
+            plan_layer=str(value.get("plan_layer", "")),
+            formula_source=str(value.get("formula_source", "")),
+        )
+        if not record.formal_column or not record.short_alias:
+            raise ValueError("active notebook record needs formal_column and short_alias")
+        if record.plan_layer not in layers:
+            raise ValueError(f"unknown notebook plan_layer: {record.plan_layer!r}")
+        if record.short_alias in aliases:
+            raise ValueError(f"duplicate notebook short_alias: {record.short_alias}")
+        if record.formal_column in columns:
+            raise ValueError(f"duplicate notebook formal_column: {record.formal_column}")
+        aliases.add(record.short_alias)
+        columns.add(record.formal_column)
+        selected.append(record)
+    return layers, tuple(selected)
+
+
+def build_notebook(
+    record: NotebookRecord,
+    *,
+    kernel_name: str = "rq",
+) -> nbf.NotebookNode:
+    column = repr(record.formal_column)
+    nb = nbf.v4.new_notebook()
+    nb.metadata["kernelspec"] = {
+        "name": kernel_name,
+        "display_name": f"Python ({kernel_name})",
+        "language": "python",
+    }
+    nb.metadata["sirui"] = {
+        "formal_column": record.formal_column,
+        "short_alias": record.short_alias,
+        "plan_layer": record.plan_layer,
+        "labels": "formal9",
+    }
+    nb.cells = [
+        nbf.v4.new_markdown_cell(
+            f"# `{record.short_alias}`\n\n"
+            f"正式列：`{record.formal_column}`  \n"
+            f"预注册来源：{record.formula_source}\n\n"
+            "评价固定使用九个正式标签（含 VWAP）；重跑会读取最新正式日 shard。"
+        ),
+        nbf.v4.new_code_cell(
+            "import sys\n"
+            "from pathlib import Path\n"
+            "for _p in [Path.cwd(), *Path.cwd().parents]:\n"
+            "    if (_p / 'factor_lab.py').exists():\n"
+            "        sys.path.insert(0, str(_p)); break\n"
+            "    if (_p / 'research' / 'factor_lab.py').exists():\n"
+            "        sys.path.insert(0, str(_p / 'research')); break\n"
+            "import factor_lab as fl\n\n"
+            "panel = fl.load_formal_panel()\n"
+            "fac = panel[['code', 'date']].copy()\n"
+            f"fac['value'] = panel[{column}]\n"
+            f"res = fl.evaluate(fac, name={column}, labels=\"formal9\")\n"
+            "res['summary'].round(4)"
+        ),
+        nbf.v4.new_code_cell(
+            "res['weekly'].pivot(index='iso_week', columns='label', "
+            "values='mean_ic').round(4)"
+        ),
+        nbf.v4.new_code_cell(
+            "res['groups'].filter(regex="
+            "'avg_size|factor_mean|ret_d[234]_(open|close|vwap).*_bps').round(2)"
+        ),
+        nbf.v4.new_code_cell(
+            "from IPython.display import display\n"
+            "display(res['diagnostics'].round(4))\n"
+            "display(res['availability'].round(4))\n"
+            "res['bins'].round(2).head(10)"
+        ),
+    ]
+    return nb
+
+
+def generate_notebooks(
+    *,
+    registry_path: str | Path,
+    repo_root: str | Path,
+    output_root: str | Path | None = None,
+    only_layer: str | None = None,
+    execute: bool = False,
+    kernel_name: str = "rq",
+    timeout: int = 1800,
+) -> NotebookBuildResult:
+    repo = Path(repo_root).resolve()
+    registry = Path(registry_path).resolve()
+    document = yaml.safe_load(registry.read_text(encoding="utf-8"))
+    if not isinstance(document, Mapping):
+        raise ValueError("factor preregister must be a YAML mapping")
+    layout = document.get("notebook_layout")
+    if not isinstance(layout, Mapping) or not str(layout.get("root", "")):
+        raise ValueError("factor preregister notebook_layout.root is required")
+    layers, records = load_notebook_registry(registry)
+    if only_layer is not None and only_layer not in layers:
+        raise ValueError(f"--only-layer must be one of {sorted(layers)}")
+    root = (
+        Path(output_root).resolve()
+        if output_root is not None
+        else (repo / str(layout["root"])).resolve()
+    )
+    selected = [
+        record
+        for record in records
+        if only_layer is None or record.plan_layer == only_layer
+    ]
+    paths: list[Path] = []
+    failures: list[tuple[str, str]] = []
+    executed = 0
+    research_root = repo / "因子" / "algobench" / "research"
+    for record in selected:
+        path = root / layers[record.plan_layer] / f"{record.short_alias}.ipynb"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        notebook = build_notebook(record, kernel_name=kernel_name)
+        started = time.perf_counter()
+        if execute:
+            try:
+                NotebookClient(
+                    notebook,
+                    kernel_name=kernel_name,
+                    timeout=int(timeout),
+                    resources={"metadata": {"path": str(research_root)}},
+                ).execute()
+                executed += 1
+            except Exception as exc:  # keep independent notebooks isolated
+                failures.append((record.short_alias, f"{type(exc).__name__}: {exc}"))
+        temporary = path.with_name(f"{path.name}.tmp")
+        nbf.write(notebook, temporary)
+        os.replace(temporary, path)
+        paths.append(path)
+        status = "failed" if failures and failures[-1][0] == record.short_alias else "ok"
+        print(
+            f"[{len(paths)}/{len(selected)}] {record.short_alias}: {status} "
+            f"({time.perf_counter() - started:.2f}s)",
+            flush=True,
+        )
+    return NotebookBuildResult(
+        generated=len(paths),
+        executed=executed,
+        paths=tuple(paths),
+        failed=tuple(failures),
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    repo = _repo_root()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        default=repo / "PLAN" / "factor_preregister.yaml",
+    )
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--only-layer")
+    parser.add_argument("--kernel", default=os.environ.get("SIRUI_NOTEBOOK_KERNEL", "rq"))
+    parser.add_argument("--timeout", type=int, default=1800)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    repo = _repo_root()
+    result = generate_notebooks(
+        registry_path=args.registry,
+        repo_root=repo,
+        only_layer=args.only_layer,
+        execute=args.execute,
+        kernel_name=args.kernel,
+        timeout=args.timeout,
+    )
+    print(
+        f"formal-notebooks generated={result.generated} "
+        f"executed={result.executed} failed={len(result.failed)}"
+    )
+    for alias, error in result.failed:
+        print(f"FAILED {alias}: {error}", file=sys.stderr)
+    return int(bool(result.failed))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
