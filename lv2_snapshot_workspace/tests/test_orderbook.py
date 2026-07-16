@@ -364,3 +364,36 @@ def _synthetic_ref_row(dt: pd.Timestamp) -> dict[str, object]:
         row[f"b{i}_i"] = snap[f"b{i}"]
         row[f"b{i}_v"] = snap[f"b{i}_v"]
     return row
+
+
+def test_event_stream_keeps_naive_beijing_timestamps_and_converts_aware() -> None:
+    # Doris DATETIME arrives as naive Beijing wall-clock (server measured:
+    # first trade 09:25:00.050); it must NOT be shifted.  The same instants
+    # expressed as tz-aware UTC must land on identical event timestamps.
+    def frames(data_time):
+        order = pd.DataFrame(
+            [
+                {"seq": 1, "channel_no": 2014, "code": b"000001", "qty": 100, "price": 9.80,
+                 "data_time": data_time[0], "received_time": data_time[0],
+                 "side": b"B", "order_id": 1, "ord_type": b"L"},
+            ]
+        )
+        trade = pd.DataFrame(
+            [
+                {"seq": 2, "channel_no": 2014, "code": b"000001", "qty": 100, "price": 9.80,
+                 "data_time": data_time[1], "received_time": data_time[1],
+                 "bid_id": 1, "ask_id": 9},
+            ]
+        )
+        cancel = pd.DataFrame(
+            columns=["seq", "channel_no", "code", "qty", "data_time", "received_time", "order_id"]
+        )
+        return order, trade, cancel
+
+    naive = pd.to_datetime(["2026-06-30 09:25:00.050", "2026-06-30 09:31:00.000"])
+    aware = naive.tz_localize("Asia/Shanghai").tz_convert("UTC")
+    naive_events = build_event_stream(*frames(naive))
+    aware_events = build_event_stream(*frames(aware))
+    expected = pd.Timestamp("2026-06-30 09:25:00.050")
+    assert naive_events["ts"].iloc[0] == expected
+    assert list(naive_events["ts"]) == list(aware_events["ts"])

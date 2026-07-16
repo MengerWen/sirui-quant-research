@@ -241,3 +241,26 @@ def test_duplicate_price_cache_keys_are_rejected() -> None:
     )
     with pytest.raises(ValueError, match="duplicate"):
         prepare_rqdata_price_frame(adjusted, raw)
+
+
+def test_d1_close_accepts_naive_beijing_data_time() -> None:
+    # Doris delivers naive Beijing wall-clock timestamps; forcing utc=True
+    # shifted them +8h out of the morning window and returned NaN for every
+    # stock-day in the 2026-07-16 server pilot.  Naive and tz-aware inputs
+    # for the same instants must give the same answer.
+    naive = pd.to_datetime(
+        ["2026-06-30 09:25:00.050", "2026-06-30 10:29:59.990", "2026-06-30 10:30:00.000"]
+    )
+    trades_naive = pd.DataFrame(
+        {
+            "seq": [1, 2, 3],
+            "data_time": naive,
+            "price": [9.0, 11.5, 20.0],
+            "qty": [10, 10, 10],
+        }
+    )
+    assert extract_d1_1030_close_raw(trades_naive, "2026-06-30") == pytest.approx(11.5)
+
+    trades_aware = trades_naive.copy()
+    trades_aware["data_time"] = naive.tz_localize("Asia/Shanghai").tz_convert("UTC")
+    assert extract_d1_1030_close_raw(trades_aware, "2026-06-30") == pytest.approx(11.5)

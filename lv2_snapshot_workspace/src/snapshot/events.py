@@ -71,12 +71,25 @@ def normalize_cancel(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFr
 # 撤单事件本身不靠价格定位，它靠 `order_id` 找回原来的订单。
 # 原订单的价格已经存在 `orderbook.orders` 里了
 
+def _to_exchange_local_naive(values: pd.Series) -> pd.Series:
+    # Doris DATETIME 没有时区,值本身就是交易所本地时间(北京):服务器实测
+    # 2026-06-30 首笔 09:25:00.050、末笔 15:00:02.080。裸时间戳必须原样保留;
+    # 只有带时区标签的输入(合成测试、旧 UTC 采集样本)才转换到北京再去标签。
+    # 旧实现对裸值强加 utc=True 会整体 +8 小时,把早盘挪出 [09:30,10:30) 窗口。
+    parsed = pd.to_datetime(values)
+    if isinstance(parsed.dtype, pd.DatetimeTZDtype):
+        return parsed.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    if parsed.dtype == object:
+        return pd.to_datetime(parsed, utc=True).dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    return parsed
+
+
 def _copy_common(out: pd.DataFrame, df: pd.DataFrame, *, price_scale: int, has_price: bool = True) -> None:
     # 三种事件的公共整理
     out["seq"] = df["seq"].astype("int64")
     out["channel_no"] = df["channel_no"].astype("int64")
     out["code"] = _decode_series(df["code"])
-    out["ts"] = pd.to_datetime(df["data_time"], utc=True).dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    out["ts"] = _to_exchange_local_naive(df["data_time"])
     out["qty"] = df["qty"].astype("int64")
     if has_price:
         out["price_i"] = (pd.to_numeric(df["price"]) * price_scale).round().astype("int64")

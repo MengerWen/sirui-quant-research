@@ -162,11 +162,20 @@ def extract_d1_1030_close_raw(
     if trades.empty:
         return float("nan")
     work = _deduplicate_trades(trades)
-    work["data_time"] = (
-        pd.to_datetime(work["data_time"], errors="coerce", utc=True)
-        .dt.tz_convert("Asia/Shanghai")
-        .dt.tz_localize(None)
-    )
+    # Doris DATETIME is exchange-local (Beijing) with no timezone: naive values
+    # must pass through unchanged; only tz-aware inputs (synthetic tests) get
+    # converted.  Forcing utc=True shifted real trades +8h out of the morning
+    # window and produced all-NaN D1 prices (server pilot, 2026-07-16).
+    parsed = pd.to_datetime(work["data_time"], errors="coerce")
+    if isinstance(parsed.dtype, pd.DatetimeTZDtype):
+        parsed = parsed.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    elif parsed.dtype == object:
+        parsed = (
+            pd.to_datetime(parsed, errors="coerce", utc=True)
+            .dt.tz_convert("Asia/Shanghai")
+            .dt.tz_localize(None)
+        )
+    work["data_time"] = parsed
     work["price"] = pd.to_numeric(work["price"], errors="coerce")
     work["qty"] = pd.to_numeric(work["qty"], errors="coerce")
     day = _date(date)

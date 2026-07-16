@@ -803,3 +803,10 @@ Options for user decision:
 
 - 服务器首跑 `audit_rqdata_vwap_units`（l1 数据、price-batch e396f0c9…、anchor 2026-07-09）实测:eligible=valid=4,186,515,coverage=1.0,越界 1,854 行(0.044%)。逐行取证:越界幅度 max 0.000094 元/股 = 0.08 bp、中位 0.0003 bp,方向 100% 低于 low、0 行高于 high,集中在 2020(1300)/2021(549)/2024(5),典型样本为创业板新股一字板日(low==high,如 300846 2020-07-02:5.34×21744 股,成交额截断到分,商差 0.08 bp)。结论:交易所成交额按 0.01 元截断的舍入噪声,非单位错误。
 - 审计规则升级 `rqdata-vwap-unit-audit-v1` → `v2`:区间判定加入 `relative_tolerance=1e-4`(1 bp,高出实测噪声上界一个数量级,距真实单位错误 ≥100x 仍差 4 个数量级),绝对容差 1e-8 保留;报告新增两个容差字段。新增测试 `test_vwap_unit_audit_tolerates_turnover_fen_truncation`(截断噪声放行),原 1000x 单位错误拒绝用例不变。实测 `test_formal_labels.py + test_formal_label_pipeline.py` 11 passed。
+
+## data_time 时区双重偏移修复（2026-07-16，服务器 pilot 首跑发现）
+
+- 症状:pilot 150 股票日 `price_d1_1030_close` 全 NaN → 九标签全 NaN;telemetry 显示 Doris 数据健康(单日 order 441k/trade 299k/cancel 89k),l1 缓存价 D2-D4 覆盖率 1.0。服务器实测 `SELECT data_time FROM l2.trade WHERE date='2026-06-30' LIMIT 3` 首笔 09:25:00.050、末笔 15:00:02.080 → **Doris DATETIME 为北京时间裸值**。
+- 根因:`formal_labels.extract_d1_1030_close_raw` 与 `snapshot/events.py:_copy_common` 对裸时间戳强制 `pd.to_datetime(utc=True)` 再转 Asia/Shanghai,等效 +8 小时,把全部早盘事件挪出 [09:30,10:30) 窗口。旧单测全部使用 tz-aware 合成时间戳,该转换对 tz-aware 输入无害,故从未暴露;影响面包括标签 D1 价与**全部因子的证据窗口**(此前被 pending_calibration 跳过所掩盖)。
+- 修复:两处统一为"naive 视为交易所本地时间原样保留;tz-aware 转 Asia/Shanghai 后去时区;object 混合列回退 utc 解析"。新增回归测试 `test_event_stream_keeps_naive_beijing_timestamps_and_converts_aware`(lv2)与 `test_d1_close_accepts_naive_beijing_data_time`(algobench),两种输入同一时刻必须同结果。实测 lv2 全套 + formal_labels/label_pipeline/event_windows/formal_lifecycle 共 86 passed;formal_engine/event_prestate/formal_impacts 亦通过。
+- 注意:首轮 pilot 的分年耗时(0.13~0.17 s/股票日)是在证据窗口为空的状态下测得,**不可用于全量外推**;修复后须重跑 pilot 重新计时。
