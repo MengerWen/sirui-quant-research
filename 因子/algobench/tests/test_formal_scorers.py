@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+import pytest
+
+from algobench.formal_aggregation import CoverageThresholds, aggregate_order_scores
+from algobench.formal_engine import ScoreParameters, build_shared_artifacts
+from algobench.formal_scorers import (
+    FORMAL_SCORER_LOGICS,
+    build_formal_scorer_registry,
+    score_cancel_fraction,
+    score_cancel_presence,
+    score_cancel_urgency,
+    score_ctrl_one_shot_taker,
+    score_ctrl_random_cancel,
+    score_depth_consuming,
+    score_fleeting_unfilled,
+    score_instant_fill_fraction,
+    score_marketable_fill,
+    score_multi_level_sweep,
+    score_near_touch_fleeting,
+    score_partial_fill_exit,
+    score_subhuman_latency_cancel,
+)
+
+
+DAY = "2024-01-02"
+CODE = "000001"
+CHANNEL = 2014
+PARAMS = ScoreParameters(
+    theta_wall_seconds=1.0,
+    theta_events=1.0,
+    p=1.0,
+    theta_bbo_ticks=1.0,
+    theta_marketability_ticks=1.0,
+    c_depth=1.0,
+    c_levels=1.0,
+)
+PARAMS_50MS = ScoreParameters(
+    theta_wall_seconds=0.05,
+    theta_events=1.0,
+    p=1.0,
+    theta_bbo_ticks=1.0,
+    theta_marketability_ticks=1.0,
+    c_depth=1.0,
+    c_levels=1.0,
+)
+
+
+def _event(
+    seq: int,
+    wall_time: str,
+    etype: str,
+    *,
+    order_id: int = 0,
+    bid_id: int = 0,
+    ask_id: int = 0,
+    qty: int = 0,
+    price_tick: int = 0,
+    side: str = "",
+    ord_type: str = "",
+) -> dict[str, object]:
+    return {
+        "channel_no": CHANNEL,
+        "seq": seq,
+        "ts": pd.Timestamp(f"{DAY} {wall_time}"),
+        "etype": etype,
+        "code": CODE,
+        "side": side,
+        "price_tick": price_tick,
+        "qty": qty,
+        "order_id": order_id,
+        "bid_id": bid_id,
+        "ask_id": ask_id,
+        "ord_type": ord_type,
+    }
+
+
+def _two_order_artifacts():
+    events = pd.DataFrame(
+        [
+            _event(1, "09:29:59.970", "order", order_id=901, qty=1000, price_tick=100, side="B", ord_type="L"),
+            _event(2, "09:29:59.980", "order", order_id=902, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(3, "09:29:59.990", "order", order_id=903, qty=100, price_tick=102, side="S", ord_type="L"),
+            # Order 1: 60% filled at two prices, then the 40% remainder is cancelled.
+            _event(10, "09:30:00.000", "order", order_id=1, qty=100, price_tick=102, side="B", ord_type="L"),
+            _event(11, "09:30:00.100", "trade", bid_id=1, ask_id=902, qty=40, price_tick=101),
+            _event(12, "09:30:00.200", "trade", bid_id=1, ask_id=903, qty=20, price_tick=102),
+            _event(13, "09:30:00.300", "cancel", order_id=1, qty=40),
+            # Order 2: own-BBO unfilled cancellation; it is the last buy submission.
+            _event(20, "09:31:00.000", "order", order_id=2, qty=200, price_tick=100, side="B", ord_type="L"),
+            _event(21, "09:31:00.100", "cancel", order_id=2, qty=200),
+        ]
+    )
+    return build_shared_artifacts(events)
+
+
+def _one_shot_artifacts():
+    events = pd.DataFrame(
+        [
+            _event(1, "09:29:59.980", "order", order_id=901, qty=1000, price_tick=100, side="B", ord_type="L"),
+            _event(2, "09:29:59.990", "order", order_id=902, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(10, "09:30:00.000", "order", order_id=1, qty=100, price_tick=101, side="B", ord_type="L"),
+            _event(11, "09:30:00.100", "trade", bid_id=1, ask_id=902, qty=100, price_tick=101),
+        ]
+    )
+    return build_shared_artifacts(events)
+
+
+K_CANCEL_1 = math.exp(-1.15)  # sqrt(exp(-0.3 wall) * exp(-2 intervening events))
+K_CANCEL_2 = math.exp(-0.05)  # sqrt(exp(-0.1 wall) * exp(0 events))
+K_TRADE_1 = math.exp(-0.05)
+K_TRADE_2 = math.exp(-0.6)
+X_ORDER_1 = (40.0 * K_TRADE_1 + 20.0 * K_TRADE_2) / 100.0
+DEPTH_ORDER_1 = 1.0 - math.exp(-((100.0 * X_ORDER_1) / (200.0 + 1e-12)))
+LEVEL_SATURATION = 1.0 - math.exp(-1.0)
+
+
+@pytest.mark.parametrize(
+    ("logic", "scorer", "params", "score_1", "score_2"),
+    [
+        ("cancel_presence", score_cancel_presence, PARAMS, 1.0, 1.0),
+        ("cancel_fraction", score_cancel_fraction, PARAMS, 0.4, 1.0),
+        ("cancel_urgency", score_cancel_urgency, PARAMS, 0.4 * K_CANCEL_1, K_CANCEL_2),
+        (
+            "subhuman_latency_cancel",
+            score_subhuman_latency_cancel,
+            PARAMS_50MS,
+            0.4 * math.exp(-6.0),
+            math.exp(-2.0),
+        ),
+        ("fleeting_unfilled", score_fleeting_unfilled, PARAMS, 0.4 * 0.4 * K_CANCEL_1, K_CANCEL_2),
+        (
+            "near_touch_fleeting",
+            score_near_touch_fleeting,
+            PARAMS,
+            0.4 * 0.4 * K_CANCEL_1 * math.exp(-2.0),
+            K_CANCEL_2,
+        ),
+        ("partial_fill_exit", score_partial_fill_exit, PARAMS, 0.4 * math.exp(-0.05), 0.0),
+        ("marketable_fill", score_marketable_fill, PARAMS, X_ORDER_1, 0.0),
+        ("instant_fill_fraction", score_instant_fill_fraction, PARAMS, X_ORDER_1, 0.0),
+        ("depth_consuming", score_depth_consuming, PARAMS, DEPTH_ORDER_1, 0.0),
+        (
+            "multi_level_sweep",
+            score_multi_level_sweep,
+            PARAMS,
+            X_ORDER_1 * LEVEL_SATURATION,
+            0.0,
+        ),
+        ("ctrl_random_cancel", score_ctrl_random_cancel, PARAMS, 0.0, 1.0),
+    ],
+)
+def test_scorer_known_order_vectors_and_three_aggregation_answers(
+    logic, scorer, params, score_1, score_2
+):
+    artifacts = _two_order_artifacts()
+    scores = scorer(artifacts, params).sort_index()
+
+    assert scores.name == logic
+    assert scores.index.tolist() == [1, 2]
+    assert scores.tolist() == pytest.approx([score_1, score_2], rel=1e-12, abs=1e-12)
+
+    lifecycle = artifacts.lifecycle.copy()
+    lifecycle["observable_for_known_answer"] = True
+    result = aggregate_order_scores(
+        lifecycle,
+        scores,
+        observable_column="observable_for_known_answer",
+        coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
+        price_tick_scale=1.0,
+    )
+    # Hand calculation: q=(100,200), amount=(100*102,200*100).
+    expected_count = (score_1 + score_2) / 2.0
+    expected_qty = (100.0 * score_1 + 200.0 * score_2) / 300.0
+    expected_amount = (10200.0 * score_1 + 20000.0 * score_2) / 30200.0
+    assert result.share_count == pytest.approx(expected_count, rel=1e-12, abs=1e-12)
+    assert result.share_qty == pytest.approx(expected_qty, rel=1e-12, abs=1e-12)
+    assert result.share_amount == pytest.approx(expected_amount, rel=1e-12, abs=1e-12)
+    assert (result.coverage_count, result.coverage_qty, result.coverage_amount) == (1.0, 1.0, 1.0)
+    assert result.activity_count == pytest.approx(score_1 + score_2)
+    assert result.activity_qty == pytest.approx(100.0 * score_1 + 200.0 * score_2)
+    assert result.activity_amount == pytest.approx(10200.0 * score_1 + 20000.0 * score_2)
+
+
+def test_one_shot_taker_known_answer_and_three_aggregation_answers():
+    artifacts = _one_shot_artifacts()
+    scores = score_ctrl_one_shot_taker(artifacts, PARAMS)
+    expected = math.exp(-0.05)
+
+    assert scores.to_dict() == pytest.approx({1: expected}, rel=1e-12, abs=1e-12)
+    lifecycle = artifacts.lifecycle.copy()
+    lifecycle["observable_for_known_answer"] = True
+    result = aggregate_order_scores(
+        lifecycle,
+        scores,
+        observable_column="observable_for_known_answer",
+        coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
+        price_tick_scale=1.0,
+    )
+    assert result.share_count == pytest.approx(expected)
+    assert result.share_qty == pytest.approx(expected)
+    assert result.share_amount == pytest.approx(expected)
+    assert result.activity_count == pytest.approx(expected)
+    assert result.activity_qty == pytest.approx(100.0 * expected)
+    assert result.activity_amount == pytest.approx(10100.0 * expected)
+
+
+def test_all_13_scorers_register_submit_time_horizon_anchors():
+    registry = build_formal_scorer_registry()
+
+    assert tuple(registry) == FORMAL_SCORER_LOGICS
+    assert len(registry) == 13
+    assert {registration.horizon_anchor_column for registration in registry.values()} == {
+        "submit_ts"
+    }
+

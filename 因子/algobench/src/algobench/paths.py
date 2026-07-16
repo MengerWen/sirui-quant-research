@@ -26,6 +26,7 @@ DEFAULT_CONFIG = ALGOBENCH_ROOT / "configs" / "default.yaml"
 DEFAULT_FACTOR_REGISTRY = ALGOBENCH_ROOT / "configs" / "factor_registry.yaml"
 DEFAULT_EVALV2_CONFIG = ALGOBENCH_ROOT / "configs" / "evalv2.yaml"
 DEFAULT_FORMAL_LABEL_CONFIG = ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"
+DEFAULT_FORMAL_FACTOR_PREREGISTER = WORKSPACE_ROOT / "PLAN" / "factor_preregister.yaml"
 DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
 DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
 ATTENTION_PERIODS = ("m202507",)
@@ -263,3 +264,15 @@ def formal_label_shard_manifest_path(output_root: str | Path, date: str) -> Path
 
 def formal_label_audit_path(output_root: str | Path) -> Path:
     return formal_label_root(output_root) / "audits" / "rqdata_vwap_units.json"
+
+
+def formal_panel_root(output_root: str | Path) -> Path:
+    return Path(output_root) / "panel_win0930_1030"
+
+
+def formal_panel_shard_path(output_root: str | Path, date: str) -> Path:
+    return formal_panel_root(output_root) / "shards" / f"date={date}.parquet"
+
+
+def formal_panel_telemetry_path(output_root: str | Path, date: str) -> Path:
+    return formal_panel_root(output_root) / "shards" / f"date={date}.telemetry.json"

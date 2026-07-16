@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+import yaml
+
+from algobench.formal_engine import (
+    EngineConfig,
+    FormalFactorEngine,
+    PreregisterCatalog,
+    build_shared_artifacts,
+    diagnostic_column,
+)
+from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
+DAY = "2024-01-02"
+CHANNEL = 2014
+
+
+def _event(
+    seq: int,
+    wall_time: str,
+    etype: str,
+    *,
+    code: str = "000001",
+    order_id: int = 0,
+    bid_id: int = 0,
+    ask_id: int = 0,
+    qty: int = 0,
+    price_tick: int = 0,
+    side: str = "",
+    ord_type: str = "",
+) -> dict[str, object]:
+    return {
+        "channel_no": CHANNEL,
+        "seq": seq,
+        "ts": pd.Timestamp(f"{DAY} {wall_time}"),
+        "etype": etype,
+        "code": code,
+        "side": side,
+        "price_tick": price_tick,
+        "qty": qty,
+        "order_id": order_id,
+        "bid_id": bid_id,
+        "ask_id": ask_id,
+        "ord_type": ord_type,
+    }
+
+
+def _synthetic_events(code: str = "000001") -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            _event(1, "09:29:59.980", "order", code=code, order_id=901, qty=500, price_tick=100, side="B", ord_type="L"),
+            _event(2, "09:29:59.990", "order", code=code, order_id=902, qty=300, price_tick=101, side="S", ord_type="L"),
+            _event(3, "09:29:59.995", "order", code=code, order_id=903, qty=300, price_tick=102, side="S", ord_type="L"),
+            # Partial two-level fill, then exit of the remainder.
+            _event(10, "09:30:01.000", "order", code=code, order_id=1, qty=100, price_tick=102, side="B", ord_type="L"),
+            _event(11, "09:30:01.010", "trade", code=code, bid_id=1, ask_id=902, qty=40, price_tick=101),
+            _event(12, "09:30:01.020", "trade", code=code, bid_id=1, ask_id=903, qty=20, price_tick=102),
+            _event(13, "09:30:01.030", "cancel", code=code, order_id=1, qty=40),
+            # Near-touch unfilled cancellation.
+            _event(20, "09:31:00.000", "order", code=code, order_id=2, qty=200, price_tick=100, side="B", ord_type="L"),
+            _event(21, "09:31:00.010", "cancel", code=code, order_id=2, qty=200),
+            # Clear the remaining asks before a market buy: opponent BBO is unavailable.
+            _event(30, "09:32:00.000", "cancel", code=code, order_id=902, qty=260),
+            _event(31, "09:32:00.010", "cancel", code=code, order_id=903, qty=280),
+            _event(32, "09:32:01.000", "order", code=code, order_id=3, qty=300, price_tick=0, side="B", ord_type="M"),
+            # Right-censored order.
+            _event(90, "10:29:59.999", "order", code=code, order_id=4, qty=400, price_tick=99, side="B", ord_type="L"),
+        ]
+    )
+
+
+def _load_document() -> dict[str, object]:
+    return yaml.safe_load(PREREGISTER_PATH.read_text(encoding="utf-8"))
+
+
+def _synthetically_calibrated_document() -> dict[str, object]:
+    document = deepcopy(_load_document())
+    wanted = set(FORMAL_SCORER_LOGICS)
+    selected_params = {
+        record["params_set_id"]
+        for record in document["records"]
+        if record["base_logic"] in wanted
+    }
+    for params_id in selected_params:
+        values = document["parameter_sets"][params_id]
+        for key, value in list(values.items()):
+            if value == "pending_calibration":
+                values[key] = 1.0
+        values.update(
+            {
+                "theta_wall_seconds": 1.0,
+                "theta_events": 1.0,
+                "p": 1.0,
+                "theta_bbo_ticks": 1.0,
+                "theta_marketability_ticks": 1.0,
+                "c_depth": 1.0,
+                "c_levels": 1.0,
+            }
+        )
+    return document
+
+
+def test_catalog_groups_yaml_aggregation_families_and_pending_parameters():
+    catalog = PreregisterCatalog.from_document(_load_document())
+    registry = build_formal_scorer_registry()
+    supported = catalog.supported_specifications(registry)
+
+    assert {spec.base_logic for spec in supported} == set(FORMAL_SCORER_LOGICS)
+    assert all(tuple(spec.formal_columns) == ("count", "qty", "amount") for spec in supported)
+    assert all(spec.pending_calibration for spec in supported)
+    assert catalog.registry_hash == PreregisterCatalog.from_path(PREREGISTER_PATH).registry_hash
+
+
+def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
+    import algobench.formal_engine as module
+
+    calls = {"prestate": 0, "lifecycle": 0}
+    original_prestate = module.build_event_prestate
+    original_lifecycle = module.build_formal_lifecycle
+
+    def counted_prestate(*args, **kwargs):
+        calls["prestate"] += 1
+        return original_prestate(*args, **kwargs)
+
+    def counted_lifecycle(*args, **kwargs):
+        calls["lifecycle"] += 1
+        return original_lifecycle(*args, **kwargs)
+
+    monkeypatch.setattr(module, "build_event_prestate", counted_prestate)
+    monkeypatch.setattr(module, "build_formal_lifecycle", counted_lifecycle)
+    artifacts = build_shared_artifacts(_synthetic_events())
+
+    assert calls == {"prestate": 1, "lifecycle": 1}
+    assert artifacts.lifecycle.attrs["lifecycle_schema_version"] == "lifecycle_v1"
+    assert artifacts.event_prestate.attrs["event_prestate_schema_version"] == "event_prestate_v1"
+    assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
+
+
+def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():
+    document = _synthetically_calibrated_document()
+    supported = PreregisterCatalog.from_document(document).supported_specifications(
+        build_formal_scorer_registry()
+    )
+    pending_id = supported[0].params_set_id
+    document["parameter_sets"][pending_id]["theta_time"] = "pending_calibration"
+    blocked_id = supported[1].specification_id
+    for record in document["records"]:
+        if record["specification_id"] == blocked_id:
+            record["status"] = "blocked"
+            record["status_reason"] = "synthetic blocked test"
+
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(document),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(),
+    )
+    result = engine.run_stock_day(_synthetic_events())
+    by_id = {item.specification_id: item for item in result.telemetry}
+
+    pending_spec = next(spec for spec in supported if spec.params_set_id == pending_id)
+    assert by_id[pending_spec.specification_id].status == "skipped"
+    assert by_id[pending_spec.specification_id].reason == "pending_calibration"
+    assert by_id[blocked_id].status == "skipped"
+    assert by_id[blocked_id].reason == "blocked: synthetic blocked test"
+    for column in pending_spec.formal_columns.values():
+        assert pd.isna(result.row.iloc[0][column])
+
+
+def test_stock_day_without_evidence_orders_keeps_the_daily_row():
+    catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+    engine = FormalFactorEngine(
+        catalog=catalog,
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(),
+    )
+    future_only = pd.DataFrame([_event(100, "10:30:00.000", "cancel", order_id=999, qty=1)])
+
+    result = engine.run_stock_day(future_only)
+
+    assert result.row.loc[0, ["date", "code"]].tolist() == [DAY, "000001"]
+    assert result.row.loc[0, list(result.formal_columns)].isna().all()
+    assert len(result.telemetry) == 13
+    assert {item.reason for item in result.telemetry} == {"no_evidence_orders"}
+
+
+def test_one_synthetic_stock_day_runs_all_13_and_uses_yaml_columns():
+    catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+    registry = build_formal_scorer_registry()
+    engine = FormalFactorEngine(catalog=catalog, scorer_registry=registry, config=EngineConfig())
+
+    result = engine.run_stock_day(_synthetic_events())
+    supported = catalog.supported_specifications(registry)
+    yaml_columns = [column for spec in supported for column in spec.formal_columns.values()]
+
+    assert len(supported) == 13
+    assert len(yaml_columns) == 39
+    assert result.formal_columns == tuple(yaml_columns)
+    assert [column for column in result.row.columns if column in yaml_columns] == yaml_columns
+    assert {item.status for item in result.telemetry} == {"computed"}
+    assert result.row.iloc[0]["config_hash"] == engine.config.config_hash
+    assert result.row.iloc[0]["registry_hash"] == catalog.registry_hash
+
+    # Order 3 lacks a trustworthy opponent BBO; it is excluded, not scored as zero.
+    marketable = next(spec for spec in supported if spec.base_logic == "marketable_fill")
+    item = next(item for item in result.telemetry if item.specification_id == marketable.specification_id)
+    assert item.score_na_count >= 1
+    # Order 4 is too close to 10:30 for every positive H_k.
+    assert item.right_censored_count >= 1
+    assert result.row.iloc[0][
+        diagnostic_column(marketable.specification_id, "coverage_count")
+    ] == pytest.approx(0.5)
+
+
+def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
+    catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+    engine = FormalFactorEngine(
+        catalog=catalog,
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(output_root=tmp_path),
+    )
+    second = _synthetic_events("000002")
+    run = engine.run_day(
+        date=DAY,
+        stock_day_events={"000002": second, "000001": _synthetic_events("000001")},
+    )
+
+    assert run.panel["code"].tolist() == ["000001", "000002"]
+    assert run.shard_path == tmp_path / "panel_win0930_1030" / "shards" / f"date={DAY}.parquet"
+    assert run.telemetry_path == tmp_path / "panel_win0930_1030" / "shards" / f"date={DAY}.telemetry.json"
+    restored = pd.read_parquet(run.shard_path)
+    assert restored["registry_hash"].unique().tolist() == [catalog.registry_hash]
+    telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
+    assert telemetry["output_rows"] == 2
+    assert telemetry["computed_count"] == 26
+    assert telemetry["config_hash"] == engine.config.config_hash
+    assert telemetry["registry_hash"] == catalog.registry_hash
+
+
+def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path):
+    catalog = PreregisterCatalog.from_document(_load_document())
+    engine = FormalFactorEngine(
+        catalog=catalog,
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(output_root=tmp_path),
+    )
+
+    run = engine.run_day(date=DAY, stock_day_events={"000001": _synthetic_events()})
+    telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
+
+    assert telemetry["computed_count"] == 0
+    assert telemetry["skipped_count"] == 13
+    assert {item["reason"] for item in telemetry["factors"]} == {"pending_calibration"}
+    assert {item["horizon_seconds"] for item in telemetry["factors"]} == {None}

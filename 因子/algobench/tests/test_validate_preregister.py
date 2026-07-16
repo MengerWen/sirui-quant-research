@@ -34,9 +34,9 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
 
     assert stats["main_base_factors"] == 53
     assert stats["ctrl_base_factors"] == 5
-    assert stats["specification_variants"] == 66
-    assert stats["formal_columns"] == 198
-    assert stats["statuses"] == {"preregistered": 195, "rejected": 3}
+    assert stats["specification_variants"] == 67
+    assert stats["formal_columns"] == 201
+    assert stats["statuses"] == {"preregistered": 198, "rejected": 3}
     assert stats["layers"] == {
         "layer1": {"base_factors": 9, "specifications": 12, "columns": 36},
         "layer2": {"base_factors": 12, "specifications": 14, "columns": 42},
@@ -44,7 +44,7 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
         "layer4": {"base_factors": 13, "specifications": 13, "columns": 39},
         "layer5": {"base_factors": 6, "specifications": 8, "columns": 24},
         "layer6": {"base_factors": 6, "specifications": 7, "columns": 21},
-        "ctrl": {"base_factors": 5, "specifications": 5, "columns": 15},
+        "ctrl": {"base_factors": 5, "specifications": 6, "columns": 18},
     }
 
 

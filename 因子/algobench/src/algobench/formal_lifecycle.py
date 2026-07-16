@@ -107,6 +107,7 @@ def build_formal_lifecycle(
     windows: EventWindows,
     *,
     pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
+    event_prestate: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Build the formal lifecycle for orders submitted in ``evidence_events``.
 
@@ -121,9 +122,27 @@ def build_formal_lifecycle(
     if context.empty and evidence.empty:
         return _empty_formal_lifecycle()
 
-    from .event_prestate import build_event_prestate
+    if event_prestate is None:
+        from .event_prestate import build_event_prestate
 
-    event_prestate = build_event_prestate(windows)
+        event_prestate = build_event_prestate(windows)
+    elif not isinstance(event_prestate, pd.DataFrame):
+        raise TypeError("event_prestate must be a pandas DataFrame")
+    required_prestate = {
+        "seq",
+        "event_leg",
+        "action_order_id",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "amount_reference_price_tick_pre",
+        "amount_reference_reason_pre",
+        "count_eligible_pre",
+        "qty_eligible_pre",
+        "amount_eligible_pre",
+    }
+    missing_prestate = sorted(required_prestate - set(event_prestate.columns))
+    if missing_prestate:
+        raise KeyError(f"event_prestate is missing required columns: {missing_prestate}")
     order_prestate = {
         (int(row.seq), int(row.action_order_id)): row._asdict()
         for row in event_prestate.loc[

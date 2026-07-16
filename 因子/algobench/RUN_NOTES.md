@@ -599,3 +599,29 @@ Options for user decision:
 - 手工对照测试为 3 股票 × 3 D1，共 9 行、每行 9 个字面量预期收益；覆盖一只股票目标日停牌但 D3/D4 继续、一只股票 D1 无 10:30 前成交、目标日缺 volume、跨除权 adjustment factor，以及 10:30 严格边界、重复/零价/零量 trade。
 - 焦点回归最终实测 `13 passed in 3.45s`（`test_formal_labels.py` 5 项、`test_formal_label_pipeline.py` 5 项、`test_factor_lab_formal9.py` 3 项）。全量离线回归按 `scripts/server-env.sh` 同类环境变量设置并使用仓库内 basetemp，实测 `170 passed, 1 skipped in 30.88s`。
 - 本地未连接 Doris/RQData，因而没有伪造单位审计数字、全深市 shard 数或正式标签有效率；服务器必须先整批刷新/确认 raw 与 pre-adjusted 缓存，再运行审计脚本，审计通过后才运行 builder。此次未写或覆盖 `outputs/attention`，未修改 `research/旧factors`，未执行 git commit/push。
+
+## PLAN 正式因子引擎 Task 1 骨架（2026-07-16）
+
+- 新增 `src/algobench/formal_engine.py`，每股票—日只构建一次 `event_prestate_v1` 和一次 `lifecycle_v1`；`formal_lifecycle.build_formal_lifecycle` 新增可选预建 prestate 输入，旧默认调用保持兼容。13 个 scorer 的函数签名只暴露共享 artifacts，不接收原始事件。
+- 引擎从 `PLAN/factor_preregister.yaml` 分组三口径规格；正式 share 列原样来自 YAML，coverage/activity/分母/窗口总量进入独立 `diag__<specification_id>__*` 审计列。每个规格统一应用 submit-time H_k、`formal_aggregation`、config hash、preregister hash 与 scorer-registry hash。
+- `blocked` 与参数集中任意 `pending_calibration` 默认不调用 scorer，正式列保留为 NaN，并在 telemetry 记录原因；本地测试只在内存副本中把待定参数替换为合成常数，不回写正式定标。
+- 新路径为 `$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030/shards/date=<date>.parquet` 及同名 `.telemetry.json`；测试使用仓库内临时输出，没有覆盖 `outputs/attention`。
+- 焦点测试实测 `19 passed in 8.22s`（`test_formal_engine.py`、`test_formal_lifecycle.py`、`test_validate_preregister.py`）。其中双股票同日 shard 为 2 行，13 个规格共 39 个 YAML share 列、26 条 computed telemetry；右删失与结构性 NaN 均有断言。
+- 未访问 Doris/RQData，未修改 `snapshot.io/query_plan/scheduler`，未执行 git commit/push。任务二 13 个 scorer 的逐公式手算测试尚未完成，本记录不宣称整体因子已验收。
+
+## PLAN 正式因子引擎 Task 2：13 个 scorer（2026-07-16）
+
+- 新增 `src/algobench/formal_scorers.py`：第一层 1—7、第三层 22—25、`ctrl_one_shot_taker` 与 `ctrl_random_cancel` 共 13 个 order-vector scorer。所有函数只接收 `SharedArtifacts + ScoreParameters`，不接收、不排序、不扫描原始事件。
+- hybrid 核统一复用 `formal_primitives.time_kernels`；subhuman 只走 wall time 且正式 scale 由 YAML `scale_50ms` 解析；near-touch 使用下单动作前本方 BBO；depth 使用 `opponent_depth_topn_pre`；multi-level 层数来自该订单成交价去重集合；partial-fill exit 使用最后成交后的首个撤单。
+- `ctrl_one_shot_taker` 简版要求 marketable、快速全成、零撤单和宽窗口同方向唯一目标订单。`ctrl_random_cancel` 简版为撤单比例乘“撤后至 10:30 无同方向新单”；YAML 追加 `params_set58_simple + ctrl05_wide_no_same_side_v2` 三口径，原 pairing v1 记录保留。清单现为 53 主因子、5 ctrl 基础因子、67 规格、201 列（198 preregistered + 3 rejected）。
+- `test_formal_scorers.py` 使用真实 causal replay 的两订单合成序列：订单 1 为两价位 60% 成交后撤余量，订单 2 为 near-touch 未成交快撤；显式手算每个 $S_i$、count/qty/amount、coverage 与 activity。one-shot 另用单订单快速全成序列。
+- scorer 已知答案实测 `14 passed in 1.32s`；与 engine/lifecycle/preregister 合并焦点回归实测 `34 passed in 8.05s`。
+- 本地没有真实校准能力，因此全部正式 theta 继续为 `pending_calibration`；engine 默认 skip 并记录 telemetry。未访问 Doris/RQData，未触碰旧 27 列或 `research/旧factors`，未执行 git commit/push。
+
+## PLAN 正式因子引擎 Task 3：端到端与最终离线回归（2026-07-16）
+
+- `test_formal_engine.py` 从正式 YAML 派生仅存在内存的合成定标副本，让一个合成股票—日运行全部 13 个规格；断言 39 个 share 列与 YAML 逐字一致、marketability 不可判定订单为 score NaN、尾部订单右删失、对应 count coverage 为 `0.5`。正式 YAML 文件本身仍全部保持 `pending_calibration`。
+- 双股票同日端到端产生排序后的 2 行 shard，26 条 computed telemetry；正式 pending 清单另实测 13/13 skipped，JSON 中 horizon 为 null 而非非标准 NaN。无 `[09:30,10:30)` 目标订单的股票仍保留全 NaN 日行和 13 条 `no_evidence_orders` telemetry，避免全深市日 shard 丢行。
+- 最终焦点回归实测 `35 passed in 9.62s`（engine/scorers/lifecycle/preregister）；AlgoBench 全量离线回归实测 `191 passed, 1 skipped in 34.91s`。
+- `python scripts/validate_preregister.py --json` 通过：主/ctrl 基础因子 `53/5`，规格 `67`，正式列 `201`，状态 `198 preregistered + 3 rejected`；ctrl 层为 6 规格、18 列。`python -m compileall -q src tests` 通过。
+- snapshot 唯一 Doris 网关、QueryPlan、DailyScheduler 与存储策略焦点回归实测 `43 passed in 3.09s`；这些红线模块 diff 为空。最终未访问 Doris/RQData、未覆盖 `outputs/attention`、未修改 `research/旧factors`、未执行 git commit/push。

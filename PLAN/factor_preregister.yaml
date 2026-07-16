@@ -408,11 +408,19 @@ parameter_sets:
     theta_qty: "pending_calibration"
     theta_price: "pending_calibration"
     theta_other: "pending_calibration"
+  params_set58_simple:
+    formula_source: "PLAN §5.5; simplified wide-window no-later-same-side scorer"
+    theta_time: "pending_calibration"
+    theta_qty: "pending_calibration"
+    theta_price: "pending_calibration"
+    theta_other: "pending_calibration"
+    criterion_version: "wide_window_no_later_same_side_v1"
+    implementation_note: "interim scorer; pairing upgrade must append a new record version"
 expected_inventory:
   main_base_factors: 53
   ctrl_base_factors: 5
-  specification_variants: 66
-  formal_columns: 198
+  specification_variants: 67
+  formal_columns: 201
 records:
   - record_id: "f01_default_v1_count"
     record_version: "v1"
@@ -6948,4 +6956,102 @@ records:
     status: "preregistered"
     status_reason: null
     supersedes_record_id: null
-
+  - record_id: "ctrl05_wide_no_same_side_v2_count"
+    record_version: "v2"
+    base_factor_id: "ctrl05"
+    specification_id: "ctrl05_wide_no_same_side_v2"
+    formal_column: "ctrl_random_cancel__mkt_szse__win_0930_1030__clock_na__scale_na__seq_cancel_first__match_na__calib_na__decomp_raw__params_set58_simple__score_v1__count"
+    short_alias: "c05_randcancel_simple_c"
+    plan_layer: "ctrl"
+    notebook: "因子/algobench/research/新factors/对照_ctrl/c05_randcancel_simple_c.ipynb"
+    base_logic: "ctrl_random_cancel"
+    formula_source: "PLAN §5.5; simplified scorer v1"
+    logic: "ctrl_random_cancel"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_na"
+    scale: "scale_na"
+    sequence: "seq_cancel_first"
+    matching: "match_na"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set58_simple"
+    score_version: "score_v1"
+    aggregation: "count"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle"]
+    train_period: {start: "2020-01-01", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: "简版：撤单后至 10:30 无同方向新单；pairing 完成后必须追加新版本"
+    supersedes_record_id: null
+  - record_id: "ctrl05_wide_no_same_side_v2_qty"
+    record_version: "v2"
+    base_factor_id: "ctrl05"
+    specification_id: "ctrl05_wide_no_same_side_v2"
+    formal_column: "ctrl_random_cancel__mkt_szse__win_0930_1030__clock_na__scale_na__seq_cancel_first__match_na__calib_na__decomp_raw__params_set58_simple__score_v1__qty"
+    short_alias: "c05_randcancel_simple_q"
+    plan_layer: "ctrl"
+    notebook: "因子/algobench/research/新factors/对照_ctrl/c05_randcancel_simple_q.ipynb"
+    base_logic: "ctrl_random_cancel"
+    formula_source: "PLAN §5.5; simplified scorer v1"
+    logic: "ctrl_random_cancel"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_na"
+    scale: "scale_na"
+    sequence: "seq_cancel_first"
+    matching: "match_na"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set58_simple"
+    score_version: "score_v1"
+    aggregation: "qty"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle"]
+    train_period: {start: "2020-01-01", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: "简版：撤单后至 10:30 无同方向新单；pairing 完成后必须追加新版本"
+    supersedes_record_id: null
+  - record_id: "ctrl05_wide_no_same_side_v2_amount"
+    record_version: "v2"
+    base_factor_id: "ctrl05"
+    specification_id: "ctrl05_wide_no_same_side_v2"
+    formal_column: "ctrl_random_cancel__mkt_szse__win_0930_1030__clock_na__scale_na__seq_cancel_first__match_na__calib_na__decomp_raw__params_set58_simple__score_v1__amount"
+    short_alias: "c05_randcancel_simple_a"
+    plan_layer: "ctrl"
+    notebook: "因子/algobench/research/新factors/对照_ctrl/c05_randcancel_simple_a.ipynb"
+    base_logic: "ctrl_random_cancel"
+    formula_source: "PLAN §5.5; simplified scorer v1"
+    logic: "ctrl_random_cancel"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_na"
+    scale: "scale_na"
+    sequence: "seq_cancel_first"
+    matching: "match_na"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set58_simple"
+    score_version: "score_v1"
+    aggregation: "amount"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle"]
+    train_period: {start: "2020-01-01", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: "简版：撤单后至 10:30 无同方向新单；pairing 完成后必须追加新版本"
+    supersedes_record_id: null
