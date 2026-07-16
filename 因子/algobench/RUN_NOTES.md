@@ -746,3 +746,24 @@ Options for user decision:
 - TDD 首轮：基准测试因 `algobench.historical_baselines` 尚不存在而 collection error；时钟/命名测试因 `ActivityRateBucket/FORMAL_CLOCKS` 尚不存在而 2 个 collection errors；scorer 测试因因子 8 函数尚不存在而 collection error。实现后历史基准定向为 `2 passed`，时钟/命名定向为 `23 passed`，scorer 定向为 `16 passed`，引擎定向为 `11 passed`；包含 formal panel/preregister 的焦点组实测 `68 passed in 15.33s`，日基准 worker 缓存整理后末次复核为 `68 passed in 16.23s`。
 - AlgoBench 全量离线回归按 `scripts/server-env.sh` 模式显式设置 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT`后实测 `235 passed, 1 skipped, 1 warning in 45.92s`；skip 为既有真实慢流水线门禁，warning 为 Jupyter platformdirs 迁移提示。首次未设置环境时得到 `228 passed, 1 skipped, 2 failed, 5 errors in 45.69s`，7 项全部是旧 attention 配置的 `${SIRUI_OUTPUT_ROOT}` 未展开；补齐环境且不修改 attention 业务代码后全绿。
 - 已知中位数、目标日极端值不入自身基准、fallback calibration、因子 9 “越短越高/中位数及以上为 0”、缺基准 blocked 与非前日版本拒绝均有合成断言。业务代码绝对路径扫描无命中；未修改 `snapshot.io/query_plan/scheduler`、`research/旧factors`或 `outputs/attention`，未访问 Doris/RQData，未执行 git commit/push。真实流动性组观察表、充足阈值审核、全样本基准与因子 8/9 panel 仍待服务器运行，未虚报为已完成。
+
+## Prompt 9：`chain_v1` 与同方向正式主动成交簇 artifact（2026-07-16，步骤一）
+
+- 新增 `src/algobench/formal_chains.py`：`chain_v1` 只消费 lifecycle/prestate 与 scorer 已评分候选边，按注册 matching 选边后取连通分量，保存节点/根/尾、边均值/几何均值/20% 分位、数量守恒、价格与 BBO 路径、根任务量、累计成交完成度和链尾时间；没有读取原始事件或 10:30 后数据，也没有新增 Doris/RQData 路径。
+- 同模块新增 `aggressive_cluster_v1`：只使用正式主动方判定为当前 lifecycle 订单的 trade 子事件，按同方向和 K_t=0.01 对应软时间观察域切簇；vendor side 仅留在 lifecycle 交叉验证字段，完全不参与入簇或得分统计。
+- TDD 红灯为两个新测试模块 collection error（缺 `formal_chains` 和新增 scorer 符号）；artifact 实现后 `python -m pytest tests/test_formal_chains.py -q --basetemp=tests/.pytest_tmp_prompt9_artifact` 实测 `2 passed in 0.70s`。scorer 红灯继续保留到下一步骤；真实定标与服务器全样本尚未运行，未执行 git commit/push。
+
+## Prompt 9：因子 26—37/40 与三项 control scorer（2026-07-16，步骤二）
+
+- `formal_scorers.py` 新增 26 aggressive burst、27 child sequence、28 liquidity switching、29—37（含 factor 34 queue optimizing）、40 replenishment，以及 periodic/fixed-clip/volume-participation controls；registry 从 29 logic/35 支持规格扩为 44 logic/50 支持规格，即 150 个现有 YAML 正式列。所有链证据沿用 `EvidenceAssignment` max 回落，29 为逐节点 incident-edge saturation，其他链级证据按 §1.4 回落全链。
+- factor 29/30/31 的三节点闭式答案分别断言端点/中间节点 $1-e^{-1},1-e^{-2}$、全链 $1-e^{-2}$、全链 $1-e^{-2}$；factor 31 固定使用 artifact 边质量 20% 分位，不在均值/几何均值/低分位间择优。32/35/36 均有同幅方向单调性对照；periodic control 断言等间隔弱状态响应序列高于非等间隔强响应序列。
+- 所有链 scorer 返回 `chain_end_ts` 动态锚点；合成链尾 09:40 可判定、10:29:59 右删失，未读取 10:30 后事件。26/27/三项 control 返回 `cluster_end_ts`；factor 40 仍明确作为程序化/被动可能性的对照诊断。
+- `PLAN/factor_preregister.yaml` registry version 更新为 `preregister_v6_20260716_chain_v1_ready`：`chain_v1` producer 固定到仓库相对业务模块并标 ready；factor 34 原三记录只把 blocked→preregistered、reason→null，正式列名/score_v1/params_set34/三段数据期均不变。validator 实测 `53 main + 5 ctrl, 70 specs, 210 columns, 207 preregistered + 3 rejected`，其测试 `9 passed in 4.12s`。
+- 新 artifact/scorer/engine/preregister 焦点组使用仓库内 basetemp 实测 `44 passed in 15.69s`；更早 scorer-only 首轮为 `6 passed in 1.08s`。本地未访问 Doris/RQData，真实 theta、activity baseline、深市全期 coverage 与 panel 仍待服务器；未执行 git commit/push。
+
+### 最终离线回归与红线复核
+
+- 修正 replenishment 的可判定基准：无 run 订单以 `last_trade_ts`（无成交则 `submit_ts`）作为 0 分观察起点，run 节点统一使用末端订单 `terminal_ts`，避免复用 pair helper 后把无撤单订单错误排出分母。另增加 factor 34 队列改善优于队列恶化的正向断言；artifact/scorer 组合末次定向实测 `9 passed in 1.26s`。
+- 从 `因子/algobench` 按 `scripts/server-env.sh` 的仓库根/输出根环境变量模式运行最终全量离线回归，实测 `244 passed, 1 skipped in 48.97s`；skip 为既有需显式启用真实 Doris 的慢流水线门禁。设置 `JUPYTER_PLATFORM_DIRS=1` 后无 warning。
+- `python -m compileall -q`、`python scripts/validate_preregister.py --json`、`git diff --check` 均通过；validator 实测 `53 main + 5 ctrl, 70 specs, 210 columns, 207 preregistered + 3 rejected`。新增业务模块/测试/实施计划的 Windows 与 `/home/...` 绝对路径扫描无命中。
+- `snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` diff 均为空；未访问 Doris/RQData，未生成真实深市 panel/coverage/耗时或 theta，未执行 git commit/push。

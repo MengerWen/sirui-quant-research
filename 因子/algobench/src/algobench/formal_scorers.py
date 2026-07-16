@@ -9,6 +9,12 @@ from typing import Callable
 
 import pandas as pd
 
+from .formal_chains import (
+    AggressiveClusterArtifact,
+    ChainArtifact,
+    build_aggressive_clusters,
+    build_order_chains,
+)
 from .formal_engine import (
     HistoricalBaselineBlocked,
     ScoreParameters,
@@ -62,6 +68,21 @@ FORMAL_SCORER_LOGICS = (
     "instant_fill_fraction",
     "depth_consuming",
     "multi_level_sweep",
+    "aggressive_burst",
+    "child_execution_sequence",
+    "liquidity_switching_cycle",
+    "soft_run_membership",
+    "long_run_saturation",
+    "high_confidence_run",
+    "repricing_run",
+    "bbo_following_run",
+    "cost_saving_run",
+    "aggressive_escalation_run",
+    "execution_completing_run",
+    "iceberg_like_replenishment",
+    "ctrl_periodic_slicing",
+    "ctrl_fixed_clip",
+    "ctrl_volume_participation",
     "ctrl_one_shot_taker",
     "ctrl_random_cancel",
 )
@@ -505,11 +526,41 @@ def score_cancel_repost_burst(
 def score_queue_optimizing_run(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    """Fail closed until Prompt 9 supplies the preregistered chain artifact."""
+    """Factor 34: repeated chain steps that improve price-time queue position."""
 
-    del artifacts, params
-    raise RuntimeError(
-        "queue_optimizing_run is blocked until Prompt 9 provides chain_v1"
+    chain_artifact = _chain_artifact(artifacts, params)
+    cancel_prestate = _cancel_prestate_map(artifacts)
+    scores: dict[str, float] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        edges = chain_artifact.edges.loc[
+            chain_artifact.edges["chain_id"].eq(chain.chain_id)
+        ]
+        improvements: list[float] = []
+        for edge in edges.itertuples(index=False):
+            old = cancel_prestate.get(
+                (int(edge.cancel_order_id), int(edge.cancel_seq))
+            )
+            new = _prestate_for_order(artifacts, int(edge.replacement_order_id))
+            if old is None or new is None:
+                continue
+            old_ahead = _optional_non_negative(old.get("qty_ahead_pre"))
+            new_ahead = _optional_non_negative(new.get("qty_ahead_pre"))
+            if old_ahead is None or new_ahead is None:
+                continue
+            value = _queue_improvement(old_ahead, new_ahead, params)
+            if not math.isnan(value):
+                improvements.append(value)
+        if not improvements:
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        scores[str(chain.chain_id)] = (
+            float(chain.edge_quality_q20)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * float(chain.quantity_conservation)
+            * (sum(improvements) / len(improvements))
+        )
+    return _chain_output(
+        artifacts, "queue_optimizing_run", chain_artifact, scores
     )
 
 
@@ -629,6 +680,348 @@ def score_multi_level_sweep(
         return marketable * min(1.0, speed) * level_evidence
 
     return _row_scores(artifacts, "multi_level_sweep", score)
+
+
+def score_aggressive_burst(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 26: compact same-side formal-aggressor execution clusters."""
+
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    scores: dict[str, float] = {}
+    for cluster in cluster_artifact.clusters.itertuples(index=False):
+        length = sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+        quality = _geometric_mean(
+            [
+                float(cluster.edge_time_quality_mean),
+                float(cluster.quantity_stability),
+                float(cluster.depth_consumption),
+            ]
+        )
+        scores[str(cluster.cluster_id)] = length * quality
+    return _aggressive_cluster_output(
+        artifacts, "aggressive_burst", cluster_artifact, scores
+    )
+
+
+def score_child_execution_sequence(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 27: stable child execution with gradual completion/state timing."""
+
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    scores: dict[str, float] = {}
+    for cluster in cluster_artifact.clusters.itertuples(index=False):
+        length = sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+        relation = 0.5 + 0.5 * max(
+            float(cluster.state_response),
+            float(cluster.market_volume_alignment),
+        )
+        quality = _geometric_mean(
+            [
+                float(cluster.edge_time_quality_mean),
+                float(cluster.quantity_stability),
+                float(cluster.completion_ratio),
+            ]
+        )
+        scores[str(cluster.cluster_id)] = length * quality * relation
+    return _aggressive_cluster_output(
+        artifacts, "child_execution_sequence", cluster_artifact, scores
+    )
+
+
+def score_liquidity_switching_cycle(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 28: passive-to-aggressive chain transitions with execution."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores: dict[str, float] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        path = _chain_marketability_path(artifacts, chain.order_ids, params)
+        if not path or any(math.isnan(value) for value in path):
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        increases = [max(path[index] - path[index - 1], 0.0) for index in range(1, len(path))]
+        switch = sat(sum(increases), c=params.c_x)
+        passive_start = 1.0 - path[0]
+        aggressive_finish = max(path[1:], default=path[0])
+        motif = _geometric_mean(
+            [passive_start, aggressive_finish, switch, float(chain.completion_ratio)]
+        )
+        scores[str(chain.chain_id)] = (
+            float(chain.edge_quality_q20)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * motif
+        )
+    return _chain_output(
+        artifacts, "liquidity_switching_cycle", chain_artifact, scores
+    )
+
+
+def score_soft_run_membership(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 29: incident matched-edge quality saturation at each node."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    scores = {order_id: 0.0 for order_id in order_ids}
+    for edge in chain_artifact.edges.itertuples(index=False):
+        quality = float(edge.edge_score)
+        scores[int(edge.cancel_order_id)] += quality
+        scores[int(edge.replacement_order_id)] += quality
+    for order_id, value in list(scores.items()):
+        scores[order_id] = sat(value, c=params.c_x)
+    return _chain_node_output(
+        artifacts,
+        "soft_run_membership",
+        chain_artifact,
+        pd.Series(scores, dtype="float64").rename_axis("order_id"),
+    )
+
+
+def score_long_run_saturation(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 30: mean edge quality times continuous chain-length saturation."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores = {
+        str(chain.chain_id): float(chain.edge_quality_mean)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        for chain in chain_artifact.chains.itertuples(index=False)
+    }
+    return _chain_output(artifacts, "long_run_saturation", chain_artifact, scores)
+
+
+def score_high_confidence_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 31: chain length constrained by the edge-quality 20% quantile."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores = {
+        str(chain.chain_id): float(chain.edge_quality_q20)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        for chain in chain_artifact.chains.itertuples(index=False)
+    }
+    return _chain_output(artifacts, "high_confidence_run", chain_artifact, scores)
+
+
+def score_repricing_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 32: consistent, non-zero directed repricing along a soft chain."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores = {
+        str(chain.chain_id): float(chain.edge_quality_mean)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * float(chain.repricing_edge_fraction)
+        * float(chain.price_direction_consistency)
+        * sat(float(chain.absolute_price_change_mean), c=params.c_price)
+        for chain in chain_artifact.chains.itertuples(index=False)
+    }
+    return _chain_output(artifacts, "repricing_run", chain_artifact, scores)
+
+
+def score_bbo_following_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 33: strong chain whose quote displacement follows same-side BBO."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores: dict[str, float] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        residual = float(chain.bbo_follow_residual_mean)
+        if not math.isfinite(residual):
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        scores[str(chain.chain_id)] = (
+            float(chain.edge_quality_q20)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * float(chain.repricing_edge_fraction)
+            * math.exp(-residual / params.theta_bbo_ticks)
+        )
+    return _chain_output(artifacts, "bbo_following_run", chain_artifact, scores)
+
+
+def score_cost_saving_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 35: quantity-conserving saving path that eventually executes."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores = {
+        str(chain.chain_id): float(chain.edge_quality_mean)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * float(chain.quantity_conservation)
+        * float(chain.completion_ratio)
+        * float(chain.price_direction_consistency)
+        * sat(float(chain.saving_price_change_total), c=params.c_price)
+        for chain in chain_artifact.chains.itertuples(index=False)
+    }
+    return _chain_output(artifacts, "cost_saving_run", chain_artifact, scores)
+
+
+def score_aggressive_escalation_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 36: monotonically increasing price/marketability urgency."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores: dict[str, float] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        path = _chain_marketability_path(artifacts, chain.order_ids, params)
+        marketability_gain = (
+            sum(max(path[index] - path[index - 1], 0.0) for index in range(1, len(path)))
+            if path and not any(math.isnan(value) for value in path)
+            else 0.0
+        )
+        urgency = max(
+            sat(float(chain.aggressive_price_change_total), c=params.c_price),
+            sat(marketability_gain, c=params.c_x),
+        )
+        scores[str(chain.chain_id)] = (
+            float(chain.edge_quality_mean)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * float(chain.quantity_conservation)
+            * float(chain.price_direction_consistency)
+            * urgency
+        )
+    return _chain_output(
+        artifacts, "aggressive_escalation_run", chain_artifact, scores
+    )
+
+
+def score_execution_completing_run(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 37: conserved chain whose root task is progressively completed."""
+
+    chain_artifact = _chain_artifact(artifacts, params)
+    scores = {
+        str(chain.chain_id): float(chain.edge_quality_mean)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * float(chain.quantity_conservation)
+        * float(chain.completion_ratio)
+        for chain in chain_artifact.chains.itertuples(index=False)
+    }
+    return _chain_output(
+        artifacts, "execution_completing_run", chain_artifact, scores
+    )
+
+
+def score_iceberg_like_replenishment(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 40 diagnostic: repeated post-trade same/near-price replenishment."""
+
+    lifecycle = artifacts.lifecycle.sort_values(["side", "submit_seq"], kind="mergesort")
+    links: list[tuple[int, int, float, pd.Timestamp]] = []
+    for _, side_rows in lifecycle.groupby("side", sort=True):
+        ordered = list(side_rows.itertuples(index=False))
+        for old, new in zip(ordered, ordered[1:]):
+            if pd.isna(old.last_trade_ts) or pd.Timestamp(new.submit_ts) < pd.Timestamp(old.last_trade_ts):
+                continue
+            time_score = _hybrid_kernel(
+                old.last_trade_ts,
+                new.submit_ts,
+                old.last_trade_seq,
+                new.submit_seq,
+                params,
+            )
+            old_price = _optional_positive(old.submit_price_tick)
+            new_price = _optional_positive(new.submit_price_tick)
+            old_qty = _optional_positive(old.submit_qty)
+            new_qty = _optional_positive(new.submit_qty)
+            if (
+                math.isnan(time_score)
+                or old_price is None
+                or new_price is None
+                or old_qty is None
+                or new_qty is None
+            ):
+                continue
+            price_score = math.exp(-abs(new_price - old_price) / params.theta_price)
+            quantity_score = math.exp(
+                -abs(math.log(new_qty / old_qty)) / params.theta_qty
+            )
+            score = _geometric_mean([time_score, price_score, quantity_score])
+            links.append(
+                (
+                    int(old.order_id),
+                    int(new.order_id),
+                    score,
+                    pd.Timestamp(new.terminal_ts)
+                    if not pd.isna(new.terminal_ts)
+                    else pd.Timestamp(new.submit_ts),
+                )
+            )
+    evidence = _connected_link_evidence(links, params.c_group, "replenishment")
+    return _run_evidence_output(
+        artifacts, "iceberg_like_replenishment", evidence
+    )
+
+
+def score_ctrl_periodic_slicing(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Control §5.1: clock periodicity discounted by market-state response."""
+
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    scores: dict[str, float] = {}
+    for cluster in cluster_artifact.clusters.itertuples(index=False):
+        cv = float(cluster.interval_cv)
+        periodicity = 0.0 if not math.isfinite(cv) else 1.0 / (1.0 + cv)
+        scores[str(cluster.cluster_id)] = (
+            sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+            * periodicity
+            * (1.0 - float(cluster.state_response))
+        )
+    return _aggressive_cluster_output(
+        artifacts, "ctrl_periodic_slicing", cluster_artifact, scores
+    )
+
+
+def score_ctrl_fixed_clip(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Control §5.2: stable child quantity with weak state/repost evidence."""
+
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    repost_by_order = _best_pair_score_by_order(artifacts, params)
+    scores: dict[str, float] = {}
+    for cluster in cluster_artifact.clusters.itertuples(index=False):
+        repost = max((repost_by_order.get(int(value), 0.0) for value in cluster.order_ids), default=0.0)
+        scores[str(cluster.cluster_id)] = (
+            sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+            * float(cluster.quantity_stability)
+            * (1.0 - float(cluster.state_response))
+            * (1.0 - repost)
+        )
+    return _aggressive_cluster_output(
+        artifacts, "ctrl_fixed_clip", cluster_artifact, scores
+    )
+
+
+def score_ctrl_volume_participation(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Control §5.3: child size/frequency aligned with recent market volume."""
+
+    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
+    scores = {
+        str(cluster.cluster_id): sat(
+            max(int(cluster.node_count) - 1, 0), c=params.c_group
+        )
+        * float(cluster.market_volume_alignment)
+        for cluster in cluster_artifact.clusters.itertuples(index=False)
+    }
+    return _aggressive_cluster_output(
+        artifacts, "ctrl_volume_participation", cluster_artifact, scores
+    )
 
 
 def score_ctrl_one_shot_taker(
@@ -851,6 +1244,114 @@ def build_formal_scorer_registry() -> ScorerRegistry:
         ScorerRegistration("instant_fill_fraction", score_instant_fill_fraction),
         ScorerRegistration("depth_consuming", score_depth_consuming),
         ScorerRegistration("multi_level_sweep", score_multi_level_sweep),
+        ScorerRegistration(
+            "aggressive_burst",
+            score_aggressive_burst,
+            horizon_anchor_column="cluster_end_ts",
+            clocks=("clock_hybrid",),
+            sequences=("seq_na",),
+            matchings=("match_na",),
+        ),
+        ScorerRegistration(
+            "child_execution_sequence",
+            score_child_execution_sequence,
+            horizon_anchor_column="cluster_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "liquidity_switching_cycle",
+            score_liquidity_switching_cycle,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "soft_run_membership",
+            score_soft_run_membership,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "long_run_saturation",
+            score_long_run_saturation,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "high_confidence_run",
+            score_high_confidence_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "repricing_run",
+            score_repricing_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "bbo_following_run",
+            score_bbo_following_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "cost_saving_run",
+            score_cost_saving_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "aggressive_escalation_run",
+            score_aggressive_escalation_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "execution_completing_run",
+            score_execution_completing_run,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "iceberg_like_replenishment",
+            score_iceberg_like_replenishment,
+            horizon_anchor_column="chain_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "ctrl_periodic_slicing",
+            score_ctrl_periodic_slicing,
+            horizon_anchor_column="cluster_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "ctrl_fixed_clip",
+            score_ctrl_fixed_clip,
+            horizon_anchor_column="cluster_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+        ),
+        ScorerRegistration(
+            "ctrl_volume_participation",
+            score_ctrl_volume_participation,
+            horizon_anchor_column="cluster_end_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+            calibrations=("calib_histmed_liqfallback",),
+            baseline_kinds=("activity",),
+        ),
         ScorerRegistration("ctrl_one_shot_taker", score_ctrl_one_shot_taker),
         ScorerRegistration(
             "ctrl_random_cancel",
@@ -885,6 +1386,208 @@ def _scored_pair_edges(
         quantity_component=quantity_component,
         include_price=include_price,
     )
+
+
+def _chain_artifact(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ChainArtifact:
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    return build_order_chains(
+        artifacts.lifecycle,
+        artifacts.event_prestate,
+        edges,
+        matching=params.matching,
+    )
+
+
+def _aggressive_cluster_artifact(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> AggressiveClusterArtifact:
+    return build_aggressive_clusters(
+        artifacts.lifecycle,
+        artifacts.event_prestate,
+        theta_wall_seconds=params.theta_wall_seconds,
+        theta_events=params.theta_events,
+        theta_qty=params.theta_qty,
+        p=params.p,
+        c_group=params.c_group,
+        c_depth=params.c_depth,
+        c_x=params.c_x,
+    )
+
+
+def _chain_output(
+    artifacts: SharedArtifacts,
+    name: str,
+    artifact: ChainArtifact,
+    score_by_chain: dict[str, float],
+) -> ScorerOutput:
+    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    assignments: list[EvidenceAssignment] = []
+    unavailable: set[int] = set()
+    for chain in artifact.chains.itertuples(index=False):
+        score = float(score_by_chain.get(str(chain.chain_id), math.nan))
+        ids = tuple(int(value) for value in chain.order_ids)
+        if not math.isfinite(score):
+            unavailable.update(ids)
+            continue
+        assignments.append(
+            EvidenceAssignment(
+                order_ids=ids,
+                score=score,
+                source=f"{name}:{chain.chain_id}",
+            )
+        )
+    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    for order_id in unavailable:
+        scores.loc[order_id] = math.nan
+    return _chain_node_output(artifacts, name, artifact, scores)
+
+
+def _chain_node_output(
+    artifacts: SharedArtifacts,
+    name: str,
+    artifact: ChainArtifact,
+    scores: pd.Series,
+) -> ScorerOutput:
+    anchors: dict[int, pd.Timestamp | pd.NaT] = {}
+    for row in artifacts.lifecycle.itertuples(index=False):
+        order_id = int(row.order_id)
+        if not pd.isna(getattr(row, "last_cancel_ts", pd.NaT)):
+            anchors[order_id] = pd.Timestamp(row.last_cancel_ts)
+        elif not pd.isna(getattr(row, "terminal_ts", pd.NaT)):
+            anchors[order_id] = pd.Timestamp(row.terminal_ts)
+        else:
+            anchors[order_id] = pd.Timestamp(row.submit_ts)
+    for chain in artifact.chains.itertuples(index=False):
+        end = pd.Timestamp(chain.chain_end_ts) if not pd.isna(chain.chain_end_ts) else pd.NaT
+        for order_id in chain.order_ids:
+            anchors[int(order_id)] = end
+    result = pd.to_numeric(scores, errors="coerce").astype("float64").rename(name)
+    result.index = pd.Index([int(value) for value in result.index], name="order_id")
+    return ScorerOutput(
+        scores=result,
+        horizon_anchors=pd.Series(anchors, name="chain_end_ts").rename_axis(
+            "order_id"
+        ),
+    )
+
+
+def _aggressive_cluster_output(
+    artifacts: SharedArtifacts,
+    name: str,
+    artifact: AggressiveClusterArtifact,
+    score_by_cluster: dict[str, float],
+) -> ScorerOutput:
+    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    assignments: list[EvidenceAssignment] = []
+    unavailable: set[int] = set()
+    anchors = {
+        int(row.order_id): pd.Timestamp(row.submit_ts)
+        for row in artifacts.lifecycle.itertuples(index=False)
+    }
+    for cluster in artifact.clusters.itertuples(index=False):
+        ids = tuple(int(value) for value in cluster.order_ids)
+        score = float(score_by_cluster.get(str(cluster.cluster_id), math.nan))
+        if math.isfinite(score):
+            assignments.append(
+                EvidenceAssignment(
+                    order_ids=ids,
+                    score=score,
+                    source=f"{name}:{cluster.cluster_id}",
+                )
+            )
+        else:
+            unavailable.update(ids)
+        for order_id in ids:
+            anchors[order_id] = pd.Timestamp(cluster.cluster_end_ts)
+    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    for order_id in unavailable:
+        scores.loc[order_id] = math.nan
+    return ScorerOutput(
+        scores=scores,
+        horizon_anchors=pd.Series(anchors, name="cluster_end_ts").rename_axis(
+            "order_id"
+        ),
+    )
+
+
+def _chain_marketability_path(
+    artifacts: SharedArtifacts,
+    order_ids: tuple[int, ...],
+    params: ScoreParameters,
+) -> list[float]:
+    lifecycle = _lifecycle_by_order(artifacts)
+    path: list[float] = []
+    for order_id in order_ids:
+        row = lifecycle.get(int(order_id))
+        path.append(
+            _marketability_for_order(artifacts, row, params)
+            if row is not None
+            else math.nan
+        )
+    return path
+
+
+def _connected_link_evidence(
+    links: list[tuple[int, int, float, pd.Timestamp]],
+    length_scale: float,
+    source: str,
+) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    parent: dict[int, int] = {}
+
+    def find(node: int) -> int:
+        parent.setdefault(node, node)
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    def union(left: int, right: int) -> None:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            parent[max(root_left, root_right)] = min(root_left, root_right)
+
+    for old, new, _, _ in links:
+        union(old, new)
+    by_component: dict[int, list[tuple[int, int, float, pd.Timestamp]]] = {}
+    for link in links:
+        by_component.setdefault(find(link[0]), []).append(link)
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+    for number, component in enumerate(by_component.values(), start=1):
+        ids = tuple(
+            dict.fromkeys(
+                value
+                for old, new, _, _ in component
+                for value in (int(old), int(new))
+            )
+        )
+        quality = _geometric_mean([float(link[2]) for link in component])
+        score = quality * sat(max(len(ids) - 1, 0), c=length_scale)
+        evidence.append(
+            (
+                ids,
+                score,
+                max(pd.Timestamp(link[3]) for link in component),
+                f"{source}:{number}",
+            )
+        )
+    return evidence
+
+
+def _best_pair_score_by_order(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> dict[int, float]:
+    if artifacts.pair_candidates.empty:
+        return {}
+    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    matched = match_candidate_edges(edges, mode=params.matching)
+    best: dict[int, float] = {}
+    for edge in matched.itertuples(index=False):
+        score = float(edge.edge_score)
+        for order_id in (int(edge.cancel_order_id), int(edge.replacement_order_id)):
+            best[order_id] = max(best.get(order_id, 0.0), score)
+    return best
 
 
 def _matched_pair_output(
@@ -949,6 +1652,47 @@ def _evidence_output(
     return ScorerOutput(
         scores=scores,
         horizon_anchors=pd.Series(anchors, name="pair_cancel_ts").rename_axis(
+            "order_id"
+        ),
+    )
+
+
+def _run_evidence_output(
+    artifacts: SharedArtifacts,
+    name: str,
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
+) -> ScorerOutput:
+    """Assign run evidence with terminal/trade-aware chain-tail anchors."""
+
+    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
+    assignments = [
+        EvidenceAssignment(order_ids=ids, score=score, source=source)
+        for ids, score, _, source in evidence
+        if not math.isnan(float(score))
+    ]
+    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    anchors: dict[int, pd.Timestamp] = {}
+    for row in artifacts.lifecycle.itertuples(index=False):
+        value = (
+            row.last_trade_ts
+            if not pd.isna(getattr(row, "last_trade_ts", pd.NaT))
+            else row.submit_ts
+        )
+        anchors[int(row.order_id)] = pd.Timestamp(value)
+    selected_score = {order_id: 0.0 for order_id in order_ids}
+    for ids, score, anchor, _ in evidence:
+        timestamp = pd.Timestamp(anchor)
+        for order_id in ids:
+            order_id = int(order_id)
+            if score > selected_score[order_id] or (
+                score == selected_score[order_id]
+                and timestamp > anchors[order_id]
+            ):
+                selected_score[order_id] = float(score)
+                anchors[order_id] = timestamp
+    return ScorerOutput(
+        scores=scores,
+        horizon_anchors=pd.Series(anchors, name="chain_end_ts").rename_axis(
             "order_id"
         ),
     )

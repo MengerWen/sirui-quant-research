@@ -1,0 +1,233 @@
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+import pytest
+
+from algobench.formal_chains import (
+    AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
+    CHAIN_SCHEMA_VERSION,
+    build_aggressive_clusters,
+    build_order_chains,
+)
+
+
+DAY = "2024-01-02"
+
+
+def _ts(value: str) -> pd.Timestamp:
+    return pd.Timestamp(f"{DAY} {value}")
+
+
+def _life(
+    order_id: int,
+    submit_seq: int,
+    submit_time: str,
+    *,
+    price: int,
+    qty: int = 100,
+    traded_qty: int = 0,
+    terminal_time: str | None = None,
+    trade_events: list[dict[str, object]] | None = None,
+) -> dict[str, object]:
+    return {
+        "date": DAY,
+        "code": "000001",
+        "channel_no": 2014,
+        "order_id": order_id,
+        "submit_seq": submit_seq,
+        "submit_ts": _ts(submit_time),
+        "side": "B",
+        "ord_type": "L",
+        "submit_price_tick": price,
+        "submit_qty": qty,
+        "trade_events": trade_events or [],
+        "cancel_events": [],
+        "traded_qty": traded_qty,
+        "cancelled_qty": 0,
+        "live_qty": max(qty - traded_qty, 0),
+        "fill_ratio": traded_qty / qty,
+        "cancel_ratio": 0.0,
+        "last_cancel_ts": pd.NaT,
+        "last_cancel_seq": pd.NA,
+        "terminal_ts": _ts(terminal_time or submit_time),
+        "terminal_seq": submit_seq,
+        "end_state": "filled" if traded_qty == qty else "live_at_1030",
+    }
+
+
+def _scored_edge(
+    old: int,
+    cancel_seq: int,
+    replacement: int,
+    replacement_seq: int,
+    *,
+    score: float,
+    quantity_similarity: float,
+    old_price: int,
+    new_price: int,
+) -> dict[str, object]:
+    change = new_price - old_price
+    return {
+        "cancel_order_id": old,
+        "cancel_seq": cancel_seq,
+        "cancel_ts": _ts("09:30:10" if old == 1 else "09:30:20"),
+        "replacement_order_id": replacement,
+        "replacement_submit_seq": replacement_seq,
+        "replacement_submit_ts": _ts("09:30:10" if replacement == 2 else "09:30:20"),
+        "side": "B",
+        "sequence_mode": "cancel_first",
+        "abs_delta_t_seconds": 0.0,
+        "abs_delta_event_count": 0.0,
+        "cancel_event_qty": 100.0,
+        "replacement_submit_qty": 100.0,
+        "abs_log_qty_ratio_cancelled": -math.log(quantity_similarity),
+        "old_price_tick": float(old_price),
+        "new_price_tick": float(new_price),
+        "price_change_ticks": float(change),
+        "directed_price_change_ticks": float(change),
+        "edge_score": score,
+        "time_similarity": 1.0,
+        "quantity_similarity": quantity_similarity,
+        "price_similarity": math.exp(-abs(change)),
+    }
+
+
+def _order_prestate(prices: list[int]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "event_leg": "order",
+                "action_order_id": index,
+                "seq": index * 10,
+                "best_bid_tick_pre": price - 1,
+                "best_ask_tick_pre": price + 1,
+                "opponent_depth_topn_pre": 100.0,
+                "recent_trade_qty_pre": 0.0,
+            }
+            for index, price in enumerate(prices, start=1)
+        ]
+    )
+
+
+def test_chain_v1_connected_component_statistics_have_known_answers():
+    lifecycle = pd.DataFrame(
+        [
+            _life(1, 10, "09:30:00", price=100, terminal_time="09:30:10"),
+            _life(2, 20, "09:30:10", price=101, terminal_time="09:30:20"),
+            _life(
+                3,
+                30,
+                "09:30:20",
+                price=102,
+                traded_qty=100,
+                terminal_time="09:30:21",
+            ),
+            _life(4, 40, "09:31:00", price=99),
+        ]
+    )
+    edges = pd.DataFrame(
+        [
+            _scored_edge(
+                1, 19, 2, 20, score=0.9, quantity_similarity=0.95,
+                old_price=100, new_price=101,
+            ),
+            _scored_edge(
+                2, 29, 3, 30, score=0.7, quantity_similarity=0.8,
+                old_price=101, new_price=102,
+            ),
+        ]
+    )
+
+    artifact = build_order_chains(
+        lifecycle,
+        _order_prestate([100, 101, 102, 99]),
+        edges,
+        matching="match_local_best",
+    )
+
+    assert artifact.schema_version == CHAIN_SCHEMA_VERSION == "chain_v1"
+    assert len(artifact.chains) == 1
+    chain = artifact.chains.iloc[0]
+    assert chain["order_ids"] == (1, 2, 3)
+    assert chain["tail_order_ids"] == (3,)
+    assert chain["node_count"] == 3
+    assert chain["edge_count"] == 2
+    assert chain["edge_quality_mean"] == pytest.approx(0.8)
+    assert chain["edge_quality_q20"] == pytest.approx(0.74)
+    assert chain["edge_quality_geomean"] == pytest.approx(math.sqrt(0.9 * 0.7))
+    assert chain["quantity_conservation"] == pytest.approx(math.sqrt(0.95 * 0.8))
+    assert chain["directed_price_change_total"] == 2.0
+    assert chain["price_direction_consistency"] == 1.0
+    assert chain["bbo_follow_similarity"] == pytest.approx(1.0)
+    assert chain["target_qty"] == 100.0
+    assert chain["completion_ratio"] == 1.0
+    assert chain["chain_end_ts"] == _ts("09:30:21")
+    assert artifact.edges["chain_id"].nunique() == 1
+
+
+def _aggressive_trade(
+    order_id: int,
+    seq: int,
+    time: str,
+    *,
+    formal_order_id: int | None = None,
+    vendor_side: str = "B",
+) -> dict[str, object]:
+    resolved = order_id if formal_order_id is None else formal_order_id
+    return {
+        "seq": seq,
+        "ts": _ts(time),
+        "qty": 100,
+        "price_tick": 101,
+        "formal_aggressor_determined": True,
+        "formal_aggressor_order_id": resolved,
+        "formal_aggressor_side": "B",
+        "vendor_aggressor_side_raw": vendor_side,
+    }
+
+
+def test_aggressive_cluster_uses_formal_aggressor_not_vendor_side():
+    lifecycle = pd.DataFrame(
+        [
+            _life(
+                1, 10, "09:30:00", price=101, traded_qty=100,
+                terminal_time="09:30:00.010",
+                trade_events=[_aggressive_trade(1, 11, "09:30:00.010")],
+            ),
+            _life(
+                2, 20, "09:30:01", price=101, traded_qty=100,
+                terminal_time="09:30:01.010",
+                trade_events=[
+                    _aggressive_trade(2, 21, "09:30:01.010", vendor_side="S")
+                ],
+            ),
+            _life(
+                3, 30, "09:30:02", price=101, traded_qty=100,
+                terminal_time="09:30:02.010",
+                trade_events=[
+                    _aggressive_trade(3, 31, "09:30:02.010", formal_order_id=999)
+                ],
+            ),
+        ]
+    )
+    prestate = _order_prestate([101, 101, 101])
+
+    artifact = build_aggressive_clusters(
+        lifecycle,
+        prestate,
+        theta_wall_seconds=1.0,
+        theta_events=20.0,
+        theta_qty=1.0,
+        p=1.0,
+        c_group=1.0,
+        c_depth=1.0,
+        c_x=1.0,
+    )
+
+    assert artifact.schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    assert artifact.nodes["order_id"].tolist() == [1, 2]
+    assert artifact.clusters.iloc[0]["order_ids"] == (1, 2)
+    assert artifact.clusters.iloc[0]["node_count"] == 2
+

@@ -1,7 +1,7 @@
 # 清单冻结规则：任何修改只能追加新版本记录，不回写、不删除、不覆盖既有记录。
 # 校准脚本冻结 theta 后，必须以新 registry_version 和新 record_version 追加记录。
 schema_version: "factor_preregister_v1"
-registry_version: "preregister_v5_20260716_hist_baseline_f08_f09"
+registry_version: "preregister_v6_20260716_chain_v1_ready"
 mutation_policy: "append_only_new_version_records"
 research_scope:
   market: "mkt_szse"
@@ -62,9 +62,8 @@ artifact_registry:
     status: "ready"
   chain:
     artifact_version: "chain_v1"
-    producer: "Prompt 9"
-    status: "blocked"
-    status_reason: "Prompt 9 formal chain artifact is not ready"
+    producer: "因子/algobench/src/algobench/formal_chains.py"
+    status: "ready"
 calibration_protocols:
   calibration_protocol_v1:
     lambda_cross_day_history: "train_period_only_strict_dprime_lt_d"
@@ -4257,8 +4256,8 @@ records:
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
     decomposition_pair_id: null
     paired_formal_column: null
-    status: "blocked"
-    status_reason: "Prompt 9 chain_v1 artifact is not ready"
+    status: "preregistered"
+    status_reason: null
     supersedes_record_id: null
   - record_id: "f34_default_v1_qty"
     record_version: "v1"
@@ -4290,8 +4289,8 @@ records:
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
     decomposition_pair_id: null
     paired_formal_column: null
-    status: "blocked"
-    status_reason: "Prompt 9 chain_v1 artifact is not ready"
+    status: "preregistered"
+    status_reason: null
     supersedes_record_id: null
   - record_id: "f34_default_v1_amount"
     record_version: "v1"
@@ -4323,8 +4322,8 @@ records:
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
     decomposition_pair_id: null
     paired_formal_column: null
-    status: "blocked"
-    status_reason: "Prompt 9 chain_v1 artifact is not ready"
+    status: "preregistered"
+    status_reason: null
     supersedes_record_id: null
   - record_id: "f35_default_v1_count"
     record_version: "v1"

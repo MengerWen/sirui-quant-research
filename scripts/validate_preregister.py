@@ -69,9 +69,8 @@ EXPECTED_ARTIFACT_REGISTRY = {
     },
     "chain": {
         "artifact_version": "chain_v1",
-        "producer": "Prompt 9",
-        "status": "blocked",
-        "status_reason": "Prompt 9 formal chain artifact is not ready",
+        "producer": "因子/algobench/src/algobench/formal_chains.py",
+        "status": "ready",
     },
 }
 REQUIRED_RECORD_FIELDS = {

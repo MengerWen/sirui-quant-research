@@ -316,16 +316,17 @@ def test_conditional_lifetime_surprise_has_short_tail_score_shape():
     assert scores.loc[4] == 0.0  # longer than the conditional median
 
 
-def test_all_29_scorers_register_expected_submit_cancel_or_chain_horizon_anchors():
+def test_all_44_scorers_register_expected_submit_cancel_chain_or_cluster_anchors():
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 29
+    assert len(registry) == 44
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
         "submit_ts",
         "pair_cancel_ts",
         "last_cancel_ts",
         "chain_end_ts",
+        "cluster_end_ts",
         "cancel_bucket_end_ts",
     }
     pair_logics = {

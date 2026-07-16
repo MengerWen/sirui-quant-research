@@ -1,0 +1,715 @@
+"""Versioned formal order-chain and same-side aggressor-cluster artifacts.
+
+Both artifacts are derived from the shared causal ``lifecycle_v1``,
+``event_prestate_v1``, and scale-free pair-candidate tables.  This module never
+reads raw events, future-forbidden rows, vendor-side labels, or external data.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from types import MappingProxyType
+from typing import Mapping
+
+import numpy as np
+import pandas as pd
+
+from .formal_pairing import match_candidate_edges
+from .formal_primitives import sat, stretched_exponential_kernel
+
+
+CHAIN_SCHEMA_VERSION = "chain_v1"
+AGGRESSIVE_CLUSTER_SCHEMA_VERSION = "aggressive_cluster_v1"
+
+CHAIN_COLUMNS = (
+    "schema_version",
+    "chain_id",
+    "date",
+    "code",
+    "side",
+    "order_ids",
+    "root_order_ids",
+    "tail_order_ids",
+    "node_count",
+    "edge_count",
+    "edge_quality_mean",
+    "edge_quality_q20",
+    "edge_quality_geomean",
+    "quantity_log_error_mean",
+    "quantity_conservation",
+    "directed_price_change_total",
+    "aggressive_price_change_total",
+    "saving_price_change_total",
+    "absolute_price_change_mean",
+    "repricing_edge_fraction",
+    "price_direction_consistency",
+    "bbo_follow_residual_mean",
+    "bbo_follow_similarity",
+    "target_qty",
+    "traded_qty",
+    "completion_ratio",
+    "chain_start_ts",
+    "chain_end_ts",
+)
+
+AGGRESSIVE_NODE_COLUMNS = (
+    "schema_version",
+    "cluster_id",
+    "date",
+    "code",
+    "side",
+    "order_id",
+    "submit_seq",
+    "submit_ts",
+    "submit_qty",
+    "aggressive_traded_qty",
+    "aggressive_first_seq",
+    "aggressive_first_ts",
+    "aggressive_last_seq",
+    "aggressive_last_ts",
+    "opponent_depth_topn_pre",
+    "recent_trade_qty_pre",
+    "state_response",
+)
+
+AGGRESSIVE_CLUSTER_COLUMNS = (
+    "schema_version",
+    "cluster_id",
+    "date",
+    "code",
+    "side",
+    "order_ids",
+    "node_count",
+    "cluster_start_ts",
+    "cluster_end_ts",
+    "interval_seconds",
+    "interval_cv",
+    "edge_time_quality_mean",
+    "quantity_stability",
+    "aggressive_traded_qty",
+    "depth_consumption",
+    "state_response",
+    "market_volume_alignment",
+    "completion_ratio",
+)
+
+
+@dataclass(frozen=True)
+class ChainArtifact:
+    """Matched graph edges and one summary row per connected order chain."""
+
+    edges: pd.DataFrame
+    chains: pd.DataFrame
+    schema_version: str = CHAIN_SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.edges, pd.DataFrame) or not isinstance(
+            self.chains, pd.DataFrame
+        ):
+            raise TypeError("chain artifact edges/chains must be pandas DataFrames")
+        if tuple(self.chains.columns) != CHAIN_COLUMNS:
+            raise ValueError("chain artifact summary schema mismatch")
+
+
+@dataclass(frozen=True)
+class AggressiveClusterArtifact:
+    """Formal-aggressor order nodes and same-side soft-time clusters."""
+
+    nodes: pd.DataFrame
+    clusters: pd.DataFrame
+    schema_version: str = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.nodes, pd.DataFrame) or not isinstance(
+            self.clusters, pd.DataFrame
+        ):
+            raise TypeError("aggressive cluster nodes/clusters must be pandas DataFrames")
+        if tuple(self.nodes.columns) != AGGRESSIVE_NODE_COLUMNS:
+            raise ValueError("aggressive node schema mismatch")
+        if tuple(self.clusters.columns) != AGGRESSIVE_CLUSTER_COLUMNS:
+            raise ValueError("aggressive cluster summary schema mismatch")
+
+
+def build_order_chains(
+    lifecycle: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    scored_edges: pd.DataFrame,
+    *,
+    matching: str,
+) -> ChainArtifact:
+    """Build deterministic connected chains from selected high-quality edges.
+
+    Edge quality and registered sequence filtering are supplied by the caller;
+    this builder applies the registered matching rule, then takes undirected
+    connected components.  No minimum node count or score threshold is added.
+    """
+
+    _require_columns(
+        lifecycle,
+        {
+            "date",
+            "code",
+            "order_id",
+            "submit_seq",
+            "submit_ts",
+            "side",
+            "submit_price_tick",
+            "submit_qty",
+            "traded_qty",
+            "terminal_ts",
+        },
+        "lifecycle",
+    )
+    if lifecycle["order_id"].duplicated().any():
+        raise ValueError("chain lifecycle requires unique order_id")
+    if scored_edges.empty:
+        edges = scored_edges.copy()
+        edges["chain_id"] = pd.Series(dtype="string")
+        return ChainArtifact(edges=edges, chains=_empty_chains())
+
+    _require_columns(
+        scored_edges,
+        {
+            "cancel_order_id",
+            "cancel_seq",
+            "cancel_ts",
+            "replacement_order_id",
+            "replacement_submit_seq",
+            "abs_delta_t_seconds",
+            "side",
+            "edge_score",
+        },
+        "scored_edges",
+    )
+    matched = match_candidate_edges(scored_edges, mode=matching).copy()
+    if matched.empty:
+        matched["chain_id"] = pd.Series(dtype="string")
+        return ChainArtifact(edges=matched, chains=_empty_chains())
+
+    life = lifecycle.copy()
+    life["order_id"] = pd.to_numeric(life["order_id"], errors="raise").astype("int64")
+    by_order = {int(row.order_id): row for row in life.itertuples(index=False)}
+    referenced = set(pd.to_numeric(matched["cancel_order_id"], errors="raise").astype(int))
+    referenced |= set(
+        pd.to_numeric(matched["replacement_order_id"], errors="raise").astype(int)
+    )
+    unknown = referenced - set(by_order)
+    if unknown:
+        raise KeyError(f"chain edges reference unknown order ids: {sorted(unknown)}")
+
+    parent: dict[int, int] = {}
+
+    def find(node: int) -> int:
+        parent.setdefault(node, node)
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    def union(left: int, right: int) -> None:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            parent[max(root_left, root_right)] = min(root_left, root_right)
+
+    for row in matched.itertuples(index=False):
+        union(int(row.cancel_order_id), int(row.replacement_order_id))
+
+    components: dict[int, set[int]] = {}
+    for order_id in sorted(referenced):
+        components.setdefault(find(order_id), set()).add(order_id)
+    ordered_components = sorted(
+        components.values(),
+        key=lambda ids: min((int(by_order[value].submit_seq), value) for value in ids),
+    )
+    chain_by_order: dict[int, str] = {}
+    for number, order_ids in enumerate(ordered_components, start=1):
+        chain_id = f"chain_{number:06d}"
+        for order_id in order_ids:
+            chain_by_order[order_id] = chain_id
+    matched["chain_id"] = pd.to_numeric(
+        matched["cancel_order_id"], errors="raise"
+    ).astype(int).map(chain_by_order)
+
+    prestate = _order_prestate_map(event_prestate)
+    rows: list[dict[str, object]] = []
+    for order_ids_set in ordered_components:
+        ordered_ids = tuple(
+            sorted(
+                order_ids_set,
+                key=lambda value: (int(by_order[value].submit_seq), value),
+            )
+        )
+        chain_id = chain_by_order[ordered_ids[0]]
+        group = matched.loc[matched["chain_id"].eq(chain_id)].copy()
+        sources = set(pd.to_numeric(group["cancel_order_id"], errors="raise").astype(int))
+        targets = set(
+            pd.to_numeric(group["replacement_order_id"], errors="raise").astype(int)
+        )
+        root_ids = tuple(value for value in ordered_ids if value not in targets)
+        tail_ids = tuple(value for value in ordered_ids if value not in sources)
+        if not root_ids:
+            root_ids = (ordered_ids[0],)
+        if not tail_ids:
+            tail_ids = (ordered_ids[-1],)
+
+        edge_scores = _numeric_values(group, "edge_score")
+        quantity_similarity = _numeric_values(group, "quantity_similarity")
+        if not quantity_similarity:
+            log_error = _numeric_values(group, "abs_log_qty_ratio_cancelled")
+            quantity_similarity = [math.exp(-value) for value in log_error]
+        else:
+            log_error = [-math.log(max(value, 1e-300)) for value in quantity_similarity]
+        directed = _numeric_values(group, "directed_price_change_ticks")
+        absolute = [abs(value) for value in directed]
+        nonzero_directed = [value for value in directed if value != 0.0]
+        direction_consistency = (
+            abs(sum(math.copysign(1.0, value) for value in nonzero_directed))
+            / len(nonzero_directed)
+            if nonzero_directed
+            else 0.0
+        )
+        bbo_residual = _bbo_follow_residual(ordered_ids, by_order, prestate)
+        target_qty = sum(_non_negative_or_zero(by_order[value].submit_qty) for value in root_ids)
+        traded_qty = sum(_non_negative_or_zero(by_order[value].traded_qty) for value in ordered_ids)
+        completion = min(traded_qty / target_qty, 1.0) if target_qty > 0.0 else math.nan
+        start_ts = min(pd.Timestamp(by_order[value].submit_ts) for value in ordered_ids)
+        tail_times = [
+            _terminal_anchor(by_order[value])
+            for value in tail_ids
+            if not pd.isna(_terminal_anchor(by_order[value]))
+        ]
+        end_ts = max(tail_times) if tail_times else pd.NaT
+        sides = {str(by_order[value].side) for value in ordered_ids}
+        if len(sides) != 1:
+            raise ValueError("one formal chain cannot contain both order sides")
+
+        rows.append(
+            {
+                "schema_version": CHAIN_SCHEMA_VERSION,
+                "chain_id": chain_id,
+                "date": str(by_order[ordered_ids[0]].date),
+                "code": str(by_order[ordered_ids[0]].code),
+                "side": next(iter(sides)),
+                "order_ids": ordered_ids,
+                "root_order_ids": root_ids,
+                "tail_order_ids": tail_ids,
+                "node_count": len(ordered_ids),
+                "edge_count": len(group),
+                "edge_quality_mean": _mean(edge_scores),
+                "edge_quality_q20": _quantile(edge_scores, 0.2),
+                "edge_quality_geomean": _geometric_mean(edge_scores),
+                "quantity_log_error_mean": _mean(log_error),
+                "quantity_conservation": _geometric_mean(quantity_similarity),
+                "directed_price_change_total": sum(directed),
+                "aggressive_price_change_total": sum(max(value, 0.0) for value in directed),
+                "saving_price_change_total": sum(max(-value, 0.0) for value in directed),
+                "absolute_price_change_mean": _mean(absolute),
+                "repricing_edge_fraction": (
+                    len(nonzero_directed) / len(directed) if directed else math.nan
+                ),
+                "price_direction_consistency": direction_consistency,
+                "bbo_follow_residual_mean": bbo_residual,
+                "bbo_follow_similarity": (
+                    math.exp(-bbo_residual) if math.isfinite(bbo_residual) else math.nan
+                ),
+                "target_qty": target_qty,
+                "traded_qty": traded_qty,
+                "completion_ratio": completion,
+                "chain_start_ts": start_ts,
+                "chain_end_ts": end_ts,
+            }
+        )
+
+    chains = pd.DataFrame(rows, columns=CHAIN_COLUMNS)
+    chains.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
+    matched.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
+    return ChainArtifact(edges=matched.reset_index(drop=True), chains=chains)
+
+
+def build_aggressive_clusters(
+    lifecycle: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    *,
+    theta_wall_seconds: float,
+    theta_events: float,
+    theta_qty: float,
+    p: float,
+    c_group: float,
+    c_depth: float,
+    c_x: float,
+) -> AggressiveClusterArtifact:
+    """Cluster consecutive same-side orders with formally aggressive trades."""
+
+    wall_scale = _positive(theta_wall_seconds, "theta_wall_seconds")
+    event_scale = _positive(theta_events, "theta_events")
+    qty_scale = _positive(theta_qty, "theta_qty")
+    power = _positive(p, "p")
+    group_scale = _positive(c_group, "c_group")
+    depth_scale = _positive(c_depth, "c_depth")
+    response_scale = _positive(c_x, "c_x")
+    _require_columns(
+        lifecycle,
+        {
+            "date",
+            "code",
+            "order_id",
+            "submit_seq",
+            "submit_ts",
+            "side",
+            "submit_qty",
+            "trade_events",
+            "traded_qty",
+        },
+        "lifecycle",
+    )
+    if lifecycle["order_id"].duplicated().any():
+        raise ValueError("aggressive clustering requires unique order_id")
+    prestate = _order_prestate_map(event_prestate)
+
+    node_rows: list[dict[str, object]] = []
+    for row in lifecycle.itertuples(index=False):
+        order_id = int(row.order_id)
+        active_trades = [
+            event
+            for event in _event_dicts(row.trade_events)
+            if bool(event.get("formal_aggressor_determined"))
+            and _optional_integer(event.get("formal_aggressor_order_id")) == order_id
+            and _optional_non_negative(event.get("qty")) is not None
+        ]
+        if not active_trades:
+            continue
+        active_trades.sort(
+            key=lambda event: (
+                _optional_integer(event.get("seq")) or 0,
+                pd.Timestamp(event.get("ts")),
+            )
+        )
+        action_prestate = prestate.get(order_id, MappingProxyType({}))
+        depth = _optional_non_negative(action_prestate.get("opponent_depth_topn_pre"))
+        recent_qty = _optional_non_negative(action_prestate.get("recent_trade_qty_pre"))
+        submitted = _optional_non_negative(row.submit_qty)
+        response = (
+            sat(recent_qty / submitted, c=response_scale)
+            if recent_qty is not None and submitted is not None and submitted > 0.0
+            else math.nan
+        )
+        node_rows.append(
+            {
+                "schema_version": AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
+                "cluster_id": "",
+                "date": str(row.date),
+                "code": str(row.code),
+                "side": str(row.side),
+                "order_id": order_id,
+                "submit_seq": int(row.submit_seq),
+                "submit_ts": pd.Timestamp(row.submit_ts),
+                "submit_qty": float(row.submit_qty),
+                "aggressive_traded_qty": sum(
+                    float(event["qty"]) for event in active_trades
+                ),
+                "aggressive_first_seq": int(active_trades[0]["seq"]),
+                "aggressive_first_ts": pd.Timestamp(active_trades[0]["ts"]),
+                "aggressive_last_seq": int(active_trades[-1]["seq"]),
+                "aggressive_last_ts": pd.Timestamp(active_trades[-1]["ts"]),
+                "opponent_depth_topn_pre": depth if depth is not None else math.nan,
+                "recent_trade_qty_pre": recent_qty if recent_qty is not None else math.nan,
+                "state_response": response,
+            }
+        )
+    if not node_rows:
+        return AggressiveClusterArtifact(
+            nodes=_empty_aggressive_nodes(), clusters=_empty_aggressive_clusters()
+        )
+
+    nodes = pd.DataFrame(node_rows, columns=AGGRESSIVE_NODE_COLUMNS)
+    clusters: list[list[int]] = []
+    link_quality: dict[tuple[int, int], float] = {}
+    horizon_multiplier = (-math.log(0.01)) ** (1.0 / power)
+    for _, side_nodes in nodes.groupby("side", sort=True):
+        ordered = side_nodes.sort_values(
+            ["aggressive_first_seq", "order_id"], kind="mergesort"
+        )
+        current: list[int] = []
+        previous: pd.Series | None = None
+        for index, node in ordered.iterrows():
+            if previous is None:
+                current = [int(index)]
+            else:
+                wall = max(
+                    (
+                        pd.Timestamp(node["aggressive_first_ts"])
+                        - pd.Timestamp(previous["aggressive_first_ts"])
+                    ).total_seconds(),
+                    0.0,
+                )
+                events = max(
+                    int(node["aggressive_first_seq"])
+                    - int(previous["aggressive_first_seq"])
+                    - 1,
+                    0,
+                )
+                connected = (
+                    wall <= wall_scale * horizon_multiplier
+                    and events <= event_scale * horizon_multiplier
+                )
+                if not connected:
+                    clusters.append(current)
+                    current = [int(index)]
+                else:
+                    current.append(int(index))
+                    link_quality[(int(previous.name), int(index))] = math.sqrt(
+                        stretched_exponential_kernel(wall, theta=wall_scale, p=power)
+                        * stretched_exponential_kernel(events, theta=event_scale, p=power)
+                    )
+            previous = node
+        if current:
+            clusters.append(current)
+
+    cluster_rows: list[dict[str, object]] = []
+    for number, indices in enumerate(
+        sorted(clusters, key=lambda values: int(nodes.loc[values, "aggressive_first_seq"].min())),
+        start=1,
+    ):
+        cluster_id = f"aggr_{number:06d}"
+        nodes.loc[indices, "cluster_id"] = cluster_id
+        group = nodes.loc[indices].sort_values(
+            ["aggressive_first_seq", "order_id"], kind="mergesort"
+        )
+        group_indices = list(group.index)
+        intervals = [
+            max(
+                (
+                    pd.Timestamp(group.iloc[position]["aggressive_first_ts"])
+                    - pd.Timestamp(group.iloc[position - 1]["aggressive_first_ts"])
+                ).total_seconds(),
+                0.0,
+            )
+            for position in range(1, len(group))
+        ]
+        qualities = [
+            link_quality[(int(group_indices[position - 1]), int(group_indices[position]))]
+            for position in range(1, len(group_indices))
+        ]
+        quantities = pd.to_numeric(group["submit_qty"], errors="coerce").to_numpy(
+            dtype="float64"
+        )
+        valid_quantities = quantities[np.isfinite(quantities) & (quantities > 0.0)]
+        quantity_stability = (
+            math.exp(-float(np.std(np.log(valid_quantities), ddof=0)) / qty_scale)
+            if len(valid_quantities) == len(group) and len(valid_quantities) > 0
+            else math.nan
+        )
+        total_aggressive = float(group["aggressive_traded_qty"].sum())
+        depths = pd.to_numeric(
+            group["opponent_depth_topn_pre"], errors="coerce"
+        ).dropna()
+        depth_consumption = (
+            sat(total_aggressive / float(depths.iloc[0]), c=depth_scale)
+            if not depths.empty and float(depths.iloc[0]) > 0.0
+            else math.nan
+        )
+        responses = pd.to_numeric(group["state_response"], errors="coerce")
+        state_response = (
+            float(responses.iloc[1:].mean())
+            if len(responses) > 1 and responses.iloc[1:].notna().any()
+            else 0.0
+        )
+        volume_alignment = _volume_alignment(group, qty_scale)
+        submitted_total = float(pd.to_numeric(group["submit_qty"], errors="coerce").sum())
+        completion = (
+            min(total_aggressive / submitted_total, 1.0)
+            if submitted_total > 0.0
+            else math.nan
+        )
+        cluster_rows.append(
+            {
+                "schema_version": AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
+                "cluster_id": cluster_id,
+                "date": str(group.iloc[0]["date"]),
+                "code": str(group.iloc[0]["code"]),
+                "side": str(group.iloc[0]["side"]),
+                "order_ids": tuple(int(value) for value in group["order_id"]),
+                "node_count": len(group),
+                "cluster_start_ts": pd.Timestamp(group["aggressive_first_ts"].min()),
+                "cluster_end_ts": pd.Timestamp(group["aggressive_last_ts"].max()),
+                "interval_seconds": tuple(float(value) for value in intervals),
+                "interval_cv": _coefficient_of_variation(intervals),
+                "edge_time_quality_mean": _mean(qualities) if qualities else 0.0,
+                "quantity_stability": quantity_stability,
+                "aggressive_traded_qty": total_aggressive,
+                "depth_consumption": depth_consumption,
+                "state_response": state_response,
+                "market_volume_alignment": volume_alignment,
+                "completion_ratio": completion,
+            }
+        )
+
+    nodes = nodes.sort_values(["aggressive_first_seq", "order_id"], kind="mergesort")
+    nodes = nodes.reset_index(drop=True).loc[:, AGGRESSIVE_NODE_COLUMNS]
+    result = pd.DataFrame(cluster_rows, columns=AGGRESSIVE_CLUSTER_COLUMNS)
+    nodes.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    result.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    return AggressiveClusterArtifact(nodes=nodes, clusters=result)
+
+
+def _order_prestate_map(event_prestate: pd.DataFrame) -> Mapping[int, Mapping[str, object]]:
+    required = {"event_leg", "action_order_id"}
+    if event_prestate.empty or not required.issubset(event_prestate.columns):
+        return MappingProxyType({})
+    orders = event_prestate.loc[event_prestate["event_leg"].astype(str).eq("order")]
+    if orders["action_order_id"].duplicated().any():
+        raise ValueError("order prestate contains duplicate action_order_id")
+    return MappingProxyType(
+        {
+            int(row["action_order_id"]): row
+            for _, row in orders.iterrows()
+        }
+    )
+
+
+def _bbo_follow_residual(
+    order_ids: tuple[int, ...],
+    by_order: Mapping[int, object],
+    prestate: Mapping[int, Mapping[str, object]],
+) -> float:
+    prices: list[float] = []
+    bbo: list[float] = []
+    for order_id in order_ids:
+        row = by_order[order_id]
+        state = prestate.get(order_id)
+        price = _optional_non_negative(row.submit_price_tick)
+        if state is None or price is None or price <= 0.0:
+            return math.nan
+        column = "best_bid_tick_pre" if str(row.side) == "B" else "best_ask_tick_pre"
+        best = _optional_non_negative(state.get(column))
+        if best is None or best <= 0.0:
+            return math.nan
+        prices.append(price)
+        bbo.append(best)
+    if len(prices) < 2:
+        return math.nan
+    residuals = [
+        abs((prices[index] - prices[index - 1]) - (bbo[index] - bbo[index - 1]))
+        for index in range(1, len(prices))
+    ]
+    return _mean(residuals)
+
+
+def _terminal_anchor(row: object) -> pd.Timestamp:
+    for name in ("terminal_ts", "last_cancel_ts", "submit_ts"):
+        value = getattr(row, name, pd.NaT)
+        if not pd.isna(value):
+            return pd.Timestamp(value)
+    return pd.NaT
+
+
+def _volume_alignment(group: pd.DataFrame, theta_qty: float) -> float:
+    similarities: list[float] = []
+    for row in group.iloc[1:].itertuples(index=False):
+        submitted = _optional_non_negative(row.submit_qty)
+        recent = _optional_non_negative(row.recent_trade_qty_pre)
+        if submitted is None or recent is None or submitted <= 0.0 or recent <= 0.0:
+            continue
+        similarities.append(
+            math.exp(-abs(math.log(submitted / recent)) / theta_qty)
+        )
+    return _mean(similarities) if similarities else 0.0
+
+
+def _numeric_values(frame: pd.DataFrame, column: str) -> list[float]:
+    if column not in frame.columns:
+        return []
+    values = pd.to_numeric(frame[column], errors="coerce")
+    return [float(value) for value in values if pd.notna(value) and math.isfinite(float(value))]
+
+
+def _event_dicts(value: object) -> list[dict[str, object]]:
+    if not isinstance(value, list):
+        return []
+    return [event for event in value if isinstance(event, dict)]
+
+
+def _optional_integer(value: object) -> int | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or int(number) != number:
+        return None
+    return int(number)
+
+
+def _optional_non_negative(value: object) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or number < 0.0:
+        return None
+    return number
+
+
+def _non_negative_or_zero(value: object) -> float:
+    number = _optional_non_negative(value)
+    return number if number is not None else 0.0
+
+
+def _mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else math.nan
+
+
+def _quantile(values: list[float], q: float) -> float:
+    return float(np.quantile(np.asarray(values, dtype="float64"), q)) if values else math.nan
+
+
+def _geometric_mean(values: list[float]) -> float:
+    if not values or any(not math.isfinite(value) or value < 0.0 for value in values):
+        return math.nan
+    if any(value == 0.0 for value in values):
+        return 0.0
+    return math.exp(sum(math.log(value) for value in values) / len(values))
+
+
+def _coefficient_of_variation(values: list[float]) -> float:
+    if not values:
+        return math.nan
+    mean = _mean(values)
+    if mean == 0.0:
+        return 0.0 if all(value == 0.0 for value in values) else math.inf
+    return float(np.std(np.asarray(values, dtype="float64"), ddof=0) / mean)
+
+
+def _positive(value: object, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be positive") from exc
+    if not math.isfinite(number) or number <= 0.0:
+        raise ValueError(f"{name} must be positive")
+    return number
+
+
+def _require_columns(frame: pd.DataFrame, required: set[str], name: str) -> None:
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise KeyError(f"{name} is missing required columns: {missing}")
+
+
+def _empty_chains() -> pd.DataFrame:
+    result = pd.DataFrame(columns=CHAIN_COLUMNS)
+    result.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
+    return result
+
+
+def _empty_aggressive_nodes() -> pd.DataFrame:
+    result = pd.DataFrame(columns=AGGRESSIVE_NODE_COLUMNS)
+    result.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    return result
+
+
+def _empty_aggressive_clusters() -> pd.DataFrame:
+    result = pd.DataFrame(columns=AGGRESSIVE_CLUSTER_COLUMNS)
+    result.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
+    return result
+
