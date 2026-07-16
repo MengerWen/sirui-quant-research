@@ -12,6 +12,15 @@ runtime:
   skip_existing: true
   max_stock_day_seconds: 120
 
+# Shared RQData cache range for PLAN §7 labels. The extra tail is target-only:
+# factor D1 dates still stop at 2026-07-01.
+rqdata:
+  start_date: "2020-01-01"
+  end_date: "2026-07-09"
+  date_batch: month
+  code_batch_size: 150
+  min_coverage: 0.95
+
 universe:
   anchor_date: "2024-01-02"
   # FIX1: this config intentionally uses the existing lowlat 15-stock universe

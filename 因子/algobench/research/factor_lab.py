@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Notebook-facing factor evaluation lab.
 
-Exploratory layer on top of the frozen PLAN 13 outputs: reads the daily panel
-shards and the adjusted price cache, and evaluates any (code, date, value)
-factor panel against the nine preregistered forward-return labels.
+Exploratory layer on top of the frozen outputs: reads the daily factor panel
+and evaluates any (code, date, value) factor against PLAN §7's nine formal
+D1-10:30 labels.  Historical ret_cc/co/oc labels remain available only through
+``evaluate(..., labels="legacy")``.
 
 This module never writes to outputs/ and never touches pipeline code; results
 produced here are exploratory and sit outside the preregistered PLAN 13
@@ -22,6 +23,8 @@ Typical notebook usage::
 from __future__ import annotations
 
 import glob
+import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -29,8 +32,16 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 ALGOBENCH_ROOT = Path(__file__).resolve().parents[1]
-SHARD_DIR = ALGOBENCH_ROOT / "outputs" / "attention" / "panel" / "shards"
-PRICE_GLOB = str(ALGOBENCH_ROOT / "outputs" / "attention" / "prices" / "adjusted_daily" / "**" / "*.parquet")
+SRC = ALGOBENCH_ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from algobench.formal_labels import FORMAL_PRICE_COLUMNS, FORMAL_RETURN_COLUMNS
+from algobench.paths import DEFAULT_OUTPUT_ROOT, formal_label_root
+
+SHARD_DIR = DEFAULT_OUTPUT_ROOT / "attention" / "panel" / "shards"
+PRICE_GLOB = str(DEFAULT_OUTPUT_ROOT / "attention" / "prices" / "adjusted_daily" / "**" / "*.parquet")
+FORMAL_LABEL_SHARD_DIR = formal_label_root(DEFAULT_OUTPUT_ROOT) / "shards"
 
 HORIZONS = (1, 2, 3)
 FAMILIES = ("cc", "co", "oc")
@@ -84,7 +95,7 @@ def _price_mats() -> dict[str, pd.DataFrame]:
 
 
 def build_labels(days: list[str]) -> pd.DataFrame:
-    """Nine forward-return labels (PLAN 13 3.1) for the given factor dates."""
+    """Build the historical ret_cc/co/oc labels for explicit legacy use."""
     m = _price_mats()
     close, open_, susp = m["close"], m["open"], m["susp"]
     out = {}
@@ -105,6 +116,39 @@ def build_labels(days: list[str]) -> pd.DataFrame:
     lab["date"] = lab["date"].astype(str)
     lab["code"] = lab["code"].astype(str)
     return lab
+
+
+def load_formal9_labels(
+    days: list[str] | tuple[str, ...] | None = None,
+) -> pd.DataFrame:
+    """Load completed PLAN §7 daily shards, including ten auditable prices."""
+
+    requested = {str(day) for day in days} if days is not None else None
+    files = sorted(FORMAL_LABEL_SHARD_DIR.glob("date=*.parquet"))
+    if not files:
+        raise FileNotFoundError(f"no formal label shards under {FORMAL_LABEL_SHARD_DIR}")
+    required = ["code", "date", *FORMAL_PRICE_COLUMNS, *FORMAL_RETURN_COLUMNS]
+    frames: list[pd.DataFrame] = []
+    for path in files:
+        shard_day = path.stem.split("=", 1)[1]
+        if requested is not None and shard_day not in requested:
+            continue
+        frame = pd.read_parquet(path)
+        missing = sorted(set(required).difference(frame.columns))
+        if missing:
+            raise ValueError(f"formal label shard {path.name} missing columns: {missing}")
+        frame = frame.loc[:, required].copy()
+        frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+        if frame["date"].isna().any() or not frame["date"].eq(shard_day).all():
+            raise ValueError(f"formal label shard date mismatch: {path.name}")
+        frame["code"] = frame["code"].astype(str)
+        frames.append(frame)
+    if not frames:
+        return pd.DataFrame(columns=required)
+    labels = pd.concat(frames, ignore_index=True)
+    if labels.duplicated(["code", "date"]).any():
+        raise ValueError("formal label shards contain duplicate code-date keys")
+    return labels.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
 
 
 def _normalise_factor(factor: pd.DataFrame | pd.Series) -> pd.DataFrame:
@@ -143,7 +187,13 @@ def _nw_tstat(ics: pd.Series, lag: int) -> float:
 
 
 def _label_lag(label: str) -> int:
-    return NW_LAGS[int(label.rsplit("_", 1)[1][0])]
+    legacy = re.fullmatch(r"ret_(?:cc|co|oc)_([123])d", label)
+    if legacy:
+        return NW_LAGS[int(legacy.group(1))]
+    formal = re.fullmatch(r"ret_d([234])_(?:open|close|vwap)_from_d1_1030_close", label)
+    if formal:
+        return NW_LAGS[int(formal.group(1)) - 1]
+    raise ValueError(f"unknown label horizon: {label}")
 
 
 def evaluate(
@@ -151,11 +201,12 @@ def evaluate(
     name: str = "factor",
     plots: bool = True,
     groups: int = 40,
-    dist_label: str = "ret_cc_1d",
-    daily_label: str = "ret_co_1d",
+    dist_label: str | None = None,
+    daily_label: str | None = None,
     save_dir: str | Path | None = None,
+    labels: str = "formal9",
 ) -> dict[str, pd.DataFrame]:
-    """Full PLAN-13-style evaluation of one factor against the nine labels.
+    """Evaluate one factor against formal9 (default) or explicit legacy labels.
 
     Returns a dict of tables:
       summary      per label: mean/ICIR/pos-share of daily Spearman RankIC,
@@ -174,10 +225,24 @@ def evaluate(
     """
     fac = _normalise_factor(factor)
     days = sorted(fac["date"].unique())
-    lab = build_labels(days)
+    if labels == "formal9":
+        lab = load_formal9_labels(days)
+        label_order = list(FORMAL_RETURN_COLUMNS)
+        dist_label = dist_label or "ret_d2_close_from_d1_1030_close"
+        daily_label = daily_label or "ret_d2_close_from_d1_1030_close"
+    elif labels == "legacy":
+        lab = build_labels(days)
+        label_order = [f"ret_{family}_{horizon}d" for family in FAMILIES for horizon in HORIZONS]
+        dist_label = dist_label or "ret_cc_1d"
+        daily_label = daily_label or "ret_co_1d"
+    else:
+        raise ValueError("labels must be 'formal9' or 'legacy'")
+    missing_labels = sorted(set(label_order).difference(lab.columns))
+    if missing_labels:
+        raise ValueError(f"label table missing expected columns: {missing_labels}")
+    lab = lab.loc[:, ["code", "date", *label_order]]
     merged = fac.merge(lab, on=["code", "date"], how="left", validate="one_to_one")
-    label_cols = [c for c in lab.columns if c.startswith("ret_")]
-    label_order = [f"ret_{f}_{h}d" for f in FAMILIES for h in HORIZONS]
+    label_cols = label_order
 
     # ---- daily cross-sectional IC (Spearman primary, Pearson auxiliary) ----
     rows = []
@@ -274,18 +339,30 @@ def evaluate(
         "bins": bins, "diagnostics": diagnostics, "availability": availability,
     }
     if plots:
-        _charts(name, out, merged, dist_label, daily_label, save_dir)
+        _charts(name, out, merged, dist_label, daily_label, save_dir, label_order)
     return out
 
 
-# ---- chart styling: colour = label family, linestyle = horizon --------------
-FAMILY_COLORS = {"cc": "#31629f", "co": "#e08214", "oc": "#2f9e63"}
+# ---- chart styling: colour = target/family, linestyle = horizon -------------
+FAMILY_COLORS = {
+    "cc": "#31629f",
+    "co": "#e08214",
+    "oc": "#2f9e63",
+    "open": "#e08214",
+    "close": "#31629f",
+    "vwap": "#2f9e63",
+}
 HZ_LS = {1: "-", 2: "--", 3: ":"}
 
 
 def _label_parts(label: str) -> tuple[str, int]:
-    _, fam, hz = label.split("_")
-    return fam, int(hz[0])
+    legacy = re.fullmatch(r"ret_(cc|co|oc)_([123])d", label)
+    if legacy:
+        return legacy.group(1), int(legacy.group(2))
+    formal = re.fullmatch(r"ret_d([234])_(open|close|vwap)_from_d1_1030_close", label)
+    if formal:
+        return formal.group(2), int(formal.group(1)) - 1
+    raise ValueError(f"unknown label name: {label}")
 
 
 def _finish(fig, save_dir, name: str, chart: str) -> None:
@@ -297,10 +374,9 @@ def _finish(fig, save_dir, name: str, chart: str) -> None:
     plt.show()
 
 
-def _charts(name, out, merged, dist_label, daily_label, save_dir) -> None:
+def _charts(name, out, merged, dist_label, daily_label, save_dir, label_order) -> None:
     summary, daily = out["summary"], out["daily"]
     grp, bins, av = out["groups"], out["bins"], out["availability"]
-    label_order = [f"ret_{f}_{h}d" for f in FAMILIES for h in HORIZONS]
     dates = sorted(daily["date"].unique())
     xpos = list(range(len(dates)))
 
@@ -366,7 +442,7 @@ def _charts(name, out, merged, dist_label, daily_label, save_dir) -> None:
     ax2.set_xticklabels([s[5:] for s in dates], rotation=90, fontsize=7)
     _finish(fig, save_dir, name, "daily_and_cumulative_ic")
 
-    # 4) label summaries, 2x2: mean IC / NW t / overnight-vs-intraday / NA share
+    # 4) label summaries, 2x2: mean IC / NW t / target-family comparison / NA share
     fig, axes = plt.subplots(2, 2, figsize=(13, 8))
 
     ax = axes[0, 0]
@@ -388,16 +464,33 @@ def _charts(name, out, merged, dist_label, daily_label, save_dir) -> None:
     ax.set_title("Newey-West t by label (lag 1/2/4)", fontsize=10)
 
     ax = axes[1, 0]
-    co = summary[summary["label"].astype(str).str.startswith("ret_co")]["mean_ic"].to_numpy()
-    oc = summary[summary["label"].astype(str).str.startswith("ret_oc")]["mean_ic"].to_numpy()
-    xh = np.arange(len(HORIZONS))
-    ax.bar(xh - 0.18, co, width=0.36, label="overnight (co)", color=FAMILY_COLORS["co"])
-    ax.bar(xh + 0.18, oc, width=0.36, label="intraday (oc)", color=FAMILY_COLORS["oc"])
+    families = list(dict.fromkeys(_label_parts(label)[0] for label in label_order))
+    horizons = sorted({_label_parts(label)[1] for label in label_order})
+    xh = np.arange(len(horizons))
+    width = 0.8 / max(len(families), 1)
+    indexed = summary.set_index(summary["label"].astype(str))["mean_ic"]
+    for offset, family in enumerate(families):
+        positions = xh + (offset - (len(families) - 1) / 2.0) * width
+        values = []
+        for horizon in horizons:
+            matching = [
+                label
+                for label in label_order
+                if _label_parts(label) == (family, horizon)
+            ]
+            values.append(float(indexed.get(matching[0], np.nan)) if matching else np.nan)
+        ax.bar(
+            positions,
+            values,
+            width=width,
+            label=family,
+            color=FAMILY_COLORS[family],
+        )
     ax.set_xticks(xh)
-    ax.set_xticklabels([f"{h}d" for h in HORIZONS])
+    ax.set_xticklabels([f"h{h}" for h in horizons])
     ax.axhline(0, color="#999", lw=0.5)
     ax.legend(fontsize=9)
-    ax.set_title("overnight vs intraday mean RankIC", fontsize=10)
+    ax.set_title("target-family mean RankIC", fontsize=10)
 
     ax = axes[1, 1]
     ax.bar(range(len(av)), av["na_share"].values, color="#a55")

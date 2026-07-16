@@ -453,3 +453,149 @@ Options for user decision:
 - 09:25，因用户周一午后需向 mentor 汇报进度，用户决定在窗口完成前对已落盘的 11 个交易日（2025-07-01~07-15，31378 股票日）做一次中期 RankIC 查看。计算由会话临时脚本完成（标签口径按 PLAN §3.1，逐日 Spearman、min 30 名），未触碰管线代码与 config，产物仅存于会话 scratchpad，不入库。
 - 预先承诺：剩余交易日照常补算（07-16~07-18 补跑执行中，07-21~07-31 待续）；正式评价仍以 Task 5/6 的全月产物为准；因子定义与检测参数不因预览结果作任何变更。
 - 本条即红线 7 意义下"首次查看 IC"的时点披露；此后任何实现修改仅限 bug 修复并记修复日志。
+
+## PLAN §2/§8 数据质量预核查与早盘证据窗口（2026-07-16）
+
+### 只读本地样本预核查
+
+- 脚本：`scripts/data_quality_preflight.py`；纯内存核查：`src/algobench/data_quality.py`；报告：`reports/DATA_QUALITY_PREFLIGHT_LOCAL_2026-07-16.md`。
+- 输入是本次任务前已经存在的 lowlat legacy `code=*/date=*/events_full.parquet`，范围为 000001、000002、002962 × 2024-01-02、2024-01-03、2024-01-04、2024-06-03、2025-01-02，共 15 股票日。脚本只读这些文件，只写一个 Markdown 报告；未连接 Doris，未写新的 Parquet/CSV/Arrow/pickle 逐笔缓存。
+- 样本共 3,545,547 条事件：order 1,849,646、trade 1,241,125、cancel 454,776。15/15 股票日 `channel_no` 单票恒定；重复 seq 键 0，观察顺序倒退 0；重复/无效 order_id 均为 0。
+- `data_time` 对应的标准化 `ts` 在全部 15 股票日均为 10ms 实测网格，sub-ms 非零事件 0。相同时间戳的额外事件为 1,869,819 / 3,545,547（52.737109%）；低于 10ms 的 `subhuman_latency` 不可可靠区分，同时间戳内继续以 seq 定因果顺序。
+- trade 的 bid_id/ask_id 共 2,482,250 / 2,482,250 回填，cancel 的 order_id 共 454,776 / 454,776 回填，15/15 股票日引用全部完整。
+- 对 1,849,646 张唯一订单按 `live=max(Q0-traded-cancelled,0)` 独立核查，整数股守恒违反 0，违反率 0.000000%；没有使用 lifecycle 的 clip 结果掩盖超减。
+- 证据限制：legacy 样本写盘前已按 `(channel_no, seq)` 排序，因此倒退为 0 只验证保存后的观察顺序与查询排序契约；本结果不是新增服务器实测，也不替代全市场/全研究期运行时校验。
+
+### `[09:30,10:30)` 消费者硬边界
+
+- 新增 `src/algobench/event_windows.py`，在同一股票—日内存事件切片上生成互斥且穷尽的 `context_events`（`<09:30`）、`evidence_events`（`[09:30,10:30)`）和 `future_forbidden`（`>=10:30`）。
+- `AttentionPanelConsumer(window_version="open1h_v1")` 仍接收 `DailyScheduler` 分发的同一日三表内存切片，只构建一次完整事件流并切分；factor builder 的唯一事件实参是 `evidence_events`。`context_events` 不参与行为评分，`future_forbidden` 不跨过 factor-builder 调用边界。
+- 为保持历史 27 列可复现，现有 `run_attention_panel` 显式固定 `legacy_continuous_v0`；正式 `score_v1` 调度必须显式选择 `open1h_v1` 并使用独立输出路径/列名，不能复用或覆盖旧 shard。
+- 精确边界测试覆盖 09:29:59.999、09:30:00.000、10:29:59.999、10:30:00.000；spy builder 另验证只收到中间两条 evidence 事件。
+- `lv2_snapshot_workspace/src/snapshot/io.py`、`query_plan.py`、`scheduler.py` 均无改动；没有新增 Doris 访问路径、小时 SQL 或同日重复抽取。本次未运行生产 attention panel，也未覆盖 `outputs/attention` 历史产物。
+
+### 验证
+
+- 焦点回归：`11 passed`（`test_event_windows.py`、`test_data_quality.py`、`test_attention_panel.py`）。
+- AlgoBench 全量回归：按 README 契约设置隔离的仓库内 `SIRUI_REPO_ROOT` / `SIRUI_OUTPUT_ROOT` 后，`109 passed, 1 skipped in 22.15s`。未设置 `SIRUI_OUTPUT_ROOT` 的第一次全量尝试仅在 7 个配置加载项报 unresolved environment variable；其余 102 项通过，该环境错误不经过本次代码路径。
+- snapshot 网关/调度/存储策略回归：`43 passed in 2.47s`（`test_query_plan.py`、`test_scheduler.py`、`test_storage_policy.py`、`test_doris_io.py`）。
+- `python -m compileall` 与 `git diff --check` 均通过；网关/QueryPlan/DailyScheduler 无 diff。任务开始时已存在且未跟踪的 `research/旧factors/` 状态保持不变，本次未修改其中任何文件。
+
+## PLAN §2.3 正式 lifecycle 与主动方判定（2026-07-16）
+
+### 正式 schema 与窗口边界
+
+- 新增 `src/algobench/formal_lifecycle.py`，输入 Prompt 1 的 `EventWindows`；只拼接并回放 `context_events + evidence_events`，只输出 `evidence_events` 内申报的目标订单，`future_forbidden` 不进入正式回放。
+- 复用 `lowlat.events.standardize_events` 的标准事件与 seq 排序，以及共享 `snapshot.OrderBook` 的动作前 BBO。正式数量另用未裁剪的整数账本；订单簿的 `strict=False` 只用于异常后继续恢复 BBO，任何 clip 后数量都不进入正式 lifecycle。
+- `lifecycle_v1` 输出身份/提交字段、有序 `trade_events/cancel_events`、first/last ts/seq、逐子事件 `remaining_before/remaining_after`、成交/撤单/存量与 ratio、严格终点、四种纯物理 `end_state`、`conservation_ok/ref_complete/anomaly_reasons/observable_for_lifecycle`。
+- live 订单的 `terminal_ts` 固定为 10:30、`terminal_seq` 为空、reason 为 `observation_end_1030`；窗口内已终结订单使用最后相关 trade/cancel 的真实 ts/seq，不再沿用 lowlat“首撤否则首成交否则提交”的历史语义。
+- 超减、负 remaining、引用缺失和重复终结全部保留原值与稳定异常原因，不 clip；`observable_for_lifecycle=False`，从依赖 lifecycle 的分母剔除。`end_state` 仍只表达物理状态，不混入质量异常。
+
+### 正式主动方
+
+- 同一 trade 先按两侧 `submit_seq` 选择后提交候选，再用候选进入前的对手方 BBO、`ord_type` 和 seq 邻接一致性交叉验证；每个成交子事件写 `formal_aggressor_determined/order_id/side/reason`。
+- 默认 pre-state 来自 context+evidence 的因果订单簿，并预留 `pre_state_by_submit_seq`（`best_bid_tick/best_ask_tick`）覆盖接口供 Prompt 3 接入。
+- 引用缺失、BBO 不可得、非 marketable 限价单、side/时序冲突、非邻接和未完成正式规则的 U/其他特殊类型都保持不可判定，不回退为 maker。M 市价单在对手方 BBO 可得且其余证据一致时可判定；价格 0 不作为真实价格。
+- lowlat 3-event `is_taker` 及 `role` 完全未修改，仍为历史 binary baseline；正式字段只存在于新 lifecycle 子事件。
+
+### 落盘与验证
+
+- 新路径：`lifecycle/win_0930_1030/code=<code>/date=<date>/lifecycle.parquet`，与旧 `lifecycle/code=...` 隔离；仅写订单级派生 lifecycle 和 metadata，符合 `docs/storage-boundary.md`。
+- 新增 `tests/test_formal_lifecycle.py`：7 passed，覆盖部分成交后撤、多次部分撤单、10:30 仍挂、守恒违反、引用缺失、重复终结、主动方一致/冲突/M 市价单及新目录 parquet 往返。
+- 焦点回归：29 passed（formal lifecycle、event windows、attention panel、legacy AlgoBench methods、server paths）。第一次从仓库根目录组合执行时，attention 的 6 个相对 config 加载项因工作目录错误报错；按项目约定从 `因子/algobench` 重跑后全部通过，非代码失败。
+- AlgoBench 全量回归：`116 passed, 1 skipped in 22.34s`；snapshot Doris 网关/日级调度/存储策略回归：`43 passed in 2.53s`。
+- lowlat 历史 lifecycle/run 回归：`22 passed in 2.72s`，原 `is_taker`、terminal 与 legacy 输出未改；`compileall`、`git diff --check` 通过。
+- 未新增 Doris 访问路径，未修改 `snapshot.io/query_plan/scheduler`，未覆盖旧 lifecycle 或 `outputs/attention`，未修改 `research/旧factors`。
+
+## PLAN §2.5 统一 event pre-state（2026-07-16）
+
+### 正式 schema 与因果边界
+
+- 新增 `src/algobench/event_prestate.py`，输入同一股票—日 `EventWindows`；只拼接 `context_events + evidence_events`，以一个共享 `snapshot.OrderBook(strict=False)` 按 seq 回放。context 只恢复 09:30 初始订单簿且不输出行、不注入最近成交活动度；`future_forbidden` 从未进入回放输入。
+- 每个 evidence order/cancel 输出一个动作行，每个 trade 输出 `trade_bid/trade_ask` 两个引用动作行；所有动作都先一次性取 pre-state，再 apply 当前事件，因而当前订单新增量、当前撤单/成交减量和当前成交本身都不会倒灌到其 `_pre` 字段。
+- `event_prestate_v1` 包含动作身份、BBO 价量、默认 top-5 价量数组和深度汇总、全深度总量、价差、本方/对手方 BBO 与 top-N 深度、top-N 盘口不平衡、microprice、动作订单价所在档位量，以及动作前最近成交方向/量/强度。最近成交强度默认定义为 evidence 内动作前最近 1000ms 成交股数/秒；窗口前成交只影响订单簿，不进入该活动度。
+- 状态、参考价和资格字段全部使用 `_pre` 后缀；正式 schema 不产生 `_post`，也不包含 FIFO/`qty_ahead`。后两项及 queue improving/optimizing 仍保持 PLAN 的独立待实现状态。
+
+### M/U amount 口径与 lifecycle 接入
+
+- L 使用有效申报价，M 使用动作前对手方最优价，U 使用动作前本方最优价作为 `amount_reference_price_tick_pre`；原因写入 `amount_reference_reason_pre`。可信参考价缺失时 `amount_eligible_pre=False`，而合法订单的 `count_eligible_pre/qty_eligible_pre=True`，没有首笔成交价回退。
+- `formal_lifecycle.py` 已直接消费统一 pre-state 的下单行：amount 参考价和三种资格进入正式 lifecycle；主动方所需 submit 前 BBO 也来自该 schema。M 可继续按提交顺序、对手方 BBO、ord_type 和邻接证据交叉验证；U 的同侧 amount 参考价不被误当成主动方证据，仍保持主动方不可判定。
+- 本步只增加内存派生表和既有正式 lifecycle 的字段，没有新增 Doris 查询、小时 SQL 或逐笔缓存写盘路径；没有运行或覆盖 `outputs/attention`，没有修改 `research/旧factors`。
+
+### 验证
+
+- 新增 `tests/test_event_prestate.py`：6 项因果测试覆盖 context 恢复、order/cancel/trade apply 前取值、当前成交不进入自身 recent-trade 字段、10:30 future 隔离、M/U 正常与缺失 BBO 的三种口径资格。
+- 焦点回归：`35 passed in 14.73s`（event pre-state、formal lifecycle、event windows、attention panel、legacy AlgoBench methods、server paths）。
+- AlgoBench 全量回归：`122 passed, 1 skipped in 21.96s`。
+- snapshot 全量回归：`61 passed in 8.51s`；lowlat 全量回归：`23 passed in 2.75s`；clusterlob 因果/合成回放：`5 passed in 0.77s`。
+- `python -m compileall`、`git diff --check` 均通过；`snapshot.io/query_plan/scheduler` 无 diff。
+
+## PLAN §1/§3/§8.5 正式 soft-score 公共积木（2026-07-16）
+
+### 纯函数积木
+
+- 新增 `src/algobench/formal_primitives.py`：实现 `sat`，wall/event/hybrid 时间核，C/E/U 与当次真实撤量，Kq、按 tick/撤单前 spread 归一化的 Kp、带方向 G、Kbbo、动作前 marketability、成交速度 X，以及 `L_full/L_minus_p`。所有尺度、物理量和 $[0,1]$ 核均显式校验，不用 clip 掩盖异常。
+- wall 距离为绝对秒数；event 距离为 `max(abs(seq2-seq1)-1, 0)` 个严格中间事件；hybrid 为 `sqrt(K_event*K_wall)`。09:30 左侧、10:30 及以后、跨日、不同调用方 segment ID（用于停牌/异常阶段）全部返回零核。
+- 第一批没有实现跨日历史活动率 $\lambda$；`historical_activity_rate` 参数只作接口预留，非空时明确抛出 `NotImplementedError`，避免静默回退成当日局部活动率。
+
+### 聚合、证据回落与右删失
+
+- 新增 `src/algobench/formal_aggregation.py`。`EvidenceAssignment` 将直接证据、pair 边或 chain 质量回落到每个参与订单，同订单多条证据一律取 max；输入越过 $[0,1]$ 直接报错。
+- `aggregate_order_scores` 直接消费 formal lifecycle 字段与 `observable_for_<factor>`。count/qty/amount 各用自己的可判定集合；amount 权重为 `submit_qty × amount_reference_price_tick_pre / price_tick_scale`，默认按仓库约定 `price_tick_scale=10000` 还原真实价格单位，无参考价订单只退出 amount。输出三种 share、三种 coverage、三种绝对活动量、三种可判定分母和三种窗口总量。
+- 四订单已知答案：score 为 0.2/0.8/0.5/1.0，第 3 单因子不可观察、第 4 单 amount 不可判定；实测 count/qty/amount share 分别为 `2/3`、`580/700`、`3400/5000`，coverage 为 `3/4`、`700/1000`、`5000/14000`。门槛设为 0.8/0.6/0.4 后，count 和 amount 为 NaN、qty 正常发布，活动量仍保留供审计。
+- `HorizonSpec` 默认以 $K_t=0.01$ 解得 $H_k=\theta[-\log(0.01)]^{1/p}$，显式注册 factor logic/anchor；`factor_observability` 按 `anchor+H_k<=10:30` 生成布尔列，不读取 10:30 后事件。registry 拒绝重复 logic。
+
+### 正式命名与边界
+
+- 新增 `src/algobench/formal_naming.py`，`FormalColumnSpec` 固定十二维顺序：logic/market/window/clock/scale/sequence/matching/calibration/decomposition/params/score_version/aggregation。所有不适用维度必须显式 `*_na`，decomposition 使用 `decomp_raw`；新名只接受 `score_v1`。
+- 历史 27 个 `score_v0_binary` attention 列没有改名、回填或重跑。本次没有写任何正式因子产物，没有新增 Doris/小时 SQL/逐笔缓存路径，没有修改 `research/旧factors` 或覆盖 `outputs/attention`。
+
+### 验证
+
+- 新增公式测试 11 项、聚合/右删失测试 7 项、命名测试 3 项；与 event pre-state、formal lifecycle、window 边界组合回归为 `36 passed in 1.37s`。新增单位测试确认默认 `price_tick_scale=10000` 后 amount 活动量使用实际价格单位。
+- AlgoBench 全量：`143 passed, 1 skipped in 22.25s`。
+- snapshot 全量：`61 passed in 9.20s`；lowlat 全量：`23 passed in 2.96s`；clusterlob 因果/合成回放：`5 passed in 0.76s`。
+- `python -m compileall`、`git diff --check` 均通过；`snapshot.io/query_plan/scheduler` 无 diff。
+
+## PLAN §1.2/§4/§5/§6.6.2 正式因子预注册（2026-07-16）
+
+### 冻结清单与 notebook 映射
+
+- 新增 `PLAN/factor_preregister.yaml`；头部规则固定为任何修改只能追加新版本记录，不回写、不删除、不覆盖。参数集 $\theta$ 字段当前均为 `pending_calibration`，后续定标只能追加新 registry/record 版本。
+- 基础库存为 53 个主因子 + 5 个 ctrl；展开因子 3 三 clock、因子 4 两个审计尺度、因子 10 三 sequence、因子 42/45 双方向和因子 53 raw/idio 后，共 66 个规格、198 条正式列，其中 `195 preregistered + 3 rejected`。
+- 因子 4 的 `scale_20ms` count/qty/amount 依据本地 3,545,547 条事件、10ms 网格和 0 条 sub-ms 非零事件统一拒绝；拒绝理由冻结为“data_time 10ms 网格无法分辨 20ms 尺度”。只有 `clock_wall + scale_50ms` 三口径进入 preregistered。
+- notebook 仅在清单中固化映射，本步未生成或运行 notebook：layer1..layer6/ctrl 的列数分别为 `36/42/21/39/24/21/15`，每条正式列都有唯一短别名和仓库相对 `.ipynb` 路径。
+
+### 校验与 aggregation 收紧
+
+- `src/algobench/formal_naming.py` 把 aggregation 严格限制为 `count/qty/amount`。测试先行实测：实现前 `4 failed, 6 passed`；实现后 `test_formal_naming.py` 为 `10 passed in 0.07s`，覆盖 3 个合法值和 `coverage_amount/activity_qty/share/Count` 4 个非法值。
+- 新增 `scripts/validate_preregister.py`，只从 `SIRUI_REPO_ROOT` 或 `Path(__file__)` 解析仓库；无 Doris/RQData 访问。它校验 12 维重建、别名/列名/notebook 唯一、合法目录和依赖、每规格三口径、参数/切分、特殊变体及 raw/idio 互反配对。
+- 校验器测试先行实测：脚本不存在时为 1 个 collection error；实现后 `test_validate_preregister.py` 为 `7 passed in 3.15s`。CLI 对冻结清单实测通过：主/ctrl 为 `53/5`，规格 `66`，正式列 `198`，逐层基础因子数为 `9/12/7/13/6/6/5`。
+
+### 最终离线回归与边界复核
+
+- AlgoBench 全量离线回归最终实测 `157 passed, 1 skipped in 27.12s`。第一次全量命令把 `因子/algobench` 误设为 `SIRUI_REPO_ROOT` 且系统 temp 无权限，结果为 `26 failed, 109 passed, 1 skipped, 22 errors`；修正仓库根后的第二次为 `146 passed, 1 skipped, 1 failed, 10 errors`，剩余项全部是 Windows 长路径限制；改用唯一短 pytest 临时根后全量通过，均未据此修改业务代码。
+- 不预设 `PYTHONPATH/SIRUI_REPO_ROOT` 的独立 `python scripts/validate_preregister.py --json` 通过，证明脚本可按 `Path(__file__)` 自解析；`compileall`、`git diff --check` 和新增文件绝对路径扫描通过。
+- 本步未修改 `snapshot.io/query_plan/scheduler`、未新增 Doris/RQData 访问、未运行或覆盖 `outputs/attention`、未修改 `research/旧factors`。任务开始前已有的 `research/factors` 27 个删除状态原样保留，不属于本步改动。
+
+## PLAN §7 D1 10:30 基准与 formal9 收益标签（2026-07-16）
+
+### 正式价格、标签与复权批次
+
+- 新增 `src/algobench/formal_labels.py`：冻结十个价格字段和九个 `ret_d{2,3,4}_{open,close,vwap}_from_d1_1030_close`；简单收益统一为 `target/base - 1`。D2/D3/D4 只按缓存的深市市场日历推进，停牌不跳日、不前向填充，某一目标缺失不阻断后续目标。
+- D1 消费者使用 raw Doris trade 的既有 UTC→Asia/Shanghai 时间语义，严格选 `data_time < 10:30:00` 的最后一笔正价正量成交；`channel_no+seq` 重复成交先去重。10:30 前无有效成交时 D1 基准和九个收益全部 NaN。
+- `prepare_rqdata_price_frame` 用当日 `close_adj/close_raw` 同批调整 D1 raw close 与 raw VWAP；open/close 直接用同批 pre-adjusted 缓存。缓存装载一次性读取 adjusted/raw/calendar，并以逐文件 SHA-256 形成批次指纹；pre-adjusted shard 混合多个生成日期时拒绝运行，批次指纹变化会使旧标签 shard 自动失效。
+- 现有 RQData 缓存入口的共享 pre-adjusted 范围扩展为 `2020-01-01~2026-07-09`，`configs/default.yaml` 的 raw 日线缓存范围同步；2026-07-01 后只为 D2—D4 尾部目标准备，因子 D1 研究窗口没有扩展。
+
+### VWAP 审计、唯一日级调度与断点
+
+- 新增 `configs/labels_d1_1030.yaml`，默认显式选择 `vwap.source=rqdata` 且 `silent_fallback=false`。`scripts/audit_rqdata_vwap_units.py` 按股票和日期分散抽样，检查 `total_turnover/volume` 的覆盖率及是否落在 raw low/high 内；报告写入 `labels_d1_1030/audits/rqdata_vwap_units.json`，并绑定 config hash、价格批次指纹和锚定日。审计未通过或指纹过期时 RQData VWAP 构建直接拒绝。
+- `src/algobench/formal_label_pipeline.py` 只注册一个 `FormalLabelPriceConsumer` 到既有 `snapshot.scheduler.DailyScheduler`；没有修改 snapshot io/query_plan/scheduler。RQData 模式每个缺失 D1 只有一个整日计划；显式 Doris VWAP 模式将所需 D1—D4 合并成日期集合，每日最多一个 `QueryPlan`，同一内存 trade 切片同时产出 D1 close 和全日 VWAP。没有小时 SQL、第二网关或 raw trade 落盘。
+- `scripts/build_labels_d1_1030.py` 默认 `--start 2020-01-01 --end 2026-07-01`，按 `labels_d1_1030/shards/date=YYYY-MM-DD.parquet` 写十价格+九标签及 config/batch metadata；相同 fingerprint 的完整 shard 断点跳过。目标日超出日历或缓存时保持 NaN。
+
+### factor_lab 与合成数据实测
+
+- `research/factor_lab.py` 使用 `algobench.paths.DEFAULT_OUTPUT_ROOT`，新增 `load_formal9_labels`；`evaluate(..., labels="formal9")` 为默认路径，summary/daily/weekly/groups/bins/diagnostics/availability 全部展开九标签。`labels="legacy"` 仍调用原 ret_cc/co/oc 构造，旧对照未删除。
+- 手工对照测试为 3 股票 × 3 D1，共 9 行、每行 9 个字面量预期收益；覆盖一只股票目标日停牌但 D3/D4 继续、一只股票 D1 无 10:30 前成交、目标日缺 volume、跨除权 adjustment factor，以及 10:30 严格边界、重复/零价/零量 trade。
+- 焦点回归最终实测 `13 passed in 3.45s`（`test_formal_labels.py` 5 项、`test_formal_label_pipeline.py` 5 项、`test_factor_lab_formal9.py` 3 项）。全量离线回归按 `scripts/server-env.sh` 同类环境变量设置并使用仓库内 basetemp，实测 `170 passed, 1 skipped in 30.88s`。
+- 本地未连接 Doris/RQData，因而没有伪造单位审计数字、全深市 shard 数或正式标签有效率；服务器必须先整批刷新/确认 raw 与 pre-adjusted 缓存，再运行审计脚本，审计通过后才运行 builder。此次未写或覆盖 `outputs/attention`，未修改 `research/旧factors`，未执行 git commit/push。

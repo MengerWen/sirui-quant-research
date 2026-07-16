@@ -26,7 +26,9 @@ from ..paths import (
 PROVIDER = "RQData"
 SCHEMA_VERSION = "rqdata-v1"
 ATTENTION_PRICE_SCHEMA_VERSION = "attention-price-v1"
-ATTENTION_PRICE_START = "2024-01-01"
+# This pre-adjusted cache is shared by attention and PLAN §7 formal labels.
+# The tail intentionally extends past the D1 research end so D2-D4 can resolve.
+ATTENTION_PRICE_START = "2020-01-01"
 ATTENTION_PRICE_END = "2026-07-09"
 REQUIRED_DATASETS = (
     "daily_price",

@@ -25,6 +25,7 @@ DEFAULT_OUTPUT_ROOT = (
 DEFAULT_CONFIG = ALGOBENCH_ROOT / "configs" / "default.yaml"
 DEFAULT_FACTOR_REGISTRY = ALGOBENCH_ROOT / "configs" / "factor_registry.yaml"
 DEFAULT_EVALV2_CONFIG = ALGOBENCH_ROOT / "configs" / "evalv2.yaml"
+DEFAULT_FORMAL_LABEL_CONFIG = ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"
 DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
 DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
 ATTENTION_PERIODS = ("m202507",)
@@ -61,6 +62,18 @@ def day_output_dir(output_root: str | Path, code: str, date: str) -> Path:
 
 def lifecycle_path(output_root: str | Path, code: str, date: str) -> Path:
     return Path(output_root) / "lifecycle" / f"code={code}" / f"date={date}" / "lifecycle.parquet"
+
+
+def formal_lifecycle_path(output_root: str | Path, code: str, date: str) -> Path:
+    """PLAN §2.3 lifecycle path, isolated from legacy lifecycle artifacts."""
+    return (
+        Path(output_root)
+        / "lifecycle"
+        / "win_0930_1030"
+        / f"code={code}"
+        / f"date={date}"
+        / "lifecycle.parquet"
+    )
 
 
 def flags_path(output_root: str | Path, code: str, date: str) -> Path:
@@ -234,3 +247,19 @@ def attention_eval_path(output_root: str | Path, period: str, name: str) -> Path
 
 def attention_report_path(output_root: str | Path) -> Path:
     return attention_root(output_root) / "ATTENTION_FACTOR_IC_1D3D_REPORT.md"
+
+
+def formal_label_root(output_root: str | Path) -> Path:
+    return Path(output_root) / "labels_d1_1030"
+
+
+def formal_label_shard_path(output_root: str | Path, date: str) -> Path:
+    return formal_label_root(output_root) / "shards" / f"date={date}.parquet"
+
+
+def formal_label_shard_manifest_path(output_root: str | Path, date: str) -> Path:
+    return formal_label_root(output_root) / "shards" / f"date={date}.manifest.json"
+
+
+def formal_label_audit_path(output_root: str | Path) -> Path:
+    return formal_label_root(output_root) / "audits" / "rqdata_vwap_units.json"

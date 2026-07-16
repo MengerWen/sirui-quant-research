@@ -1,0 +1,36 @@
+# Formal D1-10:30 labels, frozen under PLAN §7.
+# VWAP is an explicit one-source choice. Change `source` to `doris` only in a
+# reviewed config version; the builder never falls back or mixes sources.
+schema_version: formal9-d1-1030-v1
+
+research_window:
+  start: "2020-01-01"
+  end: "2026-07-01"
+  market: szse_all
+  train: ["2020-01-01", "2022-12-31"]
+  validation: ["2023-01-01", "2024-12-31"]
+  holdout: ["2025-01-01", "2026-07-01"]
+
+rqdata_cache:
+  # All entries are relative to ${SIRUI_OUTPUT_ROOT}/algobench. The adjusted
+  # cache must cover the requested D1 dates; unavailable D2-D4 tail dates stay
+  # NaN. A content hash locks adjusted/raw/calendar shards into one batch.
+  adjusted_daily: attention/prices/adjusted_daily
+  raw_daily: anchors/raw/rqdata/daily_price
+  trading_calendar: anchors/raw/rqdata/trading_calendar
+
+vwap:
+  source: rqdata
+  silent_fallback: false
+  audit_required_for_rqdata: true
+  audit_sample_size: 20
+  audit_min_coverage: 0.95
+
+d1_close:
+  source: doris_trade_daily_scheduler
+  rule: last_valid_trade_strictly_before_10_30
+
+returns:
+  formula: target_price_div_d1_1030_close_minus_1
+  horizons: [d2, d3, d4]
+  target_prices: [open, close, vwap]

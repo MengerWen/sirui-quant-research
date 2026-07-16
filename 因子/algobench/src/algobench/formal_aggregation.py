@@ -1,0 +1,369 @@
+"""Pure PLAN §1 aggregation and §8.5 right-censoring utilities."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import time
+import math
+import re
+from types import MappingProxyType
+from typing import Iterable, Mapping, Sequence
+
+import pandas as pd
+
+
+EVIDENCE_START = time(9, 30)
+EVIDENCE_END = time(10, 30)
+DEFAULT_KERNEL_FLOOR = 0.01
+_LOGIC_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]*$")
+
+
+@dataclass(frozen=True)
+class EvidenceAssignment:
+    """One evidence score assigned to every participating order."""
+
+    order_ids: tuple[int, ...]
+    score: float
+    source: str = ""
+
+    def __post_init__(self) -> None:
+        ids = tuple(dict.fromkeys(int(value) for value in self.order_ids))
+        if not ids:
+            raise ValueError("evidence assignment requires at least one order_id")
+        score = _unit_interval(self.score, "score")
+        object.__setattr__(self, "order_ids", ids)
+        object.__setattr__(self, "score", score)
+
+
+@dataclass(frozen=True)
+class CoverageThresholds:
+    count: float
+    qty: float
+    amount: float
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "count", _unit_interval(self.count, "count coverage threshold"))
+        object.__setattr__(self, "qty", _unit_interval(self.qty, "qty coverage threshold"))
+        object.__setattr__(self, "amount", _unit_interval(self.amount, "amount coverage threshold"))
+
+
+@dataclass(frozen=True)
+class AggregationResult:
+    share_count: float
+    share_qty: float
+    share_amount: float
+    coverage_count: float
+    coverage_qty: float
+    coverage_amount: float
+    activity_count: float
+    activity_qty: float
+    activity_amount: float
+    determinable_total_count: float
+    determinable_total_qty: float
+    determinable_total_amount: float
+    window_total_count: float
+    window_total_qty: float
+    window_total_amount: float
+
+    def as_dict(self) -> dict[str, float]:
+        return {name: float(value) for name, value in self.__dict__.items()}
+
+
+@dataclass(frozen=True)
+class HorizonSpec:
+    """Preregistered first-batch H_k based on a wall-time K_t floor."""
+
+    logic: str
+    anchor_column: str
+    theta_wall_seconds: float
+    p: float = 1.0
+    kernel_floor: float = DEFAULT_KERNEL_FLOOR
+
+    def __post_init__(self) -> None:
+        logic = str(self.logic).strip()
+        if not _LOGIC_PATTERN.fullmatch(logic) or "__" in logic:
+            raise ValueError("logic must be a lowercase formal-name token")
+        anchor = str(self.anchor_column).strip()
+        if not anchor:
+            raise ValueError("anchor_column is required")
+        object.__setattr__(self, "logic", logic)
+        object.__setattr__(self, "anchor_column", anchor)
+        object.__setattr__(
+            self,
+            "theta_wall_seconds",
+            _positive(self.theta_wall_seconds, "theta_wall_seconds"),
+        )
+        object.__setattr__(self, "p", _positive(self.p, "p"))
+        floor = _finite(self.kernel_floor, "kernel_floor")
+        if not 0.0 < floor < 1.0:
+            raise ValueError("kernel_floor must be inside (0, 1)")
+        object.__setattr__(self, "kernel_floor", floor)
+
+    @property
+    def horizon_seconds(self) -> float:
+        return kernel_horizon_seconds(
+            theta_wall_seconds=self.theta_wall_seconds,
+            p=self.p,
+            kernel_floor=self.kernel_floor,
+        )
+
+    @property
+    def observable_column(self) -> str:
+        return f"observable_for_{self.logic}"
+
+
+def assign_evidence_scores(
+    order_ids: Iterable[int], evidence: Iterable[EvidenceAssignment]
+) -> pd.Series:
+    """Fall direct/pair/chain evidence back to orders using a capped maximum."""
+
+    ids = [int(value) for value in order_ids]
+    if len(ids) != len(set(ids)):
+        raise ValueError("order_ids must be unique")
+    known = set(ids)
+    scores = {order_id: 0.0 for order_id in ids}
+    for assignment in evidence:
+        if not isinstance(assignment, EvidenceAssignment):
+            raise TypeError("evidence entries must be EvidenceAssignment instances")
+        unknown = set(assignment.order_ids) - known
+        if unknown:
+            raise KeyError(f"evidence references unknown order ids: {sorted(unknown)}")
+        for order_id in assignment.order_ids:
+            scores[order_id] = max(scores[order_id], assignment.score)
+    return pd.Series(scores, dtype="float64", name="score").rename_axis("order_id")
+
+
+def aggregate_order_scores(
+    lifecycle: pd.DataFrame,
+    scores: Mapping[int, float] | pd.Series,
+    *,
+    observable_column: str,
+    coverage_thresholds: CoverageThresholds,
+    price_tick_scale: float = 10000.0,
+    required_quality_columns: Sequence[str] = ("observable_for_lifecycle",),
+) -> AggregationResult:
+    """Aggregate one factor's order scores into PLAN count/qty/amount outputs."""
+
+    required = {
+        "order_id",
+        "submit_qty",
+        "amount_reference_price_tick_pre",
+        "count_eligible_pre",
+        "qty_eligible_pre",
+        "amount_eligible_pre",
+        observable_column,
+        *required_quality_columns,
+    }
+    missing = sorted(required - set(lifecycle.columns))
+    if missing:
+        raise KeyError(f"lifecycle is missing required columns: {missing}")
+    if lifecycle["order_id"].duplicated().any():
+        raise ValueError("lifecycle order_id must be unique")
+    if not isinstance(coverage_thresholds, CoverageThresholds):
+        raise TypeError("coverage_thresholds must be CoverageThresholds")
+    scale = _positive(price_tick_scale, "price_tick_scale")
+
+    frame = lifecycle.copy()
+    frame["order_id"] = pd.to_numeric(frame["order_id"], errors="raise").astype("int64")
+    score_series = _score_series(scores)
+    unknown = set(score_series.index) - set(frame["order_id"])
+    if unknown:
+        raise KeyError(f"scores reference unknown order ids: {sorted(unknown)}")
+    frame["_score"] = frame["order_id"].map(score_series)
+
+    qty = pd.to_numeric(frame["submit_qty"], errors="coerce").astype("float64")
+    price = pd.to_numeric(
+        frame["amount_reference_price_tick_pre"], errors="coerce"
+    ).astype("float64")
+    count_base = _bool_series(frame["count_eligible_pre"])
+    qty_base = _bool_series(frame["qty_eligible_pre"]) & qty.gt(0) & qty.notna()
+    amount_base = (
+        _bool_series(frame["amount_eligible_pre"])
+        & qty_base
+        & price.gt(0)
+        & price.notna()
+    )
+
+    quality = _bool_series(frame[observable_column])
+    for column in required_quality_columns:
+        quality &= _bool_series(frame[column])
+    score_available = frame["_score"].notna()
+    determinable = quality & score_available
+    score = pd.to_numeric(frame["_score"], errors="coerce").astype("float64")
+    invalid_score = score.notna() & ~score.between(0.0, 1.0, inclusive="both")
+    if invalid_score.any():
+        raise ValueError("scores must be inside [0, 1]")
+
+    count_mask = count_base & determinable
+    qty_mask = qty_base & determinable
+    amount_mask = amount_base & determinable
+    amount_weight = qty * price / scale
+
+    window_count = float(count_base.sum())
+    window_qty = float(qty.loc[qty_base].sum())
+    window_amount = float(amount_weight.loc[amount_base].sum())
+    determinable_count = float(count_mask.sum())
+    determinable_qty = float(qty.loc[qty_mask].sum())
+    determinable_amount = float(amount_weight.loc[amount_mask].sum())
+    activity_count = float(score.loc[count_mask].sum())
+    activity_qty = float((score.loc[qty_mask] * qty.loc[qty_mask]).sum())
+    activity_amount = float(
+        (score.loc[amount_mask] * amount_weight.loc[amount_mask]).sum()
+    )
+
+    coverage_count = _safe_ratio(determinable_count, window_count)
+    coverage_qty = _safe_ratio(determinable_qty, window_qty)
+    coverage_amount = _safe_ratio(determinable_amount, window_amount)
+    return AggregationResult(
+        share_count=_published_share(
+            activity_count,
+            determinable_count,
+            coverage_count,
+            coverage_thresholds.count,
+        ),
+        share_qty=_published_share(
+            activity_qty,
+            determinable_qty,
+            coverage_qty,
+            coverage_thresholds.qty,
+        ),
+        share_amount=_published_share(
+            activity_amount,
+            determinable_amount,
+            coverage_amount,
+            coverage_thresholds.amount,
+        ),
+        coverage_count=coverage_count,
+        coverage_qty=coverage_qty,
+        coverage_amount=coverage_amount,
+        activity_count=activity_count,
+        activity_qty=activity_qty,
+        activity_amount=activity_amount,
+        determinable_total_count=determinable_count,
+        determinable_total_qty=determinable_qty,
+        determinable_total_amount=determinable_amount,
+        window_total_count=window_count,
+        window_total_qty=window_qty,
+        window_total_amount=window_amount,
+    )
+
+
+def kernel_horizon_seconds(
+    *,
+    theta_wall_seconds: float,
+    p: float,
+    kernel_floor: float = DEFAULT_KERNEL_FLOOR,
+) -> float:
+    """Solve ``exp(-((H/theta)**p)) = kernel_floor`` for H."""
+
+    theta = _positive(theta_wall_seconds, "theta_wall_seconds")
+    power = _positive(p, "p")
+    floor = _finite(kernel_floor, "kernel_floor")
+    if not 0.0 < floor < 1.0:
+        raise ValueError("kernel_floor must be inside (0, 1)")
+    return theta * ((-math.log(floor)) ** (1.0 / power))
+
+
+def build_horizon_registry(specs: Iterable[HorizonSpec]) -> Mapping[str, HorizonSpec]:
+    """Build a fresh immutable registry keyed by formal factor logic."""
+
+    registry: dict[str, HorizonSpec] = {}
+    for spec in specs:
+        if not isinstance(spec, HorizonSpec):
+            raise TypeError("horizon registry entries must be HorizonSpec instances")
+        if spec.logic in registry:
+            raise ValueError(f"duplicate horizon registration: {spec.logic}")
+        registry[spec.logic] = spec
+    return MappingProxyType(registry)
+
+
+def factor_observability(anchors: pd.Series, spec: HorizonSpec) -> pd.Series:
+    """Return factor-specific right-censoring flags without future-event reads."""
+
+    if not isinstance(spec, HorizonSpec):
+        raise TypeError("spec must be HorizonSpec")
+    timestamps = pd.to_datetime(anchors, errors="coerce")
+    horizon = pd.Timedelta(seconds=spec.horizon_seconds)
+
+    def observable(anchor: pd.Timestamp) -> bool:
+        if pd.isna(anchor):
+            return False
+        anchor = pd.Timestamp(anchor)
+        wall_time = anchor.time()
+        if not EVIDENCE_START <= wall_time < EVIDENCE_END:
+            return False
+        observation_end = anchor.normalize() + pd.Timedelta(hours=10, minutes=30)
+        return bool(anchor + horizon <= observation_end)
+
+    values = [observable(value) for value in timestamps]
+    return pd.Series(
+        pd.array(values, dtype="boolean"),
+        index=anchors.index,
+        name=spec.observable_column,
+    )
+
+
+def with_factor_observability(frame: pd.DataFrame, spec: HorizonSpec) -> pd.DataFrame:
+    if spec.anchor_column not in frame.columns:
+        raise KeyError(f"anchor column not found: {spec.anchor_column}")
+    result = frame.copy()
+    result[spec.observable_column] = factor_observability(result[spec.anchor_column], spec)
+    return result
+
+
+def _score_series(scores: Mapping[int, float] | pd.Series) -> pd.Series:
+    if isinstance(scores, pd.Series):
+        if scores.index.duplicated().any():
+            raise ValueError("score index must contain unique order ids")
+        result = scores.copy()
+    else:
+        result = pd.Series(dict(scores), dtype="float64")
+    result.index = pd.Index([int(value) for value in result.index], name="order_id")
+    numeric = pd.to_numeric(result, errors="coerce").astype("float64")
+    invalid = numeric.notna() & ~numeric.between(0.0, 1.0, inclusive="both")
+    if invalid.any():
+        raise ValueError("scores must be inside [0, 1]")
+    return numeric
+
+
+def _bool_series(values: pd.Series) -> pd.Series:
+    return values.astype("boolean").fillna(False).astype(bool)
+
+
+def _published_share(
+    activity: float,
+    denominator: float,
+    coverage: float,
+    threshold: float,
+) -> float:
+    if denominator <= 0 or not math.isfinite(coverage) or coverage < threshold:
+        return math.nan
+    return activity / denominator
+
+
+def _safe_ratio(numerator: float, denominator: float) -> float:
+    return numerator / denominator if denominator > 0 else math.nan
+
+
+def _unit_interval(value: float, name: str) -> float:
+    number = _finite(value, name)
+    if not 0.0 <= number <= 1.0:
+        raise ValueError(f"{name} must be inside [0, 1]")
+    return number
+
+
+def _positive(value: float, name: str) -> float:
+    number = _finite(value, name)
+    if number <= 0:
+        raise ValueError(f"{name} must be positive")
+    return number
+
+
+def _finite(value: object, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number

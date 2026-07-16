@@ -8,8 +8,15 @@ import pandas as pd
 import pytest
 import yaml
 
-from algobench.attention import ATTENTION_FACTOR_COLUMNS, TRACE_NAMES, build_attention_stock_day
+from algobench.attention import (
+    ATTENTION_FACTOR_COLUMNS,
+    TRACE_NAMES,
+    AttentionStockDayResult,
+    build_attention_stock_day,
+)
 from algobench.attention_panel import (
+    AttentionPanelConsumer,
+    LEGACY_WINDOW_VERSION,
     authoritative_table_columns,
     load_attention_period,
     merge_attention_period,
@@ -69,6 +76,8 @@ def test_authoritative_columns_come_only_from_snapshot_io(prepared):
     assert "scanner.to_batches()" not in source
     assert "pyarrow.dataset" not in source
     assert "dataset.to_table().to_pandas" not in source
+    assert f'window_version={LEGACY_WINDOW_VERSION!r}' not in source
+    assert "window_version=LEGACY_WINDOW_VERSION" in source
 
 
 def test_daily_shards_are_sorted_resumable_and_source_fingerprint_aware(prepared):
@@ -273,3 +282,70 @@ def _synthetic_doris_table(day: str, table: str, code: str) -> pd.DataFrame:
             }]
         )
     raise ValueError(f"unexpected table: {table}")
+
+
+def test_attention_consumer_passes_only_evidence_events_to_factor_builder(prepared):
+    from types import SimpleNamespace
+
+    from snapshot.io import TABLE_COLUMNS
+    from algobench.event_windows import FORMAL_WINDOW_VERSION
+
+    cfg = prepared
+    local_times = pd.to_datetime(
+        [
+            f"{DATES[0]} 09:29:59.999",
+            f"{DATES[0]} 09:30:00.000",
+            f"{DATES[0]} 10:29:59.999",
+            f"{DATES[0]} 10:30:00.000",
+        ]
+    ).tz_localize("Asia/Shanghai").tz_convert("UTC")
+    order = pd.DataFrame(
+        {
+            "seq": [1, 2, 3, 4],
+            "channel_no": [2014] * 4,
+            "code": [CODES[0]] * 4,
+            "qty": [100] * 4,
+            "price": [10.0] * 4,
+            "data_time": local_times,
+            "received_time": local_times,
+            "side": ["B"] * 4,
+            "order_id": [1, 2, 3, 4],
+            "ord_type": ["L"] * 4,
+        }
+    )
+    seen: dict[str, pd.DataFrame] = {}
+
+    def spy_builder(events, *, code, date, cfg):
+        seen["events"] = events.copy()
+        return AttentionStockDayResult(
+            row=pd.DataFrame([{"code": code, "date": date, "factor_status": "ok"}]),
+            order_flags=pd.DataFrame(),
+        )
+
+    consumer = AttentionPanelConsumer(
+        cfg=cfg,
+        metadata={},
+        stock_day_builder=spy_builder,
+        benchmark_sresp=False,
+        window_version=FORMAL_WINDOW_VERSION,
+    )
+    output = consumer(
+        SimpleNamespace(
+            date=DATES[0],
+            code=CODES[0],
+            order=order,
+            trade=pd.DataFrame(columns=TABLE_COLUMNS["trade"]),
+            cancel=pd.DataFrame(columns=TABLE_COLUMNS["cancel"]),
+        )
+    )
+
+    assert seen["events"]["order_id"].tolist() == [2, 3]
+    assert seen["events"]["ts"].dt.strftime("%H:%M:%S.%f").tolist() == [
+        "09:30:00.000000",
+        "10:29:59.999000",
+    ]
+    assert output.payload["event_window_rows"] == {
+        "context_events": 1,
+        "evidence_events": 2,
+        "future_forbidden": 1,
+    }

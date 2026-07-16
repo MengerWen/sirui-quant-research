@@ -1,0 +1,209 @@
+from __future__ import annotations
+
+import inspect
+
+import pandas as pd
+import pytest
+
+from algobench.event_prestate import (
+    EVENT_PRESTATE_COLUMNS,
+    PRE_STATE_FEATURE_COLUMNS,
+    build_event_prestate,
+)
+from algobench.event_windows import split_event_windows
+
+
+DAY = "2024-01-02"
+CODE = "000001"
+CHANNEL = 2014
+
+
+def _event(
+    seq: int,
+    time: str,
+    etype: str,
+    *,
+    order_id: int = 0,
+    bid_id: int = 0,
+    ask_id: int = 0,
+    qty: int = 0,
+    price_tick: int = 0,
+    side: str = "",
+    ord_type: str = "",
+) -> dict[str, object]:
+    return {
+        "channel_no": CHANNEL,
+        "seq": seq,
+        "ts": pd.Timestamp(f"{DAY} {time}"),
+        "etype": etype,
+        "code": CODE,
+        "side": side,
+        "price_tick": price_tick,
+        "qty": qty,
+        "order_id": order_id,
+        "bid_id": bid_id,
+        "ask_id": ask_id,
+        "ord_type": ord_type,
+    }
+
+
+def _causal_windows():
+    return split_event_windows(
+        pd.DataFrame(
+            [
+                # Context restores the opening book, but its trade is not part
+                # of evidence-window recent-trade intensity.
+                _event(1, "09:29:59.970", "order", order_id=1, qty=100, price_tick=99, side="B", ord_type="L"),
+                _event(2, "09:29:59.980", "order", order_id=2, qty=80, price_tick=102, side="S", ord_type="L"),
+                _event(3, "09:29:59.990", "trade", bid_id=1, ask_id=2, qty=10, price_tick=101),
+                _event(10, "09:30:00.000", "order", order_id=10, qty=50, price_tick=102, side="B", ord_type="L"),
+                _event(11, "09:30:00.010", "cancel", order_id=10, qty=20),
+                _event(12, "09:30:00.020", "trade", bid_id=10, ask_id=2, qty=10, price_tick=102),
+                _event(13, "09:30:00.030", "order", order_id=11, qty=40, price_tick=102, side="S", ord_type="L"),
+                _event(14, "09:30:00.040", "order", order_id=12, qty=15, price_tick=0, side="B", ord_type="M"),
+                _event(15, "09:30:00.050", "order", order_id=13, qty=20, price_tick=0, side="S", ord_type="U"),
+                # This would improve the ask if consumed, but is forbidden.
+                _event(100, "10:30:00.000", "order", order_id=100, qty=999, price_tick=90, side="S", ord_type="L"),
+            ]
+        )
+    )
+
+
+def _row(frame: pd.DataFrame, seq: int, leg: str) -> pd.Series:
+    return frame.loc[frame["seq"].eq(seq) & frame["event_leg"].eq(leg)].iloc[0]
+
+
+def test_event_prestate_schema_is_evidence_only_and_pre_only():
+    frame = build_event_prestate(_causal_windows(), top_n=2, trade_lookback_ms=1000)
+
+    assert tuple(frame.columns) == EVENT_PRESTATE_COLUMNS
+    assert frame[["seq", "event_leg"]].values.tolist() == [
+        [10, "order"],
+        [11, "cancel"],
+        [12, "trade_bid"],
+        [12, "trade_ask"],
+        [13, "order"],
+        [14, "order"],
+        [15, "order"],
+    ]
+    assert not set(frame["seq"]).intersection({1, 2, 3, 100})
+    assert all(column.endswith("_pre") for column in PRE_STATE_FEATURE_COLUMNS)
+    assert not any("_post" in column for column in frame.columns)
+    assert not any("qty_ahead" in column.lower() or "fifo" in column.lower() for column in frame.columns)
+    source = inspect.getsource(build_event_prestate)
+    assert "snapshot.snapshot" not in source
+
+
+def test_order_prestate_excludes_the_current_order_and_restores_context_book():
+    row = _row(build_event_prestate(_causal_windows(), top_n=2), 10, "order")
+
+    assert row["best_bid_tick_pre"] == 99
+    assert row["best_ask_tick_pre"] == 102
+    assert row["best_bid_qty_pre"] == 90
+    assert row["best_ask_qty_pre"] == 70
+    assert row["bid_prices_topn_pre"] == [99]
+    assert row["bid_qty_topn_pre"] == [90]
+    assert row["ask_prices_topn_pre"] == [102]
+    assert row["ask_qty_topn_pre"] == [70]
+    assert row["bid_depth_topn_pre"] == row["bid_depth_total_pre"] == 90
+    assert row["ask_depth_topn_pre"] == row["ask_depth_total_pre"] == 70
+    assert row["spread_ticks_pre"] == 3
+    assert row["same_best_qty_pre"] == 90
+    assert row["opponent_best_qty_pre"] == 70
+    assert row["same_depth_topn_pre"] == 90
+    assert row["opponent_depth_topn_pre"] == 70
+    assert row["book_imbalance_pre"] == pytest.approx(0.125)
+    assert row["microprice_tick_pre"] == pytest.approx(100.6875)
+    assert row["price_level_qty_pre"] == 0
+    assert row["last_trade_direction_pre"] == 0
+    assert row["last_trade_qty_pre"] == 0
+    assert row["recent_trade_count_pre"] == 0
+    assert row["trade_intensity_pre"] == 0.0
+
+
+def test_cancel_and_trade_prestate_are_sampled_before_the_current_reduction():
+    frame = build_event_prestate(_causal_windows(), top_n=2)
+    cancel = _row(frame, 11, "cancel")
+    trade_bid = _row(frame, 12, "trade_bid")
+    trade_ask = _row(frame, 12, "trade_ask")
+
+    # The just-arrived order is visible to the next event in full.
+    assert cancel["best_bid_tick_pre"] == 102
+    assert cancel["best_bid_qty_pre"] == 50
+    assert cancel["price_level_qty_pre"] == 50
+
+    # The cancel has reduced 50 -> 30, but the current trade has not yet
+    # reduced either side from 30/70 to 20/60.
+    assert trade_bid["best_bid_qty_pre"] == 30
+    assert trade_bid["best_ask_qty_pre"] == 70
+    assert trade_bid["price_level_qty_pre"] == 30
+    assert trade_ask["price_level_qty_pre"] == 70
+    assert trade_bid["last_trade_qty_pre"] == 0
+    assert trade_bid["recent_trade_count_pre"] == 0
+    assert trade_bid["recent_trade_qty_pre"] == 0
+
+
+def test_recent_trade_state_updates_only_after_the_trade():
+    later = _row(build_event_prestate(_causal_windows(), top_n=2), 13, "order")
+
+    assert later["best_bid_qty_pre"] == 20
+    assert later["best_ask_qty_pre"] == 60
+    assert later["price_level_qty_pre"] == 60
+    assert later["last_trade_side_pre"] == "B"
+    assert later["last_trade_direction_pre"] == 1
+    assert later["last_trade_qty_pre"] == 10
+    assert later["recent_trade_count_pre"] == 1
+    assert later["recent_trade_qty_pre"] == 10
+    assert later["trade_intensity_pre"] == 10.0
+
+
+def test_m_and_u_amount_references_use_action_before_bbo():
+    frame = build_event_prestate(_causal_windows(), top_n=2)
+    market = _row(frame, 14, "order")
+    own_best = _row(frame, 15, "order")
+
+    assert market["ord_type"] == "M"
+    assert market["price_tick"] == 0
+    assert market["amount_reference_price_tick_pre"] == 102
+    assert market["amount_reference_reason_pre"] == "opponent_bbo"
+    assert bool(market["count_eligible_pre"])
+    assert bool(market["qty_eligible_pre"])
+    assert bool(market["amount_eligible_pre"])
+
+    assert own_best["ord_type"] == "U"
+    assert own_best["price_tick"] == 0
+    assert own_best["amount_reference_price_tick_pre"] == 102
+    assert own_best["amount_reference_reason_pre"] == "same_side_bbo"
+    assert own_best["price_level_qty_pre"] == 100
+    assert bool(own_best["amount_eligible_pre"])
+
+
+def test_missing_special_order_reference_only_excludes_amount():
+    windows = split_event_windows(
+        pd.DataFrame(
+            [
+                _event(1, "09:29:59.999", "order", order_id=1, qty=100, price_tick=99, side="B", ord_type="L"),
+                _event(10, "09:30:00.000", "order", order_id=10, qty=20, price_tick=0, side="B", ord_type="M"),
+                _event(11, "09:30:00.010", "order", order_id=11, qty=20, price_tick=0, side="B", ord_type="U"),
+                _event(12, "09:30:00.020", "order", order_id=12, qty=20, price_tick=0, side="S", ord_type="U"),
+            ]
+        )
+    )
+    frame = build_event_prestate(windows)
+    market = _row(frame, 10, "order")
+    buy_u = _row(frame, 11, "order")
+    sell_u = _row(frame, 12, "order")
+
+    assert pd.isna(market["amount_reference_price_tick_pre"])
+    assert market["amount_reference_reason_pre"] == "missing_opponent_bbo"
+    assert bool(market["count_eligible_pre"])
+    assert bool(market["qty_eligible_pre"])
+    assert not bool(market["amount_eligible_pre"])
+
+    assert buy_u["amount_reference_price_tick_pre"] == 99
+    assert bool(buy_u["amount_eligible_pre"])
+    assert pd.isna(sell_u["amount_reference_price_tick_pre"])
+    assert sell_u["amount_reference_reason_pre"] == "missing_same_side_bbo"
+    assert bool(sell_u["count_eligible_pre"])
+    assert bool(sell_u["qty_eligible_pre"])
+    assert not bool(sell_u["amount_eligible_pre"])

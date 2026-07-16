@@ -49,17 +49,24 @@ def events_from_tables(
     trade: pd.DataFrame,
     cancel: pd.DataFrame,
     cfg: BenchConfig,
+    *,
+    continuous_only: bool | None = None,
 ) -> pd.DataFrame:
-    """Build algobench input events without database access."""
+    """Build algobench input events from an already-loaded day slice."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from lowlat.events import events_from_tables as _events_from_tables
 
+    use_continuous_only = (
+        bool(cfg.raw["runtime"].get("continuous_only", True))
+        if continuous_only is None
+        else bool(continuous_only)
+    )
     return _events_from_tables(
         order,
         trade,
         cancel,
         price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
-        continuous_only=bool(cfg.raw["runtime"].get("continuous_only", True)),
+        continuous_only=use_continuous_only,
     )
 
 

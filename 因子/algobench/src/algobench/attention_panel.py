@@ -36,6 +36,7 @@ from .universe import ATTENTION_UNIVERSE_COLUMNS, build_attention_universe
 
 
 TABLE_NAMES = ("order", "trade", "cancel")
+LEGACY_WINDOW_VERSION = "legacy_continuous_v0"
 
 
 @dataclass(frozen=True)
@@ -58,25 +59,56 @@ class AttentionPanelConsumer:
     metadata: dict[tuple[str, str], dict[str, object]]
     stock_day_builder: StockDayBuilder
     benchmark_sresp: bool
+    window_version: str
+
+    def __post_init__(self) -> None:
+        from .event_windows import FORMAL_WINDOW_VERSION
+
+        allowed = {LEGACY_WINDOW_VERSION, FORMAL_WINDOW_VERSION}
+        if self.window_version not in allowed:
+            raise ValueError(
+                f"window_version must be one of {sorted(allowed)}, "
+                f"got {self.window_version!r}"
+            )
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
 
         from .data import events_from_tables
+        from .event_windows import FORMAL_WINDOW_VERSION, split_event_windows
 
         event_started = time.perf_counter()
-        events = events_from_tables(
-            item.order,
-            item.trade,
-            item.cancel,
-            self.cfg,
-        )
+        if self.window_version == FORMAL_WINDOW_VERSION:
+            full_day_events = events_from_tables(
+                item.order,
+                item.trade,
+                item.cancel,
+                self.cfg,
+                continuous_only=False,
+            )
+            event_windows = split_event_windows(full_day_events)
+            factor_events = event_windows.evidence_events
+            event_window_rows = event_windows.row_counts
+        else:
+            # Preserve the historical 27-column baseline exactly.  Formal
+            # score_v1 consumers must opt into FORMAL_WINDOW_VERSION and use
+            # independently versioned output paths.
+            factor_events = events_from_tables(
+                item.order,
+                item.trade,
+                item.cancel,
+                self.cfg,
+            )
+            event_window_rows = {LEGACY_WINDOW_VERSION: len(factor_events)}
         event_seconds = time.perf_counter() - event_started
         factor_started = time.perf_counter()
         builder_kwargs = {"code": item.code, "date": item.date, "cfg": self.cfg}
         if self.benchmark_sresp:
             builder_kwargs["benchmark_sresp"] = True
-        result = self.stock_day_builder(events, **builder_kwargs)
+        result = self.stock_day_builder(
+            factor_events,
+            **builder_kwargs,
+        )
         factor_seconds = time.perf_counter() - factor_started
         row = result.row.copy()
         for column, value in self.metadata.get((item.date, item.code), {}).items():
@@ -95,6 +127,7 @@ class AttentionPanelConsumer:
                 },
                 "event_seconds": event_seconds,
                 "factor_seconds": factor_seconds,
+                "event_window_rows": event_window_rows,
             },
         )
 
@@ -268,6 +301,7 @@ def run_attention_panel(
                 metadata=consumer_metadata,
                 stock_day_builder=stock_day_builder,
                 benchmark_sresp=benchmark_sresp,
+                window_version=LEGACY_WINDOW_VERSION,
             ),
         )
         scheduler_run = scheduler.run(

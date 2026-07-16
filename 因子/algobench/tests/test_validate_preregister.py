@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+from copy import deepcopy
+import importlib.util
+from pathlib import Path
+import sys
+
+import pytest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPT_PATH = REPO_ROOT / "scripts" / "validate_preregister.py"
+
+
+def _load_validator_module():
+    spec = importlib.util.spec_from_file_location("validate_preregister", SCRIPT_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {SCRIPT_PATH}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+validator = _load_validator_module()
+
+
+def _registry():
+    return validator.load_registry(REPO_ROOT / "PLAN" / "factor_preregister.yaml")
+
+
+def test_frozen_registry_has_expected_factor_and_column_inventory():
+    stats = validator.validate_document(_registry(), repo_root=REPO_ROOT)
+
+    assert stats["main_base_factors"] == 53
+    assert stats["ctrl_base_factors"] == 5
+    assert stats["specification_variants"] == 66
+    assert stats["formal_columns"] == 198
+    assert stats["statuses"] == {"preregistered": 195, "rejected": 3}
+    assert stats["layers"] == {
+        "layer1": {"base_factors": 9, "specifications": 12, "columns": 36},
+        "layer2": {"base_factors": 12, "specifications": 14, "columns": 42},
+        "layer3": {"base_factors": 7, "specifications": 7, "columns": 21},
+        "layer4": {"base_factors": 13, "specifications": 13, "columns": 39},
+        "layer5": {"base_factors": 6, "specifications": 8, "columns": 24},
+        "layer6": {"base_factors": 6, "specifications": 7, "columns": 21},
+        "ctrl": {"base_factors": 5, "specifications": 5, "columns": 15},
+    }
+
+
+def test_validator_rebuilds_every_formal_name_with_formal_naming():
+    document = _registry()
+    document["records"][0]["formal_column"] += "_tampered"
+
+    with pytest.raises(validator.PreregisterValidationError, match="formal_column mismatch"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        (lambda records: records[1].__setitem__("short_alias", records[0]["short_alias"]), "duplicate short_alias"),
+        (lambda records: records[0].__setitem__("plan_layer", "layer7"), "illegal plan_layer"),
+        (lambda records: records[0].__setitem__("dependencies", ["direct_doris"]), "illegal dependencies"),
+    ],
+)
+def test_validator_rejects_duplicate_alias_illegal_layer_and_dependency(mutation, message):
+    document = _registry()
+    mutation(document["records"])
+
+    with pytest.raises(validator.PreregisterValidationError, match=message):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+def test_validator_requires_complete_reciprocal_raw_idio_pairs():
+    document = _registry()
+    idio = next(record for record in document["records"] if record["decomposition"] == "decomp_idiosyncratic")
+    idio["paired_formal_column"] = None
+
+    with pytest.raises(validator.PreregisterValidationError, match="decomposition pair"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+def test_validator_requires_three_aggregation_records_per_specification():
+    document = _registry()
+    specification_id = document["records"][0]["specification_id"]
+    document["records"] = [
+        record
+        for record in document["records"]
+        if not (record["specification_id"] == specification_id and record["aggregation"] == "amount")
+    ]
+
+    with pytest.raises(validator.PreregisterValidationError, match="aggregation family"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
