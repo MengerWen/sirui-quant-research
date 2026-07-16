@@ -288,3 +288,22 @@ def formal_pair_candidate_path(output_root: str | Path, code: str, date: str) ->
         / f"date={date}"
         / "components.parquet"
     )
+
+
+def hist_baseline_root(output_root: str | Path) -> Path:
+    return Path(output_root) / "hist_baselines" / "hist_baseline_v1"
+
+
+def hist_baseline_day_root(output_root: str | Path, date: str) -> Path:
+    return hist_baseline_root(output_root) / f"date={date}"
+
+
+def hist_baseline_path(output_root: str | Path, date: str, kind: str) -> Path:
+    value = str(kind).strip()
+    if value not in {"activity", "cancel_intensity", "lifetime"}:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+    return hist_baseline_day_root(output_root, date) / f"{value}.parquet"
+
+
+def hist_baseline_manifest_path(output_root: str | Path, date: str) -> Path:
+    return hist_baseline_day_root(output_root, date) / "manifest.json"

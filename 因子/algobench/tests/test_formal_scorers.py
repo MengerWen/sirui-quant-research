@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import replace
+import json
 import math
+
+import numpy as np
 
 import pandas as pd
 import pytest
@@ -10,9 +14,11 @@ from algobench.formal_engine import ScoreParameters, build_shared_artifacts
 from algobench.formal_scorers import (
     FORMAL_SCORER_LOGICS,
     build_formal_scorer_registry,
+    score_cancel_burst_membership,
     score_cancel_fraction,
     score_cancel_presence,
     score_cancel_urgency,
+    score_conditional_lifetime_surprise,
     score_ctrl_one_shot_taker,
     score_ctrl_random_cancel,
     score_depth_consuming,
@@ -23,6 +29,10 @@ from algobench.formal_scorers import (
     score_near_touch_fleeting,
     score_partial_fill_exit,
     score_subhuman_latency_cancel,
+)
+from algobench.historical_baselines import (
+    HIST_BASELINE_SCHEMA_VERSION,
+    LIFETIME_HISTOGRAM_EDGES_SECONDS,
 )
 
 
@@ -46,6 +56,12 @@ PARAMS_50MS = ScoreParameters(
     theta_marketability_ticks=1.0,
     c_depth=1.0,
     c_levels=1.0,
+)
+PARAMS_HIST = replace(
+    PARAMS,
+    calibration="calib_histmed_stock",
+    c_x=1.0,
+    c_z=1.0,
 )
 
 
@@ -78,7 +94,7 @@ def _event(
     }
 
 
-def _two_order_artifacts():
+def _two_order_artifacts(historical_baselines=None):
     events = pd.DataFrame(
         [
             _event(1, "09:29:59.970", "order", order_id=901, qty=1000, price_tick=100, side="B", ord_type="L"),
@@ -94,7 +110,7 @@ def _two_order_artifacts():
             _event(21, "09:31:00.100", "cancel", order_id=2, qty=200),
         ]
     )
-    return build_shared_artifacts(events)
+    return build_shared_artifacts(events, historical_baselines=historical_baselines)
 
 
 def _one_shot_artifacts():
@@ -107,6 +123,57 @@ def _one_shot_artifacts():
         ]
     )
     return build_shared_artifacts(events)
+
+
+def _baseline_common() -> dict[str, object]:
+    return {
+        "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+        "effective_date": DAY,
+        "version_date": "2024-01-01",
+        "code": CODE,
+        "liquidity_group": "liq_1",
+        "calibration": "calib_histmed_stock",
+        "history_observations": 100,
+    }
+
+
+def _histogram_json(values: list[float]) -> str:
+    counts = np.zeros(len(LIFETIME_HISTOGRAM_EDGES_SECONDS) - 1, dtype="int64")
+    for value in values:
+        position = int(
+            np.searchsorted(LIFETIME_HISTOGRAM_EDGES_SECONDS, value, side="right") - 1
+        )
+        counts[min(max(position, 0), len(counts) - 1)] += 1
+    return json.dumps(counts.tolist(), separators=(",", ":"))
+
+
+def _lifetime_shape_artifacts():
+    events = pd.DataFrame(
+        [
+            _event(10, "09:30:00.000", "order", order_id=1, qty=100, price_tick=100, side="B", ord_type="L"),
+            _event(11, "09:30:00.050", "cancel", order_id=1, qty=100),
+            _event(20, "09:31:00.000", "order", order_id=2, qty=100, price_tick=100, side="B", ord_type="L"),
+            _event(21, "09:31:00.500", "cancel", order_id=2, qty=100),
+            _event(30, "09:32:00.000", "order", order_id=3, qty=100, price_tick=100, side="B", ord_type="L"),
+            _event(31, "09:32:01.000", "cancel", order_id=3, qty=100),
+            _event(40, "09:33:00.000", "order", order_id=4, qty=100, price_tick=100, side="B", ord_type="L"),
+            _event(41, "09:33:02.000", "cancel", order_id=4, qty=100),
+        ]
+    )
+    lifetime = pd.DataFrame(
+        [
+            {
+                **_baseline_common(),
+                "order_id": order_id,
+                "lifetime_median_seconds": 1.0,
+                "lifetime_hist_counts_json": _histogram_json(
+                    [0.05, 0.2, 0.5, 1.0, 2.0, 3.0]
+                ),
+            }
+            for order_id in (1, 2, 3, 4)
+        ]
+    )
+    return build_shared_artifacts(events, historical_baselines={"lifetime": lifetime})
 
 
 K_CANCEL_1 = math.exp(-1.15)  # sqrt(exp(-0.3 wall) * exp(-2 intervening events))
@@ -208,16 +275,58 @@ def test_one_shot_taker_known_answer_and_three_aggregation_answers():
     assert result.activity_amount == pytest.approx(10100.0 * expected)
 
 
-def test_all_27_scorers_register_expected_submit_cancel_or_chain_horizon_anchors():
+def test_cancel_burst_scores_only_positive_conditional_excess():
+    cancel_baseline = pd.DataFrame(
+        [
+            {
+                **_baseline_common(),
+                "order_id": 1,
+                "cancel_seq": 13,
+                "cancel_intensity_mean": 0.0,
+                "cancel_intensity_std": 1.0 / 60.0,
+            },
+            {
+                **_baseline_common(),
+                "order_id": 2,
+                "cancel_seq": 21,
+                "cancel_intensity_mean": 2.0 / 60.0,
+                "cancel_intensity_std": 1.0 / 60.0,
+            },
+        ]
+    )
+    artifacts = _two_order_artifacts(
+        {"cancel_intensity": cancel_baseline}
+    )
+
+    output = score_cancel_burst_membership(artifacts, PARAMS_HIST)
+    scores = output.scores.sort_index()
+
+    assert scores.loc[1] == pytest.approx(1.0 - math.exp(-1.0))
+    assert scores.loc[2] == 0.0
+    assert output.horizon_anchors is not None
+
+
+def test_conditional_lifetime_surprise_has_short_tail_score_shape():
+    artifacts = _lifetime_shape_artifacts()
+
+    scores = score_conditional_lifetime_surprise(artifacts, PARAMS_HIST).sort_index()
+
+    assert scores.loc[1] > scores.loc[2] > 0.0
+    assert scores.loc[3] == 0.0  # exactly at the conditional median
+    assert scores.loc[4] == 0.0  # longer than the conditional median
+
+
+def test_all_29_scorers_register_expected_submit_cancel_or_chain_horizon_anchors():
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 27
+    assert len(registry) == 29
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
         "submit_ts",
         "pair_cancel_ts",
         "last_cancel_ts",
         "chain_end_ts",
+        "cancel_bucket_end_ts",
     }
     pair_logics = {
         "soft_repost",

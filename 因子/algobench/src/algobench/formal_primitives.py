@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import time
+from datetime import datetime, time
 import math
+from numbers import Real
 from typing import Hashable, Iterable
 
 import pandas as pd
@@ -18,10 +19,32 @@ EVIDENCE_END = time(10, 30)
 class TimeKernels:
     wall_seconds: float
     event_count: float
+    activity_count: float
     wall: float
     event: float
+    activity: float
     hybrid: float
     within_boundary: bool
+
+
+@dataclass(frozen=True)
+class ActivityRateBucket:
+    """One fixed intraday segment of a strict-prior-day rate schedule."""
+
+    start: time
+    end: time
+    events_per_second: float
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.start, time) or not isinstance(self.end, time):
+            raise TypeError("activity bucket start/end must be datetime.time values")
+        if self.start >= self.end:
+            raise ValueError("activity bucket start must be before end")
+        object.__setattr__(
+            self,
+            "events_per_second",
+            _non_negative(self.events_per_second, "events_per_second"),
+        )
 
 
 @dataclass(frozen=True)
@@ -106,6 +129,68 @@ def event_time_distance(seq_start: int, seq_end: int, *, same_boundary: bool = T
     return float(max(abs(second - first) - 1, 0))
 
 
+def activity_time_distance(
+    start: object,
+    end: object,
+    *,
+    historical_activity_rate: Real | Iterable[ActivityRateBucket],
+    segment_id_start: Hashable | None = None,
+    segment_id_end: Hashable | None = None,
+) -> float:
+    """Return PLAN ``Delta tau = integral lambda(u) du`` over prior-day rates."""
+
+    if not same_hard_boundary(
+        start,
+        end,
+        segment_id_start=segment_id_start,
+        segment_id_end=segment_id_end,
+    ):
+        return math.inf
+    start_ts = pd.Timestamp(start)
+    end_ts = pd.Timestamp(end)
+    left, right = sorted((start_ts, end_ts))
+    wall_seconds = (right - left).total_seconds()
+    if isinstance(historical_activity_rate, Real):
+        return wall_seconds * _non_negative(
+            historical_activity_rate, "historical_activity_rate"
+        )
+
+    try:
+        buckets = tuple(historical_activity_rate)
+    except TypeError as exc:
+        raise TypeError(
+            "historical_activity_rate must be a non-negative scalar or ActivityRateBucket iterable"
+        ) from exc
+    if not buckets or not all(isinstance(bucket, ActivityRateBucket) for bucket in buckets):
+        raise TypeError(
+            "historical_activity_rate schedule must contain ActivityRateBucket values"
+        )
+    dated = sorted(
+        (
+            pd.Timestamp(datetime.combine(left.date(), bucket.start)),
+            pd.Timestamp(datetime.combine(left.date(), bucket.end)),
+            bucket.events_per_second,
+        )
+        for bucket in buckets
+    )
+    cursor = left
+    total = 0.0
+    for bucket_start, bucket_end, rate in dated:
+        overlap_start = max(left, bucket_start)
+        overlap_end = min(right, bucket_end)
+        if overlap_end <= overlap_start:
+            continue
+        if overlap_start > cursor:
+            raise ValueError("historical activity schedule does not cover the full interval")
+        if overlap_start < cursor:
+            raise ValueError("historical activity schedule contains overlapping buckets")
+        total += (overlap_end - overlap_start).total_seconds() * rate
+        cursor = overlap_end
+    if cursor < right:
+        raise ValueError("historical activity schedule does not cover the full interval")
+    return total
+
+
 def stretched_exponential_kernel(distance: float, *, theta: float, p: float = 1.0) -> float:
     """Return ``exp(-((distance/theta)**p))`` for a finite distance."""
 
@@ -128,15 +213,13 @@ def time_kernels(
     *,
     theta_wall_seconds: float,
     theta_events: float,
+    theta_activity: float | None = None,
     p: float = 1.0,
     segment_id_start: Hashable | None = None,
     segment_id_end: Hashable | None = None,
     historical_activity_rate: object | None = None,
 ) -> TimeKernels:
-    """Return wall/event/hybrid kernels without an as-if activity fallback."""
-
-    if historical_activity_rate is not None:
-        raise NotImplementedError("cross-day historical activity rate is reserved for a later version")
+    """Return wall/event/activity kernels without using current-day rates."""
     within = same_hard_boundary(
         start,
         end,
@@ -150,13 +233,35 @@ def time_kernels(
         segment_id_end=segment_id_end,
     )
     event_distance = event_time_distance(seq_start, seq_end, same_boundary=within)
+    activity_distance = (
+        activity_time_distance(
+            start,
+            end,
+            historical_activity_rate=historical_activity_rate,
+            segment_id_start=segment_id_start,
+            segment_id_end=segment_id_end,
+        )
+        if historical_activity_rate is not None
+        else math.nan
+    )
     wall = stretched_exponential_kernel(wall_distance, theta=theta_wall_seconds, p=p)
     event = stretched_exponential_kernel(event_distance, theta=theta_events, p=p)
+    activity = (
+        stretched_exponential_kernel(
+            activity_distance,
+            theta=theta_events if theta_activity is None else theta_activity,
+            p=p,
+        )
+        if historical_activity_rate is not None
+        else math.nan
+    )
     return TimeKernels(
         wall_seconds=wall_distance,
         event_count=event_distance,
+        activity_count=activity_distance,
         wall=wall,
         event=event,
+        activity=activity,
         hybrid=math.sqrt(wall * event),
         within_boundary=within,
     )

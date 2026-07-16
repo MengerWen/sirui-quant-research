@@ -726,3 +726,23 @@ Options for user decision:
 - AlgoBench 全量离线回归在按 `server-env.sh` 模式显式设置隔离的 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT` 后最终实测 `227 passed, 1 skipped, 1 warning in 47.11s`；skip 为既有真实慢流水线门禁，warning 为 Jupyter platformdirs 迁移提示。最终复跑前有一次未设置这两个变量的命令得到 `220 passed, 1 skipped, 2 failed, 5 errors in 44.69s`，7 项均在 attention 配置加载时因 `${SIRUI_OUTPUT_ROOT}` 未展开而停止；补齐环境后同一测试集全绿。snapshot 全量 `62 passed in 8.47s`，lowlat 全量 `24 passed in 2.60s`，clusterlob 全量 `29 passed in 9.09s`。
 - `python -m compileall -q` 通过；`python scripts/validate_preregister.py --json` 通过并实测 53 主因子、5 ctrl、68 规格、204 列、状态 `198 preregistered + 3 blocked + 3 rejected`；`git diff --check` 通过。198 本 notebook 全量静态审计为每本 4 个 code cells、formal column metadata 与 YAML 一致。
 - 新业务代码/生成 notebook 的 Windows/服务器绝对路径扫描无命中；`snapshot.io/query_plan/scheduler`、`research/旧factors`、`outputs/attention` diff 为空。本地没有访问 Doris/RQData，没有生成或伪造真实 pilot coverage/耗时、1.7 亿行重日 telemetry、正式 theta 或全样本 shard；未执行 git commit/push。
+
+## PLAN §3.2/§4 因子 8/9/§6.5 历史条件基准（2026-07-16，本步）
+
+### 基准与活动率时钟
+
+- 新增 `因子/algobench/src/algobench/historical_baselines.py` 与服务器入口 `scripts/build_hist_baselines.py`。脚本只读标准化的 `activity/cancel_intensity/lifetime.parquet`，拒绝 return/label/target/forward/future/IC 列，不访问 Doris/RQData。产物按 `hist_baselines/hist_baseline_v1/date=.../` 版本化，并在每行保存严格早于目标日的 `version_date`。
+- 活动率以同股票×距 09:30 的 60s 桶计算训练期跨日中位数；stock 历史不足才选同流动性组×同条件累积器，并写为 `calib_histmed_liqfallback`。因子 8 基准保存条件撤单强度均值/标准差；因子 9 保存精确条件中位数与 v1 固定直方图 CDF。样本充足阈值写入日 manifest，本地未将默认值冒充为真实定标结果。
+- `formal_primitives` 已解除 `historical_activity_rate` 的保留异常，支持标量或 `ActivityRateBucket` 分段的 $\Delta\tau=\int\lambda du$ 与活动率核；`formal_naming.FORMAL_CLOCKS` 追加 `clock_activity`，未替换任何既有正式列。
+
+### scorer、引擎与预注册
+
+- `score_cancel_burst_membership` 以当前 60s 桶内同向撤单数/60 作当日强度，只对 `(local-mean)/(std+epsilon)` 正部做 `sat(c_x)`；低于或等于条件正常强度得 0。`score_conditional_lifetime_surprise` 先用条件中位数硬门，再由条件 CDF 计算 $-\Phi^{-1}(F)$ 并乘撤单比例；中位数及更长寿命为 0。
+- `formal_engine.SharedArtifacts` 追加只读当日 baseline bundle；scorer registration 显式声明所需 baseline kind/calibration。缺失时该规格 telemetry 为 `blocked: missing_hist_baseline:*`并保持 NaN；传入 `effective_date` 错位、code 错位或 `version_date>=current_date` 则引擎直接拒绝。`formal_panel` 在既有单日消费者内从 `SIRUI_OUTPUT_ROOT` 读基准，每个 worker 对每日 parquet 缓存一次，没有新增 SQL 或第二条数据网关。
+- `PLAN/factor_preregister.yaml` 升为 `preregister_v5_20260716_hist_baseline_f08_f09`，冻结 strict `d'<d`、60s 桶、`hist_baseline_v1` 与 fallback 规则；因子 8/9 在不改动原 stock 列的前提下追加 2 个 fallback 规格/6 列。validator 实测为 53 主因子、5 ctrl、70 规格、210 列，状态 `204 preregistered + 3 blocked + 3 rejected`。当前 scorer registry 为 29 个 logic、35 个支持规格/105 个 YAML 列。
+
+### TDD、离线实测与红线复核
+
+- TDD 首轮：基准测试因 `algobench.historical_baselines` 尚不存在而 collection error；时钟/命名测试因 `ActivityRateBucket/FORMAL_CLOCKS` 尚不存在而 2 个 collection errors；scorer 测试因因子 8 函数尚不存在而 collection error。实现后历史基准定向为 `2 passed`，时钟/命名定向为 `23 passed`，scorer 定向为 `16 passed`，引擎定向为 `11 passed`；包含 formal panel/preregister 的焦点组实测 `68 passed in 15.33s`，日基准 worker 缓存整理后末次复核为 `68 passed in 16.23s`。
+- AlgoBench 全量离线回归按 `scripts/server-env.sh` 模式显式设置 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT`后实测 `235 passed, 1 skipped, 1 warning in 45.92s`；skip 为既有真实慢流水线门禁，warning 为 Jupyter platformdirs 迁移提示。首次未设置环境时得到 `228 passed, 1 skipped, 2 failed, 5 errors in 45.69s`，7 项全部是旧 attention 配置的 `${SIRUI_OUTPUT_ROOT}` 未展开；补齐环境且不修改 attention 业务代码后全绿。
+- 已知中位数、目标日极端值不入自身基准、fallback calibration、因子 9 “越短越高/中位数及以上为 0”、缺基准 blocked 与非前日版本拒绝均有合成断言。业务代码绝对路径扫描无命中；未修改 `snapshot.io/query_plan/scheduler`、`research/旧factors`或 `outputs/attention`，未访问 Doris/RQData，未执行 git commit/push。真实流动性组观察表、充足阈值审核、全样本基准与因子 8/9 panel 仍待服务器运行，未虚报为已完成。

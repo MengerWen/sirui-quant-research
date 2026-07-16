@@ -5,10 +5,21 @@ from dataclasses import replace
 import pytest
 
 from algobench.formal_naming import (
+    FORMAL_CLOCKS,
     FORMAL_NAME_DIMENSIONS,
     FormalColumnSpec,
     make_formal_column_name,
 )
+
+
+def test_activity_clock_is_registered_without_replacing_existing_clock_values():
+    assert FORMAL_CLOCKS == (
+        "clock_na",
+        "clock_wall",
+        "clock_event",
+        "clock_hybrid",
+        "clock_activity",
+    )
 
 
 def _plan_example() -> FormalColumnSpec:

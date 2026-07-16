@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_right
+from statistics import NormalDist
 from typing import Callable
 
 import pandas as pd
 
 from .formal_engine import (
+    HistoricalBaselineBlocked,
     ScoreParameters,
     ScorerRegistration,
     ScorerRegistry,
     ScorerOutput,
     SharedArtifacts,
 )
+from .historical_baselines import lifetime_cdf_from_histogram
 from .formal_aggregation import EvidenceAssignment, assign_evidence_scores
 from .formal_pairing import (
     filter_candidate_sequence,
@@ -39,6 +42,8 @@ FORMAL_SCORER_LOGICS = (
     "fleeting_unfilled",
     "near_touch_fleeting",
     "partial_fill_exit",
+    "cancel_burst_membership",
+    "conditional_lifetime_surprise",
     "soft_repost",
     "urgent_repost",
     "residual_size_repost",
@@ -176,6 +181,140 @@ def score_partial_fill_exit(
         return cancel_fraction * kernel
 
     return _row_scores(artifacts, "partial_fill_exit", score)
+
+
+def score_cancel_burst_membership(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """PLAN factor 8: positive conditional cancel-intensity excess only."""
+
+    baseline = _historical_baseline_table(
+        artifacts, "cancel_intensity", params.calibration
+    )
+    required = {
+        "order_id",
+        "cancel_seq",
+        "cancel_intensity_mean",
+        "cancel_intensity_std",
+    }
+    missing = sorted(required - set(baseline.columns))
+    if missing:
+        raise HistoricalBaselineBlocked(
+            f"cancel_intensity baseline missing columns: {missing}"
+        )
+    if baseline.duplicated(["order_id", "cancel_seq"]).any():
+        raise ValueError("cancel_intensity baseline keys must be unique")
+    baseline_by_event = {
+        (int(row.order_id), int(row.cancel_seq)): row
+        for row in baseline.itertuples(index=False)
+    }
+
+    cancel = artifacts.event_prestate.loc[
+        artifacts.event_prestate["event_leg"].eq("cancel")
+        & artifacts.event_prestate["action_side"].isin(["B", "S"])
+    ].copy()
+    cancel["intraday_bucket"] = cancel["ts"].map(_intraday_minute_bucket)
+    cancel["cancel_intensity_current"] = (
+        cancel.groupby(["intraday_bucket", "action_side"], sort=False)["seq"].transform("size")
+        / 60.0
+    )
+    intensity_by_event = {
+        (int(row.action_order_id), int(row.seq)): float(row.cancel_intensity_current)
+        for row in cancel.itertuples(index=False)
+    }
+    bucket_end_by_event = {
+        (int(row.action_order_id), int(row.seq)): _intraday_minute_end(row.ts)
+        for row in cancel.itertuples(index=False)
+    }
+
+    scores: dict[int, float] = {}
+    anchors: dict[int, object] = {}
+    for row in artifacts.lifecycle.itertuples(index=False):
+        order_id = int(row.order_id)
+        events = _event_dicts(row.cancel_events)
+        anchors[order_id] = row.submit_ts
+        if not events:
+            scores[order_id] = 0.0
+            continue
+        best = -math.inf
+        best_anchor = pd.NaT
+        for event in events:
+            seq = _optional_non_negative(event.get("seq"))
+            if seq is None:
+                continue
+            key = (order_id, int(seq))
+            reference = baseline_by_event.get(key)
+            local = intensity_by_event.get(key)
+            if reference is None or local is None:
+                continue
+            mean = _optional_non_negative(reference.cancel_intensity_mean)
+            std = _optional_non_negative(reference.cancel_intensity_std)
+            if mean is None or std is None:
+                continue
+            excess = max((local - mean) / (std + 1e-12), 0.0)
+            value = sat(excess, c=params.c_x)
+            if value > best:
+                best = value
+                best_anchor = bucket_end_by_event[key]
+        scores[order_id] = best if best > -math.inf else math.nan
+        if best > -math.inf:
+            anchors[order_id] = best_anchor
+    return ScorerOutput(
+        scores=pd.Series(
+            scores, name="cancel_burst_membership", dtype="float64"
+        ).rename_axis("order_id"),
+        horizon_anchors=pd.Series(
+            anchors, name="cancel_bucket_end_ts"
+        ).rename_axis("order_id"),
+    )
+
+
+def score_conditional_lifetime_surprise(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> pd.Series:
+    """PLAN factor 9: conditional short-tail z, gated below the median."""
+
+    baseline = _historical_baseline_table(artifacts, "lifetime", params.calibration)
+    required = {
+        "order_id",
+        "lifetime_median_seconds",
+        "lifetime_hist_counts_json",
+    }
+    missing = sorted(required - set(baseline.columns))
+    if missing:
+        raise HistoricalBaselineBlocked(f"lifetime baseline missing columns: {missing}")
+    if baseline["order_id"].duplicated().any():
+        raise ValueError("lifetime baseline order_id keys must be unique")
+    baseline_by_order = {
+        int(row.order_id): row for row in baseline.itertuples(index=False)
+    }
+
+    def score(row: object) -> float:
+        cancel_fraction = _fraction(row.cancel_ratio)
+        if math.isnan(cancel_fraction):
+            return math.nan
+        if cancel_fraction == 0.0:
+            return 0.0
+        reference = baseline_by_order.get(int(row.order_id))
+        if reference is None or pd.isna(row.first_cancel_ts):
+            return math.nan
+        median = _optional_non_negative(reference.lifetime_median_seconds)
+        if median is None:
+            return math.nan
+        lifetime = wall_time_distance(row.submit_ts, row.first_cancel_ts)
+        if not math.isfinite(lifetime):
+            return math.nan
+        if lifetime >= median:
+            return 0.0
+        percentile = lifetime_cdf_from_histogram(
+            lifetime, reference.lifetime_hist_counts_json
+        )
+        z_short = -NormalDist().inv_cdf(percentile)
+        if z_short <= 0.0:
+            return 0.0
+        return cancel_fraction * sat(z_short, c=params.c_z)
+
+    return _row_scores(artifacts, "conditional_lifetime_surprise", score)
 
 
 def score_soft_repost(
@@ -595,6 +734,21 @@ def build_formal_scorer_registry() -> ScorerRegistry:
         ScorerRegistration("fleeting_unfilled", score_fleeting_unfilled),
         ScorerRegistration("near_touch_fleeting", score_near_touch_fleeting),
         ScorerRegistration("partial_fill_exit", score_partial_fill_exit),
+        ScorerRegistration(
+            "cancel_burst_membership",
+            score_cancel_burst_membership,
+            horizon_anchor_column="cancel_bucket_end_ts",
+            clocks=("clock_hybrid",),
+            calibrations=("calib_histmed_stock", "calib_histmed_liqfallback"),
+            baseline_kinds=("cancel_intensity",),
+        ),
+        ScorerRegistration(
+            "conditional_lifetime_surprise",
+            score_conditional_lifetime_surprise,
+            clocks=("clock_hybrid",),
+            calibrations=("calib_histmed_stock", "calib_histmed_liqfallback"),
+            baseline_kinds=("lifetime",),
+        ),
         ScorerRegistration(
             "soft_repost",
             score_soft_repost,
@@ -1294,6 +1448,39 @@ def _event_dicts(value: object) -> list[dict[str, object]]:
     if not isinstance(value, list):
         return []
     return [event for event in value if isinstance(event, dict)]
+
+
+def _historical_baseline_table(
+    artifacts: SharedArtifacts, kind: str, calibration: str
+) -> pd.DataFrame:
+    frame = artifacts.historical_baselines.get(kind)
+    if frame is None or frame.empty:
+        raise HistoricalBaselineBlocked(f"missing_hist_baseline:{kind}")
+    if "calibration" not in frame.columns:
+        raise HistoricalBaselineBlocked(
+            f"missing_hist_baseline_calibration:{kind}"
+        )
+    selected = frame.loc[frame["calibration"].astype(str).eq(calibration)].copy()
+    if selected.empty:
+        raise HistoricalBaselineBlocked(
+            f"missing_hist_baseline:{kind}:{calibration}"
+        )
+    return selected
+
+
+def _intraday_minute_bucket(value: object) -> int:
+    timestamp = pd.Timestamp(value)
+    start = timestamp.normalize() + pd.Timedelta(hours=9, minutes=30)
+    bucket = int((timestamp - start).total_seconds() // 60)
+    if not 0 <= bucket < 60:
+        raise ValueError("cancel timestamp is outside the formal evidence window")
+    return bucket
+
+
+def _intraday_minute_end(value: object) -> pd.Timestamp:
+    timestamp = pd.Timestamp(value)
+    start = timestamp.normalize() + pd.Timedelta(hours=9, minutes=30)
+    return start + pd.Timedelta(minutes=_intraday_minute_bucket(timestamp) + 1)
 
 
 def _indicator_positive(value: object) -> float:

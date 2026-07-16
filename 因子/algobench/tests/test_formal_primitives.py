@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import math
+from datetime import time
 
 import pandas as pd
 import pytest
 
 from algobench.formal_primitives import (
+    ActivityRateBucket,
+    activity_time_distance,
     bbo_proximity,
     cancelled_qty_for_event,
     directed_price_change,
@@ -86,17 +89,45 @@ def test_time_kernels_are_zero_across_window_day_or_halt_boundaries(
     assert kernels.wall == kernels.event == kernels.hybrid == 0.0
 
 
-def test_cross_day_historical_activity_rate_interface_is_reserved_not_faked():
-    with pytest.raises(NotImplementedError, match="historical activity"):
-        time_kernels(
-            pd.Timestamp("2024-01-02 09:31:00"),
-            pd.Timestamp("2024-01-02 09:31:01"),
-            10,
-            11,
-            theta_wall_seconds=1.0,
-            theta_events=1.0,
-            historical_activity_rate=20.0,
-        )
+def test_historical_activity_rate_produces_delta_tau_and_activity_kernel():
+    start = pd.Timestamp("2024-01-02 09:31:00")
+    end = pd.Timestamp("2024-01-02 09:31:01")
+
+    kernels = time_kernels(
+        start,
+        end,
+        10,
+        11,
+        theta_wall_seconds=1.0,
+        theta_events=1.0,
+        theta_activity=20.0,
+        historical_activity_rate=20.0,
+    )
+
+    assert activity_time_distance(start, end, historical_activity_rate=20.0) == 20.0
+    assert kernels.activity_count == pytest.approx(20.0)
+    assert kernels.activity == pytest.approx(math.exp(-1.0))
+    # Existing registered wall/event/hybrid meanings do not change.
+    assert kernels.wall == pytest.approx(math.exp(-1.0))
+    assert kernels.event == 1.0
+    assert kernels.hybrid == pytest.approx(math.exp(-0.5))
+
+
+def test_activity_time_integrates_across_fixed_intraday_rate_buckets():
+    start = pd.Timestamp("2024-01-02 09:31:00")
+    end = pd.Timestamp("2024-01-02 09:32:00")
+    schedule = (
+        ActivityRateBucket(time(9, 31), time(9, 31, 30), 2.0),
+        ActivityRateBucket(time(9, 31, 30), time(9, 32), 4.0),
+    )
+
+    distance = activity_time_distance(
+        start,
+        end,
+        historical_activity_rate=schedule,
+    )
+
+    assert distance == pytest.approx(30.0 * 2.0 + 30.0 * 4.0)
 
 
 def test_lifecycle_fractions_and_event_cancel_qty_use_unclipped_remaining():

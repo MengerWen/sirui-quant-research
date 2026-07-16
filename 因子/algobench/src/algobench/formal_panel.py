@@ -27,6 +27,7 @@ from .formal_engine import (
     PreregisterCatalog,
 )
 from .formal_pairing import write_pair_candidates
+from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_PARAMS_FROZEN,
@@ -108,7 +109,17 @@ class FormalPanelConsumer:
             str(Path(self.preregister_path).resolve()),
             str(Path(self.frozen_parameters_path).resolve()),
         )
-        result = engine.run_stock_day(events, code=item.code, date=item.date)
+        historical_baselines = load_hist_baseline_bundle(
+            self.output_root,
+            date=item.date,
+            code=item.code,
+        )
+        result = engine.run_stock_day(
+            events,
+            code=item.code,
+            date=item.date,
+            historical_baselines=historical_baselines,
+        )
         pair_path = formal_pair_candidate_path(
             self.output_root, item.code, item.date
         )

@@ -1,7 +1,7 @@
 # 清单冻结规则：任何修改只能追加新版本记录，不回写、不删除、不覆盖既有记录。
 # 校准脚本冻结 theta 后，必须以新 registry_version 和新 record_version 追加记录。
 schema_version: "factor_preregister_v1"
-registry_version: "preregister_v4_20260716_queue_fifo"
+registry_version: "preregister_v5_20260716_hist_baseline_f08_f09"
 mutation_policy: "append_only_new_version_records"
 research_scope:
   market: "mkt_szse"
@@ -40,6 +40,9 @@ defaults:
   decomposition: "decomp_raw"
   score_version: "score_v1"
   applicability_rule: "PLAN §1.2 requires explicit *_na when a dimension is not applicable"
+dimension_values:
+  clock: ["clock_na", "clock_wall", "clock_event", "clock_hybrid", "clock_activity"]
+  historical_calibration: ["calib_histmed_stock", "calib_histmed_liqfallback"]
 notebook_layout:
   root: "因子/algobench/research/新factors"
   layers:
@@ -64,9 +67,12 @@ artifact_registry:
     status_reason: "Prompt 9 formal chain artifact is not ready"
 calibration_protocols:
   calibration_protocol_v1:
-    lambda_cross_day_history: "train_period_only"
-    intraday_bucket: "pending_calibration"
-    fallback_rule: "pending_calibration"
+    lambda_cross_day_history: "train_period_only_strict_dprime_lt_d"
+    intraday_bucket: "fixed_60s_from_0930"
+    fallback_rule: "stock_condition_min_history_else_same_liquidity_group_condition"
+    fallback_calibration: "calib_histmed_liqfallback"
+    baseline_schema_version: "hist_baseline_v1"
+    sufficiency_thresholds: "written_per_run_in_date_manifest"
 parameter_sets:
   params_set01:
     formula_source: "PLAN §4, factor 1"
@@ -456,8 +462,8 @@ parameter_sets:
 expected_inventory:
   main_base_factors: 53
   ctrl_base_factors: 5
-  specification_variants: 68
-  formal_columns: 204
+  specification_variants: 70
+  formal_columns: 210
 records:
   - record_id: "f01_default_v1_count"
     record_version: "v1"
@@ -7191,3 +7197,201 @@ records:
     status: "preregistered"
     status_reason: "正式配对控制版；冻结 yaml 缺失时保持 pending_calibration"
     supersedes_record_id: "ctrl05_wide_no_same_side_v2_amount"
+  - record_id: "f08_liqfallback_v1_count"
+    record_version: "v1"
+    base_factor_id: "f08"
+    specification_id: "f08_liqfallback_v1"
+    formal_column: "cancel_burst_membership__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_na__match_na__calib_histmed_liqfallback__decomp_raw__params_set08__score_v1__count"
+    short_alias: "f08_cburst_lf_c"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f08_cburst_lf_c.ipynb"
+    base_logic: "cancel_burst_membership"
+    formula_source: "PLAN §4, factor 8; PLAN §3.2 liquidity fallback"
+    logic: "cancel_burst_membership"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_histmed_liqfallback"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set08"
+    score_version: "score_v1"
+    aggregation: "count"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","hist_baseline"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f08_liqfallback_v1_qty"
+    record_version: "v1"
+    base_factor_id: "f08"
+    specification_id: "f08_liqfallback_v1"
+    formal_column: "cancel_burst_membership__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_na__match_na__calib_histmed_liqfallback__decomp_raw__params_set08__score_v1__qty"
+    short_alias: "f08_cburst_lf_q"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f08_cburst_lf_q.ipynb"
+    base_logic: "cancel_burst_membership"
+    formula_source: "PLAN §4, factor 8; PLAN §3.2 liquidity fallback"
+    logic: "cancel_burst_membership"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_histmed_liqfallback"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set08"
+    score_version: "score_v1"
+    aggregation: "qty"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","hist_baseline"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f08_liqfallback_v1_amount"
+    record_version: "v1"
+    base_factor_id: "f08"
+    specification_id: "f08_liqfallback_v1"
+    formal_column: "cancel_burst_membership__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_na__match_na__calib_histmed_liqfallback__decomp_raw__params_set08__score_v1__amount"
+    short_alias: "f08_cburst_lf_a"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f08_cburst_lf_a.ipynb"
+    base_logic: "cancel_burst_membership"
+    formula_source: "PLAN §4, factor 8; PLAN §3.2 liquidity fallback"
+    logic: "cancel_burst_membership"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_histmed_liqfallback"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set08"
+    score_version: "score_v1"
+    aggregation: "amount"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","hist_baseline"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f09_liqfallback_v1_count"
+    record_version: "v1"
+    base_factor_id: "f09"
+    specification_id: "f09_liqfallback_v1"
+    formal_column: "conditional_lifetime_surprise__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_na__match_na__calib_histmed_liqfallback__decomp_raw__params_set09__score_v1__count"
+    short_alias: "f09_lifesurp_lf_c"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f09_lifesurp_lf_c.ipynb"
+    base_logic: "conditional_lifetime_surprise"
+    formula_source: "PLAN §4, factor 9; PLAN §6.5 liquidity fallback"
+    logic: "conditional_lifetime_surprise"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_histmed_liqfallback"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set09"
+    score_version: "score_v1"
+    aggregation: "count"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","prestate","hist_baseline"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f09_liqfallback_v1_qty"
+    record_version: "v1"
+    base_factor_id: "f09"
+    specification_id: "f09_liqfallback_v1"
+    formal_column: "conditional_lifetime_surprise__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_na__match_na__calib_histmed_liqfallback__decomp_raw__params_set09__score_v1__qty"
+    short_alias: "f09_lifesurp_lf_q"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f09_lifesurp_lf_q.ipynb"
+    base_logic: "conditional_lifetime_surprise"
+    formula_source: "PLAN §4, factor 9; PLAN §6.5 liquidity fallback"
+    logic: "conditional_lifetime_surprise"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_histmed_liqfallback"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set09"
+    score_version: "score_v1"
+    aggregation: "qty"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","prestate","hist_baseline"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f09_liqfallback_v1_amount"
+    record_version: "v1"
+    base_factor_id: "f09"
+    specification_id: "f09_liqfallback_v1"
+    formal_column: "conditional_lifetime_surprise__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_na__match_na__calib_histmed_liqfallback__decomp_raw__params_set09__score_v1__amount"
+    short_alias: "f09_lifesurp_lf_a"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f09_lifesurp_lf_a.ipynb"
+    base_logic: "conditional_lifetime_surprise"
+    formula_source: "PLAN §4, factor 9; PLAN §6.5 liquidity fallback"
+    logic: "conditional_lifetime_surprise"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_hybrid"
+    scale: "scale_mid"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_histmed_liqfallback"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set09"
+    score_version: "score_v1"
+    aggregation: "amount"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle","prestate","hist_baseline"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null

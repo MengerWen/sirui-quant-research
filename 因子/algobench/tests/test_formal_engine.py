@@ -16,6 +16,7 @@ from algobench.formal_engine import (
     diagnostic_column,
 )
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
+from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -225,11 +226,11 @@ def test_stock_day_without_evidence_orders_keeps_the_daily_row():
 
     assert result.row.loc[0, ["date", "code"]].tolist() == [DAY, "000001"]
     assert result.row.loc[0, list(result.formal_columns)].isna().all()
-    assert len(result.telemetry) == 31
+    assert len(result.telemetry) == 35
     assert {item.reason for item in result.telemetry} == {"no_evidence_orders"}
 
 
-def test_one_synthetic_stock_day_runs_all_31_specs_and_uses_yaml_columns():
+def test_one_synthetic_stock_day_runs_all_35_specs_and_uses_yaml_columns():
     catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
     registry = build_formal_scorer_registry()
     engine = FormalFactorEngine(catalog=catalog, scorer_registry=registry, config=EngineConfig())
@@ -238,8 +239,8 @@ def test_one_synthetic_stock_day_runs_all_31_specs_and_uses_yaml_columns():
     supported = catalog.supported_specifications(registry)
     yaml_columns = [column for spec in supported for column in spec.formal_columns.values()]
 
-    assert len(supported) == 31
-    assert len(yaml_columns) == 93
+    assert len(supported) == 35
+    assert len(yaml_columns) == 105
     assert result.formal_columns == tuple(yaml_columns)
     assert [column for column in result.row.columns if column in yaml_columns] == yaml_columns
     assert {item.status for item in result.telemetry} == {"computed", "skipped"}
@@ -259,6 +260,45 @@ def test_one_synthetic_stock_day_runs_all_31_specs_and_uses_yaml_columns():
     assert result.row.iloc[0][
         diagnostic_column(marketable.specification_id, "coverage_count")
     ] == pytest.approx(0.5)
+
+    historical = {
+        item.reason
+        for item in result.telemetry
+        if item.base_logic in {
+            "cancel_burst_membership",
+            "conditional_lifetime_surprise",
+        }
+    }
+    assert historical == {
+        "blocked: missing_hist_baseline:cancel_intensity",
+        "blocked: missing_hist_baseline:lifetime",
+    }
+
+
+@pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
+def test_engine_rejects_nonprior_historical_baseline_versions(version_date):
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(),
+    )
+    invalid = pd.DataFrame(
+        [
+            {
+                "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+                "effective_date": DAY,
+                "version_date": version_date,
+                "code": "000001",
+                "calibration": "calib_histmed_stock",
+            }
+        ]
+    )
+
+    with pytest.raises(ValueError, match="version_date < current date"):
+        engine.run_stock_day(
+            _synthetic_events(),
+            historical_baselines={"cancel_intensity": invalid},
+        )
 
 
 def test_vendor_trade_side_never_changes_score_v1_outputs():
@@ -302,7 +342,7 @@ def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
     assert telemetry["output_rows"] == 2
     assert telemetry["computed_count"] == 60
-    assert telemetry["skipped_count"] == 2
+    assert telemetry["skipped_count"] == 10
     assert telemetry["config_hash"] == engine.config.config_hash
     assert telemetry["registry_hash"] == catalog.registry_hash
     for code in ("000001", "000002"):
@@ -328,9 +368,11 @@ def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path)
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
 
     assert telemetry["computed_count"] == 0
-    assert telemetry["skipped_count"] == 31
+    assert telemetry["skipped_count"] == 35
     assert {item["reason"] for item in telemetry["factors"]} == {
         "pending_calibration",
         "blocked: Prompt 9 chain_v1 artifact is not ready",
+        "blocked: missing_hist_baseline:cancel_intensity",
+        "blocked: missing_hist_baseline:lifetime",
     }
     assert {item["horizon_seconds"] for item in telemetry["factors"]} == {None}

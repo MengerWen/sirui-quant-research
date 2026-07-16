@@ -21,6 +21,13 @@ FORMAL_NAME_DIMENSIONS = (
     "aggregation",
 )
 FORMAL_AGGREGATIONS = ("count", "qty", "amount")
+FORMAL_CLOCKS = (
+    "clock_na",
+    "clock_wall",
+    "clock_event",
+    "clock_hybrid",
+    "clock_activity",
+)
 
 _PREFIXES = {
     "market": "mkt_",
@@ -60,6 +67,9 @@ def make_formal_column_name(spec: FormalColumnSpec) -> str:
     if str(spec.aggregation).strip() not in FORMAL_AGGREGATIONS:
         allowed = ", ".join(FORMAL_AGGREGATIONS)
         raise ValueError(f"aggregation must be one of {allowed}")
+    if str(spec.clock).strip() not in FORMAL_CLOCKS:
+        allowed = ", ".join(FORMAL_CLOCKS)
+        raise ValueError(f"clock must be one of {allowed}")
     parts: list[str] = []
     for dimension in FORMAL_NAME_DIMENSIONS:
         value = str(getattr(spec, dimension)).strip()

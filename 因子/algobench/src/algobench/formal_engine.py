@@ -30,6 +30,7 @@ from .formal_aggregation import (
     with_factor_observability,
 )
 from .formal_lifecycle import build_formal_lifecycle
+from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
     build_pair_candidates,
     write_pair_candidates,
@@ -58,6 +59,10 @@ class NoEvidenceOrders(ValueError):
     """Raised when a valid stock-day has no order in the formal evidence window."""
 
 
+class HistoricalBaselineBlocked(ValueError):
+    """Raised when a historical scorer cannot resolve its required baseline."""
+
+
 @dataclass(frozen=True)
 class ScoreParameters:
     """Named scorer parameters resolved from one preregistered parameter set."""
@@ -74,6 +79,8 @@ class ScoreParameters:
     c_queue: float = 1.0
     c_levels: float = 1.0
     c_group: float = 1.0
+    c_x: float = 1.0
+    c_z: float = 1.0
     same_level_theta_ticks: float = 1.0
     w_t: float = 1.0
     w_q: float = 1.0
@@ -81,6 +88,7 @@ class ScoreParameters:
     group_max_orders: int = 6
     sequence: str = "seq_cancel_first"
     matching: str = "match_na"
+    calibration: str = "calib_na"
 
     def __post_init__(self) -> None:
         positive = (
@@ -96,6 +104,8 @@ class ScoreParameters:
             "c_queue",
             "c_levels",
             "c_group",
+            "c_x",
+            "c_z",
             "same_level_theta_ticks",
         )
         for name in positive:
@@ -117,6 +127,10 @@ class ScoreParameters:
             "match_na",
         }:
             raise ValueError(f"unsupported registered matching: {self.matching!r}")
+        calibration = str(self.calibration).strip()
+        if not calibration.startswith("calib_"):
+            raise ValueError(f"unsupported registered calibration: {calibration!r}")
+        object.__setattr__(self, "calibration", calibration)
 
     @classmethod
     def from_mapping(
@@ -126,6 +140,7 @@ class ScoreParameters:
         registered_scale: str | None = None,
         registered_sequence: str | None = None,
         registered_matching: str | None = None,
+        registered_calibration: str | None = None,
     ) -> "ScoreParameters":
         if _contains_pending_calibration(values):
             raise ValueError("cannot resolve pending_calibration parameter set")
@@ -173,6 +188,8 @@ class ScoreParameters:
             ),
             c_levels=_mapping_number(values, "c_levels", default=theta_other),
             c_group=_mapping_number(values, "c_group", default=theta_other),
+            c_x=_mapping_number(values, "c_x", default=theta_other),
+            c_z=_mapping_number(values, "c_z", default=theta_other),
             same_level_theta_ticks=_mapping_number(
                 values, "same_level_theta_ticks", default=1.0
             ),
@@ -185,6 +202,9 @@ class ScoreParameters:
             sequence=str(registered_sequence or values.get("sequence") or "seq_both"),
             matching=str(
                 registered_matching or values.get("matching") or "match_local_best"
+            ),
+            calibration=str(
+                registered_calibration or values.get("calibration") or "calib_na"
             ),
         )
 
@@ -199,6 +219,9 @@ class SharedArtifacts:
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
     pair_candidates: pd.DataFrame
+    historical_baselines: Mapping[str, pd.DataFrame] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 @dataclass(frozen=True)
@@ -229,6 +252,8 @@ class ScorerRegistration:
     scales: tuple[str, ...] = ()
     sequences: tuple[str, ...] = ()
     matchings: tuple[str, ...] = ()
+    calibrations: tuple[str, ...] = ()
+    baseline_kinds: tuple[str, ...] = ()
     specification_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -249,6 +274,7 @@ class ScorerRegistration:
             (self.scales, specification.scale),
             (self.sequences, specification.sequence),
             (self.matchings, specification.matching),
+            (self.calibrations, specification.calibration),
             (self.specification_ids, specification.specification_id),
         )
         return all(not allowed or actual in allowed for allowed, actual in filters)
@@ -286,6 +312,8 @@ class ScorerRegistry(Mapping[str, ScorerRegistration]):
                 "scales": item.scales,
                 "sequences": item.sequences,
                 "matchings": item.matchings,
+                "calibrations": item.calibrations,
+                "baseline_kinds": item.baseline_kinds,
                 "specification_ids": item.specification_ids,
                 "scorer": f"{item.scorer.__module__}.{item.scorer.__qualname__}",
             }
@@ -307,6 +335,7 @@ class RegisteredSpecification:
     scale: str
     sequence: str
     matching: str
+    calibration: str
     record_ids: tuple[str, ...]
 
     @property
@@ -468,6 +497,7 @@ def build_shared_artifacts(
     trade_lookback_ms: int = 1000,
     pair_candidate_window_seconds: float = 300.0,
     pair_candidate_window_events: int = 100_000,
+    historical_baselines: Mapping[str, pd.DataFrame] | None = None,
 ) -> SharedArtifacts:
     """Build each shared formal artifact exactly once for one stock-day."""
 
@@ -504,6 +534,12 @@ def build_shared_artifacts(
         event_prestate=event_prestate,
         order_prestate=order_prestate,
         pair_candidates=pair_candidates,
+        historical_baselines=MappingProxyType(
+            {
+                str(kind): frame.copy()
+                for kind, frame in (historical_baselines or {}).items()
+            }
+        ),
     )
 
 
@@ -552,6 +588,7 @@ class FormalFactorEngine:
         *,
         code: str | None = None,
         date: str | None = None,
+        historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     ) -> FormalStockDayResult:
         try:
             artifacts = build_shared_artifacts(
@@ -560,10 +597,16 @@ class FormalFactorEngine:
                 trade_lookback_ms=self.config.trade_lookback_ms,
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
+                historical_baselines=historical_baselines,
             )
         except NoEvidenceOrders:
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
             return self._empty_stock_day_result(resolved_code, resolved_date)
+        validate_hist_baseline_bundle(
+            artifacts.historical_baselines,
+            current_date=artifacts.date,
+            code=artifacts.code,
+        )
         row: dict[str, object] = {
             "date": artifacts.date,
             "code": artifacts.code,
@@ -583,6 +626,13 @@ class FormalFactorEngine:
                 }
             )
             skip_reason = _specification_skip_reason(specification)
+            baseline_reason = _historical_baseline_skip_reason(
+                artifacts, registration, specification
+            )
+            if skip_reason is None or (
+                skip_reason == "pending_calibration" and baseline_reason is not None
+            ):
+                skip_reason = baseline_reason
             if skip_reason is not None:
                 telemetry.append(
                     FactorTelemetry(
@@ -603,6 +653,7 @@ class FormalFactorEngine:
                 registered_scale=specification.scale,
                 registered_sequence=specification.sequence,
                 registered_matching=specification.matching,
+                registered_calibration=specification.calibration,
             )
             horizon = HorizonSpec(
                 logic=specification.specification_id,
@@ -611,7 +662,22 @@ class FormalFactorEngine:
                 p=params.p,
                 kernel_floor=self.config.kernel_floor,
             )
-            raw_output = registration.scorer(artifacts, params)
+            try:
+                raw_output = registration.scorer(artifacts, params)
+            except HistoricalBaselineBlocked as exc:
+                telemetry.append(
+                    FactorTelemetry(
+                        specification_id=specification.specification_id,
+                        base_logic=specification.base_logic,
+                        status="skipped",
+                        reason=f"blocked: {exc}",
+                        horizon_anchor_column=registration.horizon_anchor_column,
+                        horizon_seconds=None,
+                        score_na_count=0,
+                        right_censored_count=0,
+                    )
+                )
+                continue
             if isinstance(raw_output, ScorerOutput):
                 scores = _validated_scores(raw_output.scores)
                 anchors = _validated_horizon_anchors(raw_output.horizon_anchors)
@@ -827,6 +893,7 @@ def _build_registered_specification(
         "scale",
         "sequence",
         "matching",
+        "calibration",
     )
     first = members[0]
     for member in members[1:]:
@@ -856,6 +923,7 @@ def _build_registered_specification(
         scale=str(first.get("scale", "")),
         sequence=str(first.get("sequence", "")),
         matching=str(first.get("matching", "")),
+        calibration=str(first.get("calibration", "")),
         record_ids=tuple(str(by_aggregation[value].get("record_id", "")) for value in AGGREGATIONS),
     )
 
@@ -869,6 +937,27 @@ def _specification_skip_reason(specification: RegisteredSpecification) -> str | 
         return f"status_{specification.status}{suffix}"
     if specification.pending_calibration:
         return "pending_calibration"
+    return None
+
+
+def _historical_baseline_skip_reason(
+    artifacts: SharedArtifacts,
+    registration: ScorerRegistration,
+    specification: RegisteredSpecification,
+) -> str | None:
+    if not registration.baseline_kinds:
+        return None
+    for kind in registration.baseline_kinds:
+        frame = artifacts.historical_baselines.get(kind)
+        if frame is None or frame.empty:
+            return f"blocked: missing_hist_baseline:{kind}"
+        if "calibration" not in frame.columns:
+            return f"blocked: missing_hist_baseline_calibration:{kind}"
+        if not frame["calibration"].astype(str).eq(specification.calibration).any():
+            return (
+                f"blocked: missing_hist_baseline:{kind}:"
+                f"{specification.calibration}"
+            )
     return None
 
 

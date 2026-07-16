@@ -1,0 +1,698 @@
+"""Leakage-safe date-versioned PLAN historical baseline artifacts."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from functools import lru_cache
+import heapq
+import json
+import math
+from pathlib import Path
+from typing import Mapping
+
+import numpy as np
+import pandas as pd
+
+from .paths import hist_baseline_manifest_path, hist_baseline_path
+
+
+HIST_BASELINE_SCHEMA_VERSION = "hist_baseline_v1"
+TRAIN_START = "2020-01-02"
+TRAIN_END = "2022-12-31"
+RESEARCH_START = "2020-01-02"
+RESEARCH_END = "2026-07-01"
+STOCK_CALIBRATION = "calib_histmed_stock"
+LIQUIDITY_FALLBACK_CALIBRATION = "calib_histmed_liqfallback"
+BASELINE_KINDS = ("activity", "cancel_intensity", "lifetime")
+
+# Fixed once for hist_baseline_v1.  The exact conditional median is stored
+# separately; these bins provide a compact monotone CDF approximation.
+LIFETIME_HISTOGRAM_EDGES_SECONDS = tuple(
+    [0.0, *np.geomspace(1e-3, 3600.0, 63).astype("float64").tolist()]
+)
+
+CONDITION_COLUMNS = (
+    "intraday_bucket",
+    "side",
+    "spread_bucket",
+    "size_bucket",
+    "bbo_bucket",
+)
+
+ACTIVITY_OBSERVATION_COLUMNS = {
+    "date",
+    "code",
+    "liquidity_group",
+    "intraday_bucket",
+    "event_count",
+    "bucket_seconds",
+}
+CANCEL_OBSERVATION_COLUMNS = {
+    "date",
+    "code",
+    "liquidity_group",
+    "order_id",
+    "cancel_seq",
+    "cancel_intensity",
+    *CONDITION_COLUMNS,
+}
+LIFETIME_OBSERVATION_COLUMNS = {
+    "date",
+    "code",
+    "liquidity_group",
+    "order_id",
+    "lifetime_seconds",
+    *CONDITION_COLUMNS,
+}
+
+BASE_COLUMNS = (
+    "baseline_schema_version",
+    "effective_date",
+    "version_date",
+    "code",
+    "liquidity_group",
+    "calibration",
+    "history_observations",
+)
+ACTIVITY_BASELINE_COLUMNS = BASE_COLUMNS + (
+    "intraday_bucket",
+    "activity_rate_median",
+)
+CANCEL_BASELINE_COLUMNS = BASE_COLUMNS + (
+    "order_id",
+    "cancel_seq",
+    *CONDITION_COLUMNS,
+    "cancel_intensity_mean",
+    "cancel_intensity_std",
+)
+LIFETIME_BASELINE_COLUMNS = BASE_COLUMNS + (
+    "order_id",
+    *CONDITION_COLUMNS,
+    "lifetime_median_seconds",
+    "lifetime_hist_counts_json",
+)
+
+
+@dataclass(frozen=True)
+class BaselineBuildConfig:
+    """Pre-output sufficiency rules; every selected rule is written to manifest."""
+
+    min_stock_activity_days: int = 20
+    min_group_activity_days: int = 100
+    min_stock_condition_observations: int = 50
+    min_group_condition_observations: int = 200
+    train_start: str = TRAIN_START
+    train_end: str = TRAIN_END
+    research_start: str = RESEARCH_START
+    research_end: str = RESEARCH_END
+
+    def __post_init__(self) -> None:
+        for name in (
+            "min_stock_activity_days",
+            "min_group_activity_days",
+            "min_stock_condition_observations",
+            "min_group_condition_observations",
+        ):
+            value = int(getattr(self, name))
+            if value <= 0 or float(value) != float(getattr(self, name)):
+                raise ValueError(f"{name} must be a positive integer")
+            object.__setattr__(self, name, value)
+        dates = {
+            name: pd.Timestamp(getattr(self, name)).date().isoformat()
+            for name in ("train_start", "train_end", "research_start", "research_end")
+        }
+        if dates["train_start"] > dates["train_end"]:
+            raise ValueError("train_start cannot be after train_end")
+        if dates["research_start"] > dates["research_end"]:
+            raise ValueError("research_start cannot be after research_end")
+        for name, value in dates.items():
+            object.__setattr__(self, name, value)
+
+
+@dataclass(frozen=True)
+class HistoricalBaselineResult:
+    activity: pd.DataFrame
+    cancel_intensity: pd.DataFrame
+    lifetime: pd.DataFrame
+    config: BaselineBuildConfig
+
+    def bundle_for(self, *, date: str, code: str) -> dict[str, pd.DataFrame]:
+        day = pd.Timestamp(date).date().isoformat()
+        stock = str(code).zfill(6)
+        return {
+            kind: frame.loc[
+                frame["effective_date"].eq(day) & frame["code"].eq(stock)
+            ].reset_index(drop=True)
+            for kind, frame in self.frames().items()
+        }
+
+    def frames(self) -> dict[str, pd.DataFrame]:
+        return {
+            "activity": self.activity,
+            "cancel_intensity": self.cancel_intensity,
+            "lifetime": self.lifetime,
+        }
+
+
+class _MedianAccumulator:
+    def __init__(self) -> None:
+        self.lower: list[float] = []
+        self.upper: list[float] = []
+        self.count = 0
+        self.version_date: str | None = None
+
+    def add(self, value: float, date: str) -> None:
+        number = _non_negative(value, "historical value")
+        if not self.lower or number <= -self.lower[0]:
+            heapq.heappush(self.lower, -number)
+        else:
+            heapq.heappush(self.upper, number)
+        if len(self.lower) > len(self.upper) + 1:
+            heapq.heappush(self.upper, -heapq.heappop(self.lower))
+        elif len(self.upper) > len(self.lower):
+            heapq.heappush(self.lower, -heapq.heappop(self.upper))
+        self.count += 1
+        self.version_date = date
+
+    @property
+    def median(self) -> float:
+        if not self.count:
+            raise ValueError("median requires historical observations")
+        if len(self.lower) == len(self.upper):
+            return (-self.lower[0] + self.upper[0]) / 2.0
+        return -self.lower[0]
+
+
+class _MomentAccumulator:
+    def __init__(self) -> None:
+        self.count = 0
+        self.mean = 0.0
+        self.m2 = 0.0
+        self.version_date: str | None = None
+
+    def add(self, value: float, date: str) -> None:
+        number = _non_negative(value, "cancel_intensity")
+        self.count += 1
+        delta = number - self.mean
+        self.mean += delta / self.count
+        self.m2 += delta * (number - self.mean)
+        self.version_date = date
+
+    @property
+    def std(self) -> float:
+        return math.sqrt(max(self.m2 / self.count, 0.0)) if self.count else math.nan
+
+
+class _LifetimeAccumulator:
+    def __init__(self) -> None:
+        self.median_state = _MedianAccumulator()
+        self.histogram = np.zeros(
+            len(LIFETIME_HISTOGRAM_EDGES_SECONDS) - 1, dtype="int64"
+        )
+
+    @property
+    def count(self) -> int:
+        return self.median_state.count
+
+    @property
+    def version_date(self) -> str | None:
+        return self.median_state.version_date
+
+    @property
+    def median(self) -> float:
+        return self.median_state.median
+
+    def add(self, value: float, date: str) -> None:
+        number = _non_negative(value, "lifetime_seconds")
+        self.median_state.add(number, date)
+        position = int(
+            np.searchsorted(LIFETIME_HISTOGRAM_EDGES_SECONDS, number, side="right") - 1
+        )
+        position = min(max(position, 0), len(self.histogram) - 1)
+        self.histogram[position] += 1
+
+
+def build_hist_baselines(
+    activity_observations: pd.DataFrame,
+    cancel_observations: pd.DataFrame,
+    lifetime_observations: pd.DataFrame,
+    *,
+    config: BaselineBuildConfig | None = None,
+) -> HistoricalBaselineResult:
+    """Build causal baselines for every observed target context."""
+
+    cfg = config or BaselineBuildConfig()
+    activity = _prepare_observations(
+        activity_observations, ACTIVITY_OBSERVATION_COLUMNS, "activity"
+    )
+    cancel = _prepare_observations(
+        cancel_observations, CANCEL_OBSERVATION_COLUMNS, "cancel_intensity"
+    )
+    lifetime = _prepare_observations(
+        lifetime_observations, LIFETIME_OBSERVATION_COLUMNS, "lifetime"
+    )
+    _validate_activity_units(activity)
+    _validate_non_negative_column(cancel, "cancel_intensity")
+    _validate_non_negative_column(lifetime, "lifetime_seconds")
+
+    dates = sorted(
+        set(activity["date"]) | set(cancel["date"]) | set(lifetime["date"])
+    )
+    dates = [day for day in dates if cfg.research_start <= day <= cfg.research_end]
+
+    activity_stock: dict[tuple[object, ...], _MedianAccumulator] = {}
+    activity_group: dict[tuple[object, ...], _MedianAccumulator] = {}
+    cancel_stock: dict[tuple[object, ...], _MomentAccumulator] = {}
+    cancel_group: dict[tuple[object, ...], _MomentAccumulator] = {}
+    lifetime_stock: dict[tuple[object, ...], _LifetimeAccumulator] = {}
+    lifetime_group: dict[tuple[object, ...], _LifetimeAccumulator] = {}
+
+    activity_rows: list[dict[str, object]] = []
+    cancel_rows: list[dict[str, object]] = []
+    lifetime_rows: list[dict[str, object]] = []
+
+    for day in dates:
+        day_activity = activity.loc[activity["date"].eq(day)]
+        day_cancel = cancel.loc[cancel["date"].eq(day)]
+        day_lifetime = lifetime.loc[lifetime["date"].eq(day)]
+
+        activity_rows.extend(
+            _activity_targets(
+                day_activity,
+                day,
+                activity_stock,
+                activity_group,
+                cfg,
+            )
+        )
+        cancel_rows.extend(
+            _condition_targets(
+                day_cancel,
+                day,
+                cancel_stock,
+                cancel_group,
+                cfg.min_stock_condition_observations,
+                cfg.min_group_condition_observations,
+                kind="cancel_intensity",
+            )
+        )
+        lifetime_rows.extend(
+            _condition_targets(
+                day_lifetime,
+                day,
+                lifetime_stock,
+                lifetime_group,
+                cfg.min_stock_condition_observations,
+                cfg.min_group_condition_observations,
+                kind="lifetime",
+            )
+        )
+
+        if cfg.train_start <= day <= cfg.train_end:
+            _add_activity_history(
+                day_activity, day, activity_stock, activity_group
+            )
+            _add_condition_history(
+                day_cancel,
+                day,
+                cancel_stock,
+                cancel_group,
+                kind="cancel_intensity",
+            )
+            _add_condition_history(
+                day_lifetime,
+                day,
+                lifetime_stock,
+                lifetime_group,
+                kind="lifetime",
+            )
+
+    return HistoricalBaselineResult(
+        activity=pd.DataFrame(activity_rows, columns=ACTIVITY_BASELINE_COLUMNS),
+        cancel_intensity=pd.DataFrame(
+            cancel_rows, columns=CANCEL_BASELINE_COLUMNS
+        ),
+        lifetime=pd.DataFrame(lifetime_rows, columns=LIFETIME_BASELINE_COLUMNS),
+        config=cfg,
+    )
+
+
+def write_hist_baselines(
+    result: HistoricalBaselineResult, *, output_root: str | Path
+) -> tuple[Path, ...]:
+    """Write one immutable baseline partition and manifest per effective date."""
+
+    if not isinstance(result, HistoricalBaselineResult):
+        raise TypeError("result must be HistoricalBaselineResult")
+    root = Path(output_root).expanduser().resolve()
+    all_dates = sorted(
+        {
+            str(value)
+            for frame in result.frames().values()
+            for value in frame.get("effective_date", pd.Series(dtype="object"))
+        }
+    )
+    written: list[Path] = []
+    for day in all_dates:
+        row_counts: dict[str, int] = {}
+        version_dates: set[str] = set()
+        for kind, frame in result.frames().items():
+            subset = frame.loc[frame["effective_date"].eq(day)].reset_index(drop=True)
+            if subset.empty:
+                continue
+            path = hist_baseline_path(root, day, kind)
+            _atomic_write_parquet(subset, path)
+            written.append(path)
+            row_counts[kind] = int(len(subset))
+            version_dates.update(subset["version_date"].astype(str))
+        manifest_path = hist_baseline_manifest_path(root, day)
+        payload = {
+            "schema_version": HIST_BASELINE_SCHEMA_VERSION,
+            "effective_date": day,
+            "version_dates": sorted(version_dates),
+            "strict_prior_day": True,
+            "train_start": result.config.train_start,
+            "train_end": result.config.train_end,
+            "return_labels_read": False,
+            "row_counts": row_counts,
+            "config": asdict(result.config),
+        }
+        _atomic_write_json(payload, manifest_path)
+        written.append(manifest_path)
+    return tuple(written)
+
+
+def load_hist_baseline_bundle(
+    output_root: str | Path, *, date: str, code: str
+) -> dict[str, pd.DataFrame]:
+    """Load the current stock-day slice without treating missing kinds as zeros."""
+
+    day = pd.Timestamp(date).date().isoformat()
+    stock = str(code).zfill(6)
+    day_bundle = _load_hist_baseline_day(
+        str(Path(output_root).expanduser().resolve()), day
+    )
+    return {
+        kind: frame.loc[
+            frame["code"].astype(str).str.zfill(6).eq(stock)
+        ].reset_index(drop=True)
+        for kind, frame in day_bundle.items()
+    }
+
+
+@lru_cache(maxsize=16)
+def _load_hist_baseline_day(
+    output_root: str, day: str
+) -> dict[str, pd.DataFrame]:
+    """Read each effective-date parquet once per long-lived panel worker."""
+
+    bundle: dict[str, pd.DataFrame] = {}
+    for kind in BASELINE_KINDS:
+        path = hist_baseline_path(output_root, day, kind)
+        if path.exists():
+            bundle[kind] = pd.read_parquet(path)
+    return bundle
+
+
+def validate_hist_baseline_bundle(
+    bundle: Mapping[str, pd.DataFrame], *, current_date: str, code: str
+) -> None:
+    """Enforce effective-date identity and strict version_date < current_date."""
+
+    day = pd.Timestamp(current_date).date().isoformat()
+    stock = str(code).zfill(6)
+    for kind, frame in bundle.items():
+        if kind not in BASELINE_KINDS:
+            raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+        if not isinstance(frame, pd.DataFrame):
+            raise TypeError(f"historical baseline {kind} must be a pandas DataFrame")
+        if frame.empty:
+            continue
+        required = {
+            "baseline_schema_version",
+            "effective_date",
+            "version_date",
+            "code",
+            "calibration",
+        }
+        missing = sorted(required - set(frame.columns))
+        if missing:
+            raise ValueError(f"historical baseline {kind} missing columns: {missing}")
+        if set(frame["baseline_schema_version"].astype(str)) != {
+            HIST_BASELINE_SCHEMA_VERSION
+        }:
+            raise ValueError(f"historical baseline {kind} has an unsupported schema version")
+        if set(frame["effective_date"].astype(str)) != {day}:
+            raise ValueError(
+                f"historical baseline {kind} effective_date must equal current date {day}"
+            )
+        observed_codes = set(frame["code"].astype(str).str.zfill(6))
+        if observed_codes != {stock}:
+            raise ValueError(
+                f"historical baseline {kind} code must equal current code {stock}"
+            )
+        versions = pd.to_datetime(frame["version_date"], errors="coerce")
+        if versions.isna().any():
+            raise ValueError(f"historical baseline {kind} contains invalid version_date")
+        if versions.ge(pd.Timestamp(day)).any():
+            raise ValueError(
+                f"historical baseline {kind} requires version_date < current date {day}"
+            )
+
+
+def lifetime_cdf_from_histogram(value: float, counts_json: str) -> float:
+    """Approximate a conditional CDF monotonically from hist_baseline_v1 bins."""
+
+    lifetime = _non_negative(value, "lifetime_seconds")
+    try:
+        raw = json.loads(str(counts_json))
+    except json.JSONDecodeError as exc:
+        raise ValueError("invalid lifetime_hist_counts_json") from exc
+    counts = np.asarray(raw, dtype="float64")
+    if counts.shape != (len(LIFETIME_HISTOGRAM_EDGES_SECONDS) - 1,):
+        raise ValueError("lifetime histogram has an invalid bin count")
+    if not np.isfinite(counts).all() or (counts < 0).any():
+        raise ValueError("lifetime histogram counts must be finite and non-negative")
+    total = float(counts.sum())
+    if total <= 0:
+        raise ValueError("lifetime histogram requires positive history")
+    position = int(
+        np.searchsorted(LIFETIME_HISTOGRAM_EDGES_SECONDS, lifetime, side="right") - 1
+    )
+    position = min(max(position, 0), len(counts) - 1)
+    lower = LIFETIME_HISTOGRAM_EDGES_SECONDS[position]
+    upper = LIFETIME_HISTOGRAM_EDGES_SECONDS[position + 1]
+    fraction = 0.0 if upper <= lower else min(max((lifetime - lower) / (upper - lower), 0.0), 1.0)
+    estimated_rank = float(counts[:position].sum()) + fraction * float(counts[position])
+    return min(max((estimated_rank + 0.5) / (total + 1.0), 1e-12), 1.0 - 1e-12)
+
+
+def _activity_targets(
+    frame: pd.DataFrame,
+    day: str,
+    stock_state: Mapping[tuple[object, ...], _MedianAccumulator],
+    group_state: Mapping[tuple[object, ...], _MedianAccumulator],
+    config: BaselineBuildConfig,
+) -> list[dict[str, object]]:
+    targets = frame.loc[:, ["code", "liquidity_group", "intraday_bucket"]].drop_duplicates()
+    rows: list[dict[str, object]] = []
+    for target in targets.itertuples(index=False):
+        exact = stock_state.get((target.code, target.intraday_bucket))
+        fallback = group_state.get((target.liquidity_group, target.intraday_bucket))
+        selected, calibration = _select_accumulator(
+            exact,
+            fallback,
+            min_stock=config.min_stock_activity_days,
+            min_group=config.min_group_activity_days,
+        )
+        if selected is None:
+            continue
+        rows.append(
+            {
+                **_base_row(target, day, selected, calibration),
+                "intraday_bucket": target.intraday_bucket,
+                "activity_rate_median": selected.median,
+            }
+        )
+    return rows
+
+
+def _condition_targets(
+    frame: pd.DataFrame,
+    day: str,
+    stock_state: Mapping[tuple[object, ...], object],
+    group_state: Mapping[tuple[object, ...], object],
+    min_stock: int,
+    min_group: int,
+    *,
+    kind: str,
+) -> list[dict[str, object]]:
+    identity = [
+        "code",
+        "liquidity_group",
+        "order_id",
+        *( ["cancel_seq"] if kind == "cancel_intensity" else [] ),
+        *CONDITION_COLUMNS,
+    ]
+    targets = frame.loc[:, identity].drop_duplicates()
+    rows: list[dict[str, object]] = []
+    for target in targets.itertuples(index=False):
+        conditions = tuple(getattr(target, column) for column in CONDITION_COLUMNS)
+        exact = stock_state.get((target.code, *conditions))
+        fallback = group_state.get((target.liquidity_group, *conditions))
+        selected, calibration = _select_accumulator(
+            exact, fallback, min_stock=min_stock, min_group=min_group
+        )
+        if selected is None:
+            continue
+        row = {
+            **_base_row(target, day, selected, calibration),
+            "order_id": int(target.order_id),
+            **{column: getattr(target, column) for column in CONDITION_COLUMNS},
+        }
+        if kind == "cancel_intensity":
+            row.update(
+                {
+                    "cancel_seq": int(target.cancel_seq),
+                    "cancel_intensity_mean": selected.mean,
+                    "cancel_intensity_std": selected.std,
+                }
+            )
+        else:
+            row.update(
+                {
+                    "lifetime_median_seconds": selected.median,
+                    "lifetime_hist_counts_json": json.dumps(
+                        selected.histogram.tolist(), separators=(",", ":")
+                    ),
+                }
+            )
+        rows.append(row)
+    return rows
+
+
+def _add_activity_history(
+    frame: pd.DataFrame,
+    day: str,
+    stock_state: dict[tuple[object, ...], _MedianAccumulator],
+    group_state: dict[tuple[object, ...], _MedianAccumulator],
+) -> None:
+    unique = frame.copy()
+    unique["activity_rate"] = unique["event_count"] / unique["bucket_seconds"]
+    keys = ["date", "code", "liquidity_group", "intraday_bucket"]
+    conflicting = unique.groupby(keys, dropna=False)["activity_rate"].nunique()
+    if conflicting.gt(1).any():
+        raise ValueError("activity observations conflict within one stock-date bucket")
+    for row in unique.drop_duplicates(keys).itertuples(index=False):
+        stock_state.setdefault(
+            (row.code, row.intraday_bucket), _MedianAccumulator()
+        ).add(row.activity_rate, day)
+        group_state.setdefault(
+            (row.liquidity_group, row.intraday_bucket), _MedianAccumulator()
+        ).add(row.activity_rate, day)
+
+
+def _add_condition_history(
+    frame: pd.DataFrame,
+    day: str,
+    stock_state: dict[tuple[object, ...], object],
+    group_state: dict[tuple[object, ...], object],
+    *,
+    kind: str,
+) -> None:
+    value_column = "cancel_intensity" if kind == "cancel_intensity" else "lifetime_seconds"
+    accumulator_type = _MomentAccumulator if kind == "cancel_intensity" else _LifetimeAccumulator
+    for row in frame.itertuples(index=False):
+        conditions = tuple(getattr(row, column) for column in CONDITION_COLUMNS)
+        stock_state.setdefault(
+            (row.code, *conditions), accumulator_type()
+        ).add(getattr(row, value_column), day)
+        group_state.setdefault(
+            (row.liquidity_group, *conditions), accumulator_type()
+        ).add(getattr(row, value_column), day)
+
+
+def _select_accumulator(exact, fallback, *, min_stock: int, min_group: int):
+    if exact is not None and exact.count >= min_stock:
+        return exact, STOCK_CALIBRATION
+    if fallback is not None and fallback.count >= min_group:
+        return fallback, LIQUIDITY_FALLBACK_CALIBRATION
+    return None, None
+
+
+def _base_row(target, day: str, accumulator, calibration: str) -> dict[str, object]:
+    if accumulator.version_date is None or accumulator.version_date >= day:
+        raise AssertionError("historical baseline version must be strictly prior to target day")
+    return {
+        "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+        "effective_date": day,
+        "version_date": accumulator.version_date,
+        "code": str(target.code).zfill(6),
+        "liquidity_group": str(target.liquidity_group),
+        "calibration": calibration,
+        "history_observations": int(accumulator.count),
+    }
+
+
+def _prepare_observations(
+    frame: pd.DataFrame, required: set[str], label: str
+) -> pd.DataFrame:
+    if not isinstance(frame, pd.DataFrame):
+        raise TypeError(f"{label} observations must be a pandas DataFrame")
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise KeyError(f"{label} observations missing columns: {missing}")
+    work = frame.loc[:, sorted(required)].copy()
+    dates = pd.to_datetime(work["date"], errors="coerce")
+    if dates.isna().any():
+        raise ValueError(f"{label} observations contain invalid dates")
+    work["date"] = dates.dt.date.astype(str)
+    work["code"] = work["code"].astype(str).str.zfill(6)
+    if (~work["code"].str.match(r"^[03]\d{5}$")).any():
+        raise ValueError(f"{label} observations must explicitly contain SZSE 0/3 codes")
+    if work["liquidity_group"].isna().any():
+        raise ValueError(f"{label} observations require liquidity_group")
+    return work.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
+
+
+def _validate_activity_units(frame: pd.DataFrame) -> None:
+    _validate_non_negative_column(frame, "event_count")
+    seconds = pd.to_numeric(frame["bucket_seconds"], errors="coerce")
+    if seconds.isna().any() or ~np.isfinite(seconds).all() or seconds.le(0).any():
+        raise ValueError("bucket_seconds must be finite and positive")
+    frame["event_count"] = pd.to_numeric(frame["event_count"], errors="raise")
+    frame["bucket_seconds"] = seconds.astype("float64")
+
+
+def _validate_non_negative_column(frame: pd.DataFrame, column: str) -> None:
+    numeric = pd.to_numeric(frame[column], errors="coerce")
+    if numeric.isna().any() or ~np.isfinite(numeric).all() or numeric.lt(0).any():
+        raise ValueError(f"{column} must be finite and non-negative")
+    frame[column] = numeric.astype("float64")
+
+
+def _non_negative(value: object, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be finite and non-negative") from exc
+    if not math.isfinite(number) or number < 0:
+        raise ValueError(f"{name} must be finite and non-negative")
+    return number
+
+
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    frame.to_parquet(temporary, index=False)
+    temporary.replace(path)
+
+
+def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
