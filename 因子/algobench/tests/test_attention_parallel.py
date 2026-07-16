@@ -97,7 +97,7 @@ def test_one_day_failure_does_not_cancel_other_dates(
         cfg.output_root
         / "anchors"
         / "raw"
-        / "rqdata"
+        / "reference"
         / "doris_l2_availability"
         / f"date={DATES[1]}"
         / "availability.parquet"

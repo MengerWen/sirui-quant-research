@@ -391,7 +391,7 @@ def test_doris_scope_rejects_implicit_full_market_discovery():
 
 def test_preflight_coverage_uses_l2_pit_core_denominator(local_tmp):
     output_root = local_tmp / "outputs"
-    root = output_root / "anchors" / "raw" / "rqdata"
+    root = output_root / "anchors" / "raw" / "reference"
     for dataset, frame in {
         "doris_l2_availability": pd.DataFrame({"code": ["000001", "000002"], "date": ["2024-04-01", "2024-04-01"]}),
         "st_status": pd.DataFrame({"code": ["000001", "000002"], "date": ["2024-04-01", "2024-04-01"], "is_st": [False, True]}),

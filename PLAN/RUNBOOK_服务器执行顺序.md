@@ -153,12 +153,14 @@ PY
 
 ## 6. 全量九标签与 2026-07-10 价格余量
 
-因子 D1 截止 `2026-07-01`；RQData raw/pre-adjusted/calendar 缓存必须覆盖到 `2026-07-10`。这段余量只供 D2/D3/D4 目标价格、停牌和复权批次完整性，不允许进入 D1 因子。先刷新/确认缓存，再做单位审计和标签构建：
+因子 D1 截止 `2026-07-01`；参考数据 raw/pre-adjusted/calendar 缓存必须覆盖到 `2026-07-10`。这段余量只供 D2/D3/D4 目标价格、停牌和复权批次完整性，不允许进入 D1 因子。参考数据默认从公司 Doris `l1` 库拉取（`anchors.l1_fetch`，只读、缓存布局与米筐版逐列一致，manifest 里 `provider=DorisL1`）；米筐 `rqdata-fetch` 保留为回退。先刷新/确认缓存，再做单位审计和标签构建：
 
 ```bash
 source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT/因子/algobench"
-python -m algobench.cli rqdata-fetch --config configs/default.yaml
+python -m algobench.cli l1-fetch --config configs/default.yaml
+# 回退路径（仅当 l1 库不可用时，需米筐 license）：
+# python -m algobench.cli rqdata-fetch --config configs/default.yaml
 cd "$SIRUI_REPO_ROOT"
 python scripts/audit_rqdata_vwap_units.py
 python scripts/build_labels_d1_1030.py \

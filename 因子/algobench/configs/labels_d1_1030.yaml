@@ -17,8 +17,8 @@ rqdata_cache:
   # cache must cover the requested D1 dates; unavailable D2-D4 tail dates stay
   # NaN. A content hash locks adjusted/raw/calendar shards into one batch.
   adjusted_daily: attention/prices/adjusted_daily
-  raw_daily: anchors/raw/rqdata/daily_price
-  trading_calendar: anchors/raw/rqdata/trading_calendar
+  raw_daily: anchors/raw/reference/daily_price
+  trading_calendar: anchors/raw/reference/trading_calendar
 
 vwap:
   source: rqdata

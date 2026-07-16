@@ -121,10 +121,10 @@ def load_formal_label_config(
             cache.get("adjusted_daily", "attention/prices/adjusted_daily")
         ),
         raw_daily_relative=str(
-            cache.get("raw_daily", "anchors/raw/rqdata/daily_price")
+            cache.get("raw_daily", "anchors/raw/reference/daily_price")
         ),
         trading_calendar_relative=str(
-            cache.get("trading_calendar", "anchors/raw/rqdata/trading_calendar")
+            cache.get("trading_calendar", "anchors/raw/reference/trading_calendar")
         ),
         vwap_source=str(vwap.get("source", "")),
         audit_sample_size=int(vwap.get("audit_sample_size", 20)),

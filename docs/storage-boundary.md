@@ -16,8 +16,8 @@ Parquet、CSV、Arrow、pickle 或其他磁盘缓存。
 | availability / telemetry | 可用性、行数字节数、耗时、RSS | 不含原始行 |
 | manifest / report / plot | 状态清单、报告、图表 | 任务元数据或展示结果 |
 
-RQData 等参考数据缓存不属于 Doris Level-2 原始订单簿流，按其数据许可和项目
-规则单独管理；`anchors/raw/rqdata` 的 `raw` 目录名不表示绕过本边界。
+RQData / Doris l1 等参考数据缓存不属于 Doris Level-2 原始订单簿流，按各自数据
+许可和项目规则单独管理；`anchors/raw/reference` 的 `raw` 目录名不表示绕过本边界。
 
 ## 已审计项目
 

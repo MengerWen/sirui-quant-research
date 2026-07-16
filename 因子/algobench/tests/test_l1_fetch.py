@@ -132,7 +132,7 @@ def test_fetch_writes_all_datasets_with_frozen_schemas(cfg):
     result = fetch_l1_reference(cfg, runner=runner, include_availability=False)
     assert result.passed, result.warnings
 
-    root = cfg.output_root / "anchors" / "raw" / "rqdata"
+    root = cfg.output_root / "anchors" / "raw" / "reference"
     calendar = _read_dataset(root, "trading_calendar")
     assert list(calendar.columns) == list(SCHEMAS["trading_calendar"].columns)
     assert calendar["date"].tolist() == ["2020-01-02", "2020-01-03", "2020-02-03", "2020-02-04"]
@@ -192,7 +192,7 @@ def test_adjusted_asof_reanchoring_known_answers(cfg):
 def test_raw_daily_price_excludes_suspended_days(cfg):
     runner = FakeL1Runner(_synthetic_frames())
     fetch_l1_reference(cfg, runner=runner, include_availability=False)
-    root = cfg.output_root / "anchors" / "raw" / "rqdata"
+    root = cfg.output_root / "anchors" / "raw" / "reference"
     daily = _read_dataset(root, "daily_price")
     keys = set(zip(daily["code"], daily["date"]))
     assert ("000001", "2020-01-03") not in keys

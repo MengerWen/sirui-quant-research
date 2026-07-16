@@ -31,6 +31,12 @@ data_coverage:
     universe_filter: "explicit_szse_code_filter_required"
     research_start: "2020-01-02"
     research_end: "2026-07-01"
+# reference-data provenance (2026-07-16): calendar/instruments/daily/adjusted/ST
+# caches switch to the company Doris l1 database via anchors.l1_fetch
+# (provider=DorisL1, fallback RQData); schemas unchanged, cache root renamed to
+# anchors/raw/reference/, per-batch provider recorded in batch_manifest.jsonl.
+# l1 server-measured coverage: 2000-01-04..2026-07-15, ingest all_loaded.
+# Kept as comments: data_coverage above is a frozen exact-match record.
 defaults:
   clock: "clock_hybrid"
   scale: "scale_mid"

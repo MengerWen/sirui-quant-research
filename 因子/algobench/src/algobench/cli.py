@@ -36,7 +36,7 @@ from .universe import build_wide_manifests
 def main(argv: list[str] | None = None) -> int:
     _configure_console_encoding()
     parser = argparse.ArgumentParser(prog="python -m algobench.cli")
-    parser.add_argument("command", choices=["run", "gb-train", "panel", "eval", "fuse", "all", "evalv2", "evalv2-report", "evalv2-registry", "evalv2-selectivity", "evalv2-events", "evalv2-timescale", "anchors-fetch", "market-fetch", "rqdata-fetch", "attention-price-fetch", "attention-panel", "attention-merge", "anchors-build", "anchor-diagnostics", "wide-manifest", "litepanel"])
+    parser.add_argument("command", choices=["run", "gb-train", "panel", "eval", "fuse", "all", "evalv2", "evalv2-report", "evalv2-registry", "evalv2-selectivity", "evalv2-events", "evalv2-timescale", "anchors-fetch", "market-fetch", "l1-fetch", "rqdata-fetch", "attention-price-fetch", "attention-panel", "attention-merge", "anchors-build", "anchor-diagnostics", "wide-manifest", "litepanel"])
     parser.add_argument("--config", default=str(Path(__file__).resolve().parents[2] / "configs" / "default.yaml"))
     parser.add_argument("--code", default="")
     parser.add_argument("--date", default="")
@@ -55,6 +55,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--all", dest="evalv2_all", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--live-smoke", action="store_true", help="run the explicit 2-code x 3-day RQData API contract smoke")
+    parser.add_argument(
+        "--skip-availability",
+        action="store_true",
+        help="l1-fetch only: skip the explicit Doris L2 availability scan",
+    )
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     if args.command in {"run", "all"}:
@@ -83,6 +88,8 @@ def main(argv: list[str] | None = None) -> int:
         run_anchors_fetch(cfg, force=args.force)
     if args.command == "market-fetch":
         run_market_fetch(cfg, force=args.force)
+    if args.command == "l1-fetch":
+        return run_l1_fetch(cfg, force=args.force, skip_availability=args.skip_availability)
     if args.command == "rqdata-fetch":
         return run_rqdata_fetch(cfg, force=args.force, live_smoke=args.live_smoke)
     if args.command == "attention-price-fetch":
@@ -446,6 +453,24 @@ def run_market_fetch(cfg: BenchConfig, *, force: bool = False) -> None:
         print("market fetch warnings:")
         for warning in result.warnings[:20]:
             print(f"- {warning}")
+
+
+def run_l1_fetch(cfg: BenchConfig, *, force: bool = False, skip_availability: bool = False) -> int:
+    from .anchors.l1_fetch import fetch_l1_reference
+
+    result = fetch_l1_reference(cfg, force=force, include_availability=not skip_availability)
+    total = [*result.records, *result.adjusted_records]
+    failed = [item for item in total if item.status == "failed"]
+    print(f"l1 batches: {len(total)}")
+    print(f"l1 rows: {sum(item.rows for item in total if item.status != 'failed')}")
+    print(f"l1 preflight: {'passed' if result.passed else 'FAILED'}")
+    print(f"manifest {_display_path(result.manifest_path)}")
+    print(f"adjusted manifest {_display_path(result.adjusted_manifest_path)}")
+    for item in failed:
+        print(f"- failed {item.dataset}/{item.batch_key}: {item.error}")
+    for warning in result.warnings:
+        print(f"- {warning}")
+    return 0 if result.passed else 2
 
 
 def run_rqdata_fetch(cfg: BenchConfig, *, force: bool = False, live_smoke: bool = False) -> int:

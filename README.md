@@ -51,6 +51,12 @@ mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读�
 股票谓词，子集任务使用完整、经过审核的 `code =` 或 `code IN (...)` universe；`order`
 必须保留反引号。单个交易日、单张表始终只生成一条 SQL，不按股票数拆批。
 
+参考数据（交易日历、股票基础信息、日线、复权、ST）默认经
+`因子/algobench/src/algobench/anchors/l1_io.py` 从同一 Doris 实例的 `l1` 库读取：
+仅允许 SELECT、仅在 fetch 阶段使用、仅落入 `anchors/raw/reference/` 离线缓存，
+下游评价代码只读缓存、不得直连。该网关不触碰 L2 三表，不改变上文唯一网关约束；
+米筐 rqdatac 保留为回退数据源。
+
 ```sql
 SELECT seq, channel_no, code, qty, price
 FROM `order`

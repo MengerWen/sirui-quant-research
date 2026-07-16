@@ -205,8 +205,8 @@ def test_doris_source_explicitly_uses_four_unique_daily_plans(formal_tmp: Path) 
 def test_cache_loader_and_audit_bind_to_same_content_fingerprint(formal_tmp: Path) -> None:
     output_root = formal_tmp / "algobench"
     adjusted_root = output_root / "attention" / "prices" / "adjusted_daily"
-    raw_root = output_root / "anchors" / "raw" / "rqdata" / "daily_price"
-    calendar_root = output_root / "anchors" / "raw" / "rqdata" / "trading_calendar"
+    raw_root = output_root / "anchors" / "raw" / "reference" / "daily_price"
+    calendar_root = output_root / "anchors" / "raw" / "reference" / "trading_calendar"
     for root in (adjusted_root, raw_root, calendar_root):
         root.mkdir(parents=True)
     batch = _price_batch()
@@ -223,8 +223,8 @@ def test_cache_loader_and_audit_bind_to_same_content_fingerprint(formal_tmp: Pat
     cfg = FormalLabelConfig(
         output_root=output_root,
         adjusted_daily_relative="attention/prices/adjusted_daily",
-        raw_daily_relative="anchors/raw/rqdata/daily_price",
-        trading_calendar_relative="anchors/raw/rqdata/trading_calendar",
+        raw_daily_relative="anchors/raw/reference/daily_price",
+        trading_calendar_relative="anchors/raw/reference/trading_calendar",
         vwap_source="rqdata",
         audit_sample_size=5,
         audit_min_coverage=0.95,

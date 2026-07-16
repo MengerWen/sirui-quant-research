@@ -119,7 +119,10 @@ def anchors_raw_path(output_root: str | Path) -> Path:
 
 
 def rqdata_raw_path(output_root: str | Path) -> Path:
-    return anchors_raw_path(output_root) / "rqdata"
+    # Provider-neutral reference cache: written by anchors.l1_fetch (default,
+    # company Doris l1) or anchors.rqdata_fetch (RQData fallback); the manifest
+    # records the actual provider per batch.
+    return anchors_raw_path(output_root) / "reference"
 
 
 def rqdata_manifest_path(output_root: str | Path) -> Path:

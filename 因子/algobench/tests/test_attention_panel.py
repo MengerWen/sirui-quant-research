@@ -189,7 +189,7 @@ def test_cli_requires_an_explicit_complete_scope(prepared):
 
 
 def _write_reference_cache(output_root: Path) -> None:
-    root = output_root / "anchors" / "raw" / "rqdata"
+    root = output_root / "anchors" / "raw" / "reference"
     instruments = pd.DataFrame(
         {
             "code": list(CODES),

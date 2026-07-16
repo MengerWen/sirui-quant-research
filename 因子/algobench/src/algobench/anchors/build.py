@@ -121,7 +121,7 @@ def build_anchor_tables(
 ) -> AnchorBuildResult:
     raw = Path(raw_root)
     warnings: list[str] = []
-    rq_root = raw / "rqdata"
+    rq_root = raw / "reference"
     lhb_detail = _load_rq_lhb(rq_root) if rq_root.exists() else pd.DataFrame()
     if lhb_detail.empty:
         lhb_detail = _load_lhb_detail(raw, warnings)

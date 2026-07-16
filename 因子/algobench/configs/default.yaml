@@ -23,6 +23,17 @@ rqdata:
   code_batch_size: 150
   min_coverage: 0.95
 
+# Default reference-data provider: company Doris l1 database (read-only,
+# fetch stage only).  RQData (section above) stays as the fallback provider.
+l1:
+  start_date: "2020-01-01"
+  end_date: "2026-07-10"
+  calendar_market: cn
+  # adjusted daily window mirrors the frozen attention-price constants;
+  # override only with review (anchor date pins the pre-adjustment).
+  adjusted_start_date: "2020-01-01"
+  adjusted_end_date: "2026-07-09"
+
 universe:
   anchor_date: "2024-01-02"
   # FIX1: this config intentionally uses the existing lowlat 15-stock universe
