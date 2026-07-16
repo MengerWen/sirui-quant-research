@@ -125,7 +125,7 @@ def test_catalog_resolves_only_sets_present_in_valid_frozen_overlay(tmp_path):
         "schema_version": "formal_kernel_params_v1",
         "params_version": "params_set01_frozen",
         "calibration": {
-            "train_start": "2020-01-01",
+            "train_start": "2020-01-02",
             "train_end": "2022-12-31",
             "return_labels_read": False,
         },
@@ -255,6 +255,26 @@ def test_one_synthetic_stock_day_runs_all_28_specs_and_uses_yaml_columns():
     assert result.row.iloc[0][
         diagnostic_column(marketable.specification_id, "coverage_count")
     ] == pytest.approx(0.5)
+
+
+def test_vendor_trade_side_never_changes_score_v1_outputs():
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(),
+    )
+    agrees = _synthetic_events()
+    disagrees = _synthetic_events()
+    agrees["vendor_aggressor_side_raw"] = pd.NA
+    disagrees["vendor_aggressor_side_raw"] = pd.NA
+    agrees.loc[agrees["etype"].eq("trade"), "vendor_aggressor_side_raw"] = "B"
+    disagrees.loc[disagrees["etype"].eq("trade"), "vendor_aggressor_side_raw"] = "S"
+
+    agrees_result = engine.run_stock_day(agrees)
+    disagrees_result = engine.run_stock_day(disagrees)
+
+    pd.testing.assert_frame_equal(agrees_result.row, disagrees_result.row)
+    assert agrees_result.telemetry == disagrees_result.telemetry
 
 
 def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):

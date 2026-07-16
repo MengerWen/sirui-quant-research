@@ -651,3 +651,29 @@ Options for user decision:
 - 最终焦点回归：`43 passed in 11.83s`，覆盖候选时序合法性、local/mutual/global、segment/停牌边界、component parquet 往返、第二层方向/总量/三步/簇级已知答案、frozen overlay 与 preregister。
 - 最终 AlgoBench 全量离线回归：按 `scripts/server-env.sh` 同类环境变量显式设置 `SIRUI_REPO_ROOT/SIRUI_OUTPUT_ROOT`，实测 `206 passed, 1 skipped in 35.50s`。第一次未设置环境变量的命令结果为 `199 passed, 1 skipped, 2 failed, 5 errors`，7 项均为旧 attention 配置中的 `${SIRUI_OUTPUT_ROOT}` 未展开；设置仓库约定环境后未修改业务代码即全量通过，因此只采用第二次为有效验收结果。
 - `python scripts/validate_preregister.py` 通过；`git diff --check` 通过。新增业务代码和脚本未出现 Windows/server 绝对路径；未修改 `snapshot.io/query_plan/scheduler`，未新增 Doris 网关、小时 SQL 或同日重复抽取，未修改 `research/旧factors`，未写/覆盖 `outputs/attention`，未执行 git commit/push。
+
+## PLAN §2.1/§2.3.4 vendor side 交叉验证与数据覆盖入档（2026-07-16）
+
+### 网关与兼容边界
+
+- `lv2_snapshot_workspace/src/snapshot/io.py` 只在 `TABLE_COLUMNS` 中给 trade/cancel 各追加 `side`；order 仍为 10 列，trade/cancel 分别为 10/8 列。`date` 与 `source_sha256` 未进入白名单，查询形状、`ORDER BY code, channel_no, seq`、精确日谓词和调度器均未修改。
+- `因子/lowlat/src/lowlat/events.py` 新增默认关闭的 `passthrough_vendor_side`。开启时，trade/cancel 原始方向分别进入 `vendor_aggressor_side_raw/vendor_cancel_side_raw`，统一事件 `side` 仍只表示订单方向；默认路径会移除诊断列。历史 attention runner 继续使用 legacy 默认路径，27 个 `score_v0_binary` 列未增加、改名或覆盖。
+- 测试先行的第一轮焦点命令实测 `4 failed`，失败分别对应白名单尚未扩展、透传参数不存在、五态不存在和撤单跨方向字段不存在；完成实现后的 lifecycle 焦点组实测 `9 passed`，表到事件透传与历史日 shard 组合实测 `2 passed`。
+
+### lifecycle 诊断、side 审计与评分纪律
+
+- 正式主动方算法仍只使用订单引用、双方 `submit_seq`、动作前 BBO、`ord_type` 与事件邻接。trade 子事件新增 vendor raw 与 `agree/disagree/vendor_n/formal_undetermined/vendor_missing` 五态；cancel 子事件保存 vendor raw，和回填订单方向冲突时追加 `cross_side_mismatch` 并使 `observable_for_lifecycle=False`，数量事实不裁剪。
+- `因子/algobench/src/algobench/data_quality.py` 与 `scripts/data_quality_preflight.py` 新增 trade B/S/N、N 的 `data_time` 分钟分布、cancel 回填方向一致率、vendor/formal 逐日一致率。逐笔 trade 在 lifecycle 两侧订单中重复出现时按 `seq` 去重；一致率分母只含 `agree+disagree`，其他三态单独保留。本地 legacy parquet 缺少诊断列时三个审计状态均精确输出 `字段不可用`。
+- side 审计合成与 legacy parquet 入口测试实测 `6 passed in 3.44s`。另有 engine 回归把全部 trade vendor 标记从 B 翻为 S，正式 panel 与 factor telemetry 逐项相同，实测 `1 passed in 1.89s`；`formal_scorers.py` 源码扫描无任何 vendor side 引用。vendor side 未成为 `score_v1` 输入。
+
+### 覆盖与预注册
+
+- `PLAN/factor_preregister.yaml:data_coverage` 入档用户在服务器确认的实测：2020-01-02—2026-07-10 共 1,579 个交易日，沪深两市、order/trade/cancel 共 `1,579 × 2 × 3 = 9,474` 个 ingest 单元全部 loaded，失败 0；证据来源登记为 `ingest_manifest` 与 `SHOW PARTITIONS`。研究使用仍明确为 `mkt_szse`，全市场运行必须显式过滤深市，研究窗口为 2020-01-02—2026-07-01。
+- 冻结研究/训练有效起点统一为 2020-01-02；价格标签缓存为预热保留的 2020-01-01 边界未改。validator 新增 coverage 防漂移检查；焦点校验/定标/overlay 组合实测 `12 passed in 7.78s`。CLI 校验继续为主因子 53、ctrl 5、规格 68、正式列 204、状态 201 preregistered + 3 rejected。
+- `PLAN/最初构建因子.md` 的 §2.1、§2.3.1、§2.3.4 已更新，并明确区分“服务器已确认覆盖”与“side 全期统计待服务器运行”，未把本地合成用例冒充真实一致率。
+
+### 最终离线验证与红线复核
+
+- snapshot 全量：`62 passed in 8.96s`；lowlat 全量：`24 passed in 2.84s`；AlgoBench 最终全量：`214 passed, 1 skipped in 36.57s`。
+- `python -m compileall -q`、`python scripts/validate_preregister.py --json`、`git diff --check` 均通过。业务模块绝对路径扫描通过；`snapshot/query_plan.py`、`snapshot/scheduler.py`、`research/旧factors` 与 `outputs/attention` diff 为空。
+- 本地未连接 Doris 或 RQData，未生成新的逐笔缓存，因而没有伪造全期 B/S/N、集合竞价 N 分布、cancel 一致率或 vendor/formal 一致率。未执行 git commit/push，所有改动留在子模块工作区供用户审核。

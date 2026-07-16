@@ -89,6 +89,36 @@ def _tsv_row(table: str, code: str, *, seq: int = 1, null_side: bool = False) ->
     return ("\t".join(str(values[column]) for column in TABLE_COLUMNS[table]) + "\n").encode()
 
 
+def test_vendor_side_is_allow_listed_only_for_trade_and_cancel_payloads() -> None:
+    assert TABLE_COLUMNS["trade"] == (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "received_time",
+        "side",
+        "bid_id",
+        "ask_id",
+    )
+    assert TABLE_COLUMNS["cancel"] == (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "received_time",
+        "side",
+        "order_id",
+    )
+    assert all(
+        column not in TABLE_COLUMNS[table]
+        for table in TABLE_COLUMNS
+        for column in ("date", "source_sha256")
+    )
+
+
 def test_full_market_order_sql_is_one_exact_day_and_backticked() -> None:
     spec = make_query_spec("2024-01-02", "order", None)
     sql = build_select_sql(spec)

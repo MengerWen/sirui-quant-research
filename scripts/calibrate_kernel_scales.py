@@ -35,7 +35,7 @@ from algobench.formal_pairing import read_pair_candidates  # noqa: E402
 from algobench.paths import DEFAULT_OUTPUT_ROOT  # noqa: E402
 
 
-TRAIN_START = "2020-01-01"
+TRAIN_START = "2020-01-02"
 TRAIN_END = "2022-12-31"
 DEFAULT_SEED = 20260716
 FROZEN_SCHEMA_VERSION = "formal_kernel_params_v1"

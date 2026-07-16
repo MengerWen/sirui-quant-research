@@ -11,6 +11,7 @@ from lowlat.aggregate import collect_evidence_matrix, summarize_evidence_matrix,
 from lowlat.batch import CORE_OUTPUTS, discover_sz_candidates, make_batch_manifest
 from lowlat.cli import run_batch_evidence
 from lowlat.cases import case_event_tables, select_run_cases
+from lowlat.events import standardize_events
 from lowlat.hazard import response_hazard
 from lowlat.lifecycle import build_lifecycle, conservation_report
 from lowlat.periodicity import clock_periodicity, timestamp_resolution_diagnostics
@@ -47,6 +48,31 @@ def _event_at(seq, ts, etype, *, order_id=0, bid_id=0, ask_id=0, side="", qty=10
     row = _event(seq, 0, etype, order_id=order_id, bid_id=bid_id, ask_id=ask_id, side=side, qty=qty, price_tick=price_tick, ord_type=ord_type, channel_no=channel_no)
     row["ts"] = pd.Timestamp(ts)
     return row
+
+
+def test_vendor_side_passthrough_is_explicit_and_default_off():
+    events = pd.DataFrame(
+        [
+            {
+                **_event(1, 0, "trade", bid_id=1, ask_id=2),
+                "vendor_aggressor_side_raw": "b",
+                "vendor_cancel_side_raw": "should_not_apply",
+            },
+            {
+                **_event(2, 10, "cancel", order_id=1),
+                "vendor_aggressor_side_raw": "should_not_apply",
+                "vendor_cancel_side_raw": b"s",
+            },
+        ]
+    )
+
+    legacy = standardize_events(events)
+    diagnostic = standardize_events(events, passthrough_vendor_side=True)
+
+    assert "vendor_aggressor_side_raw" not in legacy.columns
+    assert "vendor_cancel_side_raw" not in legacy.columns
+    assert diagnostic["vendor_aggressor_side_raw"].tolist() == ["B", pd.NA]
+    assert diagnostic["vendor_cancel_side_raw"].tolist() == [pd.NA, "S"]
 
 
 def test_reconstructs_cancel_repost_chain():

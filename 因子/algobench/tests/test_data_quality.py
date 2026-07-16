@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import importlib.util
+import sys
 
 import pandas as pd
 
@@ -92,6 +94,128 @@ def test_analyze_stock_day_events_reports_a_clean_integer_conservation_case():
     assert row["inferred_resolution_ms"] == 10.0
 
 
+def test_side_audit_reports_distributions_cancel_backfill_and_daily_formal_agreement(
+    tmp_path: Path,
+):
+    events = pd.DataFrame(
+        [
+            {**_event("order", 1, "09:20:00", order_id=1, qty=100), "side": "B"},
+            {**_event("order", 2, "09:20:01", order_id=2, qty=100), "side": "S"},
+            {
+                **_event("trade", 3, "09:24:00", bid_id=1, ask_id=2),
+                "side": "",
+                "vendor_aggressor_side_raw": "B",
+            },
+            {
+                **_event("trade", 4, "09:24:01", bid_id=1, ask_id=2),
+                "side": "",
+                "vendor_aggressor_side_raw": "S",
+            },
+            {
+                **_event("trade", 5, "09:25:00", bid_id=1, ask_id=2),
+                "side": "",
+                "vendor_aggressor_side_raw": "N",
+            },
+            {
+                **_event("trade", 6, "14:57:00", bid_id=1, ask_id=2),
+                "side": "",
+                "vendor_aggressor_side_raw": "N",
+            },
+            {
+                **_event("trade", 7, "14:58:00", bid_id=1, ask_id=2),
+                "side": "",
+                "vendor_aggressor_side_raw": pd.NA,
+            },
+            {
+                **_event("cancel", 8, "14:59:00", order_id=1),
+                "side": "",
+                "vendor_cancel_side_raw": "B",
+            },
+            {
+                **_event("cancel", 9, "14:59:01", order_id=2),
+                "side": "",
+                "vendor_cancel_side_raw": "B",
+            },
+        ]
+    )
+    lifecycle = pd.DataFrame(
+        {
+            "trade_events": [
+                [
+                    {"seq": 3, "vendor_agrees_formal": "agree"},
+                    {"seq": 4, "vendor_agrees_formal": "disagree"},
+                    {"seq": 5, "vendor_agrees_formal": "vendor_n"},
+                ],
+                [
+                    {"seq": 3, "vendor_agrees_formal": "agree"},
+                    {"seq": 6, "vendor_agrees_formal": "formal_undetermined"},
+                    {"seq": 7, "vendor_agrees_formal": "vendor_missing"},
+                ],
+            ]
+        }
+    )
+
+    result = analyze_stock_day_events(events, formal_lifecycle=lifecycle)
+    row = result.summary
+
+    assert row["trade_vendor_side_status"] == "available"
+    assert (
+        row["trade_vendor_side_b"],
+        row["trade_vendor_side_s"],
+        row["trade_vendor_side_n"],
+        row["trade_vendor_side_missing"],
+    ) == (1, 1, 2, 1)
+    assert row["trade_vendor_n_time_distribution"] == "09:25=1; 14:57=1"
+    assert row["cancel_vendor_side_status"] == "available"
+    assert row["cancel_vendor_side_comparable"] == 2
+    assert row["cancel_vendor_side_agree"] == 1
+    assert row["cancel_vendor_side_mismatch"] == 1
+    assert row["cancel_vendor_side_agreement_rate"] == 0.5
+    assert row["vendor_formal_status"] == "available"
+    assert row["vendor_formal_agree"] == 1
+    assert row["vendor_formal_disagree"] == 1
+    assert row["vendor_formal_vendor_n"] == 1
+    assert row["vendor_formal_formal_undetermined"] == 1
+    assert row["vendor_formal_vendor_missing"] == 1
+    assert row["vendor_formal_agreement_rate"] == 0.5
+    report = render_markdown_report(
+        pd.DataFrame([row]),
+        result.millisecond_histogram,
+        sample_root=tmp_path,
+    )
+    assert "09:25=1; 14:57=1" in report
+    assert "50.000000%" in report
+
+
+def test_side_audit_truthfully_marks_legacy_samples_without_vendor_columns():
+    row = analyze_stock_day_events(_events()).summary
+
+    assert row["trade_vendor_side_status"] == "字段不可用"
+    assert row["cancel_vendor_side_status"] == "字段不可用"
+    assert row["vendor_formal_status"] == "字段不可用"
+
+
+def test_preflight_preserves_optional_schema_detection_for_legacy_parquet(tmp_path: Path):
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "data_quality_preflight.py"
+    spec = importlib.util.spec_from_file_location("data_quality_preflight_test", script_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {script_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    sample = tmp_path / "code=000001" / "date=2024-01-02" / "events_full.parquet"
+    sample.parent.mkdir(parents=True)
+    _events().to_parquet(sample, index=False)
+
+    summaries, _, files = module.analyze_existing_samples(tmp_path)
+
+    assert files == (sample,)
+    assert summaries.loc[0, "trade_vendor_side_status"] == "字段不可用"
+    assert summaries.loc[0, "cancel_vendor_side_status"] == "字段不可用"
+    assert summaries.loc[0, "vendor_formal_status"] == "字段不可用"
+
+
 def test_markdown_report_records_scope_numbers_and_evidence_limits(tmp_path: Path):
     result = analyze_stock_day_events(_events())
     summaries = pd.DataFrame([result.summary])
@@ -107,3 +231,6 @@ def test_markdown_report_records_scope_numbers_and_evidence_limits(tmp_path: Pat
     assert "整数股守恒" in report
     assert "subhuman_latency" in report
     assert "已按 `(channel_no, seq)` 排序" in report
+    assert "trade side B/S/N" in report
+    assert "vendor/formal 主动方逐日一致率" in report
+    assert "字段不可用" in report

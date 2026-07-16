@@ -46,6 +46,7 @@ TABLE_COLUMNS: dict[TableName, tuple[str, ...]] = {
         "price",
         "data_time",
         "received_time",
+        "side",
         "bid_id",
         "ask_id",
     ),
@@ -56,6 +57,7 @@ TABLE_COLUMNS: dict[TableName, tuple[str, ...]] = {
         "qty",
         "data_time",
         "received_time",
+        "side",
         "order_id",
     ),
 }

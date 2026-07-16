@@ -30,7 +30,13 @@ def price_scale(cfg: BenchConfig | None = None) -> float:
     return float(cfg.raw["runtime"].get("price_scale", DEFAULT_PRICE_SCALE)) if cfg is not None else DEFAULT_PRICE_SCALE
 
 
-def load_events(code: str, date: str, cfg: BenchConfig) -> pd.DataFrame:
+def load_events(
+    code: str,
+    date: str,
+    cfg: BenchConfig,
+    *,
+    passthrough_vendor_side: bool = False,
+) -> pd.DataFrame:
     """Single-stock debug loader; batch panel paths pass preloaded tables."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from lowlat.events import load_day_events
@@ -40,6 +46,7 @@ def load_events(code: str, date: str, cfg: BenchConfig) -> pd.DataFrame:
         date,
         price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
         continuous_only=bool(cfg.raw["runtime"].get("continuous_only", True)),
+        passthrough_vendor_side=passthrough_vendor_side,
         snapshot_src=cfg.snapshot_src,
     )
 
@@ -51,6 +58,7 @@ def events_from_tables(
     cfg: BenchConfig,
     *,
     continuous_only: bool | None = None,
+    passthrough_vendor_side: bool = False,
 ) -> pd.DataFrame:
     """Build algobench input events from an already-loaded day slice."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
@@ -67,6 +75,7 @@ def events_from_tables(
         cancel,
         price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
         continuous_only=use_continuous_only,
+        passthrough_vendor_side=passthrough_vendor_side,
     )
 
 

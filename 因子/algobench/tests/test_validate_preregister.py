@@ -48,6 +48,22 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
     }
 
 
+def test_registry_freezes_server_measured_coverage_and_szse_research_filter():
+    document = _registry()
+
+    assert document["research_scope"]["research_start"] == "2020-01-02"
+    assert document["dataset_splits"]["train"]["start"] == "2020-01-02"
+    assert document["data_coverage"] == validator.EXPECTED_DATA_COVERAGE
+    assert all(
+        record["train_period"]["start"] == "2020-01-02"
+        for record in document["records"]
+    )
+
+    document["data_coverage"]["ingest_failures"] = 1
+    with pytest.raises(validator.PreregisterValidationError, match="data_coverage"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
 def test_validator_rebuilds_every_formal_name_with_formal_naming():
     document = _registry()
     document["records"][0]["formal_column"] += "_tampered"

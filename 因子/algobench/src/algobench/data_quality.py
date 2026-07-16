@@ -20,6 +20,19 @@ REQUIRED_EVENT_COLUMNS = (
     "bid_id",
     "ask_id",
 )
+OPTIONAL_SIDE_AUDIT_COLUMNS = (
+    "side",
+    "vendor_aggressor_side_raw",
+    "vendor_cancel_side_raw",
+)
+VENDOR_FORMAL_STATES = (
+    "agree",
+    "disagree",
+    "vendor_n",
+    "formal_undetermined",
+    "vendor_missing",
+)
+FIELD_UNAVAILABLE = "字段不可用"
 
 
 @dataclass(frozen=True)
@@ -33,6 +46,7 @@ def analyze_stock_day_events(
     *,
     code: str | None = None,
     date: str | None = None,
+    formal_lifecycle: pd.DataFrame | None = None,
 ) -> StockDayDiagnostics:
     """Measure ordering, timestamp, reference, and quantity integrity.
 
@@ -46,7 +60,10 @@ def analyze_stock_day_events(
     if events.empty:
         raise ValueError("stock-day diagnostics require at least one event")
 
-    frame = events.loc[:, REQUIRED_EVENT_COLUMNS].copy()
+    optional_columns = [
+        column for column in OPTIONAL_SIDE_AUDIT_COLUMNS if column in events.columns
+    ]
+    frame = events.loc[:, [*REQUIRED_EVENT_COLUMNS, *optional_columns]].copy()
     frame["etype"] = frame["etype"].astype(str).str.lower()
     for column in ("seq", "channel_no", "qty", "order_id", "bid_id", "ask_id"):
         values = pd.to_numeric(frame[column], errors="coerce")
@@ -200,6 +217,13 @@ def analyze_stock_day_events(
         "cancelled_qty_total": int(cancelled_qty.sum()),
         "live_qty_total": int(live_qty.sum()),
     }
+    detail.update(
+        _side_audit_summary(
+            frame,
+            timestamps=timestamps,
+            formal_lifecycle=formal_lifecycle,
+        )
+    )
     return StockDayDiagnostics(summary=detail, millisecond_histogram=histogram)
 
 
@@ -222,6 +246,13 @@ def render_markdown_report(
     total_cancel_hits = _sum_int(summaries, "cancel_ref_hits")
     total_eligible = _sum_int(summaries, "conservation_eligible_orders")
     total_conservation_failures = _sum_int(summaries, "conservation_failures")
+    trade_side_available = int(summaries["trade_vendor_side_status"].eq("available").sum())
+    cancel_side_available = int(summaries["cancel_vendor_side_status"].eq("available").sum())
+    formal_side_available = int(summaries["vendor_formal_status"].eq("available").sum())
+    cancel_side_comparable = _sum_int(summaries, "cancel_vendor_side_comparable")
+    cancel_side_agree = _sum_int(summaries, "cancel_vendor_side_agree")
+    formal_comparable = _sum_int(summaries, "vendor_formal_comparable")
+    formal_agree = _sum_int(summaries, "vendor_formal_agree")
     resolutions = sorted(
         float(value)
         for value in pd.to_numeric(summaries["inferred_resolution_ms"], errors="coerce")
@@ -256,6 +287,38 @@ def render_markdown_report(
             ("cancel order_id 引用", f"{total_cancel_hits} / {total_cancel_refs} ({_percent(_rate(total_cancel_hits, total_cancel_refs))})"),
             ("引用全部完整股票日", f"{int(summaries['reference_complete'].astype(bool).sum())} / {len(summaries)}"),
             ("整数股守恒违反", f"{total_conservation_failures} / {total_eligible} ({_percent(_rate(total_conservation_failures, total_eligible))})"),
+            (
+                "trade side B/S/N",
+                (
+                    f"{_sum_int(summaries, 'trade_vendor_side_b')} / "
+                    f"{_sum_int(summaries, 'trade_vendor_side_s')} / "
+                    f"{_sum_int(summaries, 'trade_vendor_side_n')}"
+                    if trade_side_available
+                    else FIELD_UNAVAILABLE
+                ),
+            ),
+            (
+                "trade N 的 data_time 分布",
+                "见 side 审计逐日汇总" if trade_side_available else FIELD_UNAVAILABLE,
+            ),
+            (
+                "cancel side 与订单回填方向一致率",
+                (
+                    f"{cancel_side_agree} / {cancel_side_comparable} "
+                    f"({_percent(_rate(cancel_side_agree, cancel_side_comparable))})"
+                    if cancel_side_available
+                    else FIELD_UNAVAILABLE
+                ),
+            ),
+            (
+                "vendor/formal 主动方逐日一致率",
+                (
+                    f"{formal_agree} / {formal_comparable} "
+                    f"({_percent(_rate(formal_agree, formal_comparable))})"
+                    if formal_side_available
+                    else FIELD_UNAVAILABLE
+                ),
+            ),
         ],
         columns=["核查项", "实测结果"],
     )
@@ -278,6 +341,15 @@ def render_markdown_report(
             "conservation_failures",
             "conservation_eligible_orders",
             "conservation_failure_rate",
+            "trade_vendor_side_status",
+            "trade_vendor_side_b",
+            "trade_vendor_side_s",
+            "trade_vendor_side_n",
+            "trade_vendor_n_time_distribution",
+            "cancel_vendor_side_status",
+            "cancel_vendor_side_agreement_rate",
+            "vendor_formal_status",
+            "vendor_formal_agreement_rate",
         ]
     ].copy()
     details.columns = [
@@ -297,14 +369,26 @@ def render_markdown_report(
         "守恒违反",
         "守恒订单",
         "守恒违反率",
+        "trade side字段",
+        "trade B",
+        "trade S",
+        "trade N",
+        "N data_time分钟分布",
+        "cancel side字段",
+        "cancel方向一致率",
+        "vendor/formal字段",
+        "vendor/formal一致率",
     ]
     details["同时间戳额外率"] = details["同时间戳额外率"].map(_percent)
     details["守恒违反率"] = details["守恒违反率"].map(_percent)
+    details["cancel方向一致率"] = details["cancel方向一致率"].map(_percent)
+    details["vendor/formal一致率"] = details["vendor/formal一致率"].map(_percent)
     details["channel恒定"] = details["channel恒定"].map(lambda value: "是" if value else "否")
     histogram_display = overall_histogram.rename(
         columns={"millisecond": "毫秒余数", "count": "事件数", "share": "占比"}
     )
     histogram_display["占比"] = histogram_display["占比"].map(_percent)
+    daily_side = _daily_side_summary(summaries)
 
     resolution_text = ", ".join(_format_number(value) for value in resolutions)
     feasibility = (
@@ -331,9 +415,16 @@ def render_markdown_report(
         "",
         _markdown_table(details),
         "",
+        "## side 审计逐日汇总",
+        "",
+        "trade `N` 按 `data_time` 的分钟桶汇总；vendor/formal 一致率只以 `agree + disagree` 为分母，"
+        "`vendor_n`、正式不可判定与字段缺失分别保留，不混入分母。",
+        "",
+        _markdown_table(daily_side),
+        "",
         "## data_time 毫秒余数分布",
         "",
-        "`毫秒余数 = data_time mod 1000ms`。下表按 15 个股票—日汇总；未出现的毫秒桶省略。",
+        f"`毫秒余数 = data_time mod 1000ms`。下表按 {len(summaries)} 个股票—日汇总；未出现的毫秒桶省略。",
         "",
         _markdown_table(histogram_display),
         "",
@@ -348,7 +439,8 @@ def render_markdown_report(
         "- 这些 legacy 样本保存前已按 `(channel_no, seq)` 排序。`seq_backsteps=0` 只验证持久样本的观察顺序与当前查询排序契约，不能反证排序前采集流从未倒退；重复 `seq` 仍可直接检出。",
         "- trade 引用率的分母是每笔 trade 的 bid_id 与 ask_id 两侧；0 或未在当日该票 order 中出现的 ID 均按未命中。cancel 引用率的分母是全部 cancel。",
         "- 守恒核查只纳入 `order_id` 唯一的提交订单。逐订单令 `live=max(Q0-traded-cancelled,0)`；超减不会被静默修复，而会使 `Q0 != traded+cancelled+live` 并计为违反。",
-        "- 这是 3 只股票 × 5 日的本地样本预核查，不替代全市场、全研究期服务器复核。",
+        f"- 这是 {len(codes)} 只股票 × {len(dates)} 日的样本预核查，不替代全深市、全研究期服务器复核。",
+        "- vendor side 只用于交叉验证和 telemetry，不进入 `score_v1` 的任何订单级分数；未来若采纳，必须追加新的预注册 score 版本。",
         "",
     ]
     return "\n".join(lines)
@@ -362,6 +454,208 @@ def _referenced_quantity(rows: pd.DataFrame, eligible_ids: np.ndarray) -> dict[i
         return {}
     totals = selected.groupby("order_id", sort=False)["qty"].sum()
     return {int(order_id): int(qty) for order_id, qty in totals.items()}
+
+
+def _side_audit_summary(
+    frame: pd.DataFrame,
+    *,
+    timestamps: pd.Series,
+    formal_lifecycle: pd.DataFrame | None,
+) -> dict[str, object]:
+    trades = frame[frame["etype"].eq("trade")]
+    cancels = frame[frame["etype"].eq("cancel")]
+    orders = frame[frame["etype"].eq("order")]
+
+    trade_detail: dict[str, object] = {
+        "trade_vendor_side_status": FIELD_UNAVAILABLE,
+        "trade_vendor_side_b": 0,
+        "trade_vendor_side_s": 0,
+        "trade_vendor_side_n": 0,
+        "trade_vendor_side_other": 0,
+        "trade_vendor_side_missing": int(len(trades)),
+        "trade_vendor_n_time_distribution": FIELD_UNAVAILABLE,
+    }
+    if "vendor_aggressor_side_raw" in frame.columns:
+        vendor_trade = trades["vendor_aggressor_side_raw"].map(_normalise_side_value)
+        counts = vendor_trade.value_counts(dropna=True)
+        known = int(sum(int(counts.get(side, 0)) for side in ("B", "S", "N")))
+        missing = int(vendor_trade.isna().sum())
+        other = int(len(vendor_trade) - known - missing)
+        n_times = timestamps.loc[vendor_trade.index[vendor_trade.eq("N")]]
+        trade_detail.update(
+            {
+                "trade_vendor_side_status": "available",
+                "trade_vendor_side_b": int(counts.get("B", 0)),
+                "trade_vendor_side_s": int(counts.get("S", 0)),
+                "trade_vendor_side_n": int(counts.get("N", 0)),
+                "trade_vendor_side_other": other,
+                "trade_vendor_side_missing": missing,
+                "trade_vendor_n_time_distribution": _minute_distribution(n_times),
+            }
+        )
+
+    cancel_detail: dict[str, object] = {
+        "cancel_vendor_side_status": FIELD_UNAVAILABLE,
+        "cancel_vendor_side_total": int(len(cancels)),
+        "cancel_vendor_side_comparable": 0,
+        "cancel_vendor_side_agree": 0,
+        "cancel_vendor_side_mismatch": 0,
+        "cancel_vendor_side_missing_or_unresolved": int(len(cancels)),
+        "cancel_vendor_side_agreement_rate": float("nan"),
+    }
+    if "vendor_cancel_side_raw" in frame.columns and "side" in frame.columns:
+        positive = orders[orders["order_id"].gt(0)].copy()
+        positive["order_side_audit"] = positive["side"].map(_normalise_side_value)
+        unique = positive.groupby("order_id", sort=False).filter(
+            lambda group: len(group) == 1
+        )
+        order_side = unique.set_index("order_id")["order_side_audit"]
+        vendor_cancel = cancels["vendor_cancel_side_raw"].map(_normalise_side_value)
+        recovered = cancels["order_id"].map(order_side)
+        comparable = vendor_cancel.isin(["B", "S"]) & recovered.isin(["B", "S"])
+        agrees = comparable & vendor_cancel.eq(recovered)
+        mismatches = comparable & vendor_cancel.ne(recovered)
+        comparable_count = int(comparable.sum())
+        agree_count = int(agrees.sum())
+        cancel_detail.update(
+            {
+                "cancel_vendor_side_status": "available",
+                "cancel_vendor_side_comparable": comparable_count,
+                "cancel_vendor_side_agree": agree_count,
+                "cancel_vendor_side_mismatch": int(mismatches.sum()),
+                "cancel_vendor_side_missing_or_unresolved": int(
+                    len(cancels) - comparable_count
+                ),
+                "cancel_vendor_side_agreement_rate": _rate(
+                    agree_count, comparable_count
+                ),
+            }
+        )
+
+    formal_detail: dict[str, object] = {
+        "vendor_formal_status": FIELD_UNAVAILABLE,
+        "vendor_formal_total": 0,
+        "vendor_formal_comparable": 0,
+        **{f"vendor_formal_{state}": 0 for state in VENDOR_FORMAL_STATES},
+        "vendor_formal_agreement_rate": float("nan"),
+    }
+    if formal_lifecycle is not None:
+        states = _unique_formal_vendor_states(formal_lifecycle)
+        counts = pd.Series(list(states.values()), dtype="object").value_counts()
+        comparable = int(counts.get("agree", 0) + counts.get("disagree", 0))
+        agree = int(counts.get("agree", 0))
+        formal_detail.update(
+            {
+                "vendor_formal_status": "available",
+                "vendor_formal_total": len(states),
+                "vendor_formal_comparable": comparable,
+                **{
+                    f"vendor_formal_{state}": int(counts.get(state, 0))
+                    for state in VENDOR_FORMAL_STATES
+                },
+                "vendor_formal_agreement_rate": _rate(agree, comparable),
+            }
+        )
+    return {**trade_detail, **cancel_detail, **formal_detail}
+
+
+def _unique_formal_vendor_states(lifecycle: pd.DataFrame) -> dict[int, str]:
+    if "trade_events" not in lifecycle.columns:
+        raise ValueError("formal lifecycle is missing trade_events")
+    states: dict[int, str] = {}
+    for child_events in lifecycle["trade_events"]:
+        if child_events is None:
+            continue
+        for event in child_events:
+            seq = int(event["seq"])
+            state = str(event["vendor_agrees_formal"])
+            if state not in VENDOR_FORMAL_STATES:
+                raise ValueError(f"unexpected vendor/formal state: {state!r}")
+            if seq in states and states[seq] != state:
+                raise ValueError(f"conflicting vendor/formal states for trade seq={seq}")
+            states[seq] = state
+    return states
+
+
+def _normalise_side_value(value: object) -> object:
+    if value is None or pd.isna(value):
+        return pd.NA
+    if isinstance(value, (bytes, bytearray)):
+        text = value.decode("ascii", errors="ignore")
+    else:
+        text = str(value)
+    normalised = text.strip().upper()
+    return normalised if normalised else pd.NA
+
+
+def _minute_distribution(timestamps: pd.Series) -> str:
+    if timestamps.empty:
+        return "N=0"
+    counts = timestamps.dt.strftime("%H:%M").value_counts().sort_index()
+    return "; ".join(f"{minute}={int(count)}" for minute, count in counts.items())
+
+
+def _daily_side_summary(summaries: pd.DataFrame) -> pd.DataFrame:
+    rows: list[dict[str, object]] = []
+    for date, group in summaries.groupby("date", sort=True):
+        trade_available = group["trade_vendor_side_status"].eq("available").any()
+        cancel_available = group["cancel_vendor_side_status"].eq("available").any()
+        formal_available = group["vendor_formal_status"].eq("available").any()
+        cancel_comparable = _sum_int(group, "cancel_vendor_side_comparable")
+        cancel_agree = _sum_int(group, "cancel_vendor_side_agree")
+        formal_comparable = _sum_int(group, "vendor_formal_comparable")
+        formal_agree = _sum_int(group, "vendor_formal_agree")
+        rows.append(
+            {
+                "date": date,
+                "trade B/S/N": (
+                    f"{_sum_int(group, 'trade_vendor_side_b')} / "
+                    f"{_sum_int(group, 'trade_vendor_side_s')} / "
+                    f"{_sum_int(group, 'trade_vendor_side_n')}"
+                    if trade_available
+                    else FIELD_UNAVAILABLE
+                ),
+                "N data_time分钟分布": (
+                    _merge_minute_distributions(
+                        group["trade_vendor_n_time_distribution"]
+                    )
+                    if trade_available
+                    else FIELD_UNAVAILABLE
+                ),
+                "cancel方向一致率": (
+                    _percent(_rate(cancel_agree, cancel_comparable))
+                    if cancel_available
+                    else FIELD_UNAVAILABLE
+                ),
+                "vendor/formal一致率": (
+                    _percent(_rate(formal_agree, formal_comparable))
+                    if formal_available
+                    else FIELD_UNAVAILABLE
+                ),
+                "vendor N / formal不可判定 / vendor缺失": (
+                    f"{_sum_int(group, 'vendor_formal_vendor_n')} / "
+                    f"{_sum_int(group, 'vendor_formal_formal_undetermined')} / "
+                    f"{_sum_int(group, 'vendor_formal_vendor_missing')}"
+                    if formal_available
+                    else FIELD_UNAVAILABLE
+                ),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _merge_minute_distributions(values: pd.Series) -> str:
+    counts: dict[str, int] = {}
+    for value in values:
+        text = str(value)
+        if text in {FIELD_UNAVAILABLE, "N=0"}:
+            continue
+        for item in text.split("; "):
+            minute, raw_count = item.split("=", 1)
+            counts[minute] = counts.get(minute, 0) + int(raw_count)
+    if not counts:
+        return "N=0"
+    return "; ".join(f"{minute}={counts[minute]}" for minute in sorted(counts))
 
 
 def _timestamps_as_ns(timestamps: pd.Series) -> np.ndarray:

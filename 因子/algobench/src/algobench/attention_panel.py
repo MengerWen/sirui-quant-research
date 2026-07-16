@@ -85,6 +85,7 @@ class AttentionPanelConsumer:
                 item.cancel,
                 self.cfg,
                 continuous_only=False,
+                passthrough_vendor_side=True,
             )
             event_windows = split_event_windows(full_day_events)
             factor_events = event_windows.evidence_events

@@ -94,6 +94,11 @@ def test_daily_shards_are_sorted_resumable_and_source_fingerprint_aware(prepared
         assert shard[["code", "date"]].values.tolist() == [[code, day] for code in CODES]
         assert not shard.duplicated(["code", "date"]).any()
         assert set(shard["factor_status"]) == {"ok"}
+        assert len(ATTENTION_FACTOR_COLUMNS) == 27
+        assert not {
+            "vendor_aggressor_side_raw",
+            "vendor_cancel_side_raw",
+        }.intersection(shard.columns)
 
     resumed = run_attention_panel(cfg, dates=DATES)
     assert resumed.processed_dates == ()
@@ -266,6 +271,7 @@ def _synthetic_doris_table(day: str, table: str, code: str) -> pd.DataFrame:
                 "price": 10.0 + index / 100,
                 "data_time": base_utc + pd.Timedelta(seconds=1),
                 "received_time": base_utc + pd.Timedelta(seconds=1),
+                "side": "B" if index % 2 else "S",
                 "bid_id": order_id if index % 2 else 0,
                 "ask_id": 0 if index % 2 else order_id,
             }]
@@ -278,6 +284,7 @@ def _synthetic_doris_table(day: str, table: str, code: str) -> pd.DataFrame:
                 "qty": 99,
                 "data_time": base_utc + pd.Timedelta(seconds=2),
                 "received_time": base_utc + pd.Timedelta(seconds=2),
+                "side": "B" if index % 2 else "S",
                 "order_id": order_id,
             }]
         )
@@ -349,3 +356,38 @@ def test_attention_consumer_passes_only_evidence_events_to_factor_builder(prepar
         "evidence_events": 2,
         "future_forbidden": 1,
     }
+
+
+def test_table_event_vendor_side_mapping_is_opt_in_and_keeps_order_side_semantics(prepared):
+    from algobench.data import events_from_tables
+
+    cfg = prepared
+    day = DATES[0]
+    code = CODES[0]
+    order = _synthetic_doris_table(day, "order", code)
+    trade = _synthetic_doris_table(day, "trade", code)
+    cancel = _synthetic_doris_table(day, "cancel", code)
+
+    legacy = events_from_tables(
+        order,
+        trade,
+        cancel,
+        cfg,
+        continuous_only=False,
+    )
+    diagnostic = events_from_tables(
+        order,
+        trade,
+        cancel,
+        cfg,
+        continuous_only=False,
+        passthrough_vendor_side=True,
+    )
+
+    assert not {
+        "vendor_aggressor_side_raw",
+        "vendor_cancel_side_raw",
+    }.intersection(legacy.columns)
+    assert diagnostic["side"].tolist() == ["B", "", ""]
+    assert diagnostic["vendor_aggressor_side_raw"].tolist() == [pd.NA, "B", pd.NA]
+    assert diagnostic["vendor_cancel_side_raw"].tolist() == [pd.NA, pd.NA, "B"]

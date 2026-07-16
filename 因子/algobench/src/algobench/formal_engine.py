@@ -931,7 +931,7 @@ def _merge_frozen_parameters(
     calibration = frozen.get("calibration")
     if not isinstance(calibration, Mapping):
         raise ValueError("frozen calibration metadata must be a mapping")
-    if calibration.get("train_start") != "2020-01-01" or calibration.get(
+    if calibration.get("train_start") != "2020-01-02" or calibration.get(
         "train_end"
     ) != "2022-12-31":
         raise ValueError("frozen parameters must use the preregistered training split")

@@ -76,8 +76,17 @@ def analyze_existing_samples(
         if key in keys:
             raise ValueError(f"duplicate stock-day sample key: {key}")
         keys.add(key)
-        events = pd.read_parquet(path, columns=list(REQUIRED_EVENT_COLUMNS))
-        result = analyze_stock_day_events(events, code=code, date=date)
+        events = pd.read_parquet(path)
+        missing = sorted(set(REQUIRED_EVENT_COLUMNS) - set(events.columns))
+        if missing:
+            raise ValueError(f"{path} is missing required event columns: {missing}")
+        formal_lifecycle = _build_side_diagnostic_lifecycle(events)
+        result = analyze_stock_day_events(
+            events,
+            code=code,
+            date=date,
+            formal_lifecycle=formal_lifecycle,
+        )
         summaries.append(result.summary)
         histograms.append(result.millisecond_histogram)
 
@@ -88,6 +97,17 @@ def analyze_existing_samples(
         ["code", "date", "millisecond"], kind="mergesort"
     ).reset_index(drop=True)
     return summary_frame, histogram_frame, files
+
+
+def _build_side_diagnostic_lifecycle(events: pd.DataFrame) -> pd.DataFrame | None:
+    """Reuse formal inference only when an opt-in event sample carries vendor side."""
+
+    if "vendor_aggressor_side_raw" not in events.columns:
+        return None
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_lifecycle import build_formal_lifecycle
+
+    return build_formal_lifecycle(split_event_windows(events))
 
 
 def _partition_value(name: str, key: str) -> str:

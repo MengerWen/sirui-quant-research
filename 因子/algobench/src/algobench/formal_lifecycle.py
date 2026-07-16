@@ -157,7 +157,7 @@ def build_formal_lifecycle(
     ensure_reuse_paths()
     from lowlat.events import standardize_events
 
-    events = standardize_events(replay_input)
+    events = standardize_events(replay_input, passthrough_vendor_side=True)
     day, code, channel_no = _validate_stock_day(events)
     observation_end = day + EVIDENCE_END
     _validate_view_boundaries(events, day)
@@ -237,6 +237,13 @@ def build_formal_lifecycle(
                 ledgers=ledgers,
                 missing_refs=missing_refs,
             )
+            vendor_aggressor_side = _optional_vendor_side(
+                getattr(row, "vendor_aggressor_side_raw", None)
+            )
+            vendor_agreement = _vendor_agrees_formal(
+                vendor_aggressor_side,
+                aggressor,
+            )
             for role, order_id, counterparty_id in (
                 ("bid", bid_id, ask_id),
                 ("ask", ask_id, bid_id),
@@ -268,6 +275,8 @@ def build_formal_lifecycle(
                         "remaining_before": before,
                         "remaining_after": after,
                         **aggressor,
+                        "vendor_aggressor_side_raw": vendor_aggressor_side,
+                        "vendor_agrees_formal": vendor_agreement,
                     }
                 )
                 _record_child(ledger, event_pos, event_seq, event_ts, "trade")
@@ -286,6 +295,19 @@ def build_formal_lifecycle(
                     f"missing_order_ref:cancel:order_id={order_id}:seq={event_seq}"
                 )
             else:
+                vendor_cancel_side = _optional_vendor_side(
+                    getattr(row, "vendor_cancel_side_raw", None)
+                )
+                if (
+                    vendor_cancel_side in {"B", "S"}
+                    and ledger.side in {"B", "S"}
+                    and vendor_cancel_side != ledger.side
+                ):
+                    ledger.add_anomaly(
+                        "cross_side_mismatch:cancel:"
+                        f"vendor_side={vendor_cancel_side}:"
+                        f"order_side={ledger.side}:seq={event_seq}"
+                    )
                 before, after = _reduce_ledger(
                     ledger,
                     qty=int(row.qty),
@@ -300,6 +322,7 @@ def build_formal_lifecycle(
                         "qty": int(row.qty),
                         "remaining_before": before,
                         "remaining_after": after,
+                        "vendor_cancel_side_raw": vendor_cancel_side,
                     }
                 )
                 _record_child(ledger, event_pos, event_seq, event_ts, "cancel")
@@ -475,6 +498,19 @@ def _classify_formal_aggressor(
     }
 
 
+def _vendor_agrees_formal(
+    vendor_side: str | None,
+    formal: Mapping[str, object],
+) -> str:
+    if vendor_side not in {"B", "S", "N"}:
+        return "vendor_missing"
+    if vendor_side == "N":
+        return "vendor_n"
+    if not bool(formal.get("formal_aggressor_determined")):
+        return "formal_undetermined"
+    return "agree" if vendor_side == formal.get("formal_aggressor_side") else "disagree"
+
+
 def _materialize(ledger: _Ledger, observation_end: pd.Timestamp) -> dict[str, object]:
     live_qty = int(ledger.remaining)
     if live_qty > 0:
@@ -569,6 +605,17 @@ def _optional_bool(value: object) -> bool:
     if value is None or pd.isna(value):
         return False
     return bool(value)
+
+
+def _optional_vendor_side(value: object) -> str | None:
+    if value is None or pd.isna(value):
+        return None
+    if isinstance(value, (bytes, bytearray)):
+        text = value.decode("ascii", errors="ignore")
+    else:
+        text = str(value)
+    normalized = text.strip().upper()
+    return normalized or None
 
 
 def _empty_formal_lifecycle() -> pd.DataFrame:

@@ -35,9 +35,30 @@ ALLOWED_DEPENDENCIES = {
 ALLOWED_STATUSES = {"preregistered", "blocked", "running", "retained", "rejected"}
 FORMAL_AGGREGATIONS = {"count", "qty", "amount"}
 EXPECTED_PERIODS = {
-    "train_period": {"start": "2020-01-01", "end": "2022-12-31"},
+    "train_period": {"start": "2020-01-02", "end": "2022-12-31"},
     "validation_period": {"start": "2023-01-01", "end": "2024-12-31"},
     "holdout_period": {"start": "2025-01-01", "end": "2026-07-01"},
+}
+EXPECTED_DATA_COVERAGE = {
+    "measured_start": "2020-01-02",
+    "measured_end": "2026-07-10",
+    "trading_days": 1579,
+    "market_composition": {
+        "szse": {"trading_days": 1579, "present": True},
+        "sse": {"trading_days": 1579, "present": True},
+    },
+    "tables": ["order", "trade", "cancel"],
+    "ingest_manifest_units": 9474,
+    "ingest_status": "all_loaded",
+    "ingest_failures": 0,
+    "evidence_sources": ["ingest_manifest", "SHOW PARTITIONS"],
+    "evidence_kind": "server_measured",
+    "research_use": {
+        "market": "mkt_szse",
+        "universe_filter": "explicit_szse_code_filter_required",
+        "research_start": "2020-01-02",
+        "research_end": "2026-07-01",
+    },
 }
 REQUIRED_RECORD_FIELDS = {
     "record_id",
@@ -170,6 +191,8 @@ def _validate_top_level(document: Mapping[str, Any], errors: list[str]) -> None:
         errors.append("allowed_dependencies does not match the frozen dependency vocabulary")
     if set(document.get("allowed_statuses", [])) != ALLOWED_STATUSES:
         errors.append("allowed_statuses does not match the frozen status vocabulary")
+    if document.get("data_coverage") != EXPECTED_DATA_COVERAGE:
+        errors.append("data_coverage does not match the server-measured coverage record")
 
 
 def _validate_record(

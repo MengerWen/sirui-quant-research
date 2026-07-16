@@ -122,13 +122,13 @@ def test_writes_frozen_overlay_markdown_and_distribution_plot(tmp_path):
 
     document = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     assert result.real_pair_rows == 4
-    assert document["calibration"]["train_start"] == "2020-01-01"
+    assert document["calibration"]["train_start"] == "2020-01-02"
     assert document["calibration"]["train_end"] == "2022-12-31"
     assert document["calibration"]["return_labels_read"] is False
     assert "params_set10" in document["parameter_sets"]
     assert "params_set58_pairing" in document["parameter_sets"]
     assert "pending_calibration" not in yaml_path.read_text(encoding="utf-8")
     report = report_path.read_text(encoding="utf-8")
-    assert "2020-01-01 ~ 2022-12-31" in report
+    assert "2020-01-02 ~ 2022-12-31" in report
     assert "未读取任何收益标签" in report
     assert plot_path.exists() and plot_path.stat().st_size > 0

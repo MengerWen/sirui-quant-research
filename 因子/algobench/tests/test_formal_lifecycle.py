@@ -27,6 +27,8 @@ def _event(
     price_tick: int = 0,
     side: str = "",
     ord_type: str = "",
+    vendor_aggressor_side_raw: object = pd.NA,
+    vendor_cancel_side_raw: object = pd.NA,
 ) -> dict[str, object]:
     return {
         "channel_no": CHANNEL,
@@ -41,6 +43,8 @@ def _event(
         "bid_id": bid_id,
         "ask_id": ask_id,
         "ord_type": ord_type,
+        "vendor_aggressor_side_raw": vendor_aggressor_side_raw,
+        "vendor_cancel_side_raw": vendor_cancel_side_raw,
     }
 
 
@@ -117,6 +121,8 @@ def test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event()
             "formal_aggressor_order_id": 1,
             "formal_aggressor_side": "B",
             "formal_aggressor_reason": "consistent_submit_bbo_ord_type_seq",
+            "vendor_aggressor_side_raw": None,
+            "vendor_agrees_formal": "vendor_missing",
         }
     ]
     assert row["cancel_events"] == [
@@ -126,6 +132,7 @@ def test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event()
             "qty": 60,
             "remaining_before": 60,
             "remaining_after": 0,
+            "vendor_cancel_side_raw": None,
         }
     ]
     assert row["first_trade_seq"] == row["last_trade_seq"] == 11
@@ -217,6 +224,56 @@ def test_formal_aggressor_is_undetermined_on_missing_refs_or_conflict():
     assert bool(market["amount_eligible_pre"])
     assert market_trade["formal_aggressor_determined"]
     assert market_trade["formal_aggressor_order_id"] == 8
+
+
+def test_vendor_aggressor_cross_validation_emits_all_five_states():
+    events = pd.DataFrame(
+        [
+            _event(1, "09:29:59.998", "order", order_id=901, qty=100, price_tick=99, side="B", ord_type="L"),
+            _event(2, "09:29:59.999", "order", order_id=900, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(10, "09:30:00.000", "order", order_id=10, qty=1, price_tick=101, side="B", ord_type="L"),
+            _event(11, "09:30:00.001", "trade", bid_id=10, ask_id=900, qty=1, price_tick=101, vendor_aggressor_side_raw="B"),
+            _event(20, "09:30:01.000", "order", order_id=20, qty=1, price_tick=101, side="B", ord_type="L"),
+            _event(21, "09:30:01.001", "trade", bid_id=20, ask_id=900, qty=1, price_tick=101, vendor_aggressor_side_raw="S"),
+            _event(30, "09:30:02.000", "order", order_id=30, qty=1, price_tick=101, side="B", ord_type="L"),
+            _event(31, "09:30:02.001", "trade", bid_id=30, ask_id=900, qty=1, price_tick=101, vendor_aggressor_side_raw="N"),
+            _event(40, "09:30:03.000", "order", order_id=40, qty=1, price_tick=90, side="B", ord_type="L"),
+            _event(41, "09:30:03.001", "trade", bid_id=40, ask_id=900, qty=1, price_tick=101, vendor_aggressor_side_raw="B"),
+            _event(50, "09:30:04.000", "order", order_id=50, qty=1, price_tick=101, side="B", ord_type="L"),
+            _event(51, "09:30:04.001", "trade", bid_id=50, ask_id=900, qty=1, price_tick=101),
+        ]
+    )
+
+    lifecycle = build_formal_lifecycle(split_event_windows(events))
+    states = {
+        order_id: _by_id(lifecycle, order_id)["trade_events"][0]["vendor_agrees_formal"]
+        for order_id in (10, 20, 30, 40, 50)
+    }
+
+    assert states == {
+        10: "agree",
+        20: "disagree",
+        30: "vendor_n",
+        40: "formal_undetermined",
+        50: "vendor_missing",
+    }
+
+
+def test_cross_side_mismatch_is_recorded_and_excluded_from_observable_orders():
+    events = pd.DataFrame(
+        [
+            _event(10, "09:30:00.000", "order", order_id=10, qty=100, price_tick=100, side="B", ord_type="L"),
+            _event(11, "09:30:00.001", "cancel", order_id=10, qty=100, vendor_cancel_side_raw="S"),
+        ]
+    )
+
+    row = _by_id(build_formal_lifecycle(split_event_windows(events)), 10)
+
+    assert row["cancel_events"][0]["vendor_cancel_side_raw"] == "S"
+    assert "cross_side_mismatch:cancel:vendor_side=S:order_side=B:seq=11" in row[
+        "anomaly_reasons"
+    ]
+    assert not bool(row["observable_for_lifecycle"])
 
 
 def test_formal_lifecycle_writer_uses_new_window_directory(tmp_path):
