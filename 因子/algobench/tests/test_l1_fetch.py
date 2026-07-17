@@ -127,7 +127,11 @@ def _read_dataset(root: Path, dataset: str) -> pd.DataFrame:
     return pd.concat([pd.read_parquet(item) for item in files], ignore_index=True)
 
 
-def test_fetch_writes_all_datasets_with_frozen_schemas(cfg):
+def test_fetch_writes_all_datasets_with_frozen_schemas(cfg, monkeypatch):
+    ticks = iter(
+        f"2026-07-17T01:{minute:02d}:00+00:00" for minute in range(30)
+    )
+    monkeypatch.setattr(l1_fetch, "_now", lambda: next(ticks))
     runner = FakeL1Runner(_synthetic_frames())
     result = fetch_l1_reference(cfg, runner=runner, include_availability=False)
     assert result.passed, result.warnings
@@ -165,13 +169,12 @@ def test_fetch_writes_all_datasets_with_frozen_schemas(cfg):
     assert {value for frame in all_frames for value in frame["provider"].unique()} == {
         "DorisL1"
     }
-    assert len(
-        {
-            value
-            for frame in all_frames
-            for value in frame["fetched_at"].astype(str).unique()
-        }
-    ) == 1
+    generations = {
+        value
+        for frame in all_frames
+        for value in frame["fetched_at"].astype(str).unique()
+    }
+    assert generations == {"2026-07-17T01:00:00+00:00"}
     preflight = pd.read_parquet(result.preflight_path)
     generation_gate = preflight.loc[
         preflight["gate"].eq("single_fetched_at_generation"), "passed"

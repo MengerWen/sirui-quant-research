@@ -891,6 +891,19 @@ Options for user decision:
 - 第 5 步 SQL 对 2026-06-30/000001 trade 得到 09:25:00–15:00:00、100,304 行，与 naive 北京时间墙钟事实一致；旧命令引用不存在的 `lv2_snapshot_workspace/tests/test_events.py`，实际 0 tests。RUNBOOK 已改为 orderbook naive/aware 与 formal-label naive Beijing 两个精确测试。
 - 当前总门仍为 blocked：先部署本轮修复、选择真实 scratch、重跑只读 validator；经用户明确批准后才可执行正式五数据集 `--force --skip-availability` 完整刷新。不得通过批量改写旧 parquet `fetched_at` 伪造同代，也不得在这些门通过前进入 smoke。
 
+### 2026-07-17 scratch 门禁勘误（追加，不改写上述历史记录）
+
+- 服务器实测 `$HOME/hdd-store` 是用户已有的可写 s3fs namespace；`/cache-data` 属于受管 XFS 挂载，`wenjie` 无创建目录权限。不再尝试 `/cache-data`、`/fdb`、`/minio-data*` 或要求 sudo/运维授权；继续使用 `scripts/server-env.sh` 已声明的 `$HOME/hdd-store/scratch/sirui`。
+- RUNBOOK 修正为：第 1 步在用户 hdd-store 下 `mkdir -p` 默认 output/scratch，只打印可写性，不再用 `exit 2` 退出交互 shell；第 1–5 步的代码、L1 reference、VWAP 和时区验收不以本地 scratch 挂载为前置条件。
+- `s3fs df` 显示的 `64P` 仍不能作为真实容量证据。这不阻断第 1–5 步，但第 6 步 smoke 前需记录 hdd-store 实际配额或存储策略；full pilot/重日/全量仍只能根据实测产物和有效配额放行。
+- 因此上文“先选择真实 scratch”已被本追加勘误取代；当前下一项是在 hdd-store 默认路径重跑修正后的只读 reference validator，而不是寻找新挂载。
+
+### 2026-07-17 严格 reference validator 服务器结果
+
+- 修正后的只读 validator 实测：`passed=false`、`formal_batches=239`、`providers=["DorisL1"]`、`generation_count=239`，时间范围 `2026-07-16T10:19:21+00:00`–`2026-07-16T10:41:29+00:00`。唯一 issue 为 `formal cache has 239 exact fetched_at generations; expected 1`，JSON SHA-256 为 `280bfa9c66fcd3a74c71a71921c7b8ea456c4ff5fe7fcb06e8c7505483daf3d9`。
+- 五数据集实测库存：trading_calendar 1 batch/1,579 rows，instruments 1/3,024，daily_price 79/4,189,405，st_status 79/4,203,689，daily_price_adjusted 79/4,200,794；raw date_max 为 2026-07-10，adjusted date_max 为 2026-07-09。路径、schema、hash 和 provider 未报其他 issue。
+- 这 239 个 timestamp 是 2026-07-16 旧刷新在约 22 分钟内逐 batch 打印的历史 cache。当前 `fetch_l1_reference()` 已在 invocation 开始冻结一个 `generation_timestamp`并写入所有新 shard；回归测试额外使 `_now()` 每次返回不同分钟，防止“测试跑在同一秒内假通过”。下一步是用当前 revision 执行经用户批准的完整 `--force --skip-availability` 刷新，然后重跑 validator 和 VWAP audit；不改写旧 metadata、不重查 L2 availability。
+
 ### 前五步修复的最终本地回归
 
 - `l1_fetch` 和 formal label cache loader 均从“同 UTC 日期”收紧为“唯一完整 UTC timestamp”；同日不同秒的 partial refresh/adjusted shard 现在都会 fail-closed。新增 `scripts/validate_reference_cache.py` 只读两个 manifest 的 latest 正式记录，检查五数据集根路径、列顺序、schema version、content hash、manifest/content provider 和精确 generation；合成 availability 的 `Apache Doris` provider 不参与正式 L1 判定。

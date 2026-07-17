@@ -11,7 +11,7 @@
 - 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 full 和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
-通用资源门：日级抽取并发不超过 scheduler 上限 4；不得改变 scheduler/query-plan 并发语义。通用磁盘门：每次放行前检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT`，scratch 至少保留 300 GiB，已测产物 × 1.4 后必须小于可用空间的 80%。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
+通用资源门：日级抽取并发不超过 scheduler 上限 4；不得改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始再执行数据量和性能磁盘门：检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写，并由存储服务实际配额或运维记录证明空间；`s3fs df` 的虚拟 `64P` 不是容量证据。全量前仍须满足：scratch 至少保留 300 GiB，已测产物 × 1.4 后小于实际配额剩余空间的 80%。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
 
@@ -33,16 +33,15 @@ python -m pytest \
   因子/algobench/tests/test_run_pilot.py -q
 nproc
 free -h
+mkdir -p "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
 findmnt -T "$SIRUI_OUTPUT_ROOT"
-if [[ ! -d "$SIRUI_SCRATCH_ROOT" ]]; then
-  echo "missing SIRUI_SCRATCH_ROOT: $SIRUI_SCRATCH_ROOT" >&2
-  exit 2
-fi
 findmnt -T "$SIRUI_SCRATCH_ROOT"
+test -w "$SIRUI_OUTPUT_ROOT" && echo "OUTPUT_WRITE=PASS" || echo "OUTPUT_WRITE=BLOCKED"
+test -w "$SIRUI_SCRATCH_ROOT" && echo "SCRATCH_WRITE=PASS" || echo "SCRATCH_WRITE=BLOCKED"
 df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
 ```
 
-**输入**：待部署 Git revision、`PLAN/factor_preregister.yaml`、配置和环境变量。**输出路径**：`/tmp/preregister_inventory.json` 仅为本次预检副本；正式输出根不写数据。**schema/manifest**：validator JSON 必须含动态 inventory、execution classes/mappings、blocked reasons 与 reference provenance。**验收**：测试全绿；Git revision、Python 环境、配置 hash、CPU/memory quota、mount 与磁盘实值均留档；正式数量只认当前 JSON，不抄历史 198/204/210/213。**blocked/fail-closed**：validator、测试、环境变量、scratch 目录或磁盘任一失败立即停止。`s3fs df` 的虚拟容量不能代替真实配额证明。**resume 粒度**：预检无 resume，修复后整步重跑。**资源门**：不打开真实数据连接。**磁盘门**：满足通用门。**失败排查**：先核对 revision、venv、`SIRUI_REPO_ROOT`、相对配置工作目录；scratch 缺失时先由用户/运维选择真实 scratch mount，不得擅自在 object mount 上冒充本地 scratch；禁止删 shard“解决”schema 漂移。**【用户回填】**：revision、validator JSON hash、测试结果、CPU/内存、mount、df/真实配额。
+**输入**：待部署 Git revision、`PLAN/factor_preregister.yaml`、配置和环境变量。**输出路径**：`/tmp/preregister_inventory.json` 仅为本次预检副本；正式输出根不写数据。**schema/manifest**：validator JSON 必须含动态 inventory、execution classes/mappings、blocked reasons 与 reference provenance。**验收**：测试全绿；Git revision、Python 环境、配置 hash、CPU/memory quota 和 mount 均留档；`OUTPUT_WRITE=PASS` 与 `SCRATCH_WRITE=PASS`；正式数量只认当前 JSON，不抄历史 198/204/210/213。**blocked/fail-closed**：validator、测试或环境变量失败即停止；第 1 步只创建现有 `$HOME/hdd-store` 下的默认目录，不尝试受管挂载。`s3fs df` 的虚拟容量不能代替真实配额证明，但它不阻断第 1–5 步的代码/reference/timezone 验收。**resume 粒度**：预检无 resume，修复后整步重跑。**资源门**：不打开真实数据连接。**磁盘门**：第 1–5 步只记录 mount/可写性；第 6 步前再核对实际存储配额和实测产物。**失败排查**：先核对 revision、venv、`SIRUI_REPO_ROOT`、相对配置工作目录和 hdd-store 可写性；禁止删 shard“解决”schema 漂移。**【用户回填】**：revision、validator JSON hash、测试结果、CPU/内存、mount、hdd-store 可写性；真实配额留待第 6 步前回填。
 
 ## 2. L1 reference cache 刷新或确认
 

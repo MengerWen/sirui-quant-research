@@ -57,3 +57,13 @@ def test_runbook_uses_scoped_reference_validator_and_real_timezone_tests():
     )
     assert "test_d1_close_accepts_naive_beijing_data_time" in runbook
     assert "--force --skip-availability" in runbook
+
+
+def test_runbook_preflight_does_not_require_protected_local_scratch():
+    runbook = RUNBOOK_PATH.read_text(encoding="utf-8")
+
+    assert 'mkdir -p "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"' in runbook
+    assert "exit 2" not in runbook
+    assert "/cache-data" not in runbook
+    assert "/fdb" not in runbook
+    assert "第 1–5 步不以本地 scratch 挂载为前置条件" in runbook

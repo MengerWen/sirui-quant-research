@@ -7,6 +7,8 @@ export SIRUI_DB_LOGIN_PATH="${SIRUI_DB_LOGIN_PATH:-l2}"
 export SIRUI_DB_NAME="${SIRUI_DB_NAME:-l2}"
 export SIRUI_L1_DB_NAME="${SIRUI_L1_DB_NAME:-l1}"
 export SIRUI_OUTPUT_ROOT="${SIRUI_OUTPUT_ROOT:-/home/wenjie/hdd-store/outputs/sirui}"
+# The server default is the user's writable hdd-store namespace.  Do not
+# substitute protected host mounts here; storage placement is an operator policy.
 export SIRUI_SCRATCH_ROOT="${SIRUI_SCRATCH_ROOT:-/home/wenjie/hdd-store/scratch/sirui}"
 export SIRUI_CPU_QUOTA="${SIRUI_CPU_QUOTA:-16}"
 export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-128}"
