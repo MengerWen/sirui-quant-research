@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import gc
 import json
 import os
 from pathlib import Path
@@ -39,8 +40,9 @@ if str(SRC) not in sys.path:
 from algobench.historical_baselines import (  # noqa: E402
     BASELINE_KINDS,
     BaselineBuildConfig,
-    build_hist_baselines,
-    write_hist_baselines,
+    build_hist_baseline_kind,
+    write_hist_baseline_kind,
+    write_hist_baseline_manifests,
 )
 from algobench.paths import DEFAULT_OUTPUT_ROOT  # noqa: E402
 
@@ -50,28 +52,38 @@ _FORBIDDEN_COLUMN = re.compile(
 )
 
 
-def load_observation_root(root: str | Path) -> dict[str, pd.DataFrame]:
-    """Load every normalized observation shard while rejecting outcome data."""
+def load_observation_kind(root: str | Path, kind: str) -> pd.DataFrame:
+    """Load one normalized observation kind while rejecting outcome data."""
 
+    if kind not in BASELINE_KINDS:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
     source = Path(root).expanduser().resolve()
-    loaded: dict[str, pd.DataFrame] = {}
-    for kind in BASELINE_KINDS:
-        paths = sorted(source.rglob(f"{kind}.parquet"))
-        if not paths:
-            raise FileNotFoundError(
-                f"no {kind}.parquet observation shards below {source}"
-            )
-        frame = pd.concat([pd.read_parquet(path) for path in paths], ignore_index=True)
-        forbidden = sorted(
-            column for column in frame.columns if _FORBIDDEN_COLUMN.search(str(column))
+    paths = sorted(source.rglob(f"{kind}.parquet"))
+    if not paths:
+        raise FileNotFoundError(
+            f"no {kind}.parquet observation shards below {source}"
         )
-        if forbidden:
-            raise ValueError(
-                f"{kind} observations contain forbidden label/return/target/IC columns: "
-                f"{forbidden}"
-            )
-        loaded[kind] = frame
-    return loaded
+    frame = pd.concat(
+        [pd.read_parquet(path) for path in paths],
+        ignore_index=True,
+    )
+    forbidden = sorted(
+        column for column in frame.columns if _FORBIDDEN_COLUMN.search(str(column))
+    )
+    if forbidden:
+        raise ValueError(
+            f"{kind} observations contain forbidden label/return/target/IC columns: "
+            f"{forbidden}"
+        )
+    return frame
+
+
+def load_observation_root(root: str | Path) -> dict[str, pd.DataFrame]:
+    """Compatibility loader; the CLI intentionally uses one kind at a time."""
+
+    return {
+        kind: load_observation_kind(root, kind) for kind in BASELINE_KINDS
+    }
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -107,15 +119,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         min_group_condition_observations=args.min_group_condition_observations,
     )
     try:
-        observations = load_observation_root(args.observation_root)
-        result = build_hist_baselines(
-            observations["activity"],
-            observations["cancel_intensity"],
-            observations["lifetime"],
-            response_observations=observations["response_latency"],
+        summaries = []
+        row_counts: dict[str, int] = {}
+        paths: list[Path] = []
+        for kind in BASELINE_KINDS:
+            observations = load_observation_kind(
+                args.observation_root,
+                kind,
+            )
+            frame = build_hist_baseline_kind(
+                kind,
+                observations,
+                config=config,
+            )
+            summary = write_hist_baseline_kind(
+                frame,
+                kind=kind,
+                output_root=args.output_root,
+            )
+            summaries.append(summary)
+            paths.extend(summary.paths)
+            row_counts[kind] = int(len(frame))
+            del observations, frame
+            gc.collect()
+        manifest_paths = write_hist_baseline_manifests(
+            tuple(summaries),
             config=config,
+            output_root=args.output_root,
         )
-        paths = write_hist_baselines(result, output_root=args.output_root)
+        paths.extend(manifest_paths)
     except (OSError, KeyError, TypeError, ValueError) as exc:
         print(f"historical baseline build failed: {exc}", file=sys.stderr)
         return 1
@@ -123,10 +155,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(
             {
                 "config": asdict(config),
-                "activity_rows": int(len(result.activity)),
-                "cancel_intensity_rows": int(len(result.cancel_intensity)),
-                "lifetime_rows": int(len(result.lifetime)),
-                "response_latency_rows": int(len(result.response_latency)),
+                "activity_rows": row_counts["activity"],
+                "cancel_intensity_rows": row_counts["cancel_intensity"],
+                "lifetime_rows": row_counts["lifetime"],
+                "response_latency_rows": row_counts["response_latency"],
                 "written_paths": len(paths),
             },
             ensure_ascii=False,

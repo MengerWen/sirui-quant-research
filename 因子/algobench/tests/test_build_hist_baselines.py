@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+import gc
+import hashlib
+import importlib.util
 import json
+from pathlib import Path
+import sys
+import weakref
 
 import pandas as pd
 import pytest
 
 from algobench.historical_baselines import (
+    BASELINE_KINDS,
     BaselineBuildConfig,
+    build_hist_baseline_kind,
     build_hist_baselines,
     write_hist_baselines,
 )
@@ -203,3 +211,151 @@ def test_writes_date_versioned_baseline_artifacts_and_manifest(tmp_path):
     assert manifest["strict_prior_day"] is True
     assert manifest["train_start"] == "2020-01-02"
     assert manifest["schema_version"] == "hist_baseline_v1"
+
+
+def test_per_kind_build_matches_frozen_interleaved_output_hashes():
+    sources = {
+        "activity": _activity_observations(),
+        "cancel_intensity": _cancel_observations(),
+        "lifetime": _lifetime_observations(),
+        "response_latency": _response_observations(),
+    }
+    expected_hashes = {
+        "activity": "e10e131fa01c63050b86c1def8b6cf21436d4dfe06ff1a9eca32ea5d0687d682",
+        "cancel_intensity": "1536a95df704555dbdb476929fd3649c26073e3bd07a04e137c488f8c027a27d",
+        "lifetime": "0e51ee8d775b4c28acd3c28851d99867c8a86bb1ffa394d13ee20ae90c5470c9",
+        "response_latency": "fd1444c154a15088e97a5d847225b40d61043dc79cbc54842f5445237922093d",
+    }
+
+    for kind in BASELINE_KINDS:
+        frame = build_hist_baseline_kind(
+            kind,
+            sources[kind],
+            config=_config(),
+        )
+        payload = frame.to_json(
+            orient="split",
+            date_format="iso",
+            double_precision=15,
+            index=False,
+        )
+        assert hashlib.sha256(payload.encode()).hexdigest() == expected_hashes[kind]
+
+
+def _load_build_script():
+    script = Path(__file__).resolve().parents[3] / "scripts" / "build_hist_baselines.py"
+    spec = importlib.util.spec_from_file_location(
+        "build_hist_baselines_script_test", script
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot import {script}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_cli_releases_each_kind_and_matches_compatibility_artifacts(
+    tmp_path,
+    monkeypatch,
+    capsys,
+):
+    observation_root = tmp_path / "observations"
+    observation_root.mkdir()
+    sources = {
+        "activity": _activity_observations(),
+        "cancel_intensity": _cancel_observations(),
+        "lifetime": _lifetime_observations(),
+        "response_latency": _response_observations(),
+    }
+    for kind, frame in sources.items():
+        frame.to_parquet(observation_root / f"{kind}.parquet", index=False)
+
+    expected_root = tmp_path / "expected"
+    expected_result = build_hist_baselines(
+        sources["activity"],
+        sources["cancel_intensity"],
+        sources["lifetime"],
+        response_observations=sources["response_latency"],
+        config=_config(),
+    )
+    write_hist_baselines(expected_result, output_root=expected_root)
+
+    module = _load_build_script()
+    real_load = module.load_observation_kind
+    real_build = module.build_hist_baseline_kind
+    input_refs: list[weakref.ReferenceType[pd.DataFrame]] = []
+    output_refs: list[weakref.ReferenceType[pd.DataFrame]] = []
+    call_order: list[str] = []
+
+    def observed_load(root, kind):
+        if input_refs:
+            assert input_refs[-1]() is None
+        frame = real_load(root, kind)
+        input_refs.append(weakref.ref(frame))
+        call_order.append(f"load:{kind}")
+        return frame
+
+    def observed_build(kind, observations, *, config):
+        if output_refs:
+            assert output_refs[-1]() is None
+        frame = real_build(kind, observations, config=config)
+        output_refs.append(weakref.ref(frame))
+        call_order.append(f"build:{kind}")
+        return frame
+
+    monkeypatch.setattr(module, "load_observation_kind", observed_load)
+    monkeypatch.setattr(module, "build_hist_baseline_kind", observed_build)
+    actual_root = tmp_path / "actual"
+    returncode = module.main(
+        [
+            "--observation-root",
+            str(observation_root),
+            "--output-root",
+            str(actual_root),
+            "--min-stock-activity-days",
+            "2",
+            "--min-group-activity-days",
+            "2",
+            "--min-stock-condition-observations",
+            "2",
+            "--min-group-condition-observations",
+            "2",
+        ]
+    )
+
+    assert returncode == 0
+    assert call_order == [
+        action
+        for kind in BASELINE_KINDS
+        for action in (f"load:{kind}", f"build:{kind}")
+    ]
+    gc.collect()
+    assert all(reference() is None for reference in input_refs)
+    assert all(reference() is None for reference in output_refs)
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["written_paths"] > 0
+
+    expected_files = sorted(
+        path.relative_to(expected_root)
+        for path in expected_root.rglob("*")
+        if path.is_file()
+    )
+    actual_files = sorted(
+        path.relative_to(actual_root)
+        for path in actual_root.rglob("*")
+        if path.is_file()
+    )
+    assert actual_files == expected_files
+    for relative in expected_files:
+        expected = expected_root / relative
+        actual = actual_root / relative
+        if relative.suffix == ".parquet":
+            pd.testing.assert_frame_equal(
+                pd.read_parquet(actual),
+                pd.read_parquet(expected),
+            )
+        else:
+            assert json.loads(actual.read_text(encoding="utf-8")) == json.loads(
+                expected.read_text(encoding="utf-8")
+            )

@@ -180,6 +180,16 @@ class HistoricalBaselineResult:
         }
 
 
+@dataclass(frozen=True)
+class BaselineKindWriteSummary:
+    """Small per-kind metadata retained after the large frames are released."""
+
+    kind: str
+    paths: tuple[Path, ...]
+    row_counts: Mapping[str, int]
+    version_dates: Mapping[str, tuple[str, ...]]
+
+
 class _MedianAccumulator:
     def __init__(self) -> None:
         self.lower: list[float] = []
@@ -301,131 +311,135 @@ def build_hist_baselines(
     """Build causal baselines for every observed target context."""
 
     cfg = config or BaselineBuildConfig()
-    activity = _prepare_observations(
-        activity_observations, ACTIVITY_OBSERVATION_COLUMNS, "activity"
-    )
-    cancel = _prepare_observations(
-        cancel_observations, CANCEL_OBSERVATION_COLUMNS, "cancel_intensity"
-    )
-    lifetime = _prepare_observations(
-        lifetime_observations, LIFETIME_OBSERVATION_COLUMNS, "lifetime"
-    )
     response_source = (
         response_observations
         if response_observations is not None
         else pd.DataFrame(columns=sorted(RESPONSE_LATENCY_OBSERVATION_COLUMNS))
     )
-    response = _prepare_observations(
-        response_source,
-        RESPONSE_LATENCY_OBSERVATION_COLUMNS,
-        "response_latency",
-    )
-    response["consistency_bucket"] = response["action_consistency"].map(
-        response_consistency_bucket
-    )
-    _validate_activity_units(activity)
-    _validate_non_negative_column(cancel, "cancel_intensity")
-    _validate_non_negative_column(lifetime, "lifetime_seconds")
-    _validate_non_negative_column(response, "response_latency_seconds")
-    _validate_response_observations(response)
-
-    dates = sorted(
-        set(activity["date"])
-        | set(cancel["date"])
-        | set(lifetime["date"])
-        | set(response["date"])
-    )
-    dates = [day for day in dates if cfg.research_start <= day <= cfg.research_end]
-
-    activity_stock: dict[tuple[object, ...], _MedianAccumulator] = {}
-    activity_group: dict[tuple[object, ...], _MedianAccumulator] = {}
-    cancel_stock: dict[tuple[object, ...], _MomentAccumulator] = {}
-    cancel_group: dict[tuple[object, ...], _MomentAccumulator] = {}
-    lifetime_stock: dict[tuple[object, ...], _LifetimeAccumulator] = {}
-    lifetime_group: dict[tuple[object, ...], _LifetimeAccumulator] = {}
-    response_group: dict[tuple[object, ...], _ResponseLatencyAccumulator] = {}
-
-    activity_rows: list[dict[str, object]] = []
-    cancel_rows: list[dict[str, object]] = []
-    lifetime_rows: list[dict[str, object]] = []
-    response_rows: list[dict[str, object]] = []
-
-    for day in dates:
-        day_activity = activity.loc[activity["date"].eq(day)]
-        day_cancel = cancel.loc[cancel["date"].eq(day)]
-        day_lifetime = lifetime.loc[lifetime["date"].eq(day)]
-        day_response = response.loc[response["date"].eq(day)]
-
-        activity_rows.extend(
-            _activity_targets(
-                day_activity,
-                day,
-                activity_stock,
-                activity_group,
-                cfg,
-            )
-        )
-        cancel_rows.extend(
-            _condition_targets(
-                day_cancel,
-                day,
-                cancel_stock,
-                cancel_group,
-                cfg.min_stock_condition_observations,
-                cfg.min_group_condition_observations,
-                kind="cancel_intensity",
-            )
-        )
-        lifetime_rows.extend(
-            _condition_targets(
-                day_lifetime,
-                day,
-                lifetime_stock,
-                lifetime_group,
-                cfg.min_stock_condition_observations,
-                cfg.min_group_condition_observations,
-                kind="lifetime",
-            )
-        )
-        response_rows.extend(
-            _response_targets(
-                day_response,
-                day,
-                response_group,
-                cfg.min_group_condition_observations,
-            )
-        )
-
-        if cfg.train_start <= day <= cfg.train_end:
-            _add_activity_history(
-                day_activity, day, activity_stock, activity_group
-            )
-            _add_condition_history(
-                day_cancel,
-                day,
-                cancel_stock,
-                cancel_group,
-                kind="cancel_intensity",
-            )
-            _add_condition_history(
-                day_lifetime,
-                day,
-                lifetime_stock,
-                lifetime_group,
-                kind="lifetime",
-            )
-            _add_response_history(day_response, day, response_group)
-
     return HistoricalBaselineResult(
-        activity=pd.DataFrame(activity_rows, columns=ACTIVITY_BASELINE_COLUMNS),
-        cancel_intensity=pd.DataFrame(
-            cancel_rows, columns=CANCEL_BASELINE_COLUMNS
+        activity=build_hist_baseline_kind(
+            "activity", activity_observations, config=cfg
         ),
-        lifetime=pd.DataFrame(lifetime_rows, columns=LIFETIME_BASELINE_COLUMNS),
-        response_latency=pd.DataFrame(
-            response_rows, columns=RESPONSE_LATENCY_BASELINE_COLUMNS
+        cancel_intensity=build_hist_baseline_kind(
+            "cancel_intensity", cancel_observations, config=cfg
+        ),
+        lifetime=build_hist_baseline_kind(
+            "lifetime", lifetime_observations, config=cfg
+        ),
+        response_latency=build_hist_baseline_kind(
+            "response_latency", response_source, config=cfg
         ),
         config=cfg,
+    )
+
+
+def build_hist_baseline_kind(
+    kind: str,
+    observations: pd.DataFrame,
+    *,
+    config: BaselineBuildConfig | None = None,
+) -> pd.DataFrame:
+    """Build one independent baseline kind so other observations can be released."""
+
+    if kind not in BASELINE_KINDS:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+    cfg = config or BaselineBuildConfig()
+    required_columns = {
+        "activity": ACTIVITY_OBSERVATION_COLUMNS,
+        "cancel_intensity": CANCEL_OBSERVATION_COLUMNS,
+        "lifetime": LIFETIME_OBSERVATION_COLUMNS,
+        "response_latency": RESPONSE_LATENCY_OBSERVATION_COLUMNS,
+    }[kind]
+    frame = _prepare_observations(observations, required_columns, kind)
+    if kind == "activity":
+        _validate_activity_units(frame)
+    elif kind == "cancel_intensity":
+        _validate_non_negative_column(frame, "cancel_intensity")
+    elif kind == "lifetime":
+        _validate_non_negative_column(frame, "lifetime_seconds")
+    else:
+        frame["consistency_bucket"] = frame["action_consistency"].map(
+            response_consistency_bucket
+        )
+        _validate_non_negative_column(frame, "response_latency_seconds")
+        _validate_response_observations(frame)
+
+    dates = sorted(set(frame["date"]))
+    dates = [
+        day for day in dates if cfg.research_start <= day <= cfg.research_end
+    ]
+    if kind == "activity":
+        stock_state: dict[tuple[object, ...], _MedianAccumulator] = {}
+        group_state: dict[tuple[object, ...], _MedianAccumulator] = {}
+        rows: list[dict[str, object]] = []
+        for day in dates:
+            day_frame = frame.loc[frame["date"].eq(day)]
+            rows.extend(
+                _activity_targets(
+                    day_frame,
+                    day,
+                    stock_state,
+                    group_state,
+                    cfg,
+                )
+            )
+            if cfg.train_start <= day <= cfg.train_end:
+                _add_activity_history(
+                    day_frame, day, stock_state, group_state
+                )
+        return pd.DataFrame(rows, columns=ACTIVITY_BASELINE_COLUMNS)
+
+    if kind in {"cancel_intensity", "lifetime"}:
+        stock_condition_state: dict[tuple[object, ...], object] = {}
+        group_condition_state: dict[tuple[object, ...], object] = {}
+        condition_rows: list[dict[str, object]] = []
+        for day in dates:
+            day_frame = frame.loc[frame["date"].eq(day)]
+            condition_rows.extend(
+                _condition_targets(
+                    day_frame,
+                    day,
+                    stock_condition_state,
+                    group_condition_state,
+                    cfg.min_stock_condition_observations,
+                    cfg.min_group_condition_observations,
+                    kind=kind,
+                )
+            )
+            if cfg.train_start <= day <= cfg.train_end:
+                _add_condition_history(
+                    day_frame,
+                    day,
+                    stock_condition_state,
+                    group_condition_state,
+                    kind=kind,
+                )
+        columns = (
+            CANCEL_BASELINE_COLUMNS
+            if kind == "cancel_intensity"
+            else LIFETIME_BASELINE_COLUMNS
+        )
+        return pd.DataFrame(condition_rows, columns=columns)
+
+    response_state: dict[
+        tuple[object, ...], _ResponseLatencyAccumulator
+    ] = {}
+    response_rows: list[dict[str, object]] = []
+    for day in dates:
+        day_frame = frame.loc[frame["date"].eq(day)]
+        response_rows.extend(
+            _response_targets(
+                day_frame,
+                day,
+                response_state,
+                cfg.min_group_condition_observations,
+            )
+        )
+        if cfg.train_start <= day <= cfg.train_end:
+            _add_response_history(day_frame, day, response_state)
+    return pd.DataFrame(
+        response_rows,
+        columns=RESPONSE_LATENCY_BASELINE_COLUMNS,
     )
 
 
@@ -436,38 +450,130 @@ def write_hist_baselines(
 
     if not isinstance(result, HistoricalBaselineResult):
         raise TypeError("result must be HistoricalBaselineResult")
+    summaries = tuple(
+        write_hist_baseline_kind(
+            frame,
+            kind=kind,
+            output_root=output_root,
+        )
+        for kind, frame in result.frames().items()
+    )
+    manifest_paths = write_hist_baseline_manifests(
+        summaries,
+        config=result.config,
+        output_root=output_root,
+    )
+    paths_by_kind_date = {
+        (summary.kind, path.parent.name.split("=", 1)[1]): path
+        for summary in summaries
+        for path in summary.paths
+    }
+    manifests_by_date = {
+        path.parent.name.split("=", 1)[1]: path for path in manifest_paths
+    }
+    written: list[Path] = []
+    for day in sorted(manifests_by_date):
+        for kind in BASELINE_KINDS:
+            path = paths_by_kind_date.get((kind, day))
+            if path is not None:
+                written.append(path)
+        written.append(manifests_by_date[day])
+    return tuple(written)
+
+
+def write_hist_baseline_kind(
+    frame: pd.DataFrame,
+    *,
+    kind: str,
+    output_root: str | Path,
+) -> BaselineKindWriteSummary:
+    """Write one kind's partitions without retaining any other kind in memory."""
+
+    if kind not in BASELINE_KINDS:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+    if not isinstance(frame, pd.DataFrame):
+        raise TypeError("historical baseline frame must be a pandas DataFrame")
+    required = {"effective_date", "version_date"}
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise KeyError(f"historical baseline {kind} missing columns: {missing}")
+    root = Path(output_root).expanduser().resolve()
+    dates = sorted(frame["effective_date"].astype(str).unique())
+    paths: list[Path] = []
+    row_counts: dict[str, int] = {}
+    version_dates: dict[str, tuple[str, ...]] = {}
+    for day in dates:
+        subset = frame.loc[
+            frame["effective_date"].astype(str).eq(day)
+        ].reset_index(drop=True)
+        if subset.empty:
+            continue
+        path = hist_baseline_path(root, day, kind)
+        _atomic_write_parquet(subset, path)
+        paths.append(path)
+        row_counts[day] = int(len(subset))
+        version_dates[day] = tuple(
+            sorted(set(subset["version_date"].astype(str)))
+        )
+    return BaselineKindWriteSummary(
+        kind=kind,
+        paths=tuple(paths),
+        row_counts=row_counts,
+        version_dates=version_dates,
+    )
+
+
+def write_hist_baseline_manifests(
+    summaries: tuple[BaselineKindWriteSummary, ...],
+    *,
+    config: BaselineBuildConfig,
+    output_root: str | Path,
+) -> tuple[Path, ...]:
+    """Finalize manifests only after all four independent kinds were written."""
+
+    if not isinstance(config, BaselineBuildConfig):
+        raise TypeError("config must be BaselineBuildConfig")
+    kinds = [summary.kind for summary in summaries]
+    if len(kinds) != len(set(kinds)) or set(kinds) != set(BASELINE_KINDS):
+        raise ValueError(
+            "baseline manifests require exactly one summary for every kind"
+        )
     root = Path(output_root).expanduser().resolve()
     all_dates = sorted(
         {
-            str(value)
-            for frame in result.frames().values()
-            for value in frame.get("effective_date", pd.Series(dtype="object"))
+            day
+            for summary in summaries
+            for day in summary.row_counts
         }
     )
+    summary_by_kind = {summary.kind: summary for summary in summaries}
     written: list[Path] = []
     for day in all_dates:
-        row_counts: dict[str, int] = {}
-        version_dates: set[str] = set()
-        for kind, frame in result.frames().items():
-            subset = frame.loc[frame["effective_date"].eq(day)].reset_index(drop=True)
-            if subset.empty:
-                continue
-            path = hist_baseline_path(root, day, kind)
-            _atomic_write_parquet(subset, path)
-            written.append(path)
-            row_counts[kind] = int(len(subset))
-            version_dates.update(subset["version_date"].astype(str))
+        row_counts = {
+            kind: int(summary_by_kind[kind].row_counts[day])
+            for kind in BASELINE_KINDS
+            if day in summary_by_kind[kind].row_counts
+        }
+        version_dates = sorted(
+            {
+                version
+                for kind in BASELINE_KINDS
+                for version in summary_by_kind[kind].version_dates.get(
+                    day, ()
+                )
+            }
+        )
         manifest_path = hist_baseline_manifest_path(root, day)
         payload = {
             "schema_version": HIST_BASELINE_SCHEMA_VERSION,
             "effective_date": day,
-            "version_dates": sorted(version_dates),
+            "version_dates": version_dates,
             "strict_prior_day": True,
-            "train_start": result.config.train_start,
-            "train_end": result.config.train_end,
+            "train_start": config.train_start,
+            "train_end": config.train_end,
             "return_labels_read": False,
             "row_counts": row_counts,
-            "config": asdict(result.config),
+            "config": asdict(config),
         }
         _atomic_write_json(payload, manifest_path)
         written.append(manifest_path)
