@@ -26,7 +26,10 @@ def _normalise_returncode(returncode: int) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exit-code-file", type=Path, required=True)
+    parser.add_argument("--ready-file", type=Path, required=True)
+    parser.add_argument("--start-file", type=Path, required=True)
     parser.add_argument("--release-file", type=Path, required=True)
+    parser.add_argument("--start-timeout", type=float, default=30.0)
     parser.add_argument("--timeout", type=float, default=600.0)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
@@ -35,9 +38,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         command.pop(0)
     if not command:
         parser.error("a command is required after --")
-    if args.timeout < 0:
-        parser.error("--timeout must be non-negative")
+    if args.start_timeout < 0 or args.timeout < 0:
+        parser.error("timeouts must be non-negative")
 
+    _atomic_write(args.ready_file, "")
+    start_deadline = time.monotonic() + args.start_timeout
+    while not args.start_file.exists() and time.monotonic() < start_deadline:
+        time.sleep(0.01)
+    if not args.start_file.exists():
+        _atomic_write(args.exit_code_file, "125\n")
+        return 125
     completed = subprocess.run(command, check=False)
     returncode = _normalise_returncode(completed.returncode)
     _atomic_write(args.exit_code_file, f"{returncode}\n")

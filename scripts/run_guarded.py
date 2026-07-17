@@ -300,8 +300,6 @@ def _spawn(
 def _scope_cgroup(unit: str, process: subprocess.Popen[bytes]) -> Path:
     deadline = time.monotonic() + 10.0
     while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise GuardError("systemd-run exited before the scope cgroup was discovered")
         completed = subprocess.run(
             [
                 "systemctl",
@@ -321,6 +319,8 @@ def _scope_cgroup(unit: str, process: subprocess.Popen[bytes]) -> Path:
             path = CGROUP_ROOT / control_group.lstrip("/")
             if path.is_dir():
                 return path
+        if process.poll() is not None:
+            raise GuardError("systemd-run exited before the scope cgroup was discovered")
         time.sleep(0.05)
     raise GuardError(f"timed out locating cgroup for {unit}")
 
@@ -389,12 +389,18 @@ def _run_systemd(
     with tempfile.TemporaryDirectory(prefix=f"{unit}-", dir=temporary_root) as raw:
         temporary = Path(raw)
         exit_code_file = temporary / "exit-code"
+        ready_file = temporary / "ready"
+        start_file = temporary / "start"
         release_file = temporary / "release"
         sentinel_argv = [
             sys.executable,
             str(SENTINEL),
             "--exit-code-file",
             str(exit_code_file),
+            "--ready-file",
+            str(ready_file),
+            "--start-file",
+            str(start_file),
             "--release-file",
             str(release_file),
             "--timeout",
@@ -418,11 +424,21 @@ def _run_systemd(
         _ACTIVE_STOP = lambda: _systemctl_stop(unit)
         try:
             scope = _scope_cgroup(unit, managed.process)
+            ready_deadline = time.monotonic() + 10.0
+            while not ready_file.is_file():
+                if managed.process.poll() is not None:
+                    raise GuardError(
+                        "systemd-run exited before the sentinel became ready"
+                    )
+                if time.monotonic() >= ready_deadline:
+                    raise GuardError("timed out waiting for sentinel readiness")
+                time.sleep(0.01)
             scope_events_start = _read_events(scope)
             parent_events_start = _read_events(parent)
             psi_start = _read_psi()
             scope_sampled_peak = _read_int(scope / "memory.current")
             parent_sampled_peak = _read_int(parent / "memory.current")
+            _atomic_write_text(start_file, "")
             while not exit_code_file.is_file():
                 if managed.process.poll() is not None:
                     raise GuardError(

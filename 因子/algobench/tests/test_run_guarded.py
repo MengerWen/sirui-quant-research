@@ -285,7 +285,10 @@ def test_sigterm_path_publishes_failure_manifest(tmp_path, monkeypatch):
 
 def test_sentinel_records_exit_code_and_times_out(tmp_path):
     exit_code_file = tmp_path / "exit-code"
+    ready_file = tmp_path / "ready"
+    start_file = tmp_path / "start"
     release_file = tmp_path / "release"
+    start_file.touch()
     started = time.monotonic()
     completed = subprocess.run(
         [
@@ -293,6 +296,10 @@ def test_sentinel_records_exit_code_and_times_out(tmp_path):
             str(SENTINEL_SCRIPT),
             "--exit-code-file",
             str(exit_code_file),
+            "--ready-file",
+            str(ready_file),
+            "--start-file",
+            str(start_file),
             "--release-file",
             str(release_file),
             "--timeout",
@@ -306,12 +313,15 @@ def test_sentinel_records_exit_code_and_times_out(tmp_path):
     )
 
     assert completed.returncode == 7
+    assert ready_file.is_file()
     assert exit_code_file.read_text(encoding="utf-8").strip() == "7"
     assert time.monotonic() - started >= 0.18
 
 
 def test_sentinel_waits_for_release_file(tmp_path):
     exit_code_file = tmp_path / "exit-code"
+    ready_file = tmp_path / "ready"
+    start_file = tmp_path / "start"
     release_file = tmp_path / "release"
     process = subprocess.Popen(
         [
@@ -319,6 +329,10 @@ def test_sentinel_waits_for_release_file(tmp_path):
             str(SENTINEL_SCRIPT),
             "--exit-code-file",
             str(exit_code_file),
+            "--ready-file",
+            str(ready_file),
+            "--start-file",
+            str(start_file),
             "--release-file",
             str(release_file),
             "--timeout",
@@ -330,12 +344,39 @@ def test_sentinel_waits_for_release_file(tmp_path):
         ]
     )
     deadline = time.monotonic() + 3
+    while not ready_file.exists() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert ready_file.exists()
+    assert not exit_code_file.exists()
+    start_file.touch()
     while not exit_code_file.exists() and time.monotonic() < deadline:
         time.sleep(0.02)
     assert exit_code_file.exists()
     assert process.poll() is None
     release_file.touch()
     assert process.wait(timeout=3) == 0
+
+
+def test_scope_discovery_checks_systemd_after_client_exit(tmp_path, monkeypatch):
+    scope = tmp_path / "test.scope"
+    scope.mkdir()
+    monkeypatch.setattr(guard, "CGROUP_ROOT", tmp_path)
+    monkeypatch.setattr(
+        guard.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args=args[0],
+            returncode=0,
+            stdout="/test.scope\n",
+        ),
+    )
+
+    class ExitedProcess:
+        @staticmethod
+        def poll():
+            return 0
+
+    assert guard._scope_cgroup("test.scope", ExitedProcess()) == scope
 
 
 @pytest.mark.skipif(os.name == "nt", reason="fallback uses POSIX process groups")
