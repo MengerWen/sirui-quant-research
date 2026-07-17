@@ -383,7 +383,7 @@ def _run_systemd(
     global _ACTIVE_STOP
 
     run_id = uuid.uuid4().hex
-    unit = f"guard-{args.name}-{run_id[:8]}"
+    unit = f"guard-{args.name}-{run_id[:8]}.scope"
     temporary_root = scratch / "guard-tmp"
     temporary_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=f"{unit}-", dir=temporary_root) as raw:
