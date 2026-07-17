@@ -904,6 +904,12 @@ Options for user decision:
 - 五数据集实测库存：trading_calendar 1 batch/1,579 rows，instruments 1/3,024，daily_price 79/4,189,405，st_status 79/4,203,689，daily_price_adjusted 79/4,200,794；raw date_max 为 2026-07-10，adjusted date_max 为 2026-07-09。路径、schema、hash 和 provider 未报其他 issue。
 - 这 239 个 timestamp 是 2026-07-16 旧刷新在约 22 分钟内逐 batch 打印的历史 cache。当前 `fetch_l1_reference()` 已在 invocation 开始冻结一个 `generation_timestamp`并写入所有新 shard；回归测试额外使 `_now()` 每次返回不同分钟，防止“测试跑在同一秒内假通过”。下一步是用当前 revision 执行经用户批准的完整 `--force --skip-availability` 刷新，然后重跑 validator 和 VWAP audit；不改写旧 metadata、不重查 L2 availability。
 
+### 2026-07-17 L1 完整刷新后的验收推进
+
+- 用户已在服务器重新获取全部正式 batches；刷新后只读 validator 实测 `passed=true`、`formal_batches=239`、`providers=["DorisL1"]`、`generation_count=1`、generation=`2026-07-17T02:34:57+00:00`、`issues=[]`，返回码 0。validation JSON SHA-256 为 `2d35981225289f8dc8c09298e88c01592ba7fe6551102f418fdb2198595dfbeb`。
+- 刷新后库存保持：trading_calendar 1 batch/1,579 rows，instruments 1/3,024，daily_price 79/4,189,405，st_status 79/4,203,689，daily_price_adjusted 79/4,200,794；raw date_max 2026-07-10，adjusted date_max 2026-07-09。validator 未报告路径、schema、hash、provider 或 generation 问题。
+- L1 reference cache 的 provider/schema/单代 generation 门现已闭合。旧 VWAP fingerprint `e396f0c9…` 不再可用于当前 cache 验收；下一项必须重跑 VWAP audit 并记录新的 fingerprint、coverage、越界数和返回码，然后重跑第 5 步两个精确时区测试。此状态仍不代表 smoke/full pilot 或生产验收通过。
+
 ### 前五步修复的最终本地回归
 
 - `l1_fetch` 和 formal label cache loader 均从“同 UTC 日期”收紧为“唯一完整 UTC timestamp”；同日不同秒的 partial refresh/adjusted shard 现在都会 fail-closed。新增 `scripts/validate_reference_cache.py` 只读两个 manifest 的 latest 正式记录，检查五数据集根路径、列顺序、schema version、content hash、manifest/content provider 和精确 generation；合成 availability 的 `Apache Doris` provider 不参与正式 L1 判定。
