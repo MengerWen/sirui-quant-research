@@ -20,6 +20,7 @@ from algobench.paths import formal_panel_shard_path, formal_panel_telemetry_path
 DAY1 = "2024-01-02"
 DAY2 = "2024-01-03"
 FORMAL_COLUMNS = ("formal_a__score_v1__count", "formal_a__score_v1__qty")
+SETTINGS_CALLS: list[dict[str, object]] = []
 
 
 @dataclass(frozen=True)
@@ -101,6 +102,7 @@ class _FakeScheduler:
 def _reset_scheduler():
     _FakeScheduler.calls = []
     _FakeScheduler.drop_column = ""
+    SETTINGS_CALLS.clear()
 
 
 def _universe(_cfg, dates):
@@ -125,19 +127,26 @@ def _universe(_cfg, dates):
 
 
 def _settings_factory(**kwargs):
+    SETTINGS_CALLS.append(dict(kwargs))
     return SimpleNamespace(
         extract_workers=kwargs["extract_workers"],
         compute_workers=kwargs["compute_workers"],
     )
 
 
-def _run(tmp_path: Path, *, resume: bool):
+def _run(
+    tmp_path: Path,
+    *,
+    resume: bool,
+    compute_workers: int | None = None,
+):
     return run_formal_panel(
         _FakeConfig(output_root=tmp_path),
         start=DAY1,
         end=DAY2,
         phase="all",
         workers=2,
+        compute_workers=compute_workers,
         resume=resume,
         output_root=tmp_path,
         dates=(DAY1, DAY2),
@@ -181,6 +190,17 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
     assert _FakeScheduler.calls == []
 
 
+@pytest.mark.parametrize("compute_workers", [2, None])
+def test_runner_forwards_compute_workers_without_changing_default(
+    tmp_path, compute_workers
+):
+    _run(tmp_path, resume=False, compute_workers=compute_workers)
+
+    assert SETTINGS_CALLS == [
+        {"extract_workers": 2, "compute_workers": compute_workers}
+    ]
+
+
 def test_runner_refuses_to_write_a_shard_missing_a_yaml_engine_column(tmp_path):
     _FakeScheduler.drop_column = FORMAL_COLUMNS[1]
 
@@ -212,4 +232,3 @@ def test_post_extraction_assertion_accepts_empty_and_exact_szse_rows():
         expected_code="300001",
         table="order",
     )
-

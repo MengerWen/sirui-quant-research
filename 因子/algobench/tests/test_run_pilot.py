@@ -47,6 +47,7 @@ def test_default_full_pilot_contract_is_backward_compatible() -> None:
     assert options.stocks == 10
     assert options.execute_notebook is True
     assert options.expected_stock_days == 150
+    assert args.compute_workers is None
 
 
 def test_smoke_preset_and_explicit_overrides_have_clear_priority() -> None:
@@ -112,3 +113,17 @@ def test_progress_events_are_immediately_visible(capsys) -> None:
     module.progress_event("labels", "assembling formal9")
 
     assert capsys.readouterr().out == "[pilot][labels] assembling formal9\n"
+
+
+def test_main_forwards_optional_compute_workers(monkeypatch) -> None:
+    module = _load_module()
+    captured = {}
+
+    def fake_run_pilot(**kwargs):
+        captured.update(kwargs)
+        return 0
+
+    monkeypatch.setattr(module, "run_pilot", fake_run_pilot)
+
+    assert module.main(["--compute-workers", "2"]) == 0
+    assert captured["compute_workers"] == 2

@@ -174,6 +174,7 @@ def run_pilot(
     workers: int,
     execute_notebook: bool,
     kernel_name: str,
+    compute_workers: int | None = None,
     run_kind: str = "full",
     years: Sequence[int] = PILOT_YEARS,
     days_per_year: int = PILOT_DAYS_PER_YEAR,
@@ -196,7 +197,7 @@ def run_pilot(
         "startup",
         f"run_kind={run_kind} years={list(map(int, years))} dates={list(pilot_dates)} "
         f"stocks={len(pilot_codes)} expected_stock_days={len(pilot_dates) * len(pilot_codes)} "
-        f"workers={int(workers)} output_root={pilot_root} "
+        f"workers={int(workers)} compute_workers={compute_workers} output_root={pilot_root} "
         f"execute_notebook={bool(execute_notebook)}",
     )
     engine = FormalFactorEngine.from_defaults(
@@ -230,6 +231,7 @@ def run_pilot(
         end=max(pilot_dates),
         phase="all",
         workers=workers,
+        compute_workers=compute_workers,
         resume=False,
         output_root=output_root,
         dates=pilot_dates,
@@ -565,6 +567,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="bounded concurrent whole-day extractions (scheduler maximum: 16)",
     )
     parser.add_argument(
+        "--compute-workers",
+        type=int,
+        default=None,
+        help="bounded concurrent compute tasks (default: scheduler CPU-quota policy)",
+    )
+    parser.add_argument(
         "--execute-notebook",
         action=argparse.BooleanOptionalAction,
         default=None,
@@ -612,6 +620,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     options = resolve_pilot_options(args)
     return run_pilot(
         workers=args.workers,
+        compute_workers=args.compute_workers,
         execute_notebook=options.execute_notebook,
         kernel_name=args.kernel,
         run_kind=options.run_kind,

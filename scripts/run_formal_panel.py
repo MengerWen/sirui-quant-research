@@ -43,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=16,
         help="bounded concurrent whole-day extractions (scheduler maximum: 16)",
     )
+    parser.add_argument(
+        "--compute-workers",
+        type=int,
+        default=None,
+        help="bounded concurrent compute tasks (default: scheduler CPU-quota policy)",
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
     parser.add_argument(
@@ -61,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         start=args.start,
         end=args.end,
         workers=args.workers,
+        compute_workers=args.compute_workers,
         resume=args.resume,
         phase=args.phase,
     )

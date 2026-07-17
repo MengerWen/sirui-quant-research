@@ -244,6 +244,7 @@ def run_formal_panel(
     start: str = RESEARCH_START,
     end: str = RESEARCH_END,
     workers: int = 16,
+    compute_workers: int | None = None,
     resume: bool = False,
     phase: str = "all",
     output_root: str | Path | None = None,
@@ -383,7 +384,7 @@ def run_formal_panel(
         ]
         settings = settings_factory(
             extract_workers=worker_count,
-            compute_workers=16,
+            compute_workers=compute_workers,
         )
         scheduler = scheduler_factory(
             settings,
