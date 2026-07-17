@@ -1,6 +1,6 @@
 # 正式因子服务器执行顺序
 
-本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。业务代码不得依赖示例服务器路径。每个新 shell 先把 `SIRUI_REPO_ROOT` 指向实际 checkout，`cd` 到仓库根后再 `source scripts/server-env.sh`；不得在 `因子/algobench` 等子目录直接使用相对 `source`。
+本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。第 8 步以后按**人工启动块**计数：每个编号中的 bash block 整块复制执行，以尽量少的人工启动完成尽量多的可还原工作；块内仍保留有依赖顺序的原子命令和 fail-closed 校验，不用后台并发掩盖失败。业务代码不得依赖示例服务器路径。每个新 shell 先把 `SIRUI_REPO_ROOT` 指向实际 checkout，`cd` 到仓库根后再 `source scripts/server-env.sh`；不得在 `因子/algobench` 等子目录直接使用相对 `source`。
 
 ## 当前证据边界（2026-07-17）
 
@@ -144,159 +144,448 @@ python scripts/validate_preregister.py --json
 
 **输入**：训练期 scale-free pairing/component 派生产物；禁止收益、formal9、target/future/forward/IC/holdout。**输出路径**：`pair_candidates/...`、`因子/algobench/configs/params_set01_frozen.yaml`、校准 Markdown 与分布图。**schema/manifest**：frozen overlay 写固定 train split、seed、输入 hash、`return_labels_read=false`。**验收**：候选/分布/参数可审计，未静默把 pending 变常数，validator 通过；生成的 frozen overlay 是第 8 步正式因子与 notebook 验收的前置输入。**blocked/fail-closed**：输入含禁词、训练范围外、候选不足或 hash 不全即停止。**resume 粒度**：panel 按完整日 resume；校准产物原子重建。**资源门**：第 6 步 smoke 只用于发现明显工程异常，训练期按完整日 resume 并持续记录真实资源增长。**磁盘门**：训练候选完成前持续记录增长。**失败排查**：按 candidate manifest/列 schema，禁止用标签调参。**【用户回填】**：候选数量/体积、theta 分布、输入/输出 hash、真实耗时。
 
-## 8. 紧凑服务器正式验收（加载冻结参数；重日并入生产 canary）
+## 8. 紧凑服务器正式验收与证据封存
 
-**命令**
+**一个人工启动块**
 
 ```bash
-source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
-set -e -o pipefail
+source scripts/server-env.sh
+set -euo pipefail
+
+ROOT="$SIRUI_OUTPUT_ROOT/algobench"
+ACCEPT="$ROOT/reports/acceptance"
+mkdir -p "$ACCEPT"
+
 test -r 因子/algobench/configs/params_set01_frozen.yaml
-sha256sum 因子/algobench/configs/params_set01_frozen.yaml
 python scripts/run_pilot.py \
   --years 2020,2023,2026 \
   --days-per-year 1 \
   --stocks 3 \
   --workers 16 \
   --execute-notebook --kernel rq \
-  2>&1 | tee /tmp/compact_acceptance_v2.log
-grep -q 'status=executed' /tmp/compact_acceptance_v2.log
+  2>&1 | tee "$ACCEPT/compact_acceptance_v2.log"
 awk '
+  /status=executed/ { notebook_executed=1 }
   /^factor_non_nan_coverage:/ { in_factor=1; next }
   /^year_single_stock_day_factor_seconds:/ { in_factor=0 }
   in_factor && ($NF + 0) > 0 { found=1 }
-  END { exit(found ? 0 : 1) }
-' /tmp/compact_acceptance_v2.log
-```
+  END { exit(notebook_executed && found ? 0 : 1) }
+' "$ACCEPT/compact_acceptance_v2.log"
 
-**输入**：第 7 步 frozen overlay，2020/2023/2026 各 1 个缓存交易日、共同 universe 最多 3 股、执行代表 notebook，共约 9 stock-days。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/full/{algobench,notebooks}`；`full` 是脚本现有 run kind/目录名，此处只代表“非 smoke 验收”，不再表示旧版 150 stock-days 完整 pilot。不得复用旧 `pilot_win0930_1030`、v2 smoke 或正式根。**schema/manifest**：checklist 覆盖 frozen overlay、factor coverage、panel rows、YAML/engine 列关系、formal9 coverage、timing 与 notebook。**验收**：3 个日 shard、9 个预期股票日全部完成，股票日键唯一，formal 列顺序动态一致；可执行正式列不能全部为 NaN，formal9 完成，代表 notebook 状态必须为实际执行成功而非仅 `generated_not_executed`，checklist 无失败。**blocked/fail-closed**：frozen overlay 缺失/hash 漂移、全部可执行正式列仍为 NaN、notebook 未实际执行时立即停止；pending/blocked 列只能 NaN 且有原因，不可用 smoke、旧 27/150 或旧时区结果补齐。**resume 粒度**：紧凑验收按整组选定日重跑，不恢复 scheduler 内部部分股票日；第 7 步 frozen overlay 变化后必须整组重跑。**资源门**：workers≤16，记录 p50/p95/max 和 RSS；该小样本只作异常预警，不作全市场线性外推。**磁盘门**：只确认验收根隔离和空间可写；全市场容量证据延后到第 10 步 production canary，canary 产物直接复用于全量。**失败排查**：先核对 frozen overlay 是否被引擎加载，再查 coverage、notebook、失败根和日志；禁止删除或拼入旧结果。**【用户回填】**：最终 revision、frozen overlay hash、9/9 实际完成数、三个年份 timing/coverage、formal9、notebook、磁盘/RSS。
-
-## 9. 人工审核并冻结参数
-
-**命令**
-
-```bash
-cd "$SIRUI_REPO_ROOT"
 sha256sum \
   因子/algobench/configs/params_set01_frozen.yaml \
   因子/algobench/reports/PARAMS_SET01_CALIBRATION.md \
-  因子/algobench/reports/calibration/params_set01_frozen_distributions.png
-python scripts/validate_preregister.py --json
+  因子/algobench/reports/calibration/params_set01_frozen_distributions.png \
+  > "$ACCEPT/theta_artifacts.sha256"
+python scripts/validate_preregister.py --json \
+  > "$ACCEPT/preregister_after_compact.json"
+sha256sum \
+  "$ACCEPT/compact_acceptance_v2.log" \
+  "$ACCEPT/theta_artifacts.sha256" \
+  "$ACCEPT/preregister_after_compact.json" \
+  > "$ACCEPT/compact_acceptance_bundle.sha256"
 ```
 
-**输入**：第 7 步 frozen overlay、报告、图和候选统计，以及第 8 步紧凑验收结果。**输出路径**：人工签署的 revision/hash/审核记录（仓库外审批系统或 acceptance report）；不回写旧 preregister record。**schema/manifest**：审核记录绑定 Git revision、overlay hash、训练期、validator inventory 与紧凑验收结果。**验收**：审核人明确 `APPROVED`，必要公式/参数变化通过追加版本和 `supersedes_record_id`。**blocked/fail-closed**：无签名、hash 漂移、手改数值、参数不成对或第 8 步未通过即禁止第 10 步。**resume 粒度**：参数或校准输入变化回第 7 步重新定标，再重跑第 8 步并重新审核。**资源门**：只读审查。**磁盘门**：保留校准和紧凑验收证据，不删除失败版本。**失败排查**：对比 hash/revision/报告输入和紧凑验收日志；紧凑验收通过不等于批准。**【用户回填】**：审核人、时间、决定、三项 hash、紧凑验收结果、批准 revision。
+**合并内容**：一次 pilot 已把冻结参数加载、跨年正式 stock-day 因子、D1/formal9 标签、代表 notebook 执行和证据 hash 合在同一块；pilot 内 factor consumer 与 label consumer 共享整日 trade 抽取。**证据边界**：正式根的 strict-prior baseline 尚未在 pilot 根生成时，本步只验收不依赖该 baseline 的主因子；f08/f09/f50、依赖 activity baseline 的 control 及 f48/f49/f53 必须由第 10 步 production canary 验收。**验收**：3 个日 shard、预期约 9 stock-days、键/列序/formal9/notebook 全通过，可执行正式列不允许全部 NaN。**fail-closed**：任一命令、hash 输入、coverage 或 notebook 执行失败即停；旧时区结果、旧 27/150、smoke 和正式根不得互相拼接。**【用户回填】**：revision、完成数、coverage、formal9、notebook、timing/RSS/磁盘及 acceptance bundle hash。
 
-## 10. 全量第一阶段 stock-day 因子（先 production canary，后全日期区间）
+## 9. 人工审核并批准 production inputs
 
-**命令**
+本步是**纯人工门，不再重复跑命令**。审核第 7 步校准报告和第 8 步 `theta_artifacts.sha256`、`preregister_after_compact.json`、`compact_acceptance_bundle.sha256`，在仓库外审批系统或只追加的 acceptance record 中写入独占一行的 `decision: APPROVED`，并绑定审核人、时间、Git revision、训练期和全部 hash。服务器进入第 10 步前，由操作人把该不可变记录导出为可读文件并设置：
+
+```text
+SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record
+```
+
+无记录、非 `APPROVED`、hash 漂移、手工改 theta、参数不成对，均不得进入 production。任何参数或校准输入变化都回到第 7 步，重跑第 8 步并重新审批。
+
+## 10. production 前置、全链路 canary 与输入锁
+
+**一个人工启动块**
 
 ```bash
-source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
-# 先跑正式根中的一个全深市重日；通过后该完整日 shard 直接复用于下方全量。
+source scripts/server-env.sh
+set -euo pipefail
+
+ROOT="$SIRUI_OUTPUT_ROOT/algobench"
+ACCEPT="$ROOT/reports/acceptance"
+OBS="$ROOT/hist_observations/hist_observation_v1"
+LIQ="$ROOT/anchors/liquidity_group_strict_prior_v1.parquet"
+RAW_REFERENCE_MANIFEST="$ROOT/anchors/raw/reference/batch_manifest.jsonl"
+ADJUSTED_REFERENCE_MANIFEST="$ROOT/attention/prices/adjusted_price_manifest.jsonl"
+VWAP_AUDIT="$ROOT/labels_d1_1030/audits/rqdata_vwap_units.json"
+APPROVAL_RECORD="${SIRUI_APPROVAL_RECORD:?export SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record}"
+mkdir -p "$ACCEPT"
+
+for input in \
+  "$OBS/activity.parquet" \
+  "$OBS/cancel_intensity.parquet" \
+  "$OBS/lifetime.parquet" \
+  "$OBS/response_latency.parquet" \
+  "$LIQ" \
+  "$RAW_REFERENCE_MANIFEST" \
+  "$ADJUSTED_REFERENCE_MANIFEST" \
+  "$VWAP_AUDIT" \
+  "$APPROVAL_RECORD"; do
+  test -r "$input"
+done
+grep -Eq '^decision:[[:space:]]*APPROVED[[:space:]]*$' "$APPROVAL_RECORD"
+test -z "$(git status --porcelain --untracked-files=no)"
+
+# baseline 必须先于任何可复用的 production panel；否则 f08/f09/f50 等会被固化为 NaN。
+python scripts/build_hist_baselines.py \
+  --observation-root "$OBS" \
+  --output-root "$ROOT"
+BASELINES="$ROOT/hist_baselines/hist_baseline_v1"
+test -d "$BASELINES"
+test -n "$(find "$BASELINES" -type f -print -quit)"
+
+{
+  sha256sum \
+    PLAN/factor_preregister.yaml \
+    因子/algobench/configs/params_set01_frozen.yaml \
+    因子/algobench/configs/attention_ic_1d3d.yaml \
+    因子/algobench/configs/labels_d1_1030.yaml \
+    "$APPROVAL_RECORD" \
+    "$LIQ" \
+    "$RAW_REFERENCE_MANIFEST" \
+    "$ADJUSTED_REFERENCE_MANIFEST" \
+    "$VWAP_AUDIT" \
+    "$OBS/activity.parquet" \
+    "$OBS/cancel_intensity.parquet" \
+    "$OBS/lifetime.parquet" \
+    "$OBS/response_latency.parquet"
+  find "$BASELINES" -type f -print0 | sort -z | xargs -0 -r sha256sum
+} > "$ACCEPT/production_inputs.sha256"
+read -r INPUT_LOCK_SHA256 _ < <(sha256sum "$ACCEPT/production_inputs.sha256")
+
+# 旧 phase=all shard 若没有同一 input lock 的生产锁，禁止被 --resume 静默复用。
+PANEL_TEL="$ROOT/panel_win0930_1030/shards/date=2026-06-30.telemetry.json"
+if test -e "$PANEL_TEL"; then
+  test -r "$ACCEPT/production_lock.json"
+  test "$(jq -er '.input_lock_sha256' "$ACCEPT/production_lock.json")" = \
+    "$INPUT_LOCK_SHA256"
+fi
+
 python scripts/run_formal_panel.py \
   --start 2026-06-30 --end 2026-06-30 \
   --phase all --workers 16 --resume
-jq . "$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030/shards/date=2026-06-30.telemetry.json"
+jq -e \
+  --arg revision "$(git rev-parse HEAD)" \
+  --arg approval_record "$APPROVAL_RECORD" \
+  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
+  '
+    if (
+      .date == "2026-06-30"
+      and .phase == "all"
+      and .output_rows == (.expected_codes | length)
+    ) then {
+      revision: $revision,
+      approval_record: $approval_record,
+      input_lock_sha256: $input_lock_sha256,
+      date,
+      phase,
+      fingerprint,
+      registry_hash,
+      scorer_registry_hash,
+      engine_config_hash,
+      formal_columns_hash,
+      expected_codes_hash,
+      universe_fingerprint,
+      output_rows
+    } else error("production canary telemetry failed validation")
+    end
+  ' "$PANEL_TEL" > "$ACCEPT/production_lock.json"
 
-# canary 验收通过后，再启动全日期区间。
+# 当前 production label CLI 仍是独立 scheduler；先把这一条剩余的重复 L2 路径纳入 canary。
+python scripts/build_labels_d1_1030.py \
+  --start 2026-06-30 --end 2026-06-30 \
+  --extract-workers 16 --compute-workers 16
+python scripts/build_nonrandom_placebo.py \
+  --date 2026-06-30 --output-root "$ROOT" --resume
+python scripts/build_idio_decomposition.py \
+  --date 2026-06-30 --liquidity-groups "$LIQ" \
+  --output-root "$ROOT" --resume
+
+CANARY_ROWS="$(jq -er '.output_rows' "$PANEL_TEL")"
+LABEL_MANIFEST="$ROOT/labels_d1_1030/shards/date=2026-06-30.manifest.json"
+NONRANDOM_MANIFEST="$ROOT/stage2/nonrandom_placebo_v1/shards/date=2026-06-30.manifest.json"
+IDIO_MANIFEST="$ROOT/stage2/idiosyncratic_active_v1/shards/date=2026-06-30.manifest.json"
+jq -e -s --argjson rows "$CANARY_ROWS" '
+  length == 3
+  and .[0].date == "2026-06-30"
+  and .[0].output_rows == .[0].expected_code_count
+  and .[0].output_rows >= $rows
+  and all(.[1:][];
+    .date == "2026-06-30"
+    and .stock_rows == $rows
+    and .l2_replay_count == 0
+    and .return_labels_read == false
+  )
+' "$LABEL_MANIFEST" "$NONRANDOM_MANIFEST" "$IDIO_MANIFEST" >/dev/null
+python - "$ROOT" 2026-06-30 <<'PY'
+from pathlib import Path
+import sys
+
+import pandas as pd
+
+root, day = Path(sys.argv[1]), sys.argv[2]
+panel = pd.read_parquet(
+    root / "panel_win0930_1030" / "shards" / f"date={day}.parquet",
+    columns=["date", "code"],
+)
+labels = pd.read_parquet(
+    root / "labels_d1_1030" / "shards" / f"date={day}.parquet",
+    columns=["date", "code"],
+)
+for name, frame in (("panel", panel), ("labels", labels)):
+    if frame.duplicated(["date", "code"]).any():
+        raise SystemExit(f"{name} has duplicate keys on {day}")
+panel_codes = set(panel["code"].astype(str).str.zfill(6))
+label_codes = set(labels["code"].astype(str).str.zfill(6))
+missing = sorted(panel_codes - label_codes)
+if missing:
+    raise SystemExit(f"labels miss {len(missing)} panel codes on {day}: {missing[:10]}")
+print(f"label-key-coverage date={day} panel_codes={len(panel_codes)} missing=0")
+PY
+
+sha256sum \
+  "$PANEL_TEL" \
+  "$LABEL_MANIFEST" \
+  "$NONRANDOM_MANIFEST" \
+  "$IDIO_MANIFEST" \
+  > "$ACCEPT/canary_outputs.sha256"
+sha256sum -c "$ACCEPT/production_inputs.sha256"
+jq . "$ACCEPT/production_lock.json"
+```
+
+**合并内容与依赖顺序**：原第 11 步 baseline 提前到首次 production panel 之前；同一 canary 块再顺序完成 stock-day 全因子、formal9、f48/f49 和 f53。primary stock-day 因子由 `run_formal_panel.py` 在同一股票日回放内共享 lifecycle、prestate、pair、market-impact、placebo 等中间产物后统一计算，不再逐因子启动。f48/f49 与 f53 保留各自原子 shard/manifest，但都只读第一阶段产物，`l2_replay_count=0`。**当前唯一不能仅靠改 RUNBOOK 消掉的重复**：正式 `build_labels_d1_1030.py` 尚无“挂到 formal panel scheduler”的 CLI，所以标签仍会做第二次整日 trade 抽取；pilot 已共享，production 要完全共享需另改入口代码。**fail-closed**：baseline 来源/normalizer 未批准、历史 observation 缺失、审批记录或 hash 漂移、旧未锁定 shard、canary 任一 manifest/资源/磁盘门失败，都不得进入第 11 步。**【用户回填】**：baseline 覆盖、input lock、canary 行数/三表行数、factor coverage/H_k、标签 coverage、stage-2 分布、timing/RSS/磁盘投影。
+
+## 11. 全量生产流水线
+
+**一个人工启动块；块内按 panel → labels → stage-2 的依赖顺序执行**
+
+```bash
+cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
+set -euo pipefail
+shopt -s nullglob
+
+ROOT="$SIRUI_OUTPUT_ROOT/algobench"
+ACCEPT="$ROOT/reports/acceptance"
+LIQ="$ROOT/anchors/liquidity_group_strict_prior_v1.parquet"
+test -r "$ACCEPT/production_lock.json"
+test -r "$ACCEPT/canary_outputs.sha256"
+sha256sum -c "$ACCEPT/production_inputs.sha256"
+read -r INPUT_LOCK_SHA256 _ < <(sha256sum "$ACCEPT/production_inputs.sha256")
+IFS=$'\t' read -r \
+  LOCKED_INPUT_SHA256 \
+  APPROVED_REGISTRY_HASH \
+  APPROVED_SCORER_HASH \
+  APPROVED_ENGINE_HASH \
+  APPROVED_COLUMNS_HASH \
+  < <(jq -er '[
+    .input_lock_sha256,
+    .registry_hash,
+    .scorer_registry_hash,
+    .engine_config_hash,
+    .formal_columns_hash
+  ] | @tsv' "$ACCEPT/production_lock.json")
+test "$LOCKED_INPUT_SHA256" = "$INPUT_LOCK_SHA256"
+
+# 首次 full run 只允许已锁定 canary 这一份 phase=all；marker 让同一 input lock 的中断任务可安全 resume。
+FULL_RUN_MARKER="$ACCEPT/full_run_input_lock.json"
+if test -e "$FULL_RUN_MARKER"; then
+  test "$(jq -er '.input_lock_sha256' "$FULL_RUN_MARKER")" = \
+    "$INPUT_LOCK_SHA256"
+else
+  EXISTING_TELEMETRIES=("$ROOT"/panel_win0930_1030/shards/date=*.telemetry.json)
+  for telemetry in "${EXISTING_TELEMETRIES[@]}"; do
+    day="$(basename "$telemetry" .telemetry.json)"
+    day="${day#date=}"
+    phase="$(jq -er '.phase' "$telemetry")"
+    if [[ "$phase" == "all" && "$day" != "2026-06-30" ]]; then
+      echo "unlocked phase=all shard exists: $telemetry" >&2
+      exit 1
+    fi
+  done
+  jq -n \
+    --arg revision "$(git rev-parse HEAD)" \
+    --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
+    '{revision: $revision, input_lock_sha256: $input_lock_sha256}' \
+    > "$FULL_RUN_MARKER.tmp"
+  mv "$FULL_RUN_MARKER.tmp" "$FULL_RUN_MARKER"
+fi
+
+# 一次 full panel 启动覆盖全部已注册 stock-day 因子；canary 同 fingerprint 自动 resume。
 python scripts/run_formal_panel.py \
   --start 2020-01-02 --end 2026-07-01 \
   --phase all --workers 16 --resume
-```
 
-**输入**：批准的 frozen overlay、正式 universe/L2、reference cache；一股票日一次整日回放。**输出路径**：canary 与全量均写正式 `$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030/`、`pair_candidates/`、`placebo_sufficient/`，不再建立独立重日中试根。**schema/manifest**：逐日 fingerprint、formal engine/scorer/preregister hash、expected codes、telemetry/availability/coverage/H_k；canary 与后续命令都使用 `--phase all`，因此相同输入下 fingerprint 一致。**验收**：先要求 2026-06-30 canary 的 eligible codes=panel rows、失败 0、列序一致、无 OOM、RSS 不越 128 GiB、artifact bytes 投影满足通用磁盘门；通过后才启动全日期区间。最终要求全研究日完整、键唯一、列序匹配动态 stock-day mapping、分数仅 `[0,1]`/NaN、失败日 0；stage-2 列不得伪装为 stock-day。**blocked/fail-closed**：canary 出现沪市 code、小时切片、重复抽取、OOM、缺 artifact、不完整日或磁盘投影超门时，不得启动全日期区间；历史 baseline 缺失的规格保留 NaN/明确 reason，不得填 0 或 fallback。**resume 粒度**：只恢复完整日 shard；canary 完成且 fingerprint 匹配时，全日期命令直接跳过该日，不重复抽取 L2；输入 fingerprint 改变则整日重算。**资源门**：不得更改 scheduler 并发语义；以 canary 的三表行数、p50/p95/max 和 RSS 决定是否保持 workers=16。**磁盘门**：先按 canary 的 pair/placebo/panel bytes 做全期投影并留 40% 安全系数，之后每批复核，超门停止。**失败排查**：先看 canary date/task telemetry，再看全量 daily/task/factor telemetry；不拆小时规避重日，绝不新增第二条 L2 网关。**【用户回填】**：canary 行数/三表行数/p50/p95/max/RSS/artifact bytes/磁盘投影，以及全量完成日/股票日、失败日、coverage、H_k、timing/RSS/磁盘。
-
-## 11. strict-prior 历史 baseline
-
-**命令**
-
-```bash
-source scripts/server-env.sh
-cd "$SIRUI_REPO_ROOT"
-OBS="$SIRUI_OUTPUT_ROOT/algobench/hist_observations/hist_observation_v1"
-test -r "$OBS/activity.parquet"
-test -r "$OBS/cancel_intensity.parquet"
-test -r "$OBS/lifetime.parquet"
-test -r "$OBS/response_latency.parquet"
-python scripts/build_hist_baselines.py \
-  --observation-root "$OBS" \
-  --output-root "$SIRUI_OUTPUT_ROOT/algobench"
-```
-
-**输入**：四个已标准化、无结果字段的 observation parquet；当前仓库只提供 baseline builder，**没有授权从真实数据自动生成这四个输入的生产命令**，因此输入来源/normalizer 未经人工批准时本步保持 blocked。**输出路径**：`hist_baselines/hist_baseline_v1/date=.../`。**schema/manifest**：activity/cancel_intensity/lifetime/response_latency，每行 `version_date < effective_date`、calibration、history count；manifest `strict_prior_day=true`。**验收**：禁词扫描通过，strict prior 与训练边界成立，股票/流动性组 fallback 身份不混写。**blocked/fail-closed**：任一 observation 缺失、来源未审、条件样本不足即相关 f08/f09/f50 NaN；baseline 缺失不视为 0。**resume 粒度**：builder 以完整 baseline artifact 原子写；输入变更整套重建。**资源门**：只读派生 observation，不访问 Doris/RQData。**磁盘门**：实测 observation/baseline 体积后纳入总门。**失败排查**：先查输入 schema、禁词、严格日期；不得跳过 response_latency 解锁 f50。**【用户回填】**：input producer/revision/hash、四类行数、baseline 覆盖/失败原因、体积/耗时。
-
-## 12. placebo 与 raw/idiosyncratic 正式二阶段
-
-**命令**
-
-```bash
-source scripts/server-env.sh
-cd "$SIRUI_REPO_ROOT"
-LIQ="$SIRUI_OUTPUT_ROOT/algobench/anchors/liquidity_group_strict_prior_v1.parquet"
-test -r "$LIQ"
-for shard in "$SIRUI_OUTPUT_ROOT"/algobench/panel_win0930_1030/shards/date=*.parquet; do
-  day="$(basename "$shard" .parquet)"; day="${day#date=}"
-  python scripts/build_nonrandom_placebo.py --date "$day" \
-    --output-root "$SIRUI_OUTPUT_ROOT/algobench" --resume
-  python scripts/build_idio_decomposition.py --date "$day" \
-    --liquidity-groups "$LIQ" \
-    --output-root "$SIRUI_OUTPUT_ROOT/algobench" --resume
+# 只把经过 phase/hash/完整行数校验的 production telemetry 写入 stage-2 白名单。
+TELEMETRIES=("$ROOT"/panel_win0930_1030/shards/date=*.telemetry.json)
+(( ${#TELEMETRIES[@]} > 0 ))
+: > "$ACCEPT/production_dates.txt"
+for telemetry in "${TELEMETRIES[@]}"; do
+  day="$(basename "$telemetry" .telemetry.json)"
+  day="${day#date=}"
+  if [[ "$day" < "2020-01-02" || "$day" > "2026-07-01" ]]; then
+    continue
+  fi
+  jq -e \
+    --arg day "$day" \
+    --arg registry "$APPROVED_REGISTRY_HASH" \
+    --arg scorer "$APPROVED_SCORER_HASH" \
+    --arg engine "$APPROVED_ENGINE_HASH" \
+    --arg columns "$APPROVED_COLUMNS_HASH" '
+      .date == $day
+      and .phase == "all"
+      and .registry_hash == $registry
+      and .scorer_registry_hash == $scorer
+      and .engine_config_hash == $engine
+      and .formal_columns_hash == $columns
+      and .output_rows == (.expected_codes | length)
+    ' "$telemetry" >/dev/null
+  printf '%s\n' "$day" >> "$ACCEPT/production_dates.txt"
 done
-```
+sort -u -o "$ACCEPT/production_dates.txt" "$ACCEPT/production_dates.txt"
+test -s "$ACCEPT/production_dates.txt"
 
-**输入**：完成的 raw panel/telemetry、pair candidates、placebo sufficient、strict-prior liquidity groups、批准参数；不读收益/标签。**输出路径**：`stage2/nonrandom_placebo_v1/`（f48/f49）与 `stage2/idiosyncratic_active_v1/`（f53 raw/idio）。**schema/manifest**：执行阶段、输入 fingerprint/config hash、seed/置换/失败原因、cross-section coverage、`return_labels_read=false`、`l2_replay_count=0`。**验收**：raw/idio count/qty/amount 成对、范围合法、条件不足 NaN、同输入 resume 幂等、任一输入变化自动失效。**blocked/fail-closed**：参数/分组/完整 raw 日缺失、有效置换/横截面不足时不得宽松 fallback；两只股票合成机制不能替代真实分布验收。**resume 粒度**：完整 stage-2 日 shard；绝不重抽 L2。**资源门**：用第 10 步 production canary artifact 规模和小批 stage-2 实测设内存。**磁盘门**：每日记录 stage2 bytes，超门停止。**失败排查**：manifest failure reasons、source specification IDs（f10_both/f03_hybrid）、输入 hash；不删 raw。**【用户回填】**：置换有效率、失败原因、idio 分组覆盖、四象限统计、耗时/RSS/磁盘。
-
-## 13. 全量 formal9 标签
-
-**命令**
-
-```bash
-source scripts/server-env.sh
-cd "$SIRUI_REPO_ROOT"
+# 当前正式入口的第二次、也是唯一剩余的 L2 trade 抽取。
 python scripts/build_labels_d1_1030.py \
   --start 2020-01-02 --end 2026-07-01 \
   --extract-workers 16 --compute-workers 16
+
+# labels 是 szse_all，panel 是有 L2 的子集；一次扫描确认每个 panel 键都有对应 label 键。
+python - "$ROOT" "$ACCEPT/production_dates.txt" <<'PY'
+from pathlib import Path
+import sys
+
+import pandas as pd
+
+root = Path(sys.argv[1])
+dates = [
+    value.strip()
+    for value in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()
+    if value.strip()
+]
+for day in dates:
+    panel = pd.read_parquet(
+        root / "panel_win0930_1030" / "shards" / f"date={day}.parquet",
+        columns=["date", "code"],
+    )
+    labels = pd.read_parquet(
+        root / "labels_d1_1030" / "shards" / f"date={day}.parquet",
+        columns=["date", "code"],
+    )
+    for name, frame in (("panel", panel), ("labels", labels)):
+        if frame.duplicated(["date", "code"]).any():
+            raise SystemExit(f"{name} has duplicate keys on {day}")
+    panel_codes = set(panel["code"].astype(str).str.zfill(6))
+    label_codes = set(labels["code"].astype(str).str.zfill(6))
+    missing = sorted(panel_codes - label_codes)
+    if missing:
+        raise SystemExit(
+            f"labels miss {len(missing)} panel codes on {day}: {missing[:10]}"
+        )
+print(f"label-key-coverage dates={len(dates)} missing=0")
+PY
+
+# 两个 stage-2 processor 合并在同一日期循环，不扫 phase=train 或未批准 shard，也不重放 L2。
+while IFS= read -r day; do
+  telemetry="$ROOT/panel_win0930_1030/shards/date=$day.telemetry.json"
+  rows="$(jq -er '.output_rows' "$telemetry")"
+  python scripts/build_nonrandom_placebo.py \
+    --date "$day" --output-root "$ROOT" --resume
+  python scripts/build_idio_decomposition.py \
+    --date "$day" --liquidity-groups "$LIQ" \
+    --output-root "$ROOT" --resume
+
+  label_manifest="$ROOT/labels_d1_1030/shards/date=$day.manifest.json"
+  nonrandom_manifest="$ROOT/stage2/nonrandom_placebo_v1/shards/date=$day.manifest.json"
+  idio_manifest="$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.manifest.json"
+  jq -e -s --arg day "$day" --argjson rows "$rows" '
+    length == 3
+    and .[0].date == $day
+    and .[0].output_rows == .[0].expected_code_count
+    and .[0].output_rows >= $rows
+    and all(.[1:][];
+      .date == $day
+      and .stock_rows == $rows
+      and .l2_replay_count == 0
+      and .return_labels_read == false
+    )
+  ' "$label_manifest" "$nonrandom_manifest" "$idio_manifest" >/dev/null
+done < "$ACCEPT/production_dates.txt"
+
+sha256sum -c "$ACCEPT/production_inputs.sha256"
 ```
 
-**输入**：同一 reference price batch 与 scheduler 整日 trade 内存切片；D1 只取 `[09:30,10:30)` 最后一笔有效成交，D2/D3/D4 来自 cache。**输出路径**：`labels_d1_1030/shards/`、逐日 manifest 与 audit。**schema/manifest**：10 个价格、9 个收益、price batch fingerprint、label schema/config hash。**验收**：键唯一、D1 终止 2026-07-01、cache 覆盖 D4、naive/aware 语义一致、停牌/不可成交边界 NaN、formal9 coverage 如实记录。**blocked/fail-closed**：VWAP audit/fingerprint/date coverage 不一致或 10:30 全 NaN 异常即停止。**resume 粒度**：相同 fingerprint 日 shard跳过；batch 变化日 shard失效。常规不使用 `--force`。**资源门**：extract/compute workers 均为 16，并继续记录 RSS。**磁盘门**：记录 labels 总量并纳入总门。**失败排查**：先查第 4/5 步和 manifest，不以全天 close 代替。**【用户回填】**：完成日/行数、九列 coverage、NaN 原因、fingerprint、耗时/磁盘。
+**合并结果**：操作人只启动一次全量块。全部 primary stock-day 因子共用第一阶段回放和 shared artifacts；formal9 作为当前独立入口完成第二次 trade 抽取；f48/f49 与 f53 在同一逐日循环内消费已批准的 raw panel，保持独立产物但不访问 L2。第 7 步 `phase=train` shard 即使留在同一根，也不会进入 stage-2 白名单。**验收**：full panel 命令失败日为 0；白名单内每日电报码、四项 hash、行数一致；labels 自身行数等于其 `szse_all` expected count 且覆盖全部 panel 键；两类 stage-2 每日行数等于 raw panel；分数仅 `[0,1]`/NaN，NaN 有原因；末尾 input lock 复核通过。**resume 粒度**：panel、labels、两个 stage-2 都按完整日 resume；canary 自动跳过，输入变化则对应完整日失效。**资源/磁盘门**：workers≤16；按 canary 投影持续记录真实 p50/p95/max、RSS 和每日 bytes，超门立即停止，不拆小时、不删除 raw。**【用户回填】**：生产日期数/股票日、失败/blocked、factor/formal9 coverage、H_k、置换有效率、idio 分组覆盖、timing/RSS/磁盘。
 
-## 14. notebook 全 inventory 生成与执行
+## 12. notebook 全 inventory、最终验收与归档
 
-**命令**
+**一个人工启动块**
 
 ```bash
-source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
-python scripts/build_formal_notebooks.py
+source scripts/server-env.sh
+set -euo pipefail
+
+ROOT="$SIRUI_OUTPUT_ROOT/algobench"
+ACCEPT="$ROOT/reports/acceptance"
+mkdir -p "$ROOT/reports"
+sha256sum -c "$ACCEPT/production_inputs.sha256"
+
+# --execute 会先生成再执行，不再重复调用一次无 --execute 的 dry run。
 python scripts/build_formal_notebooks.py --execute --kernel rq
-```
+python scripts/validate_preregister.py --json \
+  > "$ROOT/reports/final_preregister_inventory.json"
 
-**输入**：当前 active 非 blocked/rejected inventory、正式 `panel_win0930_1030`（含 stage-2 merge）与 formal9 labels。**输出路径**：`因子/algobench/research/新factors/<layer>/<short_alias>.ipynb`。**schema/manifest**：每本 1 markdown + 4 code cells，元数据含完整列/logic/layer/version/params/aggregation/decomposition/splits/execution identity；固定 `fl.evaluate(..., labels="formal9")`。**验收**：生成数动态等于 active inventory，别名/路径唯一安全，执行失败 0；f53 含 raw×idio 四象限。**blocked/fail-closed**：stage-2 尚未产出或列全 NaN 时 notebook 明确失败，不能生成看似有效评价；禁止读历史 attention 27 列。**resume 粒度**：可用 `--only-layer` 重跑失败层；单本原子写。**资源门**：按层执行，kernel/内存峰值留档。**磁盘门**：notebook output/plots 纳入预算。**失败排查**：先核对 panel/labels/inventory 和 stage2，不跳过失败 notebook。**【用户回填】**：generated/executed/failed、分层计数、kernel、耗时/RSS/磁盘。
+# 一次顺序扫描锁定最终日 shard/manifest；不重算因子，也不访问 L2。
+: > "$ACCEPT/production_artifacts.sha256"
+while IFS= read -r day; do
+  sha256sum \
+    "$ROOT/panel_win0930_1030/shards/date=$day.parquet" \
+    "$ROOT/panel_win0930_1030/shards/date=$day.telemetry.json" \
+    "$ROOT/labels_d1_1030/shards/date=$day.parquet" \
+    "$ROOT/labels_d1_1030/shards/date=$day.manifest.json" \
+    "$ROOT/stage2/nonrandom_placebo_v1/shards/date=$day.parquet" \
+    "$ROOT/stage2/nonrandom_placebo_v1/shards/date=$day.manifest.json" \
+    "$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.parquet" \
+    "$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.manifest.json" \
+    >> "$ACCEPT/production_artifacts.sha256"
+done < "$ACCEPT/production_dates.txt"
+find 因子/algobench/research/新factors -type f -name '*.ipynb' -print0 \
+  | sort -z | xargs -0 -r sha256sum \
+  > "$ACCEPT/notebooks.sha256"
+test -s "$ACCEPT/notebooks.sha256"
 
-## 15. coverage、fingerprint、磁盘、失败任务与报告归档
-
-**命令**
-
-```bash
-source scripts/server-env.sh
-cd "$SIRUI_REPO_ROOT"
-python scripts/validate_preregister.py --json > \
-  "$SIRUI_OUTPUT_ROOT/algobench/reports/final_preregister_inventory.json"
 du -sh \
-  "$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference" \
-  "$SIRUI_OUTPUT_ROOT/algobench/panel_win0930_1030" \
-  "$SIRUI_OUTPUT_ROOT/algobench/pair_candidates" \
-  "$SIRUI_OUTPUT_ROOT/algobench/placebo_sufficient" \
-  "$SIRUI_OUTPUT_ROOT/algobench/hist_baselines" \
-  "$SIRUI_OUTPUT_ROOT/algobench/stage2" \
-  "$SIRUI_OUTPUT_ROOT/algobench/labels_d1_1030"
+  "$ROOT/anchors/raw/reference" \
+  "$ROOT/panel_win0930_1030" \
+  "$ROOT/pair_candidates" \
+  "$ROOT/placebo_sufficient" \
+  "$ROOT/hist_baselines" \
+  "$ROOT/stage2" \
+  "$ROOT/labels_d1_1030"
 df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+
+sha256sum \
+  "$ACCEPT/production_inputs.sha256" \
+  "$ACCEPT/production_lock.json" \
+  "$ACCEPT/canary_outputs.sha256" \
+  "$ACCEPT/full_run_input_lock.json" \
+  "$ACCEPT/production_dates.txt" \
+  "$ACCEPT/production_artifacts.sha256" \
+  "$ACCEPT/notebooks.sha256" \
+  "$ROOT/reports/final_preregister_inventory.json" \
+  > "$ACCEPT/final_acceptance_bundle.sha256"
 ```
 
-**输入**：第 1–14 步所有 manifests/telemetry/reports。**输出路径**：`$SIRUI_OUTPUT_ROOT/algobench/reports/` 下 final inventory、coverage、fingerprint、failure、resource 和 acceptance 索引。**schema/manifest**：每个报告绑定 Git revision、config/preregister/frozen/reference fingerprints；库存从 validator 动态生成。**验收**：失败任务 0 或明确 blocked map；日/code/列 schema 一致；raw/idio pair 完整；所有磁盘/RSS/耗时为真实值；归档可追溯到 manifests。**blocked/fail-closed**：缺报告、hash 漂移、未解释 NaN/失败、磁盘超门或人工 theta 记录缺失均不放行全量结论。**resume 粒度**：回到对应最小完整日/batch/layer重跑；不自动删除任何历史或中止产物。**资源门**：最终实测不越 quota。**磁盘门**：实测总量 × 1.4 < 可用空间 80%，否则停止扩展。**失败排查**：按 revision→config→reference→raw day→baseline→stage2→labels→notebook 顺序核对 fingerprint。**【用户回填】**：最终 acceptance 决定、所有真实数字、失败/blocked 清单、报告路径和 hash。
+**合并内容**：原 notebook 生成、执行和最终 inventory/hash/磁盘归档合成一块，并删除了会被 `--execute` 再生成一次的冗余 dry-run 命令。每本 notebook 仍读取完整 panel/labels；要进一步把多 notebook 的重复读取合成一次，需要修改 notebook builder/执行架构，不应在 RUNBOOK 中伪装成已完成。**验收**：生成/执行数量动态等于 active inventory，失败 0；f53 有 raw×idio 四象限；最终 panel/labels/stage-2 日产物和 notebooks 均写入 hash inventory；input lock、production lock、日期白名单、canary 和 final inventory 可相互追溯；真实磁盘/RSS/耗时来自 telemetry、manifests 和服务器日志。当前仓库没有单独的“coverage/failure/resource 总报告 finalizer”，因此不得仅凭文件名声称这些报告已自动生成。**fail-closed**：notebook、hash、inventory、磁盘门或未解释的 NaN/失败任一不通过，均不放行。**【用户回填】**：generated/executed/failed、分层计数、最终 coverage/失败/blocked、资源、报告路径及 final bundle hash。
 
 ## 放行结论模板
 
-只有第 1–15 步的真实结果均满足门禁，且第 9 步人工批准存在，才可写 `PRODUCTION ACCEPTED`。否则写 `PARTIAL` 或 `BLOCKED` 并列出精确原因。旧时区错误 pilot、27/150 `ABORTED`、本地 2×2 合成结果和 smoke 均不得填入生产统计栏；第 8 步 9 stock-days 紧凑验收只能作为端到端正确性证据，不得代替第 10 步 canary 或填入全量行数、coverage、耗时和磁盘统计。
+只有第 1–12 步的真实结果均满足门禁，且第 9 步人工批准、第 10 步 production/input lock 与全链路 canary、第 11 步完整日期白名单、第 12 步最终 bundle 均存在，才可写 `PRODUCTION ACCEPTED`。否则写 `PARTIAL` 或 `BLOCKED` 并列出精确原因。旧时区错误 pilot、27/150 `ABORTED`、本地 2×2 合成结果和 smoke 均不得填入生产统计栏；第 8 步紧凑验收只能作为跨年端到端正确性证据，不得代替第 10 步 canary 或填入全量行数、coverage、耗时和磁盘统计。
