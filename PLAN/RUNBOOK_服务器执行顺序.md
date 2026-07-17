@@ -127,30 +127,14 @@ python scripts/run_pilot.py --smoke --workers 16 --no-execute-notebook
 
 **输入**：代表年份各 1 个缓存交易日、共同 universe 最多 2 股；显式 `--years/--days-per-year/--stocks/--[no-]execute-notebook` 覆盖 smoke 默认。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke/{algobench,notebooks}`。**schema/manifest**：启动立即打印 run kind、年份、具体日期、股票数、预期 stock-days、workers、root、notebook；阶段进度覆盖 reference batch/VWAP/L2/factor/panel/labels/notebook。**验收**：所有选定股票日完成、panel/label schema 与 manifest 一致、checklist 无失败。smoke 仅验证机制，不验证真实 idio/placebo 分布。**blocked/fail-closed**：任一日/consumer/manifest/label 失败停止。**resume 粒度**：pilot 不提供名不副实的 `--resume`；中断后整组选定日期重算，scheduler 内部部分股票日不能恢复。**资源门**：workers≤16。**磁盘门**：smoke 根与 full/旧中止根隔离，空间不足停止。**失败排查**：依进度事件定位 reference、VWAP、日抽取、stock-day、panel、labels 或 notebook。**【用户回填】**：日期/codes、真实耗时/内存/磁盘、coverage、失败项；不得用它做全量外推。
 
-## 7. 紧凑服务器正式验收（替代原完整 pilot；重日并入生产 canary）
+## 7. 训练期候选与 theta 定标
 
 **命令**
 
 ```bash
 source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
-python scripts/run_pilot.py \
-  --years 2020,2023,2026 \
-  --days-per-year 1 \
-  --stocks 3 \
-  --workers 16 \
-  --execute-notebook --kernel rq
-```
-
-**输入**：2020/2023/2026 各 1 个缓存交易日、共同 universe 最多 3 股、执行代表 notebook，共约 9 stock-days。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/full/{algobench,notebooks}`；`full` 是脚本现有 run kind/目录名，此处只代表“非 smoke 验收”，不再表示旧版 150 stock-days 完整 pilot。不得复用旧 `pilot_win0930_1030`、v2 smoke 或正式根。**schema/manifest**：checklist 覆盖 factor coverage、panel rows、YAML/engine 列关系、formal9 coverage、timing 与 notebook。**验收**：3 个日 shard、9 个预期股票日全部完成，股票日键唯一，formal 列顺序动态一致，formal9 与代表 notebook 完成且 checklist 无失败。**blocked/fail-closed**：pending/blocked 列只能 NaN 且有原因；不可用 smoke、旧 27/150 或旧时区结果补齐。**resume 粒度**：紧凑验收仍按整组选定日重跑，不恢复 scheduler 内部部分股票日。**资源门**：workers≤16，记录 p50/p95/max 和 RSS；该小样本只作异常预警，不作全市场线性外推。**磁盘门**：只确认验收根隔离和空间可写；全市场容量证据延后到第 10 步 production canary，canary 产物直接复用于全量。**失败排查**：保留失败根和日志，禁止删除或把旧结果拼入。**【用户回填】**：最终 revision、9/9 实际完成数、三个年份 timing/coverage、formal9、notebook、磁盘/RSS。
-
-## 8. 训练期候选与 theta 定标
-
-**命令**
-
-```bash
-source scripts/server-env.sh
-cd "$SIRUI_REPO_ROOT"
+set -e -o pipefail
 python scripts/run_formal_panel.py \
   --start 2020-01-02 --end 2022-12-31 \
   --phase train --workers 16 --resume
@@ -158,7 +142,35 @@ python scripts/calibrate_kernel_scales.py
 python scripts/validate_preregister.py --json
 ```
 
-**输入**：训练期 scale-free pairing/component 派生产物；禁止收益、formal9、target/future/forward/IC/holdout。**输出路径**：`pair_candidates/...`、`因子/algobench/configs/params_set01_frozen.yaml`、校准 Markdown 与分布图。**schema/manifest**：frozen overlay 写固定 train split、seed、输入 hash、`return_labels_read=false`。**验收**：候选/分布/参数可审计，未静默把 pending 变常数，validator 通过。**blocked/fail-closed**：输入含禁词、训练范围外、候选不足或 hash 不全即停止。**resume 粒度**：panel 按完整日 resume；校准产物原子重建。**资源门**：第 7 步小样本只用于发现明显异常，训练期按完整日 resume 并持续记录真实资源增长。**磁盘门**：训练候选完成前持续记录增长。**失败排查**：按 candidate manifest/列 schema，禁止用标签调参。**【用户回填】**：候选数量/体积、theta 分布、输入/输出 hash、真实耗时。
+**输入**：训练期 scale-free pairing/component 派生产物；禁止收益、formal9、target/future/forward/IC/holdout。**输出路径**：`pair_candidates/...`、`因子/algobench/configs/params_set01_frozen.yaml`、校准 Markdown 与分布图。**schema/manifest**：frozen overlay 写固定 train split、seed、输入 hash、`return_labels_read=false`。**验收**：候选/分布/参数可审计，未静默把 pending 变常数，validator 通过；生成的 frozen overlay 是第 8 步正式因子与 notebook 验收的前置输入。**blocked/fail-closed**：输入含禁词、训练范围外、候选不足或 hash 不全即停止。**resume 粒度**：panel 按完整日 resume；校准产物原子重建。**资源门**：第 6 步 smoke 只用于发现明显工程异常，训练期按完整日 resume 并持续记录真实资源增长。**磁盘门**：训练候选完成前持续记录增长。**失败排查**：按 candidate manifest/列 schema，禁止用标签调参。**【用户回填】**：候选数量/体积、theta 分布、输入/输出 hash、真实耗时。
+
+## 8. 紧凑服务器正式验收（加载冻结参数；重日并入生产 canary）
+
+**命令**
+
+```bash
+source scripts/server-env.sh
+cd "$SIRUI_REPO_ROOT"
+set -e -o pipefail
+test -r 因子/algobench/configs/params_set01_frozen.yaml
+sha256sum 因子/algobench/configs/params_set01_frozen.yaml
+python scripts/run_pilot.py \
+  --years 2020,2023,2026 \
+  --days-per-year 1 \
+  --stocks 3 \
+  --workers 16 \
+  --execute-notebook --kernel rq \
+  2>&1 | tee /tmp/compact_acceptance_v2.log
+grep -q 'status=executed' /tmp/compact_acceptance_v2.log
+awk '
+  /^factor_non_nan_coverage:/ { in_factor=1; next }
+  /^year_single_stock_day_factor_seconds:/ { in_factor=0 }
+  in_factor && ($NF + 0) > 0 { found=1 }
+  END { exit(found ? 0 : 1) }
+' /tmp/compact_acceptance_v2.log
+```
+
+**输入**：第 7 步 frozen overlay，2020/2023/2026 各 1 个缓存交易日、共同 universe 最多 3 股、执行代表 notebook，共约 9 stock-days。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/full/{algobench,notebooks}`；`full` 是脚本现有 run kind/目录名，此处只代表“非 smoke 验收”，不再表示旧版 150 stock-days 完整 pilot。不得复用旧 `pilot_win0930_1030`、v2 smoke 或正式根。**schema/manifest**：checklist 覆盖 frozen overlay、factor coverage、panel rows、YAML/engine 列关系、formal9 coverage、timing 与 notebook。**验收**：3 个日 shard、9 个预期股票日全部完成，股票日键唯一，formal 列顺序动态一致；可执行正式列不能全部为 NaN，formal9 完成，代表 notebook 状态必须为实际执行成功而非仅 `generated_not_executed`，checklist 无失败。**blocked/fail-closed**：frozen overlay 缺失/hash 漂移、全部可执行正式列仍为 NaN、notebook 未实际执行时立即停止；pending/blocked 列只能 NaN 且有原因，不可用 smoke、旧 27/150 或旧时区结果补齐。**resume 粒度**：紧凑验收按整组选定日重跑，不恢复 scheduler 内部部分股票日；第 7 步 frozen overlay 变化后必须整组重跑。**资源门**：workers≤16，记录 p50/p95/max 和 RSS；该小样本只作异常预警，不作全市场线性外推。**磁盘门**：只确认验收根隔离和空间可写；全市场容量证据延后到第 10 步 production canary，canary 产物直接复用于全量。**失败排查**：先核对 frozen overlay 是否被引擎加载，再查 coverage、notebook、失败根和日志；禁止删除或拼入旧结果。**【用户回填】**：最终 revision、frozen overlay hash、9/9 实际完成数、三个年份 timing/coverage、formal9、notebook、磁盘/RSS。
 
 ## 9. 人工审核并冻结参数
 
@@ -173,7 +185,7 @@ sha256sum \
 python scripts/validate_preregister.py --json
 ```
 
-**输入**：第 8 步 frozen overlay、报告、图和候选统计。**输出路径**：人工签署的 revision/hash/审核记录（仓库外审批系统或 acceptance report）；不回写旧 preregister record。**schema/manifest**：审核记录绑定 Git revision、overlay hash、训练期与 validator inventory。**验收**：审核人明确 `APPROVED`，必要公式/参数变化通过追加版本和 `supersedes_record_id`。**blocked/fail-closed**：无签名、hash 漂移、手改数值或参数不成对即禁止第 10 步。**resume 粒度**：任何变化回第 8 步重新定标和审核。**资源门**：只读审查。**磁盘门**：保留校准证据，不删除失败版本。**失败排查**：对比 hash/revision/报告输入；紧凑验收通过不等于批准。**【用户回填】**：审核人、时间、决定、三项 hash、批准 revision。
+**输入**：第 7 步 frozen overlay、报告、图和候选统计，以及第 8 步紧凑验收结果。**输出路径**：人工签署的 revision/hash/审核记录（仓库外审批系统或 acceptance report）；不回写旧 preregister record。**schema/manifest**：审核记录绑定 Git revision、overlay hash、训练期、validator inventory 与紧凑验收结果。**验收**：审核人明确 `APPROVED`，必要公式/参数变化通过追加版本和 `supersedes_record_id`。**blocked/fail-closed**：无签名、hash 漂移、手改数值、参数不成对或第 8 步未通过即禁止第 10 步。**resume 粒度**：参数或校准输入变化回第 7 步重新定标，再重跑第 8 步并重新审核。**资源门**：只读审查。**磁盘门**：保留校准和紧凑验收证据，不删除失败版本。**失败排查**：对比 hash/revision/报告输入和紧凑验收日志；紧凑验收通过不等于批准。**【用户回填】**：审核人、时间、决定、三项 hash、紧凑验收结果、批准 revision。
 
 ## 10. 全量第一阶段 stock-day 因子（先 production canary，后全日期区间）
 
@@ -287,4 +299,4 @@ df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
 
 ## 放行结论模板
 
-只有第 1–15 步的真实结果均满足门禁，且第 9 步人工批准存在，才可写 `PRODUCTION ACCEPTED`。否则写 `PARTIAL` 或 `BLOCKED` 并列出精确原因。旧时区错误 pilot、27/150 `ABORTED`、本地 2×2 合成结果和 smoke 均不得填入生产统计栏；第 7 步 9 stock-days 紧凑验收只能作为端到端正确性证据，不得代替第 10 步 canary 或填入全量行数、coverage、耗时和磁盘统计。
+只有第 1–15 步的真实结果均满足门禁，且第 9 步人工批准存在，才可写 `PRODUCTION ACCEPTED`。否则写 `PARTIAL` 或 `BLOCKED` 并列出精确原因。旧时区错误 pilot、27/150 `ABORTED`、本地 2×2 合成结果和 smoke 均不得填入生产统计栏；第 8 步 9 stock-days 紧凑验收只能作为端到端正确性证据，不得代替第 10 步 canary 或填入全量行数、coverage、耗时和磁盘统计。
