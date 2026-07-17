@@ -5,13 +5,13 @@
 ## 当前证据边界（2026-07-17）
 
 - 本地代码、合成测试、动态 preregister validator 已完成；服务器真实结果不在本地伪造。
-- 第一轮完整 pilot 存在 `data_time` 双重时区偏移，D1 10:30 和九标签异常；其 coverage 与耗时全部作废，不得用于外推。
+- 第一轮完整 pilot 存在 `data_time` 双重时区偏移，D1 10:30 和九标签异常；其 coverage 与耗时全部作废，不得用于生产估算。
 - 修复后的旧 pilot 在 27/150 stock-days 人工中止，状态固定为 **`ABORTED`**；它只证明 L1 cache/audit 和真实因子计算能启动，不代表 panel、formal9、notebook、完整 coverage 或最终 pilot 通过。
-- 最终代码 revision 的紧凑验收只用于证明跨年份端到端链路正确，不用于全量时间、内存和磁盘外推。2026-06-30 全深市重日不再单独预跑，而是在全量第一阶段先以 `--phase all` 作为 production canary；canary 通过后，其完整日 shard 由同 fingerprint 的全量 `--resume` 直接复用。smoke 不能替代紧凑验收，紧凑验收和 production canary 都不能替代 theta 人工审核；theta 未人工批准不得进入全量阶段。
+- 最终代码 revision 的紧凑验收只用于证明跨年份端到端链路正确，不用于估算全量时间、内存或磁盘。2026-06-30 全深市重日作为 `--phase all` production canary；canary 通过后，其完整日 shard 仅在 fingerprint 与 input lock 一致时由全量 `--resume` 复用。smoke 不能替代紧凑验收，紧凑验收和 production canary 都不能替代 theta 人工审核；theta 未人工批准不得进入全量阶段。
 - 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
-通用资源门：日级抽取并发不超过 scheduler 上限 16；不得改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始再执行数据量和性能磁盘门：检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写，并由存储服务实际配额或运维记录证明空间；`s3fs df` 的虚拟 `64P` 不是容量证据。进入全量日期区间前仍须满足：scratch 至少保留 300 GiB，按 production canary 外推的全期产物 × 1.4 后小于实际配额剩余空间的 80%。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
+通用资源门：日级抽取并发不超过 scheduler 上限 16；不得改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写，并由存储服务实际配额或运维记录证明空间；`s3fs df` 的虚拟 `64P` 不是容量证据。第 7、10、11、12 步在每个分块前直接执行磁盘门，output 与 scratch 都必须至少剩余 300 GiB；不使用 canary 的线性倍数推算。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
 
@@ -120,78 +120,463 @@ python -m pytest \
 ```bash
 source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
-python scripts/run_pilot.py --smoke --workers 16 --no-execute-notebook
+SMOKE_RUN="$(mktemp -d)"
+python scripts/run_guarded.py \
+  --name smoke_pilot --memory-max 100G \
+  --manifest-out "$SMOKE_RUN/smoke.manifest_path" \
+  --log "$SMOKE_RUN/smoke.log" -- \
+  python -u scripts/run_pilot.py \
+    --smoke --workers 1 --compute-workers 2 --no-execute-notebook
+jq -e '
+  (.exit_code == 0) and (.killed_by_guard == false)
+  and (.scope.events_delta.oom_kill == 0)
+  and (.scope.events_delta.max == 0)
+  and (.parent_slice.events_delta.high == 0)
+' "$(cat "$SMOKE_RUN/smoke.manifest_path")" >/dev/null
 # 显式参数优先于 preset，例如：
-# python scripts/run_pilot.py --smoke --years 2020,2026 --days-per-year 2 --stocks 3 --execute-notebook
+# 在同一 run_guarded 包装内传：
+# python -u scripts/run_pilot.py --smoke --years 2020,2026 --days-per-year 2 --stocks 3 --workers 1 --compute-workers 2 --execute-notebook
 ```
 
-**输入**：代表年份各 1 个缓存交易日、共同 universe 最多 2 股；显式 `--years/--days-per-year/--stocks/--[no-]execute-notebook` 覆盖 smoke 默认。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke/{algobench,notebooks}`。**schema/manifest**：启动立即打印 run kind、年份、具体日期、股票数、预期 stock-days、workers、root、notebook；阶段进度覆盖 reference batch/VWAP/L2/factor/panel/labels/notebook。**验收**：所有选定股票日完成、panel/label schema 与 manifest 一致、checklist 无失败。smoke 仅验证机制，不验证真实 idio/placebo 分布。**blocked/fail-closed**：任一日/consumer/manifest/label 失败停止。**resume 粒度**：pilot 不提供名不副实的 `--resume`；中断后整组选定日期重算，scheduler 内部部分股票日不能恢复。**资源门**：workers≤16。**磁盘门**：smoke 根与 full/旧中止根隔离，空间不足停止。**失败排查**：依进度事件定位 reference、VWAP、日抽取、stock-day、panel、labels 或 notebook。**【用户回填】**：日期/codes、真实耗时/内存/磁盘、coverage、失败项；不得用它做全量外推。
+**输入**：代表年份各 1 个缓存交易日、共同 universe 最多 2 股；显式 `--years/--days-per-year/--stocks/--[no-]execute-notebook` 覆盖 smoke 默认。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke/{algobench,notebooks}`。**schema/manifest**：启动立即打印 run kind、年份、具体日期、股票数、预期 stock-days、workers、root、notebook；阶段进度覆盖 reference batch/VWAP/L2/factor/panel/labels/notebook。**验收**：所有选定股票日完成、panel/label schema 与 manifest 一致、checklist 无失败。smoke 仅验证机制，不验证真实 idio/placebo 分布。**blocked/fail-closed**：guard、任一日/consumer/manifest/label 失败停止。**resume 粒度**：pilot 不提供名不副实的 `--resume`；中断后整组选定日期重算。**资源门**：固定 L2。**磁盘门**：smoke 根与 full/旧中止根隔离，空间不足停止。**失败排查**：依进度事件定位 reference、VWAP、日抽取、stock-day、panel、labels 或 notebook。**【用户回填】**：日期/codes、guard manifest、真实耗时/内存/磁盘、coverage、失败项；不得用它替代生产统计。
 
-## 7. 训练期候选与 theta 定标
+## 7. 训练期候选与 theta 定标（7A → 7B）
 
-**命令**
+第 7 步拆成两个独立人工启动块。只有本修复计划第 1–5 项代码及测试全部通过、部署到当前 checkout 后，才允许执行 7A。7A 固定 L2（`extract=1, compute=2`），全程不晋升；`ladder_next.py` 只用于第 11 步。
+
+### 7.1 每个人工块内联的公共门
+
+以下函数必须原样内联到每个人工启动块，不能在交互 shell 中临时改写。生成物 allowlist 只包含校准三产物、校准报告目录和正式 notebook 目录；新增 allowlist 项必须先修改并审议本 RUNBOOK。
 
 ```bash
-source scripts/server-env.sh
-cd "$SIRUI_REPO_ROOT"
-set -e -o pipefail
-python scripts/run_formal_panel.py \
-  --start 2020-01-02 --end 2022-12-31 \
-  --phase train --workers 16 --resume
-python scripts/calibrate_kernel_scales.py
-python scripts/validate_preregister.py --json
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"
+  manifest="$(cat "$pointer")"
+  test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" \
+    -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" \
+    -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+snapshot_tree() {
+  local output="$1"; shift
+  {
+    for root in "$@"; do
+      if test -d "$root"; then
+        find "$root" -type f -print0
+      fi
+    done
+  } | sort -z | xargs -0 -r sha256sum > "$output"
+}
 ```
 
-**输入**：训练期 scale-free pairing/component 派生产物；禁止收益、formal9、target/future/forward/IC/holdout。**输出路径**：`pair_candidates/...`、`因子/algobench/configs/params_set01_frozen.yaml`、校准 Markdown 与分布图。**schema/manifest**：frozen overlay 写固定 train split、seed、输入 hash、`return_labels_read=false`。**验收**：候选/分布/参数可审计，未静默把 pending 变常数，validator 通过；生成的 frozen overlay 是第 8 步正式因子与 notebook 验收的前置输入。**blocked/fail-closed**：输入含禁词、训练范围外、候选不足或 hash 不全即停止。**resume 粒度**：panel 按完整日 resume；校准产物原子重建。**资源门**：第 6 步 smoke 只用于发现明显工程异常，训练期按完整日 resume 并持续记录真实资源增长。**磁盘门**：训练候选完成前持续记录增长。**失败排查**：按 candidate manifest/列 schema，禁止用标签调参。**【用户回填】**：候选数量/体积、theta 分布、输入/输出 hash、真实耗时。
-
-## 8. 紧凑服务器正式验收与证据封存
-
-**一个人工启动块**
+### 7A. 训练期 panel（固定 L2）
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "STEP7A=FAIL line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
 
 ROOT="$SIRUI_OUTPUT_ROOT/algobench"
 ACCEPT="$ROOT/reports/acceptance"
-mkdir -p "$ACCEPT"
+mkdir -p "$ACCEPT/runs" "$ACCEPT/CHAIN.jsonl.d"
+exec 9>"$ACCEPT/acceptance-chain.lock"
+flock -n 9
+RUN_DIR="$ACCEPT/runs/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir "$RUN_DIR"
+GUARDS="$RUN_DIR/guards"
+LOGS="$RUN_DIR/logs"
+mkdir "$GUARDS" "$LOGS"
 
-test -r 因子/algobench/configs/params_set01_frozen.yaml
-python scripts/run_pilot.py \
-  --years 2020,2023,2026 \
-  --days-per-year 1 \
-  --stocks 3 \
-  --workers 16 \
-  --execute-notebook --kernel rq \
-  2>&1 | tee "$ACCEPT/compact_acceptance_v2.log"
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+snapshot_tree() {
+  local output="$1"; shift
+  {
+    for root in "$@"; do
+      if test -d "$root"; then
+        find "$root" -type f -print0
+      fi
+    done
+  } | sort -z | xargs -0 -r sha256sum > "$output"
+}
+
+clean_gate
+disk_gate
+snapshot_tree "$RUN_DIR/canonical_pre.sha256" \
+  "$ROOT/panel_win0930_1030" \
+  "$ROOT/pair_candidates" \
+  "$ROOT/placebo_sufficient"
+
+EXTRACT_WORKERS=1
+COMPUTE_WORKERS=2
+mapfile -t CHUNKS < <(python - <<'PY'
+from datetime import date, timedelta
+start, end = date(2020, 1, 2), date(2022, 12, 31)
+cur = start
+while cur <= end:
+    nxt = date(cur.year + (cur.month == 12), cur.month % 12 + 1, 1)
+    print(cur.isoformat(), min(nxt - timedelta(days=1), end).isoformat())
+    cur = nxt
+PY
+)
+
+for chunk in "${CHUNKS[@]}"; do
+  read -r CSTART CEND <<< "$chunk"
+  disk_gate
+  du -sb "$ROOT/pair_candidates" 2>/dev/null \
+    | tee -a "$LOGS/candidate_growth.log" || true
+  python scripts/run_guarded.py \
+    --name "train_panel_${CSTART}" --memory-max 100G \
+    --manifest-out "$GUARDS/train_panel_${CSTART}.manifest_path" \
+    --log "$LOGS/train_panel_${CSTART}.log" -- \
+    python -u scripts/run_formal_panel.py \
+      --start "$CSTART" --end "$CEND" \
+      --phase train --workers "$EXTRACT_WORKERS" \
+      --compute-workers "$COMPUTE_WORKERS" --resume
+  check_guard "$GUARDS/train_panel_${CSTART}.manifest_path"
+done
+
+while IFS= read -r -d '' pointer; do
+  manifest="$(cat "$pointer")"
+  sha256sum "$manifest"
+done < <(find "$GUARDS" -name '*.manifest_path' -print0 | sort -z) \
+  > "$RUN_DIR/guard_manifests.sha256"
+sha256sum \
+  "$RUN_DIR/canonical_pre.sha256" \
+  "$RUN_DIR/guard_manifests.sha256" \
+  "$RUN_DIR/git_porcelain.txt" \
+  "$LOGS/candidate_growth.log" \
+  > "$RUN_DIR/step7a_artifacts.sha256"
+
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" \
+  --arg run_dir "$RUN_DIR" \
+  --arg git_porcelain "git_porcelain.txt" \
+  --arg guard_manifests_sha256 "$(sha256sum "$RUN_DIR/guard_manifests.sha256" | cut -d' ' -f1)" \
+  --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/step7a_artifacts.sha256" | cut -d' ' -f1)" \
+  '{step:"7A", genesis:true, utc:(now|todate), revision:$revision,
+    run_dir:$run_dir, git_porcelain:$git_porcelain,
+    guard_manifests_sha256:$guard_manifests_sha256,
+    artifacts_sha256:$artifacts_sha256}' \
+  > "$RUN_DIR/STEP7A_SUCCESS.json.tmp"
+mv "$RUN_DIR/STEP7A_SUCCESS.json.tmp" "$RUN_DIR/STEP7A_SUCCESS.json"
+printf '%s\t%s\n' "$RUN_DIR/STEP7A_SUCCESS.json" \
+  "$(sha256sum "$RUN_DIR/STEP7A_SUCCESS.json" | cut -d' ' -f1)" \
+  >> "$ACCEPT/CHAIN.jsonl.d/7A.tsv"
+echo "STEP7A=PASS run_dir=$RUN_DIR"
+```
+
+若训练候选已经完整，`--resume` 可以逐月快速跳过，但仍必须产生新的 guard manifest 与 genesis marker。中断重跑必须创建新 RUN_DIR，旧目录永不复用或覆盖。
+
+### 7B. 校准与资源门
+
+```bash
+cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
+set -Eeuo pipefail
+trap 'echo "STEP7_GATE=FAIL line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
+
+ROOT="$SIRUI_OUTPUT_ROOT/algobench"
+ACCEPT="$ROOT/reports/acceptance"
+mkdir -p "$ACCEPT/runs" "$ACCEPT/CHAIN.jsonl.d"
+exec 9>"$ACCEPT/acceptance-chain.lock"
+flock -n 9
+RUN_DIR="$ACCEPT/runs/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir "$RUN_DIR"
+
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+
+clean_gate
+disk_gate
+PREV_7A="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7A.tsv" | cut -f1)"
+PREV_7A_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7A.tsv" | cut -f2)"
+test -r "$PREV_7A"
+test "$(sha256sum "$PREV_7A" | cut -d' ' -f1)" = "$PREV_7A_SHA"
+test "$(jq -er '.revision' "$PREV_7A")" = "$(git rev-parse HEAD)"
+
+RUN_START="$(date +%s)"
+YAML=因子/algobench/configs/params_set01_frozen.yaml
+REPORT=因子/algobench/reports/PARAMS_SET01_CALIBRATION.md
+PLOT=因子/algobench/reports/calibration/params_set01_frozen_distributions.png
+mkdir "$RUN_DIR/superseded"
+for f in "$YAML" "$REPORT" "$PLOT"; do
+  if test -e "$f"; then
+    sha256sum "$f" >> "$RUN_DIR/calibration_pre.sha256"
+    cp --parents "$f" "$RUN_DIR/superseded/"
+  fi
+done
+touch "$RUN_DIR/calibration_pre.sha256"
+
+python scripts/run_guarded.py \
+  --name calibrate_kernel_scales --memory-max 100G \
+  --manifest-out "$RUN_DIR/calibrate.manifest_path" \
+  --log "$RUN_DIR/calibrate_kernel_scales.log" -- \
+  python -u scripts/calibrate_kernel_scales.py \
+  | tee "$RUN_DIR/calibration_stdout.txt"
+
+RUN_HASH="$(python - "$RUN_DIR/calibration_stdout.txt" <<'PY'
+import json, sys
+lines = [line for line in open(sys.argv[1], encoding="utf-8").read().splitlines() if line.strip()]
+print(json.loads(lines[-1])["candidate_hash"])
+PY
+)"
+test -n "$RUN_HASH"
+GUARD_MANIFEST="$(cat "$RUN_DIR/calibrate.manifest_path")"
+check_guard "$RUN_DIR/calibrate.manifest_path"
+jq -e '
+  (.scope_memory_peak_bytes < 60*1024*1024*1024)
+  and (.parent_slice.peak_bytes < 90*1024*1024*1024)
+  and (.parent_slice.events_delta.high == 0)
+' "$GUARD_MANIFEST" >/dev/null
+
+for f in "$YAML" "$REPORT" "$PLOT"; do
+  test -s "$f"
+  test "$(stat -c %Y "$f")" -ge "$RUN_START"
+done
+grep -Fq "candidate_hash: $RUN_HASH" "$YAML"
+grep -Fq "$RUN_HASH" "$REPORT"
+mkdir "$RUN_DIR/artifacts"
+cp "$YAML" "$REPORT" "$PLOT" "$RUN_DIR/artifacts/"
+
+python scripts/validate_preregister.py --json \
+  > "$RUN_DIR/preregister_after_calibration.json.tmp"
+python -m json.tool "$RUN_DIR/preregister_after_calibration.json.tmp" >/dev/null
+mv "$RUN_DIR/preregister_after_calibration.json.tmp" \
+  "$RUN_DIR/preregister_after_calibration.json"
+sha256sum \
+  "$RUN_DIR/artifacts/"* \
+  "$GUARD_MANIFEST" \
+  "$RUN_DIR/preregister_after_calibration.json" \
+  "$RUN_DIR/calibration_pre.sha256" \
+  "$RUN_DIR/git_porcelain.txt" \
+  > "$RUN_DIR/step7_artifacts.sha256"
+
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" \
+  --arg run_dir "$RUN_DIR" \
+  --arg prev_marker "$PREV_7A" \
+  --arg prev_sha256 "$PREV_7A_SHA" \
+  --arg git_porcelain "git_porcelain.txt" \
+  --arg candidate_hash "$RUN_HASH" \
+  --arg guard_manifest_sha256 "$(sha256sum "$GUARD_MANIFEST" | cut -d' ' -f1)" \
+  --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/step7_artifacts.sha256" | cut -d' ' -f1)" \
+  '{step:"7", utc:(now|todate), revision:$revision, run_dir:$run_dir,
+    prev_marker:$prev_marker, prev_marker_sha256:$prev_sha256,
+    git_porcelain:$git_porcelain, candidate_hash:$candidate_hash,
+    guard_manifest_sha256:$guard_manifest_sha256,
+    artifacts_sha256:$artifacts_sha256}' \
+  > "$RUN_DIR/STEP7_SUCCESS.json.tmp"
+mv "$RUN_DIR/STEP7_SUCCESS.json.tmp" "$RUN_DIR/STEP7_SUCCESS.json"
+printf '%s\t%s\n' "$RUN_DIR/STEP7_SUCCESS.json" \
+  "$(sha256sum "$RUN_DIR/STEP7_SUCCESS.json" | cut -d' ' -f1)" \
+  >> "$ACCEPT/CHAIN.jsonl.d/7.tsv"
+echo "STEP7_GATE=PASS candidate_hash=$RUN_HASH run_dir=$RUN_DIR"
+```
+
+7B 必须同时满足：校准 scope 峰值 `<60 GiB`、父 slice 采样峰值 `<90 GiB`、父 slice `memory.events.high` 增量为 0。任一失败，STEP7 不得 PASS，并立即把逐文件 real 子集 spill 到临时 parquet 的方案升级为本轮必做项，完成后从新的 7A/7B RUN_DIR 重跑。固定路径三产物只是当前版本；旧版与新版本副本均封存在本轮 RUN_DIR。
+
+## 8. 紧凑服务器正式验收与证据封存
+
+本步固定 L2，不参与档位比较。所有证据写入唯一 RUN_DIR，并以 STEP8 marker 接到 STEP7。
+
+```bash
+cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
+set -Eeuo pipefail
+trap 'echo "STEP8=FAIL line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
+
+ROOT="$SIRUI_OUTPUT_ROOT/algobench"
+ACCEPT="$ROOT/reports/acceptance"
+mkdir -p "$ACCEPT/runs" "$ACCEPT/CHAIN.jsonl.d"
+exec 9>"$ACCEPT/acceptance-chain.lock"
+flock -n 9
+RUN_DIR="$ACCEPT/runs/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir "$RUN_DIR"
+
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+
+clean_gate
+disk_gate
+PREV_7="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7.tsv" | cut -f1)"
+PREV_7_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7.tsv" | cut -f2)"
+test -r "$PREV_7"
+test "$(sha256sum "$PREV_7" | cut -d' ' -f1)" = "$PREV_7_SHA"
+test "$(jq -er '.revision' "$PREV_7")" = "$(git rev-parse HEAD)"
+STEP7_RUN_DIR="$(jq -er '.run_dir' "$PREV_7")"
+test -d "$STEP7_RUN_DIR/artifacts"
+
+python scripts/run_guarded.py \
+  --name compact_acceptance --memory-max 100G \
+  --manifest-out "$RUN_DIR/compact.manifest_path" \
+  --log "$RUN_DIR/compact_acceptance.log" -- \
+  python -u scripts/run_pilot.py \
+    --years 2020,2023,2026 \
+    --days-per-year 1 \
+    --stocks 3 \
+    --workers 1 --compute-workers 2 \
+    --execute-notebook --kernel rq \
+  | tee "$RUN_DIR/compact_acceptance_stdout.log"
+check_guard "$RUN_DIR/compact.manifest_path"
+
 awk '
   /status=executed/ { notebook_executed=1 }
   /^factor_non_nan_coverage:/ { in_factor=1; next }
   /^year_single_stock_day_factor_seconds:/ { in_factor=0 }
   in_factor && ($NF + 0) > 0 { found=1 }
   END { exit(notebook_executed && found ? 0 : 1) }
-' "$ACCEPT/compact_acceptance_v2.log"
+' "$RUN_DIR/compact_acceptance_stdout.log"
 
-sha256sum \
-  因子/algobench/configs/params_set01_frozen.yaml \
-  因子/algobench/reports/PARAMS_SET01_CALIBRATION.md \
-  因子/algobench/reports/calibration/params_set01_frozen_distributions.png \
-  > "$ACCEPT/theta_artifacts.sha256"
+sha256sum "$STEP7_RUN_DIR/artifacts/"* \
+  > "$RUN_DIR/theta_artifacts.sha256"
 python scripts/validate_preregister.py --json \
-  > "$ACCEPT/preregister_after_compact.json"
+  > "$RUN_DIR/preregister_after_compact.json.tmp"
+python -m json.tool "$RUN_DIR/preregister_after_compact.json.tmp" >/dev/null
+mv "$RUN_DIR/preregister_after_compact.json.tmp" \
+  "$RUN_DIR/preregister_after_compact.json"
+COMPACT_MANIFEST="$(cat "$RUN_DIR/compact.manifest_path")"
 sha256sum \
-  "$ACCEPT/compact_acceptance_v2.log" \
-  "$ACCEPT/theta_artifacts.sha256" \
-  "$ACCEPT/preregister_after_compact.json" \
-  > "$ACCEPT/compact_acceptance_bundle.sha256"
+  "$RUN_DIR/compact_acceptance.log" \
+  "$RUN_DIR/compact_acceptance_stdout.log" \
+  "$RUN_DIR/theta_artifacts.sha256" \
+  "$RUN_DIR/preregister_after_compact.json" \
+  "$COMPACT_MANIFEST" \
+  "$RUN_DIR/git_porcelain.txt" \
+  > "$RUN_DIR/step8_artifacts.sha256"
+
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" \
+  --arg run_dir "$RUN_DIR" \
+  --arg prev_marker "$PREV_7" \
+  --arg prev_sha256 "$PREV_7_SHA" \
+  --arg git_porcelain "git_porcelain.txt" \
+  --arg guard_manifest_sha256 "$(sha256sum "$COMPACT_MANIFEST" | cut -d' ' -f1)" \
+  --arg theta_artifacts_sha256 "$(sha256sum "$RUN_DIR/theta_artifacts.sha256" | cut -d' ' -f1)" \
+  --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/step8_artifacts.sha256" | cut -d' ' -f1)" \
+  '{step:"8", utc:(now|todate), revision:$revision, run_dir:$run_dir,
+    prev_marker:$prev_marker, prev_marker_sha256:$prev_sha256,
+    git_porcelain:$git_porcelain,
+    guard_manifest_sha256:$guard_manifest_sha256,
+    theta_artifacts_sha256:$theta_artifacts_sha256,
+    artifacts_sha256:$artifacts_sha256}' \
+  > "$RUN_DIR/STEP8_SUCCESS.json.tmp"
+mv "$RUN_DIR/STEP8_SUCCESS.json.tmp" "$RUN_DIR/STEP8_SUCCESS.json"
+printf '%s\t%s\n' "$RUN_DIR/STEP8_SUCCESS.json" \
+  "$(sha256sum "$RUN_DIR/STEP8_SUCCESS.json" | cut -d' ' -f1)" \
+  >> "$ACCEPT/CHAIN.jsonl.d/8.tsv"
+echo "STEP8=PASS run_dir=$RUN_DIR"
 ```
 
-**合并内容**：一次 pilot 已把冻结参数加载、跨年正式 stock-day 因子、D1/formal9 标签、代表 notebook 执行和证据 hash 合在同一块；pilot 内 factor consumer 与 label consumer 共享整日 trade 抽取。**证据边界**：正式根的 strict-prior baseline 尚未在 pilot 根生成时，本步只验收不依赖该 baseline 的主因子；f08/f09/f50、依赖 activity baseline 的 control 及 f48/f49/f53 必须由第 10 步 production canary 验收。**验收**：3 个日 shard、预期约 9 stock-days、键/列序/formal9/notebook 全通过，可执行正式列不允许全部 NaN。**fail-closed**：任一命令、hash 输入、coverage 或 notebook 执行失败即停；旧时区结果、旧 27/150、smoke 和正式根不得互相拼接。**【用户回填】**：revision、完成数、coverage、formal9、notebook、timing/RSS/磁盘及 acceptance bundle hash。
+一次 pilot 在同一 guard 内完成冻结参数加载、跨年 stock-day 因子、D1/formal9、代表 notebook 与证据 hash。旧时区结果、旧 27/150、smoke 和正式根不得拼接。任一资源事件、coverage、notebook 或 hash 校验失败都不得产生 marker。**【用户回填】**：STEP8 RUN_DIR、guard manifest 路径与实测峰值、完成数、coverage、formal9、notebook、timing 和磁盘；不得用本步数字代替 production canary。
 
 ## 9. 人工审核并批准 production inputs
 
-本步是**纯人工门，不再重复跑命令**。审核第 7 步校准报告和第 8 步 `theta_artifacts.sha256`、`preregister_after_compact.json`、`compact_acceptance_bundle.sha256`，在仓库外审批系统或只追加的 acceptance record 中写入独占一行的 `decision: APPROVED`，并绑定审核人、时间、Git revision、训练期和全部 hash。服务器进入第 10 步前，由操作人把该不可变记录导出为可读文件并设置：
+本步是**纯人工门，不重复跑业务命令**。审批记录必须是机器可解析 YAML，且精确包含以下字段：
+
+```yaml
+decision: APPROVED
+approver: <真实审核人>
+utc_time: <UTC ISO-8601>
+git_revision: <STEP8 与当前 HEAD 的完整 revision>
+train_period: 2020-01-02..2022-12-31
+step8_marker_sha256: <链上 STEP8 marker 实测 sha256>
+theta_artifacts_sha256: <STEP8 marker 中同名值>
+bundle_sha256: <STEP8 marker 的 artifacts_sha256>
+```
+
+审核第 7 步 RUN_DIR 内校准三产物与报告，以及第 8 步 `theta_artifacts.sha256`、`preregister_after_compact.json`、`step8_artifacts.sha256` 后，由审批系统导出不可变记录并设置：
 
 ```text
 SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record
@@ -201,112 +586,241 @@ SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record
 
 ## 10. production 前置、全链路 canary 与输入锁
 
-**一个人工启动块**
+本步先验证四类 observation 与人工审批，再按 kind 独立构建 baseline。panel、labels、两个 stage-2 命令全部固定 L2/单进程并各自包 guard；不做跨档位或跨工作负载比较。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "STEP10=FAIL line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
 
 ROOT="$SIRUI_OUTPUT_ROOT/algobench"
 ACCEPT="$ROOT/reports/acceptance"
 OBS="$ROOT/hist_observations/hist_observation_v1"
+BASELINES="$ROOT/hist_baselines/hist_baseline_v1"
 LIQ="$ROOT/anchors/liquidity_group_strict_prior_v1.parquet"
 RAW_REFERENCE_MANIFEST="$ROOT/anchors/raw/reference/batch_manifest.jsonl"
 ADJUSTED_REFERENCE_MANIFEST="$ROOT/attention/prices/adjusted_price_manifest.jsonl"
 VWAP_AUDIT="$ROOT/labels_d1_1030/audits/rqdata_vwap_units.json"
 APPROVAL_RECORD="${SIRUI_APPROVAL_RECORD:?export SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record}"
-mkdir -p "$ACCEPT"
+mkdir -p "$ACCEPT/runs" "$ACCEPT/CHAIN.jsonl.d"
+exec 9>"$ACCEPT/acceptance-chain.lock"
+flock -n 9
+RUN_DIR="$ACCEPT/runs/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir "$RUN_DIR"
+mkdir "$RUN_DIR/guards" "$RUN_DIR/logs" "$RUN_DIR/superseded"
+
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+snapshot_tree() {
+  local output="$1" root="$2"
+  if test -d "$root"; then
+    find "$root" -type f -print0 | sort -z | xargs -0 -r sha256sum
+  fi > "$output"
+}
+chain_knows_sha() {
+  local wanted="$1" marker recorded run_dir
+  while IFS=$'\t' read -r marker recorded; do
+    test -r "$marker" || return 1
+    test "$(sha256sum "$marker" | cut -d' ' -f1)" = "$recorded" || return 1
+    run_dir="$(jq -er '.run_dir' "$marker")"
+    if grep -R -F -q \
+      --include='*.sha256' --include='STEP*_SUCCESS.json' \
+      "$wanted" "$run_dir"; then
+      return 0
+    fi
+  done < <(find "$ACCEPT/CHAIN.jsonl.d" -type f -name '*.tsv' -exec cat {} +)
+  return 1
+}
+archive_file() {
+  local path="$1" digest
+  if test -e "$path"; then
+    digest="$(sha256sum "$path" | cut -d' ' -f1)"
+    chain_knows_sha "$digest" || {
+      echo "unchained fixed-path evidence: $path sha256=$digest" >&2
+      return 1
+    }
+    sha256sum "$path" >> "$RUN_DIR/superseded.sha256"
+    cp "$path" "$RUN_DIR/superseded/$(basename "$path").superseded"
+  fi
+}
+
+clean_gate
+disk_gate
+PREV_8="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/8.tsv" | cut -f1)"
+PREV_8_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/8.tsv" | cut -f2)"
+test -r "$PREV_8"
+test "$(sha256sum "$PREV_8" | cut -d' ' -f1)" = "$PREV_8_SHA"
+test "$(jq -er '.revision' "$PREV_8")" = "$(git rev-parse HEAD)"
 
 for input in \
   "$OBS/activity.parquet" \
   "$OBS/cancel_intensity.parquet" \
   "$OBS/lifetime.parquet" \
   "$OBS/response_latency.parquet" \
-  "$LIQ" \
-  "$RAW_REFERENCE_MANIFEST" \
-  "$ADJUSTED_REFERENCE_MANIFEST" \
-  "$VWAP_AUDIT" \
-  "$APPROVAL_RECORD"; do
-  test -r "$input"
+  "$LIQ" "$RAW_REFERENCE_MANIFEST" "$ADJUSTED_REFERENCE_MANIFEST" \
+  "$VWAP_AUDIT" "$APPROVAL_RECORD"; do
+  test -s "$input"
 done
-grep -Eq '^decision:[[:space:]]*APPROVED[[:space:]]*$' "$APPROVAL_RECORD"
-test -z "$(git status --porcelain --untracked-files=no)"
+du -sb "$OBS" > "$RUN_DIR/observation_du_bytes.txt"
+python - "$OBS" > "$RUN_DIR/observation_inputs.json.tmp" <<'PY'
+from __future__ import annotations
+import hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+items = []
+for name in ("activity", "cancel_intensity", "lifetime", "response_latency"):
+    path = root / f"{name}.parquet"
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    items.append({"kind": name, "path": str(path), "bytes": path.stat().st_size, "sha256": digest})
+print(json.dumps({"schema_version": "observation_inputs_v1", "items": items}, indent=2, sort_keys=True))
+PY
+python -m json.tool "$RUN_DIR/observation_inputs.json.tmp" >/dev/null
+mv "$RUN_DIR/observation_inputs.json.tmp" "$RUN_DIR/observation_inputs.json"
 
-# baseline 必须先于任何可复用的 production panel；否则 f08/f09/f50 等会被固化为 NaN。
-python scripts/build_hist_baselines.py \
-  --observation-root "$OBS" \
-  --output-root "$ROOT"
-BASELINES="$ROOT/hist_baselines/hist_baseline_v1"
-test -d "$BASELINES"
+cp "$APPROVAL_RECORD" "$RUN_DIR/approval_record.yaml"
+python - "$RUN_DIR/approval_record.yaml" "$PREV_8" "$PREV_8_SHA" \
+  > "$RUN_DIR/approval_validation.json.tmp" <<'PY'
+from __future__ import annotations
+import json, subprocess, sys
+from pathlib import Path
+import yaml
+
+record_path = Path(sys.argv[1])
+marker_path = Path(sys.argv[2])
+marker_sha = sys.argv[3]
+record = yaml.safe_load(record_path.read_text(encoding="utf-8"))
+marker = json.loads(marker_path.read_text(encoding="utf-8"))
+required = {
+    "decision", "approver", "utc_time", "git_revision", "train_period",
+    "step8_marker_sha256", "theta_artifacts_sha256", "bundle_sha256",
+}
+if not isinstance(record, dict) or not required.issubset(record):
+    raise SystemExit("approval record is missing required fields")
+head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+assert record["decision"] == "APPROVED"
+assert record["approver"] and record["utc_time"]
+assert record["git_revision"] == head == marker["revision"]
+assert record["train_period"] == "2020-01-02..2022-12-31"
+assert record["step8_marker_sha256"] == marker_sha
+assert record["theta_artifacts_sha256"] == marker["theta_artifacts_sha256"]
+assert record["bundle_sha256"] == marker["artifacts_sha256"]
+print(json.dumps({"passed": True, "record": record}, indent=2, sort_keys=True))
+PY
+python -m json.tool "$RUN_DIR/approval_validation.json.tmp" >/dev/null
+mv "$RUN_DIR/approval_validation.json.tmp" "$RUN_DIR/approval_validation.json"
+
+snapshot_tree "$RUN_DIR/baselines_pre.sha256" "$BASELINES"
+jq -n \
+  '{schema_version:"baseline_memory_decision_v1",
+    decision:"kind_independent_streaming",
+    estimate_bytes:null,
+    reason:"four BASELINE_KINDS are loaded, built, written, and released independently"}' \
+  > "$RUN_DIR/baseline_memory_decision.json"
+python scripts/run_guarded.py \
+  --name build_hist_baselines --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/baseline.manifest_path" \
+  --log "$RUN_DIR/logs/baseline.log" -- \
+  python -u scripts/build_hist_baselines.py \
+    --observation-root "$OBS" --output-root "$ROOT"
+check_guard "$RUN_DIR/guards/baseline.manifest_path"
 test -n "$(find "$BASELINES" -type f -print -quit)"
+snapshot_tree "$RUN_DIR/baselines_post.sha256" "$BASELINES"
 
+archive_file "$ACCEPT/production_inputs.sha256"
 {
   sha256sum \
     PLAN/factor_preregister.yaml \
     因子/algobench/configs/params_set01_frozen.yaml \
     因子/algobench/configs/attention_ic_1d3d.yaml \
     因子/algobench/configs/labels_d1_1030.yaml \
-    "$APPROVAL_RECORD" \
-    "$LIQ" \
-    "$RAW_REFERENCE_MANIFEST" \
-    "$ADJUSTED_REFERENCE_MANIFEST" \
-    "$VWAP_AUDIT" \
-    "$OBS/activity.parquet" \
-    "$OBS/cancel_intensity.parquet" \
-    "$OBS/lifetime.parquet" \
-    "$OBS/response_latency.parquet"
+    "$RUN_DIR/approval_record.yaml" "$LIQ" \
+    "$RAW_REFERENCE_MANIFEST" "$ADJUSTED_REFERENCE_MANIFEST" "$VWAP_AUDIT" \
+    "$OBS/activity.parquet" "$OBS/cancel_intensity.parquet" \
+    "$OBS/lifetime.parquet" "$OBS/response_latency.parquet"
   find "$BASELINES" -type f -print0 | sort -z | xargs -0 -r sha256sum
-} > "$ACCEPT/production_inputs.sha256"
-read -r INPUT_LOCK_SHA256 _ < <(sha256sum "$ACCEPT/production_inputs.sha256")
+} > "$RUN_DIR/production_inputs.sha256"
+cp "$RUN_DIR/production_inputs.sha256" "$ACCEPT/production_inputs.sha256.tmp"
+mv "$ACCEPT/production_inputs.sha256.tmp" "$ACCEPT/production_inputs.sha256"
+INPUT_LOCK_SHA256="$(sha256sum "$RUN_DIR/production_inputs.sha256" | cut -d' ' -f1)"
 
-# 旧 phase=all shard 若没有同一 input lock 的生产锁，禁止被 --resume 静默复用。
+snapshot_tree "$RUN_DIR/canary_pre.sha256" "$ROOT/panel_win0930_1030"
 PANEL_TEL="$ROOT/panel_win0930_1030/shards/date=2026-06-30.telemetry.json"
 if test -e "$PANEL_TEL"; then
   test -r "$ACCEPT/production_lock.json"
-  test "$(jq -er '.input_lock_sha256' "$ACCEPT/production_lock.json")" = \
-    "$INPUT_LOCK_SHA256"
+  test "$(jq -er '.input_lock_sha256' "$ACCEPT/production_lock.json")" = "$INPUT_LOCK_SHA256"
 fi
+python scripts/run_guarded.py \
+  --name canary_panel --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/canary_panel.manifest_path" \
+  --log "$RUN_DIR/logs/canary_panel.log" -- \
+  python -u scripts/run_formal_panel.py \
+    --start 2026-06-30 --end 2026-06-30 \
+    --phase all --workers 1 --compute-workers 2 --resume
+check_guard "$RUN_DIR/guards/canary_panel.manifest_path"
 
-python scripts/run_formal_panel.py \
-  --start 2026-06-30 --end 2026-06-30 \
-  --phase all --workers 16 --resume
+archive_file "$ACCEPT/production_lock.json"
 jq -e \
   --arg revision "$(git rev-parse HEAD)" \
-  --arg approval_record "$APPROVAL_RECORD" \
-  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
-  '
-    if (
-      .date == "2026-06-30"
-      and .phase == "all"
-      and .output_rows == (.expected_codes | length)
-    ) then {
-      revision: $revision,
-      approval_record: $approval_record,
-      input_lock_sha256: $input_lock_sha256,
-      date,
-      phase,
-      fingerprint,
-      registry_hash,
-      scorer_registry_hash,
-      engine_config_hash,
-      formal_columns_hash,
-      expected_codes_hash,
-      universe_fingerprint,
-      output_rows
-    } else error("production canary telemetry failed validation")
-    end
-  ' "$PANEL_TEL" > "$ACCEPT/production_lock.json"
+  --arg approval_record "$RUN_DIR/approval_record.yaml" \
+  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" '
+    if (.date == "2026-06-30" and .phase == "all"
+      and .output_rows == (.expected_codes | length))
+    then {revision:$revision, approval_record:$approval_record,
+      input_lock_sha256:$input_lock_sha256, date, phase, fingerprint,
+      registry_hash, scorer_registry_hash, engine_config_hash,
+      formal_columns_hash, expected_codes_hash, universe_fingerprint, output_rows}
+    else error("production canary telemetry failed validation") end
+  ' "$PANEL_TEL" > "$RUN_DIR/production_lock.json"
+cp "$RUN_DIR/production_lock.json" "$ACCEPT/production_lock.json.tmp"
+mv "$ACCEPT/production_lock.json.tmp" "$ACCEPT/production_lock.json"
 
-# 当前 production label CLI 仍是独立 scheduler；先把这一条剩余的重复 L2 路径纳入 canary。
-python scripts/build_labels_d1_1030.py \
-  --start 2026-06-30 --end 2026-06-30 \
-  --extract-workers 16 --compute-workers 16
-python scripts/build_nonrandom_placebo.py \
-  --date 2026-06-30 --output-root "$ROOT" --resume
-python scripts/build_idio_decomposition.py \
-  --date 2026-06-30 --liquidity-groups "$LIQ" \
-  --output-root "$ROOT" --resume
+python scripts/run_guarded.py \
+  --name canary_labels --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/canary_labels.manifest_path" \
+  --log "$RUN_DIR/logs/canary_labels.log" -- \
+  python -u scripts/build_labels_d1_1030.py \
+    --start 2026-06-30 --end 2026-06-30 \
+    --extract-workers 1 --compute-workers 2
+check_guard "$RUN_DIR/guards/canary_labels.manifest_path"
+python scripts/run_guarded.py \
+  --name canary_nonrandom --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/canary_nonrandom.manifest_path" \
+  --log "$RUN_DIR/logs/canary_nonrandom.log" -- \
+  python -u scripts/build_nonrandom_placebo.py \
+    --date 2026-06-30 --output-root "$ROOT" --resume
+check_guard "$RUN_DIR/guards/canary_nonrandom.manifest_path"
+python scripts/run_guarded.py \
+  --name canary_idio --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/canary_idio.manifest_path" \
+  --log "$RUN_DIR/logs/canary_idio.log" -- \
+  python -u scripts/build_idio_decomposition.py \
+    --date 2026-06-30 --liquidity-groups "$LIQ" \
+    --output-root "$ROOT" --resume
+check_guard "$RUN_DIR/guards/canary_idio.manifest_path"
 
 CANARY_ROWS="$(jq -er '.output_rows' "$PANEL_TEL")"
 LABEL_MANIFEST="$ROOT/labels_d1_1030/shards/date=2026-06-30.manifest.json"
@@ -317,116 +831,195 @@ jq -e -s --argjson rows "$CANARY_ROWS" '
   and .[0].date == "2026-06-30"
   and .[0].output_rows == .[0].expected_code_count
   and .[0].output_rows >= $rows
-  and all(.[1:][];
-    .date == "2026-06-30"
-    and .stock_rows == $rows
-    and .l2_replay_count == 0
-    and .return_labels_read == false
-  )
+  and all(.[1:][]; .date == "2026-06-30" and .stock_rows == $rows
+    and .l2_replay_count == 0 and .return_labels_read == false)
 ' "$LABEL_MANIFEST" "$NONRANDOM_MANIFEST" "$IDIO_MANIFEST" >/dev/null
-python - "$ROOT" 2026-06-30 <<'PY'
-from pathlib import Path
-import sys
 
-import pandas as pd
-
-root, day = Path(sys.argv[1]), sys.argv[2]
-panel = pd.read_parquet(
-    root / "panel_win0930_1030" / "shards" / f"date={day}.parquet",
-    columns=["date", "code"],
-)
-labels = pd.read_parquet(
-    root / "labels_d1_1030" / "shards" / f"date={day}.parquet",
-    columns=["date", "code"],
-)
-for name, frame in (("panel", panel), ("labels", labels)):
-    if frame.duplicated(["date", "code"]).any():
-        raise SystemExit(f"{name} has duplicate keys on {day}")
-panel_codes = set(panel["code"].astype(str).str.zfill(6))
-label_codes = set(labels["code"].astype(str).str.zfill(6))
-missing = sorted(panel_codes - label_codes)
-if missing:
-    raise SystemExit(f"labels miss {len(missing)} panel codes on {day}: {missing[:10]}")
-print(f"label-key-coverage date={day} panel_codes={len(panel_codes)} missing=0")
-PY
-
+while IFS= read -r -d '' pointer; do
+  sha256sum "$(cat "$pointer")"
+done < <(find "$RUN_DIR/guards" -name '*.manifest_path' -print0 | sort -z) \
+  > "$RUN_DIR/guard_manifests.sha256"
 sha256sum \
-  "$PANEL_TEL" \
-  "$LABEL_MANIFEST" \
-  "$NONRANDOM_MANIFEST" \
-  "$IDIO_MANIFEST" \
-  > "$ACCEPT/canary_outputs.sha256"
-sha256sum -c "$ACCEPT/production_inputs.sha256"
-jq . "$ACCEPT/production_lock.json"
+  "$RUN_DIR/observation_inputs.json" "$RUN_DIR/observation_du_bytes.txt" \
+  "$RUN_DIR/approval_record.yaml" "$RUN_DIR/approval_validation.json" \
+  "$RUN_DIR/baseline_memory_decision.json" \
+  "$RUN_DIR/baselines_pre.sha256" "$RUN_DIR/baselines_post.sha256" \
+  "$RUN_DIR/production_inputs.sha256" "$RUN_DIR/production_lock.json" \
+  "$PANEL_TEL" "$LABEL_MANIFEST" "$NONRANDOM_MANIFEST" "$IDIO_MANIFEST" \
+  "$RUN_DIR/guard_manifests.sha256" "$RUN_DIR/git_porcelain.txt" \
+  > "$RUN_DIR/step10_artifacts.sha256"
+
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" --arg run_dir "$RUN_DIR" \
+  --arg prev_marker "$PREV_8" --arg prev_sha256 "$PREV_8_SHA" \
+  --arg git_porcelain "git_porcelain.txt" \
+  --arg observation_inputs_sha256 "$(sha256sum "$RUN_DIR/observation_inputs.json" | cut -d' ' -f1)" \
+  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
+  --arg guard_manifests_sha256 "$(sha256sum "$RUN_DIR/guard_manifests.sha256" | cut -d' ' -f1)" \
+  --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/step10_artifacts.sha256" | cut -d' ' -f1)" \
+  '{step:"10", utc:(now|todate), revision:$revision, run_dir:$run_dir,
+    prev_marker:$prev_marker, prev_marker_sha256:$prev_sha256,
+    git_porcelain:$git_porcelain,
+    observation_inputs_sha256:$observation_inputs_sha256,
+    input_lock_sha256:$input_lock_sha256,
+    guard_manifests_sha256:$guard_manifests_sha256,
+    artifacts_sha256:$artifacts_sha256}' \
+  > "$RUN_DIR/STEP10_SUCCESS.json.tmp"
+mv "$RUN_DIR/STEP10_SUCCESS.json.tmp" "$RUN_DIR/STEP10_SUCCESS.json"
+printf '%s\t%s\n' "$RUN_DIR/STEP10_SUCCESS.json" \
+  "$(sha256sum "$RUN_DIR/STEP10_SUCCESS.json" | cut -d' ' -f1)" \
+  >> "$ACCEPT/CHAIN.jsonl.d/10.tsv"
+echo "STEP10=PASS run_dir=$RUN_DIR"
 ```
 
-**合并内容与依赖顺序**：原第 11 步 baseline 提前到首次 production panel 之前；同一 canary 块再顺序完成 stock-day 全因子、formal9、f48/f49 和 f53。primary stock-day 因子由 `run_formal_panel.py` 在同一股票日回放内共享 lifecycle、prestate、pair、market-impact、placebo 等中间产物后统一计算，不再逐因子启动。f48/f49 与 f53 保留各自原子 shard/manifest，但都只读第一阶段产物，`l2_replay_count=0`。**当前唯一不能仅靠改 RUNBOOK 消掉的重复**：正式 `build_labels_d1_1030.py` 尚无“挂到 formal panel scheduler”的 CLI，所以标签仍会做第二次整日 trade 抽取；pilot 已共享，production 要完全共享需另改入口代码。**fail-closed**：baseline 来源/normalizer 未批准、历史 observation 缺失、审批记录或 hash 漂移、旧未锁定 shard、canary 任一 manifest/资源/磁盘门失败，都不得进入第 11 步。**【用户回填】**：baseline 覆盖、input lock、canary 行数/三表行数、factor coverage/H_k、标签 coverage、stage-2 分布、timing/RSS/磁盘投影。
+如果 `hist_observations/hist_observation_v1` 或任一 observation parquet 缺失，本步状态就是 `BLOCKED`；不能创建空文件或回填数字。baseline、panel、labels、两个 stage-2 的 guard 与 `check_guard` 缺一不可。**【用户回填】**：panel/labels canary guard manifest 路径和各自实测峰值、baseline 覆盖、input lock、行数、coverage、stage-2 分布、timing 与磁盘；不得做跨工作负载比较。
 
 ## 11. 全量生产流水线
 
-**一个人工启动块；块内按 panel → labels → stage-2 的依赖顺序执行**
+panel 与 labels 各自维护独立档位，均从 L2 起步。每月块严格执行：磁盘门 → 状态机翻译 worker 数 → guard → `check_guard` → 状态机计算下一档。运行中人工修改档位变量无效；唯一轨迹是锁内追加的 `ladder_log.jsonl`。stage-2 逐日单进程，不参与档位比较。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
-set -euo pipefail
+set -Eeuo pipefail
 shopt -s nullglob
+trap 'echo "STEP11=FAIL line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
 
 ROOT="$SIRUI_OUTPUT_ROOT/algobench"
 ACCEPT="$ROOT/reports/acceptance"
 LIQ="$ROOT/anchors/liquidity_group_strict_prior_v1.parquet"
-test -r "$ACCEPT/production_lock.json"
-test -r "$ACCEPT/canary_outputs.sha256"
-sha256sum -c "$ACCEPT/production_inputs.sha256"
-read -r INPUT_LOCK_SHA256 _ < <(sha256sum "$ACCEPT/production_inputs.sha256")
+mkdir -p "$ACCEPT/runs" "$ACCEPT/CHAIN.jsonl.d"
+exec 9>"$ACCEPT/acceptance-chain.lock"
+flock -n 9
+RUN_DIR="$ACCEPT/runs/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir "$RUN_DIR"
+mkdir "$RUN_DIR/guards" "$RUN_DIR/logs" "$RUN_DIR/superseded"
+
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+snapshot_tree() {
+  local output="$1" root="$2"
+  if test -d "$root"; then
+    find "$root" -type f -print0 | sort -z | xargs -0 -r sha256sum
+  fi > "$output"
+}
+chain_knows_sha() {
+  local wanted="$1" marker recorded run_dir
+  while IFS=$'\t' read -r marker recorded; do
+    test -r "$marker" || return 1
+    test "$(sha256sum "$marker" | cut -d' ' -f1)" = "$recorded" || return 1
+    run_dir="$(jq -er '.run_dir' "$marker")"
+    if grep -R -F -q \
+      --include='*.sha256' --include='STEP*_SUCCESS.json' \
+      "$wanted" "$run_dir"; then
+      return 0
+    fi
+  done < <(find "$ACCEPT/CHAIN.jsonl.d" -type f -name '*.tsv' -exec cat {} +)
+  return 1
+}
+archive_file() {
+  local path="$1" digest
+  if test -e "$path"; then
+    digest="$(sha256sum "$path" | cut -d' ' -f1)"
+    chain_knows_sha "$digest" || {
+      echo "unchained fixed-path evidence: $path sha256=$digest" >&2
+      return 1
+    }
+    sha256sum "$path" >> "$RUN_DIR/superseded.sha256"
+    cp "$path" "$RUN_DIR/superseded/$(basename "$path").superseded"
+  fi
+}
+
+clean_gate
+disk_gate
+PREV_10="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/10.tsv" | cut -f1)"
+PREV_10_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/10.tsv" | cut -f2)"
+test -r "$PREV_10"
+test "$(sha256sum "$PREV_10" | cut -d' ' -f1)" = "$PREV_10_SHA"
+test "$(jq -er '.revision' "$PREV_10")" = "$(git rev-parse HEAD)"
+STEP10_RUN_DIR="$(jq -er '.run_dir' "$PREV_10")"
+INPUT_LOCK_SHA256="$(jq -er '.input_lock_sha256' "$PREV_10")"
+test "$(sha256sum "$ACCEPT/production_inputs.sha256" | cut -d' ' -f1)" = "$INPUT_LOCK_SHA256"
+test "$(sha256sum "$STEP10_RUN_DIR/production_inputs.sha256" | cut -d' ' -f1)" = "$INPUT_LOCK_SHA256"
+
 IFS=$'\t' read -r \
-  LOCKED_INPUT_SHA256 \
-  APPROVED_REGISTRY_HASH \
-  APPROVED_SCORER_HASH \
-  APPROVED_ENGINE_HASH \
-  APPROVED_COLUMNS_HASH \
-  < <(jq -er '[
-    .input_lock_sha256,
-    .registry_hash,
-    .scorer_registry_hash,
-    .engine_config_hash,
-    .formal_columns_hash
-  ] | @tsv' "$ACCEPT/production_lock.json")
+  LOCKED_INPUT_SHA256 APPROVED_REGISTRY_HASH APPROVED_SCORER_HASH \
+  APPROVED_ENGINE_HASH APPROVED_COLUMNS_HASH \
+  < <(jq -er '[.input_lock_sha256, .registry_hash, .scorer_registry_hash,
+    .engine_config_hash, .formal_columns_hash] | @tsv' \
+    "$STEP10_RUN_DIR/production_lock.json")
 test "$LOCKED_INPUT_SHA256" = "$INPUT_LOCK_SHA256"
 
-# 首次 full run 只允许已锁定 canary 这一份 phase=all；marker 让同一 input lock 的中断任务可安全 resume。
 FULL_RUN_MARKER="$ACCEPT/full_run_input_lock.json"
-if test -e "$FULL_RUN_MARKER"; then
-  test "$(jq -er '.input_lock_sha256' "$FULL_RUN_MARKER")" = \
-    "$INPUT_LOCK_SHA256"
-else
-  EXISTING_TELEMETRIES=("$ROOT"/panel_win0930_1030/shards/date=*.telemetry.json)
-  for telemetry in "${EXISTING_TELEMETRIES[@]}"; do
-    day="$(basename "$telemetry" .telemetry.json)"
-    day="${day#date=}"
-    phase="$(jq -er '.phase' "$telemetry")"
-    if [[ "$phase" == "all" && "$day" != "2026-06-30" ]]; then
-      echo "unlocked phase=all shard exists: $telemetry" >&2
-      exit 1
-    fi
-  done
-  jq -n \
-    --arg revision "$(git rev-parse HEAD)" \
-    --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
-    '{revision: $revision, input_lock_sha256: $input_lock_sha256}' \
-    > "$FULL_RUN_MARKER.tmp"
-  mv "$FULL_RUN_MARKER.tmp" "$FULL_RUN_MARKER"
-fi
+archive_file "$FULL_RUN_MARKER"
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" \
+  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
+  '{revision:$revision, input_lock_sha256:$input_lock_sha256}' \
+  > "$RUN_DIR/full_run_input_lock.json"
+cp "$RUN_DIR/full_run_input_lock.json" "$FULL_RUN_MARKER.tmp"
+mv "$FULL_RUN_MARKER.tmp" "$FULL_RUN_MARKER"
 
-# 一次 full panel 启动覆盖全部已注册 stock-day 因子；canary 同 fingerprint 自动 resume。
-python scripts/run_formal_panel.py \
-  --start 2020-01-02 --end 2026-07-01 \
-  --phase all --workers 16 --resume
+mapfile -t CHUNKS < <(python - <<'PY'
+from datetime import date, timedelta
+start, end = date(2020, 1, 2), date(2026, 7, 1)
+cur = start
+while cur <= end:
+    nxt = date(cur.year + (cur.month == 12), cur.month % 12 + 1, 1)
+    print(cur.isoformat(), min(nxt - timedelta(days=1), end).isoformat())
+    cur = nxt
+PY
+)
 
-# 只把经过 phase/hash/完整行数校验的 production telemetry 写入 stage-2 白名单。
+snapshot_tree "$RUN_DIR/panel_pre.sha256" "$ROOT/panel_win0930_1030"
+PANEL_LEVEL=2
+for chunk in "${CHUNKS[@]}"; do
+  read -r CSTART CEND <<< "$chunk"
+  disk_gate
+  read -r EXTRACT_WORKERS COMPUTE_WORKERS \
+    < <(python scripts/ladder_next.py --level "$PANEL_LEVEL" --print-workers)
+  pointer="$RUN_DIR/guards/panel_${CSTART}.manifest_path"
+  python scripts/run_guarded.py \
+    --name "panel_${CSTART}" --memory-max 100G \
+    --manifest-out "$pointer" \
+    --log "$RUN_DIR/logs/panel_${CSTART}.log" -- \
+    python -u scripts/run_formal_panel.py \
+      --start "$CSTART" --end "$CEND" --phase all \
+      --workers "$EXTRACT_WORKERS" --compute-workers "$COMPUTE_WORKERS" --resume
+  check_guard "$pointer"
+  read -r _ _ < <(python scripts/ladder_next.py \
+    --workload panel --level "$PANEL_LEVEL" \
+    --manifest "$(cat "$pointer")" \
+    --ladder-log "$RUN_DIR/ladder_log.jsonl")
+  PANEL_LEVEL="$(tail -n 1 "$RUN_DIR/ladder_log.jsonl" | jq -er '.next_level')"
+done
+
+: > "$RUN_DIR/production_dates.new"
 TELEMETRIES=("$ROOT"/panel_win0930_1030/shards/date=*.telemetry.json)
 (( ${#TELEMETRIES[@]} > 0 ))
-: > "$ACCEPT/production_dates.txt"
 for telemetry in "${TELEMETRIES[@]}"; do
   day="$(basename "$telemetry" .telemetry.json)"
   day="${day#date=}"
@@ -434,117 +1027,220 @@ for telemetry in "${TELEMETRIES[@]}"; do
     continue
   fi
   jq -e \
-    --arg day "$day" \
-    --arg registry "$APPROVED_REGISTRY_HASH" \
-    --arg scorer "$APPROVED_SCORER_HASH" \
-    --arg engine "$APPROVED_ENGINE_HASH" \
+    --arg day "$day" --arg registry "$APPROVED_REGISTRY_HASH" \
+    --arg scorer "$APPROVED_SCORER_HASH" --arg engine "$APPROVED_ENGINE_HASH" \
     --arg columns "$APPROVED_COLUMNS_HASH" '
-      .date == $day
-      and .phase == "all"
-      and .registry_hash == $registry
-      and .scorer_registry_hash == $scorer
-      and .engine_config_hash == $engine
-      and .formal_columns_hash == $columns
+      .date == $day and .phase == "all"
+      and .registry_hash == $registry and .scorer_registry_hash == $scorer
+      and .engine_config_hash == $engine and .formal_columns_hash == $columns
       and .output_rows == (.expected_codes | length)
     ' "$telemetry" >/dev/null
-  printf '%s\n' "$day" >> "$ACCEPT/production_dates.txt"
+  printf '%s\n' "$day" >> "$RUN_DIR/production_dates.new"
 done
-sort -u -o "$ACCEPT/production_dates.txt" "$ACCEPT/production_dates.txt"
-test -s "$ACCEPT/production_dates.txt"
+sort -u "$RUN_DIR/production_dates.new" > "$RUN_DIR/production_dates.txt"
+test -s "$RUN_DIR/production_dates.txt"
+archive_file "$ACCEPT/production_dates.txt"
+cp "$RUN_DIR/production_dates.txt" "$ACCEPT/production_dates.txt.tmp"
+mv "$ACCEPT/production_dates.txt.tmp" "$ACCEPT/production_dates.txt"
 
-# 当前正式入口的第二次、也是唯一剩余的 L2 trade 抽取。
-python scripts/build_labels_d1_1030.py \
-  --start 2020-01-02 --end 2026-07-01 \
-  --extract-workers 16 --compute-workers 16
+snapshot_tree "$RUN_DIR/labels_pre.sha256" "$ROOT/labels_d1_1030"
+LABEL_LEVEL=2
+for chunk in "${CHUNKS[@]}"; do
+  read -r CSTART CEND <<< "$chunk"
+  disk_gate
+  read -r EXTRACT_WORKERS COMPUTE_WORKERS \
+    < <(python scripts/ladder_next.py --level "$LABEL_LEVEL" --print-workers)
+  pointer="$RUN_DIR/guards/labels_${CSTART}.manifest_path"
+  python scripts/run_guarded.py \
+    --name "labels_${CSTART}" --memory-max 100G \
+    --manifest-out "$pointer" \
+    --log "$RUN_DIR/logs/labels_${CSTART}.log" -- \
+    python -u scripts/build_labels_d1_1030.py \
+      --start "$CSTART" --end "$CEND" \
+      --extract-workers "$EXTRACT_WORKERS" --compute-workers "$COMPUTE_WORKERS"
+  check_guard "$pointer"
+  read -r _ _ < <(python scripts/ladder_next.py \
+    --workload labels --level "$LABEL_LEVEL" \
+    --manifest "$(cat "$pointer")" \
+    --ladder-log "$RUN_DIR/ladder_log.jsonl")
+  LABEL_LEVEL="$(tail -n 1 "$RUN_DIR/ladder_log.jsonl" | jq -er '.next_level')"
+done
 
-# labels 是 szse_all，panel 是有 L2 的子集；一次扫描确认每个 panel 键都有对应 label 键。
-python - "$ROOT" "$ACCEPT/production_dates.txt" <<'PY'
+python scripts/run_guarded.py \
+  --name label_key_validation --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/label_keys.manifest_path" \
+  --log "$RUN_DIR/logs/label_keys.log" -- \
+  python -u - "$ROOT" "$RUN_DIR/production_dates.txt" <<'PY'
 from pathlib import Path
 import sys
-
 import pandas as pd
-
 root = Path(sys.argv[1])
-dates = [
-    value.strip()
-    for value in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()
-    if value.strip()
-]
+dates = [v.strip() for v in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines() if v.strip()]
 for day in dates:
-    panel = pd.read_parquet(
-        root / "panel_win0930_1030" / "shards" / f"date={day}.parquet",
-        columns=["date", "code"],
-    )
-    labels = pd.read_parquet(
-        root / "labels_d1_1030" / "shards" / f"date={day}.parquet",
-        columns=["date", "code"],
-    )
+    panel = pd.read_parquet(root / "panel_win0930_1030" / "shards" / f"date={day}.parquet", columns=["date", "code"])
+    labels = pd.read_parquet(root / "labels_d1_1030" / "shards" / f"date={day}.parquet", columns=["date", "code"])
     for name, frame in (("panel", panel), ("labels", labels)):
         if frame.duplicated(["date", "code"]).any():
             raise SystemExit(f"{name} has duplicate keys on {day}")
-    panel_codes = set(panel["code"].astype(str).str.zfill(6))
-    label_codes = set(labels["code"].astype(str).str.zfill(6))
-    missing = sorted(panel_codes - label_codes)
+    missing = sorted(set(panel["code"].astype(str).str.zfill(6)) - set(labels["code"].astype(str).str.zfill(6)))
     if missing:
-        raise SystemExit(
-            f"labels miss {len(missing)} panel codes on {day}: {missing[:10]}"
-        )
+        raise SystemExit(f"labels miss {len(missing)} panel codes on {day}: {missing[:10]}")
 print(f"label-key-coverage dates={len(dates)} missing=0")
 PY
+check_guard "$RUN_DIR/guards/label_keys.manifest_path"
 
-# 两个 stage-2 processor 合并在同一日期循环，不扫 phase=train 或未批准 shard，也不重放 L2。
 while IFS= read -r day; do
-  telemetry="$ROOT/panel_win0930_1030/shards/date=$day.telemetry.json"
-  rows="$(jq -er '.output_rows' "$telemetry")"
-  python scripts/build_nonrandom_placebo.py \
-    --date "$day" --output-root "$ROOT" --resume
-  python scripts/build_idio_decomposition.py \
-    --date "$day" --liquidity-groups "$LIQ" \
-    --output-root "$ROOT" --resume
-
-  label_manifest="$ROOT/labels_d1_1030/shards/date=$day.manifest.json"
-  nonrandom_manifest="$ROOT/stage2/nonrandom_placebo_v1/shards/date=$day.manifest.json"
-  idio_manifest="$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.manifest.json"
+  disk_gate
+  rows="$(jq -er '.output_rows' \
+    "$ROOT/panel_win0930_1030/shards/date=$day.telemetry.json")"
+  for processor in nonrandom idio; do
+    pointer="$RUN_DIR/guards/stage2_${day}_${processor}.manifest_path"
+    if [[ "$processor" == "nonrandom" ]]; then
+      command=(python -u scripts/build_nonrandom_placebo.py
+        --date "$day" --output-root "$ROOT" --resume)
+    else
+      command=(python -u scripts/build_idio_decomposition.py
+        --date "$day" --liquidity-groups "$LIQ" --output-root "$ROOT" --resume)
+    fi
+    python scripts/run_guarded.py \
+      --name "stage2_${day}_${processor}" --memory-max 100G \
+      --manifest-out "$pointer" \
+      --log "$RUN_DIR/logs/stage2_${day}_${processor}.log" -- \
+      "${command[@]}"
+    check_guard "$pointer"
+  done
   jq -e -s --arg day "$day" --argjson rows "$rows" '
-    length == 3
-    and .[0].date == $day
+    length == 3 and .[0].date == $day
     and .[0].output_rows == .[0].expected_code_count
     and .[0].output_rows >= $rows
-    and all(.[1:][];
-      .date == $day
-      and .stock_rows == $rows
-      and .l2_replay_count == 0
-      and .return_labels_read == false
-    )
-  ' "$label_manifest" "$nonrandom_manifest" "$idio_manifest" >/dev/null
-done < "$ACCEPT/production_dates.txt"
+    and all(.[1:][]; .date == $day and .stock_rows == $rows
+      and .l2_replay_count == 0 and .return_labels_read == false)
+  ' \
+    "$ROOT/labels_d1_1030/shards/date=$day.manifest.json" \
+    "$ROOT/stage2/nonrandom_placebo_v1/shards/date=$day.manifest.json" \
+    "$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.manifest.json" \
+    >/dev/null
+done < "$RUN_DIR/production_dates.txt"
 
-sha256sum -c "$ACCEPT/production_inputs.sha256"
+while IFS= read -r -d '' pointer; do
+  sha256sum "$(cat "$pointer")"
+done < <(find "$RUN_DIR/guards" -name '*.manifest_path' -print0 | sort -z) \
+  > "$RUN_DIR/guard_manifests.sha256"
+test -s "$RUN_DIR/ladder_log.jsonl"
+sha256sum \
+  "$RUN_DIR/full_run_input_lock.json" "$RUN_DIR/production_dates.txt" \
+  "$RUN_DIR/panel_pre.sha256" "$RUN_DIR/labels_pre.sha256" \
+  "$RUN_DIR/ladder_log.jsonl" "$RUN_DIR/guard_manifests.sha256" \
+  "$RUN_DIR/git_porcelain.txt" "$STEP10_RUN_DIR/production_inputs.sha256" \
+  > "$RUN_DIR/step11_artifacts.sha256"
+
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" --arg run_dir "$RUN_DIR" \
+  --arg prev_marker "$PREV_10" --arg prev_sha256 "$PREV_10_SHA" \
+  --arg git_porcelain "git_porcelain.txt" \
+  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
+  --arg guard_manifests_sha256 "$(sha256sum "$RUN_DIR/guard_manifests.sha256" | cut -d' ' -f1)" \
+  --arg ladder_log_sha256 "$(sha256sum "$RUN_DIR/ladder_log.jsonl" | cut -d' ' -f1)" \
+  --arg production_dates_sha256 "$(sha256sum "$RUN_DIR/production_dates.txt" | cut -d' ' -f1)" \
+  --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/step11_artifacts.sha256" | cut -d' ' -f1)" \
+  '{step:"11", utc:(now|todate), revision:$revision, run_dir:$run_dir,
+    prev_marker:$prev_marker, prev_marker_sha256:$prev_sha256,
+    git_porcelain:$git_porcelain, input_lock_sha256:$input_lock_sha256,
+    guard_manifests_sha256:$guard_manifests_sha256,
+    ladder_log_sha256:$ladder_log_sha256,
+    production_dates_sha256:$production_dates_sha256,
+    artifacts_sha256:$artifacts_sha256}' \
+  > "$RUN_DIR/STEP11_SUCCESS.json.tmp"
+mv "$RUN_DIR/STEP11_SUCCESS.json.tmp" "$RUN_DIR/STEP11_SUCCESS.json"
+printf '%s\t%s\n' "$RUN_DIR/STEP11_SUCCESS.json" \
+  "$(sha256sum "$RUN_DIR/STEP11_SUCCESS.json" | cut -d' ' -f1)" \
+  >> "$ACCEPT/CHAIN.jsonl.d/11.tsv"
+echo "STEP11=PASS run_dir=$RUN_DIR"
 ```
 
-**合并结果**：操作人只启动一次全量块。全部 primary stock-day 因子共用第一阶段回放和 shared artifacts；formal9 作为当前独立入口完成第二次 trade 抽取；f48/f49 与 f53 在同一逐日循环内消费已批准的 raw panel，保持独立产物但不访问 L2。第 7 步 `phase=train` shard 即使留在同一根，也不会进入 stage-2 白名单。**验收**：full panel 命令失败日为 0；白名单内每日电报码、四项 hash、行数一致；labels 自身行数等于其 `szse_all` expected count 且覆盖全部 panel 键；两类 stage-2 每日行数等于 raw panel；分数仅 `[0,1]`/NaN，NaN 有原因；末尾 input lock 复核通过。**resume 粒度**：panel、labels、两个 stage-2 都按完整日 resume；canary 自动跳过，输入变化则对应完整日失效。**资源/磁盘门**：workers≤16；按 canary 投影持续记录真实 p50/p95/max、RSS 和每日 bytes，超门立即停止，不拆小时、不删除 raw。**【用户回填】**：生产日期数/股票日、失败/blocked、factor/formal9 coverage、H_k、置换有效率、idio 分组覆盖、timing/RSS/磁盘。
+panel、labels 与两个 stage-2 都按完整日 resume；canary 仅在 fingerprint/input lock 一致时复用。每月/每日均有独立 log 与 manifest pointer，所有 manifest 聚合入链。档位只能由 `ladder_next.py` 产生，禁止操作人在循环中改档。**【用户回填】**：生产日期数/股票日、panel/labels 各自 ladder 轨迹、失败/blocked、coverage、H_k、置换有效率、idio 分组覆盖、真实 timing/RSS/磁盘。
 
 ## 12. notebook 全 inventory、最终验收与归档
 
-**一个人工启动块**
+builder 运行前必须把现有 notebook hash inventory 封存进本轮 RUN_DIR；生成与执行整体包 guard。最终 preregister JSON、生产日派生产物、notebook post inventory、磁盘记录和放行证据全部留在 RUN_DIR。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "STEP12=FAIL line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
 
 ROOT="$SIRUI_OUTPUT_ROOT/algobench"
 ACCEPT="$ROOT/reports/acceptance"
-mkdir -p "$ROOT/reports"
-sha256sum -c "$ACCEPT/production_inputs.sha256"
+mkdir -p "$ACCEPT/runs" "$ACCEPT/CHAIN.jsonl.d"
+exec 9>"$ACCEPT/acceptance-chain.lock"
+flock -n 9
+RUN_DIR="$ACCEPT/runs/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir "$RUN_DIR"
+mkdir "$RUN_DIR/guards" "$RUN_DIR/logs"
 
-# --execute 会先生成再执行，不再重复调用一次无 --execute 的 dry run。
-python scripts/build_formal_notebooks.py --execute --kernel rq
+export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
+check_guard() {
+  local pointer="$1" manifest
+  test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
+  jq -e '
+    (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
+    and (.scope.events_delta.oom_kill == 0)
+    and (.scope.events_delta.oom == 0)
+    and (.scope.events_delta.max == 0)
+    and (.parent_slice.events_delta.high == 0)
+    and (.parent_slice.events_delta.oom_kill == 0)
+  ' "$manifest" >/dev/null
+}
+disk_gate() {
+  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+}
+clean_gate() {
+  git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
+  awk -v allow="$SIRUI_GEN_ALLOWLIST" '
+    { path=substr($0,4); if (path !~ allow) bad=1 }
+    END { exit bad }
+  ' "$RUN_DIR/git_porcelain.txt"
+}
+
+clean_gate
+disk_gate
+PREV_11="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/11.tsv" | cut -f1)"
+PREV_11_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/11.tsv" | cut -f2)"
+test -r "$PREV_11"
+test "$(sha256sum "$PREV_11" | cut -d' ' -f1)" = "$PREV_11_SHA"
+test "$(jq -er '.revision' "$PREV_11")" = "$(git rev-parse HEAD)"
+STEP11_RUN_DIR="$(jq -er '.run_dir' "$PREV_11")"
+STEP10_MARKER="$(jq -er '.prev_marker' "$PREV_11")"
+STEP10_RUN_DIR="$(jq -er '.run_dir' "$STEP10_MARKER")"
+INPUT_LOCK_SHA256="$(jq -er '.input_lock_sha256' "$PREV_11")"
+test "$(sha256sum "$ACCEPT/production_inputs.sha256" | cut -d' ' -f1)" = "$INPUT_LOCK_SHA256"
+test "$(sha256sum "$STEP10_RUN_DIR/production_inputs.sha256" | cut -d' ' -f1)" = "$INPUT_LOCK_SHA256"
+
+find 因子/algobench/research/新factors -type f -name '*.ipynb' -print0 \
+  | sort -z | xargs -0 -r sha256sum \
+  > "$RUN_DIR/notebooks_pre.sha256"
+
+python scripts/run_guarded.py \
+  --name build_formal_notebooks --memory-max 100G \
+  --manifest-out "$RUN_DIR/guards/notebooks.manifest_path" \
+  --log "$RUN_DIR/logs/notebooks.log" -- \
+  python -u scripts/build_formal_notebooks.py --execute --kernel rq
+check_guard "$RUN_DIR/guards/notebooks.manifest_path"
+
+find 因子/algobench/research/新factors -type f -name '*.ipynb' -print0 \
+  | sort -z | xargs -0 -r sha256sum \
+  > "$RUN_DIR/notebooks.sha256"
+test -s "$RUN_DIR/notebooks.sha256"
 python scripts/validate_preregister.py --json \
-  > "$ROOT/reports/final_preregister_inventory.json"
+  > "$RUN_DIR/final_preregister_inventory.json.tmp"
+python -m json.tool "$RUN_DIR/final_preregister_inventory.json.tmp" >/dev/null
+mv "$RUN_DIR/final_preregister_inventory.json.tmp" \
+  "$RUN_DIR/final_preregister_inventory.json"
 
-# 一次顺序扫描锁定最终日 shard/manifest；不重算因子，也不访问 L2。
-: > "$ACCEPT/production_artifacts.sha256"
+: > "$RUN_DIR/production_artifacts.sha256"
 while IFS= read -r day; do
   sha256sum \
     "$ROOT/panel_win0930_1030/shards/date=$day.parquet" \
@@ -555,37 +1251,103 @@ while IFS= read -r day; do
     "$ROOT/stage2/nonrandom_placebo_v1/shards/date=$day.manifest.json" \
     "$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.parquet" \
     "$ROOT/stage2/idiosyncratic_active_v1/shards/date=$day.manifest.json" \
-    >> "$ACCEPT/production_artifacts.sha256"
-done < "$ACCEPT/production_dates.txt"
-find 因子/algobench/research/新factors -type f -name '*.ipynb' -print0 \
-  | sort -z | xargs -0 -r sha256sum \
-  > "$ACCEPT/notebooks.sha256"
-test -s "$ACCEPT/notebooks.sha256"
+    >> "$RUN_DIR/production_artifacts.sha256"
+done < "$STEP11_RUN_DIR/production_dates.txt"
 
-du -sh \
-  "$ROOT/anchors/raw/reference" \
-  "$ROOT/panel_win0930_1030" \
-  "$ROOT/pair_candidates" \
-  "$ROOT/placebo_sufficient" \
-  "$ROOT/hist_baselines" \
-  "$ROOT/stage2" \
-  "$ROOT/labels_d1_1030"
-df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+du -sb \
+  "$ROOT/anchors/raw/reference" "$ROOT/panel_win0930_1030" \
+  "$ROOT/pair_candidates" "$ROOT/placebo_sufficient" \
+  "$ROOT/hist_baselines" "$ROOT/stage2" "$ROOT/labels_d1_1030" \
+  > "$RUN_DIR/final_disk_usage.txt"
+df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT" \
+  > "$RUN_DIR/final_filesystems.txt"
 
+python - "$ACCEPT" "$(git rev-parse HEAD)" > "$RUN_DIR/chain_validation.json.tmp" <<'PY'
+from __future__ import annotations
+import hashlib, json, sys
+from pathlib import Path
+
+accept = Path(sys.argv[1])
+head = sys.argv[2]
+steps = ("7A", "7", "8", "10", "11")
+markers = {}
+hashes = {}
+for step in steps:
+    line = (accept / "CHAIN.jsonl.d" / f"{step}.tsv").read_text(encoding="utf-8").splitlines()[-1]
+    marker_text, recorded = line.split("\t")
+    marker = Path(marker_text)
+    actual = hashlib.sha256(marker.read_bytes()).hexdigest()
+    if actual != recorded:
+        raise SystemExit(f"CHAIN sha mismatch at step {step}")
+    document = json.loads(marker.read_text(encoding="utf-8"))
+    if document["revision"] != head or str(document["step"]) != step:
+        raise SystemExit(f"CHAIN revision/step mismatch at step {step}")
+    markers[step], hashes[step] = marker, actual
+if json.loads(markers["7A"].read_text(encoding="utf-8")).get("genesis") is not True:
+    raise SystemExit("7A is not the genesis marker")
+for child, parent in (("7", "7A"), ("8", "7"), ("10", "8"), ("11", "10")):
+    document = json.loads(markers[child].read_text(encoding="utf-8"))
+    if Path(document["prev_marker"]) != markers[parent] or document["prev_marker_sha256"] != hashes[parent]:
+        raise SystemExit(f"broken prev link at step {child}")
+approval = json.loads((Path(json.loads(markers["10"].read_text(encoding="utf-8"))["run_dir"]) / "approval_validation.json").read_text(encoding="utf-8"))
+if approval.get("passed") is not True or approval["record"]["decision"] != "APPROVED":
+    raise SystemExit("approval validation is not APPROVED")
+print(json.dumps({"passed": True, "revision": head, "steps": list(steps), "hashes": hashes}, indent=2, sort_keys=True))
+PY
+python -m json.tool "$RUN_DIR/chain_validation.json.tmp" >/dev/null
+mv "$RUN_DIR/chain_validation.json.tmp" "$RUN_DIR/chain_validation.json"
+printf '%s\n' "PRODUCTION ACCEPTED" > "$RUN_DIR/production_acceptance.txt"
+
+NOTEBOOK_MANIFEST="$(cat "$RUN_DIR/guards/notebooks.manifest_path")"
 sha256sum \
-  "$ACCEPT/production_inputs.sha256" \
-  "$ACCEPT/production_lock.json" \
-  "$ACCEPT/canary_outputs.sha256" \
-  "$ACCEPT/full_run_input_lock.json" \
-  "$ACCEPT/production_dates.txt" \
-  "$ACCEPT/production_artifacts.sha256" \
-  "$ACCEPT/notebooks.sha256" \
-  "$ROOT/reports/final_preregister_inventory.json" \
-  > "$ACCEPT/final_acceptance_bundle.sha256"
+  "$STEP10_RUN_DIR/production_inputs.sha256" \
+  "$STEP10_RUN_DIR/production_lock.json" \
+  "$STEP11_RUN_DIR/full_run_input_lock.json" \
+  "$STEP11_RUN_DIR/production_dates.txt" \
+  "$RUN_DIR/production_artifacts.sha256" \
+  "$RUN_DIR/notebooks_pre.sha256" "$RUN_DIR/notebooks.sha256" \
+  "$RUN_DIR/final_preregister_inventory.json" \
+  "$RUN_DIR/final_disk_usage.txt" "$RUN_DIR/final_filesystems.txt" \
+  "$RUN_DIR/chain_validation.json" "$RUN_DIR/production_acceptance.txt" \
+  "$NOTEBOOK_MANIFEST" "$RUN_DIR/git_porcelain.txt" \
+  > "$RUN_DIR/final_acceptance_bundle.sha256"
+
+jq -n \
+  --arg revision "$(git rev-parse HEAD)" --arg run_dir "$RUN_DIR" \
+  --arg prev_marker "$PREV_11" --arg prev_sha256 "$PREV_11_SHA" \
+  --arg git_porcelain "git_porcelain.txt" \
+  --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
+  --arg guard_manifest_sha256 "$(sha256sum "$NOTEBOOK_MANIFEST" | cut -d' ' -f1)" \
+  --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/final_acceptance_bundle.sha256" | cut -d' ' -f1)" \
+  '{step:"12", utc:(now|todate), revision:$revision, run_dir:$run_dir,
+    prev_marker:$prev_marker, prev_marker_sha256:$prev_sha256,
+    git_porcelain:$git_porcelain, input_lock_sha256:$input_lock_sha256,
+    guard_manifest_sha256:$guard_manifest_sha256,
+    artifacts_sha256:$artifacts_sha256}' \
+  > "$RUN_DIR/STEP12_SUCCESS.json.tmp"
+mv "$RUN_DIR/STEP12_SUCCESS.json.tmp" "$RUN_DIR/STEP12_SUCCESS.json"
+printf '%s\t%s\n' "$RUN_DIR/STEP12_SUCCESS.json" \
+  "$(sha256sum "$RUN_DIR/STEP12_SUCCESS.json" | cut -d' ' -f1)" \
+  >> "$ACCEPT/CHAIN.jsonl.d/12.tsv"
+LAST_12_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/12.tsv" | cut -f2)"
+test "$(sha256sum "$RUN_DIR/STEP12_SUCCESS.json" | cut -d' ' -f1)" = "$LAST_12_SHA"
+test "$(jq -er '.prev_marker' "$RUN_DIR/STEP12_SUCCESS.json")" = "$PREV_11"
+test "$(jq -er '.prev_marker_sha256' "$RUN_DIR/STEP12_SUCCESS.json")" = "$PREV_11_SHA"
+echo "STEP12=PASS PRODUCTION_ACCEPTED run_dir=$RUN_DIR"
 ```
 
-**合并内容**：原 notebook 生成、执行和最终 inventory/hash/磁盘归档合成一块，并删除了会被 `--execute` 再生成一次的冗余 dry-run 命令。每本 notebook 仍读取完整 panel/labels；要进一步把多 notebook 的重复读取合成一次，需要修改 notebook builder/执行架构，不应在 RUNBOOK 中伪装成已完成。**验收**：生成/执行数量动态等于 active inventory，失败 0；f53 有 raw×idio 四象限；最终 panel/labels/stage-2 日产物和 notebooks 均写入 hash inventory；input lock、production lock、日期白名单、canary 和 final inventory 可相互追溯；真实磁盘/RSS/耗时来自 telemetry、manifests 和服务器日志。当前仓库没有单独的“coverage/failure/resource 总报告 finalizer”，因此不得仅凭文件名声称这些报告已自动生成。**fail-closed**：notebook、hash、inventory、磁盘门或未解释的 NaN/失败任一不通过，均不放行。**【用户回填】**：generated/executed/failed、分层计数、最终 coverage/失败/blocked、资源、报告路径及 final bundle hash。
+生成/执行数量必须动态等于 active inventory，失败为 0；f53 必须有 raw×idio 四象限。notebook、hash、inventory、磁盘门、CHAIN、revision、审批字段或未解释的 NaN 任一不通过，都不得写 `production_acceptance.txt` 或 STEP12 marker。当前没有单独的 coverage/failure/resource 总报告 finalizer，不能仅凭文件名声称已生成。**【用户回填】**：generated/executed/failed、分层计数、最终 coverage/失败/blocked、guard manifest、资源、RUN_DIR 与 final bundle hash。
+
+## 证据链、不可变目录与覆盖规则
+
+- **A 原始输入**：L1/L2、reference cache、observation 永不修改。
+- **B 不可变验收证据**：`acceptance/runs/`、CHAIN 记录、guard manifest 永不覆盖。每个人工块用不带 `-p` 的 `mkdir "$RUN_DIR"`；已存在即失败。CHAIN 在独占 `acceptance-chain.lock` 持有期间 append。
+- **C canonical 派生产物**：panel、labels、stage-2、baseline、校准三产物、notebooks、`production_lock.json`、`production_inputs.sha256`、`full_run_input_lock.json`、`production_dates.txt` 只允许原子更新。更新前必须把旧文件或旧 hash inventory 封存到当前 RUN_DIR。
+- 固定路径旧证据若其 sha256 无法在已验证 CHAIN marker 所指 RUN_DIR 中找到，立即停止并人工处置；不得覆盖。marker 引用 C 类产物时只引用 RUN_DIR 副本的 hash。
+- 链条固定为 `7A(genesis) → 7 → 8 → (9 人工审批) → 10 → 11 → 12`。7A 是唯一没有 `prev_marker` 的节点；其余 marker 缺失 `prev_marker/prev_marker_sha256` 即无效。
+- 每个 marker 必含 `step, utc, revision, run_dir, git_porcelain`，7A 以外还含 `prev_marker, prev_marker_sha256`；并含本步 guard manifest(s)、关键输入锁和产物 inventory 的 sha256。任何 marker 只在整块成功后由 `.tmp → mv` 生成。
+- `clean_gate` 的 allowlist 只允许校准三产物、`reports/calibration/` 与 `research/新factors/`。任何其他脏文件（包括未跟踪代码）阻断正式块。修改 allowlist 必须先在本节记录理由。
 
 ## 放行结论模板
 
-只有第 1–12 步的真实结果均满足门禁，且第 9 步人工批准、第 10 步 production/input lock 与全链路 canary、第 11 步完整日期白名单、第 12 步最终 bundle 均存在，才可写 `PRODUCTION ACCEPTED`。否则写 `PARTIAL` 或 `BLOCKED` 并列出精确原因。旧时区错误 pilot、27/150 `ABORTED`、本地 2×2 合成结果和 smoke 均不得填入生产统计栏；第 8 步紧凑验收只能作为跨年端到端正确性证据，不得代替第 10 步 canary 或填入全量行数、coverage、耗时和磁盘统计。
+只有 STEP7A/7/8/10/11/12 六个 marker 齐全、CHAIN 每环 sha256 与 prev 链验证通过、全链 revision 一致、第 9 步审批记录逐字段验证通过，才可写 `PRODUCTION ACCEPTED`。否则只能写 `PARTIAL` 或 `BLOCKED` 并列出精确原因。旧时区错误 pilot、27/150 `ABORTED`、本地 2×2 合成结果和 smoke 均不得填入生产统计栏；第 8 步只证明跨年端到端正确性，不能代替第 10 步 canary 或全量统计。
