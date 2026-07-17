@@ -881,3 +881,18 @@ Options for user decision:
 - L1/reference 聚焦回归 `python -m pytest 因子/algobench/tests/test_l1_fetch.py 因子/algobench/tests/test_reference_cache_contract.py -q` 实测 `12 passed in 4.13s`。除 manifest batch provenance 外，正式 cache 内容自身的 provider 必须且只能为 `DorisL1`；含 `RQData` provider 的旧/回退内容不能冒充正式 L1 cache。
 - 用户指定全量命令 `python -m pytest 因子/algobench/tests -q` 实测 `303 passed, 1 skipped, 1 warning in 82.72s`；唯一 skip 是必须显式启用 `RUN_ALGOBENCH_SLOW=1` 且会访问真实 Doris 的慢流水线，本任务按数据边界未启用；warning 是 Jupyter platformdirs 迁移提示。
 - `python -m compileall -q 因子/algobench/src scripts` 与 `git diff --check` 均返回 0。新增业务代码未命中 Windows 或 `/home/...` 绝对路径；旧 reference 路径只命中 validator 反例和路径防回退测试；snapshot L2 网关/调度器、旧 factors、attention 27 列仍无 diff。
+
+## RUNBOOK 前五步服务器实跑与门禁勘误（2026-07-17）
+
+- 第 1 步：revision `4194cfd653c132bc370c694153a03323b984d9b2`，工作区 clean；动态 inventory 仍为 53 main、5 ctrl、71 specs、213 columns、201 active/9 blocked/3 rejected；三项聚焦测试 `19 passed in 52.09s`。`$SIRUI_SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui` 不存在，且 output 所在 s3fs 的 `64P` 虚拟 `df` 不能作为真实配额证明，因此资源/磁盘门未通过。
+- 第 2 步：普通 `l1-fetch` 全部命中 cache，报告 239 个正式 batches、12,598,491 行。旧 preflight 把 fetched_at 降为 UTC 日期再判断，导致同日多时间戳仍误报 passed；该结果不得登记为单 generation 验收通过。
+- 第 3 步：旧 RUNBOOK inline audit 把 raw manifest 内的 `doris_l2_availability`（provider `Apache Doris`）混入正式 L1 provider 检查，产生 provider 假阳性；同时输出确实展示多个完整 `fetched_at`。现改为 `scripts/validate_reference_cache.py`：只读四个 raw 正式 dataset 与独立 adjusted manifest 的 latest 记录，核对根路径、schema、hash、provider 和完整时间戳；availability 不参与 L1 唯一 provider/generation 判定。
+- 第 4 步真实通过：VWAP audit fingerprint `e396f0c997d6d85755e32ac6f0e2748e9ee0bdf8d02871d000e9a235cba68917`，anchor 2026-07-09，eligible/valid 均为 4,186,515，coverage 1.0，越界 0，`passed=true`。
+- 第 5 步 SQL 对 2026-06-30/000001 trade 得到 09:25:00–15:00:00、100,304 行，与 naive 北京时间墙钟事实一致；旧命令引用不存在的 `lv2_snapshot_workspace/tests/test_events.py`，实际 0 tests。RUNBOOK 已改为 orderbook naive/aware 与 formal-label naive Beijing 两个精确测试。
+- 当前总门仍为 blocked：先部署本轮修复、选择真实 scratch、重跑只读 validator；经用户明确批准后才可执行正式五数据集 `--force --skip-availability` 完整刷新。不得通过批量改写旧 parquet `fetched_at` 伪造同代，也不得在这些门通过前进入 smoke。
+
+### 前五步修复的最终本地回归
+
+- `l1_fetch` 和 formal label cache loader 均从“同 UTC 日期”收紧为“唯一完整 UTC timestamp”；同日不同秒的 partial refresh/adjusted shard 现在都会 fail-closed。新增 `scripts/validate_reference_cache.py` 只读两个 manifest 的 latest 正式记录，检查五数据集根路径、列顺序、schema version、content hash、manifest/content provider 和精确 generation；合成 availability 的 `Apache Doris` provider 不参与正式 L1 判定。
+- 聚焦回归 `28 passed in 4.55s`；AlgoBench 全量 `306 passed, 1 skipped, 1 warning in 98.28s`。snapshot 首轮因本机系统 pytest temp 无权限得到 `60 passed, 3 setup errors`，使用仓库内短 basetemp 原样重跑为 `63 passed in 8.56s`，没有 snapshot 业务断言失败。preregister validator、validator CLI `--help`、compileall 均通过。
+- revision `4194cfd` 曾误纳入 1,954 个 `.pytest_tmp` 文件；本轮已将这些确定的测试产物从工作区交付中删除，并在 `.gitignore` 增加 `.pytest_tmp/`，避免再次提交。该清理不涉及业务输出、历史 attention 或服务器产物。

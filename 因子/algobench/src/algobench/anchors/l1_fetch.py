@@ -447,7 +447,8 @@ def fetch_l1_reference(
     failures = [record for record in all_records if record.status == "failed"]
     duplicates = [record for record in all_records if record.duplicate_primary_keys]
     abnormal = [record for record in all_records if record.abnormal_values]
-    generation_dates: set[str] = set()
+    generation_timestamps: set[str] = set()
+    invalid_generation = False
     cache_providers: set[str] = set()
     for record in all_records:
         path = Path(record.path)
@@ -456,8 +457,10 @@ def fetch_l1_reference(
         provenance = pd.read_parquet(path, columns=["fetched_at", "provider"])
         parsed = pd.to_datetime(provenance["fetched_at"], errors="coerce", utc=True)
         if parsed.isna().any():
-            generation_dates.add("invalid")
-        generation_dates.update(str(value) for value in parsed.dt.date.unique())
+            invalid_generation = True
+        generation_timestamps.update(
+            value.isoformat() for value in parsed.dropna().unique()
+        )
         cache_providers.update(provenance["provider"].dropna().astype(str).unique())
     if failures:
         warnings.append(f"failed batches: {len(failures)}")
@@ -465,9 +468,10 @@ def fetch_l1_reference(
         warnings.append(f"batches with duplicate primary keys: {len(duplicates)}")
     if abnormal:
         warnings.append(f"batches with abnormal values: {len(abnormal)}")
-    if len(generation_dates) != 1 or "invalid" in generation_dates:
+    if len(generation_timestamps) != 1 or invalid_generation:
         warnings.append(
-            "reference cache mixes fetched_at generations; rerun the complete "
+            "reference cache mixes fetched_at generations (exact timestamps); "
+            "rerun the complete "
             "L1 fetch with an explicitly approved full refresh"
         )
     if cache_providers != {PROVIDER}:
@@ -483,8 +487,10 @@ def fetch_l1_reference(
         ("no_abnormal_values", not abnormal, f"{len(abnormal)} batches"),
         (
             "single_fetched_at_generation",
-            len(generation_dates) == 1 and "invalid" not in generation_dates,
-            f"generation_dates={sorted(generation_dates)}",
+            len(generation_timestamps) == 1 and not invalid_generation,
+            "generation_count="
+            f"{len(generation_timestamps)} min={min(generation_timestamps, default='')} "
+            f"max={max(generation_timestamps, default='')} invalid={invalid_generation}",
         ),
         (
             "formal_cache_provider",

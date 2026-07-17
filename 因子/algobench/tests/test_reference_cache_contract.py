@@ -9,6 +9,7 @@ from algobench.paths import rqdata_raw_path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
+RUNBOOK_PATH = REPO_ROOT / "PLAN" / "RUNBOOK_服务器执行顺序.md"
 
 
 def test_business_consumers_cannot_restore_the_legacy_rqdata_directory_literal():
@@ -44,3 +45,15 @@ def test_reference_path_is_provider_neutral_and_provider_does_not_name_columns(
     )
     assert [record["formal_column"] for record in document["records"]] == before
 
+
+def test_runbook_uses_scoped_reference_validator_and_real_timezone_tests():
+    runbook = RUNBOOK_PATH.read_text(encoding="utf-8")
+
+    assert "scripts/validate_reference_cache.py" in runbook
+    assert "test_events.py" not in runbook
+    assert (
+        "test_event_stream_keeps_naive_beijing_timestamps_and_converts_aware"
+        in runbook
+    )
+    assert "test_d1_close_accepts_naive_beijing_data_time" in runbook
+    assert "--force --skip-availability" in runbook

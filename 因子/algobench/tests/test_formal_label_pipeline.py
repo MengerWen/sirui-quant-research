@@ -241,9 +241,9 @@ def test_cache_loader_and_audit_bind_to_same_content_fingerprint(formal_tmp: Pat
     assert json.loads(audit_path.read_text(encoding="utf-8"))["config_hash"] == "config-v1"
 
     mixed = adjusted.copy()
-    mixed.loc[mixed.index[0], "fetched_at"] = "2024-01-04T08:00:00+00:00"
+    mixed.loc[mixed.index[0], "fetched_at"] = "2024-01-05T08:00:01+00:00"
     mixed.to_parquet(adjusted_root / "part.parquet", index=False)
-    with pytest.raises(ValueError, match="mixes multiple generation dates"):
+    with pytest.raises(ValueError, match="mixes multiple exact generations"):
         load_rqdata_price_batch(cfg)
 
 

@@ -231,7 +231,7 @@ def test_second_run_reuses_cache_without_new_queries(cfg):
     assert statuses == {"cached"}
 
 
-def test_partial_refresh_with_a_new_fetched_at_generation_fails_closed(
+def test_partial_refresh_with_a_same_day_new_fetched_at_generation_fails_closed(
     cfg, monkeypatch
 ):
     frames = _synthetic_frames()
@@ -248,7 +248,8 @@ def test_partial_refresh_with_a_new_fetched_at_generation_fails_closed(
     )
     assert daily_files
     daily_files[0].unlink()
-    monkeypatch.setattr(l1_fetch, "_now", lambda: "2026-07-17T01:00:00+00:00")
+    # A generation is one exact fetch invocation, not a UTC calendar date.
+    monkeypatch.setattr(l1_fetch, "_now", lambda: "2026-07-16T02:00:00+00:00")
     mixed = fetch_l1_reference(
         cfg, runner=FakeL1Runner(frames), include_availability=False
     )

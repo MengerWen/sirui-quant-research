@@ -162,10 +162,13 @@ def load_rqdata_price_batch(cfg: FormalLabelConfig) -> PriceBatch:
     fetched_at = pd.to_datetime(adjusted["fetched_at"], errors="coerce", utc=True)
     if fetched_at.isna().any():
         raise ValueError("pre-adjusted cache is missing its batch generation timestamp")
-    generation_dates = sorted(fetched_at.dt.date.unique())
-    if len(generation_dates) != 1:
+    generation_timestamps = sorted(
+        value.isoformat() for value in fetched_at.dropna().unique()
+    )
+    if len(generation_timestamps) != 1:
         raise ValueError(
-            "pre-adjusted cache mixes multiple generation dates; refresh the whole cache batch"
+            "pre-adjusted cache mixes multiple exact generations; "
+            "refresh the whole cache batch"
         )
     calendar_values = pd.to_datetime(calendar_frame["date"], errors="coerce").dropna()
     calendar = tuple(sorted(calendar_values.dt.normalize().unique()))

@@ -1,6 +1,6 @@
 # 正式因子服务器执行顺序
 
-本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。命令示例假定服务器副本位于任意目录；业务代码不得依赖示例中的服务器路径，先 `source scripts/server-env.sh`，再使用环境变量。
+本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。业务代码不得依赖示例服务器路径。每个新 shell 先把 `SIRUI_REPO_ROOT` 指向实际 checkout，`cd` 到仓库根后再 `source scripts/server-env.sh`；不得在 `因子/algobench` 等子目录直接使用相对 `source`。
 
 ## 当前证据边界（2026-07-17）
 
@@ -20,76 +20,73 @@
 **命令**
 
 ```bash
-source scripts/server-env.sh
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
 cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
 git rev-parse HEAD
 git status --short
 python scripts/validate_preregister.py --json | tee /tmp/preregister_inventory.json
+sha256sum /tmp/preregister_inventory.json
 python -m pytest \
   因子/algobench/tests/test_validate_preregister.py \
   因子/algobench/tests/test_formal_e2e_2x2.py \
   因子/algobench/tests/test_run_pilot.py -q
+nproc
+free -h
+findmnt -T "$SIRUI_OUTPUT_ROOT"
+if [[ ! -d "$SIRUI_SCRATCH_ROOT" ]]; then
+  echo "missing SIRUI_SCRATCH_ROOT: $SIRUI_SCRATCH_ROOT" >&2
+  exit 2
+fi
+findmnt -T "$SIRUI_SCRATCH_ROOT"
 df -h "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
 ```
 
-**输入**：待部署 Git revision、`PLAN/factor_preregister.yaml`、配置和环境变量。**输出路径**：`/tmp/preregister_inventory.json` 仅为本次预检副本；正式输出根不写数据。**schema/manifest**：validator JSON 必须含动态 inventory、execution classes/mappings、blocked reasons 与 reference provenance。**验收**：测试全绿；Git revision、Python 环境、配置 hash、CPU/memory quota、磁盘实值均留档；正式数量只认当前 JSON，不抄历史 198/204/210/213。**blocked/fail-closed**：validator、测试、环境变量或磁盘任一失败立即停止。**resume 粒度**：预检无 resume，修复后整步重跑。**资源门**：不打开真实数据连接。**磁盘门**：满足通用门。**失败排查**：先核对 revision、venv、`SIRUI_REPO_ROOT`、相对配置工作目录；禁止删 shard“解决”schema 漂移。**【用户回填】**：revision、validator JSON hash、测试结果、df/配额。
+**输入**：待部署 Git revision、`PLAN/factor_preregister.yaml`、配置和环境变量。**输出路径**：`/tmp/preregister_inventory.json` 仅为本次预检副本；正式输出根不写数据。**schema/manifest**：validator JSON 必须含动态 inventory、execution classes/mappings、blocked reasons 与 reference provenance。**验收**：测试全绿；Git revision、Python 环境、配置 hash、CPU/memory quota、mount 与磁盘实值均留档；正式数量只认当前 JSON，不抄历史 198/204/210/213。**blocked/fail-closed**：validator、测试、环境变量、scratch 目录或磁盘任一失败立即停止。`s3fs df` 的虚拟容量不能代替真实配额证明。**resume 粒度**：预检无 resume，修复后整步重跑。**资源门**：不打开真实数据连接。**磁盘门**：满足通用门。**失败排查**：先核对 revision、venv、`SIRUI_REPO_ROOT`、相对配置工作目录；scratch 缺失时先由用户/运维选择真实 scratch mount，不得擅自在 object mount 上冒充本地 scratch；禁止删 shard“解决”schema 漂移。**【用户回填】**：revision、validator JSON hash、测试结果、CPU/内存、mount、df/真实配额。
 
 ## 2. L1 reference cache 刷新或确认
 
 **命令**
 
 ```bash
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
+cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT/因子/algobench"
 python -m algobench.cli l1-fetch --config configs/default.yaml
+# 现有正式五数据集存在多 generation 且用户明确批准完整覆盖刷新时：
+# python -m algobench.cli l1-fetch --config configs/default.yaml --force --skip-availability
 # 仅在 Doris l1 不可用且人工批准回退时：
 # python -m algobench.cli rqdata-fetch --config configs/default.yaml
 ```
 
-**输入**：公司 Doris `l1` 的 SELECT-only 表、`configs/default.yaml`；RQData 只作人工批准回退。**输出路径**：`$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/`，以及稳定的 `attention/prices/adjusted_daily/`。**schema/manifest**：五数据集 `trading_calendar/instruments/daily_price/daily_price_adjusted/st_status`；provider 必须精确为 `DorisL1`（回退时为 `RQData`）；`batch_manifest.jsonl` 与 preflight 记录 schema、hash、fetched_at。**验收**：无 failed/duplicate/abnormal batch，单一 fetched_at generation，日期覆盖 D1 至 D4 余量。**blocked/fail-closed**：混合 provider、混合 generation、schema 漂移或日期不足均阻断；不得把缺失 baseline 填 0。**resume 粒度**：相同内容 hash 的 batch 复用；部分刷新造成多代混合时 fail-closed，只有人工批准后才允许完整 refresh。**资源门**：本步是唯一 L1 SQL fetch 阶段；不碰 L2 三表。**磁盘门**：刷新前后记录 reference/adjusted 体积。**失败排查**：核对只读 login-path、`SIRUI_L1_DB_NAME=l1`、SQL 白名单和 manifest error；不得另写 L1 业务直连。**【用户回填】**：provider、日期范围、dataset 行数、generation、manifest hash、cache 体积。
+**输入**：公司 Doris `l1` 的 SELECT-only 表、`configs/default.yaml`；RQData 只作人工批准回退。**输出路径**：`$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/`，以及稳定的 `attention/prices/adjusted_daily/`。**schema/manifest**：五数据集 `trading_calendar/instruments/daily_price/daily_price_adjusted/st_status`；provider 必须精确为 `DorisL1`（回退时为 `RQData`）；`batch_manifest.jsonl` 与 adjusted manifest 记录 schema、hash、fetched_at。**验收**：无 failed/duplicate/abnormal batch，五数据集所有 current shard 只有一个完整 UTC `fetched_at` 时间戳，日期覆盖 D1 至 D4 余量。**blocked/fail-closed**：混合 provider、同日不同秒也属于混合 generation、schema 漂移或日期不足均阻断；不得把缺失 baseline 填 0。**resume 粒度**：相同内容 hash 的 batch 复用；部分刷新造成多代混合时 fail-closed。`--force --skip-availability` 会完整覆盖正式五数据集 cache，但不重查 L2 availability，只能在用户审核旧 cache 与磁盘门后明确批准执行。**资源门**：本步是唯一 L1 SQL fetch 阶段；不碰 L2 三表。**磁盘门**：刷新前后记录 reference/adjusted 体积。**失败排查**：核对只读 login-path、`SIRUI_L1_DB_NAME=l1`、SQL 白名单和 manifest error；不得通过改写旧 parquet 的 `fetched_at` 冒充重新 fetch，不得另写 L1 业务直连。**【用户回填】**：provider、日期范围、dataset 行数、精确 generation、manifest hash、cache 体积。
 
 ## 3. L1 manifest、schema、日期与 fetched_at 验收
 
 **命令**
 
 ```bash
-source scripts/server-env.sh
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
 cd "$SIRUI_REPO_ROOT"
-python - <<'PY'
-from pathlib import Path
-import json, os, pandas as pd, pyarrow.parquet as pq
-root = Path(os.environ['SIRUI_OUTPUT_ROOT'])/'algobench'/'anchors'/'raw'/'reference'
-records = [json.loads(x) for x in (root/'batch_manifest.jsonl').read_text().splitlines() if x.strip()]
-latest = {(x['dataset'], x['batch_key']): x for x in records}
-bad = [x for x in latest.values() if x['status'] == 'failed' or x['provider'] != 'DorisL1']
-files = sorted(root.rglob('*.parquet'))
-gens = set()
-providers = set()
-for path in files:
-    names = pq.ParquetFile(path).schema_arrow.names
-    cols = [name for name in ('fetched_at', 'provider') if name in names]
-    if not cols:
-        continue
-    frame = pd.read_parquet(path, columns=cols)
-    if 'fetched_at' in frame:
-        gens.update(pd.to_datetime(frame['fetched_at'], utc=True).astype(str))
-    if 'provider' in frame:
-        providers.update(frame['provider'].dropna().astype(str))
-print({'root': str(root), 'latest_batches': len(latest), 'bad': bad[:3],
-       'generations': sorted(gens), 'content_providers': sorted(providers)})
-if bad or len(gens) != 1 or providers != {'DorisL1'}: raise SystemExit(1)
-PY
+source scripts/server-env.sh
+set -o pipefail
+python scripts/validate_reference_cache.py \
+  --config 因子/algobench/configs/default.yaml --json \
+  | tee /tmp/l1_reference_validation.json
+sha256sum /tmp/l1_reference_validation.json
 ```
 
-**输入**：第 2 步 cache/manifest。**输出路径**：终端验收记录，建议归档到 `$SIRUI_OUTPUT_ROOT/algobench/reports/acceptance/`。**schema/manifest**：consumer schema 与 `anchors.rqdata_fetch.SCHEMAS` 一致；路径名不携带 provider 语义。**验收**：provider/date/schema/hash/fetched_at 全一致，缓存根仅为 `anchors/raw/reference/`。**blocked/fail-closed**：旧 `anchors/raw/rqdata/` 被业务消费者引用、provider 丢失、多代混合或 shard/manifest hash 不匹配即停止。**resume 粒度**：回到第 2 步按 batch 处理。**资源门**：只读本地 cache。**磁盘门**：不得同时复制一份完整旧路径 cache。**失败排查**：用 manifest batch_key 定位，不删除来源不明文件。**【用户回填】**：实际 schema 列、generation date、覆盖最早/最晚日期、manifest 内容 hash。
+**输入**：第 2 步 cache、raw `batch_manifest.jsonl` 与独立 adjusted manifest。**输出路径**：`/tmp/l1_reference_validation.json`，建议连同 hash 归档到 `$SIRUI_OUTPUT_ROOT/algobench/reports/acceptance/`。**schema/manifest**：只选择四个 raw 正式数据集和 adjusted 正式数据集的 latest manifest 记录；`doris_l2_availability`、其他 provider 数据和未被 latest manifest 引用的游离文件不参与正式 L1 provider/generation 判定。consumer schema 与 `anchors.rqdata_fetch.SCHEMAS` 一致。**验收**：`passed=true`、`formal_batches` 与五数据集统计一致、provider/date/schema/hash/完整 fetched_at 全一致。**blocked/fail-closed**：旧 `anchors/raw/rqdata/` 被业务消费者引用、正式 provider 丢失、精确时间戳多代混合、shard 越界、schema 或 manifest hash 不匹配即停止。**resume 粒度**：回到第 2 步；不得只改 metadata。**资源门**：脚本只读本地 cache，不访问 Doris/RQData。**磁盘门**：不得同时复制一份完整旧路径 cache。**失败排查**：按 JSON `issues` 和 manifest batch_key 定位；不删除来源不明文件。**【用户回填】**：五数据集 batch/rows/date、精确 generation、provider、两个 manifest hash、validation JSON hash。
 
 ## 4. VWAP 单位审计
 
 **命令**
 
 ```bash
-source scripts/server-env.sh
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
 cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
 python scripts/audit_rqdata_vwap_units.py
 jq . "$SIRUI_OUTPUT_ROOT/algobench/labels_d1_1030/audits/rqdata_vwap_units.json"
 ```
@@ -101,12 +98,18 @@ jq . "$SIRUI_OUTPUT_ROOT/algobench/labels_d1_1030/audits/rqdata_vwap_units.json"
 **命令**
 
 ```bash
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
+cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
 mysql --login-path="$SIRUI_DB_LOGIN_PATH" -D "$SIRUI_DB_NAME" -e "
 SELECT MIN(data_time) mn, MAX(data_time) mx, COUNT(*) n
 FROM trade WHERE date='2026-06-30' AND code='000001';"
+mysql --login-path="$SIRUI_DB_LOGIN_PATH" -D "$SIRUI_DB_NAME" -e "
+SHOW COLUMNS FROM trade LIKE 'data_time';"
 python -m pytest \
-  lv2_snapshot_workspace/tests/test_events.py \
-  因子/algobench/tests/test_formal_labels.py -q
+  lv2_snapshot_workspace/tests/test_orderbook.py::test_event_stream_keeps_naive_beijing_timestamps_and_converts_aware \
+  因子/algobench/tests/test_formal_labels.py::test_d1_close_accepts_naive_beijing_data_time \
+  -q
 ```
 
 **输入**：一只已批准深市股票的一日只读抽查及本地时区测试。**输出路径**：SQL/pytest 日志归档到 acceptance report。**schema/manifest**：记录数据库 DATETIME 是否 naive；`seq` 是 channel 内权威因果顺序，`data_time` 只用于窗口/自然时差。**验收**：naive 值直接呈现北京时间；等价 tz-aware 输入转上海后与 naive 相同。**blocked/fail-closed**：出现再次 +8、D1 10:30 全 NaN、证据窗口为空或时间范围异常即停止。**resume 粒度**：抽查整步重跑。**资源门**：只查一股一日，不新增网关。**磁盘门**：不落原始行。**失败排查**：核对客户端 dtype、`snapshot.events._to_exchange_local_naive`、`formal_labels`；禁止对 naive 值强加 `utc=True`。**【用户回填】**：SQL 最早/最晚时间、测试结果、数据库/客户端 dtype。
