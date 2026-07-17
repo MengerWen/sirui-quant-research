@@ -20,6 +20,9 @@ export UV_CACHE_DIR="${UV_CACHE_DIR:-${HOME}/.cache/uv}"
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 
 SIRUI_VENV="${SIRUI_VENV:-${HOME}/.venvs/sirui}"
+if [[ ! -f "${SIRUI_VENV}/bin/activate" && -f "${HOME}/hdd-store/.venvs/sirui/bin/activate" ]]; then
+  SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"
+fi
 if [[ -f "${SIRUI_VENV}/bin/activate" ]]; then
   # shellcheck disable=SC1090
   source "${SIRUI_VENV}/bin/activate"
