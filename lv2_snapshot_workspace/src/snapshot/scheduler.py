@@ -62,7 +62,7 @@ class ResourceQuota:
 class SchedulerSettings:
     quota: ResourceQuota
     extract_workers: int = DEFAULT_EXTRACT_WORKERS
-    compute_workers: int | None = None
+    compute_workers: int | None = DEFAULT_COMPUTE_WORKERS
     parser_threads_per_stream: int | None = None
     pure_extract: bool = False
     estimated_day_gib: float = 12.5
@@ -121,8 +121,8 @@ class SchedulerSettings:
     def from_env(
         cls,
         *,
-        extract_workers: int | None = None,
-        compute_workers: int | None = None,
+        extract_workers: int | None = DEFAULT_EXTRACT_WORKERS,
+        compute_workers: int | None = DEFAULT_COMPUTE_WORKERS,
         pure_extract: bool = False,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":

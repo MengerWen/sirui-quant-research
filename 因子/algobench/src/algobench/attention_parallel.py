@@ -28,7 +28,7 @@ class AttentionParallelRun:
     failures: tuple[AttentionDayFailure, ...]
 
 
-def resolve_attention_concurrency(cfg: BenchConfig, *, override: int | None = None) -> int:
+def resolve_attention_concurrency(cfg: BenchConfig, *, override: int | None = 16) -> int:
     """Use the approved sixteen-date default and validate it against personal quotas."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.scheduler import SchedulerSettings
@@ -41,8 +41,8 @@ def run_attention_panel_parallel(
     *,
     dates: Sequence[str],
     codes: Sequence[str] | None = None,
-    workers: int | None = None,
-    compute_workers: int | None = None,
+    workers: int | None = 16,
+    compute_workers: int | None = 16,
     force: bool = False,
     benchmark_sresp: bool = False,
 ) -> AttentionParallelRun:

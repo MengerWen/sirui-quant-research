@@ -383,7 +383,7 @@ def run_formal_panel(
         ]
         settings = settings_factory(
             extract_workers=worker_count,
-            compute_workers=None,
+            compute_workers=16,
         )
         scheduler = scheduler_factory(
             settings,

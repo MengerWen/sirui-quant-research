@@ -41,6 +41,7 @@ def _settings(*, extract_workers: int = 2) -> SchedulerSettings:
     return SchedulerSettings(
         quota=ResourceQuota(cpu_cores=8, memory_gib=64),
         extract_workers=extract_workers,
+        compute_workers=2,
     )
 
 
@@ -227,6 +228,7 @@ def test_default_process_pool_executes_picklable_consumer() -> None:
     settings = SchedulerSettings(
         quota=ResourceQuota(cpu_cores=4, memory_gib=64),
         extract_workers=1,
+        compute_workers=1,
     )
     scheduler = DailyScheduler(
         settings,

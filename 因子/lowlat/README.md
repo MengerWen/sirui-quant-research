@@ -22,7 +22,7 @@ python -m lowlat.cli evidence --code 000001 --date 2024-01-02 --save
 python -m lowlat.cli batch-evidence \
   --dates 2024-01-02,2024-01-03 \
   --codes 000001,000002,600000 \
-  --execute --extract-workers 2 --compute-workers 8
+  --execute --extract-workers 16 --compute-workers 16
 
 # 汇总已保存的派生证据
 python -m lowlat.cli aggregate --save

@@ -30,8 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     experiment = sub.add_parser("mvp", help="Run configured train/test MVP pipeline.")
     experiment.add_argument("--save", action="store_true")
     experiment.add_argument("--require-sklearn", action="store_true", help="Fail fast if sklearn KMeans is unavailable.")
-    experiment.add_argument("--extract-workers", type=int, default=None)
-    experiment.add_argument("--compute-workers", type=int, default=None)
+    experiment.add_argument("--extract-workers", type=int, default=16)
+    experiment.add_argument("--compute-workers", type=int, default=16)
 
     args = parser.parse_args(argv)
     cfg = load_config(Path(args.config))

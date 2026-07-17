@@ -219,8 +219,8 @@ def run_attention_panel(
     force: bool = False,
     stock_day_builder: StockDayBuilder = build_attention_stock_day,
     benchmark_sresp: bool = False,
-    extract_workers: int | None = None,
-    compute_workers: int | None = None,
+    extract_workers: int | None = 16,
+    compute_workers: int | None = 16,
     extraction_executor_factory=None,
     compute_executor_factory=None,
 ) -> AttentionPanelRun:

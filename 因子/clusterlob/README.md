@@ -22,7 +22,7 @@ python -m clusterlob.cli --config configs/default.yaml \
 python -m clusterlob.cli --config configs/default.yaml \
   single-day --code 000001 --date 2024-01-02 --save
 python -m clusterlob.cli --config configs/mvp_smoke.yaml \
-  mvp --save --extract-workers 2 --compute-workers 8
+  mvp --save --extract-workers 16 --compute-workers 16
 ```
 
 `configs/default.yaml` 默认不填训练/测试日期，防止误跑大范围任务。产物写入

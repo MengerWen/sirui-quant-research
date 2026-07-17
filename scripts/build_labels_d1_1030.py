@@ -33,8 +33,8 @@ def main(argv: list[str] | None = None) -> int:
         default=str(ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"),
     )
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--extract-workers", type=int, default=None)
-    parser.add_argument("--compute-workers", type=int, default=None)
+    parser.add_argument("--extract-workers", type=int, default=16)
+    parser.add_argument("--compute-workers", type=int, default=16)
     args = parser.parse_args(argv)
 
     cfg = load_formal_label_config(args.config)

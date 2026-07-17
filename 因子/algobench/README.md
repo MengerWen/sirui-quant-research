@@ -60,7 +60,7 @@ python -m algobench.cli fuse --config configs/default.yaml
 # Current attention mainline. --workers is date-level extraction concurrency.
 python -m algobench.cli attention-panel \
   --config configs/attention13_m202507.yaml \
-  --date 2025-07-01 --workers 1 --compute-workers 8
+  --date 2025-07-01 --workers 16 --compute-workers 16
 ```
 
 Date ranges or named periods are expanded through the reviewed research

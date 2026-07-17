@@ -89,14 +89,14 @@ python -m snapshot.cli build-day-universe --date 2024-01-02 --codes 000001,60000
 
 # lowlat：不加 --execute 时只生成清单
 python -m lowlat.cli batch-evidence --dates 2024-01-02,2024-01-03 \
-  --codes 000001,600000 --execute --extract-workers 2
+  --codes 000001,600000 --execute --extract-workers 16 --compute-workers 16
 
 # ClusterLOB：日期和 universe 来自配置
 python -m clusterlob.cli --config configs/mvp_smoke.yaml mvp --save
 
 # AlgoBench attention：--workers 表示日级抽取并发
 python -m algobench.cli attention-panel --config configs/attention13_m202507.yaml \
-  --date 2025-07-01 --workers 1
+  --date 2025-07-01 --workers 16 --compute-workers 16
 
 # 正式总装 smoke；默认代表年份各 1 日、最多 2 股、不执行 notebook
 python scripts/run_pilot.py --smoke --workers 16 --no-execute-notebook

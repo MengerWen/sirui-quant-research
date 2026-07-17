@@ -248,8 +248,8 @@ def run_formal_label_build(
     audit_report: Mapping[str, object] | None,
     force: bool = False,
     loader: Callable[..., object] | None = None,
-    extract_workers: int | None = None,
-    compute_workers: int | None = None,
+    extract_workers: int | None = 16,
+    compute_workers: int | None = 16,
     extraction_executor_factory=None,
     compute_executor_factory=None,
 ) -> FormalLabelRun:

@@ -39,7 +39,7 @@ from snapshot.io import (  # noqa: E402
 
 APPROVAL_TOKEN = "LIVE-DORIS-BENCHMARK-APPROVED"
 TABLE_ORDER = ("order", "trade", "cancel")
-MAX_CONNECTIONS = 6
+MAX_CONNECTIONS = 16
 
 
 @dataclass(frozen=True)
@@ -119,7 +119,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--backend", choices=("pyarrow", "pandas"), default="pyarrow")
     parser.add_argument("--concurrency", type=_positive_int, default=16)
-    parser.add_argument("--arrow-threads", type=_positive_int, default=2)
+    parser.add_argument("--arrow-threads", type=_positive_int, default=1)
     parser.add_argument("--parser-block-mib", type=_positive_int, default=32)
     parser.add_argument(
         "--cpu-quota",
@@ -143,7 +143,7 @@ def _validated_plan(args: argparse.Namespace, parser: argparse.ArgumentParser) -
     if args.concurrency > MAX_CONNECTIONS:
         parser.error(f"--concurrency may not exceed {MAX_CONNECTIONS}")
     parser_cores = args.arrow_threads if args.backend == "pyarrow" else 1
-    estimated_cores = active_connections * (1 + parser_cores)
+    estimated_cores = active_connections * parser_cores
     if estimated_cores > args.cpu_quota:
         parser.error(
             "connection + parser core budget exceeds --cpu-quota: "

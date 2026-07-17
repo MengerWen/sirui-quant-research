@@ -151,8 +151,8 @@ def make_parser() -> argparse.ArgumentParser:
     batch.add_argument("--skip-cases", action="store_true", help="Skip case rendering in batch runs.")
     batch.add_argument("--execute", action="store_true", help="Actually run evidence tasks. Without this, only writes the manifest.")
     batch.add_argument("--no-refresh-aggregate", action="store_true")
-    batch.add_argument("--extract-workers", type=int, default=None)
-    batch.add_argument("--compute-workers", type=int, default=None)
+    batch.add_argument("--extract-workers", type=int, default=16)
+    batch.add_argument("--compute-workers", type=int, default=16)
 
     universe = sub.add_parser("expand-universe")
     universe.add_argument("--anchor-date", default="2024-01-02")
@@ -500,8 +500,8 @@ def run_batch_evidence(
             }
 
     settings = SchedulerSettings.from_env(
-        extract_workers=getattr(args, "extract_workers", None),
-        compute_workers=getattr(args, "compute_workers", None),
+        extract_workers=getattr(args, "extract_workers", 16),
+        compute_workers=getattr(args, "compute_workers", 16),
     )
     scheduler_kwargs = {
         "telemetry_sink": lambda row: append_query_telemetry(row, output_root=root)

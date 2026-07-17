@@ -257,10 +257,10 @@ source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
 python scripts/build_labels_d1_1030.py \
   --start 2020-01-02 --end 2026-07-01 \
-  --extract-workers 1 --compute-workers 16
+  --extract-workers 16 --compute-workers 16
 ```
 
-**输入**：同一 reference price batch 与 scheduler 整日 trade 内存切片；D1 只取 `[09:30,10:30)` 最后一笔有效成交，D2/D3/D4 来自 cache。**输出路径**：`labels_d1_1030/shards/`、逐日 manifest 与 audit。**schema/manifest**：10 个价格、9 个收益、price batch fingerprint、label schema/config hash。**验收**：键唯一、D1 终止 2026-07-01、cache 覆盖 D4、naive/aware 语义一致、停牌/不可成交边界 NaN、formal9 coverage 如实记录。**blocked/fail-closed**：VWAP audit/fingerprint/date coverage 不一致或 10:30 全 NaN 异常即停止。**resume 粒度**：相同 fingerprint 日 shard跳过；batch 变化日 shard失效。常规不使用 `--force`。**资源门**：extract worker 1 保持 L2 门。**磁盘门**：记录 labels 总量并纳入总门。**失败排查**：先查第 4/5 步和 manifest，不以全天 close 代替。**【用户回填】**：完成日/行数、九列 coverage、NaN 原因、fingerprint、耗时/磁盘。
+**输入**：同一 reference price batch 与 scheduler 整日 trade 内存切片；D1 只取 `[09:30,10:30)` 最后一笔有效成交，D2/D3/D4 来自 cache。**输出路径**：`labels_d1_1030/shards/`、逐日 manifest 与 audit。**schema/manifest**：10 个价格、9 个收益、price batch fingerprint、label schema/config hash。**验收**：键唯一、D1 终止 2026-07-01、cache 覆盖 D4、naive/aware 语义一致、停牌/不可成交边界 NaN、formal9 coverage 如实记录。**blocked/fail-closed**：VWAP audit/fingerprint/date coverage 不一致或 10:30 全 NaN 异常即停止。**resume 粒度**：相同 fingerprint 日 shard跳过；batch 变化日 shard失效。常规不使用 `--force`。**资源门**：extract/compute workers 均为 16，并继续记录 RSS。**磁盘门**：记录 labels 总量并纳入总门。**失败排查**：先查第 4/5 步和 manifest，不以全天 close 代替。**【用户回填】**：完成日/行数、九列 coverage、NaN 原因、fingerprint、耗时/磁盘。
 
 ## 14. notebook 全 inventory 生成与执行
 

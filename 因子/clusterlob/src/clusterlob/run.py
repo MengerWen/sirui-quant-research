@@ -249,8 +249,8 @@ def run_train_test(
     *,
     save: bool | None = None,
     require_sklearn: bool = False,
-    extract_workers: int | None = None,
-    compute_workers: int | None = None,
+    extract_workers: int | None = 16,
+    compute_workers: int | None = 16,
     extraction_executor_factory=None,
     compute_executor_factory=None,
 ) -> dict[str, object]:
