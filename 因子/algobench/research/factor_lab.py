@@ -30,6 +30,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import yaml
 
 ALGOBENCH_ROOT = Path(__file__).resolve().parents[1]
 SRC = ALGOBENCH_ROOT / "src"
@@ -38,6 +39,7 @@ if str(SRC) not in sys.path:
 
 from algobench.formal_labels import FORMAL_PRICE_COLUMNS, FORMAL_RETURN_COLUMNS
 from algobench.paths import (
+    DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_OUTPUT_ROOT,
     formal_label_root,
     formal_panel_root,
@@ -49,6 +51,8 @@ PRICE_GLOB = str(DEFAULT_OUTPUT_ROOT / "attention" / "prices" / "adjusted_daily"
 FORMAL_LABEL_SHARD_DIR = formal_label_root(DEFAULT_OUTPUT_ROOT) / "shards"
 FORMAL_PANEL_SHARD_DIR = formal_panel_root(DEFAULT_OUTPUT_ROOT) / "shards"
 FORMAL_STAGE2_PROCESSORS = ("nonrandom_placebo_v1", "idiosyncratic_active_v1")
+FORMAL_PREREGISTER_PATH = DEFAULT_FORMAL_FACTOR_PREREGISTER
+ACTIVE_FORMAL_STATUSES = frozenset({"preregistered", "running", "retained"})
 
 HORIZONS = (1, 2, 3)
 FAMILIES = ("cc", "co", "oc")
@@ -137,7 +141,39 @@ def load_formal_panel(start: str | None = None, end: str | None = None) -> pd.Da
             if overlap:
                 raise ValueError(f"{processor_id} duplicates formal columns: {sorted(overlap)}")
             panel = panel.merge(stage2, on=["code", "date"], how="left", validate="one_to_one")
+    active_columns, blocked_columns = _formal_inventory_columns()
+    inventory = [*active_columns, *blocked_columns]
+    for column in inventory:
+        if column not in panel.columns:
+            panel[column] = np.nan
+    blocked_with_values = [
+        column for column in blocked_columns if panel[column].notna().any()
+    ]
+    if blocked_with_values:
+        raise ValueError(
+            f"blocked formal columns contain values: {blocked_with_values}"
+        )
+    nonformal = [column for column in panel.columns if column not in set(inventory)]
+    panel = panel.loc[:, [*nonformal, *active_columns, *blocked_columns]]
     return panel.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
+
+
+def _formal_inventory_columns() -> tuple[list[str], list[str]]:
+    document = yaml.safe_load(Path(FORMAL_PREREGISTER_PATH).read_text(encoding="utf-8"))
+    if not isinstance(document, dict) or not isinstance(document.get("records"), list):
+        raise ValueError("formal preregister records are unavailable")
+    active: list[str] = []
+    blocked: list[str] = []
+    for record in document["records"]:
+        status = str(record.get("status", ""))
+        column = str(record.get("formal_column", ""))
+        if status in ACTIVE_FORMAL_STATUSES:
+            active.append(column)
+        elif status == "blocked":
+            blocked.append(column)
+    if not active or len(active) != len(set(active)) or len(blocked) != len(set(blocked)):
+        raise ValueError("formal preregister active/blocked inventory is invalid")
+    return active, blocked
 
 
 def factor_columns(panel: pd.DataFrame) -> list[str]:

@@ -1,0 +1,15 @@
+{
+  "anchor_rows": 12,
+  "channel_nos": [
+    7
+  ],
+  "code": "000001",
+  "contains_raw_l2_rows": false,
+  "date": "2024-01-02",
+  "fingerprint": "74edf2af58d8afb57a85f0ce42ea223cfa857b4c9bb282ccaee949e065270c45",
+  "order_rows": 36,
+  "return_labels_read": false,
+  "schema_version": "placebo_sufficient_v1",
+  "state_intensity_bucket_seconds": 60,
+  "state_time_bucket_seconds": 300
+}

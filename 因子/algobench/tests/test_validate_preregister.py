@@ -109,6 +109,16 @@ def test_shared_and_stage2_artifacts_are_ready():
         "f53_raw_v1",
         "f53_idio_v1",
     ]
+    assert processors["idiosyncratic_active_v1"]["source_specification_ids"] == [
+        "f10_both_v1",
+        "f03_hybrid_v1",
+    ]
+    assert {value["execution_stage"] for value in processors.values()} == {
+        "panel_stage2"
+    }
+    assert {value["outputs"] for value in processors.values()} == {
+        "formal_columns_from_specification_ids"
+    }
 
 
 def test_validator_classifies_f53_as_stage2_and_truthful_blocks() -> None:
@@ -171,4 +181,76 @@ def test_validator_requires_three_aggregation_records_per_specification():
     ]
 
     with pytest.raises(validator.PreregisterValidationError, match="aggregation family"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+def test_validator_requires_frozen_aggregation_order() -> None:
+    document = _registry()
+    specification_id = document["records"][0]["specification_id"]
+    indexes = [
+        index
+        for index, record in enumerate(document["records"])
+        if record["specification_id"] == specification_id
+    ]
+    document["records"][indexes[0]], document["records"][indexes[1]] = (
+        document["records"][indexes[1]],
+        document["records"][indexes[0]],
+    )
+
+    with pytest.raises(validator.PreregisterValidationError, match="must be ordered"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+def test_validator_rejects_missing_or_cyclic_supersession() -> None:
+    document = _registry()
+    newest = next(
+        record for record in document["records"] if record["record_id"] == "f43_formal_v2_count"
+    )
+    newest["supersedes_record_id"] = "missing_record"
+    with pytest.raises(validator.PreregisterValidationError, match="supersedes missing"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+    document = _registry()
+    newest = next(
+        record for record in document["records"] if record["record_id"] == "f43_formal_v2_count"
+    )
+    oldest = next(
+        record for record in document["records"] if record["record_id"] == "f43_default_v1_count"
+    )
+    oldest["supersedes_record_id"] = newest["record_id"]
+    with pytest.raises(validator.PreregisterValidationError, match="cycle detected"):
+        validator.validate_document(document, repo_root=REPO_ROOT)
+
+
+def test_validator_closes_execution_mappings_and_reference_provenance() -> None:
+    document = _registry()
+    stats = validator.validate_document(document, repo_root=REPO_ROOT)
+    mappings = stats["execution_mappings"]
+
+    assert mappings["stage2_processor"]["nonrandom_placebo_v1"][
+        "specification_ids"
+    ] == ["f48_default_v1", "f49_default_v1"]
+    assert len(
+        mappings["stage2_processor"]["idiosyncratic_active_v1"]["output_columns"]
+    ) == 6
+    assert mappings["stage2_processor"]["idiosyncratic_active_v1"][
+        "source_specification_ids"
+    ] == ["f10_both_v1", "f03_hybrid_v1"]
+    assert mappings["blocked"] == {
+        "f03_event_v1": (
+            "event-only cancel urgency scorer is not registered; hybrid is the implemented formal identity"
+        ),
+        "f03_wall_v1": (
+            "wall-only cancel urgency scorer is not registered; hybrid is the implemented formal identity"
+        ),
+        "f39_default_v1": (
+            "experimental stock motif implemented, but participant identity and panel common-shock/placebo control are not jointly identifiable"
+        ),
+    }
+    assert document["reference_data_provenance"] == (
+        validator.EXPECTED_REFERENCE_DATA_PROVENANCE
+    )
+
+    document["reference_data_provenance"]["cache_root"] = "anchors/raw/rqdata/"
+    with pytest.raises(validator.PreregisterValidationError, match="reference_data_provenance"):
         validator.validate_document(document, repo_root=REPO_ROOT)

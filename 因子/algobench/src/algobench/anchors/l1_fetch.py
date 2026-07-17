@@ -280,6 +280,15 @@ def fetch_l1_reference(
     if runner is None:
         runner = lambda sql: l1_io.run_l1_query(sql, login_path=login_path, database=database)
 
+    # Freeze one generation timestamp for every newly fetched shard in this
+    # invocation.  BatchManifest preserves an existing fetched_at column.
+    generation_timestamp = _now()
+
+    def _generation(frame: pd.DataFrame) -> pd.DataFrame:
+        stamped = frame.copy()
+        stamped["fetched_at"] = generation_timestamp
+        return stamped
+
     root = rqdata_raw_path(cfg.output_root)
     root.mkdir(parents=True, exist_ok=True)
     manifest = BatchManifest(rqdata_batch_manifest_path(cfg.output_root), schema_version=SCHEMA_VERSION)
@@ -291,8 +300,10 @@ def fetch_l1_reference(
         dataset="trading_calendar",
         batch_key=calendar_key,
         path=calendar_path,
-        fetcher=lambda: build_trading_calendar(
-            runner(l1_io.sql_trading_days(start=start, end=end, market=market))
+        fetcher=lambda: _generation(
+            build_trading_calendar(
+                runner(l1_io.sql_trading_days(start=start, end=end, market=market))
+            )
         ),
         force=force,
         provider=PROVIDER,
@@ -309,8 +320,10 @@ def fetch_l1_reference(
         dataset="instruments",
         batch_key=instruments_key,
         path=instruments_path,
-        fetcher=lambda: build_instruments(
-            runner(l1_io.sql_instruments_latest(end=end)), start=start, end=end
+        fetcher=lambda: _generation(
+            build_instruments(
+                runner(l1_io.sql_instruments_latest(end=end)), start=start, end=end
+            )
         ),
         force=force,
         provider=PROVIDER,
@@ -352,8 +365,8 @@ def fetch_l1_reference(
                 dataset="daily_price",
                 batch_key=key,
                 path=path,
-                fetcher=lambda s=chunk_start, e=chunk_end: build_daily_price(
-                    runner(l1_io.sql_daily_bar(start=s, end=e))
+                fetcher=lambda s=chunk_start, e=chunk_end: _generation(
+                    build_daily_price(runner(l1_io.sql_daily_bar(start=s, end=e)))
                 ),
                 force=force,
                 provider=PROVIDER,
@@ -371,8 +384,8 @@ def fetch_l1_reference(
                 dataset="st_status",
                 batch_key=key,
                 path=path,
-                fetcher=lambda s=chunk_start, e=chunk_end: build_st_status(
-                    runner(l1_io.sql_st_status(start=s, end=e))
+                fetcher=lambda s=chunk_start, e=chunk_end: _generation(
+                    build_st_status(runner(l1_io.sql_st_status(start=s, end=e)))
                 ),
                 force=force,
                 provider=PROVIDER,
@@ -404,16 +417,29 @@ def fetch_l1_reference(
                 dataset="daily_price_adjusted",
                 batch_key=key,
                 path=path,
-                fetcher=lambda s=chunk_start, e=chunk_end: build_adjusted_daily(
-                    runner(l1_io.sql_daily_bar(start=s, end=e)),
-                    _factors(),
-                    anchor_date=adj_end,
+                fetcher=lambda s=chunk_start, e=chunk_end: _generation(
+                    build_adjusted_daily(
+                        runner(l1_io.sql_daily_bar(start=s, end=e)),
+                        _factors(),
+                        anchor_date=adj_end,
+                    )
                 ),
                 force=force,
                 provider=PROVIDER,
             )
 
-    records = manifest.records
+    # The shared provider-neutral root can also contain optional RQData-only
+    # datasets.  L1 acceptance is scoped to the four core raw datasets plus
+    # the adjusted fifth dataset below; L2 availability has its own provider.
+    l1_raw_datasets = {
+        "trading_calendar",
+        "instruments",
+        "daily_price",
+        "st_status",
+    }
+    records = tuple(
+        record for record in manifest.records if record.dataset in l1_raw_datasets
+    )
     adjusted_records = tuple(
         record for record in adjusted_manifest.records if record.dataset == "daily_price_adjusted"
     )
@@ -421,12 +447,33 @@ def fetch_l1_reference(
     failures = [record for record in all_records if record.status == "failed"]
     duplicates = [record for record in all_records if record.duplicate_primary_keys]
     abnormal = [record for record in all_records if record.abnormal_values]
+    generation_dates: set[str] = set()
+    cache_providers: set[str] = set()
+    for record in all_records:
+        path = Path(record.path)
+        if record.status == "failed" or not path.exists():
+            continue
+        provenance = pd.read_parquet(path, columns=["fetched_at", "provider"])
+        parsed = pd.to_datetime(provenance["fetched_at"], errors="coerce", utc=True)
+        if parsed.isna().any():
+            generation_dates.add("invalid")
+        generation_dates.update(str(value) for value in parsed.dt.date.unique())
+        cache_providers.update(provenance["provider"].dropna().astype(str).unique())
     if failures:
         warnings.append(f"failed batches: {len(failures)}")
     if duplicates:
         warnings.append(f"batches with duplicate primary keys: {len(duplicates)}")
     if abnormal:
         warnings.append(f"batches with abnormal values: {len(abnormal)}")
+    if len(generation_dates) != 1 or "invalid" in generation_dates:
+        warnings.append(
+            "reference cache mixes fetched_at generations; rerun the complete "
+            "L1 fetch with an explicitly approved full refresh"
+        )
+    if cache_providers != {PROVIDER}:
+        warnings.append(
+            f"formal L1 cache provider mismatch: {sorted(cache_providers)}"
+        )
 
     gates = [
         ("trading_calendar_rows", bool(trading_dates), f"{len(trading_dates)} dates"),
@@ -434,6 +481,16 @@ def fetch_l1_reference(
         ("no_failed_batches", not failures, f"{len(failures)} failed"),
         ("no_duplicate_primary_keys", not duplicates, f"{len(duplicates)} batches"),
         ("no_abnormal_values", not abnormal, f"{len(abnormal)} batches"),
+        (
+            "single_fetched_at_generation",
+            len(generation_dates) == 1 and "invalid" not in generation_dates,
+            f"generation_dates={sorted(generation_dates)}",
+        ),
+        (
+            "formal_cache_provider",
+            cache_providers == {PROVIDER},
+            f"providers={sorted(cache_providers)}",
+        ),
     ]
     preflight = pd.DataFrame(
         [

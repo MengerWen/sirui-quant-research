@@ -62,6 +62,15 @@ EXPECTED_DATA_COVERAGE = {
         "research_end": "2026-07-01",
     },
 }
+EXPECTED_REFERENCE_DATA_PROVENANCE = {
+    "primary_provider": "DorisL1",
+    "fallback_provider": "RQData",
+    "cache_root": "anchors/raw/reference/",
+    "access_stage": "reference_data_fetch_only",
+    "l1_access_policy": "select_only",
+    "l2_gateway": "lv2_snapshot_workspace/src/snapshot/io.py",
+    "naming_invariant": True,
+}
 EXPECTED_ARTIFACT_REGISTRY = {
     "fifo_queue": {
         "artifact_version": "fifo_queue_v1",
@@ -146,6 +155,14 @@ PAIR_INVARIANT_FIELDS = (
 )
 ALIAS_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 WINDOWS_DRIVE_PATTERN = re.compile(r"^[A-Za-z]:")
+MAX_NOTEBOOK_RELATIVE_PATH_CHARS = 220
+MAX_NOTEBOOK_ALIAS_CHARS = 64
+ALLOWED_HISTORICAL_BASELINE_KINDS = {
+    "activity",
+    "cancel_intensity",
+    "lifetime",
+    "response_latency",
+}
 
 
 class PreregisterValidationError(ValueError):
@@ -229,6 +246,8 @@ def _validate_top_level(document: Mapping[str, Any], errors: list[str]) -> None:
         errors.append("data_coverage does not match the server-measured coverage record")
     if document.get("artifact_registry") != EXPECTED_ARTIFACT_REGISTRY:
         errors.append("artifact_registry does not match the frozen artifact versions")
+    if document.get("reference_data_provenance") != EXPECTED_REFERENCE_DATA_PROVENANCE:
+        errors.append("reference_data_provenance does not match the approved L1/L2 boundary")
 
 
 def _validate_record(
@@ -272,6 +291,8 @@ def _validate_record(
     alias = str(record["short_alias"])
     if not ALIAS_PATTERN.fullmatch(alias):
         _append_error(errors, label, "short_alias must be a lowercase filename token")
+    if len(alias) > MAX_NOTEBOOK_ALIAS_CHARS:
+        _append_error(errors, label, "short_alias exceeds the path-safe length limit")
     layer = record["plan_layer"]
     if layer not in EXPECTED_LAYER_DIRS:
         _append_error(errors, label, f"illegal plan_layer {layer!r}")
@@ -292,6 +313,9 @@ def _validate_record(
             _append_error(errors, label, "notebook must be a repository-relative POSIX path")
         if notebook != expected_notebook:
             _append_error(errors, label, f"notebook path mismatch; expected {expected_notebook!r}")
+        portable_notebook = notebook.replace("*", "_")
+        if len(portable_notebook) > MAX_NOTEBOOK_RELATIVE_PATH_CHARS:
+            _append_error(errors, label, "notebook path exceeds the portable length limit")
 
     dependencies = record["dependencies"]
     if not isinstance(dependencies, list):
@@ -346,6 +370,56 @@ def _validate_aggregation_families(
             errors.append(
                 f"{specification_id}: aggregation family must contain exactly count, qty, amount"
             )
+        elif aggregations != ["count", "qty", "amount"]:
+            errors.append(
+                f"{specification_id}: aggregation family must be ordered count, qty, amount"
+            )
+
+
+def _validate_supersession_graph(
+    records: Sequence[Mapping[str, Any]], errors: list[str]
+) -> None:
+    by_id = {str(record.get("record_id")): record for record in records}
+    parent: dict[str, str] = {}
+    for index, record in enumerate(records):
+        label = _record_label(record, index)
+        target_value = record.get("supersedes_record_id")
+        if not target_value:
+            continue
+        target_id = str(target_value)
+        target = by_id.get(target_id)
+        if target is None:
+            _append_error(errors, label, f"supersedes missing record {target_id!r}")
+            continue
+        if target_id == str(record.get("record_id")):
+            _append_error(errors, label, "supersedes_record_id cannot reference itself")
+            continue
+        for field in ("base_factor_id", "aggregation"):
+            if target.get(field) != record.get(field):
+                _append_error(errors, label, f"superseded record differs in {field}")
+        if target.get("record_version") == record.get("record_version"):
+            _append_error(errors, label, "supersession must advance record_version")
+        parent[str(record.get("record_id"))] = target_id
+
+    for start in parent:
+        seen: set[str] = set()
+        current = start
+        while current in parent:
+            if current in seen:
+                errors.append(f"{start}: supersedes_record_id cycle detected")
+                break
+            seen.add(current)
+            current = parent[current]
+
+
+def _specification_records(
+    records: Sequence[Mapping[str, Any]], specification_id: str
+) -> list[Mapping[str, Any]]:
+    return [
+        record
+        for record in records
+        if str(record.get("specification_id")) == specification_id
+    ]
 
 
 def _validate_decomposition_pairs(
@@ -440,13 +514,13 @@ def _build_stats(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _execution_classes(
+def _execution_inventory(
     document: Mapping[str, Any],
     records: Sequence[Mapping[str, Any]],
     *,
     repo_root: Path,
     errors: list[str],
-) -> dict[str, dict[str, int]]:
+) -> tuple[dict[str, dict[str, int]], dict[str, Any]]:
     algobench_src = repo_root / "因子" / "algobench" / "src"
     source_text = str(algobench_src)
     if source_text not in sys.path:
@@ -459,17 +533,39 @@ def _execution_classes(
         catalog = PreregisterCatalog.from_document(document)
     except (TypeError, ValueError) as exc:
         errors.append(f"producer classification unavailable: {exc}")
-        return {}
+        return {}, {}
     stock_registry = build_formal_scorer_registry()
     stage2_registry = build_stage2_processor_registry()
     record_count = Counter(str(record["specification_id"]) for record in records)
     classes: Counter[str] = Counter()
     columns: Counter[str] = Counter()
+    stock_mapping: dict[str, list[str]] = defaultdict(list)
+    stage2_mapping: dict[str, dict[str, Any]] = {}
+    blocked_mapping: dict[str, str] = {}
+    rejected_mapping: dict[str, str] = {}
+    stage2_document = document.get("stage2_processor_registry")
+    if not isinstance(stage2_document, Mapping):
+        errors.append("stage2_processor_registry must be a mapping")
+        stage2_document = {}
     for specification in catalog.specifications:
         if specification.status == "blocked":
             execution_class = "blocked"
+            if not specification.status_reason:
+                errors.append(
+                    f"{specification.specification_id}: blocked specification requires a concrete reason"
+                )
+            blocked_mapping[specification.specification_id] = str(
+                specification.status_reason or ""
+            )
         elif specification.status == "rejected":
             execution_class = "rejected"
+            if not specification.status_reason:
+                errors.append(
+                    f"{specification.specification_id}: rejected specification requires a concrete reason"
+                )
+            rejected_mapping[specification.specification_id] = str(
+                specification.status_reason or ""
+            )
         else:
             stage2 = stage2_registry.producer_for(specification)
             stock = (
@@ -483,8 +579,81 @@ def _execution_classes(
                 continue
             if stage2 is not None:
                 execution_class = "stage2_processor"
+                declared = stage2_document.get(stage2.processor_id)
+                if not isinstance(declared, Mapping):
+                    errors.append(
+                        f"{stage2.processor_id}: missing stage2_processor_registry declaration"
+                    )
+                else:
+                    if declared.get("execution_stage") != stage2.execution_stage:
+                        errors.append(
+                            f"{stage2.processor_id}: execution_stage does not match code registration"
+                        )
+                    if tuple(declared.get("inputs", ())) != stage2.required_artifacts:
+                        errors.append(
+                            f"{stage2.processor_id}: input artifacts do not match code registration"
+                        )
+                    if tuple(declared.get("specification_ids", ())) != stage2.specification_ids:
+                        errors.append(
+                            f"{stage2.processor_id}: specification ids do not match code registration"
+                        )
+                    if tuple(declared.get("source_specification_ids", ())) != stage2.source_specification_ids:
+                        errors.append(
+                            f"{stage2.processor_id}: source specification ids do not match code registration"
+                        )
+                    known_specifications = {
+                        item.specification_id for item in catalog.specifications
+                    }
+                    missing_sources = sorted(
+                        set(stage2.source_specification_ids).difference(
+                            known_specifications
+                        )
+                    )
+                    if missing_sources:
+                        errors.append(
+                            f"{stage2.processor_id}: missing source specifications {missing_sources}"
+                        )
+                    if declared.get("outputs") != "formal_columns_from_specification_ids":
+                        errors.append(
+                            f"{stage2.processor_id}: outputs must resolve from registered specification ids"
+                        )
+                output_columns = [
+                    column
+                    for aggregation in stage2.output_aggregations
+                    for column in (specification.formal_columns[aggregation],)
+                ]
+                entry = stage2_mapping.setdefault(
+                    stage2.processor_id,
+                    {
+                        "execution_stage": stage2.execution_stage,
+                        "input_artifacts": list(stage2.required_artifacts),
+                        "source_specification_ids": list(stage2.source_specification_ids),
+                        "specification_ids": [],
+                        "output_columns": [],
+                    },
+                )
+                entry["specification_ids"].append(specification.specification_id)
+                entry["output_columns"].extend(output_columns)
             elif stock:
                 execution_class = "stock_day_scorer"
+                registration = stock_registry[specification.base_logic]
+                unsupported_baselines = set(registration.baseline_kinds).difference(
+                    ALLOWED_HISTORICAL_BASELINE_KINDS
+                )
+                if unsupported_baselines:
+                    errors.append(
+                        f"{specification.specification_id}: unsupported baseline kinds "
+                        f"{sorted(unsupported_baselines)}"
+                    )
+                members = _specification_records(records, specification.specification_id)
+                dependencies = set(members[0].get("dependencies", ())) if members else set()
+                if registration.baseline_kinds and "hist_baseline" not in dependencies:
+                    errors.append(
+                        f"{specification.specification_id}: registered baseline kinds require hist_baseline dependency"
+                    )
+                stock_mapping[specification.base_logic].append(
+                    specification.specification_id
+                )
             else:
                 errors.append(
                     f"{specification.specification_id}: active specification has no registered producer"
@@ -492,7 +661,7 @@ def _execution_classes(
                 continue
         classes[execution_class] += 1
         columns[execution_class] += int(record_count[specification.specification_id])
-    return {
+    counts = {
         name: {
             "specifications": int(classes[name]),
             "columns": int(columns[name]),
@@ -504,6 +673,19 @@ def _execution_classes(
             "rejected",
         )
     }
+    mappings = {
+        "stock_day_scorer": {
+            logic: sorted(specification_ids)
+            for logic, specification_ids in sorted(stock_mapping.items())
+        },
+        "stage2_processor": {
+            processor_id: value
+            for processor_id, value in sorted(stage2_mapping.items())
+        },
+        "blocked": dict(sorted(blocked_mapping.items())),
+        "rejected": dict(sorted(rejected_mapping.items())),
+    }
+    return counts, mappings
 
 
 def _validate_inventory(
@@ -548,11 +730,14 @@ def validate_document(document: Mapping[str, Any], *, repo_root: str | Path) -> 
     _validate_unique_values(records, errors)
     _validate_aggregation_families(records, errors)
     _validate_decomposition_pairs(records, errors)
+    _validate_supersession_graph(records, errors)
     _validate_special_variants(records, errors)
     stats = _build_stats(records)
-    stats["execution_classes"] = _execution_classes(
+    execution_classes, execution_mappings = _execution_inventory(
         document, records, repo_root=resolved_root, errors=errors
     )
+    stats["execution_classes"] = execution_classes
+    stats["execution_mappings"] = execution_mappings
     _validate_inventory(document, records, stats, errors)
     if errors:
         details = "\n".join(f"- {error}" for error in errors)

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from algobench.formal_labels import FORMAL_PRICE_COLUMNS, FORMAL_RETURN_COLUMNS
 
@@ -120,3 +121,55 @@ def test_formal9_loader_rejects_duplicate_stock_day_keys(lab_tmp: Path) -> None:
     lab.FORMAL_LABEL_SHARD_DIR = shard_root
     with pytest.raises(ValueError, match="duplicate|date mismatch"):
         lab.load_formal9_labels()
+
+
+def test_formal_panel_orders_active_inventory_and_fails_closed_missing_stage2(
+    lab_tmp: Path,
+) -> None:
+    lab = _load_factor_lab()
+    raw_root = lab_tmp / "formal" / "shards"
+    raw_root.mkdir(parents=True)
+    pd.DataFrame(
+        [
+            {
+                "date": "2024-01-02",
+                "code": "000001",
+                "raw_b": 0.2,
+                "blocked_c": np.nan,
+                "raw_a": 0.1,
+            }
+        ]
+    ).to_parquet(raw_root / "date=2024-01-02.parquet", index=False)
+    registry = lab_tmp / "registry.yaml"
+    registry.write_text(
+        yaml.safe_dump(
+            {
+                "records": [
+                    {"formal_column": "raw_a", "status": "preregistered"},
+                    {"formal_column": "stage2_b", "status": "preregistered"},
+                    {"formal_column": "raw_b", "status": "retained"},
+                    {"formal_column": "blocked_c", "status": "blocked"},
+                    {"formal_column": "rejected_d", "status": "rejected"},
+                ]
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+    lab.FORMAL_PANEL_SHARD_DIR = raw_root
+    lab.FORMAL_PREREGISTER_PATH = registry
+    lab.DEFAULT_OUTPUT_ROOT = lab_tmp / "no-stage2"
+
+    panel = lab.load_formal_panel()
+
+    assert panel.columns.tolist() == [
+        "date",
+        "code",
+        "raw_a",
+        "stage2_b",
+        "raw_b",
+        "blocked_c",
+    ]
+    assert pd.isna(panel.loc[0, "stage2_b"])
+    assert pd.isna(panel.loc[0, "blocked_c"])
+    assert "rejected_d" not in panel.columns

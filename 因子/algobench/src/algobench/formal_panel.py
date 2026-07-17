@@ -73,6 +73,7 @@ class FormalPanelConsumer:
     output_root: Path
     preregister_path: Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
     frozen_parameters_path: Path = DEFAULT_FORMAL_PARAMS_FROZEN
+    emit_progress: bool = False
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
@@ -133,6 +134,12 @@ class FormalPanelConsumer:
             result.placebo_sufficient, placebo_root
         )
         factor_seconds = time.perf_counter() - factor_started
+        if self.emit_progress:
+            print(
+                f"[pilot][stock-day-factor] date={item.date} code={item.code} "
+                f"status=complete seconds={factor_seconds:.3f}",
+                flush=True,
+            )
         return ConsumerOutput(
             artifact_paths=(str(pair_path), *(str(path) for path in placebo_paths)),
             payload={
@@ -248,6 +255,7 @@ def run_formal_panel(
     settings_factory=None,
     engine: FormalFactorEngine | None = None,
     extra_consumers: Sequence[tuple[str, object]] = (),
+    emit_stock_day_progress: bool = False,
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -385,7 +393,11 @@ def run_formal_panel(
         )
         scheduler.register(
             FORMAL_PANEL_CONSUMER_NAME,
-            FormalPanelConsumer(cfg=cfg, output_root=root),
+            FormalPanelConsumer(
+                cfg=cfg,
+                output_root=root,
+                emit_progress=bool(emit_stock_day_progress),
+            ),
         )
         for name, consumer in extra_consumers:
             scheduler.register(name, consumer)

@@ -1,0 +1,26 @@
+{
+  "config": {
+    "min_group_activity_days": 2,
+    "min_group_condition_observations": 2,
+    "min_stock_activity_days": 2,
+    "min_stock_condition_observations": 2,
+    "research_end": "2026-07-01",
+    "research_start": "2020-01-02",
+    "train_end": "2022-12-31",
+    "train_start": "2020-01-02"
+  },
+  "effective_date": "2020-01-06",
+  "return_labels_read": false,
+  "row_counts": {
+    "activity": 2,
+    "cancel_intensity": 1,
+    "response_latency": 1
+  },
+  "schema_version": "hist_baseline_v1",
+  "strict_prior_day": true,
+  "train_end": "2022-12-31",
+  "train_start": "2020-01-02",
+  "version_dates": [
+    "2020-01-03"
+  ]
+}

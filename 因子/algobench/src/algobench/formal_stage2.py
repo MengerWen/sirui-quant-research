@@ -56,6 +56,19 @@ class Stage2ProcessorRegistration:
     base_logics: tuple[str, ...]
     specification_ids: tuple[str, ...]
     required_artifacts: tuple[str, ...]
+    source_specification_ids: tuple[str, ...] = ()
+    execution_stage: str = "panel_stage2"
+    output_aggregations: tuple[str, ...] = ("count", "qty", "amount")
+
+    def __post_init__(self) -> None:
+        if not str(self.processor_id).strip():
+            raise ValueError("stage-2 processor_id is required")
+        if self.execution_stage != "panel_stage2":
+            raise ValueError("stage-2 execution_stage must be panel_stage2")
+        if self.output_aggregations != ("count", "qty", "amount"):
+            raise ValueError("stage-2 outputs must be count/qty/amount in frozen order")
+        if not self.required_artifacts:
+            raise ValueError("stage-2 processor requires at least one input artifact")
 
     def supports(self, specification: RegisteredSpecification) -> bool:
         return (
@@ -114,6 +127,7 @@ def build_stage2_processor_registry() -> Stage2ProcessorRegistry:
                 processor_id="idiosyncratic_active_v1",
                 base_logics=("idiosyncratic_active",),
                 specification_ids=("f53_raw_v1", "f53_idio_v1"),
+                source_specification_ids=("f10_both_v1", "f03_hybrid_v1"),
                 required_artifacts=(
                     "formal_panel_shard",
                     "pair_candidates_v1",

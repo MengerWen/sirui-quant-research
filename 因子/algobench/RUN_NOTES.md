@@ -847,3 +847,37 @@ Options for user decision:
 - f48/f49：代码与合成已通过，但需要服务器先完成 frozen 参数、逐日 pair/placebo sufficient，再验收四类条件箱样本量、有效置换率、真实 null 分布、coverage、资源和跨日 resume；不足条件必须保留 blocked/NaN。
 - f53：需要服务器生成并审核 strict-prior liquidity group 文件，完成每个交易日 raw panel/telemetry 后验收分组覆盖、可识别横截面、raw/idio reciprocal 三口径、四象限、fingerprint/resume 及真实资源；不得用当日未来信息或收益构组。
 - 全链路仍需服务器完成：修复后 150 股票日 pilot 全跑、panel/telemetry/manifest、formal9 labels、notebook 全量执行、正式列 coverage/H_k、磁盘/内存/耗时、第一阶段只回放一次审计。此前 27/150 的人工中止运行不能复用为通过证据。
+
+## 最终总装回归与生产 RUNBOOK 定稿（2026-07-17）
+
+### 当前动态 preregister / execution inventory
+
+- 本节数字来自本轮实际运行 `python scripts/validate_preregister.py --json`，不是复制历史快照：53 个 main base logic、5 个 ctrl、71 个 specification、213 个 formal column；状态为 201 active/preregistered、9 blocked、3 rejected。
+- 执行分类：stock-day scorer 63 specs / 189 columns；stage-2 4 / 12；blocked 3 / 9；rejected 1 / 3。
+- stock-day scorer 映射（logic → specification IDs）：`cancel_presence→f01_default_v1`；`cancel_fraction→f02_default_v1`；`cancel_urgency→f03_hybrid_v1`；`subhuman_latency_cancel→f04_50ms_v1`；`fleeting_unfilled→f05_default_v1`；`near_touch_fleeting→f06_default_v1`；`partial_fill_exit→f07_default_v1`；`cancel_burst_membership→f08_default_v1,f08_liqfallback_v1`；`conditional_lifetime_surprise→f09_default_v1,f09_liqfallback_v1`；`soft_repost→f10_both_v1,f10_cancel_first_v1,f10_replace_first_v1`；`urgent_repost→f11_default_v1`；`residual_size_repost→f12_default_v1`；`same_level_refresh→f13_default_v1`；`price_saving_repost→f14_default_v1`；`aggressive_repost→f15_default_v1`；`queue_improving_repost→f16_default_v1`；`split_reallocation→f17_default_v1`；`merge_reallocation→f18_default_v1`；`cancel_to_marketable→f19_default_v1`；`fill_then_reallocate→f20_default_v1`；`cancel_repost_burst→f21_default_v1`；`marketable_fill→f22_default_v1`；`instant_fill_fraction→f23_default_v1`；`depth_consuming→f24_default_v1`；`multi_level_sweep→f25_default_v1`；`aggressive_burst→f26_default_v1`；`child_execution_sequence→f27_default_v1`；`liquidity_switching_cycle→f28_default_v1`；`soft_run_membership→f29_default_v1`；`long_run_saturation→f30_default_v1`；`high_confidence_run→f31_default_v1`；`repricing_run→f32_default_v1`；`bbo_following_run→f33_default_v1`；`queue_optimizing_run→f34_default_v1`；`cost_saving_run→f35_default_v1`；`aggressive_escalation_run→f36_default_v1`；`execution_completing_run→f37_default_v1`；`state_adaptive_run→f38_default_v1`；`iceberg_like_replenishment→f40_default_v1`；`reactive_nonperiodic_run→f41_default_v1`；`best_quote_response→f42_opposite_bbo_v1,f42_own_bbo_v1`；`queue_dilution_response→f43_default_v1,f43_formal_v2`；`depletion_or_large_trade_response→f44_default_v1`；`spread_regime_response→f45_narrowing_v1,f45_widening_v1`；`imbalance_flip_response→f46_default_v1`；`volatility_jump_response→f47_default_v1`；`unexpected_response→f50_default_v1`；`active_revision_cycle→f51_default_v1`；`cost_improving_completed_cycle→f52_default_v1`；ctrl 为 `ctrl_fixed_clip→ctrl02_default_v1`、`ctrl_one_shot_taker→ctrl04_default_v1`、`ctrl_periodic_slicing→ctrl01_default_v1`、`ctrl_random_cancel→ctrl05_default_v1,ctrl05_pairing_v3,ctrl05_wide_no_same_side_v2`、`ctrl_volume_participation→ctrl03_default_v1`。
+- stage-2：`nonrandom_placebo_v1`（panel_stage2；inputs raw panel/pair_candidates/placebo_sufficient；outputs f48_default_v1 + f49_default_v1 六列）；`idiosyncratic_active_v1`（panel_stage2；再加 strict-prior liquidity_group；source specs f10_both_v1 + f03_hybrid_v1；outputs f53_raw_v1 + f53_idio_v1 六列）。
+- blocked 精确映射：`f03_wall_v1` 没有独立 wall-only scorer，不能借 hybrid 冒充；`f03_event_v1` 没有独立 event-only scorer；`f39_default_v1` 虽有实验 stock motif，但参与者身份与 panel common-shock/placebo control 不能同时识别。三者各三口径均保持 NaN。rejected `f04_20ms_v1` 理由仍是 data_time 10ms 网格不能分辨 20ms 尺度。
+
+### 总装实现与回归事实
+
+- validator 新增完整 formal naming、唯一性/路径长度、aggregation 固定顺序、raw/idio reciprocal/base/params/version 对齐、supersession existence/cycle、stock registration capability/baseline kinds、stage-2 execution/input/source/output 和 provider-neutral naming/provenance 校验；JSON 输出 execution mappings 和 blocked/rejected reasons。
+- 2 股票 × 2 日合成测试贯通 context/evidence/future_forbidden、pre-state、formal lifecycle、FIFO、cancel/replace 两时序、多步链、拆合数量守恒、扫单/多档、部分成交后撤、queue、iceberg、固定周期 ctrl、impact 响应/无冲击/矛盾动作、双边维护、placebo、H_k/09:30/10:30、stage-2、raw/idio、formal9 和 notebook。断言键/列/范围/coverage/telemetry、10:30 后不变、乱序确定性、固定 seed、stage-2 幂等/失效、manifest/schema、naive/aware 等价。两股仅为机制测试，不是生产分布证据。
+- 总装测试真实发现 f53 入口仍引用不存在的 `f10_default_v1`；最小修复为当前 preregister 的 `f10_both_v1`，并将 f10/f03 source IDs 写入 stage-2 registry/YAML/validator。未改公式或新增因子假设。
+- notebook generator 对全 201 active inventory dry-run：别名/层级/路径安全，1 markdown + 4 code cells，标题写完整身份/版本/参数/aggregation/decomposition/splits/execution，固定 formal panel + formal9，f53 四象限；列缺失/全 NaN 时 fail-closed，不读 attention 27 列。
+- pilot 保持默认 full（2020/2023/2026 各 5 日、最多 10 股、执行 notebook）兼容，新增 `--smoke`（各 1 日、最多 2 股、默认不执行）与显式覆盖；v2 smoke/full 输出分根，启动和 reference/VWAP/L2/stock-day/panel/labels/notebook 均 flush 进度。pilot 不提供虚假 resume，正式 runner 仍只按完整日 shard resume。
+- L1 方案 2 状态闭合：`anchors/raw/reference/`、provider `DorisL1`、RQData fallback、SELECT-only/fetch-only、五数据集共享 schema；一次 fetch 冻结单一 fetched_at，混合 generation preflight fail-closed。README、storage boundary、PLAN、RUNBOOK 和 configs 已同步，旧 `anchors/raw/rqdata/` 只留在迁移历史/反例测试。
+- data_time 文档统一为：服务器 Doris naive DATETIME 是北京时间裸值，naive 原样解释；tz-aware 转 Asia/Shanghai 后去时区；seq 定因果顺序，data_time 定窗口/自然时差。旧本地 Arrow UTC 表示已标明来源，不再覆盖生产语义；旧 RUN_NOTES 历史句不删除，本节作为勘误。
+- `PLAN/RUNBOOK_服务器执行顺序.md` 已按 16 步写明命令、输入、输出、schema/manifest、验收、fail-closed、resume、资源、磁盘、排查和用户真实回填项。旧时区错误 pilot 与 27/150 `ABORTED` 均不可验收；smoke≠full pilot≠theta 审批；不授权删除产物。
+
+### 服务器仍需完成
+
+- 最终 revision 的 L1 manifest/schema/date/fetched_at 与 VWAP audit；naive Beijing SQL 抽查；v2 smoke；v2 full pilot；2026-06-30 重日中试。
+- 训练候选/theta 定标与人工批准；全量第一阶段；四类 strict-prior baseline observation 的来源/producer 人工批准及 baseline 构建（当前仓库只提供 builder，来源未批准时 f08/f09/f50 fail-closed）；正式 f48/f49/f53 二阶段；全量 formal9 与 notebook；coverage/fingerprint/resource/disk/failure 归档。
+- 本轮本地未访问 Doris/RQData/互联网，未运行服务器 pilot/重日/全量，未填写或伪造生产统计，未 commit/push，未更新上层 submodule pointer。
+
+### 最终离线验证记录（2026-07-17）
+
+- 最终动态库存命令 `python scripts/validate_preregister.py --json` 返回成功：53 main、5 ctrl、71 specifications、213 formal columns；201 active/preregistered、9 blocked、3 rejected；stock-day 63/189、stage-2 4/12、blocked 3/9、rejected 1/3。
+- L1/reference 聚焦回归 `python -m pytest 因子/algobench/tests/test_l1_fetch.py 因子/algobench/tests/test_reference_cache_contract.py -q` 实测 `12 passed in 4.13s`。除 manifest batch provenance 外，正式 cache 内容自身的 provider 必须且只能为 `DorisL1`；含 `RQData` provider 的旧/回退内容不能冒充正式 L1 cache。
+- 用户指定全量命令 `python -m pytest 因子/algobench/tests -q` 实测 `303 passed, 1 skipped, 1 warning in 82.72s`；唯一 skip 是必须显式启用 `RUN_ALGOBENCH_SLOW=1` 且会访问真实 Doris 的慢流水线，本任务按数据边界未启用；warning 是 Jupyter platformdirs 迁移提示。
+- `python -m compileall -q 因子/algobench/src scripts` 与 `git diff --check` 均返回 0。新增业务代码未命中 Windows 或 `/home/...` 绝对路径；旧 reference 路径只命中 validator 反例和路径防回退测试；snapshot L2 网关/调度器、旧 factors、attention 27 列仍无 diff。

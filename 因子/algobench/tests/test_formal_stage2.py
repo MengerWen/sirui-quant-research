@@ -336,6 +336,10 @@ def test_stage2_registry_has_real_processors_not_fake_stock_day_scorers() -> Non
         "f53_raw_v1",
         "f53_idio_v1",
     )
+    assert registry["idiosyncratic_active_v1"].source_specification_ids == (
+        "f10_both_v1",
+        "f03_hybrid_v1",
+    )
 
 
 def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(tmp_path) -> None:

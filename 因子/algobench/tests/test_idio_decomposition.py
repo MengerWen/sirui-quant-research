@@ -240,7 +240,7 @@ def _catalog() -> PreregisterCatalog:
         "theta_other": 1.0,
     }
     specifications = (
-        _spec("f10_default_v1", "soft_repost", {"count": "unused_f10"}, parameters=params),
+        _spec("f10_both_v1", "soft_repost", {"count": "unused_f10"}, parameters=params),
         _spec("f03_hybrid_v1", "cancel_urgency", {"count": "unused_f03"}, parameters=params),
         _spec("f53_raw_v1", "idiosyncratic_active", RAW_COLUMNS, parameters=params),
         _spec("f53_idio_v1", "idiosyncratic_active", IDIO_COLUMNS, parameters=params),

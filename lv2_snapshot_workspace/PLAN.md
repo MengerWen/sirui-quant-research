@@ -23,7 +23,7 @@
 | 7 | **市价单即时全成交** | 抽样的 M 单 filled==qty、cancelled==0 | M 单不挂簿，残量自动撤单（若有）走 cancel 表 |
 | 8 | **集合竞价成交时间戳** | 开盘竞价成交全部盖 09:25:00；收盘竞价成交盖 15:00:00 | 连续竞价快照只要回放完竞价事件即可得到正确初始盘口 |
 
-> 时间列 `data_time` 是交易所时间（ms，存为 UTC，需转 `Asia/Shanghai`）；
+> 时间列 `data_time` 是交易所时间：当前服务器 Doris naive DATETIME 已是北京时间墙钟，原样解释；仅 tz-aware 输入转换到 `Asia/Shanghai` 后去时区；
 > `received_time` 仅用于延迟分析，**不参与排序与建簿**。
 
 ---

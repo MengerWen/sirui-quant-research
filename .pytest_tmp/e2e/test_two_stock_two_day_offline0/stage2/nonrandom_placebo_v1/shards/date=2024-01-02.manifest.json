@@ -1,0 +1,92 @@
+{
+  "config_hash": "8dde7780bdbc05dfa4d86d6b38fb5e8f743bcdc05bc8a9e1a5c044e7377d9991",
+  "date": "2024-01-02",
+  "input_fingerprint": "fc2c5f6c1c268a1b179e927c7178cf5d723427b2484389c1125e829c70e5bac1",
+  "l2_replay_count": 0,
+  "raw_panel_shard": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.pytest_tmp\\e2e\\test_two_stock_two_day_offline0\\panel_win0930_1030\\shards\\date=2024-01-02.parquet",
+  "return_labels_read": false,
+  "schema_version": "nonrandom_placebo_stage2_v1",
+  "stock_manifests": [
+    {
+      "config_hash": "8dde7780bdbc05dfa4d86d6b38fb5e8f743bcdc05bc8a9e1a5c044e7377d9991",
+      "input_fingerprint": "ccacd2480ac10e3857e2c71368e1f45561a4a60d0de87cd9543b80a02d137e64",
+      "l2_replay_count": 0,
+      "repost": {
+        "anchor_rows": 11,
+        "config_hash": "bd035894f05842ccfeab0bf6939276e91bedf2014e2048ce6d62cc639ed6cf3a",
+        "failure_reasons": {
+          "insufficient_conditional_stratum": 11
+        },
+        "input_fingerprint": "ccacd2480ac10e3857e2c71368e1f45561a4a60d0de87cd9543b80a02d137e64",
+        "mechanisms": [
+          "shift_cancel_time",
+          "shuffle_replacement_quantity",
+          "sample_non_cancel_order",
+          "randomize_cancel_replacement_relation"
+        ],
+        "requested_permutations": 8,
+        "return_labels_read": false,
+        "schema_version": "conditional_placebo_v1",
+        "seed": 417,
+        "valid_score_rows": 0
+      },
+      "return_labels_read": false,
+      "run": {
+        "chain_rows": 8,
+        "config_hash": "144d20563e12653f818e7f2db8f99dbcf2756963ecacdf58e5ede92cace45574",
+        "failure_reasons": {
+          "insufficient_conditional_stratum": 3,
+          "observed_no_multiedge_chain": 5
+        },
+        "input_fingerprint": "ccacd2480ac10e3857e2c71368e1f45561a4a60d0de87cd9543b80a02d137e64",
+        "requested_permutations": 8,
+        "return_labels_read": false,
+        "schema_version": "conditional_nonrandom_run_v1",
+        "seed": 417,
+        "valid_score_rows": 5
+      },
+      "schema_version": "nonrandom_placebo_stage2_v1"
+    },
+    {
+      "config_hash": "8dde7780bdbc05dfa4d86d6b38fb5e8f743bcdc05bc8a9e1a5c044e7377d9991",
+      "input_fingerprint": "1d102bf4d30891d1b38471c155b4affeb19e2c3053c64ecec02d82254519bc5e",
+      "l2_replay_count": 0,
+      "repost": {
+        "anchor_rows": 11,
+        "config_hash": "bd035894f05842ccfeab0bf6939276e91bedf2014e2048ce6d62cc639ed6cf3a",
+        "failure_reasons": {
+          "insufficient_conditional_stratum": 11
+        },
+        "input_fingerprint": "1d102bf4d30891d1b38471c155b4affeb19e2c3053c64ecec02d82254519bc5e",
+        "mechanisms": [
+          "shift_cancel_time",
+          "shuffle_replacement_quantity",
+          "sample_non_cancel_order",
+          "randomize_cancel_replacement_relation"
+        ],
+        "requested_permutations": 8,
+        "return_labels_read": false,
+        "schema_version": "conditional_placebo_v1",
+        "seed": 417,
+        "valid_score_rows": 0
+      },
+      "return_labels_read": false,
+      "run": {
+        "chain_rows": 8,
+        "config_hash": "144d20563e12653f818e7f2db8f99dbcf2756963ecacdf58e5ede92cace45574",
+        "failure_reasons": {
+          "insufficient_conditional_stratum": 3,
+          "observed_no_multiedge_chain": 5
+        },
+        "input_fingerprint": "1d102bf4d30891d1b38471c155b4affeb19e2c3053c64ecec02d82254519bc5e",
+        "requested_permutations": 8,
+        "return_labels_read": false,
+        "schema_version": "conditional_nonrandom_run_v1",
+        "seed": 417,
+        "valid_score_rows": 5
+      },
+      "schema_version": "nonrandom_placebo_stage2_v1"
+    }
+  ],
+  "stock_rows": 2
+}

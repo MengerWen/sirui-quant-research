@@ -1,0 +1,52 @@
+{
+  "config_hash": "9efb5b9513ce64fc2cf138cf6491af870b7ae8b45a5419b63b8e0156a196b6da",
+  "date": "2024-01-02",
+  "input_fingerprint": "4dba3fdad4b5197282346d3c35c6e7e37f87fe8cdf9bcd026f09701ec283452e",
+  "l2_replay_count": 0,
+  "raw_panel_shard": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.pytest_tmp\\focused_final\\test_nonrandom_stage2_resume_i0\\panel_win0930_1030\\shards\\date=2024-01-02.parquet",
+  "return_labels_read": false,
+  "schema_version": "nonrandom_placebo_stage2_v1",
+  "stock_manifests": [
+    {
+      "config_hash": "9efb5b9513ce64fc2cf138cf6491af870b7ae8b45a5419b63b8e0156a196b6da",
+      "input_fingerprint": "74edf2af58d8afb57a85f0ce42ea223cfa857b4c9bb282ccaee949e065270c45",
+      "l2_replay_count": 0,
+      "repost": {
+        "anchor_rows": 12,
+        "config_hash": "326a83b01899047730eb625c23b0a4b001e3f0527503597353c0d67a4d60da35",
+        "failure_reasons": {
+          "": 4,
+          "insufficient_effective_permutations": 8
+        },
+        "input_fingerprint": "74edf2af58d8afb57a85f0ce42ea223cfa857b4c9bb282ccaee949e065270c45",
+        "mechanisms": [
+          "shift_cancel_time",
+          "shuffle_replacement_quantity",
+          "sample_non_cancel_order",
+          "randomize_cancel_replacement_relation"
+        ],
+        "requested_permutations": 96,
+        "return_labels_read": false,
+        "schema_version": "conditional_placebo_v1",
+        "seed": 20260716,
+        "valid_score_rows": 4
+      },
+      "return_labels_read": false,
+      "run": {
+        "chain_rows": 12,
+        "config_hash": "26b9d08b06afa498308baa65e2fed2094e413b881071b47a5f03193c0fbd0e1e",
+        "failure_reasons": {
+          "observed_no_multiedge_chain": 12
+        },
+        "input_fingerprint": "74edf2af58d8afb57a85f0ce42ea223cfa857b4c9bb282ccaee949e065270c45",
+        "requested_permutations": 96,
+        "return_labels_read": false,
+        "schema_version": "conditional_nonrandom_run_v1",
+        "seed": 20260716,
+        "valid_score_rows": 12
+      },
+      "schema_version": "nonrandom_placebo_stage2_v1"
+    }
+  ],
+  "stock_rows": 1
+}

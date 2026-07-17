@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Run the 10-stock x 2020/2023/2026 formal factor-to-label pilot."""
+"""Run the isolated formal factor-to-label smoke or full pilot."""
 
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,30 @@ import yaml
 PILOT_YEARS = (2020, 2023, 2026)
 PILOT_DAYS_PER_YEAR = 5
 PILOT_STOCKS = 10
+SMOKE_DAYS_PER_YEAR = 1
+SMOKE_STOCKS = 2
+PILOT_OUTPUT_VERSION = "pilot_win0930_1030_v2"
+
+
+@dataclass(frozen=True)
+class PilotOptions:
+    run_kind: str
+    years: tuple[int, ...]
+    days_per_year: int
+    stocks: int
+    execute_notebook: bool
+
+    @property
+    def expected_stock_days(self) -> int:
+        return len(self.years) * self.days_per_year * self.stocks
+
+    def __post_init__(self) -> None:
+        if self.run_kind not in {"smoke", "full"}:
+            raise ValueError("run_kind must be smoke or full")
+        if not self.years or any(year < 2000 for year in self.years):
+            raise ValueError("years must contain supported four-digit years")
+        if self.days_per_year <= 0 or self.stocks <= 0:
+            raise ValueError("days_per_year and stocks must be positive")
 
 
 def _repo_root() -> Path:
@@ -68,16 +93,25 @@ from build_formal_notebooks import (  # noqa: E402
 )
 
 
-def select_pilot_dates(available_dates: Sequence[str]) -> tuple[str, ...]:
-    """Pick one contiguous five-trading-day segment near July 1 per year."""
+def select_pilot_dates(
+    available_dates: Sequence[str],
+    *,
+    years: Sequence[int] = PILOT_YEARS,
+    days_per_year: int = PILOT_DAYS_PER_YEAR,
+) -> tuple[str, ...]:
+    """Pick one contiguous segment near July 1 for each requested year."""
 
     available = sorted(dict.fromkeys(str(value) for value in available_dates))
     selected: list[str] = []
-    for year in PILOT_YEARS:
+    required_days = int(days_per_year)
+    if required_days <= 0:
+        raise ValueError("days_per_year must be positive")
+    for year_value in years:
+        year = int(year_value)
         year_dates = [day for day in available if day.startswith(f"{year}-")]
-        if len(year_dates) < PILOT_DAYS_PER_YEAR:
+        if len(year_dates) < required_days:
             raise ValueError(
-                f"pilot requires {PILOT_DAYS_PER_YEAR} cached trading dates in {year}"
+                f"pilot requires {required_days} cached trading dates in {year}"
             )
         target = pd.Timestamp(f"{year}-07-01")
         nearest = min(
@@ -85,14 +119,19 @@ def select_pilot_dates(available_dates: Sequence[str]) -> tuple[str, ...]:
             key=lambda index: abs((pd.Timestamp(year_dates[index]) - target).days),
         )
         start = min(
-            max(nearest - PILOT_DAYS_PER_YEAR // 2, 0),
-            len(year_dates) - PILOT_DAYS_PER_YEAR,
+            max(nearest - required_days // 2, 0),
+            len(year_dates) - required_days,
         )
-        selected.extend(year_dates[start : start + PILOT_DAYS_PER_YEAR])
+        selected.extend(year_dates[start : start + required_days])
     return tuple(selected)
 
 
-def select_pilot_codes(universe: pd.DataFrame, dates: Sequence[str]) -> tuple[str, ...]:
+def select_pilot_codes(
+    universe: pd.DataFrame,
+    dates: Sequence[str],
+    *,
+    stocks: int = PILOT_STOCKS,
+) -> tuple[str, ...]:
     """Select evenly spaced codes from the point-in-time common universe."""
 
     required = {"date", "code"}
@@ -106,25 +145,60 @@ def select_pilot_codes(universe: pd.DataFrame, dates: Sequence[str]) -> tuple[st
     common = sorted(set.intersection(*date_sets)) if date_sets else []
     if not common:
         raise ValueError("pilot dates have no common eligible SZSE stocks")
-    count = min(PILOT_STOCKS, len(common))
+    requested = int(stocks)
+    if requested <= 0:
+        raise ValueError("stocks must be positive")
+    count = min(requested, len(common))
     if count == 1:
         return (common[0],)
     indices = [round(index * (len(common) - 1) / (count - 1)) for index in range(count)]
     return tuple(common[index] for index in dict.fromkeys(indices))
 
 
-def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
+def pilot_output_roots(base_output_root: str | Path, run_kind: str) -> tuple[Path, Path]:
+    """Return a versioned run root and its AlgoBench output root."""
+
+    kind = str(run_kind)
+    if kind not in {"smoke", "full"}:
+        raise ValueError("run_kind must be smoke or full")
+    pilot_root = Path(base_output_root).expanduser().resolve().parent / PILOT_OUTPUT_VERSION / kind
+    return pilot_root, pilot_root / "algobench"
+
+
+def progress_event(stage: str, message: str) -> None:
+    print(f"[pilot][{stage}] {message}", flush=True)
+
+
+def run_pilot(
+    *,
+    workers: int,
+    execute_notebook: bool,
+    kernel_name: str,
+    run_kind: str = "full",
+    years: Sequence[int] = PILOT_YEARS,
+    days_per_year: int = PILOT_DAYS_PER_YEAR,
+    stocks: int = PILOT_STOCKS,
+) -> int:
     cfg = load_config(ALGOBENCH_ROOT / "configs" / "attention_ic_1d3d.yaml")
+    progress_event("reference-selection", "loading cached trading calendar and instrument universe")
     all_dates = expected_attention_dates(
         cfg, start_date="2020-01-02", end_date="2026-07-01"
     )
-    pilot_dates = select_pilot_dates(all_dates)
+    pilot_dates = select_pilot_dates(
+        all_dates, years=years, days_per_year=days_per_year
+    )
     universe = load_attention_universe(cfg, pilot_dates)
-    pilot_codes = select_pilot_codes(universe, pilot_dates)
+    pilot_codes = select_pilot_codes(universe, pilot_dates, stocks=stocks)
 
-    pilot_root = cfg.output_root.parent / "pilot_win0930_1030"
-    output_root = pilot_root / "algobench"
+    pilot_root, output_root = pilot_output_roots(cfg.output_root, run_kind)
     output_root.mkdir(parents=True, exist_ok=True)
+    progress_event(
+        "startup",
+        f"run_kind={run_kind} years={list(map(int, years))} dates={list(pilot_dates)} "
+        f"stocks={len(pilot_codes)} expected_stock_days={len(pilot_dates) * len(pilot_codes)} "
+        f"workers={int(workers)} output_root={pilot_root} "
+        f"execute_notebook={bool(execute_notebook)}",
+    )
     engine = FormalFactorEngine.from_defaults(
         config=EngineConfig(output_root=output_root)
     )
@@ -134,7 +208,9 @@ def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
         raise ValueError(
             "pilot single-plan label assembly requires the frozen rqdata VWAP source"
         )
+    progress_event("reference-price-batch", "loading provider-neutral cached L1 price batch")
     price_batch = load_rqdata_price_batch(label_cfg)
+    progress_event("vwap-audit", "auditing cached turnover/volume units")
     audit = audit_rqdata_vwap_units(
         price_batch.frame,
         sample_size=label_cfg.audit_sample_size,
@@ -143,6 +219,11 @@ def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
     if audit.get("passed") is not True:
         raise RuntimeError("pilot stopped because the RQData VWAP unit audit failed")
 
+    progress_event(
+        "l2-daily-extract",
+        "starting one whole-day QueryPlan per date through the existing DailyScheduler",
+    )
+    progress_event("stock-day-factor", "starting formal stock-day factor consumers")
     result = run_formal_panel(
         cfg,
         start=min(pilot_dates),
@@ -155,6 +236,7 @@ def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
         codes=pilot_codes,
         engine=engine,
         extra_consumers=((LABEL_CONSUMER_NAME, FormalLabelPriceConsumer()),),
+        emit_stock_day_progress=True,
     )
     if result.failed_dates:
         raise RuntimeError(f"pilot formal dates failed: {list(result.failed_dates)}")
@@ -183,6 +265,16 @@ def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
         raise RuntimeError(
             f"pilot label consumer failed: {sample.date} {sample.code} {sample.error}"
         )
+    progress_event(
+        "panel-assembly",
+        f"completed dates={list(result.processed_dates)} rows_expected={len(pilot_dates) * len(pilot_codes)}",
+    )
+    for manifest in result.manifests:
+        progress_event(
+            "date-complete",
+            f"date={manifest['date']} stock_days={manifest['output_rows']}",
+        )
+    progress_event("labels", "assembling formal9 labels from D1 cache and D2/D3/D4 prices")
     _write_pilot_labels(
         output_root=output_root,
         dates=pilot_dates,
@@ -212,6 +304,10 @@ def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
         (column for column in coverage.sort_values(ascending=False).index if coverage[column] > 0),
         engine.formal_columns[0],
     )
+    progress_event(
+        "notebook",
+        f"building representative notebook execute={bool(execute_notebook and coverage[representative] > 0)}",
+    )
     notebook_path, notebook_status = _build_pilot_notebook(
         pilot_root=pilot_root,
         formal_column=representative,
@@ -219,34 +315,36 @@ def run_pilot(*, workers: int, execute_notebook: bool, kernel_name: str) -> int:
         kernel_name=kernel_name,
     )
 
-    print("\n=== PILOT CHECKLIST ===")
-    print(f"dates={len(pilot_dates)} {list(pilot_dates)}")
-    print(f"codes={len(pilot_codes)} {list(pilot_codes)}")
-    print(f"output_root={pilot_root}")
-    print(f"engine_formal_columns={len(engine.formal_columns)}")
-    print(f"yaml_active_columns={len(active_yaml)}")
-    print(f"shard_formal_columns={len(panel_formal_columns)}")
-    print(f"shard_columns_match_engine_yaml_order={shard_columns_match_engine}")
-    print(f"engine_columns_are_yaml_backed={engine_yaml_backed}")
-    print(f"yaml_active_missing_from_current_engine={len(missing_active_yaml)}")
-    print(f"panel_rows={len(panel)} expected={len(pilot_dates) * len(pilot_codes)}")
-    print(f"notebook={notebook_path} status={notebook_status}")
-    print("factor_non_nan_coverage:")
+    print("\n=== PILOT CHECKLIST ===", flush=True)
+    print(f"run_kind={run_kind}", flush=True)
+    print(f"dates={len(pilot_dates)} {list(pilot_dates)}", flush=True)
+    print(f"codes={len(pilot_codes)} {list(pilot_codes)}", flush=True)
+    print(f"output_root={pilot_root}", flush=True)
+    print(f"engine_formal_columns={len(engine.formal_columns)}", flush=True)
+    print(f"yaml_active_columns={len(active_yaml)}", flush=True)
+    print(f"shard_formal_columns={len(panel_formal_columns)}", flush=True)
+    print(f"shard_columns_match_engine_yaml_order={shard_columns_match_engine}", flush=True)
+    print(f"engine_columns_are_yaml_backed={engine_yaml_backed}", flush=True)
+    print(f"yaml_active_missing_from_current_engine={len(missing_active_yaml)}", flush=True)
+    print(f"panel_rows={len(panel)} expected={len(pilot_dates) * len(pilot_codes)}", flush=True)
+    print(f"notebook={notebook_path} status={notebook_status}", flush=True)
+    print("factor_non_nan_coverage:", flush=True)
     for column, value in coverage.items():
-        print(f"  {column}: {value:.6f}")
-    print("year_single_stock_day_factor_seconds:")
+        print(f"  {column}: {value:.6f}", flush=True)
+    print("year_single_stock_day_factor_seconds:", flush=True)
     for year, stats in _year_timings(result.manifests).items():
         print(
             f"  {year}: mean={stats['mean']:.6f} "
-            f"stock_days={int(stats['stock_days'])} factor_sum={stats['factor_sum']:.6f}"
+            f"stock_days={int(stats['stock_days'])} factor_sum={stats['factor_sum']:.6f}",
+            flush=True,
         )
     label_frames = [
         pd.read_parquet(formal_label_shard_path(output_root, day)) for day in pilot_dates
     ]
     labels = pd.concat(label_frames, ignore_index=True)
-    print("formal9_non_nan_coverage:")
+    print("formal9_non_nan_coverage:", flush=True)
     for column in FORMAL_RETURN_COLUMNS:
-        print(f"  {column}: {labels[column].notna().mean():.6f}")
+        print(f"  {column}: {labels[column].notna().mean():.6f}", flush=True)
     return 0
 
 
@@ -335,11 +433,37 @@ def _record_for_column(column: str) -> NotebookRecord:
     record = next(
         value for value in document["records"] if value["formal_column"] == column
     )
+    stage2_by_specification = {
+        str(specification_id): str(processor_id)
+        for processor_id, declaration in document.get("stage2_processor_registry", {}).items()
+        for specification_id in declaration.get("specification_ids", ())
+    }
+    specification_id = str(record["specification_id"])
     return NotebookRecord(
         formal_column=column,
         short_alias=str(record["short_alias"]),
         plan_layer=str(record["plan_layer"]),
         formula_source=str(record["formula_source"]),
+        base_factor_id=str(record["base_factor_id"]),
+        decomposition=str(record["decomposition"]),
+        decomposition_pair_id=str(record.get("decomposition_pair_id") or ""),
+        paired_formal_column=str(record.get("paired_formal_column") or ""),
+        record_id=str(record["record_id"]),
+        record_version=str(record["record_version"]),
+        specification_id=specification_id,
+        base_logic=str(record["base_logic"]),
+        params_set_id=str(record["params_set_id"]),
+        aggregation=str(record["aggregation"]),
+        train_period=f"{record['train_period']['start']}..{record['train_period']['end']}",
+        validation_period=(
+            f"{record['validation_period']['start']}..{record['validation_period']['end']}"
+        ),
+        holdout_period=f"{record['holdout_period']['start']}..{record['holdout_period']['end']}",
+        execution_identity=(
+            f"stage2_processor:{stage2_by_specification[specification_id]}"
+            if specification_id in stage2_by_specification
+            else "stock_day_scorer"
+        ),
     )
 
 
@@ -412,6 +536,29 @@ def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help=(
+            "safe preset: representative years, one day/year, at most two stocks, "
+            "and no notebook execution unless explicitly overridden"
+        ),
+    )
+    parser.add_argument(
+        "--years",
+        type=_parse_years,
+        help="comma-separated representative years; explicit value overrides the preset",
+    )
+    parser.add_argument(
+        "--days-per-year",
+        type=int,
+        help="contiguous cached trading days per year; explicit value overrides the preset",
+    )
+    parser.add_argument(
+        "--stocks",
+        type=int,
+        help="maximum common eligible stocks; explicit value overrides the preset",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=4,
@@ -420,18 +567,57 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--execute-notebook",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
+        help="full defaults to execute; smoke defaults not to execute; explicit flag wins",
     )
     parser.add_argument("--kernel", default=os.environ.get("SIRUI_NOTEBOOK_KERNEL", "rq"))
     return parser
 
 
+def _parse_years(value: str) -> tuple[int, ...]:
+    try:
+        years = tuple(dict.fromkeys(int(item.strip()) for item in value.split(",") if item.strip()))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("--years must be comma-separated integers") from exc
+    if not years:
+        raise argparse.ArgumentTypeError("--years cannot be empty")
+    return years
+
+
+def resolve_pilot_options(args: argparse.Namespace) -> PilotOptions:
+    """Apply preset defaults first, then explicit CLI overrides."""
+
+    smoke = bool(args.smoke)
+    return PilotOptions(
+        run_kind="smoke" if smoke else "full",
+        years=tuple(args.years or PILOT_YEARS),
+        days_per_year=int(
+            args.days_per_year
+            if args.days_per_year is not None
+            else (SMOKE_DAYS_PER_YEAR if smoke else PILOT_DAYS_PER_YEAR)
+        ),
+        stocks=int(
+            args.stocks if args.stocks is not None else (SMOKE_STOCKS if smoke else PILOT_STOCKS)
+        ),
+        execute_notebook=bool(
+            args.execute_notebook
+            if args.execute_notebook is not None
+            else (not smoke)
+        ),
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    options = resolve_pilot_options(args)
     return run_pilot(
         workers=args.workers,
-        execute_notebook=args.execute_notebook,
+        execute_notebook=options.execute_notebook,
         kernel_name=args.kernel,
+        run_kind=options.run_kind,
+        years=options.years,
+        days_per_year=options.days_per_year,
+        stocks=options.stocks,
     )
 
 

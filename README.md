@@ -57,6 +57,14 @@ mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读�
 下游评价代码只读缓存、不得直连。该网关不触碰 L2 三表，不改变上文唯一网关约束；
 米筐 rqdatac 保留为回退数据源。
 
+reference cache 的每个 batch manifest 必须记录实际 provider；正式 Doris L1 值为
+`DorisL1`。一次 fetch 为所有新 shard 冻结同一个 `fetched_at`，preflight 若发现跨生成日
+混合即 fail-closed。provider 或 cache 目录变化不参与正式因子列命名。
+
+服务器 Doris 的 naive `data_time` DATETIME 已实测为交易所北京时间裸值：naive 值原样
+解释，tz-aware 值转换到 `Asia/Shanghai` 后去时区。`seq` 是 channel 内因果顺序，
+`data_time` 仅用于交易窗口和自然时间差；禁止对 naive 北京时间再次做 UTC→上海转换。
+
 ```sql
 SELECT seq, channel_no, code, qty, price
 FROM `order`
@@ -89,7 +97,17 @@ python -m clusterlob.cli --config configs/mvp_smoke.yaml mvp --save
 # AlgoBench attention：--workers 表示日级抽取并发
 python -m algobench.cli attention-panel --config configs/attention13_m202507.yaml \
   --date 2025-07-01 --workers 1
+
+# 正式总装 smoke；默认代表年份各 1 日、最多 2 股、不执行 notebook
+python scripts/run_pilot.py --smoke --workers 4 --no-execute-notebook
+
+# 默认 full pilot 保持 2020/2023/2026 各 5 日、最多 10 股
+python scripts/run_pilot.py --workers 4 --kernel rq
 ```
+
+smoke 与 full 分别写入 `pilot_win0930_1030_v2/smoke` 和 `.../full`；旧时区错误、
+历史中止和正式输出不得拼接。pilot 不提供股票日级 `--resume`，中断后整组选定日期重跑；
+正式 panel runner 只按完整日 shard resume。
 
 多日列表必须来自研究配置、RQData 或交易所日历，并在进入网关前展开为精确日期；不能从
 Doris 发现日期。全历史、全产品运行在存储容量核算完成前保持禁用。

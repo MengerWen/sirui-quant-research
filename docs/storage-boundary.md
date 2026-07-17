@@ -28,4 +28,7 @@ RQData / Doris l1 等参考数据缓存不属于 Doris Level-2 原始订单簿�
   生命周期、OFI、相关性、稳定性、模型和报告。
 - `algobench`：只落 lifecycle、flags、panel、anchor、scorecard、模型和报告；attention
   调度过程中原始三表只驻留内存。
+- 正式二阶段：只落 `pair_candidates`、`placebo_sufficient`、strict-prior baseline、
+  stage-2 raw/idio panel 与 manifest；这些都是不可逆充分统计或股票日聚合，manifest 必须
+  声明 `l2_replay_count=0`。禁止为 placebo/idio 再抽一次 L2 或把充分统计扩成可还原逐笔行。
 - `factor_lab`：只读取派生 snapshot，并写因子面板、评估结果和报告。

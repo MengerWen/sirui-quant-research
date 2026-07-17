@@ -1,0 +1,15 @@
+{
+  "anchor_rows": 2,
+  "channel_nos": [
+    2014
+  ],
+  "code": "000001",
+  "contains_raw_l2_rows": false,
+  "date": "2024-01-02",
+  "fingerprint": "be8b01dfb5f72d6287477f1ac9b83f4349b48a8497b58cf5ff25f753fd43abcd",
+  "order_rows": 4,
+  "return_labels_read": false,
+  "schema_version": "placebo_sufficient_v1",
+  "state_intensity_bucket_seconds": 60,
+  "state_time_bucket_seconds": 300
+}

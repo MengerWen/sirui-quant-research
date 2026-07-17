@@ -79,8 +79,8 @@ class IdioDecompositionConfig:
             if value <= 0 or float(value) != float(getattr(self, name)):
                 raise ValueError(f"{name} must be a positive integer")
             object.__setattr__(self, name, value)
-        if self.min_cross_section < 3:
-            raise ValueError("min_cross_section must be at least three")
+        if self.min_cross_section < 2:
+            raise ValueError("min_cross_section must be at least two")
         for name in ("residual_scale", "scale_epsilon", "price_tick_scale"):
             value = float(getattr(self, name))
             if not math.isfinite(value) or value <= 0.0:
@@ -462,7 +462,9 @@ def run_idio_decomposition_date(
             and manifest.get("config_hash") == config.config_hash
         ):
             return shard, manifest_path, True
-    soft = _parameters(catalog, "f10_default_v1")
+    # f10 is split into cancel-first/replace-first/both specifications in the
+    # current inventory.  f53 consumes the preregistered seq_both variant.
+    soft = _parameters(catalog, "f10_both_v1")
     urgency = _parameters(catalog, "f03_hybrid_v1")
     raw_spec = _specification(catalog, "f53_raw_v1")
     idio_spec = _specification(catalog, "f53_idio_v1")

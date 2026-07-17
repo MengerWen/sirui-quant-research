@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from algobench.anchors import l1_io
+from algobench.anchors import l1_fetch, l1_io
 from algobench.anchors.l1_fetch import (
     PROVIDER,
     L1SchemaError,
@@ -161,6 +161,23 @@ def test_fetch_writes_all_datasets_with_frozen_schemas(cfg):
     adjusted = pd.concat([pd.read_parquet(item) for item in adjusted_files], ignore_index=True)
     assert list(adjusted.columns) == list(SCHEMAS["daily_price_adjusted"].columns)
 
+    all_frames = [calendar, instruments, daily, st_frame, adjusted]
+    assert {value for frame in all_frames for value in frame["provider"].unique()} == {
+        "DorisL1"
+    }
+    assert len(
+        {
+            value
+            for frame in all_frames
+            for value in frame["fetched_at"].astype(str).unique()
+        }
+    ) == 1
+    preflight = pd.read_parquet(result.preflight_path)
+    generation_gate = preflight.loc[
+        preflight["gate"].eq("single_fetched_at_generation"), "passed"
+    ]
+    assert generation_gate.tolist() == [True]
+
 
 def test_adjusted_asof_reanchoring_known_answers(cfg):
     runner = FakeL1Runner(_synthetic_frames())
@@ -212,6 +229,55 @@ def test_second_run_reuses_cache_without_new_queries(cfg):
     assert second.calls == []
     statuses = {record.status for record in [*result.records, *result.adjusted_records]}
     assert statuses == {"cached"}
+
+
+def test_partial_refresh_with_a_new_fetched_at_generation_fails_closed(
+    cfg, monkeypatch
+):
+    frames = _synthetic_frames()
+    monkeypatch.setattr(l1_fetch, "_now", lambda: "2026-07-16T01:00:00+00:00")
+    first = fetch_l1_reference(
+        cfg, runner=FakeL1Runner(frames), include_availability=False
+    )
+    assert first.passed
+
+    daily_files = sorted(
+        (cfg.output_root / "anchors" / "raw" / "reference" / "daily_price").rglob(
+            "*.parquet"
+        )
+    )
+    assert daily_files
+    daily_files[0].unlink()
+    monkeypatch.setattr(l1_fetch, "_now", lambda: "2026-07-17T01:00:00+00:00")
+    mixed = fetch_l1_reference(
+        cfg, runner=FakeL1Runner(frames), include_availability=False
+    )
+
+    assert not mixed.passed
+    assert any("mixes fetched_at generations" in warning for warning in mixed.warnings)
+
+
+def test_cached_fallback_provider_cannot_masquerade_as_doris_l1(cfg):
+    frames = _synthetic_frames()
+    first = fetch_l1_reference(
+        cfg, runner=FakeL1Runner(frames), include_availability=False
+    )
+    assert first.passed
+    calendar_path = next(
+        (cfg.output_root / "anchors" / "raw" / "reference" / "trading_calendar").glob(
+            "*.parquet"
+        )
+    )
+    calendar = pd.read_parquet(calendar_path)
+    calendar["provider"] = "RQData"
+    calendar.to_parquet(calendar_path, index=False)
+
+    checked = fetch_l1_reference(
+        cfg, runner=FakeL1Runner(frames), include_availability=False
+    )
+
+    assert not checked.passed
+    assert any("provider mismatch" in warning for warning in checked.warnings)
 
 
 def test_failed_query_is_recorded_not_raised(cfg):

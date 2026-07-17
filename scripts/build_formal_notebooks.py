@@ -17,6 +17,8 @@ import yaml
 
 
 ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
+MAX_NOTEBOOK_RELATIVE_PATH_CHARS = 180
+MAX_NOTEBOOK_ALIAS_CHARS = 64
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,16 @@ class NotebookRecord:
     decomposition: str = ""
     decomposition_pair_id: str = ""
     paired_formal_column: str = ""
+    record_id: str = ""
+    record_version: str = ""
+    specification_id: str = ""
+    base_logic: str = ""
+    params_set_id: str = ""
+    aggregation: str = ""
+    train_period: str = ""
+    validation_period: str = ""
+    holdout_period: str = ""
+    execution_identity: str = ""
 
 
 @dataclass(frozen=True)
@@ -79,6 +91,18 @@ def load_notebook_registry(
         str(key): _normalise_layer_dir(value)
         for key, value in layout["layers"].items()
     }
+    stage2_by_specification: dict[str, str] = {}
+    processors = document.get("stage2_processor_registry", {})
+    if not isinstance(processors, Mapping):
+        raise ValueError("factor preregister stage2_processor_registry must be a mapping")
+    for processor_id, declaration in processors.items():
+        if not isinstance(declaration, Mapping):
+            raise ValueError("stage-2 processor declaration must be a mapping")
+        for specification_id in declaration.get("specification_ids", ()):
+            key = str(specification_id)
+            if key in stage2_by_specification:
+                raise ValueError(f"duplicate stage-2 producer for {key}")
+            stage2_by_specification[key] = str(processor_id)
     selected: list[NotebookRecord] = []
     aliases: set[str] = set()
     columns: set[str] = set()
@@ -97,6 +121,20 @@ def load_notebook_registry(
             decomposition=str(value.get("decomposition", "")),
             decomposition_pair_id=str(value.get("decomposition_pair_id") or ""),
             paired_formal_column=str(value.get("paired_formal_column") or ""),
+            record_id=str(value.get("record_id", "")),
+            record_version=str(value.get("record_version", "")),
+            specification_id=str(value.get("specification_id", "")),
+            base_logic=str(value.get("base_logic", "")),
+            params_set_id=str(value.get("params_set_id", "")),
+            aggregation=str(value.get("aggregation", "")),
+            train_period=_format_period(value.get("train_period")),
+            validation_period=_format_period(value.get("validation_period")),
+            holdout_period=_format_period(value.get("holdout_period")),
+            execution_identity=(
+                f"stage2_processor:{stage2_by_specification[str(value.get('specification_id', ''))]}"
+                if str(value.get("specification_id", "")) in stage2_by_specification
+                else "stock_day_scorer"
+            ),
         )
         if not record.formal_column or not record.short_alias:
             raise ValueError("active notebook record needs formal_column and short_alias")
@@ -106,10 +144,21 @@ def load_notebook_registry(
             raise ValueError(f"duplicate notebook short_alias: {record.short_alias}")
         if record.formal_column in columns:
             raise ValueError(f"duplicate notebook formal_column: {record.formal_column}")
+        if len(record.short_alias) > MAX_NOTEBOOK_ALIAS_CHARS:
+            raise ValueError(f"notebook alias is too long: {record.short_alias}")
+        relative_path = Path(layers[record.plan_layer]) / f"{record.short_alias}.ipynb"
+        if len(relative_path.as_posix()) > MAX_NOTEBOOK_RELATIVE_PATH_CHARS:
+            raise ValueError(f"notebook relative path is too long: {relative_path}")
         aliases.add(record.short_alias)
         columns.add(record.formal_column)
         selected.append(record)
     return layers, tuple(selected)
+
+
+def _format_period(value: object) -> str:
+    if not isinstance(value, Mapping):
+        return ""
+    return f"{value.get('start', '')}..{value.get('end', '')}"
 
 
 def build_notebook(
@@ -133,6 +182,16 @@ def build_notebook(
         "decomposition": record.decomposition,
         "decomposition_pair_id": record.decomposition_pair_id,
         "paired_formal_column": record.paired_formal_column,
+        "record_id": record.record_id,
+        "record_version": record.record_version,
+        "specification_id": record.specification_id,
+        "base_logic": record.base_logic,
+        "params_set_id": record.params_set_id,
+        "aggregation": record.aggregation,
+        "train_period": record.train_period,
+        "validation_period": record.validation_period,
+        "holdout_period": record.holdout_period,
+        "execution_identity": record.execution_identity,
     }
     quadrant = ""
     if record.base_factor_id == "f53":
@@ -150,6 +209,16 @@ def build_notebook(
         nbf.v4.new_markdown_cell(
             f"# `{record.short_alias}`\n\n"
             f"正式列：`{record.formal_column}`  \n"
+            f"基础逻辑：`{record.base_logic}`  \n"
+            f"层级：`{record.plan_layer}`  \n"
+            f"记录：`{record.record_id}` / `{record.record_version}`  \n"
+            f"规格：`{record.specification_id}`  \n"
+            f"参数集：`{record.params_set_id}`  \n"
+            f"聚合：`{record.aggregation}`  \n"
+            f"分解：`{record.decomposition}`  \n"
+            f"区间：train `{record.train_period}`；validation `{record.validation_period}`；"
+            f"holdout `{record.holdout_period}`  \n"
+            f"执行身份：`{record.execution_identity}`  \n"
             f"预注册来源：{record.formula_source}\n\n"
             "评价固定使用九个正式标签（含 VWAP）；重跑会读取最新正式日 shard。"
             f"{quadrant}"
@@ -164,8 +233,12 @@ def build_notebook(
             "        sys.path.insert(0, str(_p / 'research')); break\n"
             "import factor_lab as fl\n\n"
             "panel = fl.load_formal_panel()\n"
+            f"if {column} not in panel.columns:\n"
+            f"    raise RuntimeError('formal column is not produced yet: ' + {column})\n"
             "fac = panel[['code', 'date']].copy()\n"
             f"fac['value'] = panel[{column}]\n"
+            "if fac['value'].notna().sum() == 0:\n"
+            "    raise RuntimeError('formal column has no valid values; stage-2/parameter prerequisite is not complete')\n"
             f"res = fl.evaluate(fac, name={column}, labels=\"formal9\")\n"
             "res['summary'].round(4)"
         ),
