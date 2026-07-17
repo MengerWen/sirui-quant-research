@@ -67,6 +67,10 @@ def _fake_cgroup(
         "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n",
         encoding="utf-8",
     )
+    (root / "memory.events.local").write_text(
+        "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n",
+        encoding="utf-8",
+    )
     return root
 
 
@@ -85,6 +89,7 @@ def _outcome(
         "scope_memory_peak_bytes": 123456,
         "peak_source": "memory.peak",
         "scope": {
+            "events_source": "memory.events",
             "events_start": zeros,
             "events_end": zeros,
             "events_delta": scope_delta or zeros,
@@ -136,6 +141,17 @@ def test_preflight_enforces_twenty_gib_headroom_and_small_test_quota(tmp_path):
     with pytest.raises(guard.GuardError, match="20 GiB"):
         guard._preflight_parent(parent, 101 * GIB)
     guard._preflight_parent(parent, 256 * 1024**2)
+
+
+def test_parent_event_reader_uses_non_hierarchical_local_file(tmp_path):
+    parent = _fake_cgroup(tmp_path / "parent")
+    (parent / "memory.events").write_text(
+        "low 0\nhigh 3\nmax 4\noom 2\noom_kill 1\n",
+        encoding="utf-8",
+    )
+
+    assert guard._read_events(parent, local=True) == dict(guard.ZERO_EVENTS)
+    assert guard._read_events(parent)["oom_kill"] == 1
 
 
 def test_named_lock_is_nonblocking(tmp_path):
@@ -213,6 +229,10 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
     assert manifest["argv"][-2:] == ["-c", "raise SystemExit(7)"]
     assert manifest["scope_memory_peak_bytes"] == 123456
     assert manifest["peak_source"] == "memory.peak"
+    assert manifest["scope"]["events_source"] == "memory.events"
+    assert (
+        manifest["parent_slice"]["events_source"] == "memory.events.local"
+    )
     assert set(manifest) >= {
         "git_revision",
         "hostname",

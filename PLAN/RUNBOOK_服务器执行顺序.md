@@ -157,6 +157,8 @@ check_guard() {
   test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
@@ -215,6 +217,8 @@ check_guard() {
   test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
@@ -335,6 +339,8 @@ check_guard() {
   test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
@@ -468,6 +474,8 @@ check_guard() {
   test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
@@ -616,6 +624,8 @@ check_guard() {
   test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
@@ -901,6 +911,8 @@ check_guard() {
   test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
@@ -1185,6 +1197,8 @@ check_guard() {
   test -s "$pointer"; manifest="$(cat "$pointer")"; test -s "$manifest"
   jq -e '
     (.exit_code == 0) and (.killed_by_guard == false)
+    and (.scope.events_source == "memory.events")
+    and (.parent_slice.events_source == "memory.events.local")
     and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)

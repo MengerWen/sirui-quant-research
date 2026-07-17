@@ -132,8 +132,12 @@ def _read_int(path: Path) -> int:
     return int(_read_text(path))
 
 
-def _read_events(cgroup: Path) -> dict[str, int]:
-    path = cgroup / "memory.events"
+def _read_events(
+    cgroup: Path,
+    *,
+    local: bool = False,
+) -> dict[str, int]:
+    path = cgroup / ("memory.events.local" if local else "memory.events")
     if not path.is_file():
         raise GuardError(f"missing cgroup events file: {path}")
     values = dict(ZERO_EVENTS)
@@ -440,7 +444,7 @@ def _run_systemd(
                     raise GuardError("timed out waiting for sentinel readiness")
                 time.sleep(0.01)
             scope_events_start = _read_events(scope)
-            parent_events_start = _read_events(parent)
+            parent_events_start = _read_events(parent, local=True)
             psi_start = _read_psi()
             scope_sampled_peak = _read_int(scope / "memory.current")
             parent_sampled_peak = _read_int(parent / "memory.current")
@@ -466,7 +470,7 @@ def _run_systemd(
                 scope_memory_peak = scope_sampled_peak
                 peak_source = "sampled"
             scope_events_end = _read_events(scope)
-            parent_events_end = _read_events(parent)
+            parent_events_end = _read_events(parent, local=True)
             parent_sampled_peak = max(
                 parent_sampled_peak,
                 _read_int(parent / "memory.current"),
@@ -489,6 +493,7 @@ def _run_systemd(
                 "scope_memory_peak_bytes": scope_memory_peak,
                 "peak_source": peak_source,
                 "scope": {
+                    "events_source": "memory.events",
                     "events_start": scope_events_start,
                     "events_end": scope_events_end,
                     "events_delta": _event_delta(
@@ -547,7 +552,7 @@ def _run_fallback(
     del scratch
     global _ACTIVE_STOP
 
-    parent_events_start = _read_events(parent)
+    parent_events_start = _read_events(parent, local=True)
     psi_start = _read_psi()
     parent_peak = _read_int(parent / "memory.current")
     managed = _spawn(command, log_path=args.log, start_new_session=True)
@@ -572,7 +577,7 @@ def _run_fallback(
         child_exit_code = managed.wait()
         if killed:
             child_exit_code = 137
-        parent_events_end = _read_events(parent)
+        parent_events_end = _read_events(parent, local=True)
         parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
         return {
             "mode": "fallback",
@@ -582,6 +587,7 @@ def _run_fallback(
             "scope_memory_peak_bytes": peak_rss,
             "peak_source": "sampled",
             "scope": {
+                "events_source": "unavailable:fallback",
                 "events_start": dict(ZERO_EVENTS),
                 "events_end": dict(ZERO_EVENTS),
                 "events_delta": dict(ZERO_EVENTS),
@@ -636,6 +642,7 @@ def _manifest_base(
         "scope_memory_peak_bytes": 0,
         "peak_source": None,
         "scope": {
+            "events_source": "memory.events",
             "events_start": dict(ZERO_EVENTS),
             "events_end": dict(ZERO_EVENTS),
             "events_delta": dict(ZERO_EVENTS),
@@ -645,6 +652,7 @@ def _manifest_base(
             "high": parent_snapshot["high"],
             "max": parent_snapshot["max"],
             "peak_bytes": parent_snapshot["current"],
+            "events_source": "memory.events.local",
             "events_start": dict(ZERO_EVENTS),
             "events_end": dict(ZERO_EVENTS),
             "events_delta": dict(ZERO_EVENTS),
