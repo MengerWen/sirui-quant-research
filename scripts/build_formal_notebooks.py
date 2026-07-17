@@ -232,7 +232,7 @@ def build_notebook(
             "    if (_p / 'research' / 'factor_lab.py').exists():\n"
             "        sys.path.insert(0, str(_p / 'research')); break\n"
             "import factor_lab as fl\n\n"
-            "panel = fl.load_formal_panel()\n"
+            f"panel = fl.load_formal_panel(columns=['code', 'date', {column}])\n"
             f"if {column} not in panel.columns:\n"
             f"    raise RuntimeError('formal column is not produced yet: ' + {column})\n"
             "fac = panel[['code', 'date']].copy()\n"

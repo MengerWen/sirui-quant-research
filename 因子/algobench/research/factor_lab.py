@@ -30,6 +30,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import pyarrow.parquet as pq
 import yaml
 
 ALGOBENCH_ROOT = Path(__file__).resolve().parents[1]
@@ -83,58 +84,116 @@ def load_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame
     return panel.reset_index(drop=True)
 
 
-def load_formal_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame:
+def load_formal_panel(
+    start: str | None = None,
+    end: str | None = None,
+    columns: list[str] | None = None,
+) -> pd.DataFrame:
     """Load schema-validated formal 09:30--10:30 daily shards."""
 
     files = sorted(FORMAL_PANEL_SHARD_DIR.glob("date=*.parquet"))
     if not files:
         raise FileNotFoundError(f"no formal panel shards under {FORMAL_PANEL_SHARD_DIR}")
+    if columns is not None:
+        if not isinstance(columns, list) or any(
+            not isinstance(column, str) or not column for column in columns
+        ):
+            raise TypeError("formal panel columns must be a list of non-empty strings")
+        requested_columns = list(dict.fromkeys(["code", "date", *columns]))
+        requested_set = set(requested_columns)
+    else:
+        requested_columns = None
+        requested_set: set[str] | None = None
+
+    expected_columns = list(pq.read_schema(files[0]).names)
+    if not {"code", "date"}.issubset(expected_columns):
+        raise ValueError(f"formal panel shard {files[0].name} missing code/date")
+    primary_read_columns = (
+        expected_columns
+        if requested_set is None
+        else [
+            "code",
+            "date",
+            *[
+                column
+                for column in expected_columns
+                if column in requested_set and column not in {"code", "date"}
+            ],
+        ]
+    )
     frames: list[pd.DataFrame] = []
-    expected_columns: list[str] | None = None
     for path in files:
         day = path.stem.split("=", 1)[1]
         if (start and day < start) or (end and day > end):
             continue
-        frame = pd.read_parquet(path)
-        if not {"code", "date"}.issubset(frame.columns):
+        shard_columns = list(pq.read_schema(path).names)
+        if not {"code", "date"}.issubset(shard_columns):
             raise ValueError(f"formal panel shard {path.name} missing code/date")
-        if expected_columns is None:
-            expected_columns = list(frame.columns)
-        elif list(frame.columns) != expected_columns:
+        if shard_columns != expected_columns:
             raise ValueError(f"formal panel shard schema drift: {path.name}")
+        frame = pd.read_parquet(path, columns=primary_read_columns)
         frame["date"] = frame["date"].astype(str)
         frame["code"] = frame["code"].astype(str).str.zfill(6)
         if not frame["date"].eq(day).all():
             raise ValueError(f"formal panel shard date mismatch: {path.name}")
         frames.append(frame)
     if not frames:
-        return pd.DataFrame(columns=expected_columns or ["code", "date"])
-    panel = pd.concat(frames, ignore_index=True)
+        if requested_columns is None:
+            return pd.DataFrame(columns=expected_columns)
+        panel = pd.DataFrame(columns=primary_read_columns)
+    else:
+        panel = pd.concat(frames, ignore_index=True)
     if panel.duplicated(["code", "date"]).any():
         raise ValueError("formal panel shards contain duplicate code-date keys")
     for processor_id in FORMAL_STAGE2_PROCESSORS:
         stage2_dir = formal_stage2_root(DEFAULT_OUTPUT_ROOT, processor_id) / "shards"
         stage2_files = sorted(stage2_dir.glob("date=*.parquet"))
+        if not stage2_files:
+            continue
+        first_stage2_columns = list(pq.read_schema(stage2_files[0]).names)
+        if not {"code", "date"}.issubset(first_stage2_columns):
+            raise ValueError(
+                f"formal stage-2 shard {stage2_files[0].name} missing code/date"
+            )
+        stage2_formal_schema = [
+            column for column in first_stage2_columns if "__" in str(column)
+        ]
+        selected_formal = (
+            stage2_formal_schema
+            if requested_set is None
+            else [
+                column
+                for column in stage2_formal_schema
+                if column in requested_set
+            ]
+        )
+        if requested_set is not None and not selected_formal:
+            continue
         stage2_frames: list[pd.DataFrame] = []
-        stage2_schema: list[str] | None = None
         for path in stage2_files:
             day = path.stem.split("=", 1)[1]
             if (start and day < start) or (end and day > end):
                 continue
-            frame = pd.read_parquet(path)
-            formal = [column for column in frame.columns if "__" in str(column)]
-            selected = frame.loc[:, ["code", "date", *formal]].copy()
-            if stage2_schema is None:
-                stage2_schema = list(selected.columns)
-            elif list(selected.columns) != stage2_schema:
+            shard_columns = list(pq.read_schema(path).names)
+            if not {"code", "date"}.issubset(shard_columns):
+                raise ValueError(f"formal stage-2 shard {path.name} missing code/date")
+            formal = [column for column in shard_columns if "__" in str(column)]
+            if formal != stage2_formal_schema:
                 raise ValueError(f"formal stage-2 shard schema drift: {path.name}")
+            selected = pd.read_parquet(
+                path,
+                columns=["code", "date", *selected_formal],
+            )
             selected["date"] = selected["date"].astype(str)
             selected["code"] = selected["code"].astype(str).str.zfill(6)
             if not selected["date"].eq(day).all():
                 raise ValueError(f"formal stage-2 shard date mismatch: {path.name}")
             stage2_frames.append(selected)
-        if stage2_frames:
-            stage2 = pd.concat(stage2_frames, ignore_index=True)
+        if stage2_frames or requested_set is not None:
+            if stage2_frames:
+                stage2 = pd.concat(stage2_frames, ignore_index=True)
+            else:
+                stage2 = pd.DataFrame(columns=["code", "date", *selected_formal])
             if stage2.duplicated(["code", "date"]).any():
                 raise ValueError(f"{processor_id} contains duplicate code-date keys")
             overlap = (set(panel.columns) & set(stage2.columns)) - {"code", "date"}
@@ -142,6 +201,30 @@ def load_formal_panel(start: str | None = None, end: str | None = None) -> pd.Da
                 raise ValueError(f"{processor_id} duplicates formal columns: {sorted(overlap)}")
             panel = panel.merge(stage2, on=["code", "date"], how="left", validate="one_to_one")
     active_columns, blocked_columns = _formal_inventory_columns()
+    if requested_columns is not None:
+        missing = [
+            column for column in requested_columns if column not in panel.columns
+        ]
+        if missing:
+            raise RuntimeError(
+                "formal column is not produced yet: " + ", ".join(missing)
+            )
+        requested_blocked = [
+            column for column in blocked_columns if column in requested_set
+        ]
+        blocked_with_values = [
+            column
+            for column in requested_blocked
+            if panel[column].notna().any()
+        ]
+        if blocked_with_values:
+            raise ValueError(
+                f"blocked formal columns contain values: {blocked_with_values}"
+            )
+        return panel.loc[:, requested_columns].sort_values(
+            ["date", "code"], kind="mergesort"
+        ).reset_index(drop=True)
+
     inventory = [*active_columns, *blocked_columns]
     for column in inventory:
         if column not in panel.columns:

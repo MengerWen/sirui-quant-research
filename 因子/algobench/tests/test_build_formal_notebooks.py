@@ -114,7 +114,10 @@ def test_generator_layers_active_records_and_keeps_four_code_cells(tmp_path):
     assert len(notebook["cells"]) == 5
     assert [cell["cell_type"] for cell in notebook["cells"]].count("code") == 4
     evaluation = "".join(notebook["cells"][1]["source"])
-    assert "fl.load_formal_panel()" in evaluation
+    assert (
+        "fl.load_formal_panel(columns=['code', 'date', "
+        "'factor_one__score_v1__count'])"
+    ) in evaluation
     assert 'labels="formal9"' in evaluation
     assert "factor_one__score_v1__count" in evaluation
     assert "stage-2/parameter prerequisite is not complete" in evaluation
