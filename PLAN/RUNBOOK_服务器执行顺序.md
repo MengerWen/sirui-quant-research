@@ -1170,7 +1170,7 @@ printf '%s\t%s\n' "$RUN_DIR/STEP11_SUCCESS.json" \
 echo "STEP11=PASS run_dir=$RUN_DIR"
 ```
 
-panel、labels 与两个 stage-2 都按完整日 resume；canary 仅在 fingerprint/input lock 一致时复用。每月/每日均有独立 log 与 manifest pointer，所有 manifest 聚合入链。档位只能由 `ladder_next.py` 产生，禁止操作人在循环中改档。**【用户回填】**：生产日期数/股票日、panel/labels 各自 ladder 轨迹、失败/blocked、coverage、H_k、置换有效率、idio 分组覆盖、真实 timing/RSS/磁盘。
+panel、labels 与两个 stage-2 都按完整日 resume；canary 仅在 fingerprint/input lock 一致时复用。每月/每日均有独立 log 与 manifest pointer，所有 manifest 聚合入链。循环只消费 `ladder_next.py` 的状态机输出，不提供交互式档位入口。**【用户回填】**：生产日期数/股票日、panel/labels 各自 ladder 轨迹、失败/blocked、coverage、H_k、置换有效率、idio 分组覆盖、真实 timing/RSS/磁盘。
 
 ## 12. notebook 全 inventory、最终验收与归档
 
