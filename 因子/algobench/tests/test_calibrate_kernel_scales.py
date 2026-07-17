@@ -13,6 +13,8 @@ import yaml
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    read_pair_candidates,
+    write_pair_candidates,
 )
 
 
@@ -109,6 +111,23 @@ def _golden_candidates() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=PAIR_CANDIDATE_COLUMNS)
 
 
+def _write_candidate_file(
+    root: Path,
+    frame: pd.DataFrame,
+    *,
+    code: str,
+    date: str,
+) -> Path:
+    path = root / f"code={code}" / f"date={date}" / "components.parquet"
+    return write_pair_candidates(frame.reset_index(drop=True), path)
+
+
+def _write_candidate_root(root: Path, frame: pd.DataFrame) -> Path:
+    for (code, date), part in frame.groupby(["code", "date"], sort=True):
+        _write_candidate_file(root, part, code=str(code), date=str(date))
+    return root
+
+
 def _candidates() -> pd.DataFrame:
     rows = []
     quantities = [100.0, 200.0, 300.0, 400.0]
@@ -165,10 +184,8 @@ def _candidates() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def test_calibration_golden_oracle():
-    result = calibration.calibrate_from_candidates(_golden_candidates(), seed=20260716)
-
-    assert asdict(result) == {
+def test_calibration_golden_oracle(tmp_path):
+    expected = {
         "training_rows": 41,
         "dropped_nontraining_rows": 21,
         "real_pair_rows": 35,
@@ -188,6 +205,119 @@ def test_calibration_golden_oracle():
             "6cd476f4727fa83a00b85a031d0feb0790de0ed5589ad9d87d1b346aabd43377"
         ),
     }
+    dataframe_result = calibration.calibrate_from_candidates(
+        _golden_candidates(), seed=20260716
+    )
+    root = _write_candidate_root(tmp_path / "candidates", _golden_candidates())
+    streaming_result = calibration.calibrate_from_candidate_root(
+        root, seed=20260716
+    )
+
+    assert asdict(dataframe_result) == expected
+    assert asdict(streaming_result) == expected
+
+
+@pytest.mark.parametrize("other_kind", ["empty", "outside_training", "invalid_qty"])
+def test_streaming_mixed_empty_file_results_match_concat(tmp_path, other_kind):
+    fixture = _golden_candidates()
+    valid = fixture.loc[
+        fixture["code"].eq("000001") & fixture["date"].eq("2021-06-01")
+    ]
+    _write_candidate_file(
+        tmp_path, valid, code="000001", date="2021-06-01"
+    )
+    if other_kind == "empty":
+        other = fixture.iloc[0:0]
+        other_code, other_date = "000002", "2022-07-15"
+    elif other_kind == "outside_training":
+        other = fixture.loc[
+            fixture["code"].eq("000002") & fixture["date"].eq("2019-12-31")
+        ]
+        other_code, other_date = "000002", "2019-12-31"
+    else:
+        other = fixture.loc[
+            fixture["code"].eq("000002") & fixture["date"].eq("2022-07-15")
+        ].copy()
+        other["cancel_event_qty"] = 0.0
+        other_code, other_date = "000002", "2022-07-15"
+    _write_candidate_file(
+        tmp_path, other, code=other_code, date=other_date
+    )
+    paths = sorted(tmp_path.rglob("components.parquet"))
+    concatenated = pd.concat(
+        [read_pair_candidates(path) for path in paths], ignore_index=True
+    )
+
+    expected = calibration.calibrate_from_candidates(concatenated, seed=17)
+    actual = calibration.calibrate_from_candidate_root(tmp_path, seed=17)
+
+    assert asdict(actual) == asdict(expected)
+
+
+def test_streaming_global_empty_error_priority(tmp_path):
+    fixture = _golden_candidates()
+    outside = fixture.loc[fixture["date"].eq("2019-12-31")]
+    outside_root = _write_candidate_root(tmp_path / "outside", outside)
+    with pytest.raises(
+        ValueError, match="candidate table has no rows in the fixed training period"
+    ):
+        calibration.calibrate_from_candidate_root(outside_root)
+
+    invalid = fixture.loc[fixture["date"].eq("2021-06-01")].copy()
+    invalid["cancel_event_qty"] = 0.0
+    invalid_root = _write_candidate_root(tmp_path / "invalid", invalid)
+    with pytest.raises(
+        ValueError, match="training candidates have no positive pair quantities"
+    ):
+        calibration.calibrate_from_candidate_root(invalid_root)
+
+
+def test_streaming_rejects_invalid_date_and_partition_identity(tmp_path):
+    fixture = _golden_candidates()
+    valid = fixture.loc[
+        fixture["code"].eq("000001") & fixture["date"].eq("2021-06-01")
+    ].copy()
+    invalid_date = valid.copy()
+    invalid_date["date"] = "not-a-date"
+    invalid_date_path = _write_candidate_file(
+        tmp_path / "invalid-date",
+        invalid_date,
+        code="000001",
+        date="not-a-date",
+    )
+    with pytest.raises(ValueError, match="candidate table contains invalid dates"):
+        calibration.calibrate_from_candidate_root(invalid_date_path.parents[2])
+
+    mismatch_path = _write_candidate_file(
+        tmp_path / "mismatch",
+        valid,
+        code="999999",
+        date="2021-06-01",
+    )
+    with pytest.raises(ValueError, match="identity does not match partition path"):
+        calibration.calibrate_from_candidate_root(mismatch_path.parents[2])
+
+
+def test_streaming_rejects_cross_file_schema_difference(tmp_path):
+    fixture = _golden_candidates()
+    first = fixture.loc[
+        fixture["code"].eq("000001") & fixture["date"].eq("2021-06-01")
+    ]
+    second = fixture.loc[
+        fixture["code"].eq("000002") & fixture["date"].eq("2021-06-01")
+    ]
+    _write_candidate_file(tmp_path, first, code="000001", date="2021-06-01")
+    malformed = (
+        tmp_path
+        / "code=000002"
+        / "date=2021-06-01"
+        / "components.parquet"
+    )
+    malformed.parent.mkdir(parents=True)
+    second.drop(columns=["cancel_ts"]).to_parquet(malformed, index=False)
+
+    with pytest.raises(ValueError, match="pair candidate columns mismatch"):
+        calibration.calibrate_from_candidate_root(tmp_path)
 
 
 def test_calibration_is_training_only_deterministic_and_freezes_mid_scale():

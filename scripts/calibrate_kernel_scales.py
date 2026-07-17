@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 import re
 import sys
-from typing import Sequence
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
@@ -73,6 +73,21 @@ REQUIRED_COLUMNS = {
     "price_distance_spread_units",
     "cancel_spread_ticks_pre",
 }
+REAL_COLUMNS = (
+    "date",
+    "code",
+    "side",
+    "cancel_order_id",
+    "cancel_seq",
+    "cancel_event_qty",
+    "replacement_submit_qty",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+    "abs_log_qty_ratio_cancelled",
+    "price_distance_spread_units",
+    "cancel_spread_ticks_pre",
+    "cancel_ts",
+)
 _FORBIDDEN_COLUMN = re.compile(
     r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))", re.IGNORECASE
 )
@@ -100,11 +115,20 @@ class CalibrationResult:
 
 @dataclass(frozen=True)
 class _PreparedCalibration:
-    training: pd.DataFrame
+    training_rows: int
     real_pairs: pd.DataFrame
     permuted_abs_log_qty: pd.Series
     candidate_hash: str
     dropped_nontraining_rows: int
+
+
+@dataclass
+class _PreparationAccumulator:
+    real_parts: list[pd.DataFrame]
+    candidate_hasher: Any
+    training_rows_before_qty: int = 0
+    training_rows_after_qty: int = 0
+    dropped_nontraining_rows: int = 0
 
 
 def calibrate_from_candidates(
@@ -115,6 +139,25 @@ def calibrate_from_candidates(
     """Estimate frozen scales without reading any outcome information."""
 
     prepared = _prepare_candidates(candidates, seed=seed)
+    return _calibration_result_from_prepared(prepared, seed=seed)
+
+
+def calibrate_from_candidate_root(
+    root: str | Path,
+    *,
+    seed: int = DEFAULT_SEED,
+) -> CalibrationResult:
+    """Estimate frozen scales while retaining at most one source file at a time."""
+
+    prepared = _prepare_candidate_root(root, seed=seed)
+    return _calibration_result_from_prepared(prepared, seed=seed)
+
+
+def _calibration_result_from_prepared(
+    prepared: _PreparedCalibration,
+    *,
+    seed: int,
+) -> CalibrationResult:
     real = prepared.real_pairs
     wall = pd.to_numeric(real["abs_delta_t_seconds"], errors="coerce").dropna()
     events = pd.to_numeric(real["abs_delta_event_count"], errors="coerce").dropna()
@@ -138,7 +181,7 @@ def calibrate_from_candidates(
     theta_price = _positive_median(price_distance, fallback=1.0)
     theta_bbo = max(_positive_median(spread, fallback=1.0), 1.0)
     return CalibrationResult(
-        training_rows=int(len(prepared.training)),
+        training_rows=prepared.training_rows,
         dropped_nontraining_rows=prepared.dropped_nontraining_rows,
         real_pair_rows=int(len(real)),
         scale_short_seconds=short_wall,
@@ -167,8 +210,48 @@ def write_calibration_outputs(
 ) -> CalibrationResult:
     """Atomically write the frozen overlay, report, and distribution plot."""
 
-    result = calibrate_from_candidates(candidates, seed=seed)
     prepared = _prepare_candidates(candidates, seed=seed)
+    result = _calibration_result_from_prepared(prepared, seed=seed)
+    _write_calibration_artifacts(
+        prepared,
+        result,
+        yaml_path=Path(yaml_path),
+        report_path=Path(report_path),
+        plot_path=Path(plot_path),
+    )
+    return result
+
+
+def write_calibration_outputs_from_root(
+    root: str | Path,
+    *,
+    yaml_path: str | Path,
+    report_path: str | Path,
+    plot_path: str | Path,
+    seed: int = DEFAULT_SEED,
+) -> CalibrationResult:
+    """Stream candidate files and atomically write all calibration artifacts."""
+
+    prepared = _prepare_candidate_root(root, seed=seed)
+    result = _calibration_result_from_prepared(prepared, seed=seed)
+    _write_calibration_artifacts(
+        prepared,
+        result,
+        yaml_path=Path(yaml_path),
+        report_path=Path(report_path),
+        plot_path=Path(plot_path),
+    )
+    return result
+
+
+def _write_calibration_artifacts(
+    prepared: _PreparedCalibration,
+    result: CalibrationResult,
+    *,
+    yaml_path: Path,
+    report_path: Path,
+    plot_path: Path,
+) -> None:
     yaml_target = Path(yaml_path)
     report_target = Path(report_path)
     plot_target = Path(plot_path)
@@ -185,11 +268,14 @@ def write_calibration_outputs(
         report_target,
         _markdown_report(prepared, result, plot_target, report_target),
     )
-    return result
 
 
 def load_candidate_root(root: str | Path) -> pd.DataFrame:
-    """Load every persisted component parquet below one output root."""
+    """Load every persisted component parquet below one output root.
+
+    Kept for callers that explicitly need a DataFrame; production calibration
+    uses :func:`calibrate_from_candidate_root` instead.
+    """
 
     source = Path(root)
     paths = sorted(source.rglob("components.parquet"))
@@ -199,6 +285,41 @@ def load_candidate_root(root: str | Path) -> pd.DataFrame:
 
 
 def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCalibration:
+    accumulated = _new_accumulator()
+    _prepare_one_file(candidates, accumulators=accumulated)
+    return _finalize_prepared(accumulated, seed=seed)
+
+
+def _prepare_candidate_root(root: str | Path, *, seed: int) -> _PreparedCalibration:
+    source = Path(root)
+    paths = sorted(source.rglob("components.parquet"))
+    if not paths:
+        raise FileNotFoundError(f"no pair candidate artifacts below {source}")
+    accumulated = _new_accumulator()
+    for file_number, path in enumerate(paths, start=1):
+        frame = read_pair_candidates(path)
+        _assert_file_identity(frame, path)
+        _prepare_one_file(frame, accumulators=accumulated)
+        if file_number % 200 == 0:
+            print(
+                "progress "
+                f"files={file_number}/{len(paths)} "
+                f"real_rows={sum(len(part) for part in accumulated.real_parts)} "
+                f"rss_gib={_vmrss_gib():.3f}",
+                file=sys.stderr,
+            )
+    return _finalize_prepared(accumulated, seed=seed)
+
+
+def _new_accumulator() -> _PreparationAccumulator:
+    return _PreparationAccumulator(real_parts=[], candidate_hasher=hashlib.sha256())
+
+
+def _prepare_one_file(
+    candidates: pd.DataFrame,
+    *,
+    accumulators: _PreparationAccumulator,
+) -> pd.DataFrame:
     forbidden = sorted(
         column for column in candidates.columns if _FORBIDDEN_COLUMN.search(str(column))
     )
@@ -212,9 +333,11 @@ def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCali
     if dates.isna().any():
         raise ValueError("candidate table contains invalid dates")
     train_mask = dates.between(pd.Timestamp(TRAIN_START), pd.Timestamp(TRAIN_END))
+    accumulators.dropped_nontraining_rows += int((~train_mask).sum())
     training = work.loc[train_mask].copy()
+    accumulators.training_rows_before_qty += int(len(training))
     if training.empty:
-        raise ValueError("candidate table has no rows in the fixed training period")
+        return training.loc[:, REAL_COLUMNS]
     for column in (
         "abs_delta_t_seconds",
         "abs_delta_event_count",
@@ -230,8 +353,14 @@ def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCali
         "replacement_submit_qty"
     ].le(0)
     training = training.loc[~invalid_qty].copy()
+    accumulators.training_rows_after_qty += int(len(training))
     if training.empty:
-        raise ValueError("training candidates have no positive pair quantities")
+        return training.loc[:, REAL_COLUMNS]
+    columns = sorted(REQUIRED_COLUMNS)
+    payload = (
+        pd.util.hash_pandas_object(training[columns], index=False).to_numpy().tobytes()
+    )
+    accumulators.candidate_hasher.update(payload)
     real = training.sort_values(
         [
             "abs_delta_t_seconds",
@@ -241,6 +370,24 @@ def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCali
         ],
         kind="mergesort",
     ).drop_duplicates(["date", "code", "cancel_order_id", "cancel_seq"], keep="first")
+    real = real.loc[:, REAL_COLUMNS]
+    if not real.empty:
+        accumulators.real_parts.append(real)
+    return real
+
+
+def _finalize_prepared(
+    accumulated: _PreparationAccumulator,
+    *,
+    seed: int,
+) -> _PreparedCalibration:
+    if accumulated.training_rows_before_qty == 0:
+        raise ValueError("candidate table has no rows in the fixed training period")
+    if accumulated.training_rows_after_qty == 0:
+        raise ValueError("training candidates have no positive pair quantities")
+    if not accumulated.real_parts:
+        raise ValueError("training candidates contain no structural local pairs")
+    real = pd.concat(accumulated.real_parts, ignore_index=True)
     real = real.sort_values(
         ["date", "code", "side", "cancel_order_id", "cancel_seq"],
         kind="mergesort",
@@ -258,14 +405,42 @@ def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCali
         permuted.loc[positions] = np.abs(
             np.log((permuted_values + 1e-12) / (cancelled + 1e-12))
         )
-    candidate_hash = _frame_hash(training)
     return _PreparedCalibration(
-        training=training.reset_index(drop=True),
+        training_rows=accumulated.training_rows_after_qty,
         real_pairs=real,
         permuted_abs_log_qty=permuted.astype("float64"),
-        candidate_hash=candidate_hash,
-        dropped_nontraining_rows=int((~train_mask).sum()),
+        candidate_hash=accumulated.candidate_hasher.hexdigest(),
+        dropped_nontraining_rows=accumulated.dropped_nontraining_rows,
     )
+
+
+def _assert_file_identity(frame: pd.DataFrame, path: Path) -> None:
+    if frame.empty:
+        return
+    expected_date = path.parent.name.removeprefix("date=")
+    expected_code = path.parent.parent.name.removeprefix("code=")
+    dates = frame["date"].astype(str).unique().tolist()
+    codes = frame["code"].astype(str).unique().tolist()
+    if (
+        not path.parent.name.startswith("date=")
+        or not path.parent.parent.name.startswith("code=")
+        or dates != [expected_date]
+        or codes != [expected_code]
+    ):
+        raise ValueError(
+            "candidate file identity does not match partition path: "
+            f"path={path} dates={dates} codes={codes}"
+        )
+
+
+def _vmrss_gib() -> float:
+    status = Path("/proc/self/status")
+    if not status.is_file():
+        return math.nan
+    for line in status.read_text(encoding="utf-8").splitlines():
+        if line.startswith("VmRSS:"):
+            return float(line.split()[1]) / (1024.0 * 1024.0)
+    return math.nan
 
 
 def _three_quantiles(values: pd.Series) -> tuple[float, float, float]:
@@ -455,12 +630,6 @@ def _markdown_report(
     )
 
 
-def _frame_hash(frame: pd.DataFrame) -> str:
-    columns = sorted(REQUIRED_COLUMNS)
-    payload = pd.util.hash_pandas_object(frame[columns], index=False).to_numpy().tobytes()
-    return hashlib.sha256(payload).hexdigest()
-
-
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
@@ -495,9 +664,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     args = parser.parse_args(argv)
     try:
-        candidates = load_candidate_root(args.candidate_root)
-        result = write_calibration_outputs(
-            candidates,
+        result = write_calibration_outputs_from_root(
+            args.candidate_root,
             yaml_path=args.yaml_output,
             report_path=args.report_output,
             plot_path=args.plot_output,
