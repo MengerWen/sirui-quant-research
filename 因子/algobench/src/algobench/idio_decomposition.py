@@ -442,15 +442,12 @@ def run_idio_decomposition_date(
     codes = sorted(
         raw.loc[raw["date"].astype(str).eq(day), "code"].astype(str).str.zfill(6).unique()
     )
-    inputs: list[tuple[PlaceboSufficientArtifact, pd.DataFrame]] = []
-    for code in codes:
-        sufficient = read_placebo_sufficient(
-            formal_placebo_sufficient_root(root, code, day)
-        )
-        pairs = read_pair_candidates(formal_pair_candidate_path(root, code, day))
-        inputs.append((sufficient, pairs))
     input_fingerprint = _input_fingerprint(
-        raw_path, telemetry_path, groups_path, inputs, config.config_hash
+        raw_path,
+        telemetry_path,
+        groups_path,
+        _iter_idio_inputs(root, codes, day),
+        config.config_hash,
     )
     shard = formal_stage2_shard_path(root, IDIO_PROCESSOR_ID, day)
     manifest_path = formal_stage2_manifest_path(root, IDIO_PROCESSOR_ID, day)
@@ -469,7 +466,7 @@ def run_idio_decomposition_date(
     raw_spec = _specification(catalog, "f53_raw_v1")
     idio_spec = _specification(catalog, "f53_idio_v1")
     events = build_idio_events(
-        inputs,
+        _iter_idio_inputs(root, codes, day),
         groups,
         soft_repost_parameters=soft,
         cancel_urgency_parameters=urgency,
@@ -510,6 +507,19 @@ def run_idio_decomposition_date(
         manifest_path,
     )
     return shard, manifest_path, False
+
+
+def _iter_idio_inputs(
+    root: Path,
+    codes: Iterable[str],
+    day: str,
+) -> Iterable[tuple[PlaceboSufficientArtifact, pd.DataFrame]]:
+    for code in codes:
+        sufficient = read_placebo_sufficient(
+            formal_placebo_sufficient_root(root, code, day)
+        )
+        pairs = read_pair_candidates(formal_pair_candidate_path(root, code, day))
+        yield sufficient, pairs
 
 
 def _score_soft_repost(
@@ -620,7 +630,7 @@ def _input_fingerprint(
     raw_path: Path,
     telemetry_path: Path,
     groups_path: Path,
-    inputs: list[tuple[PlaceboSufficientArtifact, pd.DataFrame]],
+    inputs: Iterable[tuple[PlaceboSufficientArtifact, pd.DataFrame]],
     config_hash: str,
 ) -> str:
     payload = hashlib.sha256()

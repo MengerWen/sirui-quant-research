@@ -6,6 +6,7 @@ from types import MappingProxyType
 import pandas as pd
 import pytest
 
+import algobench.idio_decomposition as idio
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
 from algobench.formal_pairing import (
@@ -248,7 +249,9 @@ def _catalog() -> PreregisterCatalog:
     return PreregisterCatalog(document={"test": True}, specifications=specifications)
 
 
-def test_idio_stage2_resume_requires_matching_input_fingerprint(tmp_path) -> None:
+def test_idio_stage2_resume_requires_matching_input_fingerprint(
+    tmp_path, monkeypatch
+) -> None:
     raw_path = formal_panel_shard_path(tmp_path, DAY)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     raw = pd.DataFrame(
@@ -277,33 +280,95 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(tmp_path) -> Non
     group_path = tmp_path / "liquidity_groups.parquet"
     groups = raw.assign(liquidity_group="liquid")
     groups.to_parquet(group_path, index=False)
+    catalog = _catalog()
+    preloaded = [
+        (
+            idio.read_placebo_sufficient(
+                formal_placebo_sufficient_root(tmp_path, code, DAY)
+            ),
+            idio.read_pair_candidates(
+                formal_pair_candidate_path(tmp_path, code, DAY)
+            ),
+        )
+        for code in raw["code"]
+    ]
+    legacy_fingerprint = idio._input_fingerprint(
+        raw_path,
+        telemetry_path,
+        group_path,
+        preloaded,
+        CONFIG.config_hash,
+    )
+    expected_events = idio.build_idio_events(
+        preloaded,
+        groups,
+        soft_repost_parameters=idio._parameters(catalog, "f10_both_v1"),
+        cancel_urgency_parameters=idio._parameters(catalog, "f03_hybrid_v1"),
+        config=CONFIG,
+    )
+    expected_decomposed = decompose_idiosyncratic_events(
+        expected_events, config=CONFIG
+    )
+    expected_panel, _ = build_idio_panel(
+        expected_decomposed,
+        raw_specification=idio._specification(catalog, "f53_raw_v1"),
+        idio_specification=idio._specification(catalog, "f53_idio_v1"),
+        config=CONFIG,
+    )
+    expected_panel = raw.merge(
+        expected_panel, on=["date", "code"], how="left", validate="one_to_one"
+    )
+    expected_panel["stage2_schema_version"] = expected_panel[
+        "stage2_schema_version"
+    ].fillna(idio.IDIO_SCHEMA_VERSION)
+    expected_panel["config_hash"] = expected_panel["config_hash"].fillna(
+        CONFIG.config_hash
+    )
+    reads = {"sufficient": 0, "pairs": 0}
+    original_sufficient = idio.read_placebo_sufficient
+    original_pairs = idio.read_pair_candidates
 
-    _, manifest_path, first_skipped = run_idio_decomposition_date(
+    def counted_sufficient(path):
+        reads["sufficient"] += 1
+        return original_sufficient(path)
+
+    def counted_pairs(path):
+        reads["pairs"] += 1
+        return original_pairs(path)
+
+    monkeypatch.setattr(idio, "read_placebo_sufficient", counted_sufficient)
+    monkeypatch.setattr(idio, "read_pair_candidates", counted_pairs)
+
+    shard_path, manifest_path, first_skipped = run_idio_decomposition_date(
         tmp_path,
         DAY,
         liquidity_group_path=group_path,
-        catalog=_catalog(),
+        catalog=catalog,
         config=CONFIG,
         resume=True,
     )
-    first_fingerprint = json.loads(manifest_path.read_text(encoding="utf-8"))[
-        "input_fingerprint"
-    ]
+    first_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    first_fingerprint = first_manifest["input_fingerprint"]
+    assert first_fingerprint == legacy_fingerprint
+    assert first_manifest["schema_version"] == idio.IDIO_SCHEMA_VERSION
+    assert reads == {"sufficient": 8, "pairs": 8}
+    pd.testing.assert_frame_equal(pd.read_parquet(shard_path), expected_panel)
     _, _, second_skipped = run_idio_decomposition_date(
         tmp_path,
         DAY,
         liquidity_group_path=group_path,
-        catalog=_catalog(),
+        catalog=catalog,
         config=CONFIG,
         resume=True,
     )
+    assert reads == {"sufficient": 12, "pairs": 12}
     groups.loc[groups["code"].eq("000004"), "liquidity_group"] = "less_liquid"
     groups.to_parquet(group_path, index=False)
     _, manifest_path, changed_skipped = run_idio_decomposition_date(
         tmp_path,
         DAY,
         liquidity_group_path=group_path,
-        catalog=_catalog(),
+        catalog=catalog,
         config=CONFIG,
         resume=True,
     )
@@ -315,3 +380,4 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(tmp_path) -> Non
     assert second_skipped is True
     assert changed_skipped is False
     assert changed_fingerprint != first_fingerprint
+    assert reads == {"sufficient": 20, "pairs": 20}

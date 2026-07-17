@@ -5,6 +5,7 @@ from types import MappingProxyType
 
 import pandas as pd
 
+import algobench.formal_stage2 as stage2
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_chains import CHAIN_COLUMNS, CHAIN_SCHEMA_VERSION, ChainArtifact
 from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
@@ -23,6 +24,7 @@ from algobench.formal_placebo import (
     write_placebo_sufficient,
 )
 from algobench.formal_stage2 import (
+    NONRANDOM_STAGE2_SCHEMA_VERSION,
     NonrandomStage2Config,
     build_nonrandom_stock_day,
     build_stage2_processor_registry,
@@ -342,7 +344,9 @@ def test_stage2_registry_has_real_processors_not_fake_stock_day_scorers() -> Non
     )
 
 
-def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(tmp_path) -> None:
+def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
+    tmp_path, monkeypatch
+) -> None:
     raw_path = formal_panel_shard_path(tmp_path, DAY)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"date": [DAY], "code": ["000001"]}).to_parquet(
@@ -368,16 +372,55 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(tmp_path)
             _spec("f49_default_v1", "nonrandom_run", "f49"),
         ),
     )
+    persisted_sufficient = stage2.read_placebo_sufficient(
+        formal_placebo_sufficient_root(tmp_path, "000001", DAY)
+    )
+    persisted_pairs = stage2.read_pair_candidates(
+        formal_pair_candidate_path(tmp_path, "000001", DAY)
+    )
+    legacy_fingerprint = stage2._input_fingerprint(
+        raw_path,
+        telemetry_path,
+        [("000001", persisted_sufficient, persisted_pairs)],
+        CONFIG.config_hash,
+    )
+    expected_panel, _ = build_nonrandom_stock_day(
+        persisted_sufficient,
+        persisted_pairs,
+        repost_specification=catalog.specifications[0],
+        run_specification=catalog.specifications[1],
+        config=CONFIG,
+        date=DAY,
+        code="000001",
+    )
+    reads = {"sufficient": 0, "pairs": 0}
+    original_sufficient = stage2.read_placebo_sufficient
+    original_pairs = stage2.read_pair_candidates
 
-    _, manifest_path, first_skipped = run_nonrandom_stage2_date(
+    def counted_sufficient(path):
+        reads["sufficient"] += 1
+        return original_sufficient(path)
+
+    def counted_pairs(path):
+        reads["pairs"] += 1
+        return original_pairs(path)
+
+    monkeypatch.setattr(stage2, "read_placebo_sufficient", counted_sufficient)
+    monkeypatch.setattr(stage2, "read_pair_candidates", counted_pairs)
+
+    shard_path, manifest_path, first_skipped = run_nonrandom_stage2_date(
         tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
     )
-    first_fingerprint = json.loads(manifest_path.read_text(encoding="utf-8"))[
-        "input_fingerprint"
-    ]
+    first_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    first_fingerprint = first_manifest["input_fingerprint"]
+    assert reads == {"sufficient": 2, "pairs": 2}
+    assert first_fingerprint == legacy_fingerprint
+    assert first_manifest["schema_version"] == NONRANDOM_STAGE2_SCHEMA_VERSION
+    pd.testing.assert_frame_equal(pd.read_parquet(shard_path), expected_panel)
     _, _, second_skipped = run_nonrandom_stage2_date(
         tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
     )
+    assert reads == {"sufficient": 3, "pairs": 3}
     telemetry["source_revision"] = 2
     telemetry_path.write_text(json.dumps(telemetry), encoding="utf-8")
     _, manifest_path, changed_skipped = run_nonrandom_stage2_date(
@@ -391,3 +434,4 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(tmp_path)
     assert second_skipped is True
     assert changed_skipped is False
     assert changed_fingerprint != first_fingerprint
+    assert reads == {"sufficient": 5, "pairs": 5}

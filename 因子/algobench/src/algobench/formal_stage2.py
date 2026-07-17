@@ -482,15 +482,12 @@ def run_nonrandom_stage2_date(
     telemetry_path = validate_completed_raw_panel(root, day, raw)
     repost_spec = _specification(catalog, "f48_default_v1")
     run_spec = _specification(catalog, "f49_default_v1")
-    inputs: list[tuple[str, PlaceboSufficientArtifact, pd.DataFrame]] = []
-    for code in sorted(raw["code"].astype(str).str.zfill(6).unique()):
-        sufficient = read_placebo_sufficient(
-            formal_placebo_sufficient_root(root, code, day)
-        )
-        pairs = read_pair_candidates(formal_pair_candidate_path(root, code, day))
-        inputs.append((code, sufficient, pairs))
+    codes = sorted(raw["code"].astype(str).str.zfill(6).unique())
     input_fingerprint = _input_fingerprint(
-        raw_path, telemetry_path, inputs, config.config_hash
+        raw_path,
+        telemetry_path,
+        _iter_nonrandom_inputs(root, codes, day),
+        config.config_hash,
     )
     shard = formal_stage2_shard_path(root, NONRANDOM_PROCESSOR_ID, day)
     manifest_path = formal_stage2_manifest_path(root, NONRANDOM_PROCESSOR_ID, day)
@@ -504,7 +501,7 @@ def run_nonrandom_stage2_date(
             return shard, manifest_path, True
     rows: list[pd.DataFrame] = []
     stock_manifests: list[dict[str, object]] = []
-    for code, sufficient, pairs in inputs:
+    for code, sufficient, pairs in _iter_nonrandom_inputs(root, codes, day):
         row, stock_manifest = build_nonrandom_stock_day(
             sufficient,
             pairs,
@@ -534,6 +531,19 @@ def run_nonrandom_stage2_date(
         manifest_path,
     )
     return shard, manifest_path, False
+
+
+def _iter_nonrandom_inputs(
+    root: Path,
+    codes: Iterable[str],
+    day: str,
+) -> Iterable[tuple[str, PlaceboSufficientArtifact, pd.DataFrame]]:
+    for code in codes:
+        sufficient = read_placebo_sufficient(
+            formal_placebo_sufficient_root(root, code, day)
+        )
+        pairs = read_pair_candidates(formal_pair_candidate_path(root, code, day))
+        yield code, sufficient, pairs
 
 
 def validate_completed_raw_panel(
@@ -775,7 +785,7 @@ def _geometric_mean(values: list[float]) -> float:
 def _input_fingerprint(
     raw_path: Path,
     telemetry_path: Path,
-    inputs: list[tuple[str, PlaceboSufficientArtifact, pd.DataFrame]],
+    inputs: Iterable[tuple[str, PlaceboSufficientArtifact, pd.DataFrame]],
     config_hash: str,
 ) -> str:
     payload = hashlib.sha256()
