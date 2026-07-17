@@ -12,6 +12,18 @@ import time
 from typing import Sequence
 
 
+def _oom_preferred_command(command: list[str]) -> list[str]:
+    if os.name != "posix":
+        return command
+    return [
+        "/bin/sh",
+        "-c",
+        'printf 1000 > /proc/self/oom_score_adj || exit 125; exec "$@"',
+        "sirui-guarded-child",
+        *command,
+    ]
+
+
 def _atomic_write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -48,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.start_file.exists():
         _atomic_write(args.exit_code_file, "125\n")
         return 125
-    completed = subprocess.run(command, check=False)
+    completed = subprocess.run(_oom_preferred_command(command), check=False)
     returncode = _normalise_returncode(completed.returncode)
     _atomic_write(args.exit_code_file, f"{returncode}\n")
 

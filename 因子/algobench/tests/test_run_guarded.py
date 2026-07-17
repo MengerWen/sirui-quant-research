@@ -32,6 +32,21 @@ def _load_guard():
 guard = _load_guard()
 
 
+def _load_sentinel():
+    spec = importlib.util.spec_from_file_location(
+        "guard_sentinel", SENTINEL_SCRIPT
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {SENTINEL_SCRIPT}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+sentinel = _load_sentinel()
+
+
 def _set_guard_roots(monkeypatch) -> None:
     base = REPO_ROOT / ".pytest_tmp" / "guard_tests"
     monkeypatch.setenv("SIRUI_SCRATCH_ROOT", str(base / "scratch"))
@@ -355,6 +370,26 @@ def test_sentinel_waits_for_release_file(tmp_path):
     assert process.poll() is None
     release_file.touch()
     assert process.wait(timeout=3) == 0
+
+
+@pytest.mark.skipif(os.name != "posix", reason="/proc oom_score_adj is POSIX-only")
+def test_sentinel_prefers_the_guarded_child_as_oom_victim(tmp_path):
+    output = tmp_path / "oom-score"
+    command = [
+        sys.executable,
+        "-c",
+        (
+            "from pathlib import Path; "
+            f"Path({str(output)!r}).write_text("
+            "Path('/proc/self/oom_score_adj').read_text())"
+        ),
+    ]
+    completed = subprocess.run(
+        sentinel._oom_preferred_command(command),
+        check=False,
+    )
+    assert completed.returncode == 0
+    assert output.read_text(encoding="utf-8").strip() == "1000"
 
 
 def test_scope_discovery_checks_systemd_after_client_exit(tmp_path, monkeypatch):
