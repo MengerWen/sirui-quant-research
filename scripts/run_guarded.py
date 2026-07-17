@@ -1,0 +1,814 @@
+#!/usr/bin/env python3
+"""Run one heavy command behind a fail-closed memory and concurrency guard."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from typing import Any, Callable, Sequence
+import uuid
+
+
+GIB = 1024**3
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+SENTINEL = Path(__file__).with_name("_guard_sentinel.py")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ZERO_EVENTS = {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0}
+
+_ACTIVE_STOP: Callable[[], None] | None = None
+
+
+class GuardError(RuntimeError):
+    """A guard infrastructure failure."""
+
+
+class LockBusyError(GuardError):
+    """The named non-blocking lock is already held."""
+
+
+class GuardSignal(BaseException):
+    def __init__(self, signum: int):
+        super().__init__(signum)
+        self.signum = signum
+
+
+@dataclass
+class GuardLock:
+    handle: Any
+
+    def close(self) -> None:
+        self.handle.close()
+
+
+@dataclass
+class ManagedProcess:
+    process: subprocess.Popen[bytes]
+    threads: list[threading.Thread]
+    log_handle: Any | None
+
+    def wait(self) -> int:
+        returncode = self.process.wait()
+        for thread in self.threads:
+            thread.join()
+        if self.log_handle is not None:
+            self.log_handle.close()
+        return _normalise_returncode(returncode)
+
+
+def _name(value: str) -> str:
+    if not NAME_PATTERN.fullmatch(value):
+        raise argparse.ArgumentTypeError(
+            "must match [A-Za-z0-9_.-]{1,64}"
+        )
+    return value
+
+
+def _positive_float(value: str) -> float:
+    parsed = float(value)
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return parsed
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--name", type=_name, required=True)
+    parser.add_argument("--memory-max", required=True)
+    parser.add_argument("--manifest-out", type=Path, required=True)
+    parser.add_argument("--poll-interval", type=_positive_float, default=0.5)
+    parser.add_argument("--log", type=Path)
+    parser.add_argument("--lock-name", type=_name, default="heavy_task")
+    parser.add_argument("--allow-fallback", action="store_true")
+    parser.add_argument("--fallback-kill-gib", type=_positive_float, default=90.0)
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    return parser
+
+
+def _parse_size(value: str) -> int:
+    match = re.fullmatch(r"([1-9][0-9]*)([KMGT]?)", value.strip(), re.IGNORECASE)
+    if match is None:
+        raise ValueError("memory size must be a positive integer with K/M/G/T suffix")
+    multiplier = {
+        "": 1,
+        "K": 1024,
+        "M": 1024**2,
+        "G": GIB,
+        "T": 1024**4,
+    }[match.group(2).upper()]
+    return int(match.group(1)) * multiplier
+
+
+def _normalise_returncode(returncode: int) -> int:
+    return 128 + abs(returncode) if returncode < 0 else returncode
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8").strip()
+
+
+def _read_limit(path: Path) -> int | None:
+    value = _read_text(path)
+    return None if value == "max" else int(value)
+
+
+def _read_int(path: Path) -> int:
+    return int(_read_text(path))
+
+
+def _read_events(cgroup: Path) -> dict[str, int]:
+    path = cgroup / "memory.events"
+    if not path.is_file():
+        raise GuardError(f"missing cgroup events file: {path}")
+    values = dict(ZERO_EVENTS)
+    for line in _read_text(path).splitlines():
+        key, raw = line.split()
+        values[key] = int(raw)
+    return values
+
+
+def _event_delta(
+    start: dict[str, int],
+    end: dict[str, int],
+) -> dict[str, int]:
+    return {
+        key: int(end.get(key, 0)) - int(start.get(key, 0))
+        for key in sorted(set(start) | set(end) | set(ZERO_EVENTS))
+    }
+
+
+def _discover_parent_slice() -> Path:
+    cgroup_file = Path("/proc/self/cgroup")
+    if not cgroup_file.is_file():
+        raise GuardError("/proc/self/cgroup is unavailable")
+    unified_path: str | None = None
+    for line in _read_text(cgroup_file).splitlines():
+        hierarchy, controllers, path = line.split(":", 2)
+        if hierarchy == "0" and controllers == "":
+            unified_path = path
+            break
+    if unified_path is None:
+        raise GuardError("cgroup v2 unified hierarchy is required")
+    parts = [part for part in Path(unified_path).parts if part not in ("/", "\\")]
+    for index, part in enumerate(parts):
+        if re.fullmatch(r"user-[0-9]+\.slice", part):
+            parent = CGROUP_ROOT.joinpath(*parts[: index + 1])
+            if parent.is_dir():
+                return parent
+            break
+    raise GuardError("cannot resolve the current user slice cgroup")
+
+
+def _preflight_parent(parent: Path, memory_max_bytes: int) -> dict[str, Any]:
+    high = _read_limit(parent / "memory.high")
+    maximum = _read_limit(parent / "memory.max")
+    finite = [value for value in (high, maximum) if value is not None]
+    if not finite:
+        raise GuardError("user slice memory.high and memory.max are both unlimited")
+    effective = min(finite)
+    if memory_max_bytes < GIB:
+        if memory_max_bytes > effective:
+            raise GuardError("small test quota exceeds the user slice limit")
+    elif memory_max_bytes > effective - 20 * GIB:
+        raise GuardError(
+            "memory-max must be at least 20 GiB below the effective user slice limit"
+        )
+    return {
+        "path": str(parent),
+        "high": "max" if high is None else high,
+        "max": "max" if maximum is None else maximum,
+        "current": _read_int(parent / "memory.current"),
+    }
+
+
+def _probe_systemd() -> bool:
+    try:
+        completed = subprocess.run(
+            [
+                "systemd-run",
+                "--user",
+                "--scope",
+                "-p",
+                "MemoryMax=infinity",
+                "--",
+                "/bin/true",
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    except OSError:
+        return False
+    return completed.returncode == 0
+
+
+def _acquire_lock(path: Path) -> GuardLock:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            if path.stat().st_size == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        handle.close()
+        raise LockBusyError(f"guard lock is busy: {path}") from exc
+    return GuardLock(handle)
+
+
+def _pump(
+    source: Any,
+    target: Any,
+    log_handle: Any,
+    log_lock: threading.Lock,
+) -> None:
+    while True:
+        chunk = source.read(64 * 1024)
+        if not chunk:
+            break
+        target.write(chunk)
+        target.flush()
+        with log_lock:
+            log_handle.write(chunk)
+            log_handle.flush()
+
+
+def _spawn(
+    argv: list[str],
+    *,
+    log_path: Path | None,
+    start_new_session: bool = False,
+) -> ManagedProcess:
+    if log_path is None:
+        process = subprocess.Popen(argv, start_new_session=start_new_session)
+        return ManagedProcess(process=process, threads=[], log_handle=None)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_handle = log_path.open("xb")
+    process = subprocess.Popen(
+        argv,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=start_new_session,
+    )
+    if process.stdout is None or process.stderr is None:
+        raise GuardError("failed to capture guarded process output")
+    output = getattr(sys.stdout, "buffer", sys.stdout)
+    error = getattr(sys.stderr, "buffer", sys.stderr)
+    log_lock = threading.Lock()
+    threads = [
+        threading.Thread(
+            target=_pump,
+            args=(process.stdout, output, log_handle, log_lock),
+            daemon=True,
+        ),
+        threading.Thread(
+            target=_pump,
+            args=(process.stderr, error, log_handle, log_lock),
+            daemon=True,
+        ),
+    ]
+    for thread in threads:
+        thread.start()
+    return ManagedProcess(process=process, threads=threads, log_handle=log_handle)
+
+
+def _scope_cgroup(unit: str, process: subprocess.Popen[bytes]) -> Path:
+    deadline = time.monotonic() + 10.0
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise GuardError("systemd-run exited before the scope cgroup was discovered")
+        completed = subprocess.run(
+            [
+                "systemctl",
+                "--user",
+                "show",
+                unit,
+                "--property=ControlGroup",
+                "--value",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        )
+        control_group = completed.stdout.strip()
+        if completed.returncode == 0 and control_group:
+            path = CGROUP_ROOT / control_group.lstrip("/")
+            if path.is_dir():
+                return path
+        time.sleep(0.05)
+    raise GuardError(f"timed out locating cgroup for {unit}")
+
+
+def _systemctl_stop(unit: str) -> None:
+    subprocess.run(
+        ["systemctl", "--user", "stop", unit],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+
+
+def _reset_failed(unit: str) -> None:
+    state = subprocess.run(
+        [
+            "systemctl",
+            "--user",
+            "show",
+            unit,
+            "--property=ActiveState",
+            "--value",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    if state.stdout.strip() == "failed":
+        subprocess.run(
+            ["systemctl", "--user", "reset-failed", unit],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+
+def _read_optional_int(path: Path) -> int | None:
+    try:
+        return _read_int(path)
+    except (OSError, ValueError):
+        return None
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _run_systemd(
+    args: argparse.Namespace,
+    command: list[str],
+    parent: Path,
+    scratch: Path,
+) -> dict[str, Any]:
+    global _ACTIVE_STOP
+
+    run_id = uuid.uuid4().hex
+    unit = f"guard-{args.name}-{run_id[:8]}"
+    temporary_root = scratch / "guard-tmp"
+    temporary_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=f"{unit}-", dir=temporary_root) as raw:
+        temporary = Path(raw)
+        exit_code_file = temporary / "exit-code"
+        release_file = temporary / "release"
+        sentinel_argv = [
+            sys.executable,
+            str(SENTINEL),
+            "--exit-code-file",
+            str(exit_code_file),
+            "--release-file",
+            str(release_file),
+            "--timeout",
+            "600",
+            "--",
+            *command,
+        ]
+        systemd_argv = [
+            "systemd-run",
+            "--user",
+            "--scope",
+            f"--unit={unit}",
+            "-p",
+            f"MemoryMax={args.memory_max}",
+            "-p",
+            "MemorySwapMax=0",
+            "--",
+            *sentinel_argv,
+        ]
+        managed = _spawn(systemd_argv, log_path=args.log)
+        _ACTIVE_STOP = lambda: _systemctl_stop(unit)
+        try:
+            scope = _scope_cgroup(unit, managed.process)
+            scope_events_start = _read_events(scope)
+            parent_events_start = _read_events(parent)
+            psi_start = _read_psi()
+            scope_sampled_peak = _read_int(scope / "memory.current")
+            parent_sampled_peak = _read_int(parent / "memory.current")
+            while not exit_code_file.is_file():
+                if managed.process.poll() is not None:
+                    raise GuardError(
+                        "systemd-run exited before sentinel recorded the command status"
+                    )
+                scope_sampled_peak = max(
+                    scope_sampled_peak,
+                    _read_int(scope / "memory.current"),
+                )
+                parent_sampled_peak = max(
+                    parent_sampled_peak,
+                    _read_int(parent / "memory.current"),
+                )
+                time.sleep(args.poll_interval)
+            sentinel_exit_code = int(_read_text(exit_code_file))
+            scope_memory_peak = _read_optional_int(scope / "memory.peak")
+            peak_source = "memory.peak"
+            if scope_memory_peak is None:
+                scope_memory_peak = scope_sampled_peak
+                peak_source = "sampled"
+            scope_events_end = _read_events(scope)
+            parent_events_end = _read_events(parent)
+            parent_sampled_peak = max(
+                parent_sampled_peak,
+                _read_int(parent / "memory.current"),
+            )
+            psi_end = _read_psi()
+            _atomic_write_text(release_file, "")
+            systemd_exit_code = managed.wait()
+            _reset_failed(unit)
+            internal_error = None
+            if systemd_exit_code != sentinel_exit_code:
+                internal_error = (
+                    "systemd-run and sentinel exit codes disagree: "
+                    f"{systemd_exit_code} != {sentinel_exit_code}"
+                )
+            return {
+                "mode": "systemd",
+                "exit_code": systemd_exit_code,
+                "sentinel_exit_code": sentinel_exit_code,
+                "killed_by_guard": False,
+                "scope_memory_peak_bytes": scope_memory_peak,
+                "peak_source": peak_source,
+                "scope": {
+                    "events_start": scope_events_start,
+                    "events_end": scope_events_end,
+                    "events_delta": _event_delta(
+                        scope_events_start, scope_events_end
+                    ),
+                },
+                "parent_peak_bytes": parent_sampled_peak,
+                "parent_events_start": parent_events_start,
+                "parent_events_end": parent_events_end,
+                "parent_events_delta": _event_delta(
+                    parent_events_start, parent_events_end
+                ),
+                "psi_start": psi_start,
+                "psi_end": psi_end,
+                "internal_error": internal_error,
+            }
+        except BaseException:
+            _systemctl_stop(unit)
+            managed.wait()
+            _reset_failed(unit)
+            raise
+        finally:
+            _ACTIVE_STOP = None
+
+
+def _read_psi() -> str:
+    path = Path("/proc/pressure/memory")
+    return _read_text(path) if path.is_file() else ""
+
+
+def _process_rss_bytes(pid: int) -> int:
+    path = Path("/proc") / str(pid) / "status"
+    if not path.is_file():
+        return 0
+    for line in _read_text(path).splitlines():
+        if line.startswith("VmRSS:"):
+            return int(line.split()[1]) * 1024
+    return 0
+
+
+def _stop_process_group(pid: int) -> None:
+    if os.name == "nt":
+        return
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
+
+
+def _run_fallback(
+    args: argparse.Namespace,
+    command: list[str],
+    parent: Path,
+    scratch: Path,
+) -> dict[str, Any]:
+    del scratch
+    global _ACTIVE_STOP
+
+    parent_events_start = _read_events(parent)
+    psi_start = _read_psi()
+    parent_peak = _read_int(parent / "memory.current")
+    managed = _spawn(command, log_path=args.log, start_new_session=True)
+    _ACTIVE_STOP = lambda: _stop_process_group(managed.process.pid)
+    killed = False
+    peak_rss = 0
+    kill_at = int(args.fallback_kill_gib * GIB)
+    try:
+        while managed.process.poll() is None:
+            peak_rss = max(peak_rss, _process_rss_bytes(managed.process.pid))
+            parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
+            if peak_rss > kill_at:
+                killed = True
+                _stop_process_group(managed.process.pid)
+                deadline = time.monotonic() + 30.0
+                while managed.process.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                if managed.process.poll() is None:
+                    os.killpg(managed.process.pid, signal.SIGKILL)
+                break
+            time.sleep(args.poll_interval)
+        child_exit_code = managed.wait()
+        if killed:
+            child_exit_code = 137
+        parent_events_end = _read_events(parent)
+        parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
+        return {
+            "mode": "fallback",
+            "exit_code": child_exit_code,
+            "sentinel_exit_code": None,
+            "killed_by_guard": killed,
+            "scope_memory_peak_bytes": peak_rss,
+            "peak_source": "sampled",
+            "scope": {
+                "events_start": dict(ZERO_EVENTS),
+                "events_end": dict(ZERO_EVENTS),
+                "events_delta": dict(ZERO_EVENTS),
+            },
+            "parent_peak_bytes": parent_peak,
+            "parent_events_start": parent_events_start,
+            "parent_events_end": parent_events_end,
+            "parent_events_delta": _event_delta(
+                parent_events_start, parent_events_end
+            ),
+            "psi_start": psi_start,
+            "psi_end": _read_psi(),
+            "internal_error": None,
+        }
+    except BaseException:
+        _stop_process_group(managed.process.pid)
+        managed.wait()
+        raise
+    finally:
+        _ACTIVE_STOP = None
+
+
+def _git_revision() -> str:
+    completed = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    return completed.stdout.strip() if completed.returncode == 0 else ""
+
+
+def _manifest_base(
+    args: argparse.Namespace,
+    command: list[str],
+    parent_snapshot: dict[str, Any],
+    start_ts: str,
+) -> dict[str, Any]:
+    return {
+        "name": args.name,
+        "argv": command,
+        "git_revision": _git_revision(),
+        "hostname": socket.gethostname(),
+        "mode": None,
+        "start_ts": start_ts,
+        "end_ts": None,
+        "exit_code": None,
+        "sentinel_exit_code": None,
+        "killed_by_guard": False,
+        "memory_max": args.memory_max,
+        "scope_memory_peak_bytes": 0,
+        "peak_source": None,
+        "scope": {
+            "events_start": dict(ZERO_EVENTS),
+            "events_end": dict(ZERO_EVENTS),
+            "events_delta": dict(ZERO_EVENTS),
+        },
+        "parent_slice": {
+            "path": parent_snapshot["path"],
+            "high": parent_snapshot["high"],
+            "max": parent_snapshot["max"],
+            "peak_bytes": parent_snapshot["current"],
+            "events_start": dict(ZERO_EVENTS),
+            "events_end": dict(ZERO_EVENTS),
+            "events_delta": dict(ZERO_EVENTS),
+        },
+        "psi_memory": {"start": _read_psi(), "end": ""},
+    }
+
+
+def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
+    manifest.update(
+        {
+            "mode": outcome["mode"],
+            "exit_code": outcome["exit_code"],
+            "sentinel_exit_code": outcome["sentinel_exit_code"],
+            "killed_by_guard": outcome["killed_by_guard"],
+            "scope_memory_peak_bytes": outcome["scope_memory_peak_bytes"],
+            "peak_source": outcome["peak_source"],
+            "scope": outcome["scope"],
+            "guard_error": outcome.get("internal_error"),
+        }
+    )
+    manifest["parent_slice"].update(
+        {
+            "peak_bytes": outcome["parent_peak_bytes"],
+            "events_start": outcome["parent_events_start"],
+            "events_end": outcome["parent_events_end"],
+            "events_delta": outcome["parent_events_delta"],
+        }
+    )
+    manifest["psi_memory"] = {
+        "start": outcome["psi_start"],
+        "end": outcome["psi_end"],
+    }
+
+
+def _resource_violation(manifest: dict[str, Any]) -> bool:
+    scope = manifest["scope"]["events_delta"]
+    parent = manifest["parent_slice"]["events_delta"]
+    return (
+        int(scope.get("oom_kill", 0)) > 0
+        or int(scope.get("max", 0)) > 0
+        or int(scope.get("oom", 0)) > 0
+        or int(parent.get("high", 0)) > 0
+        or int(parent.get("oom_kill", 0)) > 0
+    )
+
+
+def _atomic_write_manifest(path: Path, manifest: dict[str, Any]) -> None:
+    if path.exists():
+        raise GuardError(f"refusing to overwrite guard manifest: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def _publish_manifest(
+    manifest_path: Path,
+    manifest_out: Path,
+    manifest: dict[str, Any],
+) -> None:
+    _atomic_write_manifest(manifest_path, manifest)
+    if manifest_out.exists():
+        raise GuardError(f"refusing to overwrite --manifest-out: {manifest_out}")
+    _atomic_write_text(manifest_out, f"{manifest_path.resolve()}\n")
+    print(f"GUARD_MANIFEST={manifest_path.resolve()}", file=sys.stderr)
+
+
+def _signal_handler(signum: int, _frame: Any) -> None:
+    if _ACTIVE_STOP is not None:
+        _ACTIVE_STOP()
+    raise GuardSignal(signum)
+
+
+def _install_signal_handlers() -> dict[int, Any]:
+    previous: dict[int, Any] = {}
+    for signum in (
+        signal.SIGINT,
+        signal.SIGTERM,
+        getattr(signal, "SIGHUP", None),
+    ):
+        if signum is None:
+            continue
+        previous[signum] = signal.getsignal(signum)
+        signal.signal(signum, _signal_handler)
+    return previous
+
+
+def _restore_signal_handlers(previous: dict[int, Any]) -> None:
+    for signum, handler in previous.items():
+        signal.signal(signum, handler)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    command = list(args.command)
+    if command and command[0] == "--":
+        command.pop(0)
+    if not command:
+        parser.error("a command is required after --")
+    try:
+        memory_max_bytes = _parse_size(args.memory_max)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.manifest_out.exists():
+        parser.error("--manifest-out already exists")
+    if args.log is not None and args.log.exists():
+        parser.error("--log already exists")
+
+    try:
+        parent = _discover_parent_slice()
+        parent_snapshot = _preflight_parent(parent, memory_max_bytes)
+    except (OSError, ValueError, GuardError) as exc:
+        print(f"guard preflight failed: {exc}", file=sys.stderr)
+        return 2
+
+    scratch = Path(
+        os.environ.get("SIRUI_SCRATCH_ROOT", REPO_ROOT / ".local-output" / "scratch")
+    )
+    output = Path(
+        os.environ.get("SIRUI_OUTPUT_ROOT", REPO_ROOT / ".local-output" / "outputs")
+    )
+    lock_path = scratch / "locks" / f"{args.lock_name}.lock"
+    try:
+        guard_lock = _acquire_lock(lock_path)
+    except LockBusyError as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
+
+    try:
+        systemd_available = _probe_systemd()
+        if not systemd_available and not args.allow_fallback:
+            print(
+                "systemd scope probe failed; refusing to run without --allow-fallback",
+                file=sys.stderr,
+            )
+            return 2
+        mode = "systemd" if systemd_available else "fallback"
+        unique = uuid.uuid4().hex
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        manifest_path = (
+            output
+            / "algobench"
+            / "reports"
+            / "guard"
+            / f"{args.name}_{stamp}_{unique}.json"
+        )
+        start_ts = _utc_now()
+        manifest = _manifest_base(args, command, parent_snapshot, start_ts)
+        previous_handlers = _install_signal_handlers()
+        try:
+            if mode == "systemd":
+                outcome = _run_systemd(args, command, parent, scratch)
+            else:
+                outcome = _run_fallback(args, command, parent, scratch)
+            _merge_outcome(manifest, outcome)
+            if outcome.get("internal_error") or _resource_violation(manifest):
+                guard_exit_code = 4
+            else:
+                guard_exit_code = int(outcome["exit_code"])
+        except GuardSignal as exc:
+            guard_exit_code = 128 + exc.signum
+            manifest["exit_code"] = guard_exit_code
+            manifest["guard_error"] = f"received signal {exc.signum}"
+            manifest["mode"] = mode
+        except (OSError, ValueError, GuardError, subprocess.SubprocessError) as exc:
+            guard_exit_code = 4
+            manifest["exit_code"] = 4
+            manifest["guard_error"] = str(exc)
+            manifest["mode"] = mode
+        finally:
+            _restore_signal_handlers(previous_handlers)
+        manifest["end_ts"] = _utc_now()
+        try:
+            _publish_manifest(manifest_path, args.manifest_out, manifest)
+        except (OSError, GuardError) as exc:
+            print(f"failed to publish guard manifest: {exc}", file=sys.stderr)
+            return 4
+        return guard_exit_code
+    finally:
+        guard_lock.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

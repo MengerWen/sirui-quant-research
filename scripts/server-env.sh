@@ -11,7 +11,8 @@ export SIRUI_OUTPUT_ROOT="${SIRUI_OUTPUT_ROOT:-/home/wenjie/hdd-store/outputs/si
 # substitute protected host mounts here; storage placement is an operator policy.
 export SIRUI_SCRATCH_ROOT="${SIRUI_SCRATCH_ROOT:-/home/wenjie/hdd-store/scratch/sirui}"
 export SIRUI_CPU_QUOTA="${SIRUI_CPU_QUOTA:-16}"
-export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-128}"
+# Must equal this user's memory.high (the effective throttling line), not memory.max.
+export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-120}"
 
 # Keep package caches separate from research scratch data.
 export PATH="${HOME}/.local/bin:${PATH}"
