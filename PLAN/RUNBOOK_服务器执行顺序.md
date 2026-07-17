@@ -11,7 +11,7 @@
 - 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
-通用资源门：日级抽取并发不超过 scheduler 上限 16；不得改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写，并由存储服务实际配额或运维记录证明空间；`s3fs df` 的虚拟 `64P` 不是容量证据。第 7、10、11、12 步在每个分块前直接执行磁盘门，output 与 scratch 都必须至少剩余 300 GiB；不使用 canary 的线性倍数推算。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
+通用资源门：日级抽取并发不超过 scheduler 上限 16；不得改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。**STEP 7A 按 2026-07-17 操作人明确覆盖指令取消主动容量阻断**：只记录 `df/du` advisory，不设剩余 GiB 下限；实际写盘失败由命令非零退出和 `set -e` 自然停止，且不得写成功 marker/CHAIN。7B、10、11、12 仍保留各自现有磁盘门；不使用 canary 的线性倍数推算。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
 
@@ -146,7 +146,7 @@ jq -e '
 
 ### 7.1 每个人工块内联的公共门
 
-以下函数必须原样内联到每个人工启动块，不能在交互 shell 中临时改写。生成物 allowlist 只包含校准三产物、校准报告目录和正式 notebook 目录；新增 allowlist 项必须先修改并审议本 RUNBOOK。
+以下函数必须原样内联到每个人工启动块，不能在交互 shell 中临时改写。生成物 allowlist 只包含校准三产物、校准报告目录和正式 notebook 目录；新增 allowlist 项必须先修改并审议本 RUNBOOK。唯一例外是 STEP 7A：按 2026-07-17 操作人明确覆盖指令，它以内联的非阻断 `record_storage_advisory` 替代 `disk_gate`；7B 及后续块的磁盘门不受此例外影响。
 
 ```bash
 export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
@@ -195,6 +195,7 @@ snapshot_tree() {
 ### 7A. 训练期 panel（固定 L2）
 
 ```bash
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
 set -Eeuo pipefail
@@ -227,9 +228,15 @@ check_guard() {
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+    du -sb \
+      "$ROOT/panel_win0930_1030" \
+      "$ROOT/pair_candidates" \
+      "$ROOT/placebo_sufficient" 2>/dev/null || true
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -250,7 +257,7 @@ snapshot_tree() {
 }
 
 clean_gate
-disk_gate
+record_storage_advisory
 snapshot_tree "$RUN_DIR/canonical_pre.sha256" \
   "$ROOT/panel_win0930_1030" \
   "$ROOT/pair_candidates" \
@@ -271,7 +278,7 @@ PY
 
 for chunk in "${CHUNKS[@]}"; do
   read -r CSTART CEND <<< "$chunk"
-  disk_gate
+  record_storage_advisory
   du -sb "$ROOT/pair_candidates" 2>/dev/null \
     | tee -a "$LOGS/candidate_growth.log" || true
   python scripts/run_guarded.py \
@@ -294,6 +301,7 @@ sha256sum \
   "$RUN_DIR/canonical_pre.sha256" \
   "$RUN_DIR/guard_manifests.sha256" \
   "$RUN_DIR/git_porcelain.txt" \
+  "$RUN_DIR/storage_advisory.log" \
   "$LOGS/candidate_growth.log" \
   > "$RUN_DIR/step7a_artifacts.sha256"
 
