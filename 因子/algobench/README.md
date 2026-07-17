@@ -29,7 +29,7 @@ It does not compute IC, RankIC, grouped returns, or strategy PnL.
 - Each date queries every required table once with explicit fields and exactly
   one `date`; full-market jobs omit a code predicate, while subset jobs carry a
   complete explicit universe. `` `order` `` stays backticked.
-- Concurrent extraction is measured in in-flight trading dates (default 4),
+- Concurrent extraction is measured in in-flight trading dates (default 16),
   not fixed stock batches. Tables within one date are drained sequentially at
   full speed; there is no database-facing consumer backpressure.
 - Raw Doris rows are never written to Parquet. Lifecycle, flags, availability

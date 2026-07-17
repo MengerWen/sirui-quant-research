@@ -243,7 +243,7 @@ def run_formal_panel(
     *,
     start: str = RESEARCH_START,
     end: str = RESEARCH_END,
-    workers: int = 4,
+    workers: int = 16,
     resume: bool = False,
     phase: str = "all",
     output_root: str | Path | None = None,

@@ -39,7 +39,7 @@ def parallel_cfg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_workers_resolve_from_config_and_cli_override(parallel_cfg):
-    assert resolve_attention_concurrency(parallel_cfg) == 4
+    assert resolve_attention_concurrency(parallel_cfg) == 16
     assert resolve_attention_concurrency(parallel_cfg, override=2) == 2
     with pytest.raises(ValueError, match="positive"):
         resolve_attention_concurrency(parallel_cfg, override=0)

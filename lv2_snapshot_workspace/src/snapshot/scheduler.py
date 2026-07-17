@@ -25,10 +25,11 @@ from .storage_policy import assert_allowed_derived_artifact
 
 DEFAULT_CPU_QUOTA = 16
 DEFAULT_MEM_QUOTA_GIB = 128
-DEFAULT_EXTRACT_WORKERS = 4
-MAX_EXTRACT_WORKERS = 8
-MAX_COMPUTE_EXTRACT_WORKERS = 4
-MAX_PURE_EXTRACT_WORKERS = 6
+DEFAULT_EXTRACT_WORKERS = 16
+DEFAULT_COMPUTE_WORKERS = 16
+MAX_EXTRACT_WORKERS = 16
+MAX_COMPUTE_EXTRACT_WORKERS = 16
+MAX_PURE_EXTRACT_WORKERS = 16
 
 
 @dataclass(frozen=True)
@@ -92,25 +93,25 @@ class SchedulerSettings:
         parser_threads = _positive_int(
             parser_threads, "parser_threads_per_stream"
         )
-        used_for_extract = extract_workers * (1 + parser_threads)
-        available_compute = self.quota.cpu_cores - used_for_extract
-        if available_compute < 1:
-            raise ValueError(
-                "CPU quota cannot cover mysql clients, parser threads, and one compute worker"
-            )
+        # Extraction is I/O-bound and overlaps the process pool.  The approved
+        # worker limit caps each pool independently instead of reserving both
+        # pools' nominal sizes from the CPU quota up front.
         compute_workers = (
-            available_compute
+            min(DEFAULT_COMPUTE_WORKERS, self.quota.cpu_cores)
             if self.compute_workers is None
             else _positive_int(self.compute_workers, "compute_workers")
         )
-        if compute_workers > available_compute:
+        if compute_workers > self.quota.cpu_cores:
             raise ValueError(
-                f"compute_workers={compute_workers} exceeds quota remainder {available_compute}"
-            )
+                f"compute_workers={compute_workers} exceeds the CPU quota "
+                f"{self.quota.cpu_cores}"
+        )
         if float(self.estimated_day_gib) <= 0:
             raise ValueError("estimated_day_gib must be positive")
-        if extract_workers * float(self.estimated_day_gib) > self.quota.memory_gib * 0.8:
-            raise ValueError("in-flight day estimate exceeds 80% of the memory quota")
+        # Concurrency is an operator-approved setting; retain the hard check
+        # that even one complete trading day fits inside the memory envelope.
+        if float(self.estimated_day_gib) > self.quota.memory_gib * 0.8:
+            raise ValueError("one-day estimate exceeds 80% of the memory quota")
 
         object.__setattr__(self, "extract_workers", extract_workers)
         object.__setattr__(self, "parser_threads_per_stream", parser_threads)

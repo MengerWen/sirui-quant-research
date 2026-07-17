@@ -77,7 +77,7 @@ ORDER BY code, channel_no, seq;
 `order`/`trade`/`cancel` 行缓存为 Parquet。快照、生命周期、因子面板、可用性清单和报告
 属于可复用的中间产物，可以写入 `SIRUI_OUTPUT_ROOT`。
 
-生产架构是“整日抽取、内存计算”：调度器以交易日为并发单位，默认同时处理 4 个日期；
+生产架构是“整日抽取、内存计算”：调度器以交易日为并发单位，默认同时处理 16 个日期；
 同一日期内三张表顺序、全速抽干，按 code 在内存中分发给 snapshot、lowlat、clusterlob
 和 algobench 消费者。数据库读取端不设置背压，也不存在固定 code 批量或按数据量动态拆批。
 
@@ -99,10 +99,10 @@ python -m algobench.cli attention-panel --config configs/attention13_m202507.yam
   --date 2025-07-01 --workers 1
 
 # 正式总装 smoke；默认代表年份各 1 日、最多 2 股、不执行 notebook
-python scripts/run_pilot.py --smoke --workers 4 --no-execute-notebook
+python scripts/run_pilot.py --smoke --workers 16 --no-execute-notebook
 
 # 默认 full pilot 保持 2020/2023/2026 各 5 日、最多 10 股
-python scripts/run_pilot.py --workers 4 --kernel rq
+python scripts/run_pilot.py --workers 16 --kernel rq
 ```
 
 smoke 与 full 分别写入 `pilot_win0930_1030_v2/smoke` 和 `.../full`；旧时区错误、

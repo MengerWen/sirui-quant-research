@@ -29,7 +29,7 @@ class AttentionParallelRun:
 
 
 def resolve_attention_concurrency(cfg: BenchConfig, *, override: int | None = None) -> int:
-    """Use the measured four-date default and validate it against personal quotas."""
+    """Use the approved sixteen-date default and validate it against personal quotas."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.scheduler import SchedulerSettings
 

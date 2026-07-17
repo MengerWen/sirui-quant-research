@@ -561,8 +561,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--workers",
         type=int,
-        default=4,
-        help="bounded concurrent whole-day extractions (scheduler maximum: 4)",
+        default=16,
+        help="bounded concurrent whole-day extractions (scheduler maximum: 16)",
     )
     parser.add_argument(
         "--execute-notebook",

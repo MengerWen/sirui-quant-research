@@ -61,25 +61,37 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
         environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"}
     )
 
-    assert settings.extract_workers == 4
-    assert settings.parser_threads_per_stream == 2
-    assert settings.compute_workers == 4
+    assert settings.extract_workers == 16
+    assert settings.parser_threads_per_stream == 1
+    assert settings.compute_workers == 16
     pure = SchedulerSettings.from_env(
-        extract_workers=6,
+        extract_workers=16,
         pure_extract=True,
         environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
     )
-    assert pure.extract_workers == 6
-    with pytest.raises(ValueError, match=r"extract\+compute allows at most 4"):
+    assert pure.extract_workers == 16
+    with pytest.raises(ValueError, match="hard limit 16"):
         SchedulerSettings.from_env(
-            extract_workers=5,
+            extract_workers=17,
             environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
         )
-    with pytest.raises(ValueError, match="at most 6"):
+    with pytest.raises(ValueError, match="hard limit 16"):
         SchedulerSettings.from_env(
-            extract_workers=7,
+            extract_workers=17,
             pure_extract=True,
             environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
+        )
+    with pytest.raises(ValueError, match="exceeds the CPU quota 16"):
+        SchedulerSettings.from_env(
+            extract_workers=16,
+            compute_workers=17,
+            environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
+        )
+    with pytest.raises(ValueError, match="one-day estimate"):
+        SchedulerSettings(
+            quota=ResourceQuota(cpu_cores=16, memory_gib=16),
+            extract_workers=16,
+            estimated_day_gib=13,
         )
     with pytest.raises(ValueError, match="SIRUI_CPU_QUOTA"):
         ResourceQuota.from_env(

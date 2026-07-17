@@ -118,7 +118,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="optional exact six-digit universe; omit only for approved full-market runs",
     )
     parser.add_argument("--backend", choices=("pyarrow", "pandas"), default="pyarrow")
-    parser.add_argument("--concurrency", type=_positive_int, default=4)
+    parser.add_argument("--concurrency", type=_positive_int, default=16)
     parser.add_argument("--arrow-threads", type=_positive_int, default=2)
     parser.add_argument("--parser-block-mib", type=_positive_int, default=32)
     parser.add_argument(
