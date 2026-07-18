@@ -21,7 +21,7 @@ The approved operating policy is:
 
 ## Concurrency plumbing
 
-The three entry points expose and forward the Arrow parser setting:
+The three production entry points expose and forward the Arrow parser setting:
 
 - `scripts/run_formal_panel.py`
 - `scripts/build_labels_d1_1030.py`
@@ -31,6 +31,11 @@ Their defaults are 4 extraction workers, 8 compute workers, and 8 Arrow parser
 threads. `SchedulerSettings.from_env` accepts an explicit
 `parser_threads_per_stream` value and records the effective value in its
 existing scheduler manifest.
+
+The active `python -m algobench.cli attention-panel` path uses the same 4/8/8
+defaults and forwards all three values through `attention_parallel.py` and
+`attention_panel.py`. This keeps the active panel documentation and API from
+advertising the superseded 16/16 settings.
 
 The RUNBOOK also passes all three values explicitly. This makes the production
 evidence independent of future CLI-default changes.

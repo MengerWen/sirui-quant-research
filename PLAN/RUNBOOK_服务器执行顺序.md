@@ -11,7 +11,7 @@
 - 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
-通用资源门：panel、labels 与 pilot 固定使用 `extract=4 / compute=8 / Arrow parser threads=8`，不得动态升降档；日级抽取并发仍不超过 scheduler 上限 16，不改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
+通用资源门：panel、labels 与 pilot 固定使用 `extract=4 / compute=8 / Arrow parser threads=8`，运行期间不得改变这三项参数；日级抽取并发仍不超过 scheduler 上限 16，不改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
 
@@ -147,7 +147,7 @@ jq -e '
 
 ## 7. 训练期候选与 theta 定标（7A → 7B）
 
-第 7 步拆成两个独立人工启动块。只有本修复计划第 1–5 项代码及测试全部通过、部署到当前 checkout 后，才允许执行 7A。7A 固定为 `extract=4 / compute=8 / Arrow parser threads=8`，全程不晋升；第 11 步同样固定。
+第 7 步拆成两个独立人工启动块。只有本修复计划第 1–5 项代码及测试全部通过、部署到当前 checkout 后，才允许执行 7A。7A 固定为 `extract=4 / compute=8 / Arrow parser threads=8`，并发参数全程保持不变；第 11 步同样固定。
 
 ### 7.1 每个人工块内联的公共门
 
@@ -297,7 +297,7 @@ echo "STEP7A_PREFLIGHT=PASS revision=$REVISION"
 
 任何 assertion、Git clean gate、L1 validator、可写探针、lock 或 guard 工具检查失败都必须先修复并重跑 preflight。这里不得补跑 `rqdata-fetch`，不得生成 1,579 日 availability，也不得以任何形式预读训练期 L2。
 
-### 7A.1 训练期 panel（固定 L2）
+### 7A.1 训练期 panel（Level-2 行情；固定 4/8/8）
 
 每月严格串行。每天由 formal L1 loader 产生显式候选 code，`DailyScheduler` 仅通过 `lv2_snapshot_workspace/src/snapshot/io.py` 对 order/trade/cancel 各读一次整日数据并在内存按 code 分发。`panel_win0930_1030/l2_availability/date=...` 只记录这次成功读取中实际出现 L2 行的 code，是带 hash/row-count/`l2_replay_count=0` 的小型审计副产物；它既不触发第二次查询，也不是下一日或下一月的前置 universe。三表全空的候选得到 schema-complete no-evidence/NaN 行；SQL、解析、schema、consumer 或日级查询遥测不完整则该日进入 failed、CLI 非零、guard 失败，因而不能写本轮成功 marker 或 CHAIN。
 
@@ -577,7 +577,7 @@ echo "STEP7_GATE=PASS candidate_hash=$RUN_HASH run_dir=$RUN_DIR"
 
 ## 8. 紧凑服务器正式验收与证据封存
 
-本步固定 L2，不参与档位比较。所有证据写入唯一 RUN_DIR，并以 STEP8 marker 接到 STEP7。
+本步 pilot 固定使用 `extract=4 / compute=8 / Arrow parser threads=8`，运行期间不改变并发参数。所有证据写入唯一 RUN_DIR，并以 STEP8 marker 接到 STEP7。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
@@ -723,7 +723,7 @@ SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record
 
 ## 10. production 前置、全链路 canary 与输入锁
 
-本步先验证四类 observation 与人工审批，再按 kind 独立构建 baseline。panel 与 labels 固定 `extract=4 / compute=8 / Arrow=8`；两个 stage-2 命令保持逐日单进程。各命令独立包 guard，不做跨档位或跨工作负载比较。
+本步先验证四类 observation 与人工审批，再按 kind 独立构建 baseline。panel 与 labels 固定 `extract=4 / compute=8 / Arrow=8`；两个 stage-2 命令保持逐日单进程。各命令独立包 guard，固定并发参数不随运行结果变化，也不做跨工作负载资源推断。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
@@ -1033,7 +1033,7 @@ echo "STEP10=PASS run_dir=$RUN_DIR"
 
 ## 11. 全量生产流水线
 
-panel 与 labels 全期固定 `extract=4 / compute=8 / Arrow parser threads=8`，不存在动态档位状态。每月块严格执行：存储 advisory → guard/watchdog → `check_guard` → 数据完整性校验。stage-2 逐日单进程；所有峰值只记录，真实 OOM、100G hard max、watchdog、命令失败或数据不完整才停止。
+panel 与 labels 全期固定 `extract=4 / compute=8 / Arrow parser threads=8`，运行期间不改变并发参数。每月块严格执行：存储 advisory → guard/watchdog → `check_guard` → 数据完整性校验。stage-2 逐日单进程；所有峰值只记录，真实 OOM、100G hard max、watchdog、命令失败或数据不完整才停止。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"

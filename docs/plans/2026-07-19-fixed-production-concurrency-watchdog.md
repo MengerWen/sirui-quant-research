@@ -24,14 +24,19 @@ command explicitly supplies 4/8/8, every capacity check is advisory, and step
 - Modify: `scripts/run_pilot.py`
 - Modify: `因子/algobench/src/algobench/formal_panel.py`
 - Modify: `因子/algobench/src/algobench/formal_label_pipeline.py`
+- Modify: `因子/algobench/src/algobench/attention_panel.py`
+- Modify: `因子/algobench/src/algobench/attention_parallel.py`
+- Modify: `因子/algobench/src/algobench/cli.py`
 - Test: `lv2_snapshot_workspace/tests/test_scheduler.py`
 - Test: `因子/algobench/tests/test_run_formal_panel.py`
 - Test: `因子/algobench/tests/test_run_pilot.py`
 - Add: `因子/algobench/tests/test_build_labels_d1_1030.py`
+- Test: `因子/algobench/tests/test_attention_parallel.py`
 
 1. Add failing tests for 4/8/8 defaults and parser forwarding.
 2. Extend `SchedulerSettings.from_env` with explicit parser threads.
-3. Forward parser threads through panel, labels, and pilot.
+3. Forward parser threads through formal panel, attention panel, labels, and
+   pilot.
 4. Run the focused scheduler and CLI tests.
 
 ### Task 2: Implement the no-progress watchdog
@@ -74,4 +79,3 @@ command explicitly supplies 4/8/8, every capacity check is advisory, and step
 3. Search the RUNBOOK for remaining `45 GiB`, `60 GiB`, `80 GiB`, `90 GiB`,
    `300 GiB`, ladder calls, and old 1/2 worker invocations from step 7 onward.
 4. Review `git diff --check`, `git status`, and the final diff.
-

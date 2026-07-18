@@ -29,9 +29,10 @@ It does not compute IC, RankIC, grouped returns, or strategy PnL.
 - Each date queries every required table once with explicit fields and exactly
   one `date`; full-market jobs omit a code predicate, while subset jobs carry a
   complete explicit universe. `` `order` `` stays backticked.
-- Concurrent extraction is measured in in-flight trading dates (default 16),
-  not fixed stock batches. Tables within one date are drained sequentially at
-  full speed; there is no database-facing consumer backpressure.
+- Concurrent extraction is measured in in-flight trading dates, not fixed
+  stock batches. Panel execution is fixed at 4 extraction workers, 8 compute
+  workers, and 8 Arrow parser threads. Tables within one date are drained
+  sequentially at full speed; there is no database-facing consumer backpressure.
 - Raw Doris rows are never written to Parquet. Lifecycle, flags, availability
   checks, factor panels and evaluation outputs are derived intermediates.
 - Any workflow that checks Doris availability requires caller-authored
@@ -60,7 +61,7 @@ python -m algobench.cli fuse --config configs/default.yaml
 # Current attention mainline. --workers is date-level extraction concurrency.
 python -m algobench.cli attention-panel \
   --config configs/attention13_m202507.yaml \
-  --date 2025-07-01 --workers 16 --compute-workers 16
+  --date 2025-07-01 --workers 4 --compute-workers 8 --parser-threads 8
 ```
 
 Date ranges or named periods are expanded through the reviewed research

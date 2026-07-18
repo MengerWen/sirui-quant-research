@@ -28,8 +28,8 @@ class AttentionParallelRun:
     failures: tuple[AttentionDayFailure, ...]
 
 
-def resolve_attention_concurrency(cfg: BenchConfig, *, override: int | None = 16) -> int:
-    """Use the approved sixteen-date default and validate it against personal quotas."""
+def resolve_attention_concurrency(cfg: BenchConfig, *, override: int | None = 4) -> int:
+    """Use the fixed four-date panel setting and validate it against personal quotas."""
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.scheduler import SchedulerSettings
 
@@ -41,8 +41,9 @@ def run_attention_panel_parallel(
     *,
     dates: Sequence[str],
     codes: Sequence[str] | None = None,
-    workers: int | None = 16,
-    compute_workers: int | None = 16,
+    workers: int | None = 4,
+    compute_workers: int | None = 8,
+    parser_threads_per_stream: int | None = 8,
     force: bool = False,
     benchmark_sresp: bool = False,
 ) -> AttentionParallelRun:
@@ -77,6 +78,7 @@ def run_attention_panel_parallel(
                 benchmark_sresp=benchmark_sresp,
                 extract_workers=worker_count,
                 compute_workers=compute_workers,
+                parser_threads_per_stream=parser_threads_per_stream,
             )
         except Exception as exc:
             for day in valid_dates:

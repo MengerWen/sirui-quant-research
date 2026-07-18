@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -39,7 +40,7 @@ def parallel_cfg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_workers_resolve_from_config_and_cli_override(parallel_cfg):
-    assert resolve_attention_concurrency(parallel_cfg) == 16
+    assert resolve_attention_concurrency(parallel_cfg) == 4
     assert resolve_attention_concurrency(parallel_cfg, override=2) == 2
     with pytest.raises(ValueError, match="positive"):
         resolve_attention_concurrency(parallel_cfg, override=0)
@@ -50,6 +51,16 @@ def test_multi_worker_shards_are_byte_identical_to_single_worker(parallel_cfg):
     serial = run_attention_panel_parallel(cfg, dates=DATES, workers=1, force=True)
     assert serial.processed_dates == DATES
     assert serial.failed_dates == ()
+    scheduler_manifest = (
+        cfg.output_root
+        / "attention"
+        / f"scheduler_{DATES[0]}_{DATES[-1]}.jsonl"
+    )
+    scheduler_header = json.loads(
+        scheduler_manifest.read_text(encoding="utf-8").splitlines()[0]
+    )
+    assert scheduler_header["compute_workers"] == 8
+    assert scheduler_header["parser_threads_per_stream"] == 8
     for manifest in serial.manifests:
         timing = manifest["stock_day_factor_timing_seconds"]
         assert timing["count"] == len(CODES)

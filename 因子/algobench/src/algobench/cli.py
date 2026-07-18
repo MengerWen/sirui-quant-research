@@ -43,8 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--start-date", default="")
     parser.add_argument("--end-date", default="")
     parser.add_argument("--period", default="")
-    parser.add_argument("--workers", type=int, default=16)
-    parser.add_argument("--compute-workers", type=int, default=16)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--compute-workers", type=int, default=8)
+    parser.add_argument("--parser-threads", type=int, default=8)
     parser.add_argument(
         "--benchmark-sresp",
         action="store_true",
@@ -127,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
             codes=codes or None,
             workers=args.workers,
             compute_workers=args.compute_workers,
+            parser_threads_per_stream=args.parser_threads,
             force=args.force,
             benchmark_sresp=args.benchmark_sresp,
         )

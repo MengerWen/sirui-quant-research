@@ -26,6 +26,11 @@ def test_runbook_has_no_dynamic_ladder_or_soft_resource_thresholds() -> None:
         "--workers 1",
         "--compute-workers 2",
         "--extract-workers 1",
+        "固定 L2",
+        "升降档",
+        "不晋升",
+        "档位比较",
+        "动态档位",
     )
 
     for value in forbidden:

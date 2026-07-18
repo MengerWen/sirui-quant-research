@@ -219,8 +219,9 @@ def run_attention_panel(
     force: bool = False,
     stock_day_builder: StockDayBuilder = build_attention_stock_day,
     benchmark_sresp: bool = False,
-    extract_workers: int | None = 16,
-    compute_workers: int | None = 16,
+    extract_workers: int | None = 4,
+    compute_workers: int | None = 8,
+    parser_threads_per_stream: int | None = 8,
     extraction_executor_factory=None,
     compute_executor_factory=None,
 ) -> AttentionPanelRun:
@@ -282,6 +283,7 @@ def run_attention_panel(
         settings = SchedulerSettings.from_env(
             extract_workers=extract_workers,
             compute_workers=compute_workers,
+            parser_threads_per_stream=parser_threads_per_stream,
         )
         scheduler_kwargs = {
             "telemetry_sink": lambda row: append_query_telemetry(
