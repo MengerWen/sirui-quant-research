@@ -12,6 +12,7 @@ import pytest
 
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
+    _universe_identity,
     assert_szse_codes,
     assert_szse_extracted_frame,
     run_formal_panel,
@@ -246,6 +247,30 @@ def _run(
         settings_factory=_settings_factory,
         engine=_FakeEngine(),
     )
+
+
+def test_universe_identity_handles_nullable_boolean_status_deterministically():
+    nullable = pd.DataFrame(
+        {
+            "date": [DAY1, DAY1],
+            "code": ["000001", "300001"],
+            "exchange": ["XSHE", "XSHE"],
+            "security_type": ["CS", "CS"],
+            "board_type": ["MainBoard", "GEM"],
+            "listed_date": ["1991-04-03", "2009-10-30"],
+            "de_listed_date": ["", ""],
+            "is_st": pd.Series([pd.NA, True], dtype="boolean"),
+            "is_new_listing_60d": pd.Series([False, pd.NA], dtype="boolean"),
+        }
+    )
+    object_backed = nullable.astype(object).where(nullable.notna(), None)
+
+    nullable_identity = _universe_identity(nullable)
+    object_identity = _universe_identity(object_backed)
+
+    assert nullable_identity["fingerprint"] == object_identity["fingerprint"]
+    assert len(str(nullable_identity["fingerprint"])) == 64
+    assert nullable_identity["code_count"] == 2
 
 
 def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path):

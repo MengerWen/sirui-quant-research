@@ -234,6 +234,7 @@ sys.path.insert(0, str(repo / "因子" / "algobench" / "src"))
 
 from algobench.config import load_config
 from algobench.formal_reference import load_formal_dates, load_formal_universe
+from algobench.formal_panel import _universe_identity
 
 cfg = load_config(repo / "因子" / "algobench" / "configs" / "default.yaml")
 dates = load_formal_dates(
@@ -255,6 +256,9 @@ assert first["security_type"].astype(str).eq("CS").all()
 assert first["code"].astype(str).map(
     lambda value: re.fullmatch(r"[03]\d{5}", value) is not None
 ).all()
+universe_identity = _universe_identity(first)
+assert universe_identity["code_count"] == int(first["code"].nunique())
+assert len(str(universe_identity["fingerprint"])) == 64
 print(json.dumps({
     "status": "PASS",
     "source": "accepted DorisL1 cache only",
@@ -264,6 +268,7 @@ print(json.dumps({
     "january_2020_date_count": len(jan),
     "first_universe_date": jan[0],
     "first_universe_code_count": int(first["code"].nunique()),
+    "first_universe_fingerprint": universe_identity["fingerprint"],
     "availability_prerequisite": False,
     "l2_queries": 0,
     "rqdata_access": False,

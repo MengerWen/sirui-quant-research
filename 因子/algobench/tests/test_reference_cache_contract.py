@@ -74,6 +74,8 @@ def test_step7a_preflight_is_l1_only_and_has_no_availability_prerequisite():
 
     assert "load_formal_dates" in runbook
     assert "load_formal_universe" in runbook
+    assert "_universe_identity" in runbook
+    assert '"first_universe_fingerprint"' in runbook
     assert 'jq -e \'.passed == true\'' in runbook
     assert '"availability_prerequisite": False' in runbook
     assert '"l2_queries": 0' in runbook

@@ -658,7 +658,12 @@ def _universe_identity(frame: pd.DataFrame) -> dict[str, object]:
         if column in frame.columns
     ]
     stable = frame.loc[:, columns].copy().sort_values(["date", "code"])
-    encoded = stable.fillna("").astype(str).to_csv(index=False).encode("utf-8")
+    # Convert extension dtypes before filling missing values.  In particular,
+    # pandas' nullable BooleanDtype correctly rejects the string sentinel "".
+    # The string representation keeps the hash independent of dataframe dtype
+    # while preserving unknown PIT status as an explicit empty field.
+    stable_text = stable.astype("string").fillna("")
+    encoded = stable_text.to_csv(index=False).encode("utf-8")
     return {
         "version": UNIVERSE_VERSION,
         "fingerprint": hashlib.sha256(encoded).hexdigest(),
