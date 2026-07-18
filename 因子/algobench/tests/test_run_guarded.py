@@ -8,6 +8,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -79,6 +80,7 @@ def _outcome(
     exit_code: int = 0,
     killed: bool = False,
     scope_delta: dict[str, int] | None = None,
+    watchdog: dict[str, object] | None = None,
 ) -> dict[str, object]:
     zeros = dict(guard.ZERO_EVENTS)
     return {
@@ -101,7 +103,116 @@ def _outcome(
         "psi_start": "some avg10=0.00",
         "psi_end": "some avg10=0.00",
         "internal_error": None,
+        "termination_reason": (
+            "no_progress_watchdog"
+            if watchdog and watchdog.get("triggered")
+            else None
+        ),
+        "watchdog": watchdog,
     }
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.value = 0.0
+
+    def __call__(self) -> float:
+        return self.value
+
+
+def test_watchdog_requires_timeout_at_least_its_check_interval(tmp_path) -> None:
+    parser = guard._build_parser()
+    with pytest.raises(SystemExit):
+        args = parser.parse_args(
+            [
+                "--name",
+                "invalid_watchdog",
+                "--memory-max",
+                "100G",
+                "--manifest-out",
+                str(tmp_path / "manifest.path"),
+                "--watchdog-timeout",
+                "30",
+                "--watchdog-check-interval",
+                "60",
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            ]
+        )
+        guard._validate_watchdog_args(parser, args)
+
+
+def test_watchdog_defaults_to_two_hours(tmp_path) -> None:
+    args = guard._build_parser().parse_args(
+        [
+            "--name",
+            "default_watchdog",
+            "--memory-max",
+            "100G",
+            "--manifest-out",
+            str(tmp_path / "manifest.path"),
+            "--",
+            sys.executable,
+            "-c",
+            "pass",
+        ]
+    )
+
+    assert args.watchdog_timeout == 7200.0
+    assert args.watchdog_check_interval == 60.0
+
+
+def test_watchdog_tracks_log_and_watched_path_progress(tmp_path) -> None:
+    clock = _Clock()
+    progress = tmp_path / "query_telemetry.jsonl"
+    watchdog = guard.ProgressWatchdog(
+        timeout_seconds=10.0,
+        check_interval_seconds=1.0,
+        paths=(progress,),
+        clock=clock,
+    )
+
+    clock.value = 5.0
+    progress.write_text("{}\n", encoding="utf-8")
+    assert watchdog.poll() is False
+    assert watchdog.snapshot()["last_progress_source"] == f"path:{progress}"
+
+    clock.value = 12.0
+    watchdog.mark("guard_log")
+    assert watchdog.poll() is False
+    assert watchdog.snapshot()["last_progress_source"] == "guard_log"
+
+    clock.value = 21.9
+    assert watchdog.poll() is False
+    clock.value = 22.0
+    assert watchdog.poll() is True
+    snapshot = watchdog.snapshot()
+    assert snapshot["triggered"] is True
+    assert snapshot["termination_reason"] == "no_progress_watchdog"
+    assert snapshot["idle_seconds"] == pytest.approx(10.0)
+
+
+def test_pump_marks_guard_log_progress() -> None:
+    from io import BytesIO
+
+    sources: list[str] = []
+    source = BytesIO(b"progress\n")
+    target = BytesIO()
+    log = BytesIO()
+
+    guard._pump(
+        source,
+        target,
+        log,
+        threading.Lock(),
+        sources.append,
+    )
+
+    assert target.getvalue() == b"progress\n"
+    assert log.getvalue() == b"progress\n"
+    assert sources == ["guard_log"]
 
 
 @pytest.mark.parametrize(
@@ -281,6 +392,79 @@ def test_scope_event_violation_forces_guard_exit_four(tmp_path, monkeypatch):
     assert manifest["scope"]["events_delta"]["oom_kill"] == 1
 
 
+def test_parent_memory_high_is_recorded_but_not_a_resource_failure() -> None:
+    manifest = _outcome()
+    manifest["parent_slice"] = {
+        "events_delta": {
+            **guard.ZERO_EVENTS,
+            "high": 9,
+        }
+    }
+
+    assert guard._resource_violation(manifest) is False
+
+
+def test_watchdog_termination_is_published_and_returns_nonzero(
+    tmp_path, monkeypatch
+) -> None:
+    parent = _fake_cgroup(tmp_path / "parent")
+    monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
+    monkeypatch.setattr(guard, "_probe_systemd", lambda: True)
+    watchdog = {
+        "enabled": True,
+        "timeout_seconds": 7200.0,
+        "check_interval_seconds": 60.0,
+        "paths": ["/tmp/query_telemetry.jsonl"],
+        "triggered": True,
+        "termination_reason": "no_progress_watchdog",
+        "last_progress_ts": "2026-07-19T00:00:00Z",
+        "last_progress_source": "guard_log",
+        "trigger_ts": "2026-07-19T02:00:00Z",
+        "idle_seconds": 7200.0,
+    }
+    monkeypatch.setattr(
+        guard,
+        "_run_systemd",
+        lambda args, command, parent, scratch: _outcome(
+            exit_code=124,
+            killed=True,
+            watchdog=watchdog,
+        ),
+    )
+    _set_guard_roots(monkeypatch)
+    manifest_out = tmp_path / "manifest.path"
+
+    returncode = guard.main(
+        [
+            "--name",
+            "watchdog",
+            "--memory-max",
+            "100G",
+            "--manifest-out",
+            str(manifest_out),
+            "--watchdog-timeout",
+            "7200",
+            "--watchdog-path",
+            str(tmp_path / "query_telemetry.jsonl"),
+            "--",
+            sys.executable,
+            "-c",
+            "pass",
+        ]
+    )
+
+    manifest = json.loads(
+        Path(manifest_out.read_text(encoding="utf-8").strip()).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert returncode == 124
+    assert manifest["exit_code"] == 124
+    assert manifest["killed_by_guard"] is True
+    assert manifest["termination_reason"] == "no_progress_watchdog"
+    assert manifest["watchdog"]["triggered"] is True
+
+
 def test_sigterm_path_publishes_failure_manifest(tmp_path, monkeypatch):
     parent = _fake_cgroup(tmp_path / "parent")
     monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
@@ -456,3 +640,28 @@ def test_fallback_memory_bomb_is_killed_with_137(tmp_path):
 
     assert result["exit_code"] == 137
     assert result["killed_by_guard"] is True
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fallback uses POSIX process groups")
+def test_fallback_no_progress_watchdog_is_killed_with_124(tmp_path):
+    parent = _fake_cgroup(tmp_path / "parent")
+    args = argparse.Namespace(
+        log=None,
+        poll_interval=0.01,
+        fallback_kill_gib=90.0,
+        watchdog_timeout=0.1,
+        watchdog_check_interval=0.05,
+        watchdog_path=[],
+    )
+
+    result = guard._run_fallback(
+        args,
+        [sys.executable, "-c", "import time; time.sleep(5)"],
+        parent,
+        tmp_path,
+    )
+
+    assert result["exit_code"] == 124
+    assert result["killed_by_guard"] is True
+    assert result["termination_reason"] == "no_progress_watchdog"
+    assert result["watchdog"]["triggered"] is True

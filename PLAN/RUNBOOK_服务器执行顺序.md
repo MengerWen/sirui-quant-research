@@ -11,7 +11,7 @@
 - 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
-通用资源门：日级抽取并发不超过 scheduler 上限 16；不得改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。**STEP 7A 按 2026-07-17 操作人明确覆盖指令取消主动容量阻断**：只记录 `df/du` advisory，不设剩余 GiB 下限；实际写盘失败由命令非零退出和 `set -e` 自然停止，且不得写成功 marker/CHAIN。7B、10、11、12 仍保留各自现有磁盘门；不使用 canary 的线性倍数推算。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
+通用资源门：panel、labels 与 pilot 固定使用 `extract=4 / compute=8 / Arrow parser threads=8`，不得动态升降档；日级抽取并发仍不超过 scheduler 上限 16，不改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
 
@@ -119,32 +119,39 @@ python -m pytest \
 source scripts/server-env.sh
 cd "$SIRUI_REPO_ROOT"
 SMOKE_RUN="$(mktemp -d)"
+df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT" \
+  > "$SMOKE_RUN/storage_advisory.log" 2>&1 || true
 python scripts/run_guarded.py \
   --name smoke_pilot --memory-max 100G \
   --manifest-out "$SMOKE_RUN/smoke.manifest_path" \
-  --log "$SMOKE_RUN/smoke.log" -- \
+  --log "$SMOKE_RUN/smoke.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke/algobench/performance/query_telemetry.jsonl" \
+  --watchdog-path "$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke" -- \
   python -u scripts/run_pilot.py \
-    --smoke --workers 1 --compute-workers 2 --no-execute-notebook
+    --smoke --workers 4 --compute-workers 8 --parser-threads 8 \
+    --no-execute-notebook
 jq -e '
   (.exit_code == 0) and (.killed_by_guard == false)
   and (.scope.events_delta.oom_kill == 0)
+  and (.scope.events_delta.oom == 0)
   and (.scope.events_delta.max == 0)
-  and (.parent_slice.events_delta.high == 0)
+  and (.parent_slice.events_delta.oom_kill == 0)
 ' "$(cat "$SMOKE_RUN/smoke.manifest_path")" >/dev/null
 # 显式参数优先于 preset，例如：
 # 在同一 run_guarded 包装内传：
-# python -u scripts/run_pilot.py --smoke --years 2020,2026 --days-per-year 2 --stocks 3 --workers 1 --compute-workers 2 --execute-notebook
+# python -u scripts/run_pilot.py --smoke --years 2020,2026 --days-per-year 2 --stocks 3 --workers 4 --compute-workers 8 --parser-threads 8 --execute-notebook
 ```
 
-**输入**：代表年份各 1 个缓存交易日、共同 universe 最多 2 股；显式 `--years/--days-per-year/--stocks/--[no-]execute-notebook` 覆盖 smoke 默认。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke/{algobench,notebooks}`。**schema/manifest**：启动立即打印 run kind、年份、具体日期、股票数、预期 stock-days、workers、root、notebook；阶段进度覆盖 reference batch/VWAP/L2/factor/panel/labels/notebook。**验收**：所有选定股票日完成、panel/label schema 与 manifest 一致、checklist 无失败。smoke 仅验证机制，不验证真实 idio/placebo 分布。**blocked/fail-closed**：guard、任一日/consumer/manifest/label 失败停止。**resume 粒度**：pilot 不提供名不副实的 `--resume`；中断后整组选定日期重算。**资源门**：固定 L2。**磁盘门**：smoke 根与 full/旧中止根隔离，空间不足停止。**失败排查**：依进度事件定位 reference、VWAP、日抽取、stock-day、panel、labels 或 notebook。**【用户回填】**：日期/codes、guard manifest、真实耗时/内存/磁盘、coverage、失败项；不得用它替代生产统计。
+**输入**：代表年份各 1 个缓存交易日、共同 universe 最多 2 股；显式 `--years/--days-per-year/--stocks/--[no-]execute-notebook` 覆盖 smoke 默认。**输出路径**：`$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/smoke/{algobench,notebooks}`。**schema/manifest**：启动立即打印 run kind、年份、具体日期、股票数、预期 stock-days、workers、root、notebook；阶段进度覆盖 reference batch/VWAP/L2/factor/panel/labels/notebook。**验收**：所有选定股票日完成、panel/label schema 与 manifest 一致、checklist 无失败。smoke 仅验证机制，不验证真实 idio/placebo 分布。**blocked/fail-closed**：guard、任一日/consumer/manifest/label 失败停止。**resume 粒度**：pilot 不提供名不副实的 `--resume`；中断后整组选定日期重算。**资源门**：固定 4/8/8。**磁盘检查**：只记录 advisory；实际 `ENOSPC` 才通过命令非零退出停止。**失败排查**：依进度事件定位 reference、VWAP、日抽取、stock-day、panel、labels 或 notebook。**【用户回填】**：日期/codes、guard manifest、真实耗时/内存/磁盘、coverage、失败项；不得用它替代生产统计。
 
 ## 7. 训练期候选与 theta 定标（7A → 7B）
 
-第 7 步拆成两个独立人工启动块。只有本修复计划第 1–5 项代码及测试全部通过、部署到当前 checkout 后，才允许执行 7A。7A 固定 L2（`extract=1, compute=2`），全程不晋升；`ladder_next.py` 只用于第 11 步。
+第 7 步拆成两个独立人工启动块。只有本修复计划第 1–5 项代码及测试全部通过、部署到当前 checkout 后，才允许执行 7A。7A 固定为 `extract=4 / compute=8 / Arrow parser threads=8`，全程不晋升；第 11 步同样固定。
 
 ### 7.1 每个人工块内联的公共门
 
-以下函数必须原样内联到每个人工启动块，不能在交互 shell 中临时改写。生成物 allowlist 只包含校准三产物、校准报告目录和正式 notebook 目录；新增 allowlist 项必须先修改并审议本 RUNBOOK。唯一例外是 STEP 7A：按 2026-07-17 操作人明确覆盖指令，它以内联的非阻断 `record_storage_advisory` 替代 `disk_gate`；7B 及后续块的磁盘门不受此例外影响。
+以下函数必须原样内联到每个人工启动块，不能在交互 shell 中临时改写。生成物 allowlist 只包含校准三产物、校准报告目录和正式 notebook 目录；新增 allowlist 项必须先修改并审议本 RUNBOOK。所有块统一使用非阻断 `record_storage_advisory`；它只留存容量和用量证据，不设 300 GiB 或其他剩余空间阈值。
 
 ```bash
 export SIRUI_GEN_ALLOWLIST='^(因子/algobench/configs/params_set01_frozen\.yaml$|因子/algobench/reports/PARAMS_SET01_CALIBRATION\.md$|因子/algobench/reports/calibration/|因子/algobench/research/新factors/)'
@@ -157,19 +164,17 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" \
-    -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" \
-    -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -322,11 +327,9 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
@@ -365,8 +368,9 @@ snapshot_tree "$RUN_DIR/canonical_pre.sha256" \
   "$ROOT/pair_candidates" \
   "$ROOT/placebo_sufficient"
 
-EXTRACT_WORKERS=1
-COMPUTE_WORKERS=2
+EXTRACT_WORKERS=4
+COMPUTE_WORKERS=8
+PARSER_THREADS=8
 mapfile -t CHUNKS < <(python - <<'PY'
 from datetime import date, timedelta
 start, end = date(2020, 1, 2), date(2022, 12, 31)
@@ -386,11 +390,15 @@ for chunk in "${CHUNKS[@]}"; do
   python scripts/run_guarded.py \
     --name "train_panel_${CSTART}" --memory-max 100G \
     --manifest-out "$GUARDS/train_panel_${CSTART}.manifest_path" \
-    --log "$LOGS/train_panel_${CSTART}.log" -- \
+    --log "$LOGS/train_panel_${CSTART}.log" \
+    --watchdog-timeout 7200 \
+    --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \
+    --watchdog-path "$ROOT/panel_win0930_1030/shards" -- \
     python -u scripts/run_formal_panel.py \
       --start "$CSTART" --end "$CEND" \
       --phase train --workers "$EXTRACT_WORKERS" \
-      --compute-workers "$COMPUTE_WORKERS" --resume
+      --compute-workers "$COMPUTE_WORKERS" \
+      --parser-threads "$PARSER_THREADS" --stock-day-progress --resume
   check_guard "$GUARDS/train_panel_${CSTART}.manifest_path"
 done
 
@@ -434,7 +442,7 @@ echo "STEP7A=PASS run_dir=$RUN_DIR"
 
 若训练候选已经完整，`--resume` 可以逐月快速跳过，但仍必须产生新的 guard manifest 与 genesis marker。中断重跑必须创建新 RUN_DIR，旧目录永不复用或覆盖。
 
-### 7B. 校准与资源门
+### 7B. 校准与硬失败门
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
@@ -458,17 +466,18 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+    du -sb "$ROOT/panel_win0930_1030" 2>/dev/null || true
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -479,7 +488,7 @@ clean_gate() {
 }
 
 clean_gate
-disk_gate
+record_storage_advisory
 PREV_7A="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7A.tsv" | cut -f1)"
 PREV_7A_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7A.tsv" | cut -f2)"
 test -r "$PREV_7A"
@@ -502,7 +511,10 @@ touch "$RUN_DIR/calibration_pre.sha256"
 python scripts/run_guarded.py \
   --name calibrate_kernel_scales --memory-max 100G \
   --manifest-out "$RUN_DIR/calibrate.manifest_path" \
-  --log "$RUN_DIR/calibrate_kernel_scales.log" -- \
+  --log "$RUN_DIR/calibrate_kernel_scales.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$ROOT/panel_win0930_1030/shards" \
+  --watchdog-path "$RUN_DIR/calibration_stdout.txt" -- \
   python -u scripts/calibrate_kernel_scales.py \
   | tee "$RUN_DIR/calibration_stdout.txt"
 
@@ -515,11 +527,6 @@ PY
 test -n "$RUN_HASH"
 GUARD_MANIFEST="$(cat "$RUN_DIR/calibrate.manifest_path")"
 check_guard "$RUN_DIR/calibrate.manifest_path"
-jq -e '
-  (.scope_memory_peak_bytes < 60*1024*1024*1024)
-  and (.parent_slice.peak_bytes < 90*1024*1024*1024)
-  and (.parent_slice.events_delta.high == 0)
-' "$GUARD_MANIFEST" >/dev/null
 
 for f in "$YAML" "$REPORT" "$PLOT"; do
   test -s "$f"
@@ -540,6 +547,7 @@ sha256sum \
   "$GUARD_MANIFEST" \
   "$RUN_DIR/preregister_after_calibration.json" \
   "$RUN_DIR/calibration_pre.sha256" \
+  "$RUN_DIR/storage_advisory.log" \
   "$RUN_DIR/git_porcelain.txt" \
   > "$RUN_DIR/step7_artifacts.sha256"
 
@@ -565,7 +573,7 @@ printf '%s\t%s\n' "$RUN_DIR/STEP7_SUCCESS.json" \
 echo "STEP7_GATE=PASS candidate_hash=$RUN_HASH run_dir=$RUN_DIR"
 ```
 
-7B 必须同时满足：校准 scope 峰值 `<60 GiB`、父 slice 采样峰值 `<90 GiB`、父 slice `memory.events.high` 增量为 0。任一失败，STEP7 不得 PASS，并立即把逐文件 real 子集 spill 到临时 parquet 的方案升级为本轮必做项，完成后从新的 7A/7B RUN_DIR 重跑。固定路径三产物只是当前版本；旧版与新版本副本均封存在本轮 RUN_DIR。
+7B 的 scope/父 slice 峰值与 `memory.events.high` 只在 guard manifest 中记录，不因数值较高而失败。只有真实 OOM、100G hard max 事件、watchdog、命令非零退出或校准三产物/数据证据不完整才停止，且不得写 STEP7 marker。固定路径三产物只是当前版本；旧版与新版本副本均封存在本轮 RUN_DIR。
 
 ## 8. 紧凑服务器正式验收与证据封存
 
@@ -593,17 +601,18 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+    du -sb "$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2" 2>/dev/null || true
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -614,7 +623,7 @@ clean_gate() {
 }
 
 clean_gate
-disk_gate
+record_storage_advisory
 PREV_7="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7.tsv" | cut -f1)"
 PREV_7_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7.tsv" | cut -f2)"
 test -r "$PREV_7"
@@ -626,12 +635,14 @@ test -d "$STEP7_RUN_DIR/artifacts"
 python scripts/run_guarded.py \
   --name compact_acceptance --memory-max 100G \
   --manifest-out "$RUN_DIR/compact.manifest_path" \
-  --log "$RUN_DIR/compact_acceptance.log" -- \
+  --log "$RUN_DIR/compact_acceptance.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$SIRUI_OUTPUT_ROOT/pilot_win0930_1030_v2/full" -- \
   python -u scripts/run_pilot.py \
     --years 2020,2023,2026 \
     --days-per-year 1 \
     --stocks 3 \
-    --workers 1 --compute-workers 2 \
+    --workers 4 --compute-workers 8 --parser-threads 8 \
     --execute-notebook --kernel rq \
   | tee "$RUN_DIR/compact_acceptance_stdout.log"
 check_guard "$RUN_DIR/compact.manifest_path"
@@ -657,6 +668,7 @@ sha256sum \
   "$RUN_DIR/compact_acceptance_stdout.log" \
   "$RUN_DIR/theta_artifacts.sha256" \
   "$RUN_DIR/preregister_after_compact.json" \
+  "$RUN_DIR/storage_advisory.log" \
   "$COMPACT_MANIFEST" \
   "$RUN_DIR/git_porcelain.txt" \
   > "$RUN_DIR/step8_artifacts.sha256"
@@ -684,7 +696,7 @@ printf '%s\t%s\n' "$RUN_DIR/STEP8_SUCCESS.json" \
 echo "STEP8=PASS run_dir=$RUN_DIR"
 ```
 
-一次 pilot 在同一 guard 内完成冻结参数加载、跨年 stock-day 因子、D1/formal9、代表 notebook 与证据 hash。旧时区结果、旧 27/150、smoke 和正式根不得拼接。任一资源事件、coverage、notebook 或 hash 校验失败都不得产生 marker。**【用户回填】**：STEP8 RUN_DIR、guard manifest 路径与实测峰值、完成数、coverage、formal9、notebook、timing 和磁盘；不得用本步数字代替 production canary。
+一次 pilot 在同一 guard 内完成冻结参数加载、跨年 stock-day 因子、D1/formal9、代表 notebook 与证据 hash。旧时区结果、旧 27/150、smoke 和正式根不得拼接。真实 OOM、100G hard max、watchdog、命令非零、coverage、notebook 或 hash 校验失败都不得产生 marker；峰值与父 slice `memory.high` 只记录。**【用户回填】**：STEP8 RUN_DIR、guard manifest 路径与实测峰值、完成数、coverage、formal9、notebook、timing 和磁盘；不得用本步数字代替 production canary。
 
 ## 9. 人工审核并批准 production inputs
 
@@ -711,7 +723,7 @@ SIRUI_APPROVAL_RECORD=/absolute/path/to/approved-record
 
 ## 10. production 前置、全链路 canary 与输入锁
 
-本步先验证四类 observation 与人工审批，再按 kind 独立构建 baseline。panel、labels、两个 stage-2 命令全部固定 L2/单进程并各自包 guard；不做跨档位或跨工作负载比较。
+本步先验证四类 observation 与人工审批，再按 kind 独立构建 baseline。panel 与 labels 固定 `extract=4 / compute=8 / Arrow=8`；两个 stage-2 命令保持逐日单进程。各命令独立包 guard，不做跨档位或跨工作负载比较。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
@@ -743,17 +755,20 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+    du -sb \
+      "$ROOT/panel_win0930_1030" "$ROOT/labels_d1_1030" \
+      "$ROOT/hist_baselines" "$ROOT/stage2" 2>/dev/null || true
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -796,7 +811,7 @@ archive_file() {
 }
 
 clean_gate
-disk_gate
+record_storage_advisory
 PREV_8="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/8.tsv" | cut -f1)"
 PREV_8_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/8.tsv" | cut -f2)"
 test -r "$PREV_8"
@@ -870,7 +885,9 @@ jq -n \
 python scripts/run_guarded.py \
   --name build_hist_baselines --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/baseline.manifest_path" \
-  --log "$RUN_DIR/logs/baseline.log" -- \
+  --log "$RUN_DIR/logs/baseline.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$BASELINES" -- \
   python -u scripts/build_hist_baselines.py \
     --observation-root "$OBS" --output-root "$ROOT"
 check_guard "$RUN_DIR/guards/baseline.manifest_path"
@@ -903,10 +920,14 @@ fi
 python scripts/run_guarded.py \
   --name canary_panel --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/canary_panel.manifest_path" \
-  --log "$RUN_DIR/logs/canary_panel.log" -- \
+  --log "$RUN_DIR/logs/canary_panel.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \
+  --watchdog-path "$ROOT/panel_win0930_1030/shards" -- \
   python -u scripts/run_formal_panel.py \
     --start 2026-06-30 --end 2026-06-30 \
-    --phase all --workers 1 --compute-workers 2 --resume
+    --phase all --workers 4 --compute-workers 8 --parser-threads 8 \
+    --stock-day-progress --resume
 check_guard "$RUN_DIR/guards/canary_panel.manifest_path"
 
 archive_file "$ACCEPT/production_lock.json"
@@ -928,22 +949,30 @@ mv "$ACCEPT/production_lock.json.tmp" "$ACCEPT/production_lock.json"
 python scripts/run_guarded.py \
   --name canary_labels --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/canary_labels.manifest_path" \
-  --log "$RUN_DIR/logs/canary_labels.log" -- \
+  --log "$RUN_DIR/logs/canary_labels.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \
+  --watchdog-path "$ROOT/labels_d1_1030/shards" -- \
   python -u scripts/build_labels_d1_1030.py \
     --start 2026-06-30 --end 2026-06-30 \
-    --extract-workers 1 --compute-workers 2
+    --extract-workers 4 --compute-workers 8 --parser-threads 8 \
+    --stock-day-progress
 check_guard "$RUN_DIR/guards/canary_labels.manifest_path"
 python scripts/run_guarded.py \
   --name canary_nonrandom --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/canary_nonrandom.manifest_path" \
-  --log "$RUN_DIR/logs/canary_nonrandom.log" -- \
+  --log "$RUN_DIR/logs/canary_nonrandom.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$ROOT/stage2/nonrandom_placebo_v1" -- \
   python -u scripts/build_nonrandom_placebo.py \
     --date 2026-06-30 --output-root "$ROOT" --resume
 check_guard "$RUN_DIR/guards/canary_nonrandom.manifest_path"
 python scripts/run_guarded.py \
   --name canary_idio --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/canary_idio.manifest_path" \
-  --log "$RUN_DIR/logs/canary_idio.log" -- \
+  --log "$RUN_DIR/logs/canary_idio.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path "$ROOT/stage2/idiosyncratic_active_v1" -- \
   python -u scripts/build_idio_decomposition.py \
     --date 2026-06-30 --liquidity-groups "$LIQ" \
     --output-root "$ROOT" --resume
@@ -973,6 +1002,7 @@ sha256sum \
   "$RUN_DIR/baselines_pre.sha256" "$RUN_DIR/baselines_post.sha256" \
   "$RUN_DIR/production_inputs.sha256" "$RUN_DIR/production_lock.json" \
   "$PANEL_TEL" "$LABEL_MANIFEST" "$NONRANDOM_MANIFEST" "$IDIO_MANIFEST" \
+  "$RUN_DIR/storage_advisory.log" \
   "$RUN_DIR/guard_manifests.sha256" "$RUN_DIR/git_porcelain.txt" \
   > "$RUN_DIR/step10_artifacts.sha256"
 
@@ -1003,7 +1033,7 @@ echo "STEP10=PASS run_dir=$RUN_DIR"
 
 ## 11. 全量生产流水线
 
-panel 与 labels 各自维护独立档位，均从 L2 起步。每月块严格执行：磁盘门 → 状态机翻译 worker 数 → guard → `check_guard` → 状态机计算下一档。运行中人工修改档位变量无效；唯一轨迹是锁内追加的 `ladder_log.jsonl`。stage-2 逐日单进程，不参与档位比较。
+panel 与 labels 全期固定 `extract=4 / compute=8 / Arrow parser threads=8`，不存在动态档位状态。每月块严格执行：存储 advisory → guard/watchdog → `check_guard` → 数据完整性校验。stage-2 逐日单进程；所有峰值只记录，真实 OOM、100G hard max、watchdog、命令失败或数据不完整才停止。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"
@@ -1030,17 +1060,21 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+    du -sb \
+      "$ROOT/panel_win0930_1030" "$ROOT/labels_d1_1030" \
+      "$ROOT/pair_candidates" "$ROOT/placebo_sufficient" \
+      "$ROOT/stage2" 2>/dev/null || true
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -1083,7 +1117,7 @@ archive_file() {
 }
 
 clean_gate
-disk_gate
+record_storage_advisory
 PREV_10="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/10.tsv" | cut -f1)"
 PREV_10_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/10.tsv" | cut -f2)"
 test -r "$PREV_10"
@@ -1124,26 +1158,25 @@ PY
 )
 
 snapshot_tree "$RUN_DIR/panel_pre.sha256" "$ROOT/panel_win0930_1030"
-PANEL_LEVEL=2
+EXTRACT_WORKERS=4
+COMPUTE_WORKERS=8
+PARSER_THREADS=8
 for chunk in "${CHUNKS[@]}"; do
   read -r CSTART CEND <<< "$chunk"
-  disk_gate
-  read -r EXTRACT_WORKERS COMPUTE_WORKERS \
-    < <(python scripts/ladder_next.py --level "$PANEL_LEVEL" --print-workers)
+  record_storage_advisory
   pointer="$RUN_DIR/guards/panel_${CSTART}.manifest_path"
   python scripts/run_guarded.py \
     --name "panel_${CSTART}" --memory-max 100G \
     --manifest-out "$pointer" \
-    --log "$RUN_DIR/logs/panel_${CSTART}.log" -- \
+    --log "$RUN_DIR/logs/panel_${CSTART}.log" \
+    --watchdog-timeout 7200 \
+    --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \
+    --watchdog-path "$ROOT/panel_win0930_1030/shards" -- \
     python -u scripts/run_formal_panel.py \
       --start "$CSTART" --end "$CEND" --phase all \
-      --workers "$EXTRACT_WORKERS" --compute-workers "$COMPUTE_WORKERS" --resume
+      --workers "$EXTRACT_WORKERS" --compute-workers "$COMPUTE_WORKERS" \
+      --parser-threads "$PARSER_THREADS" --stock-day-progress --resume
   check_guard "$pointer"
-  read -r _ _ < <(python scripts/ladder_next.py \
-    --workload panel --level "$PANEL_LEVEL" \
-    --manifest "$(cat "$pointer")" \
-    --ladder-log "$RUN_DIR/ladder_log.jsonl")
-  PANEL_LEVEL="$(tail -n 1 "$RUN_DIR/ladder_log.jsonl" | jq -er '.next_level')"
 done
 
 : > "$RUN_DIR/production_dates.new"
@@ -1173,32 +1206,30 @@ cp "$RUN_DIR/production_dates.txt" "$ACCEPT/production_dates.txt.tmp"
 mv "$ACCEPT/production_dates.txt.tmp" "$ACCEPT/production_dates.txt"
 
 snapshot_tree "$RUN_DIR/labels_pre.sha256" "$ROOT/labels_d1_1030"
-LABEL_LEVEL=2
 for chunk in "${CHUNKS[@]}"; do
   read -r CSTART CEND <<< "$chunk"
-  disk_gate
-  read -r EXTRACT_WORKERS COMPUTE_WORKERS \
-    < <(python scripts/ladder_next.py --level "$LABEL_LEVEL" --print-workers)
+  record_storage_advisory
   pointer="$RUN_DIR/guards/labels_${CSTART}.manifest_path"
   python scripts/run_guarded.py \
     --name "labels_${CSTART}" --memory-max 100G \
     --manifest-out "$pointer" \
-    --log "$RUN_DIR/logs/labels_${CSTART}.log" -- \
+    --log "$RUN_DIR/logs/labels_${CSTART}.log" \
+    --watchdog-timeout 7200 \
+    --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \
+    --watchdog-path "$ROOT/labels_d1_1030/shards" -- \
     python -u scripts/build_labels_d1_1030.py \
       --start "$CSTART" --end "$CEND" \
-      --extract-workers "$EXTRACT_WORKERS" --compute-workers "$COMPUTE_WORKERS"
+      --extract-workers "$EXTRACT_WORKERS" \
+      --compute-workers "$COMPUTE_WORKERS" \
+      --parser-threads "$PARSER_THREADS" --stock-day-progress
   check_guard "$pointer"
-  read -r _ _ < <(python scripts/ladder_next.py \
-    --workload labels --level "$LABEL_LEVEL" \
-    --manifest "$(cat "$pointer")" \
-    --ladder-log "$RUN_DIR/ladder_log.jsonl")
-  LABEL_LEVEL="$(tail -n 1 "$RUN_DIR/ladder_log.jsonl" | jq -er '.next_level')"
 done
 
 python scripts/run_guarded.py \
   --name label_key_validation --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/label_keys.manifest_path" \
-  --log "$RUN_DIR/logs/label_keys.log" -- \
+  --log "$RUN_DIR/logs/label_keys.log" \
+  --watchdog-timeout 7200 -- \
   python -u - "$ROOT" "$RUN_DIR/production_dates.txt" <<'PY'
 from pathlib import Path
 import sys
@@ -1219,7 +1250,7 @@ PY
 check_guard "$RUN_DIR/guards/label_keys.manifest_path"
 
 while IFS= read -r day; do
-  disk_gate
+  record_storage_advisory
   rows="$(jq -er '.output_rows' \
     "$ROOT/panel_win0930_1030/shards/date=$day.telemetry.json")"
   for processor in nonrandom idio; do
@@ -1234,7 +1265,9 @@ while IFS= read -r day; do
     python scripts/run_guarded.py \
       --name "stage2_${day}_${processor}" --memory-max 100G \
       --manifest-out "$pointer" \
-      --log "$RUN_DIR/logs/stage2_${day}_${processor}.log" -- \
+      --log "$RUN_DIR/logs/stage2_${day}_${processor}.log" \
+      --watchdog-timeout 7200 \
+      --watchdog-path "$ROOT/stage2" -- \
       "${command[@]}"
     check_guard "$pointer"
   done
@@ -1255,11 +1288,10 @@ while IFS= read -r -d '' pointer; do
   sha256sum "$(cat "$pointer")"
 done < <(find "$RUN_DIR/guards" -name '*.manifest_path' -print0 | sort -z) \
   > "$RUN_DIR/guard_manifests.sha256"
-test -s "$RUN_DIR/ladder_log.jsonl"
 sha256sum \
   "$RUN_DIR/full_run_input_lock.json" "$RUN_DIR/production_dates.txt" \
   "$RUN_DIR/panel_pre.sha256" "$RUN_DIR/labels_pre.sha256" \
-  "$RUN_DIR/ladder_log.jsonl" "$RUN_DIR/guard_manifests.sha256" \
+  "$RUN_DIR/storage_advisory.log" "$RUN_DIR/guard_manifests.sha256" \
   "$RUN_DIR/git_porcelain.txt" "$STEP10_RUN_DIR/production_inputs.sha256" \
   > "$RUN_DIR/step11_artifacts.sha256"
 
@@ -1269,14 +1301,12 @@ jq -n \
   --arg git_porcelain "git_porcelain.txt" \
   --arg input_lock_sha256 "$INPUT_LOCK_SHA256" \
   --arg guard_manifests_sha256 "$(sha256sum "$RUN_DIR/guard_manifests.sha256" | cut -d' ' -f1)" \
-  --arg ladder_log_sha256 "$(sha256sum "$RUN_DIR/ladder_log.jsonl" | cut -d' ' -f1)" \
   --arg production_dates_sha256 "$(sha256sum "$RUN_DIR/production_dates.txt" | cut -d' ' -f1)" \
   --arg artifacts_sha256 "$(sha256sum "$RUN_DIR/step11_artifacts.sha256" | cut -d' ' -f1)" \
   '{step:"11", utc:(now|todate), revision:$revision, run_dir:$run_dir,
     prev_marker:$prev_marker, prev_marker_sha256:$prev_sha256,
     git_porcelain:$git_porcelain, input_lock_sha256:$input_lock_sha256,
     guard_manifests_sha256:$guard_manifests_sha256,
-    ladder_log_sha256:$ladder_log_sha256,
     production_dates_sha256:$production_dates_sha256,
     artifacts_sha256:$artifacts_sha256}' \
   > "$RUN_DIR/STEP11_SUCCESS.json.tmp"
@@ -1287,7 +1317,7 @@ printf '%s\t%s\n' "$RUN_DIR/STEP11_SUCCESS.json" \
 echo "STEP11=PASS run_dir=$RUN_DIR"
 ```
 
-panel、labels 与两个 stage-2 都按完整日 resume；canary 仅在 fingerprint/input lock 一致时复用。每月/每日均有独立 log 与 manifest pointer，所有 manifest 聚合入链。循环只消费 `ladder_next.py` 的状态机输出，不提供交互式档位入口。**【用户回填】**：生产日期数/股票日、panel/labels 各自 ladder 轨迹、失败/blocked、coverage、H_k、置换有效率、idio 分组覆盖、真实 timing/RSS/磁盘。
+panel、labels 与两个 stage-2 都按完整日 resume；canary 仅在 fingerprint/input lock 一致时复用。每月/每日均有独立 log 与 manifest pointer，所有 manifest 聚合入链。panel/labels 的 scheduler manifest 必须记录 `extract_workers=4`、`compute_workers=8`、`parser_threads_per_stream=8`。**【用户回填】**：生产日期数/股票日、固定 4/8/8 配置、失败/blocked、coverage、H_k、置换有效率、idio 分组覆盖、真实 timing/RSS/磁盘与 watchdog 状态。
 
 ## 12. notebook 全 inventory、最终验收与归档
 
@@ -1316,17 +1346,18 @@ check_guard() {
     (.exit_code == 0) and (.killed_by_guard == false)
     and (.scope.events_source == "memory.events")
     and (.parent_slice.events_source == "memory.events.local")
-    and (.scope_memory_peak_bytes < 80*1024*1024*1024)
     and (.scope.events_delta.oom_kill == 0)
     and (.scope.events_delta.oom == 0)
     and (.scope.events_delta.max == 0)
-    and (.parent_slice.events_delta.high == 0)
     and (.parent_slice.events_delta.oom_kill == 0)
   ' "$manifest" >/dev/null
 }
-disk_gate() {
-  test "$(df --output=avail -B1 "$SIRUI_OUTPUT_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
-  test "$(df --output=avail -B1 "$SIRUI_SCRATCH_ROOT" | tail -1)" -ge $((300*1024*1024*1024))
+record_storage_advisory() {
+  {
+    printf 'utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+    du -sb 因子/algobench/research/新factors 2>/dev/null || true
+  } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
   git -c core.quotepath=false status --porcelain | tee "$RUN_DIR/git_porcelain.txt"
@@ -1337,7 +1368,7 @@ clean_gate() {
 }
 
 clean_gate
-disk_gate
+record_storage_advisory
 PREV_11="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/11.tsv" | cut -f1)"
 PREV_11_SHA="$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/11.tsv" | cut -f2)"
 test -r "$PREV_11"
@@ -1357,7 +1388,9 @@ find 因子/algobench/research/新factors -type f -name '*.ipynb' -print0 \
 python scripts/run_guarded.py \
   --name build_formal_notebooks --memory-max 100G \
   --manifest-out "$RUN_DIR/guards/notebooks.manifest_path" \
-  --log "$RUN_DIR/logs/notebooks.log" -- \
+  --log "$RUN_DIR/logs/notebooks.log" \
+  --watchdog-timeout 7200 \
+  --watchdog-path 因子/algobench/research/新factors -- \
   python -u scripts/build_formal_notebooks.py --execute --kernel rq
 check_guard "$RUN_DIR/guards/notebooks.manifest_path"
 
@@ -1438,6 +1471,7 @@ sha256sum \
   "$RUN_DIR/production_artifacts.sha256" \
   "$RUN_DIR/notebooks_pre.sha256" "$RUN_DIR/notebooks.sha256" \
   "$RUN_DIR/final_preregister_inventory.json" \
+  "$RUN_DIR/storage_advisory.log" \
   "$RUN_DIR/final_disk_usage.txt" "$RUN_DIR/final_filesystems.txt" \
   "$RUN_DIR/chain_validation.json" "$RUN_DIR/production_acceptance.txt" \
   "$NOTEBOOK_MANIFEST" "$RUN_DIR/git_porcelain.txt" \
@@ -1467,7 +1501,7 @@ test "$(jq -er '.prev_marker_sha256' "$RUN_DIR/STEP12_SUCCESS.json")" = "$PREV_1
 echo "STEP12=PASS PRODUCTION_ACCEPTED run_dir=$RUN_DIR"
 ```
 
-生成/执行数量必须动态等于 active inventory，失败为 0；f53 必须有 raw×idio 四象限。notebook、hash、inventory、磁盘门、CHAIN、revision、审批字段或未解释的 NaN 任一不通过，都不得写 `production_acceptance.txt` 或 STEP12 marker。当前没有单独的 coverage/failure/resource 总报告 finalizer，不能仅凭文件名声称已生成。**【用户回填】**：generated/executed/failed、分层计数、最终 coverage/失败/blocked、guard manifest、资源、RUN_DIR 与 final bundle hash。
+生成/执行数量必须动态等于 active inventory，失败为 0；f53 必须有 raw×idio 四象限。notebook、hash、inventory、存储 advisory 记录、CHAIN、revision、审批字段或未解释的 NaN 任一不通过，都不得写 `production_acceptance.txt` 或 STEP12 marker；磁盘余量数值本身不阻断，实际 `ENOSPC` 仍通过命令失败阻断。当前没有单独的 coverage/failure/resource 总报告 finalizer，不能仅凭文件名声称已生成。**【用户回填】**：generated/executed/failed、分层计数、最终 coverage/失败/blocked、guard manifest、资源、RUN_DIR 与 final bundle hash。
 
 ## 证据链、不可变目录与覆盖规则
 

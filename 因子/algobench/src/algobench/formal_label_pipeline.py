@@ -85,10 +85,12 @@ class FormalLabelRun:
 class FormalLabelPriceConsumer:
     """One in-memory consumer of the scheduler's unique whole-day extraction."""
 
+    emit_progress: bool = False
+
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
 
-        return ConsumerOutput(
+        output = ConsumerOutput(
             payload={
                 "price_d1_1030_close_raw": extract_d1_1030_close_raw(
                     item.trade, item.date
@@ -97,6 +99,13 @@ class FormalLabelPriceConsumer:
                 "trade_rows": int(len(item.trade)),
             }
         )
+        if self.emit_progress:
+            print(
+                f"[formal][stock-day-label] date={item.date} code={item.code} "
+                "status=complete",
+                flush=True,
+            )
+        return output
 
 
 def load_formal_label_config(
@@ -248,8 +257,10 @@ def run_formal_label_build(
     audit_report: Mapping[str, object] | None,
     force: bool = False,
     loader: Callable[..., object] | None = None,
-    extract_workers: int | None = 16,
-    compute_workers: int | None = 16,
+    extract_workers: int | None = 4,
+    compute_workers: int | None = 8,
+    parser_threads_per_stream: int | None = 8,
+    emit_stock_day_progress: bool = False,
     extraction_executor_factory=None,
     compute_executor_factory=None,
 ) -> FormalLabelRun:
@@ -327,7 +338,7 @@ def run_formal_label_build(
     scheduler_run = None
     if plan_codes:
         ensure_reuse_paths()
-        from snapshot.query_plan import QueryPlan
+        from snapshot.query_plan import QueryPlan, append_query_telemetry
         from snapshot.scheduler import DailyScheduler, SchedulerSettings
 
         plans = [
@@ -337,6 +348,7 @@ def run_formal_label_build(
         settings = SchedulerSettings.from_env(
             extract_workers=extract_workers,
             compute_workers=compute_workers,
+            parser_threads_per_stream=parser_threads_per_stream,
         )
         kwargs: dict[str, object] = {}
         if loader is not None:
@@ -347,8 +359,20 @@ def run_formal_label_build(
             kwargs["compute_executor_factory"] = compute_executor_factory
         elif loader is not None:
             kwargs["compute_executor_factory"] = ThreadPoolExecutor
-        scheduler = DailyScheduler(settings, **kwargs)
-        scheduler.register(CONSUMER_NAME, FormalLabelPriceConsumer())
+        scheduler = DailyScheduler(
+            settings,
+            telemetry_sink=lambda row: append_query_telemetry(
+                row,
+                output_root=root,
+            ),
+            **kwargs,
+        )
+        scheduler.register(
+            CONSUMER_NAME,
+            FormalLabelPriceConsumer(
+                emit_progress=bool(emit_stock_day_progress)
+            ),
+        )
         scheduler_manifest = (
             formal_label_root(root)
             / "scheduler"

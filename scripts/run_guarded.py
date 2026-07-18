@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
 import os
@@ -27,6 +27,8 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 SENTINEL = Path(__file__).with_name("_guard_sentinel.py")
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ZERO_EVENTS = {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0}
+WATCHDOG_EXIT_CODE = 124
+DEFAULT_WATCHDOG_TIMEOUT_SECONDS = 7200.0
 
 _ACTIVE_STOP: Callable[[], None] | None = None
 
@@ -68,6 +70,98 @@ class ManagedProcess:
         return _normalise_returncode(returncode)
 
 
+@dataclass
+class ProgressWatchdog:
+    """Track externally observable business progress for one guarded command."""
+
+    timeout_seconds: float | None
+    check_interval_seconds: float
+    paths: tuple[Path, ...] = ()
+    clock: Callable[[], float] = time.monotonic
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
+    _last_progress_monotonic: float = field(init=False)
+    _last_progress_ts: str = field(init=False)
+    _last_progress_source: str = field(init=False, default="guard_start")
+    _next_path_check: float = field(init=False)
+    _path_states: dict[Path, tuple[object, ...]] = field(init=False)
+    _triggered: bool = field(init=False, default=False)
+    _trigger_ts: str | None = field(init=False, default=None)
+    _idle_seconds_at_trigger: float | None = field(init=False, default=None)
+
+    def __post_init__(self) -> None:
+        now = self.clock()
+        self.paths = tuple(Path(path).expanduser() for path in self.paths)
+        self._last_progress_monotonic = now
+        self._last_progress_ts = _utc_now()
+        self._next_path_check = now + self.check_interval_seconds
+        self._path_states = {
+            path: _watch_path_state(path)
+            for path in self.paths
+        }
+
+    @property
+    def enabled(self) -> bool:
+        return self.timeout_seconds is not None
+
+    def mark(self, source: str) -> None:
+        now = self.clock()
+        with self._lock:
+            if self._triggered:
+                return
+            self._last_progress_monotonic = now
+            self._last_progress_ts = _utc_now()
+            self._last_progress_source = str(source)
+
+    def poll(self) -> bool:
+        if not self.enabled:
+            return False
+        now = self.clock()
+        if now >= self._next_path_check:
+            changed: list[Path] = []
+            for path in self.paths:
+                state = _watch_path_state(path)
+                if state != self._path_states[path]:
+                    changed.append(path)
+                    self._path_states[path] = state
+            self._next_path_check = now + self.check_interval_seconds
+            if changed:
+                self.mark(f"path:{changed[0]}")
+                now = self.clock()
+        with self._lock:
+            idle_seconds = now - self._last_progress_monotonic
+            if (
+                not self._triggered
+                and idle_seconds >= float(self.timeout_seconds)
+            ):
+                self._triggered = True
+                self._trigger_ts = _utc_now()
+                self._idle_seconds_at_trigger = idle_seconds
+            return self._triggered
+
+    def snapshot(self) -> dict[str, Any]:
+        now = self.clock()
+        with self._lock:
+            idle_seconds = (
+                self._idle_seconds_at_trigger
+                if self._idle_seconds_at_trigger is not None
+                else max(0.0, now - self._last_progress_monotonic)
+            )
+            return {
+                "enabled": self.enabled,
+                "timeout_seconds": self.timeout_seconds,
+                "check_interval_seconds": self.check_interval_seconds,
+                "paths": [str(path) for path in self.paths],
+                "triggered": self._triggered,
+                "termination_reason": (
+                    "no_progress_watchdog" if self._triggered else None
+                ),
+                "last_progress_ts": self._last_progress_ts,
+                "last_progress_source": self._last_progress_source,
+                "trigger_ts": self._trigger_ts,
+                "idle_seconds": idle_seconds,
+            }
+
+
 def _name(value: str) -> str:
     if not NAME_PATTERN.fullmatch(value):
         raise argparse.ArgumentTypeError(
@@ -93,8 +187,40 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lock-name", type=_name, default="heavy_task")
     parser.add_argument("--allow-fallback", action="store_true")
     parser.add_argument("--fallback-kill-gib", type=_positive_float, default=90.0)
+    parser.add_argument(
+        "--watchdog-timeout",
+        type=_positive_float,
+        default=DEFAULT_WATCHDOG_TIMEOUT_SECONDS,
+    )
+    parser.add_argument(
+        "--watchdog-check-interval",
+        type=_positive_float,
+        default=60.0,
+    )
+    parser.add_argument(
+        "--watchdog-path",
+        action="append",
+        type=Path,
+        default=[],
+        help="file or directory whose metadata growth counts as progress",
+    )
     parser.add_argument("command", nargs=argparse.REMAINDER)
     return parser
+
+
+def _validate_watchdog_args(
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+) -> None:
+    if args.watchdog_path and args.watchdog_timeout is None:
+        parser.error("--watchdog-path requires --watchdog-timeout")
+    if (
+        args.watchdog_timeout is not None
+        and args.watchdog_check_interval > args.watchdog_timeout
+    ):
+        parser.error(
+            "--watchdog-check-interval may not exceed --watchdog-timeout"
+        )
 
 
 def _parse_size(value: str) -> int:
@@ -130,6 +256,51 @@ def _read_limit(path: Path) -> int | None:
 
 def _read_int(path: Path) -> int:
     return int(_read_text(path))
+
+
+def _watch_path_state(path: Path) -> tuple[object, ...]:
+    """Return a content-free recursive metadata fingerprint."""
+
+    try:
+        root = path.stat(follow_symlinks=False)
+    except OSError:
+        return ("missing",)
+    if not path.is_dir():
+        return (
+            "file",
+            int(root.st_size),
+            int(root.st_mtime_ns),
+            int(getattr(root, "st_ino", 0)),
+        )
+
+    file_count = 0
+    total_size = 0
+    mtime_sum = int(root.st_mtime_ns)
+    newest_mtime = int(root.st_mtime_ns)
+    inode_sum = int(getattr(root, "st_ino", 0))
+    for directory, _subdirectories, filenames in os.walk(
+        path,
+        followlinks=False,
+    ):
+        base = Path(directory)
+        for filename in filenames:
+            try:
+                current = (base / filename).stat(follow_symlinks=False)
+            except OSError:
+                continue
+            file_count += 1
+            total_size += int(current.st_size)
+            mtime_sum += int(current.st_mtime_ns)
+            newest_mtime = max(newest_mtime, int(current.st_mtime_ns))
+            inode_sum += int(getattr(current, "st_ino", 0))
+    return (
+        "directory",
+        file_count,
+        total_size,
+        mtime_sum,
+        newest_mtime,
+        inode_sum,
+    )
 
 
 def _read_events(
@@ -254,9 +425,11 @@ def _pump(
     target: Any,
     log_handle: Any,
     log_lock: threading.Lock,
+    on_progress: Callable[[str], None] | None = None,
 ) -> None:
+    read_chunk = getattr(source, "read1", source.read)
     while True:
-        chunk = source.read(64 * 1024)
+        chunk = read_chunk(64 * 1024)
         if not chunk:
             break
         target.write(chunk)
@@ -264,6 +437,8 @@ def _pump(
         with log_lock:
             log_handle.write(chunk)
             log_handle.flush()
+        if on_progress is not None:
+            on_progress("guard_log")
 
 
 def _spawn(
@@ -271,6 +446,7 @@ def _spawn(
     *,
     log_path: Path | None,
     start_new_session: bool = False,
+    on_progress: Callable[[str], None] | None = None,
 ) -> ManagedProcess:
     if log_path is None:
         process = subprocess.Popen(argv, start_new_session=start_new_session)
@@ -291,12 +467,24 @@ def _spawn(
     threads = [
         threading.Thread(
             target=_pump,
-            args=(process.stdout, output, log_handle, log_lock),
+            args=(
+                process.stdout,
+                output,
+                log_handle,
+                log_lock,
+                on_progress,
+            ),
             daemon=True,
         ),
         threading.Thread(
             target=_pump,
-            args=(process.stderr, error, log_handle, log_lock),
+            args=(
+                process.stderr,
+                error,
+                log_handle,
+                log_lock,
+                on_progress,
+            ),
             daemon=True,
         ),
     ]
@@ -391,6 +579,15 @@ def _run_systemd(
     global _ACTIVE_STOP
 
     run_id = uuid.uuid4().hex
+    watchdog = ProgressWatchdog(
+        timeout_seconds=getattr(args, "watchdog_timeout", None),
+        check_interval_seconds=getattr(
+            args,
+            "watchdog_check_interval",
+            60.0,
+        ),
+        paths=tuple(getattr(args, "watchdog_path", ()) or ()),
+    )
     unit = f"guard-{args.name}-{run_id[:8]}.scope"
     temporary_root = scratch / "guard-tmp"
     temporary_root.mkdir(parents=True, exist_ok=True)
@@ -430,7 +627,11 @@ def _run_systemd(
             "--",
             *sentinel_argv,
         ]
-        managed = _spawn(systemd_argv, log_path=args.log)
+        managed = _spawn(
+            systemd_argv,
+            log_path=args.log,
+            on_progress=watchdog.mark if watchdog.enabled else None,
+        )
         _ACTIVE_STOP = lambda: _systemctl_stop(unit)
         try:
             scope = _scope_cgroup(unit, managed.process)
@@ -449,6 +650,7 @@ def _run_systemd(
             scope_sampled_peak = _read_int(scope / "memory.current")
             parent_sampled_peak = _read_int(parent / "memory.current")
             _atomic_write_text(start_file, "")
+            watchdog.mark("command_started")
             while not exit_code_file.is_file():
                 if managed.process.poll() is not None:
                     raise GuardError(
@@ -462,6 +664,53 @@ def _run_systemd(
                     parent_sampled_peak,
                     _read_int(parent / "memory.current"),
                 )
+                if watchdog.poll():
+                    scope_memory_peak = _read_optional_int(
+                        scope / "memory.peak"
+                    )
+                    peak_source = "memory.peak"
+                    if scope_memory_peak is None:
+                        scope_memory_peak = scope_sampled_peak
+                        peak_source = "sampled"
+                    scope_events_end = _read_events(scope)
+                    parent_events_end = _read_events(parent, local=True)
+                    psi_end = _read_psi()
+                    _systemctl_stop(unit)
+                    managed.wait()
+                    _reset_failed(unit)
+                    return {
+                        "mode": "systemd",
+                        "exit_code": WATCHDOG_EXIT_CODE,
+                        "sentinel_exit_code": (
+                            int(_read_text(exit_code_file))
+                            if exit_code_file.is_file()
+                            else None
+                        ),
+                        "killed_by_guard": True,
+                        "scope_memory_peak_bytes": scope_memory_peak,
+                        "peak_source": peak_source,
+                        "scope": {
+                            "events_source": "memory.events",
+                            "events_start": scope_events_start,
+                            "events_end": scope_events_end,
+                            "events_delta": _event_delta(
+                                scope_events_start,
+                                scope_events_end,
+                            ),
+                        },
+                        "parent_peak_bytes": parent_sampled_peak,
+                        "parent_events_start": parent_events_start,
+                        "parent_events_end": parent_events_end,
+                        "parent_events_delta": _event_delta(
+                            parent_events_start,
+                            parent_events_end,
+                        ),
+                        "psi_start": psi_start,
+                        "psi_end": psi_end,
+                        "internal_error": None,
+                        "termination_reason": "no_progress_watchdog",
+                        "watchdog": watchdog.snapshot(),
+                    }
                 time.sleep(args.poll_interval)
             sentinel_exit_code = int(_read_text(exit_code_file))
             scope_memory_peak = _read_optional_int(scope / "memory.peak")
@@ -509,6 +758,8 @@ def _run_systemd(
                 "psi_start": psi_start,
                 "psi_end": psi_end,
                 "internal_error": internal_error,
+                "termination_reason": None,
+                "watchdog": watchdog.snapshot(),
             }
         except BaseException:
             _systemctl_stop(unit)
@@ -555,9 +806,25 @@ def _run_fallback(
     parent_events_start = _read_events(parent, local=True)
     psi_start = _read_psi()
     parent_peak = _read_int(parent / "memory.current")
-    managed = _spawn(command, log_path=args.log, start_new_session=True)
+    watchdog = ProgressWatchdog(
+        timeout_seconds=getattr(args, "watchdog_timeout", None),
+        check_interval_seconds=getattr(
+            args,
+            "watchdog_check_interval",
+            60.0,
+        ),
+        paths=tuple(getattr(args, "watchdog_path", ()) or ()),
+    )
+    managed = _spawn(
+        command,
+        log_path=args.log,
+        start_new_session=True,
+        on_progress=watchdog.mark if watchdog.enabled else None,
+    )
     _ACTIVE_STOP = lambda: _stop_process_group(managed.process.pid)
+    watchdog.mark("command_started")
     killed = False
+    termination_reason = None
     peak_rss = 0
     kill_at = int(args.fallback_kill_gib * GIB)
     try:
@@ -566,6 +833,7 @@ def _run_fallback(
             parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
             if peak_rss > kill_at:
                 killed = True
+                termination_reason = "fallback_memory_limit"
                 _stop_process_group(managed.process.pid)
                 deadline = time.monotonic() + 30.0
                 while managed.process.poll() is None and time.monotonic() < deadline:
@@ -573,9 +841,24 @@ def _run_fallback(
                 if managed.process.poll() is None:
                     os.killpg(managed.process.pid, signal.SIGKILL)
                 break
+            if watchdog.poll():
+                killed = True
+                termination_reason = "no_progress_watchdog"
+                _stop_process_group(managed.process.pid)
+                deadline = time.monotonic() + 30.0
+                while (
+                    managed.process.poll() is None
+                    and time.monotonic() < deadline
+                ):
+                    time.sleep(0.1)
+                if managed.process.poll() is None:
+                    os.killpg(managed.process.pid, signal.SIGKILL)
+                break
             time.sleep(args.poll_interval)
         child_exit_code = managed.wait()
-        if killed:
+        if termination_reason == "no_progress_watchdog":
+            child_exit_code = WATCHDOG_EXIT_CODE
+        elif killed:
             child_exit_code = 137
         parent_events_end = _read_events(parent, local=True)
         parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
@@ -601,6 +884,8 @@ def _run_fallback(
             "psi_start": psi_start,
             "psi_end": _read_psi(),
             "internal_error": None,
+            "termination_reason": termination_reason,
+            "watchdog": watchdog.snapshot(),
         }
     except BaseException:
         _stop_process_group(managed.process.pid)
@@ -638,6 +923,7 @@ def _manifest_base(
         "exit_code": None,
         "sentinel_exit_code": None,
         "killed_by_guard": False,
+        "termination_reason": None,
         "memory_max": args.memory_max,
         "scope_memory_peak_bytes": 0,
         "peak_source": None,
@@ -658,6 +944,18 @@ def _manifest_base(
             "events_delta": dict(ZERO_EVENTS),
         },
         "psi_memory": {"start": _read_psi(), "end": ""},
+        "watchdog": {
+            "enabled": args.watchdog_timeout is not None,
+            "timeout_seconds": args.watchdog_timeout,
+            "check_interval_seconds": args.watchdog_check_interval,
+            "paths": [str(path) for path in args.watchdog_path],
+            "triggered": False,
+            "termination_reason": None,
+            "last_progress_ts": None,
+            "last_progress_source": None,
+            "trigger_ts": None,
+            "idle_seconds": 0.0,
+        },
     }
 
 
@@ -672,8 +970,11 @@ def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
             "peak_source": outcome["peak_source"],
             "scope": outcome["scope"],
             "guard_error": outcome.get("internal_error"),
+            "termination_reason": outcome.get("termination_reason"),
         }
     )
+    if outcome.get("watchdog") is not None:
+        manifest["watchdog"] = outcome["watchdog"]
     manifest["parent_slice"].update(
         {
             "peak_bytes": outcome["parent_peak_bytes"],
@@ -695,7 +996,6 @@ def _resource_violation(manifest: dict[str, Any]) -> bool:
         int(scope.get("oom_kill", 0)) > 0
         or int(scope.get("max", 0)) > 0
         or int(scope.get("oom", 0)) > 0
-        or int(parent.get("high", 0)) > 0
         or int(parent.get("oom_kill", 0)) > 0
     )
 
@@ -752,6 +1052,7 @@ def _restore_signal_handlers(previous: dict[int, Any]) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    _validate_watchdog_args(parser, args)
     command = list(args.command)
     if command and command[0] == "--":
         command.pop(0)

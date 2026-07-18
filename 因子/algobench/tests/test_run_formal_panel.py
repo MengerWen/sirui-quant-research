@@ -25,11 +25,34 @@ def _load_module():
 @pytest.mark.parametrize(
     ("arguments", "expected"),
     [
-        ([], None),
-        (["--compute-workers", "2"], 2),
+        (
+            [],
+            {
+                "workers": 4,
+                "compute_workers": 8,
+                "parser_threads_per_stream": 8,
+                "emit_stock_day_progress": True,
+            },
+        ),
+        (
+            [
+                "--workers",
+                "3",
+                "--compute-workers",
+                "2",
+                "--parser-threads",
+                "5",
+            ],
+            {
+                "workers": 3,
+                "compute_workers": 2,
+                "parser_threads_per_stream": 5,
+                "emit_stock_day_progress": True,
+            },
+        ),
     ],
 )
-def test_cli_forwards_optional_compute_workers(monkeypatch, arguments, expected):
+def test_cli_forwards_fixed_scheduler_settings(monkeypatch, arguments, expected):
     module = _load_module()
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
@@ -46,4 +69,12 @@ def test_cli_forwards_optional_compute_workers(monkeypatch, arguments, expected)
     monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
 
     assert module.main(arguments) == 0
-    assert captured["compute_workers"] is expected
+    assert {
+        key: captured[key]
+        for key in (
+            "workers",
+            "compute_workers",
+            "parser_threads_per_stream",
+            "emit_stock_day_progress",
+        )
+    } == expected

@@ -65,6 +65,15 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
     assert settings.extract_workers == 16
     assert settings.parser_threads_per_stream == 1
     assert settings.compute_workers == 16
+    fixed = SchedulerSettings.from_env(
+        extract_workers=4,
+        compute_workers=8,
+        parser_threads_per_stream=8,
+        environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
+    )
+    assert fixed.extract_workers == 4
+    assert fixed.compute_workers == 8
+    assert fixed.parser_threads_per_stream == 8
     pure = SchedulerSettings.from_env(
         extract_workers=16,
         pure_extract=True,

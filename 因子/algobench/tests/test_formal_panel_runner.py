@@ -222,6 +222,7 @@ def _settings_factory(**kwargs):
     return SimpleNamespace(
         extract_workers=kwargs["extract_workers"],
         compute_workers=kwargs["compute_workers"],
+        parser_threads_per_stream=kwargs["parser_threads_per_stream"],
     )
 
 
@@ -230,6 +231,7 @@ def _run(
     *,
     resume: bool,
     compute_workers: int | None = None,
+    parser_threads_per_stream: int = 8,
     dates: tuple[str, ...] = (DAY1, DAY2),
 ):
     return run_formal_panel(
@@ -239,6 +241,7 @@ def _run(
         phase="all",
         workers=2,
         compute_workers=compute_workers,
+        parser_threads_per_stream=parser_threads_per_stream,
         resume=resume,
         output_root=tmp_path,
         dates=dates,
@@ -351,14 +354,26 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
     assert _FakeScheduler.calls == []
 
 
-@pytest.mark.parametrize("compute_workers", [2, None])
-def test_runner_forwards_compute_workers_without_changing_default(
-    tmp_path, compute_workers
+@pytest.mark.parametrize(
+    ("compute_workers", "parser_threads_per_stream"),
+    [(2, 8), (None, 5)],
+)
+def test_runner_forwards_compute_and_parser_workers(
+    tmp_path, compute_workers, parser_threads_per_stream
 ):
-    _run(tmp_path, resume=False, compute_workers=compute_workers)
+    _run(
+        tmp_path,
+        resume=False,
+        compute_workers=compute_workers,
+        parser_threads_per_stream=parser_threads_per_stream,
+    )
 
     assert SETTINGS_CALLS == [
-        {"extract_workers": 2, "compute_workers": compute_workers}
+        {
+            "extract_workers": 2,
+            "compute_workers": compute_workers,
+            "parser_threads_per_stream": parser_threads_per_stream,
+        }
     ]
 
 

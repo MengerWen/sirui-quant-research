@@ -40,14 +40,26 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--workers",
         type=int,
-        default=16,
+        default=4,
         help="bounded concurrent whole-day extractions (scheduler maximum: 16)",
     )
     parser.add_argument(
         "--compute-workers",
         type=int,
-        default=None,
-        help="bounded concurrent compute tasks (default: scheduler CPU-quota policy)",
+        default=8,
+        help="bounded concurrent compute tasks",
+    )
+    parser.add_argument(
+        "--parser-threads",
+        type=int,
+        default=8,
+        help="Arrow parser thread-pool size",
+    )
+    parser.add_argument(
+        "--stock-day-progress",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="emit one progress line after each completed stock-day",
     )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
@@ -68,6 +80,8 @@ def main(argv: list[str] | None = None) -> int:
         end=args.end,
         workers=args.workers,
         compute_workers=args.compute_workers,
+        parser_threads_per_stream=args.parser_threads,
+        emit_stock_day_progress=args.stock_day_progress,
         resume=args.resume,
         phase=args.phase,
     )

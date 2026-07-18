@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+RUNBOOK = REPO_ROOT / "PLAN" / "RUNBOOK_服务器执行顺序.md"
+
+
+def _runbook() -> str:
+    return RUNBOOK.read_text(encoding="utf-8")
+
+
+def test_runbook_has_no_dynamic_ladder_or_soft_resource_thresholds() -> None:
+    document = _runbook()
+    forbidden = (
+        "disk_gate()",
+        "ladder_next.py",
+        "ladder_log",
+        "PANEL_LEVEL",
+        "LABEL_LEVEL",
+        ".scope_memory_peak_bytes <",
+        ".parent_slice.peak_bytes <",
+        ".parent_slice.events_delta.high == 0",
+        "300*1024*1024*1024",
+        "--workers 1",
+        "--compute-workers 2",
+        "--extract-workers 1",
+    )
+
+    for value in forbidden:
+        assert value not in document
+
+
+def test_every_heavy_guarded_run_has_two_hour_watchdog() -> None:
+    document = _runbook()
+    guarded_blocks = document.split("python scripts/run_guarded.py \\")[1:]
+
+    assert len(guarded_blocks) == 14
+    for block in guarded_blocks:
+        guard_arguments = block.split(" -- \\", 1)[0]
+        assert "--memory-max 100G" in guard_arguments
+        assert "--watchdog-timeout 7200" in guard_arguments
+
+
+def test_step_success_markers_remain_fail_closed_and_chained() -> None:
+    document = _runbook()
+    for step in ("7A", "7", "8", "10", "11", "12"):
+        marker = f"STEP{step}_SUCCESS.json"
+        assert f'> "$RUN_DIR/{marker}.tmp"' in document
+        assert f'mv "$RUN_DIR/{marker}.tmp" "$RUN_DIR/{marker}"' in document
+        assert f'>> "$ACCEPT/CHAIN.jsonl.d/{step}.tsv"' in document

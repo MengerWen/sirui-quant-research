@@ -123,6 +123,7 @@ class SchedulerSettings:
         *,
         extract_workers: int | None = DEFAULT_EXTRACT_WORKERS,
         compute_workers: int | None = DEFAULT_COMPUTE_WORKERS,
+        parser_threads_per_stream: int | None = None,
         pure_extract: bool = False,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
@@ -134,6 +135,7 @@ class SchedulerSettings:
                 else extract_workers
             ),
             compute_workers=compute_workers,
+            parser_threads_per_stream=parser_threads_per_stream,
             pure_extract=pure_extract,
         )
 

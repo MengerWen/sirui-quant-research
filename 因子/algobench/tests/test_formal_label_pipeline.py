@@ -71,9 +71,11 @@ def _price_batch(fingerprint: str = "batch-v1") -> PriceBatch:
 class SyntheticDayLoader:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.telemetry_sinks: list[object] = []
 
-    def __call__(self, plan, **_kwargs) -> RawDaySlice:
+    def __call__(self, plan, **kwargs) -> RawDaySlice:
         self.calls.append(plan.date)
+        self.telemetry_sinks.append(kwargs.get("telemetry_sink"))
         tables = {name: {} for name in TABLE_COLUMNS}
         for code in plan.codes or ():
             if code == "000002" and plan.date == "2024-01-02":
@@ -128,6 +130,14 @@ def test_rqdata_source_builds_one_daily_plan_and_resumes_by_fingerprint(formal_t
     assert first.processed_dates == ("2024-01-02",)
     assert first.skipped_dates == ()
     assert first_loader.calls == ["2024-01-02"]
+    assert all(callable(value) for value in first_loader.telemetry_sinks)
+    scheduler_manifest = next(
+        (formal_tmp / "labels_d1_1030" / "scheduler").glob("*.jsonl")
+    )
+    scheduler_header = json.loads(
+        scheduler_manifest.read_text(encoding="utf-8").splitlines()[0]
+    )
+    assert scheduler_header["parser_threads_per_stream"] == 8
 
     shard = pd.read_parquet(first.shard_paths[0])
     assert list(shard.columns[:21]) == [

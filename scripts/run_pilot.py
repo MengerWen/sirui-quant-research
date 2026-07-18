@@ -174,7 +174,8 @@ def run_pilot(
     workers: int,
     execute_notebook: bool,
     kernel_name: str,
-    compute_workers: int | None = None,
+    compute_workers: int | None = 8,
+    parser_threads_per_stream: int = 8,
     run_kind: str = "full",
     years: Sequence[int] = PILOT_YEARS,
     days_per_year: int = PILOT_DAYS_PER_YEAR,
@@ -197,7 +198,8 @@ def run_pilot(
         "startup",
         f"run_kind={run_kind} years={list(map(int, years))} dates={list(pilot_dates)} "
         f"stocks={len(pilot_codes)} expected_stock_days={len(pilot_dates) * len(pilot_codes)} "
-        f"workers={int(workers)} compute_workers={compute_workers} output_root={pilot_root} "
+        f"workers={int(workers)} compute_workers={compute_workers} "
+        f"parser_threads={int(parser_threads_per_stream)} output_root={pilot_root} "
         f"execute_notebook={bool(execute_notebook)}",
     )
     engine = FormalFactorEngine.from_defaults(
@@ -232,6 +234,7 @@ def run_pilot(
         phase="all",
         workers=workers,
         compute_workers=compute_workers,
+        parser_threads_per_stream=parser_threads_per_stream,
         resume=False,
         output_root=output_root,
         dates=pilot_dates,
@@ -563,14 +566,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--workers",
         type=int,
-        default=16,
+        default=4,
         help="bounded concurrent whole-day extractions (scheduler maximum: 16)",
     )
     parser.add_argument(
         "--compute-workers",
         type=int,
-        default=None,
-        help="bounded concurrent compute tasks (default: scheduler CPU-quota policy)",
+        default=8,
+        help="bounded concurrent compute tasks",
+    )
+    parser.add_argument(
+        "--parser-threads",
+        type=int,
+        default=8,
+        help="Arrow parser thread-pool size",
     )
     parser.add_argument(
         "--execute-notebook",
@@ -621,6 +630,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     return run_pilot(
         workers=args.workers,
         compute_workers=args.compute_workers,
+        parser_threads_per_stream=args.parser_threads,
         execute_notebook=options.execute_notebook,
         kernel_name=args.kernel,
         run_kind=options.run_kind,

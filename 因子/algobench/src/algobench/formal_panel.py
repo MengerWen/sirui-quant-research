@@ -143,7 +143,7 @@ class FormalPanelConsumer:
         factor_seconds = time.perf_counter() - factor_started
         if self.emit_progress:
             print(
-                f"[pilot][stock-day-factor] date={item.date} code={item.code} "
+                f"[formal][stock-day-factor] date={item.date} code={item.code} "
                 f"status=complete seconds={factor_seconds:.3f}",
                 flush=True,
             )
@@ -250,8 +250,9 @@ def run_formal_panel(
     *,
     start: str = RESEARCH_START,
     end: str = RESEARCH_END,
-    workers: int = 16,
-    compute_workers: int | None = None,
+    workers: int = 4,
+    compute_workers: int | None = 8,
+    parser_threads_per_stream: int = 8,
     resume: bool = False,
     phase: str = "all",
     output_root: str | Path | None = None,
@@ -412,6 +413,7 @@ def run_formal_panel(
         settings = settings_factory(
             extract_workers=worker_count,
             compute_workers=compute_workers,
+            parser_threads_per_stream=parser_threads_per_stream,
         )
         scheduler = scheduler_factory(
             settings,
