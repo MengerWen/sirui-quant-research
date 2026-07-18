@@ -3,8 +3,9 @@
 
 Replaces `python -m algobench.cli rqdata-fetch` as the default provider for
 trading_calendar / instruments / daily_price / st_status / daily_price_adjusted
-and the explicit Doris L2 availability scan.  RQData stays available as the
-fallback provider.
+without querying L2.  The legacy explicit pilot availability scan is opt-in
+only and is never required by the formal runner.  There is no formal RQData
+fallback.
 """
 
 from __future__ import annotations
@@ -39,10 +40,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
     parser.add_argument("--force", action="store_true")
-    parser.add_argument(
+    availability = parser.add_mutually_exclusive_group()
+    availability.add_argument(
         "--skip-availability",
         action="store_true",
-        help="skip the explicit Doris L2 availability scan (reference tables only)",
+        help="explicitly keep the default of fetching L1 reference tables only",
+    )
+    availability.add_argument(
+        "--include-pilot-availability",
+        action="store_true",
+        help=(
+            "opt in to the legacy configured-stock/date L2 availability scan; "
+            "not used by formal runs"
+        ),
     )
     return parser
 
@@ -53,7 +63,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     result = fetch_l1_reference(
         cfg,
         force=args.force,
-        include_availability=not args.skip_availability,
+        include_availability=args.include_pilot_availability,
     )
     rows = sum(item.rows for item in [*result.records, *result.adjusted_records] if item.status != "failed")
     failed = [item for item in [*result.records, *result.adjusted_records] if item.status == "failed"]

@@ -313,6 +313,8 @@ def test_instrument_filter_keeps_only_overlapping_shenzhen_common_stocks():
 
 
 def test_doris_l2_availability_checks_each_exact_stock_date(monkeypatch, local_tmp):
+    """The legacy 2x2 pilot artifact is derived data, not formal-period coverage."""
+
     repository = Path(__file__).resolve().parents[3]
     cfg = SimpleNamespace(
         lowlat_src=repository / "因子" / "lowlat" / "src",

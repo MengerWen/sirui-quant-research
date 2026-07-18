@@ -1152,7 +1152,13 @@ def scan_doris_l2_availability(
     dates: Sequence[str],
     force: bool,
 ) -> list[str]:
-    """Persist derived availability from one streamed order-table query per day."""
+    """Persist a legacy pilot-scope derived availability artifact.
+
+    This explicit stock/date scan is retained for attention-pilot compatibility
+    and small contract tests only.  It is not evidence of formal-period coverage;
+    the formal runner derives its separate availability telemetry from the
+    already-loaded order/trade/cancel day and never calls this function.
+    """
     from ..paths import ensure_reuse_paths
 
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)

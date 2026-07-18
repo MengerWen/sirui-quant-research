@@ -67,3 +67,15 @@ def test_runbook_preflight_does_not_require_protected_local_scratch():
     assert "/cache-data" not in runbook
     assert "/fdb" not in runbook
     assert "第 1–5 步不以本地 scratch 挂载为前置条件" in runbook
+
+
+def test_step7a_preflight_is_l1_only_and_has_no_availability_prerequisite():
+    runbook = RUNBOOK_PATH.read_text(encoding="utf-8")
+
+    assert "load_formal_dates" in runbook
+    assert "load_formal_universe" in runbook
+    assert 'jq -e \'.passed == true\'' in runbook
+    assert '"availability_prerequisite": False' in runbook
+    assert '"l2_queries": 0' in runbook
+    assert "不得生成 1,579 日 availability" in runbook
+    assert "python -m algobench.cli rqdata-fetch" not in runbook

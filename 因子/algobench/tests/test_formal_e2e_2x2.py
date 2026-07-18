@@ -198,8 +198,9 @@ class _SyntheticScheduler:
     events: dict[tuple[str, str], pd.DataFrame]
     output_root: Path
 
-    def __init__(self, settings, **_kwargs):
+    def __init__(self, settings, **kwargs):
         self.settings = settings
+        self.telemetry_sink = kwargs["telemetry_sink"]
 
     def register(self, _name, _consumer):
         return None
@@ -208,6 +209,8 @@ class _SyntheticScheduler:
         tasks = []
         dates = []
         for plan in plans:
+            from snapshot.query_plan import QueryTelemetry
+
             dates.append(
                 SimpleNamespace(
                     date=plan.date,
@@ -217,6 +220,26 @@ class _SyntheticScheduler:
                     error="",
                 )
             )
+            day_rows = sum(
+                len(type(self).events[(plan.date, code)]) for code in plan.codes
+            )
+            for table, code_count, rows in (
+                ("order", len(plan.codes), day_rows),
+                ("trade", 0, 0),
+                ("cancel", 0, 0),
+            ):
+                self.telemetry_sink(
+                    QueryTelemetry(
+                        date=plan.date,
+                        table=table,
+                        code_count=code_count,
+                        rows=rows,
+                        bytes_read=0,
+                        first_row_seconds=0.0,
+                        elapsed_seconds=0.0,
+                        peak_rss_bytes=0,
+                    )
+                )
             for code in plan.codes:
                 events = type(self).events[(plan.date, code)]
                 result = type(self).engine.run_stock_day(events, code=code, date=plan.date)
@@ -238,7 +261,11 @@ class _SyntheticScheduler:
                         payload={
                             "row": result.row,
                             "factor_telemetry": tuple(asdict(item) for item in result.telemetry),
-                            "table_rows": {"order": 1, "trade": 1, "cancel": 1},
+                            "table_rows": {
+                                "order": len(events),
+                                "trade": 0,
+                                "cancel": 0,
+                            },
                             "event_seconds": 0.001,
                             "factor_seconds": 0.009,
                             "artifact_paths": (str(pair_path), *(str(path) for path in placebo_paths)),
@@ -255,6 +282,7 @@ def _universe(_cfg, dates):
                 "date": day,
                 "code": code,
                 "exchange": "XSHE",
+                "security_type": "CS",
                 "board_type": "MainBoard" if code.startswith("0") else "GEM",
                 "listed_date": "2010-01-01",
                 "de_listed_date": "",

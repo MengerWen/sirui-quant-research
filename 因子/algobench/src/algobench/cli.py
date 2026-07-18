@@ -58,7 +58,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--skip-availability",
         action="store_true",
-        help="l1-fetch only: skip the explicit Doris L2 availability scan",
+        help="l1-fetch only: explicitly keep the default of no pilot L2 scan",
+    )
+    parser.add_argument(
+        "--include-pilot-availability",
+        action="store_true",
+        help=(
+            "l1-fetch only: opt in to the legacy explicit pilot availability "
+            "scan; never required by the formal runner"
+        ),
     )
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
@@ -89,7 +97,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "market-fetch":
         run_market_fetch(cfg, force=args.force)
     if args.command == "l1-fetch":
-        return run_l1_fetch(cfg, force=args.force, skip_availability=args.skip_availability)
+        if args.skip_availability and args.include_pilot_availability:
+            raise ValueError(
+                "--skip-availability and --include-pilot-availability conflict"
+            )
+        return run_l1_fetch(
+            cfg,
+            force=args.force,
+            include_pilot_availability=args.include_pilot_availability,
+        )
     if args.command == "rqdata-fetch":
         return run_rqdata_fetch(cfg, force=args.force, live_smoke=args.live_smoke)
     if args.command == "attention-price-fetch":
@@ -455,10 +471,19 @@ def run_market_fetch(cfg: BenchConfig, *, force: bool = False) -> None:
             print(f"- {warning}")
 
 
-def run_l1_fetch(cfg: BenchConfig, *, force: bool = False, skip_availability: bool = False) -> int:
+def run_l1_fetch(
+    cfg: BenchConfig,
+    *,
+    force: bool = False,
+    include_pilot_availability: bool = False,
+) -> int:
     from .anchors.l1_fetch import fetch_l1_reference
 
-    result = fetch_l1_reference(cfg, force=force, include_availability=not skip_availability)
+    result = fetch_l1_reference(
+        cfg,
+        force=force,
+        include_availability=include_pilot_availability,
+    )
     total = [*result.records, *result.adjusted_records]
     failed = [item for item in total if item.status == "failed"]
     print(f"l1 batches: {len(total)}")

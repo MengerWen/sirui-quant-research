@@ -182,6 +182,29 @@ def test_fetch_writes_all_datasets_with_frozen_schemas(cfg, monkeypatch):
     assert generation_gate.tolist() == [True]
 
 
+def test_l1_fetch_default_never_runs_the_legacy_l2_availability_scan(
+    cfg, monkeypatch
+):
+    monkeypatch.setattr(
+        l1_fetch,
+        "scan_doris_l2_availability",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("default L1 fetch must not query L2 availability")
+        ),
+    )
+
+    result = fetch_l1_reference(cfg, runner=FakeL1Runner(_synthetic_frames()))
+
+    assert result.passed, result.warnings
+    assert not (
+        cfg.output_root
+        / "anchors"
+        / "raw"
+        / "reference"
+        / "doris_l2_availability"
+    ).exists()
+
+
 def test_adjusted_asof_reanchoring_known_answers(cfg):
     runner = FakeL1Runner(_synthetic_frames())
     fetch_l1_reference(cfg, runner=runner, include_availability=False)

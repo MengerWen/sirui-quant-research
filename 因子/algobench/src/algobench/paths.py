@@ -282,6 +282,30 @@ def formal_panel_telemetry_path(output_root: str | Path, date: str) -> Path:
     return formal_panel_root(output_root) / "shards" / f"date={date}.telemetry.json"
 
 
+def formal_l2_availability_root(output_root: str | Path) -> Path:
+    """Small formal-run audit artifacts derived from the already-loaded L2 day."""
+
+    return formal_panel_root(output_root) / "l2_availability"
+
+
+def formal_l2_availability_path(output_root: str | Path, date: str) -> Path:
+    return (
+        formal_l2_availability_root(output_root)
+        / f"date={date}"
+        / "availability.parquet"
+    )
+
+
+def formal_l2_availability_manifest_path(
+    output_root: str | Path, date: str
+) -> Path:
+    return (
+        formal_l2_availability_root(output_root)
+        / f"date={date}"
+        / "availability.manifest.json"
+    )
+
+
 def formal_pair_candidate_path(output_root: str | Path, code: str, date: str) -> Path:
     return (
         Path(output_root)

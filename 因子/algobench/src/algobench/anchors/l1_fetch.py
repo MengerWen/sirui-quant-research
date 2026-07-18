@@ -19,9 +19,9 @@ Semantics mirrored from the RQData path:
   re-anchored to the factor as of ``adjusted_end_date`` so the anchor is
   deterministic and reproducible: ``px_adj = px * f(d) / f(anchor)``.
 
-``rqdata_fetch`` remains available as the fallback provider; margin/LHB/index
-datasets are intentionally not produced here (out of scope for the formal
-factor work).
+The formal chain has no RQData fallback.  Legacy normalisation/schema helpers
+remain imported for cache compatibility; margin/LHB/index datasets are
+intentionally not produced here (out of scope for the formal factor work).
 """
 
 from __future__ import annotations
@@ -266,7 +266,7 @@ def fetch_l1_reference(
     *,
     force: bool = False,
     runner: l1_io.QueryRunner | None = None,
-    include_availability: bool = True,
+    include_availability: bool = False,
 ) -> L1FetchResult:
     params = dict(cfg.raw.get("l1", {}))
     rq_params = dict(cfg.raw.get("rqdata", {}))

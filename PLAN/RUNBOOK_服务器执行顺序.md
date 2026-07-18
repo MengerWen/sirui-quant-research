@@ -55,11 +55,9 @@ cd "$SIRUI_REPO_ROOT/因子/algobench"
 python -m algobench.cli l1-fetch --config configs/default.yaml
 # 现有正式五数据集存在多 generation 且用户明确批准完整覆盖刷新时：
 # python -m algobench.cli l1-fetch --config configs/default.yaml --force --skip-availability
-# 仅在 Doris l1 不可用且人工批准回退时：
-# python -m algobench.cli rqdata-fetch --config configs/default.yaml
 ```
 
-**输入**：公司 Doris `l1` 的 SELECT-only 表、`configs/default.yaml`；RQData 只作人工批准回退。**输出路径**：`$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/`，以及稳定的 `attention/prices/adjusted_daily/`。**schema/manifest**：五数据集 `trading_calendar/instruments/daily_price/daily_price_adjusted/st_status`；provider 必须精确为 `DorisL1`（回退时为 `RQData`）；`batch_manifest.jsonl` 与 adjusted manifest 记录 schema、hash、fetched_at。**验收**：无 failed/duplicate/abnormal batch，五数据集所有 current shard 只有一个完整 UTC `fetched_at` 时间戳，日期覆盖 D1 至 D4 余量。**blocked/fail-closed**：混合 provider、同日不同秒也属于混合 generation、schema 漂移或日期不足均阻断；不得把缺失 baseline 填 0。**resume 粒度**：相同内容 hash 的 batch 复用；部分刷新造成多代混合时 fail-closed。`--force --skip-availability` 会完整覆盖正式五数据集 cache，但不重查 L2 availability，只能在用户审核旧 cache 与磁盘门后明确批准执行。**资源门**：本步是唯一 L1 SQL fetch 阶段；不碰 L2 三表。**磁盘门**：刷新前后记录 reference/adjusted 体积。**失败排查**：核对只读 login-path、`SIRUI_L1_DB_NAME=l1`、SQL 白名单和 manifest error；不得通过改写旧 parquet 的 `fetched_at` 冒充重新 fetch，不得另写 L1 业务直连。**【用户回填】**：provider、日期范围、dataset 行数、精确 generation、manifest hash、cache 体积。
+**输入**：公司 Doris `l1` 的 SELECT-only 表、`configs/default.yaml`；正式链不允许 RQData 回退，也不运行 `rqdata-fetch`。**输出路径**：`$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/`，以及稳定的 `attention/prices/adjusted_daily/`。**schema/manifest**：五数据集 `trading_calendar/instruments/daily_price/daily_price_adjusted/st_status`；provider 必须精确为 `DorisL1`；`batch_manifest.jsonl` 与 adjusted manifest 记录 schema、hash、fetched_at。**验收**：无 failed/duplicate/abnormal batch，五数据集所有 current shard 只有一个完整 UTC `fetched_at` 时间戳，日期覆盖 D1 至 D4 余量。**blocked/fail-closed**：混合 provider、同日不同秒也属于混合 generation、schema 漂移或日期不足均阻断；不得把缺失 baseline 填 0。**resume 粒度**：相同内容 hash 的 batch 复用；部分刷新造成多代混合时 fail-closed。`--force --skip-availability` 会完整覆盖正式五数据集 cache，但不重查 L2 availability，只能在用户审核旧 cache 与磁盘门后明确批准执行。**资源门**：本步是唯一 L1 SQL fetch 阶段；不碰 L2 三表。**磁盘门**：刷新前后记录 reference/adjusted 体积。**失败排查**：核对只读 login-path、`SIRUI_L1_DB_NAME=l1`、SQL 白名单和 manifest error；不得通过改写旧 parquet 的 `fetched_at` 冒充重新 fetch，不得另写 L1 业务直连或改用 RQData。**【用户回填】**：provider、日期范围、dataset 行数、精确 generation、manifest hash、cache 体积。
 
 ## 3. L1 manifest、schema、日期与 fetched_at 验收
 
@@ -192,7 +190,106 @@ snapshot_tree() {
 }
 ```
 
-### 7A. 训练期 panel（固定 L2）
+### 7A.0 部署后只读轻量 preflight
+
+本 preflight 在创建正式 driver 前单独执行。它只读 Git 与已经验收的 L1 cache；除输出/临时目录可写探针和 acceptance lock 探针外不写业务数据，不查询 L2，不扫描全期 availability，不访问 RQData。正式日期直接来自 `DorisL1/l1-v1` 的 `trading_calendar` manifest-selected cache，首日候选直接来自同代 `instruments` 与逐日 `st_status`；`doris_l2_availability` 不再是 7A 启动条件。
+
+```bash
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
+cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
+set -Eeuo pipefail
+
+REVISION="$(git rev-parse HEAD)"
+printf 'REVISION=%s\n' "$REVISION"
+test -z "$(git status --porcelain)"
+test "$SIRUI_L1_DB_NAME" = l1
+test "$SIRUI_DB_NAME" = l2
+command -v jq >/dev/null
+command -v flock >/dev/null
+test -x /usr/bin/time
+/usr/bin/time --version | head -n 1
+python scripts/run_guarded.py --help >/dev/null
+
+python scripts/validate_reference_cache.py \
+  --config 因子/algobench/configs/default.yaml --json \
+  | tee /tmp/step7a_l1_reference_validation.json
+jq -e '.passed == true' /tmp/step7a_l1_reference_validation.json >/dev/null
+jq -e '
+  (.datasets.trading_calendar.date_min <= "2020-01-02")
+  and (.datasets.trading_calendar.date_max >= "2022-12-31")
+' /tmp/step7a_l1_reference_validation.json >/dev/null
+
+python - <<'PY'
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+repo = Path(os.environ["SIRUI_REPO_ROOT"]).resolve()
+sys.path.insert(0, str(repo / "因子" / "algobench" / "src"))
+
+from algobench.config import load_config
+from algobench.formal_reference import load_formal_dates, load_formal_universe
+
+cfg = load_config(repo / "因子" / "algobench" / "configs" / "default.yaml")
+dates = load_formal_dates(
+    cfg,
+    start_date="2020-01-02",
+    end_date="2022-12-31",
+)
+assert dates, "formal L1 calendar returned no training dates"
+assert dates[0] == "2020-01-02", dates[0]
+assert dates[-1] >= "2022-12-30", dates[-1]
+assert len(dates) >= 700, len(dates)
+jan = [day for day in dates if day.startswith("2020-01-")]
+assert jan, "formal loader returned no 2020-01 trading dates"
+first = load_formal_universe(cfg, [jan[0]])
+assert not first.empty, f"formal universe is empty on {jan[0]}"
+assert not first.duplicated(["date", "code"]).any()
+assert first["exchange"].astype(str).eq("XSHE").all()
+assert first["security_type"].astype(str).eq("CS").all()
+assert first["code"].astype(str).map(
+    lambda value: re.fullmatch(r"[03]\d{5}", value) is not None
+).all()
+print(json.dumps({
+    "status": "PASS",
+    "source": "accepted DorisL1 cache only",
+    "training_date_count": len(dates),
+    "training_first": dates[0],
+    "training_last": dates[-1],
+    "january_2020_date_count": len(jan),
+    "first_universe_date": jan[0],
+    "first_universe_code_count": int(first["code"].nunique()),
+    "availability_prerequisite": False,
+    "l2_queries": 0,
+    "rqdata_access": False,
+}, sort_keys=True))
+PY
+
+mkdir -p "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
+for target in "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"; do
+  probe="$(mktemp "$target/.step7a-preflight.XXXXXX")"
+  rm -f "$probe"
+done
+ACCEPT="$SIRUI_OUTPUT_ROOT/algobench/reports/acceptance"
+mkdir -p "$ACCEPT"
+(
+  exec 8>"$ACCEPT/acceptance-chain.lock"
+  flock -n 8
+  echo "ACCEPTANCE_LOCK=PASS"
+)
+echo "STEP7A_PREFLIGHT=PASS revision=$REVISION"
+```
+
+任何 assertion、Git clean gate、L1 validator、可写探针、lock 或 guard 工具检查失败都必须先修复并重跑 preflight。这里不得补跑 `rqdata-fetch`，不得生成 1,579 日 availability，也不得以任何形式预读训练期 L2。
+
+### 7A.1 训练期 panel（固定 L2）
+
+每月严格串行。每天由 formal L1 loader 产生显式候选 code，`DailyScheduler` 仅通过 `lv2_snapshot_workspace/src/snapshot/io.py` 对 order/trade/cancel 各读一次整日数据并在内存按 code 分发。`panel_win0930_1030/l2_availability/date=...` 只记录这次成功读取中实际出现 L2 行的 code，是带 hash/row-count/`l2_replay_count=0` 的小型审计副产物；它既不触发第二次查询，也不是下一日或下一月的前置 universe。三表全空的候选得到 schema-complete no-evidence/NaN 行；SQL、解析、schema、consumer 或日级查询遥测不完整则该日进入 failed、CLI 非零、guard 失败，因而不能写本轮成功 marker 或 CHAIN。
 
 ```bash
 export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
@@ -317,9 +414,16 @@ jq -n \
     artifacts_sha256:$artifacts_sha256}' \
   > "$RUN_DIR/STEP7A_SUCCESS.json.tmp"
 mv "$RUN_DIR/STEP7A_SUCCESS.json.tmp" "$RUN_DIR/STEP7A_SUCCESS.json"
+STEP7A_MARKER_SHA256="$(
+  sha256sum "$RUN_DIR/STEP7A_SUCCESS.json" | cut -d' ' -f1
+)"
 printf '%s\t%s\n' "$RUN_DIR/STEP7A_SUCCESS.json" \
-  "$(sha256sum "$RUN_DIR/STEP7A_SUCCESS.json" | cut -d' ' -f1)" \
+  "$STEP7A_MARKER_SHA256" \
   >> "$ACCEPT/CHAIN.jsonl.d/7A.tsv"
+test "$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7A.tsv" | cut -f1)" \
+  = "$RUN_DIR/STEP7A_SUCCESS.json"
+test "$(tail -n 1 "$ACCEPT/CHAIN.jsonl.d/7A.tsv" | cut -f2)" \
+  = "$STEP7A_MARKER_SHA256"
 echo "STEP7A=PASS run_dir=$RUN_DIR"
 ```
 

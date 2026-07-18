@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -14,7 +16,12 @@ from algobench.formal_panel import (
     assert_szse_extracted_frame,
     run_formal_panel,
 )
-from algobench.paths import formal_panel_shard_path, formal_panel_telemetry_path
+from algobench.paths import (
+    formal_l2_availability_manifest_path,
+    formal_l2_availability_path,
+    formal_panel_shard_path,
+    formal_panel_telemetry_path,
+)
 
 
 DAY1 = "2024-01-02"
@@ -34,23 +41,88 @@ class _FakeEngine:
     catalog = SimpleNamespace(registry_hash="registry-hash")
     scorer_registry = SimpleNamespace(registry_hash="scorer-hash")
 
+    def empty_stock_day_result(self, *, code, date):
+        return SimpleNamespace(
+            row=pd.DataFrame(
+                [
+                    {
+                        "date": date,
+                        "code": code,
+                        "engine_schema_version": "formal_engine_v1",
+                        "config_hash": "engine-config",
+                        "registry_hash": "registry-hash",
+                        "scorer_registry_hash": "scorer-hash",
+                        FORMAL_COLUMNS[0]: np.nan,
+                        FORMAL_COLUMNS[1]: np.nan,
+                        "diag__f01__coverage_count": np.nan,
+                    }
+                ]
+            ),
+            telemetry=(
+                SimpleNamespace(
+                    specification_id="formal_a",
+                    status="skipped",
+                ),
+            ),
+            pair_candidates=pd.DataFrame(),
+            placebo_sufficient=SimpleNamespace(),
+        )
+
 
 class _FakeScheduler:
     calls: list[tuple[object, ...]] = []
     drop_column = ""
+    failed_dates: set[str] = set()
+    no_data_codes: set[str] = set()
+    omitted_telemetry_tables: set[str] = set()
 
     def __init__(self, settings, **kwargs):
         self.settings = settings
         self.consumers = []
+        self.telemetry_sink = kwargs.get("telemetry_sink")
 
     def register(self, name, consumer):
         self.consumers.append((name, consumer))
 
     def run(self, plans, *, manifest_path=None):
+        from snapshot.query_plan import QueryTelemetry
+
         type(self).calls.append(tuple(plans))
         tasks = []
         dates = []
         for plan in plans:
+            if plan.date in type(self).failed_dates:
+                dates.append(
+                    SimpleNamespace(
+                        date=plan.date,
+                        status="failed",
+                        code_count=0,
+                        elapsed_seconds=0.0,
+                        error="synthetic Doris parse failure",
+                    )
+                )
+                continue
+            available_codes = [
+                code
+                for code in (plan.codes or ())
+                if code not in type(self).no_data_codes
+            ]
+            per_code_rows = {"order": 10, "trade": 15, "cancel": 5}
+            for table, rows in per_code_rows.items():
+                if table in type(self).omitted_telemetry_tables:
+                    continue
+                self.telemetry_sink(
+                    QueryTelemetry(
+                        date=plan.date,
+                        table=table,
+                        code_count=len(available_codes),
+                        rows=rows * len(available_codes),
+                        bytes_read=100 * len(available_codes),
+                        first_row_seconds=0.01,
+                        elapsed_seconds=0.1,
+                        peak_rss_bytes=1024,
+                    )
+                )
             dates.append(
                 SimpleNamespace(
                     date=plan.date,
@@ -61,6 +133,20 @@ class _FakeScheduler:
                 )
             )
             for code in plan.codes or ():
+                if code in type(self).no_data_codes:
+                    tasks.append(
+                        SimpleNamespace(
+                            consumer=FORMAL_PANEL_CONSUMER_NAME,
+                            date=plan.date,
+                            code=code,
+                            status="skipped_no_data",
+                            input_rows=0,
+                            elapsed_seconds=0.0,
+                            error="no rows for the explicit stock-day scope",
+                            payload=None,
+                        )
+                    )
+                    continue
                 row = {
                     "date": plan.date,
                     "code": code,
@@ -102,6 +188,9 @@ class _FakeScheduler:
 def _reset_scheduler():
     _FakeScheduler.calls = []
     _FakeScheduler.drop_column = ""
+    _FakeScheduler.failed_dates = set()
+    _FakeScheduler.no_data_codes = set()
+    _FakeScheduler.omitted_telemetry_tables = set()
     SETTINGS_CALLS.clear()
 
 
@@ -112,6 +201,7 @@ def _universe(_cfg, dates):
                 "code": code,
                 "date": day,
                 "exchange": "XSHE",
+                "security_type": "CS",
                 "board_type": "MainBoard",
                 "listed_date": "2000-01-01",
                 "de_listed_date": "",
@@ -139,17 +229,18 @@ def _run(
     *,
     resume: bool,
     compute_workers: int | None = None,
+    dates: tuple[str, ...] = (DAY1, DAY2),
 ):
     return run_formal_panel(
         _FakeConfig(output_root=tmp_path),
-        start=DAY1,
-        end=DAY2,
+        start=min(dates),
+        end=max(dates),
         phase="all",
         workers=2,
         compute_workers=compute_workers,
         resume=resume,
         output_root=tmp_path,
-        dates=(DAY1, DAY2),
+        dates=dates,
         universe_loader=_universe,
         scheduler_factory=_FakeScheduler,
         settings_factory=_settings_factory,
@@ -178,9 +269,54 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             FORMAL_COLUMNS
         )
         telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
-        assert telemetry["universe"]["version"] == "rqdata_instruments_szse_cs_l2_v1"
+        assert telemetry["universe"]["version"] == "doris_l1_instruments_szse_cs_pit_v2"
         assert telemetry["universe"]["code_count"] == 2
         assert telemetry["formal_columns"] == list(FORMAL_COLUMNS)
+        assert telemetry["l2_query_status"] == "success"
+        assert telemetry["l2_queries_per_table"] == {
+            "cancel": 1,
+            "order": 1,
+            "trade": 1,
+        }
+        assert telemetry["l2_query_count"] == 3
+        assert telemetry["l2_replay_count"] == 0
+        availability = pd.read_parquet(formal_l2_availability_path(tmp_path, day))
+        assert availability["code"].tolist() == ["000001", "300001"]
+        availability_manifest = json.loads(
+            formal_l2_availability_manifest_path(tmp_path, day).read_text(
+                encoding="utf-8"
+            )
+        )
+        assert availability_manifest["provider"] == "Apache Doris"
+        assert (
+            availability_manifest["schema_version"]
+            == "formal_l2_availability_v1"
+        )
+        assert (
+            availability_manifest["source_gateway"]
+            == "lv2_snapshot_workspace/src/snapshot/io.py"
+        )
+        assert availability_manifest["date"] == day
+        assert (
+            availability_manifest["code_scope"]
+            == "explicit formal L1 eligible universe"
+        )
+        assert availability_manifest["candidate_code_count"] == 2
+        assert availability_manifest["available_code_count"] == 2
+        assert len(availability_manifest["candidate_codes_hash"]) == 64
+        assert len(availability_manifest["available_codes_hash"]) == 64
+        assert availability_manifest["parquet_sha256"] == hashlib.sha256(
+            formal_l2_availability_path(tmp_path, day).read_bytes()
+        ).hexdigest()
+        assert availability_manifest["l2_replay_count"] == 0
+        assert availability_manifest["l2_queries_per_table"] == {
+            "cancel": 1,
+            "order": 1,
+            "trade": 1,
+        }
+        assert not list(
+            formal_l2_availability_path(tmp_path, day).parent.glob("*.tmp")
+        )
 
     _FakeScheduler.calls = []
     second = _run(tmp_path, resume=True)
@@ -208,6 +344,141 @@ def test_runner_refuses_to_write_a_shard_missing_a_yaml_engine_column(tmp_path):
         _run(tmp_path, resume=False)
 
     assert not formal_panel_shard_path(tmp_path, DAY1).exists()
+
+
+def test_no_l2_rows_produce_schema_complete_no_evidence_not_zero(
+    tmp_path, monkeypatch
+):
+    _FakeScheduler.no_data_codes = {"300001"}
+    monkeypatch.setattr(
+        "algobench.formal_panel.write_pair_candidates", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        "algobench.formal_panel.write_placebo_sufficient",
+        lambda *_args, **_kwargs: (),
+    )
+
+    result = _run(tmp_path, resume=False, dates=(DAY1,))
+
+    assert result.failed_dates == ()
+    panel = pd.read_parquet(formal_panel_shard_path(tmp_path, DAY1))
+    empty_row = panel.loc[panel["code"].eq("300001")].iloc[0]
+    assert pd.isna(empty_row[FORMAL_COLUMNS[0]])
+    assert pd.isna(empty_row[FORMAL_COLUMNS[1]])
+    availability = pd.read_parquet(
+        formal_l2_availability_path(tmp_path, DAY1)
+    )
+    assert availability["code"].tolist() == ["000001"]
+    telemetry = json.loads(
+        formal_panel_telemetry_path(tmp_path, DAY1).read_text(encoding="utf-8")
+    )
+    assert telemetry["available_codes"] == ["000001"]
+    assert telemetry["no_evidence_codes"] == ["300001"]
+
+
+def test_failed_daily_l2_query_writes_no_success_artifacts(tmp_path):
+    _FakeScheduler.failed_dates = {DAY1}
+
+    result = _run(tmp_path, resume=False, dates=(DAY1,))
+
+    assert result.processed_dates == ()
+    assert result.failed_dates == (DAY1,)
+    assert not formal_panel_shard_path(tmp_path, DAY1).exists()
+    assert not formal_panel_telemetry_path(tmp_path, DAY1).exists()
+    assert not formal_l2_availability_path(tmp_path, DAY1).exists()
+    assert not formal_l2_availability_manifest_path(tmp_path, DAY1).exists()
+
+
+def test_incomplete_daily_query_telemetry_fails_closed(tmp_path):
+    _FakeScheduler.omitted_telemetry_tables = {"cancel"}
+
+    result = _run(tmp_path, resume=False, dates=(DAY1,))
+
+    assert result.failed_dates == (DAY1,)
+    assert not formal_panel_shard_path(tmp_path, DAY1).exists()
+    assert not formal_panel_telemetry_path(tmp_path, DAY1).exists()
+    assert not formal_l2_availability_path(tmp_path, DAY1).exists()
+    assert not formal_l2_availability_manifest_path(tmp_path, DAY1).exists()
+
+
+def test_resume_recomputes_when_availability_telemetry_is_tampered(tmp_path):
+    first = _run(tmp_path, resume=True, dates=(DAY1,))
+    assert first.processed_dates == (DAY1,)
+    manifest_path = formal_l2_availability_manifest_path(tmp_path, DAY1)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["available_codes_hash"] = "tampered"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    _FakeScheduler.calls = []
+
+    second = _run(tmp_path, resume=True, dates=(DAY1,))
+
+    assert second.processed_dates == (DAY1,)
+    assert second.skipped_dates == ()
+    assert len(_FakeScheduler.calls) == 1
+
+
+def test_success_outputs_only_derived_data_and_no_raw_l2_rows(tmp_path):
+    _run(tmp_path, resume=False, dates=(DAY1,))
+
+    files = [
+        path.relative_to(tmp_path).as_posix()
+        for path in tmp_path.rglob("*")
+        if path.is_file()
+    ]
+    assert not any(
+        token in path.lower()
+        for path in files
+        for token in ("/raw/", "orders.parquet", "trades.parquet", "cancels.parquet")
+    )
+    availability = pd.read_parquet(
+        formal_l2_availability_path(tmp_path, DAY1)
+    )
+    assert list(availability.columns) == [
+        "code",
+        "date",
+        "provider",
+        "schema_version",
+    ]
+
+
+def test_runner_defaults_to_formal_l1_loaders_without_availability(
+    tmp_path, monkeypatch
+):
+    day = "2020-01-02"
+    called = {"dates": 0, "universe": 0}
+
+    def fake_dates(_cfg, *, start_date, end_date):
+        called["dates"] += 1
+        assert start_date == end_date == day
+        return (day,)
+
+    def fake_universe(_cfg, dates):
+        called["universe"] += 1
+        return _universe(_cfg, dates)
+
+    monkeypatch.setattr(
+        "algobench.formal_reference.load_formal_dates", fake_dates
+    )
+    monkeypatch.setattr(
+        "algobench.formal_reference.load_formal_universe", fake_universe
+    )
+
+    result = run_formal_panel(
+        _FakeConfig(output_root=tmp_path),
+        start=day,
+        end=day,
+        phase="all",
+        workers=1,
+        compute_workers=2,
+        resume=False,
+        output_root=tmp_path,
+        scheduler_factory=_FakeScheduler,
+        settings_factory=_settings_factory,
+        engine=_FakeEngine(),
+    )
+
+    assert result.processed_dates == (day,)
+    assert called == {"dates": 1, "universe": 1}
 
 
 @pytest.mark.parametrize("bad", [["600000"], ["000001", "688001"], ["200001"]])

@@ -27,7 +27,11 @@ RQData / Doris l1 等参考数据缓存不属于 Doris Level-2 原始订单簿�
   `event_records.parquet`、`train_events.parquet` 或 `test_events.parquet`，只落聚类订单子集、
   生命周期、OFI、相关性、稳定性、模型和报告。
 - `algobench`：只落 lifecycle、flags、panel、anchor、scorecard、模型和报告；attention
-  调度过程中原始三表只驻留内存。
+  与 formal 调度过程中原始三表只驻留内存。formal 的
+  `panel_win0930_1030/l2_availability/date=*/availability.parquet` 仅含
+  `code/date/provider/schema_version`，由同一次成功的日级三表读取派生；manifest
+  记录候选/实际 code hash、三表行数、每表一次查询及 `l2_replay_count=0`，不得为它
+  发起第二次 L2 查询。
 - 正式二阶段：只落 `pair_candidates`、`placebo_sufficient`、strict-prior baseline、
   stage-2 raw/idio panel 与 manifest；这些都是不可逆充分统计或股票日聚合，manifest 必须
   声明 `l2_replay_count=0`。禁止为 placebo/idio 再抽一次 L2 或把充分统计扩成可还原逐笔行。

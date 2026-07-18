@@ -12,8 +12,9 @@ runtime:
   skip_existing: true
   max_stock_day_seconds: 120
 
-# Shared RQData cache range for PLAN §7 labels. The extra tail is target-only:
-# factor D1 dates still stop at 2026-07-01.
+# Legacy key retained for the provider-neutral reference-cache date contract.
+# Formal runs are DorisL1-only and this section does not authorise rqdata-fetch.
+# The extra tail is target-only; factor D1 dates still stop at 2026-07-01.
 rqdata:
   start_date: "2020-01-01"
   # D1 factors stop at 2026-07-01; keep the reviewed target-price margin
@@ -23,8 +24,8 @@ rqdata:
   code_batch_size: 150
   min_coverage: 0.95
 
-# Default reference-data provider: company Doris l1 database (read-only,
-# fetch stage only).  RQData (section above) stays as the fallback provider.
+# Formal reference-data provider: company Doris l1 database (read-only,
+# fetch stage only). There is no RQData fallback in the formal chain.
 l1:
   start_date: "2020-01-01"
   end_date: "2026-07-10"
@@ -36,9 +37,9 @@ l1:
 
 universe:
   anchor_date: "2024-01-02"
-  # FIX1: this config intentionally uses the existing lowlat 15-stock universe
-  # (5/5/5). Expanding to PLAN's 20-stock universe should be done by changing
-  # only this config and regenerating the list with lowlat.batch.
+  # Pilot/legacy availability scope only. The formal runner deliberately ignores
+  # this 15-stock/date list and builds each daily candidate set from accepted L1
+  # calendar/instruments/ST caches; formal availability is a post-read byproduct.
   high_n: 5
   medium_n: 5
   low_n: 5

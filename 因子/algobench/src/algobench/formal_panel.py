@@ -1,8 +1,8 @@
 """Resumable full-sample orchestration for the formal 09:30--10:30 panel.
 
-This module is an orchestration layer only.  It reuses the cached RQData
-instrument universe, the one-plan-per-date snapshot scheduler, and the formal
-single-replay engine.  It never opens Doris or RQData directly.
+This module is an orchestration layer only.  It reuses accepted company Doris
+L1 reference caches, the one-plan-per-date snapshot scheduler, and the formal
+single-replay engine.  It never opens Doris directly and never uses RQData.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import threading
 import time
 from typing import Callable, Mapping, Sequence
 
@@ -33,6 +34,8 @@ from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
+    formal_l2_availability_manifest_path,
+    formal_l2_availability_path,
     formal_pair_candidate_path,
     formal_placebo_sufficient_root,
     formal_panel_root,
@@ -42,8 +45,12 @@ from .paths import (
 
 
 FORMAL_PANEL_CONSUMER_NAME = "formal_panel_win0930_1030"
-FORMAL_PANEL_RUNNER_SCHEMA_VERSION = "formal_panel_runner_v1"
-UNIVERSE_VERSION = "rqdata_instruments_szse_cs_l2_v1"
+FORMAL_PANEL_RUNNER_SCHEMA_VERSION = "formal_panel_runner_v2"
+FORMAL_L2_AVAILABILITY_SCHEMA_VERSION = "formal_l2_availability_v1"
+UNIVERSE_VERSION = "doris_l1_instruments_szse_cs_pit_v2"
+L2_TABLES = ("order", "trade", "cancel")
+L2_PROVIDER = "Apache Doris"
+L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
@@ -267,9 +274,9 @@ def run_formal_panel(
     root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
 
     if date_loader is None:
-        from .attention_panel import expected_attention_dates as date_loader
+        from .formal_reference import load_formal_dates as date_loader
     if universe_loader is None:
-        from .attention_panel import load_attention_universe as universe_loader
+        from .formal_reference import load_formal_universe as universe_loader
     if scheduler_factory is None or settings_factory is None:
         from .paths import ensure_reuse_paths
 
@@ -301,7 +308,7 @@ def run_formal_panel(
             )
         )
     if not requested_dates:
-        raise ValueError("formal panel range contains no cached SZSE trading dates")
+        raise ValueError("formal panel range contains no accepted L1 trading dates")
 
     universe = universe_loader(cfg, requested_dates).copy()
     required_universe = {"code", "date"}
@@ -310,7 +317,7 @@ def run_formal_panel(
         raise ValueError(f"formal universe missing columns: {missing_universe}")
     universe["date"] = universe["date"].map(_normalise_date)
     universe["code"] = universe["code"].astype(str).str.zfill(6)
-    assert_szse_codes(universe["code"].unique(), label="RQData formal universe")
+    assert_szse_codes(universe["code"].unique(), label="Doris L1 formal universe")
     requested_code_filter = (
         set(assert_szse_codes(codes, label="requested formal codes"))
         if codes is not None
@@ -355,9 +362,13 @@ def run_formal_panel(
         )
         shard = formal_panel_shard_path(root, day)
         telemetry = formal_panel_telemetry_path(root, day)
+        availability = formal_l2_availability_path(root, day)
+        availability_manifest = formal_l2_availability_manifest_path(root, day)
         if resume and _completed_day_matches(
             shard,
             telemetry,
+            availability,
+            availability_manifest,
             fingerprint=fingerprint,
             expected_codes=expected_codes,
             formal_columns=formal_columns,
@@ -372,11 +383,27 @@ def run_formal_panel(
             "fingerprint": fingerprint,
             "shard": shard,
             "telemetry": telemetry,
+            "availability": availability,
+            "availability_manifest": availability_manifest,
         }
 
     scheduler_run = None
+    query_telemetry: dict[str, list[object]] = defaultdict(list)
+    query_telemetry_lock = threading.Lock()
     if contexts:
         from snapshot.query_plan import QueryPlan, append_query_telemetry
+
+        l2_database = os.environ.get("SIRUI_DB_NAME", "l2").strip()
+        if l2_database != "l2":
+            raise ValueError(
+                "formal panel L2 extraction requires SIRUI_DB_NAME=l2, "
+                f"got {l2_database!r}"
+            )
+
+        def capture_query_telemetry(row: object) -> None:
+            append_query_telemetry(row, output_root=root)
+            with query_telemetry_lock:
+                query_telemetry[str(getattr(row, "date"))].append(row)
 
         plans = [
             QueryPlan.create(day, context["expected_codes"])
@@ -388,9 +415,7 @@ def run_formal_panel(
         )
         scheduler = scheduler_factory(
             settings,
-            telemetry_sink=lambda row: append_query_telemetry(
-                row, output_root=root
-            ),
+            telemetry_sink=capture_query_telemetry,
         )
         scheduler.register(
             FORMAL_PANEL_CONSUMER_NAME,
@@ -431,6 +456,9 @@ def run_formal_panel(
         rows: list[pd.DataFrame] = []
         stock_seconds: list[float] = []
         table_rows: Counter[str] = Counter()
+        table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
+        available_codes: list[str] = []
+        no_evidence_codes: list[str] = []
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
         day_error = ""
         for code in context["expected_codes"]:
@@ -441,8 +469,37 @@ def run_formal_panel(
             if task.status == "done":
                 payload = task.payload
                 row = payload["row"].copy()
-                for table, count in payload.get("table_rows", {}).items():
-                    table_rows[str(table)] += int(count)
+                payload_table_rows = {
+                    str(table): int(count)
+                    for table, count in payload.get("table_rows", {}).items()
+                }
+                unexpected_tables = sorted(
+                    set(payload_table_rows).difference(L2_TABLES)
+                )
+                if unexpected_tables:
+                    day_error = (
+                        f"unexpected L2 table counts for {day} {code}: "
+                        f"{unexpected_tables}"
+                    )
+                    break
+                complete_table_rows = {
+                    table: payload_table_rows.get(table, 0) for table in L2_TABLES
+                }
+                if (
+                    any(count < 0 for count in complete_table_rows.values())
+                    or sum(complete_table_rows.values()) <= 0
+                    or sum(complete_table_rows.values()) != int(task.input_rows)
+                ):
+                    day_error = (
+                        f"inconsistent L2 row counts for {day} {code}: "
+                        f"task={task.input_rows} tables={complete_table_rows}"
+                    )
+                    break
+                available_codes.append(code)
+                for table, count in complete_table_rows.items():
+                    table_rows[table] += count
+                    if count:
+                        table_codes[table].add(code)
                 stock_seconds.append(float(payload.get("factor_seconds", task.elapsed_seconds)))
                 for value in payload.get("factor_telemetry", ()):
                     factor_counts[str(value.get("specification_id", ""))][
@@ -457,6 +514,7 @@ def run_formal_panel(
                     empty.placebo_sufficient,
                     formal_placebo_sufficient_root(root, code, day),
                 )
+                no_evidence_codes.append(code)
                 stock_seconds.append(0.0)
                 for value in empty.telemetry:
                     factor_counts[value.specification_id][value.status] += 1
@@ -474,6 +532,20 @@ def run_formal_panel(
             failed.append(day)
             continue
 
+        try:
+            l2_audit = _validate_l2_query_audit(
+                day=day,
+                query_records=query_telemetry.get(day, ()),
+                expected_codes=context["expected_codes"],
+                available_codes=available_codes,
+                no_evidence_codes=no_evidence_codes,
+                table_rows=table_rows,
+                table_codes=table_codes,
+            )
+        except ValueError:
+            failed.append(day)
+            continue
+
         panel = pd.concat(rows, ignore_index=True)
         panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
             drop=True
@@ -486,17 +558,58 @@ def run_formal_panel(
         )
         write_started = time.perf_counter()
         _atomic_write_parquet(panel, context["shard"])
+        availability = _availability_frame(day, available_codes)
+        _atomic_write_parquet(availability, context["availability"])
+        availability_sha256 = _sha256_file(context["availability"])
+        availability_manifest = {
+            "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+            "status": "success",
+            "provider": L2_PROVIDER,
+            "database": "l2",
+            "source_gateway": L2_SOURCE_GATEWAY,
+            "date": day,
+            "code_scope": "explicit formal L1 eligible universe",
+            "candidate_code_count": len(context["expected_codes"]),
+            "candidate_codes_hash": _codes_hash(context["expected_codes"]),
+            "available_code_count": len(available_codes),
+            "available_codes_hash": _codes_hash(available_codes),
+            "no_evidence_code_count": len(no_evidence_codes),
+            "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
+            "table_rows": l2_audit["table_rows"],
+            "l2_queries_per_table": l2_audit["l2_queries_per_table"],
+            "l2_query_count": l2_audit["l2_query_count"],
+            "l2_replay_count": 0,
+            "parquet_sha256": availability_sha256,
+            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+        }
+        _atomic_write_json(
+            availability_manifest, context["availability_manifest"]
+        )
         write_seconds = time.perf_counter() - write_started
         manifest = {
             **context["fingerprint"],
             "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
+            "status": "success",
             "date": day,
             "phase": phase,
             "expected_codes": list(context["expected_codes"]),
+            "available_codes": list(available_codes),
+            "available_codes_hash": _codes_hash(available_codes),
+            "no_evidence_codes": list(no_evidence_codes),
+            "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
             "output_rows": int(len(panel)),
             "formal_columns": list(formal_columns),
             "universe": context["universe"],
-            "table_rows": dict(table_rows),
+            "provider": L2_PROVIDER,
+            "database": "l2",
+            "source_gateway": L2_SOURCE_GATEWAY,
+            "l2_query_status": "success",
+            "l2_queries_per_table": l2_audit["l2_queries_per_table"],
+            "l2_query_count": l2_audit["l2_query_count"],
+            "l2_replay_count": 0,
+            "table_rows": l2_audit["table_rows"],
+            "availability_schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+            "availability_parquet_sha256": availability_sha256,
             "factor_status_counts": {
                 key: dict(value) for key, value in sorted(factor_counts.items()) if key
             },
@@ -535,12 +648,12 @@ def _universe_identity(frame: pd.DataFrame) -> dict[str, object]:
             "date",
             "code",
             "exchange",
+            "security_type",
             "board_type",
             "listed_date",
             "de_listed_date",
             "is_st",
             "is_new_listing_60d",
-            "has_l2",
         )
         if column in frame.columns
     ]
@@ -550,7 +663,10 @@ def _universe_identity(frame: pd.DataFrame) -> dict[str, object]:
         "version": UNIVERSE_VERSION,
         "fingerprint": hashlib.sha256(encoded).hexdigest(),
         "code_count": int(frame["code"].nunique()),
-        "source": "existing cached RQData instruments + daily L2 availability",
+        "source": (
+            "accepted company Doris L1 instruments + daily ST status; "
+            "no L2 availability prerequisite"
+        ),
     }
 
 
@@ -566,9 +682,7 @@ def _day_fingerprint(
     payload = {
         "date": date,
         "phase": phase,
-        "expected_codes_hash": hashlib.sha256(
-            "\n".join(expected_codes).encode("utf-8")
-        ).hexdigest(),
+        "expected_codes_hash": _codes_hash(expected_codes),
         "universe_version": universe_identity["version"],
         "universe_fingerprint": universe_identity["fingerprint"],
         "engine_config_hash": engine.config.config_hash,
@@ -584,32 +698,199 @@ def _day_fingerprint(
     return {**payload, "fingerprint": hashlib.sha256(encoded).hexdigest()}
 
 
+def _validate_l2_query_audit(
+    *,
+    day: str,
+    query_records: Sequence[object],
+    expected_codes: Sequence[str],
+    available_codes: Sequence[str],
+    no_evidence_codes: Sequence[str],
+    table_rows: Mapping[str, int],
+    table_codes: Mapping[str, set[str]],
+) -> dict[str, object]:
+    """Prove one successful whole-day read per L2 table before any success write."""
+
+    expected = list(expected_codes)
+    available = list(available_codes)
+    no_evidence = list(no_evidence_codes)
+    if (
+        sorted(available + no_evidence) != expected
+        or set(available).intersection(no_evidence)
+    ):
+        raise ValueError(f"incomplete formal L2 code accounting for {day}")
+
+    records_by_table: dict[str, list[object]] = {
+        table: [] for table in L2_TABLES
+    }
+    for record in query_records:
+        if str(getattr(record, "date", "")) != day:
+            raise ValueError(f"L2 query telemetry date mismatch for {day}")
+        table = str(getattr(record, "table", ""))
+        if table not in records_by_table:
+            raise ValueError(f"unexpected L2 query telemetry table for {day}: {table}")
+        records_by_table[table].append(record)
+
+    queries_per_table = {
+        table: len(records_by_table[table]) for table in L2_TABLES
+    }
+    if any(count != 1 for count in queries_per_table.values()):
+        raise ValueError(
+            f"formal L2 requires exactly one successful query per table for {day}: "
+            f"{queries_per_table}"
+        )
+
+    complete_table_rows = {
+        table: int(table_rows.get(table, 0)) for table in L2_TABLES
+    }
+    for table, records in records_by_table.items():
+        record = records[0]
+        if int(getattr(record, "rows", -1)) != complete_table_rows[table]:
+            raise ValueError(f"L2 row telemetry mismatch for {day} {table}")
+        if int(getattr(record, "code_count", -1)) != len(table_codes[table]):
+            raise ValueError(f"L2 code telemetry mismatch for {day} {table}")
+
+    return {
+        "table_rows": complete_table_rows,
+        "l2_queries_per_table": queries_per_table,
+        "l2_query_count": sum(queries_per_table.values()),
+        "l2_replay_count": 0,
+    }
+
+
+def _availability_frame(day: str, codes: Sequence[str]) -> pd.DataFrame:
+    values = list(codes)
+    return pd.DataFrame(
+        {
+            "code": pd.Series(values, dtype="string"),
+            "date": pd.Series([day] * len(values), dtype="string"),
+            "provider": pd.Series([L2_PROVIDER] * len(values), dtype="string"),
+            "schema_version": pd.Series(
+                [FORMAL_L2_AVAILABILITY_SCHEMA_VERSION] * len(values),
+                dtype="string",
+            ),
+        }
+    )
+
+
+def _codes_hash(codes: Sequence[str]) -> str:
+    return hashlib.sha256("\n".join(codes).encode("utf-8")).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _completed_day_matches(
     shard: Path,
     telemetry_path: Path,
+    availability_path: Path,
+    availability_manifest_path: Path,
     *,
     fingerprint: Mapping[str, object],
     expected_codes: Sequence[str],
     formal_columns: Sequence[str],
 ) -> bool:
-    if not shard.exists() or not telemetry_path.exists():
+    if not all(
+        path.exists()
+        for path in (
+            shard,
+            telemetry_path,
+            availability_path,
+            availability_manifest_path,
+        )
+    ):
         return False
     try:
         telemetry = _read_json(telemetry_path)
+        availability_manifest = _read_json(availability_manifest_path)
         parquet = pq.ParquetFile(shard)
         keys = pd.read_parquet(shard, columns=["date", "code"])
-    except (OSError, ValueError, json.JSONDecodeError):
+        availability_parquet = pq.ParquetFile(availability_path)
+        availability = pd.read_parquet(availability_path)
+        availability_sha256 = _sha256_file(availability_path)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
         return False
+    if list(availability.columns) != [
+        "code",
+        "date",
+        "provider",
+        "schema_version",
+    ]:
+        return False
+    expected = list(expected_codes)
+    actual_available = sorted(availability["code"].astype(str).tolist())
+    actual_no_evidence = sorted(set(expected).difference(actual_available))
+    query_contract = {table: 1 for table in L2_TABLES}
     return (
-        telemetry.get("fingerprint") == fingerprint.get("fingerprint")
+        telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
+        and telemetry.get("status") == "success"
+        and telemetry.get("fingerprint") == fingerprint.get("fingerprint")
         and telemetry.get("formal_columns") == list(formal_columns)
-        and telemetry.get("expected_codes") == list(expected_codes)
-        and telemetry.get("output_rows") == len(expected_codes)
-        and parquet.metadata.num_rows == len(expected_codes)
+        and telemetry.get("expected_codes") == expected
+        and telemetry.get("output_rows") == len(expected)
+        and telemetry.get("available_codes") == actual_available
+        and telemetry.get("available_codes_hash") == _codes_hash(actual_available)
+        and telemetry.get("no_evidence_codes") == actual_no_evidence
+        and telemetry.get("no_evidence_codes_hash")
+        == _codes_hash(actual_no_evidence)
+        and telemetry.get("provider") == L2_PROVIDER
+        and telemetry.get("database") == "l2"
+        and telemetry.get("source_gateway") == L2_SOURCE_GATEWAY
+        and telemetry.get("l2_query_status") == "success"
+        and telemetry.get("l2_queries_per_table") == query_contract
+        and telemetry.get("l2_query_count") == len(L2_TABLES)
+        and telemetry.get("l2_replay_count") == 0
+        and telemetry.get("table_rows")
+        == availability_manifest.get("table_rows")
+        and telemetry.get("availability_schema_version")
+        == FORMAL_L2_AVAILABILITY_SCHEMA_VERSION
+        and telemetry.get("availability_parquet_sha256")
+        == availability_sha256
+        and parquet.metadata.num_rows == len(expected)
         and all(column in parquet.schema_arrow.names for column in formal_columns)
         and keys["date"].astype(str).eq(str(fingerprint["date"])).all()
-        and sorted(keys["code"].astype(str).tolist()) == list(expected_codes)
+        and sorted(keys["code"].astype(str).tolist()) == expected
         and not keys.duplicated(["date", "code"]).any()
+        and availability_manifest.get("schema_version")
+        == FORMAL_L2_AVAILABILITY_SCHEMA_VERSION
+        and availability_manifest.get("status") == "success"
+        and availability_manifest.get("provider") == L2_PROVIDER
+        and availability_manifest.get("database") == "l2"
+        and availability_manifest.get("source_gateway") == L2_SOURCE_GATEWAY
+        and availability_manifest.get("date") == fingerprint.get("date")
+        and availability_manifest.get("code_scope")
+        == "explicit formal L1 eligible universe"
+        and availability_manifest.get("candidate_code_count") == len(expected)
+        and availability_manifest.get("candidate_codes_hash")
+        == _codes_hash(expected)
+        and availability_manifest.get("available_code_count")
+        == len(actual_available)
+        and availability_manifest.get("available_codes_hash")
+        == _codes_hash(actual_available)
+        and availability_manifest.get("no_evidence_code_count")
+        == len(actual_no_evidence)
+        and availability_manifest.get("no_evidence_codes_hash")
+        == _codes_hash(actual_no_evidence)
+        and availability_manifest.get("l2_queries_per_table") == query_contract
+        and availability_manifest.get("l2_query_count") == len(L2_TABLES)
+        and availability_manifest.get("l2_replay_count") == 0
+        and availability_manifest.get("parquet_sha256")
+        == availability_sha256
+        and availability_parquet.schema_arrow.names
+        == ["code", "date", "provider", "schema_version"]
+        and availability_parquet.metadata.num_rows == len(actual_available)
+        and not availability.duplicated(["date", "code"]).any()
+        and set(actual_available).issubset(expected)
+        and availability["date"].astype(str).eq(str(fingerprint["date"])).all()
+        and availability["provider"].astype(str).eq(L2_PROVIDER).all()
+        and availability["schema_version"]
+        .astype(str)
+        .eq(FORMAL_L2_AVAILABILITY_SCHEMA_VERSION)
+        .all()
     )
 
 
