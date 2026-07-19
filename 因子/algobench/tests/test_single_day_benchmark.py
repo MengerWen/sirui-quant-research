@@ -302,4 +302,5 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert "scripts/single_day_benchmark.py summarize" in script
     assert "single_day_benchmark_evidence.tar.gz" in script
     assert "BENCHMARK_ALLOW_DIRTY" in script
+    assert "hist_baselines" not in script
     assert "df " not in script

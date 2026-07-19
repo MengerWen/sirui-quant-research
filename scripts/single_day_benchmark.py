@@ -776,6 +776,12 @@ def _summarize(args: argparse.Namespace) -> int:
                 "Linear projections are arithmetic only and exclude date "
                 "variation, cache/resume behavior, failures, and later stages."
             ),
+            (
+                "This phase=train benchmark intentionally has no historical "
+                "baseline inputs. Those baselines are built later from "
+                "training observations; dependent factors remain blocked or "
+                "skipped exactly as they do during STEP7A."
+            ),
         ],
         "output_root": str(args.output_root),
         "run_dir": str(args.run_dir),

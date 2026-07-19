@@ -55,9 +55,6 @@ for label, raw in (
         raise ValueError(f"{label} must be positive")
 PY
 
-CANONICAL_ROOT="$SIRUI_OUTPUT_ROOT/algobench"
-test -d "$CANONICAL_ROOT/hist_baselines"
-
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SHORT_REVISION="$(git rev-parse --short HEAD)"
 DATE_TOKEN="${BENCHMARK_DATE//-/}"
@@ -73,10 +70,6 @@ OUTPUT_ROOT="$BENCHMARK_BASE/output"
 RUN_DIR="$BENCHMARK_BASE/run"
 mkdir "$OUTPUT_ROOT" "$RUN_DIR"
 mkdir "$RUN_DIR/evidence"
-
-ln -s "$CANONICAL_ROOT/hist_baselines" "$OUTPUT_ROOT/hist_baselines"
-test "$(readlink -f "$OUTPUT_ROOT/hist_baselines")" \
-  = "$(readlink -f "$CANONICAL_ROOT/hist_baselines")"
 
 printf '%s\n' "$REVISION" > "$RUN_DIR/revision.txt"
 git -c core.quotepath=false status --short --branch \
