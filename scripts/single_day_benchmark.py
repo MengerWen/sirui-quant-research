@@ -1,0 +1,841 @@
+#!/usr/bin/env python3
+"""Measure one guarded command and summarize a single-day formal benchmark."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+from typing import Any, Mapping, Sequence
+import uuid
+
+
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+SIZE_PATTERN = re.compile(r"^([1-9][0-9]*)([KMGT]?)$", re.IGNORECASE)
+FORMAL_SUMMARY_PATTERN = re.compile(
+    r"formal-panel dates=1 processed=1 skipped=0 failed=0"
+)
+IO_KEYS = (
+    "rbytes",
+    "wbytes",
+    "rios",
+    "wios",
+    "dbytes",
+    "dios",
+)
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _emit(message: str, *, file: Any | None = None) -> None:
+    """Write paths safely even when a Windows console is not UTF-8."""
+
+    stream = file or sys.stdout
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    safe = str(message).encode(encoding, errors="backslashreplace").decode(encoding)
+    print(safe, file=stream)
+
+
+def _normalise_returncode(returncode: int) -> int:
+    return 128 + abs(returncode) if returncode < 0 else returncode
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
+    _atomic_write_text(
+        path,
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    )
+
+
+def _read_optional_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def _read_optional_int(path: Path) -> int | None:
+    text = _read_optional_text(path)
+    if text is None or text == "max":
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        return None
+
+
+def _read_counter_file(path: Path) -> dict[str, int]:
+    text = _read_optional_text(path)
+    if text is None:
+        return {}
+    values: dict[str, int] = {}
+    for line in text.splitlines():
+        fields = line.split()
+        if len(fields) != 2:
+            continue
+        key, raw = fields
+        try:
+            values[key] = int(raw)
+        except ValueError:
+            continue
+    return values
+
+
+def parse_io_stat(text: str) -> dict[str, Any]:
+    """Aggregate cgroup-v2 io.stat counters while retaining per-device rows."""
+
+    totals = {key: 0 for key in IO_KEYS}
+    devices: dict[str, dict[str, int]] = {}
+    for line in text.splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        device = fields[0]
+        counters: dict[str, int] = {}
+        for field in fields[1:]:
+            if "=" not in field:
+                continue
+            key, raw = field.split("=", 1)
+            try:
+                counters[key] = int(raw)
+            except ValueError:
+                continue
+        devices[device] = counters
+        for key in IO_KEYS:
+            totals[key] += int(counters.get(key, 0))
+    return {"totals": totals, "devices": devices}
+
+
+def _read_io_stat(path: Path) -> dict[str, Any]:
+    return parse_io_stat(_read_optional_text(path) or "")
+
+
+def discover_current_cgroup() -> Path | None:
+    """Resolve this process's unified cgroup without reading host-wide state."""
+
+    text = _read_optional_text(Path("/proc/self/cgroup"))
+    if text is None:
+        return None
+    unified: str | None = None
+    for line in text.splitlines():
+        fields = line.split(":", 2)
+        if len(fields) == 3 and fields[0] == "0" and fields[1] == "":
+            unified = fields[2]
+            break
+    if unified is None:
+        return None
+    candidate = CGROUP_ROOT / unified.lstrip("/")
+    try:
+        root = CGROUP_ROOT.resolve()
+        resolved = candidate.resolve()
+        resolved.relative_to(root)
+    except (OSError, ValueError):
+        return None
+    return resolved if resolved.is_dir() else None
+
+
+def snapshot_cgroup(cgroup: Path | None) -> dict[str, Any]:
+    """Read only counters belonging to the current guarded cgroup."""
+
+    if cgroup is None or not cgroup.is_dir():
+        return {"available": False, "path": None}
+    memory = {
+        key: _read_optional_int(cgroup / filename)
+        for key, filename in {
+            "current_bytes": "memory.current",
+            "peak_bytes": "memory.peak",
+            "swap_current_bytes": "memory.swap.current",
+            "swap_peak_bytes": "memory.swap.peak",
+        }.items()
+    }
+    return {
+        "available": True,
+        "path": str(cgroup),
+        "memory": memory,
+        "memory_events": _read_counter_file(cgroup / "memory.events"),
+        "memory_stat": _read_counter_file(cgroup / "memory.stat"),
+        "cpu_stat": _read_counter_file(cgroup / "cpu.stat"),
+        "io_stat": _read_io_stat(cgroup / "io.stat"),
+        "pids": {
+            "current": _read_optional_int(cgroup / "pids.current"),
+            "peak": _read_optional_int(cgroup / "pids.peak"),
+            "events": _read_counter_file(cgroup / "pids.events"),
+        },
+        "pressure": {
+            controller: _read_optional_text(cgroup / f"{controller}.pressure")
+            for controller in ("cpu", "io", "memory")
+        },
+    }
+
+
+def _counter_delta(
+    start: Mapping[str, int],
+    end: Mapping[str, int],
+) -> dict[str, int]:
+    return {
+        key: int(end.get(key, 0)) - int(start.get(key, 0))
+        for key in sorted(set(start) | set(end))
+    }
+
+
+def summarize_resource_usage(
+    start: Mapping[str, Any],
+    end: Mapping[str, Any],
+    *,
+    sampled_memory_current_peak_bytes: int,
+    wall_seconds: float,
+) -> dict[str, Any]:
+    """Convert two cgroup snapshots into counters attributable to this run."""
+
+    start_memory = dict(start.get("memory", {}))
+    end_memory = dict(end.get("memory", {}))
+    peak_candidates = [
+        int(value)
+        for value in (
+            end_memory.get("peak_bytes"),
+            sampled_memory_current_peak_bytes,
+        )
+        if value is not None
+    ]
+    cpu_delta = _counter_delta(
+        dict(start.get("cpu_stat", {})),
+        dict(end.get("cpu_stat", {})),
+    )
+    start_io = dict(dict(start.get("io_stat", {})).get("totals", {}))
+    end_io = dict(dict(end.get("io_stat", {})).get("totals", {}))
+    io_delta = _counter_delta(start_io, end_io)
+    cpu_seconds = float(cpu_delta.get("usage_usec", 0)) / 1_000_000
+    return {
+        "memory_peak_bytes": max(peak_candidates, default=0),
+        "memory_current_start_bytes": start_memory.get("current_bytes"),
+        "memory_current_end_bytes": end_memory.get("current_bytes"),
+        "memory_swap_peak_bytes": end_memory.get("swap_peak_bytes"),
+        "memory_events_delta": _counter_delta(
+            dict(start.get("memory_events", {})),
+            dict(end.get("memory_events", {})),
+        ),
+        "cpu_usage_seconds": cpu_seconds,
+        "cpu_user_seconds": (
+            float(cpu_delta.get("user_usec", 0)) / 1_000_000
+        ),
+        "cpu_system_seconds": (
+            float(cpu_delta.get("system_usec", 0)) / 1_000_000
+        ),
+        "cpu_throttled_seconds": (
+            float(cpu_delta.get("throttled_usec", 0)) / 1_000_000
+        ),
+        "average_cpu_cores": (
+            cpu_seconds / wall_seconds if wall_seconds > 0 else None
+        ),
+        "io_read_bytes": int(io_delta.get("rbytes", 0)),
+        "io_write_bytes": int(io_delta.get("wbytes", 0)),
+        "io_read_operations": int(io_delta.get("rios", 0)),
+        "io_write_operations": int(io_delta.get("wios", 0)),
+        "pids_peak": dict(end.get("pids", {})).get("peak"),
+        "end_memory_stat": dict(end.get("memory_stat", {})),
+        "end_pressure": dict(end.get("pressure", {})),
+    }
+
+
+def tree_stats(path: Path) -> dict[str, Any]:
+    """Count generated files without following canonical-cache symlinks."""
+
+    result = {
+        "path": str(path),
+        "exists": path.exists() or path.is_symlink(),
+        "bytes": 0,
+        "files": 0,
+        "directories": 0,
+        "symlinks": 0,
+        "errors": [],
+    }
+    if not result["exists"]:
+        return result
+    pending = [path]
+    while pending:
+        current = pending.pop()
+        try:
+            if current.is_symlink():
+                result["symlinks"] += 1
+                continue
+            if current.is_file():
+                result["files"] += 1
+                result["bytes"] += int(current.stat(follow_symlinks=False).st_size)
+                continue
+            if current.is_dir():
+                result["directories"] += 1
+                pending.extend(current.iterdir())
+        except OSError as exc:
+            result["errors"].append(f"{current}: {exc}")
+    return result
+
+
+def _load_json(path: Path) -> dict[str, Any] | None:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _load_first_jsonl(path: Path) -> dict[str, Any] | None:
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            line = handle.readline()
+    except OSError:
+        return None
+    try:
+        payload = json.loads(line)
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _sha256(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def _parse_size(value: str) -> int:
+    match = SIZE_PATTERN.fullmatch(value.strip())
+    if match is None:
+        raise ValueError(f"invalid size: {value}")
+    multiplier = {
+        "": 1,
+        "K": 1024,
+        "M": 1024**2,
+        "G": 1024**3,
+        "T": 1024**4,
+    }[match.group(2).upper()]
+    return int(match.group(1)) * multiplier
+
+
+def _duration_from_guard(guard: Mapping[str, Any]) -> float | None:
+    try:
+        start = datetime.fromisoformat(
+            str(guard["start_ts"]).replace("Z", "+00:00")
+        )
+        end = datetime.fromisoformat(
+            str(guard["end_ts"]).replace("Z", "+00:00")
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+    return max(0.0, (end - start).total_seconds())
+
+
+def _format_bytes(value: int | float | None) -> str:
+    if value is None:
+        return "unavailable"
+    amount = float(value)
+    units = ("B", "KiB", "MiB", "GiB", "TiB", "PiB")
+    for unit in units:
+        if abs(amount) < 1024 or unit == units[-1]:
+            return f"{amount:.2f} {unit}"
+        amount /= 1024
+    return f"{amount:.2f} PiB"
+
+
+def _format_duration(value: float | None) -> str:
+    if value is None:
+        return "unavailable"
+    seconds = max(0.0, float(value))
+    days, remainder = divmod(seconds, 86400)
+    hours, remainder = divmod(remainder, 3600)
+    minutes, remainder = divmod(remainder, 60)
+    if days >= 1:
+        return f"{int(days)}d {int(hours):02d}h {int(minutes):02d}m"
+    if hours >= 1:
+        return f"{int(hours)}h {int(minutes):02d}m {remainder:04.1f}s"
+    return f"{int(minutes)}m {remainder:04.1f}s"
+
+
+def _guard_passed(
+    guard: Mapping[str, Any] | None,
+    guard_returncode: int,
+) -> bool:
+    if guard is None or guard_returncode != 0:
+        return False
+    scope_delta = dict(dict(guard.get("scope", {})).get("events_delta", {}))
+    parent_delta = dict(
+        dict(guard.get("parent_slice", {})).get("events_delta", {})
+    )
+    return (
+        guard.get("exit_code") == 0
+        and guard.get("killed_by_guard") is False
+        and guard.get("termination_reason") is None
+        and int(scope_delta.get("max", 0)) == 0
+        and int(scope_delta.get("oom", 0)) == 0
+        and int(scope_delta.get("oom_kill", 0)) == 0
+        and int(parent_delta.get("oom_kill", 0)) == 0
+    )
+
+
+def _scheduler_passed(scheduler: Mapping[str, Any] | None) -> bool:
+    if scheduler is None:
+        return False
+    return (
+        scheduler.get("record_type") == "run"
+        and scheduler.get("extract_workers") == 4
+        and scheduler.get("compute_workers") == 8
+        and scheduler.get("parser_threads_per_stream") == 8
+        and scheduler.get("materialized_day_limit") == 1
+        and int(scheduler.get("max_materialized_days_observed", 2)) <= 1
+        and int(scheduler.get("max_compute_tasks_in_flight_observed", 9))
+        <= 8
+    )
+
+
+def _command_option(command: Sequence[str], name: str) -> str | None:
+    try:
+        index = command.index(name)
+        return command[index + 1]
+    except (ValueError, IndexError):
+        return None
+
+
+def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
+    usage = dict(report.get("resource_usage", {}))
+    outputs = dict(report.get("outputs", {}))
+    total = dict(outputs.get("total", {}))
+    projections = dict(report.get("naive_linear_projection", {}))
+    validations = dict(report.get("validations", {}))
+    lines = [
+        "# Single-day formal benchmark",
+        "",
+        f"- Status: **{report.get('status', 'UNKNOWN')}**",
+        f"- Date: `{report.get('date')}`",
+        f"- Revision: `{report.get('revision')}`",
+        f"- Wall time: {_format_duration(report.get('wall_seconds'))}",
+        (
+            "- Peak cgroup memory: "
+            f"{_format_bytes(usage.get('memory_peak_bytes'))}"
+        ),
+        (
+            "- Guard-limit utilization: "
+            f"{float(usage.get('memory_limit_utilization', 0)) * 100:.1f}%"
+        ),
+        (
+            "- CPU consumed / average cores: "
+            f"{float(usage.get('cpu_usage_seconds', 0)) / 3600:.2f} "
+            "core-hours / "
+            f"{float(usage.get('average_cpu_cores', 0)):.2f}"
+        ),
+        f"- Cgroup read bytes: {_format_bytes(usage.get('io_read_bytes'))}",
+        f"- Cgroup write bytes: {_format_bytes(usage.get('io_write_bytes'))}",
+        (
+            "- Generated output: "
+            f"{_format_bytes(total.get('bytes'))} in "
+            f"{int(total.get('files', 0)):,} files"
+        ),
+        "",
+        "## Validation",
+        "",
+    ]
+    for name, passed in sorted(validations.items()):
+        lines.append(f"- `{name}`: {'PASS' if passed else 'FAIL'}")
+    lines.extend(
+        [
+            "",
+            "## Naive linear projection",
+            "",
+            (
+                "- Four comparable days: "
+                f"{_format_duration(projections.get('four_days_wall_seconds'))}, "
+                f"{_format_bytes(projections.get('four_days_output_bytes'))}"
+            ),
+            (
+                "- 728 comparable training days: "
+                f"{_format_duration(projections.get('training_728_wall_seconds'))}, "
+                f"{_format_bytes(projections.get('training_728_output_bytes'))}"
+            ),
+            "",
+            "These are arithmetic projections from one date, not forecasts. "
+            "They do not account for date-to-date universe/activity changes, "
+            "cache effects, failures, resume, or later pipeline stages.",
+            "",
+            "The memory headroom is relative to this job's guard limit. It is "
+            "not a statement about free server memory. Cgroup I/O may omit "
+            "logical traffic handled by FUSE/s3fs.",
+            "",
+            "## Evidence",
+            "",
+            f"- Result JSON: `{report.get('result_path')}`",
+            f"- Raw samples: `{report.get('samples_path')}`",
+            f"- Output root: `{report.get('output_root')}`",
+            f"- Run directory: `{report.get('run_dir')}`",
+            "",
+        ]
+    )
+    _atomic_write_text(path, "\n".join(lines))
+
+
+def _monitor(args: argparse.Namespace) -> int:
+    command = list(args.command)
+    if command and command[0] == "--":
+        command.pop(0)
+    if not command:
+        raise ValueError("a command is required after --")
+    if args.metrics_json.exists() or args.samples_jsonl.exists():
+        raise FileExistsError("monitor output paths must not already exist")
+    args.metrics_json.parent.mkdir(parents=True, exist_ok=True)
+    args.samples_jsonl.parent.mkdir(parents=True, exist_ok=True)
+
+    cgroup = discover_current_cgroup()
+    started_at = _utc_now()
+    started_monotonic = time.monotonic()
+    start_snapshot = snapshot_cgroup(cgroup)
+    sampled_peak = int(
+        dict(start_snapshot.get("memory", {})).get("current_bytes") or 0
+    )
+    process = subprocess.Popen(command)
+
+    previous_handlers: dict[int, Any] = {}
+
+    def forward_signal(signum: int, _frame: Any) -> None:
+        if process.poll() is None:
+            try:
+                process.send_signal(signum)
+            except OSError:
+                pass
+
+    for signum in (
+        signal.SIGINT,
+        signal.SIGTERM,
+        getattr(signal, "SIGHUP", None),
+    ):
+        if signum is None:
+            continue
+        previous_handlers[signum] = signal.getsignal(signum)
+        signal.signal(signum, forward_signal)
+
+    sample_count = 0
+    returncode: int | None = None
+    try:
+        with args.samples_jsonl.open("x", encoding="utf-8") as samples:
+            while True:
+                now = time.monotonic()
+                snapshot = snapshot_cgroup(cgroup)
+                sampled_peak = max(
+                    sampled_peak,
+                    int(
+                        dict(snapshot.get("memory", {})).get(
+                            "current_bytes"
+                        )
+                        or 0
+                    ),
+                )
+                samples.write(
+                    json.dumps(
+                        {
+                            "utc": _utc_now(),
+                            "elapsed_seconds": now - started_monotonic,
+                            "snapshot": snapshot,
+                        },
+                        ensure_ascii=False,
+                        sort_keys=True,
+                    )
+                    + "\n"
+                )
+                samples.flush()
+                sample_count += 1
+                try:
+                    returncode = process.wait(timeout=args.sample_interval)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+    finally:
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
+
+    ended_monotonic = time.monotonic()
+    end_snapshot = snapshot_cgroup(cgroup)
+    sampled_peak = max(
+        sampled_peak,
+        int(dict(end_snapshot.get("memory", {})).get("current_bytes") or 0),
+    )
+    wall_seconds = ended_monotonic - started_monotonic
+    normalized = _normalise_returncode(
+        int(returncode if returncode is not None else process.wait())
+    )
+    payload = {
+        "schema_version": 1,
+        "started_at_utc": started_at,
+        "ended_at_utc": _utc_now(),
+        "wall_seconds": wall_seconds,
+        "command": command,
+        "exit_code": normalized,
+        "sample_interval_seconds": args.sample_interval,
+        "sample_count": sample_count,
+        "samples_path": str(args.samples_jsonl.resolve()),
+        "cgroup": {
+            "available": bool(start_snapshot.get("available")),
+            "path": start_snapshot.get("path"),
+        },
+        "resource_usage": summarize_resource_usage(
+            start_snapshot,
+            end_snapshot,
+            sampled_memory_current_peak_bytes=sampled_peak,
+            wall_seconds=wall_seconds,
+        ),
+    }
+    _atomic_write_json(args.metrics_json, payload)
+    _emit(f"SINGLE_DAY_MONITOR_RESULT={args.metrics_json.resolve()}")
+    return normalized
+
+
+def _summarize(args: argparse.Namespace) -> int:
+    metrics = _load_json(args.metrics_json)
+    guard_manifest_path: Path | None = None
+    pointer_text = _read_optional_text(args.guard_pointer)
+    if pointer_text:
+        guard_manifest_path = Path(pointer_text)
+    guard = (
+        _load_json(guard_manifest_path)
+        if guard_manifest_path is not None
+        else None
+    )
+    scheduler = _load_first_jsonl(args.scheduler_manifest)
+    day_telemetry_path = (
+        args.output_root
+        / "panel_win0930_1030"
+        / "shards"
+        / f"date={args.date}.telemetry.json"
+    )
+    day_shard_path = day_telemetry_path.with_suffix("").with_suffix(".parquet")
+    day_telemetry = _load_json(day_telemetry_path)
+    formal_log = _read_optional_text(args.formal_log) or ""
+
+    guard_ok = _guard_passed(guard, args.guard_returncode)
+    monitor_ok = metrics is not None and metrics.get("exit_code") == 0
+    scheduler_ok = _scheduler_passed(scheduler)
+    day_ok = (
+        day_telemetry is not None
+        and day_telemetry.get("status") == "success"
+        and day_telemetry.get("date") == args.date
+        and day_shard_path.is_file()
+        and day_shard_path.stat().st_size > 0
+    )
+    formal_summary_ok = FORMAL_SUMMARY_PATTERN.search(formal_log) is not None
+    monitored_command = (
+        [str(value) for value in metrics.get("command", ())]
+        if metrics is not None
+        else []
+    )
+    isolated_no_resume_ok = (
+        bool(monitored_command)
+        and "--resume" not in monitored_command
+        and _command_option(monitored_command, "--start") == args.date
+        and _command_option(monitored_command, "--end") == args.date
+        and _command_option(monitored_command, "--phase") == "train"
+        and Path(
+            _command_option(monitored_command, "--output-root") or ""
+        ).resolve()
+        == args.output_root.resolve()
+    )
+    validations = {
+        "guard": guard_ok,
+        "monitor": monitor_ok,
+        "scheduler": scheduler_ok,
+        "day_artifacts": day_ok,
+        "formal_summary": formal_summary_ok,
+        "isolated_no_resume": isolated_no_resume_ok,
+    }
+    status = "PASS" if all(validations.values()) else "FAIL"
+
+    metrics_usage = (
+        dict(metrics.get("resource_usage", {})) if metrics is not None else {}
+    )
+    guard_peak = int(guard.get("scope_memory_peak_bytes", 0)) if guard else 0
+    monitor_peak = int(metrics_usage.get("memory_peak_bytes", 0))
+    memory_peak = max(guard_peak, monitor_peak)
+    memory_limit = _parse_size(args.memory_max)
+    wall_seconds = (
+        float(metrics["wall_seconds"])
+        if metrics is not None and metrics.get("wall_seconds") is not None
+        else (_duration_from_guard(guard or {}) or 0.0)
+    )
+
+    output_categories = {
+        name: tree_stats(args.output_root / relative)
+        for name, relative in {
+            "panel": "panel_win0930_1030",
+            "pair_candidates": "pair_candidates",
+            "placebo_sufficient": "placebo_sufficient",
+            "performance": "performance",
+            "stage2": "stage2",
+        }.items()
+    }
+    output_categories["total"] = tree_stats(args.output_root)
+    output_categories["measurement_evidence_at_summary"] = tree_stats(
+        args.run_dir
+    )
+    total_output_bytes = int(output_categories["total"]["bytes"])
+
+    resource_usage = dict(metrics_usage)
+    resource_usage.update(
+        {
+            "memory_peak_bytes": memory_peak,
+            "memory_limit_bytes": memory_limit,
+            "memory_limit_utilization": (
+                memory_peak / memory_limit if memory_limit > 0 else None
+            ),
+            "memory_guard_headroom_bytes": max(0, memory_limit - memory_peak),
+            "guard_peak_bytes": guard_peak,
+            "monitor_peak_bytes": monitor_peak,
+        }
+    )
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "status": status,
+        "date": args.date,
+        "revision": args.revision,
+        "memory_max": args.memory_max,
+        "workers": {
+            "extract": 4,
+            "compute": 8,
+            "parser_threads_per_stream": 8,
+            "materialized_day_limit": 1,
+        },
+        "resume": False,
+        "started_at_utc": (
+            metrics.get("started_at_utc") if metrics is not None else None
+        ),
+        "ended_at_utc": (
+            metrics.get("ended_at_utc") if metrics is not None else None
+        ),
+        "wall_seconds": wall_seconds,
+        "resource_usage": resource_usage,
+        "outputs": output_categories,
+        "naive_linear_projection": {
+            "four_days_wall_seconds": wall_seconds * 4,
+            "four_days_output_bytes": total_output_bytes * 4,
+            "training_728_wall_seconds": wall_seconds * 728,
+            "training_728_output_bytes": total_output_bytes * 728,
+        },
+        "validations": validations,
+        "guard": guard,
+        "scheduler_run": scheduler,
+        "day_telemetry": day_telemetry,
+        "guard_returncode": args.guard_returncode,
+        "paths": {
+            "guard_manifest": (
+                str(guard_manifest_path) if guard_manifest_path else None
+            ),
+            "scheduler_manifest": str(args.scheduler_manifest),
+            "day_shard": str(day_shard_path),
+            "day_telemetry": str(day_telemetry_path),
+            "formal_log": str(args.formal_log),
+            "metrics": str(args.metrics_json),
+        },
+        "hashes": {
+            "guard_manifest_sha256": (
+                _sha256(guard_manifest_path)
+                if guard_manifest_path is not None
+                else None
+            ),
+            "scheduler_manifest_sha256": _sha256(args.scheduler_manifest),
+            "day_telemetry_sha256": _sha256(day_telemetry_path),
+            "formal_log_sha256": _sha256(args.formal_log),
+            "metrics_sha256": _sha256(args.metrics_json),
+        },
+        "notes": [
+            (
+                "Memory utilization and headroom are relative to the job's "
+                "guard limit, not free server memory."
+            ),
+            (
+                "Cgroup io.stat can undercount logical FUSE/s3fs traffic; "
+                "generated file sizes are reported separately."
+            ),
+            (
+                "Linear projections are arithmetic only and exclude date "
+                "variation, cache/resume behavior, failures, and later stages."
+            ),
+        ],
+        "output_root": str(args.output_root),
+        "run_dir": str(args.run_dir),
+        "samples_path": str(args.samples_jsonl),
+        "result_path": str(args.result_json),
+    }
+    _atomic_write_json(args.result_json, report)
+    _write_summary_markdown(args.summary_md, report)
+    _emit(f"SINGLE_DAY_BENCHMARK_STATUS={status}")
+    _emit(f"SINGLE_DAY_BENCHMARK_RESULT={args.result_json.resolve()}")
+    _emit(f"SINGLE_DAY_BENCHMARK_SUMMARY={args.summary_md.resolve()}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="subcommand", required=True)
+
+    monitor = subparsers.add_parser(
+        "monitor",
+        help="run a command while sampling its current cgroup",
+    )
+    monitor.add_argument("--metrics-json", type=Path, required=True)
+    monitor.add_argument("--samples-jsonl", type=Path, required=True)
+    monitor.add_argument("--sample-interval", type=float, default=5.0)
+    monitor.add_argument("command", nargs=argparse.REMAINDER)
+    monitor.set_defaults(handler=_monitor)
+
+    summarize = subparsers.add_parser(
+        "summarize",
+        help="merge guard, scheduler, metrics, and output evidence",
+    )
+    summarize.add_argument("--date", required=True)
+    summarize.add_argument("--revision", required=True)
+    summarize.add_argument("--memory-max", required=True)
+    summarize.add_argument("--output-root", type=Path, required=True)
+    summarize.add_argument("--run-dir", type=Path, required=True)
+    summarize.add_argument("--guard-returncode", type=int, required=True)
+    summarize.add_argument("--metrics-json", type=Path, required=True)
+    summarize.add_argument("--samples-jsonl", type=Path, required=True)
+    summarize.add_argument("--guard-pointer", type=Path, required=True)
+    summarize.add_argument("--formal-log", type=Path, required=True)
+    summarize.add_argument("--scheduler-manifest", type=Path, required=True)
+    summarize.add_argument("--result-json", type=Path, required=True)
+    summarize.add_argument("--summary-md", type=Path, required=True)
+    summarize.set_defaults(handler=_summarize)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if getattr(args, "sample_interval", 1.0) <= 0:
+        parser.error("--sample-interval must be positive")
+    try:
+        return int(args.handler(args))
+    except (OSError, ValueError) as exc:
+        _emit(f"single-day benchmark error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
