@@ -19,6 +19,12 @@ import uuid
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GUARD = REPO_ROOT / "scripts" / "run_guarded.py"
+PID_INVENTORY_ROLES = (
+    "workload_parent",
+    "memory_worker_0",
+    "memory_worker_1",
+    "memory_worker_2",
+)
 
 
 def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
@@ -44,22 +50,112 @@ def _process_identity(pid: int) -> dict[str, Any]:
     }
 
 
-def _append_identity(path: Path, role: str) -> None:
-    row = {
-        "role": role,
-        **_process_identity(os.getpid()),
-    }
-    encoded = (json.dumps(row, sort_keys=True) + "\n").encode("utf-8")
-    descriptor = os.open(path, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
+def _validate_pid_inventory(
+    identities: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    rows = list(identities)
+    roles: list[str] = []
+    pids: list[int] = []
+    for line_number, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            raise RuntimeError(
+                f"PID inventory line {line_number} is not a JSON object"
+            )
+        role = row.get("role")
+        if not isinstance(role, str) or not role:
+            raise RuntimeError(
+                f"PID inventory line {line_number} has no valid role"
+            )
+        if role in roles:
+            raise RuntimeError(f"PID inventory has duplicate role: {role}")
+        roles.append(role)
+
+        pid = row.get("pid")
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+            raise RuntimeError(
+                f"PID inventory role {role} has no valid PID"
+            )
+        if pid in pids:
+            raise RuntimeError(f"PID inventory has duplicate PID: {pid}")
+        pids.append(pid)
+
+        start_ticks = row.get("start_ticks")
+        if start_ticks is None or not str(start_ticks).strip():
+            raise RuntimeError(
+                f"PID inventory role {role} has no start_ticks"
+            )
+
+    if (
+        len(roles) != len(PID_INVENTORY_ROLES)
+        or set(roles) != set(PID_INVENTORY_ROLES)
+    ):
+        raise RuntimeError(
+            "PID inventory roles must be exactly "
+            + ", ".join(PID_INVENTORY_ROLES)
+        )
+    return rows
+
+
+def _publish_pid_inventory(
+    path: Path,
+    identities: Sequence[dict[str, Any]],
+) -> None:
+    rows = _validate_pid_inventory(identities)
+    if path.exists():
+        raise RuntimeError(f"refusing to overwrite PID inventory: {path}")
+    encoded = b"".join(
+        (json.dumps(row, sort_keys=True) + "\n").encode("utf-8")
+        for row in rows
+    )
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    descriptor = os.open(
+        temporary,
+        os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+        0o600,
+    )
     try:
-        os.write(descriptor, encoded)
-    finally:
-        os.close(descriptor)
+        with os.fdopen(descriptor, "wb") as stream:
+            descriptor = -1
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if path.exists():
+            raise RuntimeError(f"refusing to overwrite PID inventory: {path}")
+        os.replace(temporary, path)
+    except BaseException:
+        if descriptor >= 0:
+            os.close(descriptor)
+        temporary.unlink(missing_ok=True)
+        raise
 
 
-def _memory_worker(pid_file: str, worker_index: int) -> None:
-    path = Path(pid_file)
-    _append_identity(path, f"memory_worker_{worker_index}")
+def _read_pid_inventory(path: Path) -> list[dict[str, Any]]:
+    raw = path.read_bytes()
+    if b"\x00" in raw:
+        raise RuntimeError("PID inventory contains a NUL byte")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise RuntimeError("PID inventory is not valid UTF-8") from exc
+    if raw and not raw.endswith(b"\n"):
+        raise RuntimeError("PID inventory has a partial final line")
+
+    identities: list[dict[str, Any]] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                f"PID inventory line {line_number} has malformed JSON"
+            ) from exc
+        identities.append(row)
+    return _validate_pid_inventory(identities)
+
+
+def _memory_worker(start_gate: Any, worker_index: int) -> None:
+    start_gate.wait()
     allocations: list[bytearray] = []
     while True:
         block = bytearray(64 * 1024 * 1024)
@@ -75,18 +171,42 @@ def _memory_worker(pid_file: str, worker_index: int) -> None:
 
 
 def _workload(pid_file: Path) -> int:
-    _append_identity(pid_file, "workload_parent")
     context = multiprocessing.get_context("forkserver")
+    start_gate = context.Event()
     workers = [
         context.Process(
             target=_memory_worker,
-            args=(str(pid_file), index),
+            args=(start_gate, index),
             name=f"guard-oom-worker-{index}",
         )
         for index in range(3)
     ]
-    for worker in workers:
-        worker.start()
+    started_workers = []
+    try:
+        for worker in workers:
+            worker.start()
+            started_workers.append(worker)
+        identities = [
+            {
+                "role": "workload_parent",
+                **_process_identity(os.getpid()),
+            },
+            *[
+                {
+                    "role": f"memory_worker_{index}",
+                    **_process_identity(int(worker.pid)),
+                }
+                for index, worker in enumerate(workers)
+            ],
+        ]
+        _publish_pid_inventory(pid_file, identities)
+        start_gate.set()
+    except BaseException:
+        for worker in started_workers:
+            worker.terminate()
+        for worker in started_workers:
+            worker.join()
+        raise
     for worker in workers:
         worker.join()
     return 125
@@ -272,19 +392,7 @@ def _run_test(args: argparse.Namespace) -> int:
     _require(bool(manifest["scope_unit"]), "scope unit was not recorded")
     _require(elapsed <= args.timeout, "guard exceeded integration timeout")
 
-    identities = [
-        json.loads(line)
-        for line in pid_file.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    _require(
-        any(row.get("role") == "workload_parent" for row in identities),
-        "workload parent PID was not recorded",
-    )
-    _require(
-        any(str(row.get("role", "")).startswith("memory_worker_") for row in identities),
-        "no multiprocessing worker PID was recorded",
-    )
+    identities = _read_pid_inventory(pid_file)
     remaining = _wait_identities_gone(identities, timeout=10.0)
     _require(not remaining, f"recorded workload processes survived: {remaining}")
 

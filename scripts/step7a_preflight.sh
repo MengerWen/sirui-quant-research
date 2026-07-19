@@ -18,6 +18,7 @@ python scripts/run_guarded.py --help >/dev/null
 
 PREFLIGHT_DIR="${STEP7A_PREFLIGHT_DIR:-/tmp/step7a-preflight-$REVISION}"
 test ! -e "$PREFLIGHT_DIR"
+mkdir -p "$(dirname "$PREFLIGHT_DIR")"
 mkdir "$PREFLIGHT_DIR"
 REFERENCE_VALIDATION="$PREFLIGHT_DIR/l1_reference_validation.json"
 PREFLIGHT_JSON="$PREFLIGHT_DIR/step7a_preflight.json"

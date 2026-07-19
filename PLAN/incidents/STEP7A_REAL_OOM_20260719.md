@@ -74,6 +74,42 @@ failure-manifest publication could therefore stall.
 - Versioned fail-closed preflight, small-quota OOM integration, four-day
   canary, and formal recovery scripts replace RUNBOOK line-number extraction.
 
+## P0 acceptance follow-up at revision 405b563
+
+The real server guard at revision
+`405b563e3efbd2f1927311b89f4c58fe58249c16` correctly detected and cleaned
+the intentional cgroup OOM. Its manifest recorded business exit code `137`,
+`killed_by_guard=false`, `termination_reason=cgroup_oom`, positive scope
+`oom` and `oom_kill` deltas, guard scope cleanup, and an empty scope after
+cleanup.
+
+The complete OOM integration nevertheless did **not** pass. The workload
+parent and three memory workers concurrently opened the same
+`workload_pids.jsonl` with `O_APPEND`. On the real output filesystem this
+produced a NUL hole and lost two worker rows, so the fail-closed integration
+verifier rejected the PID inventory. This was reproduced in both immutable
+evidence directories:
+
+- `/home/wenjie/hdd-store/outputs/sirui/algobench/reports/acceptance/guard-oom/20260719T040937Z-405b563`
+- `/home/wenjie/hdd-store/outputs/sirui/algobench/reports/acceptance/guard-oom/20260719T041246Z-405b563`
+
+Both directories must be preserved without deletion, overwrite, reuse, or
+repair. The successful fields in their old guard manifests are not equivalent
+to an OOM integration PASS.
+
+The repair must form a new revision. After the server updates to that exact
+revision, it must rerun the complete test suites, the versioned preflight, and
+the real 512M Linux/systemd OOM integration into new evidence directories.
+The four-day canary is not yet authorized and has not been started. Formal
+STEP7A and STEP7B have also not been started under this follow-up.
+
+Local follow-up verification on Windows completed without any real OOM or
+training workload: focused regression `55 passed, 6 skipped`; snapshot full
+suite `65 passed`; AlgoBench full suite `382 passed, 7 skipped, 2 warnings`;
+`compileall` and `git diff --check` passed. The Linux/systemd 512M OOM
+integration and Bash syntax checks were not executed on this checkout because
+the required runtime was unavailable.
+
 ## Immutable server evidence
 
 The following values were not present in this checkout and must be copied from
@@ -86,7 +122,7 @@ the original server evidence without editing that evidence:
 
 Do not infer or fabricate these values.
 
-## Repair and acceptance evidence
+## Earlier repair and acceptance evidence
 
 - Repair revision SHA: **not committed; working tree is based on rejected
   revision `1da6f17898ff07ad413f295698b9f90e5c24da93`**
