@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field
 import json
 import os
 from pathlib import Path
+import threading
 import time
 from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
 
@@ -30,6 +31,7 @@ DEFAULT_COMPUTE_WORKERS = 16
 MAX_EXTRACT_WORKERS = 16
 MAX_COMPUTE_EXTRACT_WORKERS = 16
 MAX_PURE_EXTRACT_WORKERS = 16
+MATERIALIZED_DAY_LIMIT = 1
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,7 @@ class SchedulerSettings:
     extract_workers: int = DEFAULT_EXTRACT_WORKERS
     compute_workers: int | None = DEFAULT_COMPUTE_WORKERS
     parser_threads_per_stream: int | None = None
+    materialized_day_limit: int = MATERIALIZED_DAY_LIMIT
     pure_extract: bool = False
     estimated_day_gib: float = 12.5
 
@@ -93,6 +96,15 @@ class SchedulerSettings:
         parser_threads = _positive_int(
             parser_threads, "parser_threads_per_stream"
         )
+        materialized_day_limit = _positive_int(
+            self.materialized_day_limit,
+            "materialized_day_limit",
+        )
+        if materialized_day_limit != MATERIALIZED_DAY_LIMIT:
+            raise ValueError(
+                "materialized_day_limit is fixed at 1 for bounded whole-day "
+                "residency"
+            )
         # Extraction is I/O-bound and overlaps the process pool.  The approved
         # worker limit caps each pool independently instead of reserving both
         # pools' nominal sizes from the CPU quota up front.
@@ -116,6 +128,11 @@ class SchedulerSettings:
         object.__setattr__(self, "extract_workers", extract_workers)
         object.__setattr__(self, "parser_threads_per_stream", parser_threads)
         object.__setattr__(self, "compute_workers", compute_workers)
+        object.__setattr__(
+            self,
+            "materialized_day_limit",
+            materialized_day_limit,
+        )
 
     @classmethod
     def from_env(
@@ -124,6 +141,7 @@ class SchedulerSettings:
         extract_workers: int | None = DEFAULT_EXTRACT_WORKERS,
         compute_workers: int | None = DEFAULT_COMPUTE_WORKERS,
         parser_threads_per_stream: int | None = None,
+        materialized_day_limit: int = MATERIALIZED_DAY_LIMIT,
         pure_extract: bool = False,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
@@ -136,6 +154,7 @@ class SchedulerSettings:
             ),
             compute_workers=compute_workers,
             parser_threads_per_stream=parser_threads_per_stream,
+            materialized_day_limit=materialized_day_limit,
             pure_extract=pure_extract,
         )
 
@@ -188,6 +207,13 @@ class TaskRecord:
 
 
 @dataclass(frozen=True)
+class CodeTaskMetadata:
+    date: str
+    code: str
+    input_rows: int
+
+
+@dataclass(frozen=True)
 class DateRecord:
     date: str
     status: str
@@ -201,6 +227,8 @@ class SchedulerRun:
     settings: SchedulerSettings
     dates: tuple[DateRecord, ...]
     tasks: tuple[TaskRecord, ...]
+    max_materialized_days_observed: int = 0
+    max_compute_tasks_in_flight_observed: int = 0
 
     def write_manifest(self, path: str | Path) -> Path:
         target = assert_allowed_derived_artifact(path, kind="manifest")
@@ -211,6 +239,13 @@ class SchedulerRun:
             "extract_workers": self.settings.extract_workers,
             "compute_workers": self.settings.compute_workers,
             "parser_threads_per_stream": self.settings.parser_threads_per_stream,
+            "materialized_day_limit": self.settings.materialized_day_limit,
+            "max_materialized_days_observed": (
+                self.max_materialized_days_observed
+            ),
+            "max_compute_tasks_in_flight_observed": (
+                self.max_compute_tasks_in_flight_observed
+            ),
             "retry_scope": "whole date/table; recompute only missing derived artifacts",
         }
         lines = [json.dumps(header, ensure_ascii=False, sort_keys=True)]
@@ -238,6 +273,55 @@ class SchedulerRun:
 
 ExecutorFactory = Callable[..., Executor]
 RawDayLoader = Callable[..., RawDaySlice]
+
+
+class _MaterializationTracker:
+    """Count leases for complete RawDaySlice objects deterministically."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._semaphore = threading.BoundedSemaphore(limit)
+        self._lock = threading.Lock()
+        self._active = 0
+        self._maximum = 0
+
+    @property
+    def maximum(self) -> int:
+        with self._lock:
+            return self._maximum
+
+    @property
+    def active(self) -> int:
+        with self._lock:
+            return self._active
+
+    def acquire(self) -> None:
+        self._semaphore.acquire()
+        with self._lock:
+            self._active += 1
+            self._maximum = max(self._maximum, self._active)
+            if self._active > self.limit:
+                raise RuntimeError("materialized-day admission limit exceeded")
+
+    def release(self) -> None:
+        with self._lock:
+            if self._active <= 0:
+                raise RuntimeError("materialized-day permit released twice")
+            self._active -= 1
+        self._semaphore.release()
+
+
+@dataclass
+class _MaterializedDay:
+    raw: RawDaySlice | None
+    extraction_seconds: float
+    tracker: _MaterializationTracker = field(repr=False)
+
+    def release(self) -> None:
+        if self.raw is None:
+            return
+        self.raw = None
+        self.tracker.release()
 
 
 class DailyScheduler:
@@ -285,6 +369,10 @@ class DailyScheduler:
         date_order = {plan.date: index for index, plan in enumerate(plan_list)}
         date_records: list[DateRecord] = []
         task_records: list[TaskRecord] = []
+        tracker = _MaterializationTracker(
+            self.settings.materialized_day_limit
+        )
+        max_compute_tasks_in_flight = 0
         plan_iter = iter(plan_list)
         with self.compute_executor_factory(
             max_workers=self.settings.compute_workers
@@ -293,17 +381,21 @@ class DailyScheduler:
                 max_workers=self.settings.extract_workers
             ) as extraction_executor:
                 pending: dict[Future[Any], QueryPlan] = {}
-                for _ in range(min(self.settings.extract_workers, len(plan_list))):
-                    plan = next(plan_iter)
-                    pending[
-                        extraction_executor.submit(self._load_one_day, plan)
-                    ] = plan
+                plan = next(plan_iter)
+                pending[
+                    extraction_executor.submit(
+                        self._load_one_day,
+                        plan,
+                        tracker,
+                    )
+                ] = plan
 
                 while pending:
                     completed_future = next(as_completed(tuple(pending)))
                     plan = pending.pop(completed_future)
+                    loaded_day: _MaterializedDay | None = None
                     try:
-                        raw, extraction_seconds = completed_future.result()
+                        loaded_day = completed_future.result()
                     except Exception as exc:  # one bad date must not cancel others
                         date_records.append(
                             DateRecord(
@@ -315,30 +407,51 @@ class DailyScheduler:
                             )
                         )
                     else:
-                        codes = plan.codes if plan.codes is not None else raw.codes
-                        date_records.append(
-                            DateRecord(
-                                date=plan.date,
-                                status="empty" if not codes else "done",
-                                code_count=len(codes),
-                                elapsed_seconds=extraction_seconds,
+                        raw = loaded_day.raw
+                        if raw is None:
+                            raise RuntimeError(
+                                "materialized day was released before consumption"
                             )
-                        )
-                        task_records.extend(
-                            self._consume_day(
+                        try:
+                            codes = (
+                                plan.codes
+                                if plan.codes is not None
+                                else raw.codes
+                            )
+                            records, compute_peak = self._consume_day(
                                 raw,
                                 codes,
                                 compute_executor=compute_executor,
                             )
-                        )
-                        del raw
+                            max_compute_tasks_in_flight = max(
+                                max_compute_tasks_in_flight,
+                                compute_peak,
+                            )
+                            task_records.extend(records)
+                            date_records.append(
+                                DateRecord(
+                                    date=plan.date,
+                                    status="empty" if not codes else "done",
+                                    code_count=len(codes),
+                                    elapsed_seconds=(
+                                        loaded_day.extraction_seconds
+                                    ),
+                                )
+                            )
+                        finally:
+                            del raw
+                            loaded_day.release()
                     try:
                         next_plan = next(plan_iter)
                     except StopIteration:
                         pass
                     else:
                         pending[
-                            extraction_executor.submit(self._load_one_day, next_plan)
+                            extraction_executor.submit(
+                                self._load_one_day,
+                                next_plan,
+                                tracker,
+                            )
                         ] = next_plan
 
         consumer_order = {
@@ -356,19 +469,38 @@ class DailyScheduler:
             settings=self.settings,
             dates=tuple(date_records),
             tasks=tuple(task_records),
+            max_materialized_days_observed=tracker.maximum,
+            max_compute_tasks_in_flight_observed=(
+                max_compute_tasks_in_flight
+            ),
         )
+        if tracker.active != 0:
+            raise RuntimeError("materialized-day permit leaked after scheduler run")
         if manifest_path is not None:
             result.write_manifest(manifest_path)
         return result
 
-    def _load_one_day(self, plan: QueryPlan) -> tuple[RawDaySlice, float]:
+    def _load_one_day(
+        self,
+        plan: QueryPlan,
+        tracker: _MaterializationTracker,
+    ) -> _MaterializedDay:
+        tracker.acquire()
         started = time.perf_counter()
-        raw = self.loader(
-            plan,
-            arrow_threads=self.settings.parser_threads_per_stream,
-            telemetry_sink=self.telemetry_sink,
+        try:
+            raw = self.loader(
+                plan,
+                arrow_threads=self.settings.parser_threads_per_stream,
+                telemetry_sink=self.telemetry_sink,
+            )
+        except BaseException:
+            tracker.release()
+            raise
+        return _MaterializedDay(
+            raw=raw,
+            extraction_seconds=time.perf_counter() - started,
+            tracker=tracker,
         )
-        return raw, time.perf_counter() - started
 
     def _consume_day(
         self,
@@ -376,13 +508,15 @@ class DailyScheduler:
         codes: Iterable[str],
         *,
         compute_executor: Executor,
-    ) -> list[TaskRecord]:
+    ) -> tuple[list[TaskRecord], int]:
         inputs = iter(_code_day_input(raw, code) for code in codes)
         outcomes: list[TaskRecord] = []
-        pending: dict[Future[Any], CodeDayInput] = {}
+        pending: dict[Future[Any], CodeTaskMetadata] = {}
         max_pending = self.settings.compute_workers or 1
+        max_observed = 0
 
         def fill_pending() -> None:
+            nonlocal max_observed
             while len(pending) < max_pending:
                 try:
                     item = next(inputs)
@@ -391,24 +525,35 @@ class DailyScheduler:
                 if item.input_rows == 0:
                     outcomes.extend(_no_data_records(item, self._consumers))
                     continue
-                pending[
-                    compute_executor.submit(
-                        _run_code_consumers,
-                        item,
-                        tuple(self._consumers),
-                    )
-                ] = item
+                metadata = CodeTaskMetadata(
+                    date=item.date,
+                    code=item.code,
+                    input_rows=item.input_rows,
+                )
+                future = compute_executor.submit(
+                    _run_code_consumers,
+                    item,
+                    tuple(self._consumers),
+                )
+                pending[future] = metadata
+                max_observed = max(max_observed, len(pending))
 
         fill_pending()
         while pending:
             completed_future = next(as_completed(tuple(pending)))
-            item = pending.pop(completed_future)
+            metadata = pending.pop(completed_future)
             try:
                 outcomes.extend(completed_future.result())
             except Exception as exc:
-                outcomes.extend(_worker_failure_records(item, self._consumers, exc))
+                outcomes.extend(
+                    _worker_failure_records(
+                        metadata,
+                        self._consumers,
+                        exc,
+                    )
+                )
             fill_pending()
-        return outcomes
+        return outcomes, max_observed
 
 
 def _code_day_input(raw: RawDaySlice, code: str) -> CodeDayInput:
@@ -485,7 +630,7 @@ def _no_data_records(
 
 
 def _worker_failure_records(
-    item: CodeDayInput,
+    item: CodeTaskMetadata,
     consumers: Sequence[RegisteredConsumer],
     exc: BaseException,
 ) -> list[TaskRecord]:

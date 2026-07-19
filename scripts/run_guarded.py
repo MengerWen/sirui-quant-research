@@ -29,6 +29,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ZERO_EVENTS = {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0}
 WATCHDOG_EXIT_CODE = 124
 DEFAULT_WATCHDOG_TIMEOUT_SECONDS = 7200.0
+DEFAULT_PROCESS_WAIT_SECONDS = 30.0
+DEFAULT_PUMP_JOIN_SECONDS = 2.0
+DEFAULT_SCOPE_STOP_SECONDS = 10.0
+DEFAULT_SCOPE_KILL_SECONDS = 10.0
+SYSTEMD_RELEASE_WAIT_SECONDS = 5.0
 
 _ACTIVE_STOP: Callable[[], None] | None = None
 
@@ -61,11 +66,24 @@ class ManagedProcess:
     threads: list[threading.Thread]
     log_handle: Any | None
 
-    def wait(self) -> int:
-        returncode = self.process.wait()
+    def wait(
+        self,
+        timeout: float | None = None,
+        *,
+        pump_join_timeout: float = DEFAULT_PUMP_JOIN_SECONDS,
+    ) -> int:
+        """Wait for the process and give inherited-pipe pumps a bounded grace."""
+
+        returncode = self.process.wait(timeout=timeout)
+        deadline = time.monotonic() + max(0.0, pump_join_timeout)
         for thread in self.threads:
-            thread.join()
-        if self.log_handle is not None:
+            remaining = max(0.0, deadline - time.monotonic())
+            thread.join(timeout=remaining)
+        if (
+            self.log_handle is not None
+            and not self.log_handle.closed
+            and not any(thread.is_alive() for thread in self.threads)
+        ):
             self.log_handle.close()
         return _normalise_returncode(returncode)
 
@@ -328,6 +346,18 @@ def _event_delta(
     }
 
 
+def _scope_resource_termination_reason(
+    start: dict[str, int],
+    current: dict[str, int],
+) -> str | None:
+    delta = _event_delta(start, current)
+    if int(delta.get("oom_kill", 0)) > 0 or int(delta.get("oom", 0)) > 0:
+        return "cgroup_oom"
+    if int(delta.get("max", 0)) > 0:
+        return "memory_max_guard_cleanup"
+    return None
+
+
 def _discover_parent_slice() -> Path:
     cgroup_file = Path("/proc/self/cgroup")
     if not cgroup_file.is_file():
@@ -522,38 +552,133 @@ def _scope_cgroup(unit: str, process: subprocess.Popen[bytes]) -> Path:
 
 
 def _systemctl_stop(unit: str) -> None:
-    subprocess.run(
-        ["systemctl", "--user", "stop", unit],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
-
-
-def _reset_failed(unit: str) -> None:
-    state = subprocess.run(
-        [
-            "systemctl",
-            "--user",
-            "show",
-            unit,
-            "--property=ActiveState",
-            "--value",
-        ],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        check=False,
-    )
-    if state.stdout.strip() == "failed":
+    try:
         subprocess.run(
-            ["systemctl", "--user", "reset-failed", unit],
+            ["systemctl", "--user", "stop", unit],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            timeout=5.0,
             check=False,
         )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def _scope_is_empty(scope: Path) -> bool:
+    procs = scope / "cgroup.procs"
+    try:
+        return not procs.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+
+
+def _wait_scope_empty(
+    scope: Path,
+    *,
+    timeout: float,
+    poll_interval: float,
+) -> bool:
+    deadline = time.monotonic() + max(0.0, timeout)
+    while True:
+        if _scope_is_empty(scope):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(min(max(0.001, poll_interval), 0.1))
+
+
+def _kill_scope(unit: str, scope: Path) -> None:
+    cgroup_kill = scope / "cgroup.kill"
+    try:
+        cgroup_kill.write_text("1\n", encoding="utf-8")
+        return
+    except OSError:
+        pass
+    try:
+        subprocess.run(
+            [
+                "systemctl",
+                "--user",
+                "kill",
+                "--kill-whom=all",
+                "--signal=KILL",
+                unit,
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5.0,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def _cleanup_scope(
+    unit: str,
+    scope: Path,
+    *,
+    stop_timeout: float = DEFAULT_SCOPE_STOP_SECONDS,
+    kill_timeout: float = DEFAULT_SCOPE_KILL_SECONDS,
+    poll_interval: float = 0.1,
+) -> dict[str, Any]:
+    started = time.monotonic()
+    _systemctl_stop(unit)
+    empty = _wait_scope_empty(
+        scope,
+        timeout=stop_timeout,
+        poll_interval=poll_interval,
+    )
+    escalated = not empty
+    if escalated:
+        _kill_scope(unit, scope)
+        empty = _wait_scope_empty(
+            scope,
+            timeout=kill_timeout,
+            poll_interval=poll_interval,
+        )
+    return {
+        "scope_cleanup_by_guard": True,
+        "scope_kill_escalated": escalated,
+        "scope_empty_after_cleanup": empty,
+        "cleanup_elapsed_seconds": time.monotonic() - started,
+    }
+
+
+def _reset_failed(unit: str) -> None:
+    try:
+        state = subprocess.run(
+            [
+                "systemctl",
+                "--user",
+                "show",
+                unit,
+                "--property=ActiveState",
+                "--value",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5.0,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    if state.stdout.strip() == "failed":
+        try:
+            subprocess.run(
+                ["systemctl", "--user", "reset-failed", unit],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5.0,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
 
 def _read_optional_int(path: Path) -> int | None:
@@ -568,6 +693,77 @@ def _atomic_write_text(path: Path, text: str) -> None:
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)
+
+
+def _wait_managed_bounded(
+    managed: ManagedProcess,
+    *,
+    timeout: float = DEFAULT_PROCESS_WAIT_SECONDS,
+) -> tuple[int | None, str | None]:
+    try:
+        return (
+            managed.wait(
+                timeout=timeout,
+                pump_join_timeout=DEFAULT_PUMP_JOIN_SECONDS,
+            ),
+            None,
+        )
+    except subprocess.TimeoutExpired:
+        error = f"systemd-run did not exit within {timeout:.1f}s"
+        try:
+            managed.process.kill()
+        except OSError:
+            pass
+        try:
+            returncode = managed.wait(
+                timeout=2.0,
+                pump_join_timeout=DEFAULT_PUMP_JOIN_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            return None, f"{error}; client SIGKILL wait also timed out"
+        return returncode, error
+
+
+def _scope_snapshot(
+    scope: Path,
+    parent: Path,
+    *,
+    scope_events_start: dict[str, int],
+    parent_events_start: dict[str, int],
+    scope_sampled_peak: int,
+    parent_sampled_peak: int,
+) -> dict[str, Any]:
+    scope_memory_peak = _read_optional_int(scope / "memory.peak")
+    peak_source = "memory.peak"
+    if scope_memory_peak is None:
+        scope_memory_peak = scope_sampled_peak
+        peak_source = "sampled"
+    scope_events_end = _read_events(scope)
+    parent_events_end = _read_events(parent, local=True)
+    parent_current = _read_optional_int(parent / "memory.current")
+    if parent_current is not None:
+        parent_sampled_peak = max(parent_sampled_peak, parent_current)
+    return {
+        "scope_memory_peak_bytes": scope_memory_peak,
+        "peak_source": peak_source,
+        "scope_events_end": scope_events_end,
+        "parent_events_end": parent_events_end,
+        "parent_sampled_peak": parent_sampled_peak,
+        "psi_end": _read_psi(),
+        "scope": {
+            "events_source": "memory.events",
+            "events_start": scope_events_start,
+            "events_end": scope_events_end,
+            "events_delta": _event_delta(
+                scope_events_start,
+                scope_events_end,
+            ),
+        },
+        "parent_events_delta": _event_delta(
+            parent_events_start,
+            parent_events_end,
+        ),
+    }
 
 
 def _run_systemd(
@@ -632,6 +828,7 @@ def _run_systemd(
             log_path=args.log,
             on_progress=watchdog.mark if watchdog.enabled else None,
         )
+        scope: Path | None = None
         _ACTIVE_STOP = lambda: _systemctl_stop(unit)
         try:
             scope = _scope_cgroup(unit, managed.process)
@@ -651,11 +848,13 @@ def _run_systemd(
             parent_sampled_peak = _read_int(parent / "memory.current")
             _atomic_write_text(start_file, "")
             watchdog.mark("command_started")
-            while not exit_code_file.is_file():
-                if managed.process.poll() is not None:
-                    raise GuardError(
-                        "systemd-run exited before sentinel recorded the command status"
-                    )
+            termination_reason: str | None = None
+            while True:
+                scope_events_current = _read_events(scope)
+                termination_reason = _scope_resource_termination_reason(
+                    scope_events_start,
+                    scope_events_current,
+                )
                 scope_sampled_peak = max(
                     scope_sampled_peak,
                     _read_int(scope / "memory.current"),
@@ -664,106 +863,169 @@ def _run_systemd(
                     parent_sampled_peak,
                     _read_int(parent / "memory.current"),
                 )
-                if watchdog.poll():
-                    scope_memory_peak = _read_optional_int(
-                        scope / "memory.peak"
+                if termination_reason is not None:
+                    break
+                if exit_code_file.is_file():
+                    break
+                if managed.process.poll() is not None:
+                    raise GuardError(
+                        "systemd-run exited before sentinel recorded the command status"
                     )
-                    peak_source = "memory.peak"
-                    if scope_memory_peak is None:
-                        scope_memory_peak = scope_sampled_peak
-                        peak_source = "sampled"
-                    scope_events_end = _read_events(scope)
-                    parent_events_end = _read_events(parent, local=True)
-                    psi_end = _read_psi()
-                    _systemctl_stop(unit)
-                    managed.wait()
-                    _reset_failed(unit)
-                    return {
-                        "mode": "systemd",
-                        "exit_code": WATCHDOG_EXIT_CODE,
-                        "sentinel_exit_code": (
-                            int(_read_text(exit_code_file))
-                            if exit_code_file.is_file()
-                            else None
-                        ),
-                        "killed_by_guard": True,
-                        "scope_memory_peak_bytes": scope_memory_peak,
-                        "peak_source": peak_source,
-                        "scope": {
-                            "events_source": "memory.events",
-                            "events_start": scope_events_start,
-                            "events_end": scope_events_end,
-                            "events_delta": _event_delta(
-                                scope_events_start,
-                                scope_events_end,
-                            ),
-                        },
-                        "parent_peak_bytes": parent_sampled_peak,
-                        "parent_events_start": parent_events_start,
-                        "parent_events_end": parent_events_end,
-                        "parent_events_delta": _event_delta(
-                            parent_events_start,
-                            parent_events_end,
-                        ),
-                        "psi_start": psi_start,
-                        "psi_end": psi_end,
-                        "internal_error": None,
-                        "termination_reason": "no_progress_watchdog",
-                        "watchdog": watchdog.snapshot(),
-                    }
+                if watchdog.poll():
+                    termination_reason = "no_progress_watchdog"
+                    break
                 time.sleep(args.poll_interval)
-            sentinel_exit_code = int(_read_text(exit_code_file))
-            scope_memory_peak = _read_optional_int(scope / "memory.peak")
-            peak_source = "memory.peak"
-            if scope_memory_peak is None:
-                scope_memory_peak = scope_sampled_peak
-                peak_source = "sampled"
-            scope_events_end = _read_events(scope)
-            parent_events_end = _read_events(parent, local=True)
-            parent_sampled_peak = max(
-                parent_sampled_peak,
-                _read_int(parent / "memory.current"),
+
+            snapshot = _scope_snapshot(
+                scope,
+                parent,
+                scope_events_start=scope_events_start,
+                parent_events_start=parent_events_start,
+                scope_sampled_peak=scope_sampled_peak,
+                parent_sampled_peak=parent_sampled_peak,
             )
-            psi_end = _read_psi()
+            resource_reason = _scope_resource_termination_reason(
+                scope_events_start,
+                snapshot["scope_events_end"],
+            )
+            if resource_reason is not None:
+                termination_reason = resource_reason
+
+            if termination_reason in {
+                "cgroup_oom",
+                "memory_max_guard_cleanup",
+                "no_progress_watchdog",
+            }:
+                cleanup = _cleanup_scope(
+                    unit,
+                    scope,
+                    poll_interval=args.poll_interval,
+                )
+                _systemd_exit_code, wait_error = _wait_managed_bounded(
+                    managed
+                )
+                _reset_failed(unit)
+                internal_error = wait_error
+                if not cleanup["scope_empty_after_cleanup"]:
+                    internal_error = (
+                        f"{internal_error}; " if internal_error else ""
+                    ) + "scope was not empty after bounded cleanup"
+                sentinel_exit_code = (
+                    int(_read_text(exit_code_file))
+                    if exit_code_file.is_file()
+                    else None
+                )
+                is_kernel_oom = termination_reason == "cgroup_oom"
+                exit_code = (
+                    WATCHDOG_EXIT_CODE
+                    if termination_reason == "no_progress_watchdog"
+                    else 137
+                )
+                return {
+                    "mode": "systemd",
+                    "exit_code": exit_code,
+                    "sentinel_exit_code": sentinel_exit_code,
+                    "killed_by_guard": not is_kernel_oom,
+                    "scope_memory_peak_bytes": snapshot[
+                        "scope_memory_peak_bytes"
+                    ],
+                    "peak_source": snapshot["peak_source"],
+                    "scope": snapshot["scope"],
+                    "parent_peak_bytes": snapshot[
+                        "parent_sampled_peak"
+                    ],
+                    "parent_events_start": parent_events_start,
+                    "parent_events_end": snapshot[
+                        "parent_events_end"
+                    ],
+                    "parent_events_delta": snapshot[
+                        "parent_events_delta"
+                    ],
+                    "psi_start": psi_start,
+                    "psi_end": snapshot["psi_end"],
+                    "internal_error": internal_error,
+                    "termination_reason": termination_reason,
+                    "watchdog": watchdog.snapshot(),
+                    "scope_unit": unit,
+                    **cleanup,
+                }
+
+            sentinel_exit_code = int(_read_text(exit_code_file))
             _atomic_write_text(release_file, "")
-            systemd_exit_code = managed.wait()
+            systemd_exit_code, wait_error = _wait_managed_bounded(
+                managed,
+                timeout=SYSTEMD_RELEASE_WAIT_SECONDS,
+            )
+            cleanup = {
+                "scope_cleanup_by_guard": False,
+                "scope_kill_escalated": False,
+                "scope_empty_after_cleanup": None,
+                "cleanup_elapsed_seconds": 0.0,
+            }
+            if wait_error is not None:
+                cleanup = _cleanup_scope(
+                    unit,
+                    scope,
+                    poll_interval=args.poll_interval,
+                )
             _reset_failed(unit)
-            internal_error = None
-            if systemd_exit_code != sentinel_exit_code:
+            internal_error = wait_error
+            if (
+                cleanup["scope_cleanup_by_guard"]
+                and not cleanup["scope_empty_after_cleanup"]
+            ):
                 internal_error = (
+                    f"{internal_error}; " if internal_error else ""
+                ) + "scope was not empty after bounded cleanup"
+            if (
+                systemd_exit_code is not None
+                and systemd_exit_code != sentinel_exit_code
+            ):
+                internal_error = (
+                    f"{internal_error}; " if internal_error else ""
+                ) + (
                     "systemd-run and sentinel exit codes disagree: "
                     f"{systemd_exit_code} != {sentinel_exit_code}"
                 )
+            exit_code = (
+                sentinel_exit_code
+                if systemd_exit_code is None
+                else systemd_exit_code
+            )
             return {
                 "mode": "systemd",
-                "exit_code": systemd_exit_code,
+                "exit_code": exit_code,
                 "sentinel_exit_code": sentinel_exit_code,
                 "killed_by_guard": False,
-                "scope_memory_peak_bytes": scope_memory_peak,
-                "peak_source": peak_source,
-                "scope": {
-                    "events_source": "memory.events",
-                    "events_start": scope_events_start,
-                    "events_end": scope_events_end,
-                    "events_delta": _event_delta(
-                        scope_events_start, scope_events_end
-                    ),
-                },
-                "parent_peak_bytes": parent_sampled_peak,
+                "scope_memory_peak_bytes": snapshot[
+                    "scope_memory_peak_bytes"
+                ],
+                "peak_source": snapshot["peak_source"],
+                "scope": snapshot["scope"],
+                "parent_peak_bytes": snapshot["parent_sampled_peak"],
                 "parent_events_start": parent_events_start,
-                "parent_events_end": parent_events_end,
-                "parent_events_delta": _event_delta(
-                    parent_events_start, parent_events_end
-                ),
+                "parent_events_end": snapshot["parent_events_end"],
+                "parent_events_delta": snapshot["parent_events_delta"],
                 "psi_start": psi_start,
-                "psi_end": psi_end,
+                "psi_end": snapshot["psi_end"],
                 "internal_error": internal_error,
-                "termination_reason": None,
+                "termination_reason": (
+                    "command_nonzero_exit" if exit_code != 0 else None
+                ),
                 "watchdog": watchdog.snapshot(),
+                "scope_unit": unit,
+                **cleanup,
             }
         except BaseException:
-            _systemctl_stop(unit)
-            managed.wait()
+            if scope is None:
+                _systemctl_stop(unit)
+            else:
+                _cleanup_scope(
+                    unit,
+                    scope,
+                    poll_interval=args.poll_interval,
+                )
+            _wait_managed_bounded(managed)
             _reset_failed(unit)
             raise
         finally:
@@ -792,6 +1054,26 @@ def _stop_process_group(pid: int) -> None:
         os.killpg(pid, signal.SIGTERM)
     except ProcessLookupError:
         return
+
+
+def _wait_fallback_bounded(managed: ManagedProcess) -> int:
+    try:
+        return managed.wait(
+            timeout=DEFAULT_PROCESS_WAIT_SECONDS,
+            pump_join_timeout=DEFAULT_PUMP_JOIN_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        if os.name != "nt":
+            try:
+                os.killpg(managed.process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            managed.process.kill()
+        return managed.wait(
+            timeout=2.0,
+            pump_join_timeout=DEFAULT_PUMP_JOIN_SECONDS,
+        )
 
 
 def _run_fallback(
@@ -855,7 +1137,7 @@ def _run_fallback(
                     os.killpg(managed.process.pid, signal.SIGKILL)
                 break
             time.sleep(args.poll_interval)
-        child_exit_code = managed.wait()
+        child_exit_code = _wait_fallback_bounded(managed)
         if termination_reason == "no_progress_watchdog":
             child_exit_code = WATCHDOG_EXIT_CODE
         elif killed:
@@ -889,7 +1171,7 @@ def _run_fallback(
         }
     except BaseException:
         _stop_process_group(managed.process.pid)
-        managed.wait()
+        _wait_fallback_bounded(managed)
         raise
     finally:
         _ACTIVE_STOP = None
@@ -924,6 +1206,11 @@ def _manifest_base(
         "sentinel_exit_code": None,
         "killed_by_guard": False,
         "termination_reason": None,
+        "scope_cleanup_by_guard": False,
+        "scope_kill_escalated": False,
+        "scope_empty_after_cleanup": None,
+        "cleanup_elapsed_seconds": 0.0,
+        "scope_unit": None,
         "memory_max": args.memory_max,
         "scope_memory_peak_bytes": 0,
         "peak_source": None,
@@ -971,6 +1258,22 @@ def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
             "scope": outcome["scope"],
             "guard_error": outcome.get("internal_error"),
             "termination_reason": outcome.get("termination_reason"),
+            "scope_cleanup_by_guard": outcome.get(
+                "scope_cleanup_by_guard",
+                False,
+            ),
+            "scope_kill_escalated": outcome.get(
+                "scope_kill_escalated",
+                False,
+            ),
+            "scope_empty_after_cleanup": outcome.get(
+                "scope_empty_after_cleanup"
+            ),
+            "cleanup_elapsed_seconds": outcome.get(
+                "cleanup_elapsed_seconds",
+                0.0,
+            ),
+            "scope_unit": outcome.get("scope_unit"),
         }
     )
     if outcome.get("watchdog") is not None:
@@ -1123,11 +1426,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             manifest["exit_code"] = guard_exit_code
             manifest["guard_error"] = f"received signal {exc.signum}"
             manifest["mode"] = mode
+            manifest["termination_reason"] = "guard_signal"
         except (OSError, ValueError, GuardError, subprocess.SubprocessError) as exc:
             guard_exit_code = 4
             manifest["exit_code"] = 4
             manifest["guard_error"] = str(exc)
             manifest["mode"] = mode
+            manifest["termination_reason"] = "guard_infrastructure_error"
         finally:
             _restore_signal_handlers(previous_handlers)
         manifest["end_ts"] = _utc_now()

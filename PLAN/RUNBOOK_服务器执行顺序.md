@@ -2,16 +2,23 @@
 
 本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。第 8 步以后按**人工启动块**计数：每个编号中的 bash block 整块复制执行，以尽量少的人工启动完成尽量多的可还原工作；块内仍保留有依赖顺序的原子命令和 fail-closed 校验，不用后台并发掩盖失败。业务代码不得依赖示例服务器路径。每个新 shell 先把 `SIRUI_REPO_ROOT` 指向实际 checkout，`cd` 到仓库根后再 `source scripts/server-env.sh`；不得在 `因子/algobench` 等子目录直接使用相对 `source`。
 
-## 当前证据边界（2026-07-17）
+## 当前证据边界（2026-07-19）
+
+> **当前正式状态：STEP7A blocked by real 100 GiB OOM；7B 禁止启动。**
+
+- revision `1da6f17898ff07ad413f295698b9f90e5c24da93` 的正式 7A 已被拒绝：scope `MemoryPeak=100 GiB`，正好达到 `MemoryMax=100G`；`memory.events` 为 `oom=6`、`oom_kill=2`；业务退出 `137`；`killed_by_guard=false`。这是内核 cgroup OOM，不是 watchdog 主动终止。人工停止 scope 只用于清理残留 worker、让旧 guard 最终发布失败 manifest，不是 OOM 原因。
+- 该失败 RUN_DIR、partial panel shards、pair candidates 和 placebo sufficient 必须永久保留，禁止删除、覆盖或复用。失败 RUN_DIR 不得出现 `STEP7A_SUCCESS.json`，不得写入 `CHAIN.jsonl.d/7A.tsv`；禁止手工修补 marker 或 CHAIN。
+- OOM 前已通过的门保持有效事实记录：VWAP audit `passed=true`、`eligible_rows=4186515`、`valid_vwap_rows=4186515`、`coverage=1.0`、`out_of_range=0`；data_time gate、current revision smoke、L1 cache validation、728 个训练交易日（2020-01-02 至 2022-12-30）、no L2 queries/no RQData preflight 与 acceptance lock 均通过。因此本次失败归因于正式 7A 的真实内存驻留和 OOM 后进程回收，不归因于数据门、VWAP 或 preflight。
+- 修复 revision 在真实服务器通过四日训练 canary 前，不得启动完整 7A；完整 7A 的新 `STEP7A_SUCCESS.json` 正确进入 CHAIN 前，不得启动 7B。不得通过提高 100G、修改 4/8/8、减少训练日期或用单日 smoke 规避。
 
 - 本地代码、合成测试、动态 preregister validator 已完成；服务器真实结果不在本地伪造。
 - 第一轮完整 pilot 存在 `data_time` 双重时区偏移，D1 10:30 和九标签异常；其 coverage 与耗时全部作废，不得用于生产估算。
 - 修复后的旧 pilot 在 27/150 stock-days 人工中止，状态固定为 **`ABORTED`**；它只证明 L1 cache/audit 和真实因子计算能启动，不代表 panel、formal9、notebook、完整 coverage 或最终 pilot 通过。
 - 最终代码 revision 的紧凑验收只用于证明跨年份端到端链路正确，不用于估算全量时间、内存或磁盘。2026-06-30 全深市重日作为 `--phase all` production canary；canary 通过后，其完整日 shard 仅在 fingerprint 与 input lock 一致时由全量 `--resume` 复用。smoke 不能替代紧凑验收，紧凑验收和 production canary 都不能替代 theta 人工审核；theta 未人工批准不得进入全量阶段。
-- 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收和正式输出必须分根保存。
+- 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收、OOM 失败 RUN_DIR、partial shards/candidates 和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
-通用资源门：panel、labels 与 pilot 固定使用 `extract=4 / compute=8 / Arrow parser threads=8`，运行期间不得改变这三项参数；日级抽取并发仍不超过 scheduler 上限 16，不改变 scheduler/query-plan 并发语义。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
+通用资源门：panel、labels 与 pilot 固定使用 `extract pool=4 / compute=8 / Arrow parser threads=8`，运行期间不得改变这三项参数。`extract_workers=4` 是 executor pool 配置，不等于允许四个完整交易日驻留；`materialized_day_limit=1` 是独立硬门。scheduler manifest 必须记录 `materialized_day_limit=1`、`max_materialized_days_observed<=1` 和 `max_compute_tasks_in_flight_observed<=8`。当前日所有 compute future 排空、`RawDaySlice` 引用清除并释放 permit 后，下一完整日才可物化。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。guard 必须区分 `cgroup_oom`、`memory_max_guard_cleanup`、`no_progress_watchdog` 和普通命令非零退出；OOM 后自动清空整个 scope 并发布 manifest，不依赖人工 `systemctl stop`，也不使用 `ps --pgroup`。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
 
@@ -147,7 +154,91 @@ jq -e '
 
 ## 7. 训练期候选与 theta 定标（7A → 7B）
 
-第 7 步拆成两个独立人工启动块。只有本修复计划第 1–5 项代码及测试全部通过、部署到当前 checkout 后，才允许执行 7A。7A 固定为 `extract=4 / compute=8 / Arrow parser threads=8`，并发参数全程保持不变；第 11 步同样固定。
+第 7 步拆成两个独立人工启动块。当前 P0 覆盖层优先于本节后方保留的事故前内联文本。只有修复 revision 的完整本地测试、真实小配额 OOM integration、L1-only preflight 和四日真实服务器 canary 全部通过，才允许执行新的正式 7A。7A 固定为 `extract=4 / compute=8 / Arrow parser threads=8 / materialized_day_limit=1`；7B 当前禁止启动。
+
+### 7.0 P0 覆盖层：只执行版本化脚本
+
+禁止使用 `sed -n '203,295p'` 或任何固定行号从 RUNBOOK 抽取命令。每个由 RUNBOOK 发起的 shell 必须先 fail-closed 验证 RUNBOOK；`$RUNBOOK` 未设置、文件不存在或为空时不得继续，更不得在失败后输出 PASS：
+
+```bash
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
+export RUNBOOK="$SIRUI_REPO_ROOT/PLAN/RUNBOOK_服务器执行顺序.md"
+: "${RUNBOOK:?RUNBOOK is not set}"
+test -s "$RUNBOOK"
+cd "$SIRUI_REPO_ROOT"
+source scripts/server-env.sh
+set -Eeuo pipefail
+```
+
+以下命令按顺序执行；PASS 只由脚本内部最后一个已验证分支打印。真实结果全部写入新的证据目录，不覆盖旧失败 RUN_DIR。
+
+1. 修复 revision 的 L1-only preflight：
+
+```bash
+: "${RUNBOOK:?RUNBOOK is not set}"
+test -s "$RUNBOOK"
+export EXPECTED_REVISION="$(git rev-parse HEAD)"
+export STEP7A_PREFLIGHT_DIR="$SIRUI_OUTPUT_ROOT/algobench/reports/acceptance/preflight/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+bash scripts/step7a_preflight.sh
+export STEP7A_PREFLIGHT_JSON="$STEP7A_PREFLIGHT_DIR/step7a_preflight.json"
+test -s "$STEP7A_PREFLIGHT_JSON"
+```
+
+2. Linux/systemd 真实小配额 OOM integration（工作负载有意 OOM，测试命令自身必须返回 0）：
+
+```bash
+: "${RUNBOOK:?RUNBOOK is not set}"
+test -s "$RUNBOOK"
+OOM_IT_DIR="$SIRUI_OUTPUT_ROOT/algobench/reports/acceptance/guard-oom/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+python scripts/run_guarded_oom_integration.py \
+  --memory-max 512M --timeout 120 --evidence-dir "$OOM_IT_DIR"
+jq -e '
+  (.passed == true)
+  and (.guard_returncode == 4)
+  and (.scope_events_delta.oom > 0)
+  and (.scope_events_delta.oom_kill > 0)
+  and (.scope_empty_after_cleanup == true)
+  and (.remaining_processes == [])
+' "$OOM_IT_DIR/integration_result.json" >/dev/null
+```
+
+3. 四个连续训练交易日的真实服务器 canary。`CANARY_OUTPUT_ROOT` 必须是新建的独立派生输出根，脚本拒绝复用已存在目录；只读 accepted L1 cache 继续来自 canonical config，冻结 `hist_baselines` 只读链接进新根，任何正式 partial panel/candidate/telemetry 均不链接、不读取。命令不含 `--resume`，四日全部真实计算：
+
+```bash
+: "${RUNBOOK:?RUNBOOK is not set}"
+test -s "$RUNBOOK"
+CANARY_STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+export CANARY_OUTPUT_ROOT="$SIRUI_OUTPUT_ROOT/algobench-canary/step7a-p0-$CANARY_STAMP"
+export CANARY_RUN_DIR="$SIRUI_OUTPUT_ROOT/algobench/reports/acceptance/canary/$CANARY_STAMP"
+bash scripts/step7a_canary.sh
+export STEP7A_CANARY_RESULT="$CANARY_RUN_DIR/canary_result.json"
+jq -e '
+  (.passed == true)
+  and (.revision == $revision)
+  and (.dates == ["2020-01-02","2020-01-03","2020-01-06","2020-01-07"])
+  and (.resume == false)
+  and (.extract_workers == 4)
+  and (.compute_workers == 8)
+  and (.parser_threads_per_stream == 8)
+  and (.memory_max == "100G")
+' --arg revision "$EXPECTED_REVISION" "$STEP7A_CANARY_RESULT" >/dev/null
+```
+
+canary 任一 guard、scheduler、telemetry、shard 或日期断言失败时，状态继续为 `STEP7A blocked by real 100 GiB OOM；7B 禁止启动。` 不得提高 100G、修改 4/8/8、增加 materialized-day limit、使用 `--resume`、改成单日 smoke，或启动完整 7A。
+
+4. 只有前三项全部通过后，才可把同一精确 revision 同步到正式 checkout，验证 HEAD 精确匹配且 worktree clean，重跑最终 revision 全部测试与 preflight，然后创建新的正式 RUN_DIR 并恢复 canonical 7A：
+
+```bash
+: "${RUNBOOK:?RUNBOOK is not set}"
+test -s "$RUNBOOK"
+test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+test -z "$(git status --porcelain)"
+test -s "$STEP7A_PREFLIGHT_JSON"
+test -s "$STEP7A_CANARY_RESULT"
+bash scripts/step7a_formal.sh
+```
+
+`step7a_formal.sh` 固定使用 100G、4/8/8、`materialized_day_limit=1` 和 `--resume`。由已有 fingerprint/完整性门决定跳过或重算；它不删除旧 partial shards/candidates，不复用或覆盖旧失败 RUN_DIR。只有所有月度 guard 与新 scheduler manifest gate 通过后才原子发布新 `STEP7A_SUCCESS.json` 并追加 CHAIN。新 marker 入链后才允许另行审议 7B。
 
 ### 7.1 每个人工块内联的公共门
 
@@ -195,11 +286,11 @@ snapshot_tree() {
 }
 ```
 
-### 7A.0 部署后只读轻量 preflight
+### 7A.0 事故前内联 preflight（历史审计文本，禁止执行）
 
-本 preflight 在创建正式 driver 前单独执行。它只读 Git 与已经验收的 L1 cache；除输出/临时目录可写探针和 acceptance lock 探针外不写业务数据，不查询 L2，不扫描全期 availability，不访问 RQData。正式日期直接来自 `DorisL1/l1-v1` 的 `trading_calendar` manifest-selected cache，首日候选直接来自同代 `instruments` 与逐日 `st_status`；`doris_l2_availability` 不再是 7A 启动条件。
+以下内联内容只用于追溯 revision `1da6f178...` 事故前流程，不是当前可执行命令。当前 preflight 只调用 `scripts/step7a_preflight.sh`。
 
-```bash
+```text
 export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
@@ -297,11 +388,11 @@ echo "STEP7A_PREFLIGHT=PASS revision=$REVISION"
 
 任何 assertion、Git clean gate、L1 validator、可写探针、lock 或 guard 工具检查失败都必须先修复并重跑 preflight。这里不得补跑 `rqdata-fetch`，不得生成 1,579 日 availability，也不得以任何形式预读训练期 L2。
 
-### 7A.1 训练期 panel（Level-2 行情；固定 4/8/8）
+### 7A.1 事故前正式 7A 内联块（历史审计文本，禁止执行）
 
-每月严格串行。每天由 formal L1 loader 产生显式候选 code，`DailyScheduler` 仅通过 `lv2_snapshot_workspace/src/snapshot/io.py` 对 order/trade/cancel 各读一次整日数据并在内存按 code 分发。`panel_win0930_1030/l2_availability/date=...` 只记录这次成功读取中实际出现 L2 行的 code，是带 hash/row-count/`l2_replay_count=0` 的小型审计副产物；它既不触发第二次查询，也不是下一日或下一月的前置 universe。三表全空的候选得到 schema-complete no-evidence/NaN 行；SQL、解析、schema、consumer 或日级查询遥测不完整则该日进入 failed、CLI 非零、guard 失败，因而不能写本轮成功 marker 或 CHAIN。
+以下内联内容保留为原始执行逻辑的审计上下文，已被 `scripts/step7a_formal.sh` 取代，禁止复制执行。旧失败 RUN_DIR 与 partial artifacts 不得删除或覆盖。
 
-```bash
+```text
 export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$HOME/hdd-store/sirui-quant-research}"
 cd "$SIRUI_REPO_ROOT"
 source scripts/server-env.sh
@@ -442,7 +533,9 @@ echo "STEP7A=PASS run_dir=$RUN_DIR"
 
 若训练候选已经完整，`--resume` 可以逐月快速跳过，但仍必须产生新的 guard manifest 与 genesis marker。中断重跑必须创建新 RUN_DIR，旧目录永不复用或覆盖。
 
-### 7B. 校准与硬失败门
+### 7B. 校准与硬失败门（当前 forbidden）
+
+> `STEP7A blocked by real 100 GiB OOM；7B 禁止启动。` 只有修复 revision 的四日 canary 真实通过、同一 revision 的新完整 7A 成功 marker 正确进入 CHAIN 后，才能解除本门；当前以下内容仅为后续审议保留。
 
 ```bash
 cd "$SIRUI_REPO_ROOT"

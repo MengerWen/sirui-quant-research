@@ -55,3 +55,19 @@ def test_step_success_markers_remain_fail_closed_and_chained() -> None:
         assert f'> "$RUN_DIR/{marker}.tmp"' in document
         assert f'mv "$RUN_DIR/{marker}.tmp" "$RUN_DIR/{marker}"' in document
         assert f'>> "$ACCEPT/CHAIN.jsonl.d/{step}.tsv"' in document
+
+
+def test_step7a_p0_uses_versioned_fail_closed_scripts() -> None:
+    document = _runbook()
+
+    assert 'STEP7A blocked by real 100 GiB OOM；7B 禁止启动。' in document
+    assert ': "${RUNBOOK:?RUNBOOK is not set}"' in document
+    assert 'test -s "$RUNBOOK"' in document
+    assert document.count("sed -n '203,295p'") == 1
+    assert "scripts/step7a_preflight.sh" in document
+    assert "scripts/run_guarded_oom_integration.py" in document
+    assert "scripts/step7a_canary.sh" in document
+    assert "scripts/step7a_formal.sh" in document
+    assert "materialized_day_limit=1" in document
+    assert "max_materialized_days_observed<=1" in document
+    assert "canary 尚未执行" not in document

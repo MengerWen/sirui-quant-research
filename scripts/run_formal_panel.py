@@ -41,7 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--workers",
         type=int,
         default=4,
-        help="bounded concurrent whole-day extractions (scheduler maximum: 16)",
+        help=(
+            "extraction executor pool size; complete RawDaySlice residency "
+            "is independently fixed at one"
+        ),
     )
     parser.add_argument(
         "--compute-workers",
@@ -62,6 +65,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="emit one progress line after each completed stock-day",
     )
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        help=(
+            "derived output root override; use a fresh independent root for "
+            "canaries"
+        ),
+    )
     parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
     parser.add_argument(
         "--config",
@@ -84,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         emit_stock_day_progress=args.stock_day_progress,
         resume=args.resume,
         phase=args.phase,
+        output_root=args.output_root,
     )
     print(
         "formal-panel "

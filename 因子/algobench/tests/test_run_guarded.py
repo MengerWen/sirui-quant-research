@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from io import BytesIO
 import importlib.util
 import json
 import os
@@ -195,8 +196,6 @@ def test_watchdog_tracks_log_and_watched_path_progress(tmp_path) -> None:
 
 
 def test_pump_marks_guard_log_progress() -> None:
-    from io import BytesIO
-
     sources: list[str] = []
     source = BytesIO(b"progress\n")
     target = BytesIO()
@@ -213,6 +212,210 @@ def test_pump_marks_guard_log_progress() -> None:
     assert target.getvalue() == b"progress\n"
     assert log.getvalue() == b"progress\n"
     assert sources == ["guard_log"]
+
+
+def test_managed_process_wait_bounds_pump_thread_join() -> None:
+    release = threading.Event()
+    pump = threading.Thread(target=release.wait, daemon=True)
+    pump.start()
+
+    class ExitedProcess:
+        stdout = None
+        stderr = None
+
+        @staticmethod
+        def wait(timeout=None):
+            assert timeout == 0.2
+            return 0
+
+    log = BytesIO()
+    managed = guard.ManagedProcess(
+        process=ExitedProcess(),
+        threads=[pump],
+        log_handle=log,
+    )
+    started = time.monotonic()
+
+    assert managed.wait(timeout=0.2, pump_join_timeout=0.02) == 0
+    assert time.monotonic() - started < 0.2
+    assert pump.is_alive()
+    assert not log.closed
+
+    release.set()
+    pump.join(timeout=1)
+    assert managed.wait(timeout=0.2, pump_join_timeout=0.02) == 0
+    assert log.closed
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX inherited pipe integration")
+def test_orphan_holding_pipe_does_not_block_managed_wait(tmp_path) -> None:
+    pid_file = tmp_path / "worker.pid"
+    log_file = tmp_path / "guard.log"
+    command = [
+        sys.executable,
+        "-c",
+        (
+            "import pathlib, subprocess, sys; "
+            "child=subprocess.Popen("
+            "[sys.executable, '-c', 'import time; time.sleep(30)'], "
+            "stdout=sys.stdout, stderr=sys.stderr); "
+            f"pathlib.Path({str(pid_file)!r}).write_text(str(child.pid))"
+        ),
+    ]
+    managed = guard._spawn(command, log_path=log_file, start_new_session=True)
+    started = time.monotonic()
+    try:
+        assert managed.wait(timeout=3, pump_join_timeout=0.1) == 0
+        assert time.monotonic() - started < 2
+        worker_pid = int(pid_file.read_text(encoding="utf-8"))
+        assert Path("/proc").joinpath(str(worker_pid)).exists()
+    finally:
+        if pid_file.exists():
+            worker_pid = int(pid_file.read_text(encoding="utf-8"))
+            try:
+                os.kill(worker_pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+
+@pytest.mark.parametrize(
+    ("delta", "expected"),
+    [
+        ({"max": 1, "oom": 1, "oom_kill": 1}, "cgroup_oom"),
+        ({"max": 1, "oom": 1, "oom_kill": 0}, "cgroup_oom"),
+        ({"max": 1, "oom": 0, "oom_kill": 0}, "memory_max_guard_cleanup"),
+        ({"max": 0, "oom": 0, "oom_kill": 0}, None),
+    ],
+)
+def test_scope_resource_event_classification(delta, expected) -> None:
+    current = {
+        **guard.ZERO_EVENTS,
+        **delta,
+    }
+
+    assert guard._scope_resource_termination_reason(
+        dict(guard.ZERO_EVENTS),
+        current,
+    ) == expected
+
+
+def test_scope_cleanup_stops_then_escalates_to_scope_wide_kill(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    calls: list[str] = []
+    states = iter([False, False, False, True])
+    monkeypatch.setattr(
+        guard,
+        "_systemctl_stop",
+        lambda unit: calls.append(f"stop:{unit}"),
+    )
+    monkeypatch.setattr(
+        guard,
+        "_scope_is_empty",
+        lambda _scope: next(states),
+    )
+    monkeypatch.setattr(
+        guard,
+        "_kill_scope",
+        lambda unit, scope: calls.append(f"kill:{unit}:{scope.name}"),
+    )
+
+    cleanup = guard._cleanup_scope(
+        "guard-test.scope",
+        tmp_path / "guard-test.scope",
+        stop_timeout=0.0,
+        kill_timeout=1.0,
+        poll_interval=0.001,
+    )
+
+    assert calls == [
+        "stop:guard-test.scope",
+        "kill:guard-test.scope:guard-test.scope",
+    ]
+    assert cleanup["scope_cleanup_by_guard"] is True
+    assert cleanup["scope_kill_escalated"] is True
+    assert cleanup["scope_empty_after_cleanup"] is True
+    assert cleanup["cleanup_elapsed_seconds"] >= 0
+
+
+def test_systemd_wait_loop_detects_oom_before_sentinel_and_cleans_scope(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    parent = _fake_cgroup(tmp_path / "parent")
+    scope = _fake_cgroup(tmp_path / "scope")
+    (scope / "memory.peak").write_text(str(512 * 1024**2), encoding="utf-8")
+
+    class RunningProcess:
+        @staticmethod
+        def poll():
+            return None
+
+    class FakeManaged:
+        process = RunningProcess()
+
+    def fake_spawn(argv, **_kwargs):
+        ready = Path(argv[argv.index("--ready-file") + 1])
+        ready.touch()
+        return FakeManaged()
+
+    original_atomic_write = guard._atomic_write_text
+
+    def trigger_oom_after_start(path, text):
+        original_atomic_write(path, text)
+        if path.name == "start":
+            (scope / "memory.events").write_text(
+                "low 0\nhigh 0\nmax 2\noom 2\noom_kill 1\n",
+                encoding="utf-8",
+            )
+
+    cleanup = {
+        "scope_cleanup_by_guard": True,
+        "scope_kill_escalated": True,
+        "scope_empty_after_cleanup": True,
+        "cleanup_elapsed_seconds": 0.1,
+    }
+    monkeypatch.setattr(guard, "_spawn", fake_spawn)
+    monkeypatch.setattr(guard, "_scope_cgroup", lambda unit, process: scope)
+    monkeypatch.setattr(guard, "_atomic_write_text", trigger_oom_after_start)
+    monkeypatch.setattr(
+        guard,
+        "_cleanup_scope",
+        lambda unit, path, **kwargs: cleanup,
+    )
+    monkeypatch.setattr(
+        guard,
+        "_wait_managed_bounded",
+        lambda managed, **kwargs: (137, None),
+    )
+    monkeypatch.setattr(guard, "_reset_failed", lambda unit: None)
+    monkeypatch.setattr(guard, "_read_psi", lambda: "some avg10=0.00")
+    args = argparse.Namespace(
+        name="mock_oom",
+        memory_max="512M",
+        log=None,
+        poll_interval=0.001,
+        watchdog_timeout=60.0,
+        watchdog_check_interval=1.0,
+        watchdog_path=[],
+    )
+
+    outcome = guard._run_systemd(
+        args,
+        [sys.executable, "-c", "pass"],
+        parent,
+        tmp_path,
+    )
+
+    assert outcome["exit_code"] == 137
+    assert outcome["sentinel_exit_code"] is None
+    assert outcome["killed_by_guard"] is False
+    assert outcome["termination_reason"] == "cgroup_oom"
+    assert outcome["scope"]["events_delta"]["oom_kill"] == 1
+    assert outcome["scope_cleanup_by_guard"] is True
+    assert outcome["scope_empty_after_cleanup"] is True
+    assert outcome["scope_unit"].startswith("guard-mock_oom-")
 
 
 @pytest.mark.parametrize(
@@ -390,6 +593,68 @@ def test_scope_event_violation_forces_guard_exit_four(tmp_path, monkeypatch):
     )
     assert returncode == 4
     assert manifest["scope"]["events_delta"]["oom_kill"] == 1
+
+
+def test_cgroup_oom_without_sentinel_code_publishes_cleanup_manifest(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    parent = _fake_cgroup(tmp_path / "parent")
+    monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
+    monkeypatch.setattr(guard, "_probe_systemd", lambda: True)
+    violated = dict(guard.ZERO_EVENTS)
+    violated.update({"max": 4, "oom": 2, "oom_kill": 1})
+    outcome = _outcome(exit_code=137, scope_delta=violated)
+    outcome.update(
+        {
+            "sentinel_exit_code": None,
+            "killed_by_guard": False,
+            "termination_reason": "cgroup_oom",
+            "scope_cleanup_by_guard": True,
+            "scope_empty_after_cleanup": True,
+            "scope_kill_escalated": True,
+            "cleanup_elapsed_seconds": 0.25,
+            "scope_unit": "guard-oom-test.scope",
+        }
+    )
+    monkeypatch.setattr(
+        guard,
+        "_run_systemd",
+        lambda args, command, parent, scratch: outcome,
+    )
+    _set_guard_roots(monkeypatch)
+    manifest_out = tmp_path / "manifest.path"
+
+    returncode = guard.main(
+        [
+            "--name",
+            "oom_without_sentinel",
+            "--memory-max",
+            "100G",
+            "--manifest-out",
+            str(manifest_out),
+            "--",
+            sys.executable,
+            "-c",
+            "pass",
+        ]
+    )
+
+    manifest = json.loads(
+        Path(manifest_out.read_text(encoding="utf-8").strip()).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert returncode == 4
+    assert manifest["exit_code"] == 137
+    assert manifest["sentinel_exit_code"] is None
+    assert manifest["killed_by_guard"] is False
+    assert manifest["termination_reason"] == "cgroup_oom"
+    assert manifest["scope_cleanup_by_guard"] is True
+    assert manifest["scope_empty_after_cleanup"] is True
+    assert manifest["scope_kill_escalated"] is True
+    assert manifest["cleanup_elapsed_seconds"] == pytest.approx(0.25)
+    assert manifest["scope_unit"] == "guard-oom-test.scope"
 
 
 def test_parent_memory_high_is_recorded_but_not_a_resource_failure() -> None:

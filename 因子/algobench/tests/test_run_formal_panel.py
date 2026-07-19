@@ -78,3 +78,28 @@ def test_cli_forwards_fixed_scheduler_settings(monkeypatch, arguments, expected)
             "emit_stock_day_progress",
         )
     } == expected
+
+
+def test_cli_forwards_independent_output_root_without_resume(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+
+    def fake_run_formal_panel(cfg, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            dates=("2020-01-02",),
+            processed_dates=("2020-01-02",),
+            skipped_dates=(),
+            failed_dates=(),
+        )
+
+    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+    canary_root = tmp_path / "independent-canary"
+
+    assert module.main(["--output-root", str(canary_root)]) == 0
+    assert captured["output_root"] == canary_root
+    assert captured["resume"] is False

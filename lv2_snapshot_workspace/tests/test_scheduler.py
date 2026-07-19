@@ -3,13 +3,13 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import inspect
 import json
-import threading
 import time
 
 import pandas as pd
 import pytest
 
 from snapshot import query_plan as query_plan_module
+from snapshot import scheduler as scheduler_module
 from snapshot.io import TABLE_COLUMNS
 from snapshot.query_plan import QueryPlan, RawDaySlice
 from snapshot.scheduler import (
@@ -37,19 +37,39 @@ class _Consumer:
         )
 
 
-def _settings(*, extract_workers: int = 2) -> SchedulerSettings:
+def _settings(
+    *,
+    extract_workers: int = 2,
+    compute_workers: int = 2,
+    parser_threads_per_stream: int | None = None,
+) -> SchedulerSettings:
     return SchedulerSettings(
         quota=ResourceQuota(cpu_cores=8, memory_gib=64),
         extract_workers=extract_workers,
-        compute_workers=2,
+        compute_workers=compute_workers,
+        parser_threads_per_stream=parser_threads_per_stream,
     )
 
 
-def _raw_day(plan: QueryPlan, *, codes: tuple[str, ...] | None = None) -> RawDaySlice:
+def _raw_day(
+    plan: QueryPlan,
+    *,
+    codes: tuple[str, ...] | None = None,
+    rows_per_table_code: int = 1,
+) -> RawDaySlice:
     selected = tuple(codes if codes is not None else (plan.codes or ("000001",)))
     tables = {
         table: {
-            code: pd.DataFrame({column: [code if column == "code" else 1] for column in columns})
+            code: pd.DataFrame(
+                {
+                    column: (
+                        [code] * rows_per_table_code
+                        if column == "code"
+                        else range(rows_per_table_code)
+                    )
+                    for column in columns
+                }
+            )
             for code in selected
         }
         for table, columns in TABLE_COLUMNS.items()
@@ -74,6 +94,7 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
     assert fixed.extract_workers == 4
     assert fixed.compute_workers == 8
     assert fixed.parser_threads_per_stream == 8
+    assert fixed.materialized_day_limit == 1
     pure = SchedulerSettings.from_env(
         extract_workers=16,
         pure_extract=True,
@@ -203,34 +224,143 @@ def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(
     assert "private_payload" not in manifest.read_text(encoding="utf-8")
 
 
-def test_in_flight_extraction_never_exceeds_date_concurrency() -> None:
-    lock = threading.Lock()
-    active = 0
-    maximum = 0
+def test_four_day_run_bounds_materialized_days_and_records_manifest(
+    tmp_path,
+) -> None:
+    codes = tuple(f"{value:06d}" for value in range(1, 13))
+    consumer = _Consumer("slow")
 
     def loader(plan, **_kwargs):
-        nonlocal active, maximum
-        with lock:
-            active += 1
-            maximum = max(maximum, active)
-        time.sleep(0.02)
-        with lock:
-            active -= 1
-        return _raw_day(plan)
+        time.sleep(0.01)
+        return _raw_day(
+            plan,
+            rows_per_table_code=512,
+        )
 
+    original_call = consumer.__call__
+
+    class SlowConsumer:
+        def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+            time.sleep(0.02)
+            return original_call(item)
+
+    settings = _settings(
+        extract_workers=4,
+        compute_workers=8,
+        parser_threads_per_stream=8,
+    )
     scheduler = DailyScheduler(
-        _settings(extract_workers=2),
+        settings,
         loader=loader,
         extraction_executor_factory=ThreadPoolExecutor,
         compute_executor_factory=ThreadPoolExecutor,
     )
-    scheduler.register("consumer", _Consumer("consumer"))
+    scheduler.register("slow", SlowConsumer())
+    plans = [
+        QueryPlan.create(day, codes)
+        for day in ("2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05")
+    ]
+    manifest = tmp_path / "scheduler_manifest.jsonl"
 
-    scheduler.run(
-        [QueryPlan.create(f"2024-01-{day:02d}", ["000001"]) for day in range(2, 8)]
+    result = scheduler.run(plans, manifest_path=manifest)
+
+    assert [record.status for record in result.dates] == ["done"] * 4
+    assert len(result.tasks) == len(plans) * len(codes)
+    assert result.max_materialized_days_observed <= 1
+    assert result.max_compute_tasks_in_flight_observed == 8
+    header = json.loads(manifest.read_text(encoding="utf-8").splitlines()[0])
+    assert header["extract_workers"] == 4
+    assert header["compute_workers"] == 8
+    assert header["parser_threads_per_stream"] == 8
+    assert header["materialized_day_limit"] == 1
+    assert header["max_materialized_days_observed"] <= 1
+    assert header["max_compute_tasks_in_flight_observed"] == 8
+
+
+def test_materialization_permit_survives_loader_and_consumer_failures() -> None:
+    def loader(plan, **_kwargs):
+        if plan.date == "2024-01-03":
+            raise RuntimeError("synthetic loader failure")
+        return _raw_day(plan)
+
+    scheduler = DailyScheduler(
+        _settings(
+            extract_workers=4,
+            compute_workers=8,
+            parser_threads_per_stream=8,
+        ),
+        loader=loader,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("flaky", _Consumer("flaky", fail_code="000001"))
+
+    result = scheduler.run(
+        [
+            QueryPlan.create(day, ["000001"])
+            for day in (
+                "2024-01-02",
+                "2024-01-03",
+                "2024-01-04",
+                "2024-01-05",
+            )
+        ]
     )
 
-    assert maximum == 2
+    assert [record.status for record in result.dates] == [
+        "done",
+        "failed",
+        "done",
+        "done",
+    ]
+    assert [task.date for task in result.tasks] == [
+        "2024-01-02",
+        "2024-01-04",
+        "2024-01-05",
+    ]
+    assert {task.status for task in result.tasks} == {"failed"}
+    assert result.max_materialized_days_observed <= 1
+
+
+def test_compute_executor_submit_error_releases_materialization_permit(
+    monkeypatch,
+) -> None:
+    releases = 0
+    original_release = scheduler_module._MaterializationTracker.release
+
+    def counted_release(tracker) -> None:
+        nonlocal releases
+        releases += 1
+        original_release(tracker)
+
+    class RejectingExecutor(ThreadPoolExecutor):
+        def submit(self, *_args, **_kwargs):
+            raise RuntimeError("synthetic compute executor rejection")
+
+    monkeypatch.setattr(
+        scheduler_module._MaterializationTracker,
+        "release",
+        counted_release,
+    )
+    scheduler = DailyScheduler(
+        _settings(
+            extract_workers=4,
+            compute_workers=8,
+            parser_threads_per_stream=8,
+        ),
+        loader=lambda plan, **_kwargs: _raw_day(plan),
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=RejectingExecutor,
+    )
+    scheduler.register("consumer", _Consumer("consumer"))
+
+    with pytest.raises(
+        RuntimeError,
+        match="synthetic compute executor rejection",
+    ):
+        scheduler.run([QueryPlan.create("2024-01-02", ["000001"])])
+
+    assert releases == 1
 
 
 def test_default_process_pool_executes_picklable_consumer() -> None:
