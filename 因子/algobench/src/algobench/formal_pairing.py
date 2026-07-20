@@ -7,13 +7,14 @@ economic scales and weights are applied later by formal scorers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 import hashlib
 import math
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
+from types import MappingProxyType
 from typing import Callable, Iterator, Mapping, Sequence
 from uuid import uuid4
 
@@ -553,6 +554,118 @@ class _ChildEventCSR:
     child_cum_trade_count: np.ndarray
 
 
+_CHILD_EVENT_KEY_DTYPE = np.dtype(
+    [
+        ("replacement_position", "<i8"),
+        ("child_seq", "<i8"),
+    ]
+)
+
+
+@dataclass(frozen=True)
+class _ChildEventLookup:
+    keys: np.ndarray
+    cumulative_consumed: np.ndarray
+    cumulative_trade_count: np.ndarray
+    _packed_keys: np.ndarray | None = field(
+        init=False,
+        repr=False,
+        default=None,
+    )
+    _packed_seq_min: int = field(init=False, repr=False, default=0)
+    _packed_width: int = field(init=False, repr=False, default=0)
+
+    def __post_init__(self) -> None:
+        keys = np.asarray(self.keys)
+        if keys.dtype != _CHILD_EVENT_KEY_DTYPE:
+            raise TypeError(
+                "child-event keys must use the fixed composite dtype"
+            )
+        if (
+            len(self.cumulative_consumed) != len(keys)
+            or len(self.cumulative_trade_count) != len(keys)
+        ):
+            raise ValueError("child-event cumulative arrays must align")
+        if keys.size == 0:
+            return
+        seq_min = int(keys["child_seq"].min())
+        seq_max = int(keys["child_seq"].max())
+        width = seq_max - seq_min + 2
+        max_position = int(keys["replacement_position"].max())
+        if (
+            width <= 0
+            or max_position < 0
+            or max_position
+            > (np.iinfo(np.int64).max - (width - 1)) // width
+        ):
+            return
+        packed = (
+            keys["replacement_position"].astype(np.int64, copy=False)
+            * width
+            + (keys["child_seq"] - seq_min)
+            + 1
+        )
+        object.__setattr__(self, "_packed_keys", packed)
+        object.__setattr__(self, "_packed_seq_min", seq_min)
+        object.__setattr__(self, "_packed_width", width)
+
+    def predecessor(
+        self,
+        replacement_positions: np.ndarray,
+        cancel_seq: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        positions = np.asarray(replacement_positions, dtype=np.int64)
+        sequences = np.asarray(cancel_seq, dtype=np.int64)
+        if positions.shape != sequences.shape:
+            raise ValueError(
+                "child-event query arrays must have the same shape"
+            )
+        consumed = np.zeros(positions.shape, dtype=np.float64)
+        trade_count = np.zeros(positions.shape, dtype=np.int64)
+        if self.keys.size == 0 or positions.size == 0:
+            return consumed, trade_count
+        if self._packed_keys is not None and np.all(positions >= 0):
+            components = np.empty(sequences.shape, dtype=np.int64)
+            below = sequences < self._packed_seq_min
+            above = sequences > (
+                self._packed_seq_min + self._packed_width - 2
+            )
+            middle = ~(below | above)
+            components[below] = 0
+            components[above] = self._packed_width - 1
+            components[middle] = (
+                sequences[middle] - self._packed_seq_min + 1
+            )
+            query_keys = (
+                positions * self._packed_width + components
+            )
+            predecessors = np.searchsorted(
+                self._packed_keys,
+                query_keys,
+                side="right",
+            ) - 1
+        else:
+            query = np.empty(
+                positions.shape,
+                dtype=_CHILD_EVENT_KEY_DTYPE,
+            )
+            query["replacement_position"] = positions
+            query["child_seq"] = sequences
+            predecessors = np.searchsorted(
+                self.keys,
+                query,
+                side="right",
+            ) - 1
+        valid = predecessors >= 0
+        clipped = np.maximum(predecessors, 0)
+        valid &= (
+            self.keys["replacement_position"][clipped] == positions
+        )
+        consumed[valid] = self.cumulative_consumed[clipped[valid]]
+        trade_count[valid] = self.cumulative_trade_count[clipped[valid]]
+        return consumed, trade_count
+
+
 @dataclass(frozen=True)
 class _CandidateBatchResult:
     batch: pa.RecordBatch
@@ -751,32 +864,39 @@ def _build_child_event_csr(orders: _OrderColumns) -> _ChildEventCSR:
     )
 
 
+def _build_child_event_lookup(csr: _ChildEventCSR) -> _ChildEventLookup:
+    counts = np.diff(csr.child_offsets)
+    replacement_positions = np.repeat(
+        np.arange(len(counts), dtype=np.int64),
+        counts,
+    )
+    keys = np.empty(len(csr.child_seq), dtype=_CHILD_EVENT_KEY_DTYPE)
+    keys["replacement_position"] = replacement_positions
+    keys["child_seq"] = csr.child_seq
+    return _ChildEventLookup(
+        keys=keys,
+        cumulative_consumed=csr.child_cum_consumed,
+        cumulative_trade_count=csr.child_cum_trade_count,
+    )
+
+
 def _overlap_from_csr(
     orders: _OrderColumns,
-    csr: _ChildEventCSR,
+    csr: _ChildEventCSR | _ChildEventLookup,
     *,
     replacement_positions: np.ndarray,
     cancel_seq: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     positions = np.asarray(replacement_positions, dtype=np.int64)
-    sequences = np.asarray(cancel_seq, dtype=np.int64)
-    consumed = np.zeros(len(positions), dtype=np.float64)
-    trade_count = np.zeros(len(positions), dtype=np.int64)
-    for replacement in np.unique(positions):
-        mask_positions = np.flatnonzero(positions == replacement)
-        start = int(csr.child_offsets[replacement])
-        stop = int(csr.child_offsets[replacement + 1])
-        if start == stop:
-            continue
-        local = np.searchsorted(
-            csr.child_seq[start:stop],
-            sequences[mask_positions],
-            side="right",
-        )
-        present = local > 0
-        absolute = start + local[present] - 1
-        consumed[mask_positions[present]] = csr.child_cum_consumed[absolute]
-        trade_count[mask_positions[present]] = csr.child_cum_trade_count[absolute]
+    lookup = (
+        csr
+        if isinstance(csr, _ChildEventLookup)
+        else _build_child_event_lookup(csr)
+    )
+    consumed, trade_count = lookup.predecessor(
+        positions,
+        np.asarray(cancel_seq, dtype=np.int64),
+    )
     remaining = orders.submit_qty[positions] - consumed
     return remaining > 0, trade_count > 0
 
@@ -921,6 +1041,127 @@ def _prepare_spread_lookup(event_prestate: pd.DataFrame) -> _SpreadLookup:
     return _SpreadLookup(keys=keys, values=values)
 
 
+@dataclass(frozen=True)
+class _OrderGroup:
+    canonical_positions: np.ndarray
+    seq_sorted_positions: np.ndarray
+    time_sorted_positions: np.ndarray
+
+
+@dataclass(frozen=True)
+class _GroupedOrderIndex:
+    groups: Mapping[tuple[int, int], _OrderGroup]
+
+    def window(
+        self,
+        orders: _OrderColumns,
+        *,
+        side_code: int,
+        segment_code: int,
+        cancel_seq: int,
+        cancel_ts_ns: int,
+        wall_limit_ns: int,
+        event_radius: int,
+    ) -> np.ndarray:
+        group = self.groups.get((int(side_code), int(segment_code)))
+        if group is None:
+            return np.empty(0, dtype=np.int64)
+        seq_positions = group.seq_sorted_positions
+        time_positions = group.time_sorted_positions
+        seq_values = orders.submit_seq[seq_positions]
+        time_values = orders.submit_ts_ns[time_positions]
+        seq_left = int(
+            np.searchsorted(
+                seq_values,
+                cancel_seq - event_radius,
+                side="left",
+            )
+        )
+        seq_right = int(
+            np.searchsorted(
+                seq_values,
+                cancel_seq + event_radius,
+                side="right",
+            )
+        )
+        time_left = int(
+            np.searchsorted(
+                time_values,
+                cancel_ts_ns - wall_limit_ns,
+                side="left",
+            )
+        )
+        time_right = int(
+            np.searchsorted(
+                time_values,
+                cancel_ts_ns + wall_limit_ns,
+                side="right",
+            )
+        )
+        if seq_right - seq_left <= time_right - time_left:
+            candidates = seq_positions[seq_left:seq_right]
+            values = orders.submit_ts_ns[candidates]
+            candidates = candidates[
+                (values >= cancel_ts_ns - wall_limit_ns)
+                & (values <= cancel_ts_ns + wall_limit_ns)
+            ]
+        else:
+            candidates = time_positions[time_left:time_right]
+            values = orders.submit_seq[candidates]
+            candidates = candidates[
+                (values >= cancel_seq - event_radius)
+                & (values <= cancel_seq + event_radius)
+            ]
+        return np.sort(
+            candidates.astype(np.int64, copy=False),
+            kind="stable",
+        )
+
+
+@dataclass(frozen=True)
+class _PairEnumerationAudit:
+    raw_pair_count: int
+    basic_rejected_count: int
+    segment_rejected_count: int
+    missing_segment_rejected_count: int
+
+
+def _build_grouped_order_index(
+    orders: _OrderColumns,
+    order_segments: np.ndarray,
+) -> _GroupedOrderIndex:
+    segment_codes = np.asarray(order_segments, dtype=np.int32)
+    if segment_codes.shape != orders.side_code.shape:
+        raise ValueError("order segment codes must align with orders")
+    groups: dict[tuple[int, int], _OrderGroup] = {}
+    keys = sorted(
+        {
+            (int(side), int(segment))
+            for side, segment in zip(
+                orders.side_code.tolist(),
+                segment_codes.tolist(),
+                strict=True,
+            )
+            if int(side) != 0 and int(segment) >= 0
+        }
+    )
+    for key in keys:
+        side, segment = key
+        positions = np.flatnonzero(
+            (orders.side_code == side) & (segment_codes == segment)
+        ).astype(np.int64, copy=False)
+        groups[key] = _OrderGroup(
+            canonical_positions=positions,
+            seq_sorted_positions=positions[
+                np.argsort(orders.submit_seq[positions], kind="stable")
+            ],
+            time_sorted_positions=positions[
+                np.argsort(orders.submit_ts_ns[positions], kind="stable")
+            ],
+        )
+    return _GroupedOrderIndex(groups=MappingProxyType(groups))
+
+
 def _iter_candidate_pair_windows(
     orders: _OrderColumns,
     cancels: _CancelColumns,
@@ -928,6 +1169,9 @@ def _iter_candidate_pair_windows(
     wall_limit_ns: int,
     event_limit: int,
     batch_config: PairCandidateBatchConfig,
+    cancel_segments: np.ndarray | None = None,
+    order_segments: np.ndarray | None = None,
+    audit_sink: Callable[[_PairEnumerationAudit], None] | None = None,
 ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield bounded ragged pair indices from intersected seq/time windows."""
 
@@ -941,6 +1185,17 @@ def _iter_candidate_pair_windows(
     time_values = orders.submit_ts_ns[time_sorted_positions]
     event_radius = int(event_limit) + 1
     bound = batch_config.max_pairs_per_batch
+    grouped_index = (
+        _build_grouped_order_index(orders, order_segments)
+        if order_segments is not None
+        else None
+    )
+    if (cancel_segments is None) != (order_segments is None):
+        raise ValueError(
+            "cancel_segments and order_segments must be supplied together"
+        )
+    if cancel_segments is not None and len(cancel_segments) != len(cancels):
+        raise ValueError("cancel segment codes must align with cancels")
 
     for cancel_start in range(0, len(cancels), batch_config.cancel_batch_size):
         cancel_stop = min(
@@ -995,7 +1250,79 @@ def _iter_candidate_pair_windows(
                     (values >= cancel_seq - event_radius)
                     & (values <= cancel_seq + event_radius)
                 ]
-            candidates = np.sort(candidates.astype(np.int64, copy=False), kind="stable")
+            candidates = np.sort(
+                candidates.astype(np.int64, copy=False),
+                kind="stable",
+            )
+            if grouped_index is not None:
+                old_position = int(
+                    cancels.cancel_old_position[cancel_position]
+                )
+                old_side = int(orders.side_code[old_position])
+                cancel_segment = int(cancel_segments[cancel_position])
+                basic = (
+                    (
+                        orders.order_id[candidates]
+                        != orders.order_id[old_position]
+                    )
+                    & (orders.side_code[candidates] == old_side)
+                    & (old_side != 0)
+                    & (
+                        orders.submit_seq[candidates]
+                        > orders.submit_seq[old_position]
+                    )
+                    & (
+                        orders.submit_ts_ns[candidates]
+                        >= orders.submit_ts_ns[old_position]
+                    )
+                )
+                replacement_segments = order_segments[candidates]
+                missing_segment = basic & (
+                    (cancel_segment < 0) | (replacement_segments < 0)
+                )
+                segment_mismatch = (
+                    basic
+                    & ~missing_segment
+                    & (replacement_segments != cancel_segment)
+                )
+                if audit_sink is not None:
+                    audit_sink(
+                        _PairEnumerationAudit(
+                            raw_pair_count=len(candidates),
+                            basic_rejected_count=int(
+                                len(candidates) - np.count_nonzero(basic)
+                            ),
+                            segment_rejected_count=int(
+                                np.count_nonzero(segment_mismatch)
+                            ),
+                            missing_segment_rejected_count=int(
+                                np.count_nonzero(missing_segment)
+                            ),
+                        )
+                    )
+                if old_side == 0 or cancel_segment < 0:
+                    candidates = np.empty(0, dtype=np.int64)
+                else:
+                    candidates = grouped_index.window(
+                        orders,
+                        side_code=old_side,
+                        segment_code=cancel_segment,
+                        cancel_seq=cancel_seq,
+                        cancel_ts_ns=cancel_ts,
+                        wall_limit_ns=wall_limit_ns,
+                        event_radius=event_radius,
+                    )
+                    candidates = candidates[
+                        (orders.order_id[candidates] != orders.order_id[old_position])
+                        & (
+                            orders.submit_seq[candidates]
+                            > orders.submit_seq[old_position]
+                        )
+                        & (
+                            orders.submit_ts_ns[candidates]
+                            >= orders.submit_ts_ns[old_position]
+                        )
+                    ]
             offset = 0
             while offset < len(candidates):
                 available = bound - pending_count
@@ -1402,15 +1729,15 @@ def derive_pair_candidate_columns(
 def _timedelta_total_seconds_abs(delta_ns: np.ndarray) -> np.ndarray:
     """Vectorize ``abs(pd.Timedelta(...).total_seconds())`` bit-for-bit."""
 
-    absolute = np.abs(np.asarray(delta_ns, dtype=np.int64))
+    values = np.asarray(delta_ns, dtype=np.int64)
     day_ns = 86_400_000_000_000
-    days = absolute // day_ns
-    remainder = absolute % day_ns
+    days = values // day_ns
+    remainder = values % day_ns
     seconds = remainder // 1_000_000_000
     subsecond = remainder % 1_000_000_000
     microseconds = subsecond // 1_000
     nanoseconds = subsecond % 1_000
-    return (
+    return np.abs(
         days.astype(np.float64) * 86_400.0
         + seconds.astype(np.float64)
         + microseconds.astype(np.float64) / 1_000_000.0
@@ -1421,7 +1748,7 @@ def _timedelta_total_seconds_abs(delta_ns: np.ndarray) -> np.ndarray:
 def _candidate_record_batch(
     orders: _OrderColumns,
     cancels: _CancelColumns,
-    csr: _ChildEventCSR,
+    csr: _ChildEventCSR | _ChildEventLookup,
     *,
     cancel_positions: np.ndarray,
     replacement_positions: np.ndarray,
@@ -1635,6 +1962,7 @@ def build_pair_candidate_store(
     segment_lookup = _encode_segments(source_events)
     cancels = _flatten_cancel_columns(orders)
     csr = _build_child_event_csr(orders)
+    child_lookup = _build_child_event_lookup(csr)
     cancel_segments = segment_lookup.lookup(cancels.cancel_seq)
     order_segments = segment_lookup.lookup(orders.submit_seq)
     cancel_spreads = spread_lookup.lookup(
@@ -1672,6 +2000,23 @@ def build_pair_candidate_store(
     arrow_encode_seconds = 0.0
     parquet_write_seconds = 0.0
     observed_replacement = np.zeros(len(orders), dtype=np.bool_)
+    enumeration_raw_pair_count = 0
+    enumeration_basic_rejected_count = 0
+    enumeration_segment_rejected_count = 0
+    enumeration_missing_segment_rejected_count = 0
+
+    def collect_enumeration_audit(audit: _PairEnumerationAudit) -> None:
+        nonlocal enumeration_raw_pair_count
+        nonlocal enumeration_basic_rejected_count
+        nonlocal enumeration_segment_rejected_count
+        nonlocal enumeration_missing_segment_rejected_count
+        enumeration_raw_pair_count += audit.raw_pair_count
+        enumeration_basic_rejected_count += audit.basic_rejected_count
+        enumeration_segment_rejected_count += audit.segment_rejected_count
+        enumeration_missing_segment_rejected_count += (
+            audit.missing_segment_rejected_count
+        )
+
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
         writer = pq.ParquetWriter(
@@ -1688,6 +2033,9 @@ def build_pair_candidate_store(
                     wall_limit_ns=wall_limit_ns,
                     event_limit=event_limit,
                     batch_config=batch_config,
+                    cancel_segments=cancel_segments,
+                    order_segments=order_segments,
+                    audit_sink=collect_enumeration_audit,
                 )
             )
             while True:
@@ -1702,12 +2050,11 @@ def build_pair_candidate_store(
                 window_enumeration_seconds += (
                     time.perf_counter() - enumeration_started
                 )
-                raw_pair_count += len(cancel_positions)
                 max_raw_pair_count = max(max_raw_pair_count, len(cancel_positions))
                 candidate = _candidate_record_batch(
                     orders,
                     cancels,
-                    csr,
+                    child_lookup,
                     cancel_positions=cancel_positions,
                     replacement_positions=replacement_positions,
                     cancel_segments=cancel_segments,
@@ -1758,6 +2105,12 @@ def build_pair_candidate_store(
                     candidate.replace_first_traded_count
                 )
                 del batch
+            raw_pair_count += enumeration_raw_pair_count
+            basic_rejected_count += enumeration_basic_rejected_count
+            segment_rejected_count += enumeration_segment_rejected_count
+            missing_segment_rejected_count += (
+                enumeration_missing_segment_rejected_count
+            )
         elapsed = time.perf_counter() - started
         stats = PairCandidateBuildStats(
             order_count=len(orders),

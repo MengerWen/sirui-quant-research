@@ -235,6 +235,45 @@ def test_child_event_csr_preserves_sorted_overlap_semantics():
     assert csr.child_seq.tolist() == [20, 20, 30]
 
 
+def test_child_event_lookup_vectorizes_many_unique_replacements():
+    replacement_count = 20_000
+    keys = np.empty(
+        replacement_count * 2,
+        dtype=pairing._CHILD_EVENT_KEY_DTYPE,
+    )
+    keys["replacement_position"] = np.repeat(
+        np.arange(replacement_count, dtype=np.int64),
+        2,
+    )
+    keys["child_seq"] = np.tile(np.array([10, 20], dtype=np.int64), replacement_count)
+    lookup = pairing._ChildEventLookup(
+        keys=keys,
+        cumulative_consumed=np.tile(
+            np.array([5.0, 9.0], dtype=np.float64),
+            replacement_count,
+        ),
+        cumulative_trade_count=np.tile(
+            np.array([0, 1], dtype=np.int64),
+            replacement_count,
+        ),
+    )
+    replacements = np.arange(replacement_count, dtype=np.int64)
+
+    consumed, traded = lookup.predecessor(
+        replacements,
+        np.full(replacement_count, 20, dtype=np.int64),
+    )
+    before, no_trade = lookup.predecessor(
+        replacements,
+        np.full(replacement_count, 9, dtype=np.int64),
+    )
+
+    assert consumed.tolist() == [9.0] * replacement_count
+    assert traded.tolist() == [1] * replacement_count
+    assert np.count_nonzero(before) == 0
+    assert np.count_nonzero(no_trade) == 0
+
+
 def test_structured_segment_and_spread_lookup_rejects_conflicts():
     conflicting = pd.DataFrame(
         [
@@ -412,6 +451,114 @@ def test_columnar_builder_records_segment_and_replace_first_audit_counts(tmp_pat
     assert store.stats.replace_first_live_count == 1
     assert store.stats.segment_rejected_count >= 1
     assert store.stats.missing_segment_rejected_count >= 1
+
+
+def test_grouped_window_pruning_matches_reference_with_mixed_segments(tmp_path):
+    lifecycle = pd.DataFrame(
+        [
+            _order(
+                1,
+                10,
+                1_000,
+                side="B",
+                cancels=[
+                    _cancel(100, 10_000, 100, 50),
+                    _cancel(110, 11_000, 50, 0),
+                ],
+            ),
+            _order(2, 90, 9_000, side="B"),
+            _order(3, 101, 10_100, side="B"),
+            _order(4, 102, 10_200, side="S"),
+            _order(5, 109, 10_900, side="B"),
+            _order(6, 111, 11_100, side="B"),
+            _order(7, 112, 11_200, side="B"),
+        ]
+    )
+    segments = pd.DataFrame(
+        [
+            {"seq": 10, "segment_id": "A"},
+            {"seq": 90, "segment_id": "A"},
+            {"seq": 100, "segment_id": "A"},
+            {"seq": 101, "segment_id": "A"},
+            {"seq": 102, "segment_id": "A"},
+            {"seq": 109, "segment_id": "B"},
+            {"seq": 110, "segment_id": "B"},
+            {"seq": 111, "segment_id": "B"},
+        ]
+    )
+    prestate = pd.concat(
+        [_prestate(100, 1), _prestate(110, 1)],
+        ignore_index=True,
+    )
+    expected = reference_build_pair_candidates(
+        lifecycle,
+        prestate,
+        source_events=segments,
+        max_wall_seconds=2.0,
+        max_event_count=20,
+    )
+
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        prestate,
+        source_events=segments,
+        max_wall_seconds=2.0,
+        max_event_count=20,
+        staging_path=tmp_path / "pairs.parquet",
+    )
+    actual = store.to_frame(
+        include_derived=True,
+        include_file_metadata=True,
+    )
+
+    comparable = [
+        *pairing.PAIR_CANDIDATE_BASE_COLUMNS,
+        *pairing.PAIR_CANDIDATE_DERIVED_COLUMNS,
+        "date",
+        "code",
+    ]
+    assert_frame_equal(
+        actual[comparable],
+        expected[comparable],
+        check_like=False,
+        check_exact=True,
+    )
+    stats = store.stats
+    assert stats.raw_pair_count == (
+        stats.basic_rejected_count
+        + stats.segment_rejected_count
+        + stats.missing_segment_rejected_count
+        + stats.overlap_checked_count
+    )
+    assert stats.overlap_checked_count < stats.raw_pair_count
+
+
+def test_build_time_replacement_ids_do_not_read_back_parquet(
+    tmp_path,
+    monkeypatch,
+):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, cancels=[_cancel(100, 10_000, 100, 0)]),
+            _order(2, 101, 10_100),
+            _order(3, 102, 10_200),
+        ]
+    )
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        staging_path=tmp_path / "pairs.parquet",
+    )
+
+    monkeypatch.setattr(
+        pairing.pq,
+        "ParquetFile",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("build-time replacement IDs must remain in memory")
+        ),
+    )
+
+    assert store.replacement_order_ids().tolist() == [2, 3]
 
 
 def test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base():
