@@ -113,7 +113,24 @@ def test_frozen_reference_matches_bbb9125_random_small_inputs():
             max_wall_seconds=10.0,
             max_event_count=50,
         )
-        assert_frame_equal(actual, expected, check_like=False, check_exact=True)
+        assert_frame_equal(
+            actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
+            expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
+            check_like=False,
+            check_exact=True,
+        )
+        assert_frame_equal(
+            actual[list(pairing.PAIR_CANDIDATE_DERIVED_COLUMNS)],
+            expected[list(pairing.PAIR_CANDIDATE_DERIVED_COLUMNS)],
+            check_like=False,
+            check_exact=True,
+        )
+        assert actual["schema_version"].unique().tolist() in (
+            [],
+            ["pair_candidates_v2"],
+        )
+        assert actual["date"].tolist() == expected["date"].tolist()
+        assert actual["code"].tolist() == expected["code"].tolist()
 
 
 def test_frozen_reference_preserves_closed_wall_and_event_boundaries():
@@ -314,3 +331,108 @@ def test_single_cancel_window_is_sliced_at_hard_pair_bound():
     assert np.concatenate([replacement for _, replacement in windows]).tolist() == list(
         range(11)
     )
+
+
+def test_columnar_builder_matches_reference_across_multiple_output_batches(tmp_path):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, qty=100, cancels=[_cancel(100, 10_000, 100, 0)]),
+            *[
+                _order(
+                    order_id,
+                    100 + order_id,
+                    10_000 + order_id,
+                    qty=50 + order_id,
+                    price=99 + (order_id % 3),
+                )
+                for order_id in range(2, 12)
+            ],
+        ]
+    )
+    expected = reference_build_pair_candidates(lifecycle, _prestate(100, 1))
+    staging = tmp_path / "pairs.staging.parquet"
+
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        staging_path=staging,
+        batch_config=pairing.PairCandidateBatchConfig(
+            cancel_batch_size=1,
+            max_pairs_per_batch=3,
+            parquet_row_group_rows=2,
+        ),
+    )
+    actual = store.to_frame(include_derived=True, include_file_metadata=True)
+
+    assert store.stats.candidate_row_count == len(expected)
+    assert store.stats.batch_count == 4
+    assert store.stats.max_raw_pair_count <= 3
+    assert store.stats.max_output_batch_rows <= 3
+    assert store.stats.arrow_bytes > 0
+    assert_frame_equal(
+        actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
+        expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
+        check_like=False,
+        check_exact=True,
+    )
+    assert_frame_equal(
+        actual[list(pairing.PAIR_CANDIDATE_DERIVED_COLUMNS)],
+        expected[list(pairing.PAIR_CANDIDATE_DERIVED_COLUMNS)],
+        check_like=False,
+        check_exact=True,
+    )
+
+
+def test_columnar_builder_records_segment_and_replace_first_audit_counts(tmp_path):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, qty=100, cancels=[_cancel(100, 10_000, 100, 0)]),
+            _order(2, 90, 9_000, qty=100),
+            _order(3, 101, 10_100, qty=100),
+            _order(4, 102, 10_200, qty=100),
+        ]
+    )
+    segments = pd.DataFrame(
+        [
+            {"seq": 10, "segment_id": "A"},
+            {"seq": 90, "segment_id": "A"},
+            {"seq": 100, "segment_id": "A"},
+            {"seq": 101, "segment_id": "B"},
+        ]
+    )
+
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        source_events=segments,
+        staging_path=tmp_path / "pairs.parquet",
+    )
+
+    assert store.to_frame()["replacement_order_id"].tolist() == [2]
+    assert store.stats.replace_first_live_count == 1
+    assert store.stats.segment_rejected_count >= 1
+    assert store.stats.missing_segment_rejected_count >= 1
+
+
+def test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base():
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, qty=100, price=100, cancels=[_cancel(100, 10_000, 100, 25)]),
+            _order(2, 101, 10_100, qty=75, price=102),
+        ]
+    )
+    expected = reference_build_pair_candidates(lifecycle, _prestate(100, 1))
+    actual = pairing.build_pair_candidates(lifecycle, _prestate(100, 1))
+
+    assert (actual["replacement_submit_ts"] - actual["cancel_ts"]).dt.total_seconds().tolist() == expected[
+        "delta_t_seconds"
+    ].tolist()
+    assert (
+        actual["cancel_remaining_before"] - actual["cancel_event_qty"]
+    ).tolist() == expected["cancel_remaining_after"].tolist()
+    reconstructed_change = np.where(
+        actual["side"].eq("B"),
+        actual["directed_price_change_ticks"],
+        -actual["directed_price_change_ticks"],
+    )
+    assert reconstructed_change.tolist() == expected["price_change_ticks"].tolist()

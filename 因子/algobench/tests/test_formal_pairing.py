@@ -117,8 +117,6 @@ def test_cancel_first_and_replace_first_legality_uses_overlap_state():
     assert set(by_replacement.index) == {2, 3, 5}
     assert by_replacement.loc[2, "sequence_mode"] == "cancel_first"
     assert by_replacement.loc[3, "sequence_mode"] == "replace_first"
-    assert bool(by_replacement.loc[3, "replace_live_at_cancel"])
-    assert bool(by_replacement.loc[5, "replace_traded_before_cancel"])
     assert by_replacement.loc[2, "abs_log_qty_ratio_cancelled"] == pytest.approx(0.0)
     assert by_replacement.loc[2, "cancel_spread_ticks_pre"] == pytest.approx(2.0)
 
@@ -194,11 +192,9 @@ def test_component_table_parquet_round_trip_preserves_schema_and_values(tmp_path
     path = tmp_path / "components.parquet"
 
     write_pair_candidates(original, path)
-    restored = read_pair_candidates(path, view="legacy_v1")
-    canonical = read_pair_candidates(path)
+    restored = read_pair_candidates(path)
 
-    assert tuple(restored.columns) == PAIR_CANDIDATE_COLUMNS
+    assert tuple(restored.columns) == PAIR_CANDIDATE_CANONICAL_COLUMNS
     assert PAIR_CANDIDATE_COLUMNS == REFERENCE_COLUMNS
     assert_frame_equal(restored, original, check_like=False)
-    assert tuple(canonical.columns) == PAIR_CANDIDATE_CANONICAL_COLUMNS
-    assert canonical.attrs["pair_candidate_schema_version"] == "pair_candidates_v1"
+    assert restored.attrs["pair_candidate_schema_version"] == "pair_candidates_v2"

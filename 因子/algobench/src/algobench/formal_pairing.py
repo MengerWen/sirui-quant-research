@@ -11,6 +11,7 @@ from dataclasses import dataclass, fields
 import math
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import time
 from typing import Iterator, Mapping, Sequence
 from uuid import uuid4
@@ -905,176 +906,24 @@ def build_pair_candidates(
     max_wall_seconds: float = 300.0,
     max_event_count: int = 100_000,
 ) -> pd.DataFrame:
-    """Collect legal same-side candidates around every evidence cancellation.
+    """Materialize the canonical v2 view for tests and explicitly small inputs."""
 
-    ``max_wall_seconds`` and ``max_event_count`` are intentionally wide crop
-    limits, not kernel scales.  When the caller supplies an explicit segment
-    column (``trading_segment_id``, ``segment_id``, or ``phase``), both events
-    must belong to the same segment.  A supplied suspension marker disables
-    all pairing for that stock-day.
-    """
-
-    wall_limit = _positive(max_wall_seconds, "max_wall_seconds")
-    event_limit = _positive_integer(max_event_count, "max_event_count")
-    _require_columns(
-        lifecycle,
-        {
-            "date",
-            "code",
-            "channel_no",
-            "order_id",
-            "submit_seq",
-            "submit_ts",
-            "side",
-            "submit_price_tick",
-            "submit_qty",
-            "trade_events",
-            "cancel_events",
-        },
-        "lifecycle",
-    )
-    _require_columns(
-        event_prestate,
-        {"seq", "event_leg", "action_order_id", "spread_ticks_pre"},
-        "event_prestate",
-    )
-    if lifecycle.empty:
-        return _empty_pair_candidates()
-
-    segment_by_seq, explicit_segments, suspended = _segment_map(source_events)
-    if suspended:
-        return _empty_pair_candidates()
-
-    work = lifecycle.copy()
-    work["submit_ts"] = pd.to_datetime(work["submit_ts"], errors="coerce")
-    work["submit_seq"] = pd.to_numeric(work["submit_seq"], errors="coerce")
-    work["order_id"] = pd.to_numeric(work["order_id"], errors="coerce")
-    if work[["submit_ts", "submit_seq", "order_id"]].isna().any().any():
-        raise ValueError("lifecycle contains invalid submit identity fields")
-    if work["order_id"].duplicated().any():
-        raise ValueError("pair candidate lifecycle requires unique order_id")
-    work = work.sort_values("submit_seq", kind="mergesort").reset_index(drop=True)
-    orders = list(work.itertuples(index=False))
-    spread_by_cancel = _cancel_spread_map(event_prestate)
-
-    rows: list[dict[str, object]] = []
-    for old in orders:
-        old_side = _side(old.side)
-        if old_side is None:
-            continue
-        old_submit_seq = int(old.submit_seq)
-        old_submit_ts = pd.Timestamp(old.submit_ts)
-        for cancel in _event_dicts(old.cancel_events):
-            cancel_seq = _optional_integer(cancel.get("seq"))
-            cancel_ts = _optional_timestamp(cancel.get("ts"))
-            remaining_before = _optional_non_negative(cancel.get("remaining_before"))
-            remaining_after = _optional_non_negative(cancel.get("remaining_after"))
-            if (
-                cancel_seq is None
-                or cancel_ts is None
-                or remaining_before is None
-                or remaining_after is None
-                or remaining_after > remaining_before
-            ):
-                continue
-            cancelled_event_qty = remaining_before - remaining_after
-            if cancelled_event_qty <= 0:
-                continue
-            cancel_segment = _segment_for(
-                cancel_seq, segment_by_seq=segment_by_seq, explicit=explicit_segments
+    with TemporaryDirectory(prefix="algobench-pair-candidates-") as temporary:
+        store = build_pair_candidate_store(
+            lifecycle,
+            event_prestate,
+            staging_path=Path(temporary) / "pairs.parquet",
+            source_events=source_events,
+            max_wall_seconds=max_wall_seconds,
+            max_event_count=max_event_count,
+        )
+        try:
+            return store.to_frame(
+                include_derived=True,
+                include_file_metadata=True,
             )
-            if cancel_segment is None:
-                continue
-
-            for replacement in orders:
-                replacement_id = int(replacement.order_id)
-                if replacement_id == int(old.order_id) or _side(replacement.side) != old_side:
-                    continue
-                replacement_seq = int(replacement.submit_seq)
-                replacement_ts = pd.Timestamp(replacement.submit_ts)
-                if replacement_seq <= old_submit_seq or replacement_ts < old_submit_ts:
-                    continue
-                delta_seconds = (replacement_ts - cancel_ts).total_seconds()
-                raw_seq_delta = replacement_seq - cancel_seq
-                event_distance = max(abs(raw_seq_delta) - 1, 0)
-                if abs(delta_seconds) > wall_limit or event_distance > event_limit:
-                    continue
-                replacement_segment = _segment_for(
-                    replacement_seq,
-                    segment_by_seq=segment_by_seq,
-                    explicit=explicit_segments,
-                )
-                if replacement_segment is None or replacement_segment != cancel_segment:
-                    continue
-
-                live_at_cancel, traded_before_cancel = _replacement_overlap_state(
-                    replacement, cancel_seq
-                )
-                if replacement_seq > cancel_seq and replacement_ts >= cancel_ts:
-                    sequence_mode = "cancel_first"
-                elif (
-                    old_submit_seq < replacement_seq < cancel_seq
-                    and old_submit_ts <= replacement_ts <= cancel_ts
-                    and (live_at_cancel or traded_before_cancel)
-                ):
-                    sequence_mode = "replace_first"
-                else:
-                    continue
-
-                replacement_qty = _optional_non_negative(replacement.submit_qty)
-                if replacement_qty is None or replacement_qty <= 0:
-                    continue
-                old_price = _optional_positive(old.submit_price_tick)
-                new_price = _optional_positive(replacement.submit_price_tick)
-                spread = spread_by_cancel.get((cancel_seq, int(old.order_id)), math.nan)
-                price_values = _price_components(old_side, old_price, new_price, spread)
-                signed_event_distance = (
-                    float(event_distance)
-                    if raw_seq_delta > 0
-                    else -float(event_distance)
-                    if raw_seq_delta < 0
-                    else 0.0
-                )
-                rows.append(
-                    {
-                        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION_V1,
-                        "date": str(old.date),
-                        "code": str(old.code),
-                        "channel_no": int(old.channel_no),
-                        "cancel_order_id": int(old.order_id),
-                        "cancel_seq": cancel_seq,
-                        "cancel_ts": cancel_ts,
-                        "replacement_order_id": replacement_id,
-                        "replacement_submit_seq": replacement_seq,
-                        "replacement_submit_ts": replacement_ts,
-                        "side": old_side,
-                        "sequence_mode": sequence_mode,
-                        "cancel_segment_id": str(cancel_segment),
-                        "replacement_segment_id": str(replacement_segment),
-                        "delta_t_seconds": float(delta_seconds),
-                        "delta_event_count": signed_event_distance,
-                        "abs_delta_t_seconds": abs(float(delta_seconds)),
-                        "abs_delta_event_count": float(event_distance),
-                        "cancel_event_qty": float(cancelled_event_qty),
-                        "cancel_remaining_before": float(remaining_before),
-                        "cancel_remaining_after": float(remaining_after),
-                        "replacement_submit_qty": float(replacement_qty),
-                        "abs_log_qty_ratio_cancelled": _abs_log_ratio(
-                            replacement_qty, cancelled_event_qty
-                        ),
-                        "abs_log_qty_ratio_residual": _abs_log_ratio(
-                            replacement_qty, remaining_before
-                        ),
-                        **price_values,
-                        "replace_live_at_cancel": bool(live_at_cancel),
-                        "replace_traded_before_cancel": bool(traded_before_cancel),
-                    }
-                )
-
-    result = pd.DataFrame(rows, columns=PAIR_CANDIDATE_COLUMNS)
-    if not result.empty and result.duplicated(list(_EDGE_KEY)).any():
-        raise ValueError("pair candidate construction produced duplicate edge keys")
-    return _normalise_pair_candidates(result)
+        finally:
+            store.close()
 
 
 def filter_candidate_sequence(candidates: pd.DataFrame, sequence: str) -> pd.DataFrame:
@@ -1260,8 +1109,8 @@ def derive_pair_candidate_columns(
         replacement_ns = (
             arrays["replacement_submit_ts"].astype("datetime64[ns]").astype(np.int64)
         )
-        result["abs_delta_t_seconds"] = (
-            np.abs(replacement_ns - cancel_ns).astype(np.float64) / 1_000_000_000.0
+        result["abs_delta_t_seconds"] = _timedelta_total_seconds_abs(
+            replacement_ns - cancel_ns
         )
     if "abs_delta_event_count" in requested:
         delta = (
@@ -1306,6 +1155,190 @@ def derive_pair_candidate_columns(
     return {column: result[column] for column in requested}
 
 
+def _timedelta_total_seconds_abs(delta_ns: np.ndarray) -> np.ndarray:
+    """Vectorize ``abs(pd.Timedelta(...).total_seconds())`` bit-for-bit."""
+
+    absolute = np.abs(np.asarray(delta_ns, dtype=np.int64))
+    day_ns = 86_400_000_000_000
+    days = absolute // day_ns
+    remainder = absolute % day_ns
+    seconds = remainder // 1_000_000_000
+    subsecond = remainder % 1_000_000_000
+    microseconds = subsecond // 1_000
+    nanoseconds = subsecond % 1_000
+    return (
+        days.astype(np.float64) * 86_400.0
+        + seconds.astype(np.float64)
+        + microseconds.astype(np.float64) / 1_000_000.0
+        + nanoseconds.astype(np.float64) / 1_000_000_000.0
+    )
+
+
+def _candidate_record_batch(
+    orders: _OrderColumns,
+    cancels: _CancelColumns,
+    csr: _ChildEventCSR,
+    *,
+    cancel_positions: np.ndarray,
+    replacement_positions: np.ndarray,
+    cancel_segments: np.ndarray,
+    order_segments: np.ndarray,
+    cancel_spreads: np.ndarray,
+    wall_limit_ns: int,
+    event_limit: int,
+) -> tuple[pa.RecordBatch, np.ndarray, int, int, int, int]:
+    cancel_index = np.asarray(cancel_positions, dtype=np.int64)
+    replacement = np.asarray(replacement_positions, dtype=np.int64)
+    if cancel_index.shape != replacement.shape:
+        raise ValueError("candidate pair index arrays must have the same shape")
+    old = cancels.cancel_old_position[cancel_index]
+    raw_seq_delta = orders.submit_seq[replacement] - cancels.cancel_seq[cancel_index]
+    event_distance = np.maximum(np.abs(raw_seq_delta) - 1, 0)
+    delta_ns = orders.submit_ts_ns[replacement] - cancels.cancel_ts_ns[cancel_index]
+    basic = (
+        (orders.order_id[replacement] != orders.order_id[old])
+        & (orders.side_code[replacement] == orders.side_code[old])
+        & (orders.side_code[old] != 0)
+        & (orders.submit_seq[replacement] > orders.submit_seq[old])
+        & (orders.submit_ts_ns[replacement] >= orders.submit_ts_ns[old])
+        & (np.abs(delta_ns) <= wall_limit_ns)
+        & (event_distance <= event_limit)
+    )
+    cancel_segment = cancel_segments[cancel_index]
+    replacement_segment = order_segments[replacement]
+    missing_segment = basic & (
+        (cancel_segment < 0) | (replacement_segment < 0)
+    )
+    segment_mismatch = (
+        basic
+        & ~missing_segment
+        & (cancel_segment != replacement_segment)
+    )
+    segment_rejected = int(np.count_nonzero(segment_mismatch))
+    missing_segment_rejected = int(np.count_nonzero(missing_segment))
+    eligible_positions = np.flatnonzero(
+        basic & ~missing_segment & ~segment_mismatch
+    )
+    if not len(eligible_positions):
+        return (
+            _empty_v2_record_batch(),
+            np.empty(0, dtype=np.int64),
+            0,
+            0,
+            segment_rejected,
+            missing_segment_rejected,
+        )
+
+    cancel_index = cancel_index[eligible_positions]
+    replacement = replacement[eligible_positions]
+    old = old[eligible_positions]
+    live, traded = _overlap_from_csr(
+        orders,
+        csr,
+        replacement_positions=replacement,
+        cancel_seq=cancels.cancel_seq[cancel_index],
+    )
+    cancel_first = (
+        (orders.submit_seq[replacement] > cancels.cancel_seq[cancel_index])
+        & (
+            orders.submit_ts_ns[replacement]
+            >= cancels.cancel_ts_ns[cancel_index]
+        )
+    )
+    replace_first = (
+        (orders.submit_seq[replacement] > orders.submit_seq[old])
+        & (orders.submit_seq[replacement] < cancels.cancel_seq[cancel_index])
+        & (orders.submit_ts_ns[replacement] >= orders.submit_ts_ns[old])
+        & (
+            orders.submit_ts_ns[replacement]
+            <= cancels.cancel_ts_ns[cancel_index]
+        )
+        & (live | traded)
+    )
+    replacement_qty = orders.submit_qty[replacement]
+    accepted = (
+        (cancel_first | replace_first)
+        & np.isfinite(replacement_qty)
+        & (replacement_qty > 0)
+    )
+    accepted_positions = np.flatnonzero(accepted)
+    if not len(accepted_positions):
+        return (
+            _empty_v2_record_batch(),
+            np.empty(0, dtype=np.int64),
+            0,
+            0,
+            segment_rejected,
+            missing_segment_rejected,
+        )
+    cancel_index = cancel_index[accepted_positions]
+    replacement = replacement[accepted_positions]
+    old = old[accepted_positions]
+    cancel_first = cancel_first[accepted_positions]
+    replace_first = replace_first[accepted_positions]
+    live = live[accepted_positions]
+    traded = traded[accepted_positions]
+
+    old_price = orders.submit_price_tick[old].astype(np.float64, copy=True)
+    new_price = orders.submit_price_tick[replacement].astype(np.float64, copy=False)
+    valid_prices = (
+        np.isfinite(old_price)
+        & (old_price > 0)
+        & np.isfinite(new_price)
+        & (new_price > 0)
+    )
+    change = new_price - old_price
+    directed = np.where(orders.side_code[old] == 1, change, -change)
+    old_price[~valid_prices] = np.nan
+    directed = directed.astype(np.float64, copy=False)
+    directed[~valid_prices] = np.nan
+    side = np.where(orders.side_code[old] == 1, "B", "S")
+    sequence_mode = np.where(cancel_first, "cancel_first", "replace_first")
+
+    arrays = [
+        pa.array(orders.channel_no[old], type=pa.int64()),
+        pa.array(orders.order_id[old], type=pa.int64()),
+        pa.array(cancels.cancel_seq[cancel_index], type=pa.int64()),
+        pa.array(
+            cancels.cancel_ts_ns[cancel_index].astype("datetime64[ns]"),
+            type=pa.timestamp("ns"),
+        ),
+        pa.array(orders.order_id[replacement], type=pa.int64()),
+        pa.array(orders.submit_seq[replacement], type=pa.int64()),
+        pa.array(
+            orders.submit_ts_ns[replacement].astype("datetime64[ns]"),
+            type=pa.timestamp("ns"),
+        ),
+        pa.array(side, type=pa.string()),
+        pa.array(sequence_mode, type=pa.string()),
+        pa.array(cancels.cancel_event_qty[cancel_index], type=pa.float64()),
+        pa.array(cancels.remaining_before[cancel_index], type=pa.float64()),
+        pa.array(orders.submit_qty[replacement], type=pa.float64()),
+        pa.array(old_price, type=pa.float64()),
+        pa.array(directed, type=pa.float64()),
+        pa.array(cancel_spreads[cancel_index], type=pa.float64()),
+    ]
+    batch = pa.RecordBatch.from_arrays(
+        arrays,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    )
+    return (
+        batch,
+        cancel_index,
+        int(np.count_nonzero(replace_first & live)),
+        int(np.count_nonzero(replace_first & traded)),
+        segment_rejected,
+        missing_segment_rejected,
+    )
+
+
+def _empty_v2_record_batch() -> pa.RecordBatch:
+    return pa.RecordBatch.from_arrays(
+        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V2],
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    )
+
+
 def build_pair_candidate_store(
     lifecycle: pd.DataFrame,
     event_prestate: pd.DataFrame,
@@ -1316,12 +1349,151 @@ def build_pair_candidate_store(
     max_event_count: int = 100_000,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
 ) -> PairCandidateStore:
-    """Build a bounded v2 store.
+    """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
 
-    The columnar builder is implemented in the subsequent construction task.
-    """
+    started = time.perf_counter()
+    wall_limit = _positive(max_wall_seconds, "max_wall_seconds")
+    event_limit = _positive_integer(max_event_count, "max_event_count")
+    if not isinstance(batch_config, PairCandidateBatchConfig):
+        raise TypeError("batch_config must be PairCandidateBatchConfig")
+    orders = _prepare_order_columns(lifecycle)
+    spread_lookup = _prepare_spread_lookup(event_prestate)
+    segment_lookup = _encode_segments(source_events)
+    cancels = _flatten_cancel_columns(orders)
+    csr = _build_child_event_csr(orders)
+    cancel_segments = segment_lookup.lookup(cancels.cancel_seq)
+    order_segments = segment_lookup.lookup(orders.submit_seq)
+    cancel_spreads = spread_lookup.lookup(
+        cancels.cancel_seq,
+        orders.order_id[cancels.cancel_old_position],
+    )
+    target = Path(staging_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = _unique_staging_path(target)
 
-    raise NotImplementedError("columnar pair candidate builder is not implemented yet")
+    metadata_seed = {
+        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "date": orders.date,
+        "code": orders.code,
+    }
+    writer_schema = PAIR_CANDIDATE_ARROW_SCHEMA_V2.with_metadata(
+        _pair_metadata_bytes(metadata_seed)
+    )
+    writer: pq.ParquetWriter | None = None
+    candidate_row_count = 0
+    batch_count = 0
+    max_raw_pair_count = 0
+    max_output_batch_rows = 0
+    arrow_bytes = 0
+    replace_first_live_count = 0
+    replace_first_traded_count = 0
+    segment_rejected_count = 0
+    missing_segment_rejected_count = 0
+    output_anchor_by_key: dict[tuple[int, int], int] = {}
+    try:
+        writer = pq.ParquetWriter(
+            temporary,
+            writer_schema,
+            compression="zstd",
+        )
+        if not segment_lookup.suspended:
+            wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
+            for cancel_positions, replacement_positions in _iter_candidate_pair_windows(
+                orders,
+                cancels,
+                wall_limit_ns=wall_limit_ns,
+                event_limit=event_limit,
+                batch_config=batch_config,
+            ):
+                max_raw_pair_count = max(max_raw_pair_count, len(cancel_positions))
+                (
+                    batch,
+                    accepted_cancel_positions,
+                    live_count,
+                    traded_count,
+                    segment_rejected,
+                    missing_segment_rejected,
+                ) = _candidate_record_batch(
+                    orders,
+                    cancels,
+                    csr,
+                    cancel_positions=cancel_positions,
+                    replacement_positions=replacement_positions,
+                    cancel_segments=cancel_segments,
+                    order_segments=order_segments,
+                    cancel_spreads=cancel_spreads,
+                    wall_limit_ns=wall_limit_ns,
+                    event_limit=event_limit,
+                )
+                segment_rejected_count += segment_rejected
+                missing_segment_rejected_count += missing_segment_rejected
+                if batch.num_rows == 0:
+                    continue
+                for cancel_position in np.unique(accepted_cancel_positions):
+                    old_position = int(cancels.cancel_old_position[cancel_position])
+                    key = (
+                        int(orders.order_id[old_position]),
+                        int(cancels.cancel_seq[cancel_position]),
+                    )
+                    previous = output_anchor_by_key.setdefault(key, int(cancel_position))
+                    if previous != int(cancel_position):
+                        raise ValueError(
+                            "pair candidate construction produced duplicate edge keys"
+                        )
+                writer.write_batch(
+                    batch,
+                    row_group_size=batch_config.parquet_row_group_rows,
+                )
+                candidate_row_count += batch.num_rows
+                batch_count += 1
+                max_output_batch_rows = max(max_output_batch_rows, batch.num_rows)
+                arrow_bytes += int(batch.nbytes)
+                replace_first_live_count += live_count
+                replace_first_traded_count += traded_count
+                del batch
+        elapsed = time.perf_counter() - started
+        stats = PairCandidateBuildStats(
+            order_count=len(orders),
+            valid_cancel_count=len(cancels),
+            candidate_row_count=candidate_row_count,
+            batch_count=batch_count,
+            max_raw_pair_count=max_raw_pair_count,
+            max_output_batch_rows=max_output_batch_rows,
+            arrow_bytes=arrow_bytes,
+            build_seconds=elapsed,
+            replace_first_live_count=replace_first_live_count,
+            replace_first_traded_count=replace_first_traded_count,
+            segment_rejected_count=segment_rejected_count,
+            missing_segment_rejected_count=missing_segment_rejected_count,
+        )
+        writer.add_key_value_metadata(
+            _pair_metadata_bytes(
+                {
+                    **metadata_seed,
+                    **{
+                        field.name: getattr(stats, field.name)
+                        for field in fields(PairCandidateBuildStats)
+                    },
+                }
+            )
+        )
+        writer.close()
+        writer = None
+        temporary.replace(target)
+        return PairCandidateStore(
+            path=target,
+            stats=stats,
+            schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
+            date=orders.date,
+            code=orders.code,
+            batch_size=batch_config.max_pairs_per_batch,
+            _owns_path=True,
+        )
+    except BaseException:
+        if writer is not None:
+            writer.close()
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def write_pair_candidates(
