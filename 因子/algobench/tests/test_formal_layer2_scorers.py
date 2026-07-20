@@ -6,6 +6,7 @@ import math
 import pandas as pd
 import pytest
 
+import algobench.formal_scorers as formal_scorers
 from algobench.formal_engine import ScoreParameters, ScorerOutput, SharedArtifacts
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
@@ -343,6 +344,66 @@ def test_split_and_merge_use_group_total_quantity_conservation():
         ],
     )
     assert _scores(score_merge_reallocation(exact_merge, BASE_PARAMS)).loc[3] == pytest.approx(1.0)
+
+
+def test_grouped_pair_evidence_is_exact_across_store_batches(tmp_path):
+    artifacts = _artifacts(
+        [
+            _life(1, 10, qty=40, cancels=[_cancel(100, 40)]),
+            _life(2, 20, qty=60, cancels=[_cancel(110, 60)]),
+            _life(3, 101, qty=50),
+            _life(4, 111, qty=50),
+        ],
+        [
+            _edge(
+                1, 100, 3, 101, cancel_qty=40, replacement_qty=50, delta_events=0
+            ),
+            _edge(
+                1, 100, 4, 111, cancel_qty=40, replacement_qty=50, delta_events=10
+            ),
+            _edge(
+                2, 110, 3, 101, cancel_qty=60, replacement_qty=50, delta_events=-8
+            ),
+            _edge(
+                2, 110, 4, 111, cancel_qty=60, replacement_qty=50, delta_events=0
+            ),
+        ],
+    )
+    path = tmp_path / "grouped-pairs.parquet"
+    write_pair_candidates(
+        artifacts.pair_candidates[list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        path,
+    )
+    store = read_pair_candidate_store(path)
+    store.batch_size = 1
+    streamed = replace(artifacts, pair_candidates=store)
+    grouped_params = replace(BASE_PARAMS, theta_events=100.0)
+
+    cases = (
+        (
+            lambda value: formal_scorers._best_split_groups(
+                value, grouped_params, minimum_size=2
+            ),
+            "split",
+        ),
+        (
+            lambda value: formal_scorers._best_merge_groups(value, grouped_params),
+            "merge",
+        ),
+        (
+            lambda value: formal_scorers._burst_evidence(value, grouped_params),
+            "burst",
+        ),
+    )
+    for scorer, label in cases:
+        expected = scorer(artifacts)
+        actual = scorer(streamed)
+        assert len(actual) == len(expected), label
+        for actual_row, expected_row in zip(actual, expected, strict=True):
+            assert actual_row[0] == expected_row[0]
+            assert actual_row[1] == pytest.approx(expected_row[1]), label
+            assert actual_row[2] == expected_row[2]
+            assert actual_row[3] == expected_row[3]
 
 
 def test_cancel_to_marketable_fill_then_reallocate_and_burst_known_answers():

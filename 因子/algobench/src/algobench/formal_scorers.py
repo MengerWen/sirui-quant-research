@@ -676,7 +676,6 @@ def _score_queue_dilution_simple(
 ) -> ScorerOutput:
     """Frozen score_v1 using queue_ahead_increase_fraction_v1."""
 
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
     cancel_rows = _cancel_prestate_map(artifacts)
     lifecycle = _lifecycle_by_order(artifacts)
     order_actions = _queue_order_actions(artifacts)
@@ -723,7 +722,18 @@ def _score_queue_dilution_simple(
         action_consistency = float(row.edge_score) * queue_improvement
         return shock_strength * time_score * action_consistency
 
-    edges["edge_score"] = [response_score(row) for row in edges.itertuples(index=False)]
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        batch["edge_score"] = [
+            response_score(row) for row in batch.itertuples(index=False)
+        ]
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
+    )
     return _matched_pair_output(artifacts, "queue_dilution_response", edges, params)
 
 
@@ -846,99 +856,104 @@ def score_unexpected_response(
             f"response_latency baseline missing columns: {missing}"
         )
 
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
-    if edges.empty:
-        return _evidence_output(artifacts, "unexpected_response", [])
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
-    scores: list[float] = []
-    anchors: list[pd.Timestamp] = []
-    sources: list[str] = []
-    for edge in edges.itertuples(index=False):
-        old = lifecycle.get(int(edge.cancel_order_id))
-        replacement = lifecycle.get(int(edge.replacement_order_id))
-        action_seq, action_ts = _response_action_anchor(edge)
-        anchors.append(action_ts)
-        if old is None or replacement is None or pd.isna(edge.edge_score):
-            scores.append(math.nan)
-            sources.append("unavailable_action")
-            continue
-        profile = _response_action_profile(
-            artifacts, edge, params, cancel_rows=cancel_rows
-        )
-        candidates = _response_candidates_for_edge(
-            artifacts,
-            edge,
-            old,
-            action_seq=action_seq,
-            action_ts=action_ts,
-            link_score=float(edge.edge_score),
-            action_profile=profile,
-            params=params,
-            rules=_unified_response_rules(),
-        )
-        if not candidates:
-            scores.append(0.0)
-            sources.append("no_shock")
-            continue
 
-        scored_candidates: list[tuple[float, dict[str, object]]] = []
-        for candidate in candidates:
-            consistency_bucket = response_consistency_bucket(
-                candidate["action_consistency"]
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        scores: list[float] = []
+        anchors: list[pd.Timestamp] = []
+        sources: list[str] = []
+        for edge in batch.itertuples(index=False):
+            old = lifecycle.get(int(edge.cancel_order_id))
+            replacement = lifecycle.get(int(edge.replacement_order_id))
+            action_seq, action_ts = _response_action_anchor(edge)
+            anchors.append(action_ts)
+            if old is None or replacement is None or pd.isna(edge.edge_score):
+                scores.append(math.nan)
+                sources.append("unavailable_action")
+                continue
+            profile = _response_action_profile(
+                artifacts, edge, params, cancel_rows=cancel_rows
             )
-            selected = baseline.loc[
-                pd.to_numeric(baseline["order_id"], errors="coerce").eq(
-                    int(edge.cancel_order_id)
-                )
-                & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
-                    int(candidate["action_seq"])
-                )
-                & baseline["response_kind"].astype(str).eq(
-                    str(candidate["response_kind"])
-                )
-                & baseline["response_direction"].astype(str).eq(
-                    str(candidate["response_direction"])
-                )
-                & pd.to_numeric(
-                    baseline["consistency_bucket"], errors="coerce"
-                ).eq(consistency_bucket)
-            ]
-            if selected.empty:
-                raise HistoricalBaselineBlocked(
-                    "missing_hist_baseline:response_latency:conditional_response"
-                )
-            if len(selected) != 1:
-                raise HistoricalBaselineBlocked(
-                    "ambiguous_hist_baseline:response_latency:conditional_response"
-                )
-            null_cdf = response_latency_cdf_from_histogram(
-                float(candidate["latency_seconds"]),
-                str(selected.iloc[0]["response_latency_hist_counts_json"]),
+            candidates = _response_candidates_for_edge(
+                artifacts,
+                edge,
+                old,
+                action_seq=action_seq,
+                action_ts=action_ts,
+                link_score=float(edge.edge_score),
+                action_profile=profile,
+                params=params,
+                rules=_unified_response_rules(),
             )
-            score = (
-                float(candidate["shock_strength"])
-                * float(candidate["action_consistency"])
-                * (1.0 - null_cdf)
-            )
-            scored_candidates.append((min(max(score, 0.0), 1.0), candidate))
+            if not candidates:
+                scores.append(0.0)
+                sources.append("no_shock")
+                continue
 
-        score, best = max(
-            scored_candidates,
-            key=lambda value: (
-                value[0],
-                int(value[1]["shock_seq"]),
-                str(value[1]["response_kind"]),
-            ),
-        )
-        scores.append(score)
-        sources.append(str(best["response_kind"]))
+            scored_candidates: list[tuple[float, dict[str, object]]] = []
+            for candidate in candidates:
+                consistency_bucket = response_consistency_bucket(
+                    candidate["action_consistency"]
+                )
+                selected = baseline.loc[
+                    pd.to_numeric(baseline["order_id"], errors="coerce").eq(
+                        int(edge.cancel_order_id)
+                    )
+                    & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
+                        int(candidate["action_seq"])
+                    )
+                    & baseline["response_kind"].astype(str).eq(
+                        str(candidate["response_kind"])
+                    )
+                    & baseline["response_direction"].astype(str).eq(
+                        str(candidate["response_direction"])
+                    )
+                    & pd.to_numeric(
+                        baseline["consistency_bucket"], errors="coerce"
+                    ).eq(consistency_bucket)
+                ]
+                if selected.empty:
+                    raise HistoricalBaselineBlocked(
+                        "missing_hist_baseline:response_latency:conditional_response"
+                    )
+                if len(selected) != 1:
+                    raise HistoricalBaselineBlocked(
+                        "ambiguous_hist_baseline:response_latency:conditional_response"
+                    )
+                null_cdf = response_latency_cdf_from_histogram(
+                    float(candidate["latency_seconds"]),
+                    str(selected.iloc[0]["response_latency_hist_counts_json"]),
+                )
+                score = (
+                    float(candidate["shock_strength"])
+                    * float(candidate["action_consistency"])
+                    * (1.0 - null_cdf)
+                )
+                scored_candidates.append((min(max(score, 0.0), 1.0), candidate))
 
-    scored = edges.copy()
-    scored["edge_score"] = scores
-    scored["response_action_ts"] = anchors
-    scored["response_source"] = sources
-    matched = match_candidate_edges(scored, mode=params.matching)
+            score, best = max(
+                scored_candidates,
+                key=lambda value: (
+                    value[0],
+                    int(value[1]["shock_seq"]),
+                    str(value[1]["response_kind"]),
+                ),
+            )
+            scores.append(score)
+            sources.append(str(best["response_kind"]))
+
+        batch["edge_score"] = scores
+        batch["response_action_ts"] = anchors
+        batch["response_source"] = sources
+        return batch
+
+    matched = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
+    )
     evidence = [
         (
             (int(row.cancel_order_id), int(row.replacement_order_id)),
@@ -2085,14 +2100,11 @@ def _scored_pair_edges(
     include_price: bool,
     quantity_component: str = "cancelled",
 ) -> pd.DataFrame:
-    source = artifacts.pair_candidates
-    # Transitional compatibility only. Task 9 replaces this full
-    # materialization with exact batch reducers before any benchmark run.
-    candidates = (
-        source.to_frame(include_derived=True)
-        if isinstance(source, PairCandidateStore)
-        else source
-    )
+    candidates = artifacts.pair_candidates
+    if isinstance(candidates, PairCandidateStore):
+        raise TypeError(
+            "PairCandidateStore scoring must use the bounded batch iterator"
+        )
     candidates = filter_candidate_sequence(candidates, params.sequence)
     return score_candidate_components(
         candidates,
@@ -2623,16 +2635,22 @@ def _best_split_groups(
     *,
     minimum_size: int,
 ) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
-    if edges.empty:
+    groups = _bounded_grouped_pair_edges(
+        artifacts,
+        params,
+        group_columns=("cancel_order_id", "cancel_seq"),
+        sort_columns=(
+            "abs_delta_t_seconds",
+            "abs_delta_event_count",
+            "replacement_submit_seq",
+        ),
+        deduplicate_columns=("replacement_order_id",),
+    )
+    if not groups:
         return []
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
-    for key, members in edges.groupby(["cancel_order_id", "cancel_seq"], sort=True):
-        members = members.sort_values(
-            ["abs_delta_t_seconds", "abs_delta_event_count", "replacement_submit_seq"],
-            kind="mergesort",
-        ).drop_duplicates("replacement_order_id", keep="first")
-        members = members.head(params.group_max_orders)
+    for key in sorted(groups):
+        members = groups[key]
         best: tuple[tuple[int, ...], float, pd.Timestamp, str] | None = None
         start = max(int(minimum_size), 1)
         for size in range(start, len(members) + 1):
@@ -2666,16 +2684,23 @@ def _best_merge_groups(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
 ) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
-    if edges.empty:
+    groups = _bounded_grouped_pair_edges(
+        artifacts,
+        params,
+        group_columns=("replacement_order_id",),
+        sort_columns=(
+            "abs_delta_t_seconds",
+            "abs_delta_event_count",
+            "cancel_seq",
+        ),
+        deduplicate_columns=("cancel_order_id", "cancel_seq"),
+    )
+    if not groups:
         return []
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
-    for replacement_id, members in edges.groupby("replacement_order_id", sort=True):
-        members = members.sort_values(
-            ["abs_delta_t_seconds", "abs_delta_event_count", "cancel_seq"],
-            kind="mergesort",
-        ).drop_duplicates(["cancel_order_id", "cancel_seq"], keep="first")
-        members = members.head(params.group_max_orders)
+    for key in sorted(groups):
+        replacement_id = key[0]
+        members = groups[key]
         best: tuple[tuple[int, ...], float, pd.Timestamp, str] | None = None
         for size in range(2, len(members) + 1):
             group = members.iloc[:size]
@@ -2704,6 +2729,42 @@ def _best_merge_groups(
     return evidence
 
 
+def _bounded_grouped_pair_edges(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    group_columns: tuple[str, ...],
+    sort_columns: tuple[str, ...],
+    deduplicate_columns: tuple[str, ...],
+) -> dict[tuple[int, ...], pd.DataFrame]:
+    """Keep only the exact deterministic top-k rows required by each group."""
+
+    groups: dict[tuple[int, ...], pd.DataFrame] = {}
+    for batch in _iter_scored_pair_edges(
+        artifacts,
+        params,
+        include_price=True,
+    ):
+        if batch.empty:
+            continue
+        for raw_key, members in batch.groupby(list(group_columns), sort=False):
+            values = raw_key if isinstance(raw_key, tuple) else (raw_key,)
+            key = tuple(int(value) for value in values)
+            current = groups.get(key)
+            combined = (
+                members.copy()
+                if current is None
+                else pd.concat([current, members], ignore_index=True)
+            )
+            groups[key] = (
+                combined.sort_values(list(sort_columns), kind="mergesort")
+                .drop_duplicates(list(deduplicate_columns), keep="first")
+                .head(params.group_max_orders)
+                .reset_index(drop=True)
+            )
+    return groups
+
+
 def _reallocation_group_score(
     group: pd.DataFrame,
     *,
@@ -2730,20 +2791,6 @@ def _burst_evidence(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
 ) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
-    if edges.empty:
-        return []
-    close = edges.loc[
-        pd.to_numeric(edges["abs_delta_t_seconds"], errors="coerce").le(
-            params.theta_wall_seconds * params.c_group
-        )
-        & pd.to_numeric(edges["abs_delta_event_count"], errors="coerce").le(
-            params.theta_events * params.c_group
-        )
-    ].copy()
-    if close.empty:
-        return []
-
     parent: dict[tuple[object, ...], tuple[object, ...]] = {}
 
     def find(node: tuple[object, ...]) -> tuple[object, ...]:
@@ -2758,42 +2805,126 @@ def _burst_evidence(
         if root_left != root_right:
             parent[max(root_left, root_right)] = min(root_left, root_right)
 
-    for row in close.itertuples(index=False):
-        union(
-            ("c", int(row.cancel_order_id), int(row.cancel_seq)),
-            ("r", int(row.replacement_order_id)),
-        )
-    component_rows: dict[tuple[object, ...], list[int]] = {}
-    for index, row in close.iterrows():
-        root = find(("c", int(row["cancel_order_id"]), int(row["cancel_seq"])))
-        component_rows.setdefault(root, []).append(int(index))
+    def close_edges(batch: pd.DataFrame) -> pd.DataFrame:
+        return batch.loc[
+            pd.to_numeric(batch["abs_delta_t_seconds"], errors="coerce").le(
+                params.theta_wall_seconds * params.c_group
+            )
+            & pd.to_numeric(batch["abs_delta_event_count"], errors="coerce").le(
+                params.theta_events * params.c_group
+            )
+        ]
+
+    # Pass one discovers final connected-component roots without retaining edges.
+    for batch in _iter_scored_pair_edges(artifacts, params, include_price=True):
+        for row in close_edges(batch).itertuples(index=False):
+            union(
+                ("c", int(row.cancel_order_id), int(row.cancel_seq)),
+                ("r", int(row.replacement_order_id)),
+            )
+    if not parent:
+        return []
+
+    components: dict[tuple[object, ...], dict[str, object]] = {}
+    # Pass two accumulates exact sufficient statistics and unique component nodes.
+    for batch in _iter_scored_pair_edges(artifacts, params, include_price=True):
+        for row in close_edges(batch).itertuples(index=False):
+            cancel_key = ("c", int(row.cancel_order_id), int(row.cancel_seq))
+            root = find(cancel_key)
+            state = components.setdefault(
+                root,
+                {
+                    "time_count": 0,
+                    "time_log_sum": 0.0,
+                    "time_zero": False,
+                    "time_invalid": False,
+                    "price_count": 0,
+                    "price_log_sum": 0.0,
+                    "price_zero": False,
+                    "price_invalid": False,
+                    "cancels": {},
+                    "replacements": {},
+                },
+            )
+            _update_geometric_state(state, "time", row.time_similarity)
+            _update_geometric_state(state, "price", row.price_similarity)
+            cancels = state["cancels"]
+            replacements = state["replacements"]
+            assert isinstance(cancels, dict)
+            assert isinstance(replacements, dict)
+            cancels.setdefault(
+                (int(row.cancel_order_id), int(row.cancel_seq)),
+                (
+                    int(row.cancel_order_id),
+                    float(row.cancel_event_qty),
+                    pd.Timestamp(row.cancel_ts),
+                ),
+            )
+            replacements.setdefault(
+                int(row.replacement_order_id),
+                float(row.replacement_submit_qty),
+            )
 
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
-    for number, indices in enumerate(component_rows.values(), start=1):
-        group = close.loc[indices]
-        cancels = group.drop_duplicates(["cancel_order_id", "cancel_seq"])
-        replacements = group.drop_duplicates("replacement_order_id")
+    for number, state in enumerate(components.values(), start=1):
+        cancels = state["cancels"]
+        replacements = state["replacements"]
+        assert isinstance(cancels, dict)
+        assert isinstance(replacements, dict)
         if len(cancels) < 2 or len(replacements) < 2:
             continue
-        score = _reallocation_group_score(
-            group,
-            total_new=float(replacements["replacement_submit_qty"].sum()),
-            total_cancel=float(cancels["cancel_event_qty"].sum()),
-            theta_qty=params.theta_qty,
+        total_new = sum(float(value) for value in replacements.values())
+        total_cancel = sum(float(value[1]) for value in cancels.values())
+        quantity_score = math.exp(
+            -abs(math.log((total_new + 1e-12) / (total_cancel + 1e-12)))
+            / params_or_positive(params.theta_qty, "theta_qty")
+        )
+        score = _geometric_mean(
+            [
+                _finish_geometric_state(state, "time"),
+                quantity_score,
+                _finish_geometric_state(state, "price"),
+            ]
         )
         order_ids = (
-            *tuple(int(value) for value in cancels["cancel_order_id"]),
-            *tuple(int(value) for value in replacements["replacement_order_id"]),
+            *tuple(int(value[0]) for value in cancels.values()),
+            *tuple(int(value) for value in replacements),
         )
         evidence.append(
             (
                 tuple(dict.fromkeys(order_ids)),
                 score,
-                pd.to_datetime(cancels["cancel_ts"]).max(),
+                max(pd.Timestamp(value[2]) for value in cancels.values()),
                 f"burst_component:{number}",
             )
         )
     return evidence
+
+
+def _update_geometric_state(
+    state: dict[str, object],
+    prefix: str,
+    value: object,
+) -> None:
+    number = float(value)
+    state[f"{prefix}_count"] = int(state[f"{prefix}_count"]) + 1
+    if not math.isfinite(number) or number < 0:
+        state[f"{prefix}_invalid"] = True
+    elif number == 0:
+        state[f"{prefix}_zero"] = True
+    else:
+        state[f"{prefix}_log_sum"] = (
+            float(state[f"{prefix}_log_sum"]) + math.log(number)
+        )
+
+
+def _finish_geometric_state(state: dict[str, object], prefix: str) -> float:
+    count = int(state[f"{prefix}_count"])
+    if count == 0 or bool(state[f"{prefix}_invalid"]):
+        return math.nan
+    if bool(state[f"{prefix}_zero"]):
+        return 0.0
+    return math.exp(float(state[f"{prefix}_log_sum"]) / count)
 
 
 def _geometric_mean(values: list[float]) -> float:
@@ -2961,60 +3092,65 @@ def _score_response_pairs(
 ) -> ScorerOutput:
     """Apply PLAN §3.11 to every soft cancel/replacement action."""
 
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
-    if edges.empty:
-        return _evidence_output(artifacts, name, [])
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
-    response_scores: list[float] = []
-    response_anchors: list[pd.Timestamp] = []
-    response_sources: list[str] = []
-    for edge in edges.itertuples(index=False):
-        old = lifecycle.get(int(edge.cancel_order_id))
-        replacement = lifecycle.get(int(edge.replacement_order_id))
-        action_seq, action_ts = _response_action_anchor(edge)
-        response_anchors.append(action_ts)
-        if old is None or replacement is None or pd.isna(edge.edge_score):
-            response_scores.append(math.nan)
-            response_sources.append("unavailable_action")
-            continue
-        profile = _response_action_profile(
-            artifacts,
-            edge,
-            params,
-            cancel_rows=cancel_rows,
-        )
-        candidates = _response_candidates_for_edge(
-            artifacts,
-            edge,
-            old,
-            action_seq=action_seq,
-            action_ts=action_ts,
-            link_score=float(edge.edge_score),
-            action_profile=profile,
-            params=params,
-            rules=rules,
-        )
-        if not candidates:
-            response_scores.append(0.0)
-            response_sources.append("no_shock")
-            continue
-        best = max(
-            candidates,
-            key=lambda candidate: (
-                float(candidate["score"]),
-                int(candidate["shock_seq"]),
-                str(candidate["response_kind"]),
-            ),
-        )
-        response_scores.append(float(best["score"]))
-        response_sources.append(str(best["response_kind"]))
 
-    scored = edges.copy()
-    scored["edge_score"] = response_scores
-    scored["response_action_ts"] = response_anchors
-    scored["response_source"] = response_sources
-    matched = match_candidate_edges(scored, mode=params.matching)
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        response_scores: list[float] = []
+        response_anchors: list[pd.Timestamp] = []
+        response_sources: list[str] = []
+        for edge in batch.itertuples(index=False):
+            old = lifecycle.get(int(edge.cancel_order_id))
+            replacement = lifecycle.get(int(edge.replacement_order_id))
+            action_seq, action_ts = _response_action_anchor(edge)
+            response_anchors.append(action_ts)
+            if old is None or replacement is None or pd.isna(edge.edge_score):
+                response_scores.append(math.nan)
+                response_sources.append("unavailable_action")
+                continue
+            profile = _response_action_profile(
+                artifacts,
+                edge,
+                params,
+                cancel_rows=cancel_rows,
+            )
+            candidates = _response_candidates_for_edge(
+                artifacts,
+                edge,
+                old,
+                action_seq=action_seq,
+                action_ts=action_ts,
+                link_score=float(edge.edge_score),
+                action_profile=profile,
+                params=params,
+                rules=rules,
+            )
+            if not candidates:
+                response_scores.append(0.0)
+                response_sources.append("no_shock")
+                continue
+            best = max(
+                candidates,
+                key=lambda candidate: (
+                    float(candidate["score"]),
+                    int(candidate["shock_seq"]),
+                    str(candidate["response_kind"]),
+                ),
+            )
+            response_scores.append(float(best["score"]))
+            response_sources.append(str(best["response_kind"]))
+
+        batch["edge_score"] = response_scores
+        batch["response_action_ts"] = response_anchors
+        batch["response_source"] = response_sources
+        return batch
+
+    matched = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
+    )
     evidence = [
         (
             (int(row.cancel_order_id), int(row.replacement_order_id)),
