@@ -263,6 +263,21 @@ def test_v2_multibatch_calibration_matches_v1_except_versioned_hash(
     assert v2_hash.startswith("pair_candidate_fingerprint_v2:")
     assert v2_hash != v1_hash
 
+    written = calibration.write_calibration_outputs_from_root(
+        v2_root,
+        yaml_path=tmp_path / "params.yaml",
+        report_path=tmp_path / "report.md",
+        plot_path=tmp_path / "plot.png",
+        seed=19,
+    )
+    assert asdict(written) == {
+        **v2,
+        "candidate_hash": v2_hash,
+    }
+    assert (tmp_path / "params.yaml").is_file()
+    assert (tmp_path / "report.md").is_file()
+    assert (tmp_path / "plot.png").is_file()
+
 
 @pytest.mark.parametrize("other_kind", ["empty", "outside_training", "invalid_qty"])
 def test_streaming_mixed_empty_file_results_match_concat(tmp_path, other_kind):
