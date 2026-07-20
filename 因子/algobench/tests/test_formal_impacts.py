@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -197,6 +198,58 @@ def test_all_market_impact_strengths_are_finite_and_bounded():
     assert strengths.ge(0.0).all().all()
     assert strengths.le(1.0).all().all()
     assert impacts["volatility_jump_strength"].max() > 0.0
+
+
+def test_columnar_market_impacts_preserve_full_reference_frame_contract():
+    impacts = build_market_impacts(
+        _transition_prestate(), volatility_short_events=2, volatility_normal_events=4
+    )
+    float_columns = [
+        column for column in impacts if impacts[column].dtype == "float64"
+    ]
+    expected_numeric = np.asarray(
+        [
+            [0.22119921692859512, 0, 0, 0, 1 / 3, 0, 0, 0.22119921692859512, 0, 0.45, 0, 0.6321205588285577, 0, 0, 0.25, 0],
+            [0, 0, 0.22119921692859512, 0, 0, 0, 0, 0.22119921692859512, 0, 0, 0.45, 0.6321205588285577, 0, 0, 0.25, 0],
+            [0, 0, 0, 0.486582880967408, 0, 0.9996645373720975, 0, 0, 0.486582880967408, 0, 0, 0.8527282776935791, 10, 200, 0.7288689868556626, 0.25],
+            [0, 0.486582880967408, 0, 0, 0, 0, 0.9996645373720975, 0, 0.486582880967408, 0, 0, 0.8527282776935791, 10, 200, 0.7288689868556626, 0.25],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2**-0.5, 0.7288689868556626],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2**-0.5, 0.7288689868556626],
+        ],
+        dtype="float64",
+    )
+
+    assert impacts["shock_seq"].tolist() == [1, 1, 2, 2, 3, 3]
+    assert impacts["response_side"].tolist() == ["B", "S", "B", "S", "B", "S"]
+    assert impacts["trigger_order_ids"].tolist() == [
+        (11,), (11,), (22, 11), (22, 11), (33,), (33,)
+    ]
+    np.testing.assert_allclose(
+        impacts.loc[:, float_columns].to_numpy(),
+        expected_numeric,
+        rtol=1e-14,
+        atol=1e-15,
+    )
+    assert impacts.isna().sum().eq(0).all()
+    assert impacts.dtypes.astype(str).to_dict() == {
+        "schema_version": "object",
+        "date": "object",
+        "code": "object",
+        "channel_no": "int64",
+        "shock_seq": "int64",
+        "shock_ts": "datetime64[ns]",
+        "shock_event_pos": "int64",
+        "shock_etype": "object",
+        "trigger_order_ids": "object",
+        "response_side": "object",
+        **{column: "float64" for column in float_columns},
+    }
+    assert impacts.attrs == {
+        "market_impact_schema_version": MARKET_IMPACT_SCHEMA_VERSION,
+        "source_schema_version": "event_prestate_v1",
+        "volatility_short_events": 2,
+        "volatility_normal_events": 4,
+    }
 
 
 def test_market_impact_rejects_non_unique_stock_day_identity():

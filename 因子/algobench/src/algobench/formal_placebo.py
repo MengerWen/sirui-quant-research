@@ -248,7 +248,6 @@ def build_placebo_sufficient(
     life["order_id"] = pd.to_numeric(life["order_id"], errors="raise").astype("int64")
     if life["order_id"].duplicated().any():
         raise ValueError("placebo sufficient lifecycle requires unique order_id")
-    by_order = life.set_index("order_id", drop=False)
     state = _state_frame(event_prestate)
     order_state = state.loc[state["event_leg"].astype(str).eq("order")].copy()
     cancel_state = state.loc[state["event_leg"].astype(str).eq("cancel")].copy()
@@ -271,97 +270,125 @@ def build_placebo_sufficient(
             and "replacement_order_id" in pair_candidates
             else set()
         )
-    order_state = order_state.set_index("action_order_id", drop=False)
-    order_rows: list[dict[str, object]] = []
-    for row in life.itertuples(index=False):
-        order_id = int(row.order_id)
-        pre = order_state.loc[order_id] if order_id in order_state.index else None
-        state_values = _state_values(pre)
-        order_rows.append(
-            {
-                "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-                "date": str(row.date),
-                "code": str(row.code).zfill(6),
-                "channel_no": int(row.channel_no),
-                "order_id": order_id,
-                "submit_seq": int(row.submit_seq),
-                "submit_ts": pd.Timestamp(row.submit_ts),
-                "terminal_seq": _integer_or(row.terminal_seq, -1),
-                "terminal_ts": (
-                    pd.Timestamp(row.terminal_ts)
-                    if not pd.isna(row.terminal_ts)
-                    else pd.NaT
-                ),
-                "first_trade_seq": _integer_or(row.first_trade_seq, -1),
-                "traded_qty": _number_or_nan(row.traded_qty),
-                "side": str(row.side),
-                "submit_qty": _number_or_nan(row.submit_qty),
-                "submit_price_tick": _number_or_nan(row.submit_price_tick),
-                "amount_reference_price_tick_pre": _number_or_nan(
-                    row.amount_reference_price_tick_pre
-                ),
-                "count_eligible_pre": _bool_or_false(row.count_eligible_pre),
-                "qty_eligible_pre": _bool_or_false(row.qty_eligible_pre),
-                "amount_eligible_pre": _bool_or_false(row.amount_eligible_pre),
-                "observable_for_lifecycle": _bool_or_false(
-                    row.observable_for_lifecycle
-                ),
-                "is_observed_replacement": order_id in observed_replacements,
-                "best_bid_tick_pre": (
-                    _number_or_nan(pre.get("best_bid_tick_pre"))
-                    if pre is not None
-                    else math.nan
-                ),
-                "best_ask_tick_pre": (
-                    _number_or_nan(pre.get("best_ask_tick_pre"))
-                    if pre is not None
-                    else math.nan
-                ),
-                **state_values,
-            }
-        )
+    order_state_columns = [
+        "action_order_id",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        *STATE_COLUMNS,
+        "state_key",
+        "observable_state",
+    ]
+    matched_state = (
+        order_state.loc[:, order_state_columns]
+        .set_index("action_order_id")
+        .reindex(life["order_id"].to_numpy())
+        .reset_index(drop=True)
+    )
+    order_data: dict[str, object] = {
+        "schema_version": np.full(
+            len(life), PLACEBO_SUFFICIENT_SCHEMA_VERSION, dtype=object
+        ),
+        "date": life["date"].astype(str).to_numpy(),
+        "code": life["code"].astype(str).str.zfill(6).to_numpy(),
+        "channel_no": _integer_array(life["channel_no"], default=-1),
+        "order_id": life["order_id"].to_numpy(dtype="int64"),
+        "submit_seq": _integer_array(life["submit_seq"], default=-1),
+        "submit_ts": pd.to_datetime(life["submit_ts"], errors="raise").to_numpy(),
+        "terminal_seq": _integer_array(life["terminal_seq"], default=-1),
+        "terminal_ts": pd.to_datetime(life["terminal_ts"], errors="coerce").to_numpy(),
+        "first_trade_seq": _integer_array(life["first_trade_seq"], default=-1),
+        "traded_qty": _number_array(life["traded_qty"]),
+        "side": life["side"].astype(str).to_numpy(),
+        "submit_qty": _number_array(life["submit_qty"]),
+        "submit_price_tick": _number_array(life["submit_price_tick"]),
+        "amount_reference_price_tick_pre": _number_array(
+            life["amount_reference_price_tick_pre"]
+        ),
+        "count_eligible_pre": _boolean_array(life["count_eligible_pre"]),
+        "qty_eligible_pre": _boolean_array(life["qty_eligible_pre"]),
+        "amount_eligible_pre": _boolean_array(life["amount_eligible_pre"]),
+        "observable_for_lifecycle": _boolean_array(
+            life["observable_for_lifecycle"]
+        ),
+        "is_observed_replacement": np.isin(
+            life["order_id"].to_numpy(dtype="int64"),
+            np.fromiter(observed_replacements, dtype="int64"),
+        ),
+        "best_bid_tick_pre": _number_array(matched_state["best_bid_tick_pre"]),
+        "best_ask_tick_pre": _number_array(matched_state["best_ask_tick_pre"]),
+    }
+    for column in STATE_COLUMNS:
+        order_data[column] = _integer_array(matched_state[column], default=-1)
+    order_data["state_key"] = (
+        matched_state["state_key"].astype("string").fillna("unobservable").to_numpy()
+    )
+    order_data["observable_state"] = _boolean_array(
+        matched_state["observable_state"]
+    )
+    orders = pd.DataFrame(order_data, columns=ORDER_COLUMNS)
 
-    cancel_event_values: dict[tuple[int, int], tuple[float, float]] = {}
-    for row in life.itertuples(index=False):
-        for event in _event_dicts(row.cancel_events):
-            seq = _integer_or(event.get("seq"), -1)
-            before = _optional_number(event.get("remaining_before"))
-            after = _optional_number(event.get("remaining_after"))
-            if seq < 0 or before is None or after is None or after > before:
-                continue
-            cancel_event_values[(int(row.order_id), seq)] = (before - after, before)
-    anchor_rows: list[dict[str, object]] = []
-    for pre in cancel_state.itertuples(index=False):
-        order_id = int(pre.action_order_id)
-        if order_id not in by_order.index:
-            continue
-        old = by_order.loc[order_id]
-        key = (order_id, int(pre.seq))
-        quantities = cancel_event_values.get(key)
-        if quantities is None or quantities[0] <= 0.0:
-            continue
-        anchor_rows.append(
-            {
-                "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-                "date": str(pre.date),
-                "code": str(pre.code).zfill(6),
-                "channel_no": int(pre.channel_no),
-                "cancel_order_id": order_id,
-                "cancel_seq": int(pre.seq),
-                "cancel_ts": pd.Timestamp(pre.ts),
-                "old_submit_seq": int(old["submit_seq"]),
-                "old_submit_ts": pd.Timestamp(old["submit_ts"]),
-                "side": str(old["side"]),
-                "cancel_event_qty": float(quantities[0]),
-                "cancel_remaining_before": float(quantities[1]),
-                "old_price_tick": _number_or_nan(old["submit_price_tick"]),
-                "spread_ticks_pre": _number_or_nan(pre.spread_ticks_pre),
-                **_state_values(pd.Series(pre._asdict())),
-            }
-        )
-
-    anchors = pd.DataFrame(anchor_rows, columns=ANCHOR_COLUMNS)
-    orders = pd.DataFrame(order_rows, columns=ORDER_COLUMNS)
+    cancel_values = _flatten_cancel_events(life)
+    old_columns = [
+        "order_id",
+        "submit_seq",
+        "submit_ts",
+        "side",
+        "submit_price_tick",
+    ]
+    anchors_source = cancel_state.merge(
+        cancel_values,
+        left_on=["action_order_id", "seq"],
+        right_on=["order_id", "cancel_seq"],
+        how="inner",
+        sort=False,
+        validate="many_to_one",
+    ).merge(
+        life.loc[:, old_columns],
+        left_on="action_order_id",
+        right_on="order_id",
+        how="inner",
+        sort=False,
+        validate="many_to_one",
+        suffixes=("", "_old"),
+    )
+    anchor_data: dict[str, object] = {
+        "schema_version": np.full(
+            len(anchors_source), PLACEBO_SUFFICIENT_SCHEMA_VERSION, dtype=object
+        ),
+        "date": anchors_source["date"].astype(str).to_numpy(),
+        "code": anchors_source["code"].astype(str).str.zfill(6).to_numpy(),
+        "channel_no": _integer_array(anchors_source["channel_no"], default=-1),
+        "cancel_order_id": _integer_array(
+            anchors_source["action_order_id"], default=-1
+        ),
+        "cancel_seq": _integer_array(anchors_source["seq"], default=-1),
+        "cancel_ts": pd.to_datetime(anchors_source["ts"], errors="raise").to_numpy(),
+        "old_submit_seq": _integer_array(
+            anchors_source["submit_seq"], default=-1
+        ),
+        "old_submit_ts": pd.to_datetime(
+            anchors_source["submit_ts"], errors="raise"
+        ).to_numpy(),
+        "side": anchors_source["side"].astype(str).to_numpy(),
+        "cancel_event_qty": _number_array(anchors_source["cancel_event_qty"]),
+        "cancel_remaining_before": _number_array(
+            anchors_source["cancel_remaining_before"]
+        ),
+        "old_price_tick": _number_array(anchors_source["submit_price_tick"]),
+        "spread_ticks_pre": _number_array(anchors_source["spread_ticks_pre"]),
+    }
+    for column in STATE_COLUMNS:
+        anchor_data[column] = _integer_array(anchors_source[column], default=-1)
+    anchor_data["state_key"] = (
+        anchors_source["state_key"]
+        .astype("string")
+        .fillna("unobservable")
+        .to_numpy()
+    )
+    anchor_data["observable_state"] = _boolean_array(
+        anchors_source["observable_state"]
+    )
+    anchors = pd.DataFrame(anchor_data, columns=ANCHOR_COLUMNS)
     anchors = _normalise_sufficient_frame(anchors, identity="anchors")
     orders = _normalise_sufficient_frame(orders, identity="orders")
     fingerprint = sufficient_fingerprint(anchors, orders)
@@ -1030,6 +1057,85 @@ def _require_columns(frame: pd.DataFrame, required: set[str], label: str) -> Non
     missing = sorted(required - set(frame.columns))
     if missing:
         raise KeyError(f"{label} missing columns: {missing}")
+
+
+def _integer_array(values: pd.Series, *, default: int) -> np.ndarray:
+    numeric = pd.to_numeric(values, errors="coerce").to_numpy(
+        dtype="float64", na_value=np.nan
+    )
+    valid = np.isfinite(numeric) & (numeric == np.floor(numeric))
+    return np.where(valid, numeric, int(default)).astype("int64")
+
+
+def _number_array(values: pd.Series) -> np.ndarray:
+    numeric = pd.to_numeric(values, errors="coerce").to_numpy(
+        dtype="float64", na_value=np.nan
+    )
+    return np.where(np.isfinite(numeric), numeric, np.nan)
+
+
+def _boolean_array(values: pd.Series) -> np.ndarray:
+    return values.astype("object").where(values.notna(), False).astype(bool).to_numpy()
+
+
+def _flatten_cancel_events(lifecycle: pd.DataFrame) -> pd.DataFrame:
+    expanded = lifecycle.loc[:, ["order_id", "cancel_events"]].explode(
+        "cancel_events", ignore_index=True
+    )
+    is_mapping = expanded["cancel_events"].map(lambda value: isinstance(value, dict))
+    expanded = expanded.loc[is_mapping].reset_index(drop=True)
+    if expanded.empty:
+        return pd.DataFrame(
+            {
+                "order_id": pd.Series(dtype="int64"),
+                "cancel_seq": pd.Series(dtype="int64"),
+                "cancel_event_qty": pd.Series(dtype="float64"),
+                "cancel_remaining_before": pd.Series(dtype="float64"),
+            }
+        )
+    fields = pd.json_normalize(expanded["cancel_events"])
+    seq = (
+        pd.to_numeric(fields.get("seq"), errors="coerce")
+        if "seq" in fields
+        else pd.Series(np.nan, index=fields.index)
+    )
+    before = (
+        pd.to_numeric(fields.get("remaining_before"), errors="coerce")
+        if "remaining_before" in fields
+        else pd.Series(np.nan, index=fields.index)
+    )
+    after = (
+        pd.to_numeric(fields.get("remaining_after"), errors="coerce")
+        if "remaining_after" in fields
+        else pd.Series(np.nan, index=fields.index)
+    )
+    valid = (
+        seq.notna()
+        & np.isfinite(seq)
+        & seq.ge(0)
+        & seq.eq(np.floor(seq))
+        & before.notna()
+        & np.isfinite(before)
+        & after.notna()
+        & np.isfinite(after)
+        & after.le(before)
+        & before.sub(after).gt(0.0)
+    )
+    result = pd.DataFrame(
+        {
+            "order_id": pd.to_numeric(
+                expanded.loc[valid, "order_id"], errors="raise"
+            ).astype("int64"),
+            "cancel_seq": seq.loc[valid].astype("int64"),
+            "cancel_event_qty": before.loc[valid].sub(after.loc[valid]).astype(
+                "float64"
+            ),
+            "cancel_remaining_before": before.loc[valid].astype("float64"),
+        }
+    )
+    return result.drop_duplicates(
+        ["order_id", "cancel_seq"], keep="last"
+    ).reset_index(drop=True)
 
 
 def _event_dicts(value: object) -> list[dict[str, object]]:

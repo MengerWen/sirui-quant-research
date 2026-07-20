@@ -5,10 +5,10 @@ from __future__ import annotations
 import math
 from typing import Iterable
 
+import numpy as np
 import pandas as pd
 
 from .formal_primitives import sat
-
 
 MARKET_IMPACT_SCHEMA_VERSION = "market_impact_v1"
 
@@ -126,105 +126,134 @@ def build_market_impacts(
         raise ValueError("event_prestate contains duplicate action legs")
     _validate_common_state_per_event(ordered)
 
-    unique = ordered.drop_duplicates(["channel_no", "seq"], keep="first").reset_index(
-        drop=True
+    unique_mask = ~ordered.duplicated(["channel_no", "seq"], keep="first")
+    unique = ordered.loc[unique_mask].reset_index(drop=True)
+    event_count = max(len(unique) - 1, 0)
+    if event_count == 0:
+        return _empty_impacts(short_window=short_window, normal_window=normal_window)
+
+    seq = _numeric_array(unique["seq"])
+    if np.any(seq[1:] <= seq[:-1]):
+        raise ValueError("market impacts require strictly increasing event seq")
+    before = unique.iloc[:-1]
+    after = unique.iloc[1:]
+    spread_before = _numeric_array(before["spread_ticks_pre"])
+    spread_before = np.where(
+        np.isfinite(spread_before) & (spread_before > 0.0), spread_before, 1.0
     )
-    trigger_ids = {
-        (int(channel), int(seq)): tuple(
-            dict.fromkeys(int(value) for value in group["action_order_id"].tolist())
-        )
-        for (channel, seq), group in ordered.groupby(["channel_no", "seq"], sort=False)
-    }
-    rows: list[dict[str, object]] = []
-    normalized_moves: list[float] = []
+    bid_delta = _difference_array(
+        _numeric_array(after["best_bid_tick_pre"]),
+        _numeric_array(before["best_bid_tick_pre"]),
+    )
+    ask_delta = _difference_array(
+        _numeric_array(after["best_ask_tick_pre"]),
+        _numeric_array(before["best_ask_tick_pre"]),
+    )
+    spread_delta = _difference_array(
+        _numeric_array(after["spread_ticks_pre"]),
+        _numeric_array(before["spread_ticks_pre"]),
+    )
+    bid_up = _scaled_strength_array(np.maximum(bid_delta, 0.0), spread_before)
+    bid_down = _scaled_strength_array(np.maximum(-bid_delta, 0.0), spread_before)
+    ask_up = _scaled_strength_array(np.maximum(ask_delta, 0.0), spread_before)
+    ask_down = _scaled_strength_array(np.maximum(-ask_delta, 0.0), spread_before)
+    narrowing = _scaled_strength_array(np.maximum(-spread_delta, 0.0), spread_before)
+    widening = _scaled_strength_array(np.maximum(spread_delta, 0.0), spread_before)
 
-    for position in range(max(len(unique) - 1, 0)):
-        before = unique.iloc[position]
-        after = unique.iloc[position + 1]
-        if int(after["seq"]) <= int(before["seq"]):
-            raise ValueError("market impacts require strictly increasing event seq")
+    old_imbalance = _numeric_array(before["book_imbalance_pre"])
+    new_imbalance = _numeric_array(after["book_imbalance_pre"])
+    valid_flip = (
+        np.isfinite(old_imbalance)
+        & np.isfinite(new_imbalance)
+        & (np.abs(old_imbalance) <= 1.0)
+        & (np.abs(new_imbalance) <= 1.0)
+        & ((old_imbalance * new_imbalance) < 0.0)
+    )
+    flip_strength = np.where(
+        valid_flip, np.clip(np.abs(new_imbalance - old_imbalance) / 2.0, 0.0, 1.0), 0.0
+    )
+    buy_flip = np.where(valid_flip & (new_imbalance > 0.0), flip_strength, 0.0)
+    sell_flip = np.where(valid_flip & (new_imbalance < 0.0), flip_strength, 0.0)
 
-        spread_before = _positive_or(before.get("spread_ticks_pre"), 1.0)
-        bid_delta = _difference(after.get("best_bid_tick_pre"), before.get("best_bid_tick_pre"))
-        ask_delta = _difference(after.get("best_ask_tick_pre"), before.get("best_ask_tick_pre"))
-        spread_delta = _difference(after.get("spread_ticks_pre"), before.get("spread_ticks_pre"))
+    queue_side, queue_strength = _queue_dilution_arrays(before)
+    buy_pressure, sell_pressure, normal_trade_qty, visible_trade_depth = (
+        _trade_pressure_arrays(before, after)
+    )
 
-        bid_up = _scaled_strength(max(bid_delta, 0.0), spread_before)
-        bid_down = _scaled_strength(max(-bid_delta, 0.0), spread_before)
-        ask_up = _scaled_strength(max(ask_delta, 0.0), spread_before)
-        ask_down = _scaled_strength(max(-ask_delta, 0.0), spread_before)
-        narrowing = _scaled_strength(max(-spread_delta, 0.0), spread_before)
-        widening = _scaled_strength(max(spread_delta, 0.0), spread_before)
+    old_microprice = _numeric_array(before["microprice_tick_pre"])
+    new_microprice = _numeric_array(after["microprice_tick_pre"])
+    valid_microprice = np.isfinite(old_microprice) & np.isfinite(new_microprice)
+    normalized_moves = np.where(
+        valid_microprice,
+        np.abs(new_microprice - old_microprice) / np.maximum(spread_before, 1.0),
+        0.0,
+    )
+    normal_volatility = _prior_rolling_rms(normalized_moves, normal_window)
+    short_volatility = _inclusive_rolling_rms(normalized_moves, short_window)
+    volatility_excess = np.maximum(short_volatility - normal_volatility, 0.0)
+    volatility_scale = np.maximum(normal_volatility, 1.0 / float(normal_window))
+    volatility_jump = _scaled_strength_array(volatility_excess, volatility_scale)
 
-        buy_flip, sell_flip = _imbalance_flip_strengths(
-            before.get("book_imbalance_pre"), after.get("book_imbalance_pre")
-        )
-        queue_side, queue_strength = _queue_dilution(before)
-        buy_pressure, sell_pressure, normal_trade_qty, visible_trade_depth = (
-            _trade_pressure(before, after)
-        )
-
-        move = _normalized_price_move(before, after, spread_before)
-        prior_short = _rms(normalized_moves[-short_window:])
-        normal_volatility = _rms(normalized_moves[-normal_window:])
-        short_volatility = _rms([*normalized_moves[-(short_window - 1) :], move])
-        volatility_excess = max(short_volatility - normal_volatility, 0.0)
-        volatility_scale = max(normal_volatility, 1.0 / float(normal_window))
-        volatility_jump = _scaled_strength(volatility_excess, volatility_scale)
-        normalized_moves.append(move)
-
-        identity = {
-            "schema_version": MARKET_IMPACT_SCHEMA_VERSION,
-            "date": str(before["date"]),
-            "code": str(before["code"]).zfill(6),
-            "channel_no": int(before["channel_no"]),
-            "shock_seq": int(before["seq"]),
-            "shock_ts": pd.Timestamp(before["ts"]),
-            "shock_event_pos": int(before["event_pos"]),
-            "shock_etype": str(before["etype"]),
-            "trigger_order_ids": trigger_ids[
-                (int(before["channel_no"]), int(before["seq"]))
-            ],
-            "spread_narrowing_strength": narrowing,
-            "spread_widening_strength": widening,
-            "volatility_jump_strength": volatility_jump,
-            "normal_trade_qty": normal_trade_qty,
-            "visible_trade_depth": visible_trade_depth,
-            "short_volatility": short_volatility,
-            "normal_volatility": normal_volatility,
-        }
-        rows.append(
-            {
-                **identity,
-                "response_side": "B",
-                "own_bbo_aggressive_strength": bid_up,
-                "own_bbo_retreat_strength": bid_down,
-                "opponent_bbo_toward_strength": ask_down,
-                "opponent_bbo_away_strength": ask_up,
-                "queue_dilution_strength": queue_strength if queue_side == "B" else 0.0,
-                "aggressive_trade_pressure_strength": buy_pressure,
-                "retreat_trade_pressure_strength": sell_pressure,
-                "aggressive_imbalance_flip_strength": buy_flip,
-                "retreat_imbalance_flip_strength": sell_flip,
-            }
-        )
-        rows.append(
-            {
-                **identity,
-                "response_side": "S",
-                "own_bbo_aggressive_strength": ask_down,
-                "own_bbo_retreat_strength": ask_up,
-                "opponent_bbo_toward_strength": bid_up,
-                "opponent_bbo_away_strength": bid_down,
-                "queue_dilution_strength": queue_strength if queue_side == "S" else 0.0,
-                "aggressive_trade_pressure_strength": sell_pressure,
-                "retreat_trade_pressure_strength": buy_pressure,
-                "aggressive_imbalance_flip_strength": sell_flip,
-                "retreat_imbalance_flip_strength": buy_flip,
-            }
-        )
-
-    result = pd.DataFrame(rows, columns=MARKET_IMPACT_COLUMNS)
+    grouped_ids = (
+        ordered.groupby(["channel_no", "seq"], sort=False)["action_order_id"]
+        .agg(lambda values: tuple(dict.fromkeys(int(value) for value in values)))
+        .reset_index(drop=True)
+        .to_numpy(dtype=object)
+    )
+    repeat = lambda values: np.repeat(np.asarray(values), 2)
+    side = np.tile(np.asarray(["B", "S"], dtype=object), event_count)
+    result = pd.DataFrame(
+        {
+            "schema_version": np.full(
+                event_count * 2, MARKET_IMPACT_SCHEMA_VERSION, dtype=object
+            ),
+            "date": repeat(before["date"].astype(str).to_numpy()),
+            "code": repeat(before["code"].astype(str).str.zfill(6).to_numpy()),
+            "channel_no": repeat(
+                pd.to_numeric(before["channel_no"], errors="raise").to_numpy(dtype="int64")
+            ),
+            "shock_seq": repeat(
+                pd.to_numeric(before["seq"], errors="raise").to_numpy(dtype="int64")
+            ),
+            "shock_ts": repeat(pd.to_datetime(before["ts"], errors="raise").to_numpy()),
+            "shock_event_pos": repeat(
+                pd.to_numeric(before["event_pos"], errors="raise").to_numpy(dtype="int64")
+            ),
+            "shock_etype": repeat(before["etype"].astype(str).to_numpy()),
+            "trigger_order_ids": repeat(grouped_ids[:event_count]),
+            "response_side": side,
+            "own_bbo_aggressive_strength": np.column_stack((bid_up, ask_down)).ravel(),
+            "own_bbo_retreat_strength": np.column_stack((bid_down, ask_up)).ravel(),
+            "opponent_bbo_toward_strength": np.column_stack((ask_down, bid_up)).ravel(),
+            "opponent_bbo_away_strength": np.column_stack((ask_up, bid_down)).ravel(),
+            "queue_dilution_strength": np.column_stack(
+                (
+                    np.where(queue_side == "B", queue_strength, 0.0),
+                    np.where(queue_side == "S", queue_strength, 0.0),
+                )
+            ).ravel(),
+            "aggressive_trade_pressure_strength": np.column_stack(
+                (buy_pressure, sell_pressure)
+            ).ravel(),
+            "retreat_trade_pressure_strength": np.column_stack(
+                (sell_pressure, buy_pressure)
+            ).ravel(),
+            "spread_narrowing_strength": repeat(narrowing),
+            "spread_widening_strength": repeat(widening),
+            "aggressive_imbalance_flip_strength": np.column_stack(
+                (buy_flip, sell_flip)
+            ).ravel(),
+            "retreat_imbalance_flip_strength": np.column_stack(
+                (sell_flip, buy_flip)
+            ).ravel(),
+            "volatility_jump_strength": repeat(volatility_jump),
+            "normal_trade_qty": repeat(normal_trade_qty),
+            "visible_trade_depth": repeat(visible_trade_depth),
+            "short_volatility": repeat(short_volatility),
+            "normal_volatility": repeat(normal_volatility),
+        },
+        columns=MARKET_IMPACT_COLUMNS,
+    )
     if result.empty:
         return _empty_impacts(short_window=short_window, normal_window=normal_window)
     if result.duplicated(["channel_no", "shock_seq", "response_side"]).any():
@@ -247,13 +276,154 @@ def build_market_impacts(
 
 
 def _validate_common_state_per_event(frame: pd.DataFrame) -> None:
-    for keys, group in frame.groupby(["channel_no", "seq"], sort=False):
-        for column in _COMMON_PRESTATE_COLUMNS:
-            values = group[column].dropna().astype(str).unique().tolist()
-            if len(values) > 1:
-                raise ValueError(
-                    f"event_prestate has conflicting {column} for channel/seq={keys}"
-                )
+    cardinality = frame.groupby(["channel_no", "seq"], sort=False)[
+        list(_COMMON_PRESTATE_COLUMNS)
+    ].nunique(dropna=True)
+    conflict = cardinality.gt(1)
+    if conflict.to_numpy().any():
+        group_position, column_position = np.argwhere(conflict.to_numpy())[0]
+        keys = cardinality.index[int(group_position)]
+        column = cardinality.columns[int(column_position)]
+        raise ValueError(
+            f"event_prestate has conflicting {column} for channel/seq={keys}"
+        )
+
+
+def _numeric_array(values: pd.Series) -> np.ndarray:
+    return pd.to_numeric(values, errors="coerce").to_numpy(
+        dtype="float64", na_value=np.nan
+    )
+
+
+def _difference_array(after: np.ndarray, before: np.ndarray) -> np.ndarray:
+    valid = np.isfinite(after) & np.isfinite(before)
+    return np.where(valid, after - before, 0.0)
+
+
+def _scaled_strength_array(value: np.ndarray, scale: np.ndarray) -> np.ndarray:
+    evidence = np.maximum(np.asarray(value, dtype="float64"), 0.0)
+    denominator = np.maximum(np.asarray(scale, dtype="float64"), 1e-12)
+    return np.clip(1.0 - np.exp(-evidence / denominator), 0.0, 1.0)
+
+
+def _prior_rolling_rms(values: np.ndarray, window: int) -> np.ndarray:
+    squares = np.square(np.asarray(values, dtype="float64"))
+    prefix = np.concatenate(([0.0], np.cumsum(squares)))
+    stop = np.arange(len(squares), dtype="int64")
+    start = np.maximum(stop - int(window), 0)
+    count = stop - start
+    mean = np.divide(
+        prefix[stop] - prefix[start],
+        count,
+        out=np.zeros(len(squares), dtype="float64"),
+        where=count > 0,
+    )
+    return np.sqrt(mean)
+
+
+def _inclusive_rolling_rms(values: np.ndarray, window: int) -> np.ndarray:
+    squares = np.square(np.asarray(values, dtype="float64"))
+    prefix = np.concatenate(([0.0], np.cumsum(squares)))
+    stop = np.arange(1, len(squares) + 1, dtype="int64")
+    start = np.maximum(stop - int(window), 0)
+    return np.sqrt((prefix[stop] - prefix[start]) / (stop - start))
+
+
+def _queue_dilution_arrays(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    side = frame["action_side"].astype(str).to_numpy()
+    price = _numeric_array(frame["price_tick"])
+    qty = _numeric_array(frame["qty"])
+    qty = np.where(np.isfinite(qty) & (qty >= 0.0), qty, 0.0)
+    bid = _numeric_array(frame["best_bid_tick_pre"])
+    ask = _numeric_array(frame["best_ask_tick_pre"])
+    best = np.where(side == "B", bid, ask)
+    visible = np.where(
+        side == "B",
+        _numeric_array(frame["bid_depth_topn_pre"]),
+        _numeric_array(frame["ask_depth_topn_pre"]),
+    )
+    visible = np.where(np.isfinite(visible) & (visible >= 0.0), visible, 0.0)
+    moves_ahead = ((side == "B") & (price > best)) | (
+        (side == "S") & (price < best)
+    )
+    valid = (
+        frame["etype"].astype(str).to_numpy() == "order"
+    ) & (
+        frame["ord_type"].astype(str).str.upper().to_numpy() == "L"
+    ) & np.isin(
+        side, ("B", "S")
+    ) & np.isfinite(
+        price
+    ) & (
+        price > 0.0
+    ) & (
+        qty > 0.0
+    ) & np.isfinite(
+        best
+    ) & (
+        best > 0.0
+    ) & moves_ahead
+    strength = np.where(
+        valid, np.clip(qty / np.maximum(visible + qty, 1.0), 0.0, 1.0), 0.0
+    )
+    return np.where(valid, side, ""), strength
+
+
+def _trade_pressure_arrays(
+    before: pd.DataFrame, after: pd.DataFrame
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    signed_direction = _numeric_array(after["last_trade_direction_pre"])
+    signed_direction = np.where(np.isfinite(signed_direction), signed_direction, 0.0)
+    is_trade = before["etype"].astype(str).to_numpy() == "trade"
+    valid = is_trade & np.isin(signed_direction, (-1.0, 1.0))
+    qty = _numeric_array(before["qty"])
+    qty = np.where(np.isfinite(qty) & (qty >= 0.0), qty, 0.0)
+    count = _numeric_array(before["recent_trade_count_pre"])
+    count = np.where(np.isfinite(count) & (count >= 0.0), count, 0.0)
+    recent_qty = _numeric_array(before["recent_trade_qty_pre"])
+    recent_qty = np.where(
+        np.isfinite(recent_qty) & (recent_qty >= 0.0), recent_qty, 0.0
+    )
+    bid_before = _numeric_array(before["bid_depth_topn_pre"])
+    ask_before = _numeric_array(before["ask_depth_topn_pre"])
+    bid_after = _numeric_array(after["bid_depth_topn_pre"])
+    ask_after = _numeric_array(after["ask_depth_topn_pre"])
+    bid_best = _numeric_array(before["best_bid_qty_pre"])
+    ask_best = _numeric_array(before["best_ask_qty_pre"])
+    depth_before = np.where(signed_direction > 0.0, ask_before, bid_before)
+    depth_after = np.where(signed_direction > 0.0, ask_after, bid_after)
+    best_visible = np.where(signed_direction > 0.0, ask_best, bid_best)
+    depth_before = np.where(
+        np.isfinite(depth_before) & (depth_before >= 0.0), depth_before, 0.0
+    )
+    depth_after = np.where(
+        np.isfinite(depth_after) & (depth_after >= 0.0), depth_after, 0.0
+    )
+    best_visible = np.where(
+        np.isfinite(best_visible) & (best_visible >= 0.0), best_visible, 0.0
+    )
+    normal_qty = np.where(
+        (count > 0.0) & (recent_qty > 0.0),
+        recent_qty / np.maximum(count, 1.0),
+        np.maximum(best_visible, 1.0),
+    )
+    depth_fraction = np.divide(
+        depth_before - depth_after,
+        depth_before,
+        out=np.zeros(len(before), dtype="float64"),
+        where=depth_before > 0.0,
+    )
+    depth_fraction = np.clip(depth_fraction, 0.0, 1.0)
+    large_trade = _scaled_strength_array(qty, np.maximum(normal_qty, 1.0))
+    strength = np.where(valid, np.maximum(depth_fraction, large_trade), 0.0)
+    normal_qty = np.where(valid, normal_qty, 0.0)
+    depth_before = np.where(valid, depth_before, 0.0)
+    return (
+        np.where(valid & (signed_direction > 0.0), strength, 0.0),
+        np.where(valid & (signed_direction < 0.0), strength, 0.0),
+        normal_qty,
+        depth_before,
+    )
 
 
 def _queue_dilution(row: pd.Series) -> tuple[str, float]:
