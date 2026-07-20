@@ -28,7 +28,13 @@ from .formal_engine import (
     FormalFactorEngine,
     PreregisterCatalog,
 )
-from .formal_pairing import write_pair_candidates
+from .formal_pairing import (
+    PAIR_CANDIDATE_BASE_COLUMNS,
+    PAIR_CANDIDATE_DERIVED_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    PairCandidateStore,
+    write_pair_candidates,
+)
 from .formal_placebo import write_placebo_sufficient
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
@@ -61,6 +67,19 @@ PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
     "holdout": ("2025-01-01", "2026-07-01"),
 }
 
+_PAIR_CANDIDATE_COUNTER_FIELDS = (
+    "pair_candidate_rows",
+    "pair_candidate_batches",
+    "pair_candidate_arrow_bytes",
+    "pair_candidate_max_raw_pairs",
+    "pair_candidate_max_output_batch_rows",
+    "pair_candidate_segment_rejected_count",
+    "pair_candidate_missing_segment_rejected_count",
+    "pair_candidate_replace_first_live_count",
+    "pair_candidate_replace_first_traded_count",
+    "pair_candidate_batch_row_bound",
+)
+
 
 @dataclass(frozen=True)
 class FormalPanelRun:
@@ -71,6 +90,207 @@ class FormalPanelRun:
     shard_paths: tuple[Path, ...]
     manifests: tuple[dict[str, object], ...]
     scheduler_run: object | None
+
+
+def _pair_candidate_telemetry(store: object) -> dict[str, object]:
+    """Project builder counters into the stable stock-day payload contract."""
+
+    if isinstance(store, PairCandidateStore):
+        stats = store.stats
+        return {
+            "pair_candidate_rows": int(stats.candidate_row_count),
+            "pair_candidate_batches": int(stats.batch_count),
+            "pair_candidate_arrow_bytes": int(stats.arrow_bytes),
+            "pair_candidate_max_raw_pairs": int(stats.max_raw_pair_count),
+            "pair_candidate_max_output_batch_rows": int(
+                stats.max_output_batch_rows
+            ),
+            "pair_candidate_build_seconds": float(stats.build_seconds),
+            "pair_candidate_store_mode": "parquet",
+            "pair_candidate_schema_version": store.schema_version,
+            "pair_candidate_persisted_column_count": len(
+                PAIR_CANDIDATE_BASE_COLUMNS
+            ),
+            "pair_candidate_derived_column_count": len(
+                PAIR_CANDIDATE_DERIVED_COLUMNS
+            ),
+            "pair_candidate_segment_rejected_count": int(
+                stats.segment_rejected_count
+            ),
+            "pair_candidate_missing_segment_rejected_count": int(
+                stats.missing_segment_rejected_count
+            ),
+            "pair_candidate_replace_first_live_count": int(
+                stats.replace_first_live_count
+            ),
+            "pair_candidate_replace_first_traded_count": int(
+                stats.replace_first_traded_count
+            ),
+            "pair_candidate_batch_row_bound": int(store.batch_size),
+        }
+    # Test doubles and legacy no-data callers may still expose an empty frame.
+    if isinstance(store, pd.DataFrame) and store.empty:
+        return {
+            "pair_candidate_rows": 0,
+            "pair_candidate_batches": 0,
+            "pair_candidate_arrow_bytes": 0,
+            "pair_candidate_max_raw_pairs": 0,
+            "pair_candidate_max_output_batch_rows": 0,
+            "pair_candidate_build_seconds": 0.0,
+            "pair_candidate_store_mode": "parquet",
+            "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "pair_candidate_persisted_column_count": len(
+                PAIR_CANDIDATE_BASE_COLUMNS
+            ),
+            "pair_candidate_derived_column_count": len(
+                PAIR_CANDIDATE_DERIVED_COLUMNS
+            ),
+            "pair_candidate_segment_rejected_count": 0,
+            "pair_candidate_missing_segment_rejected_count": 0,
+            "pair_candidate_replace_first_live_count": 0,
+            "pair_candidate_replace_first_traded_count": 0,
+            "pair_candidate_batch_row_bound": 250_000,
+        }
+    raise TypeError("pair candidate telemetry requires a PairCandidateStore")
+
+
+def _pair_candidate_payload_for_day(
+    payload: Mapping[str, object],
+    *,
+    code: str,
+) -> dict[str, object]:
+    required = {
+        *_PAIR_CANDIDATE_COUNTER_FIELDS,
+        "pair_candidate_build_seconds",
+        "pair_candidate_store_mode",
+        "pair_candidate_schema_version",
+        "pair_candidate_persisted_column_count",
+        "pair_candidate_derived_column_count",
+    }
+    missing = sorted(required.difference(payload))
+    if missing:
+        raise KeyError(f"missing fields {missing}")
+    projected = {"code": str(code)}
+    for name in _PAIR_CANDIDATE_COUNTER_FIELDS:
+        value = int(payload[name])
+        if value < 0:
+            raise ValueError(f"{name} must be non-negative")
+        projected[name] = value
+    build_seconds = float(payload["pair_candidate_build_seconds"])
+    if build_seconds < 0:
+        raise ValueError("pair_candidate_build_seconds must be non-negative")
+    projected.update(
+        {
+            "pair_candidate_build_seconds": build_seconds,
+            "pair_candidate_store_mode": str(
+                payload["pair_candidate_store_mode"]
+            ),
+            "pair_candidate_schema_version": str(
+                payload["pair_candidate_schema_version"]
+            ),
+            "pair_candidate_persisted_column_count": int(
+                payload["pair_candidate_persisted_column_count"]
+            ),
+            "pair_candidate_derived_column_count": int(
+                payload["pair_candidate_derived_column_count"]
+            ),
+        }
+    )
+    if projected["pair_candidate_store_mode"] != "parquet":
+        raise ValueError("pair_candidate_store_mode must be parquet")
+    if (
+        projected["pair_candidate_schema_version"]
+        != PAIR_CANDIDATE_SCHEMA_VERSION
+    ):
+        raise ValueError("pair candidate schema must be pair_candidates_v2")
+    return projected
+
+
+def _aggregate_pair_candidate_telemetry(
+    stocks: Sequence[Mapping[str, object]],
+) -> dict[str, object]:
+    heavy = sorted(
+        (
+            {
+                "code": str(stock["code"]),
+                "rows": int(stock["pair_candidate_rows"]),
+                "arrow_bytes": int(stock["pair_candidate_arrow_bytes"]),
+                "batches": int(stock["pair_candidate_batches"]),
+                "max_output_batch_rows": int(
+                    stock["pair_candidate_max_output_batch_rows"]
+                ),
+            }
+            for stock in stocks
+        ),
+        key=lambda value: (
+            -int(value["rows"]),
+            -int(value["arrow_bytes"]),
+            str(value["code"]),
+        ),
+    )
+    return {
+        "pair_candidate_rows": sum(
+            int(stock["pair_candidate_rows"]) for stock in stocks
+        ),
+        "pair_candidate_batches": sum(
+            int(stock["pair_candidate_batches"]) for stock in stocks
+        ),
+        "pair_candidate_arrow_bytes": sum(
+            int(stock["pair_candidate_arrow_bytes"]) for stock in stocks
+        ),
+        "pair_candidate_max_stock_rows": max(
+            (int(stock["pair_candidate_rows"]) for stock in stocks),
+            default=0,
+        ),
+        "pair_candidate_max_stock_arrow_bytes": max(
+            (int(stock["pair_candidate_arrow_bytes"]) for stock in stocks),
+            default=0,
+        ),
+        "pair_candidate_max_output_batch_rows": max(
+            (
+                int(stock["pair_candidate_max_output_batch_rows"])
+                for stock in stocks
+            ),
+            default=0,
+        ),
+        "pair_candidate_max_raw_pairs": max(
+            (int(stock["pair_candidate_max_raw_pairs"]) for stock in stocks),
+            default=0,
+        ),
+        "pair_candidate_build_seconds": sum(
+            float(stock["pair_candidate_build_seconds"]) for stock in stocks
+        ),
+        "pair_candidate_store_mode": "parquet",
+        "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "pair_candidate_persisted_column_count": len(
+            PAIR_CANDIDATE_BASE_COLUMNS
+        ),
+        "pair_candidate_derived_column_count": len(
+            PAIR_CANDIDATE_DERIVED_COLUMNS
+        ),
+        "pair_candidate_segment_rejected_count": sum(
+            int(stock["pair_candidate_segment_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_candidate_missing_segment_rejected_count": sum(
+            int(stock["pair_candidate_missing_segment_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_candidate_replace_first_live_count": sum(
+            int(stock["pair_candidate_replace_first_live_count"])
+            for stock in stocks
+        ),
+        "pair_candidate_replace_first_traded_count": sum(
+            int(stock["pair_candidate_replace_first_traded_count"])
+            for stock in stocks
+        ),
+        "pair_candidate_batch_bound_respected": all(
+            int(stock["pair_candidate_max_output_batch_rows"])
+            <= int(stock["pair_candidate_batch_row_bound"])
+            for stock in stocks
+        ),
+        "pair_candidate_top_20_heavy_stocks": heavy[:20],
+    }
 
 
 @dataclass(frozen=True)
@@ -139,6 +359,7 @@ class FormalPanelConsumer:
             pair_candidate_staging_path=pair_staging,
         )
         write_pair_candidates(result.pair_candidates, pair_path)
+        pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         placebo_root = formal_placebo_sufficient_root(
             self.output_root, item.code, item.date
         )
@@ -165,6 +386,7 @@ class FormalPanelConsumer:
                 },
                 "event_seconds": float(event_seconds),
                 "factor_seconds": float(factor_seconds),
+                **pair_telemetry,
             },
         )
 
@@ -468,6 +690,7 @@ def run_formal_panel(
         available_codes: list[str] = []
         no_evidence_codes: list[str] = []
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
+        pair_candidate_stocks: list[dict[str, object]] = []
         day_error = ""
         for code in context["expected_codes"]:
             task = task_records.get((day, code))
@@ -509,6 +732,15 @@ def run_formal_panel(
                     if count:
                         table_codes[table].add(code)
                 stock_seconds.append(float(payload.get("factor_seconds", task.elapsed_seconds)))
+                try:
+                    pair_candidate_stocks.append(
+                        _pair_candidate_payload_for_day(payload, code=code)
+                    )
+                except (KeyError, TypeError, ValueError) as exc:
+                    day_error = (
+                        f"invalid pair candidate telemetry for {day} {code}: {exc}"
+                    )
+                    break
                 for value in payload.get("factor_telemetry", ()):
                     factor_counts[str(value.get("specification_id", ""))][
                         str(value.get("status", "unknown"))
@@ -527,6 +759,12 @@ def run_formal_panel(
                 write_placebo_sufficient(
                     empty.placebo_sufficient,
                     formal_placebo_sufficient_root(root, code, day),
+                )
+                pair_candidate_stocks.append(
+                    {
+                        "code": code,
+                        **_pair_candidate_telemetry(empty.pair_candidates),
+                    }
                 )
                 if hasattr(empty.pair_candidates, "close"):
                     empty.pair_candidates.close(remove_owned_staging=False)
@@ -630,6 +868,7 @@ def run_formal_panel(
                 key: dict(value) for key, value in sorted(factor_counts.items()) if key
             },
             "stock_day_factor_timing_seconds": _timing_distribution(stock_seconds),
+            **_aggregate_pair_candidate_telemetry(pair_candidate_stocks),
             "timing_seconds": {
                 "daily_extraction": float(date_record.elapsed_seconds),
                 "factor_sum": float(sum(stock_seconds)),

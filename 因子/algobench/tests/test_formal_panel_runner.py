@@ -177,6 +177,21 @@ class _FakeScheduler:
                             "table_rows": {"order": 10, "trade": 15, "cancel": 5},
                             "event_seconds": 0.05,
                             "factor_seconds": 0.15,
+                            "pair_candidate_rows": 12,
+                            "pair_candidate_batches": 2,
+                            "pair_candidate_arrow_bytes": 1200,
+                            "pair_candidate_max_raw_pairs": 8,
+                            "pair_candidate_max_output_batch_rows": 7,
+                            "pair_candidate_build_seconds": 0.02,
+                            "pair_candidate_store_mode": "parquet",
+                            "pair_candidate_schema_version": "pair_candidates_v2",
+                            "pair_candidate_persisted_column_count": 15,
+                            "pair_candidate_derived_column_count": 6,
+                            "pair_candidate_segment_rejected_count": 3,
+                            "pair_candidate_missing_segment_rejected_count": 1,
+                            "pair_candidate_replace_first_live_count": 2,
+                            "pair_candidate_replace_first_traded_count": 1,
+                            "pair_candidate_batch_row_bound": 10,
                         },
                     )
                 )
@@ -310,6 +325,19 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         }
         assert telemetry["l2_query_count"] == 3
         assert telemetry["l2_replay_count"] == 0
+        assert telemetry["pair_candidate_rows"] == 24
+        assert telemetry["pair_candidate_batches"] == 4
+        assert telemetry["pair_candidate_arrow_bytes"] == 2400
+        assert telemetry["pair_candidate_max_stock_rows"] == 12
+        assert telemetry["pair_candidate_max_stock_arrow_bytes"] == 1200
+        assert telemetry["pair_candidate_max_output_batch_rows"] == 7
+        assert telemetry["pair_candidate_batch_bound_respected"] is True
+        assert telemetry["pair_candidate_schema_version"] == "pair_candidates_v2"
+        assert telemetry["pair_candidate_persisted_column_count"] == 15
+        assert telemetry["pair_candidate_derived_column_count"] == 6
+        assert telemetry["pair_candidate_segment_rejected_count"] == 6
+        assert telemetry["pair_candidate_missing_segment_rejected_count"] == 2
+        assert len(telemetry["pair_candidate_top_20_heavy_stocks"]) == 2
         availability = pd.read_parquet(formal_l2_availability_path(tmp_path, day))
         assert availability["code"].tolist() == ["000001", "300001"]
         availability_manifest = json.loads(

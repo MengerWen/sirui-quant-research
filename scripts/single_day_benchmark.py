@@ -424,6 +424,8 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     total = dict(outputs.get("total", {}))
     projections = dict(report.get("naive_linear_projection", {}))
     validations = dict(report.get("validations", {}))
+    pair_candidates = dict(report.get("pair_candidates", {}))
+    largest_stock = dict(pair_candidates.get("largest_stock", {}))
     lines = [
         "# Single-day formal benchmark",
         "",
@@ -451,6 +453,32 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             "- Generated output: "
             f"{_format_bytes(total.get('bytes'))} in "
             f"{int(total.get('files', 0)):,} files"
+        ),
+        f"- Pair candidate rows: {int(pair_candidates.get('rows', 0)):,}",
+        (
+            "- Pair candidate schema/base/derived columns: "
+            f"`{pair_candidates.get('schema_version')}` / "
+            f"{int(pair_candidates.get('persisted_column_count', 0))} / "
+            f"{int(pair_candidates.get('derived_column_count', 0))}"
+        ),
+        (
+            "- Largest stock candidate rows/bytes: "
+            f"`{largest_stock.get('code', '')}` / "
+            f"{int(largest_stock.get('rows', 0)):,} / "
+            f"{_format_bytes(largest_stock.get('arrow_bytes'))}"
+        ),
+        (
+            "- Max candidate batch rows: "
+            f"{int(pair_candidates.get('max_output_batch_rows', 0)):,}"
+        ),
+        (
+            "- Batch bound respected: "
+            f"{'PASS' if pair_candidates.get('batch_bound_respected') else 'FAIL'}"
+        ),
+        (
+            "- Column-audit rejections (segment/missing segment): "
+            f"{int(pair_candidates.get('segment_rejected_count', 0)):,} / "
+            f"{int(pair_candidates.get('missing_segment_rejected_count', 0)):,}"
         ),
         "",
         "## Validation",
@@ -641,6 +669,15 @@ def _summarize(args: argparse.Namespace) -> int:
         and day_shard_path.stat().st_size > 0
     )
     formal_summary_ok = FORMAL_SUMMARY_PATTERN.search(formal_log) is not None
+    pair_heavy = (
+        list(day_telemetry.get("pair_candidate_top_20_heavy_stocks", ()))
+        if day_telemetry is not None
+        else []
+    )
+    pair_batch_bound_ok = bool(
+        day_telemetry is not None
+        and day_telemetry.get("pair_candidate_batch_bound_respected") is True
+    )
     monitored_command = (
         [str(value) for value in metrics.get("command", ())]
         if metrics is not None
@@ -664,6 +701,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "day_artifacts": day_ok,
         "formal_summary": formal_summary_ok,
         "isolated_no_resume": isolated_no_resume_ok,
+        "pair_candidate_batch_bound": pair_batch_bound_ok,
     }
     status = "PASS" if all(validations.values()) else "FAIL"
 
@@ -709,6 +747,78 @@ def _summarize(args: argparse.Namespace) -> int:
             "monitor_peak_bytes": monitor_peak,
         }
     )
+    pair_candidates = {
+        "rows": int(
+            day_telemetry.get("pair_candidate_rows", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "batches": int(
+            day_telemetry.get("pair_candidate_batches", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "arrow_bytes": int(
+            day_telemetry.get("pair_candidate_arrow_bytes", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "schema_version": (
+            day_telemetry.get("pair_candidate_schema_version")
+            if day_telemetry is not None
+            else None
+        ),
+        "persisted_column_count": int(
+            day_telemetry.get("pair_candidate_persisted_column_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "derived_column_count": int(
+            day_telemetry.get("pair_candidate_derived_column_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "largest_stock": dict(pair_heavy[0]) if pair_heavy else {},
+        "max_stock_rows": int(
+            day_telemetry.get("pair_candidate_max_stock_rows", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "max_stock_arrow_bytes": int(
+            day_telemetry.get("pair_candidate_max_stock_arrow_bytes", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "max_output_batch_rows": int(
+            day_telemetry.get("pair_candidate_max_output_batch_rows", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "batch_bound_respected": pair_batch_bound_ok,
+        "segment_rejected_count": int(
+            day_telemetry.get("pair_candidate_segment_rejected_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "missing_segment_rejected_count": int(
+            day_telemetry.get(
+                "pair_candidate_missing_segment_rejected_count", 0
+            )
+            if day_telemetry is not None
+            else 0
+        ),
+        "replace_first_live_count": int(
+            day_telemetry.get("pair_candidate_replace_first_live_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "replace_first_traded_count": int(
+            day_telemetry.get("pair_candidate_replace_first_traded_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "top_20_heavy_stocks": pair_heavy,
+    }
     report: dict[str, Any] = {
         "schema_version": 1,
         "status": status,
@@ -730,6 +840,7 @@ def _summarize(args: argparse.Namespace) -> int:
         ),
         "wall_seconds": wall_seconds,
         "resource_usage": resource_usage,
+        "pair_candidates": pair_candidates,
         "outputs": output_categories,
         "naive_linear_projection": {
             "four_days_wall_seconds": wall_seconds * 4,

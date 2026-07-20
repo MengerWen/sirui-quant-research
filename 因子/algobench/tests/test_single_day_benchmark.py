@@ -150,7 +150,34 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
     (shards / f"date={day}.parquet").write_bytes(b"panel")
     _write_json(
         shards / f"date={day}.telemetry.json",
-        {"status": "success", "date": day, "expected_codes": 2_196},
+        {
+            "status": "success",
+            "date": day,
+            "expected_codes": 2_196,
+            "pair_candidate_rows": 1_234_567,
+            "pair_candidate_batches": 42,
+            "pair_candidate_arrow_bytes": 98_765_432,
+            "pair_candidate_schema_version": "pair_candidates_v2",
+            "pair_candidate_persisted_column_count": 15,
+            "pair_candidate_derived_column_count": 6,
+            "pair_candidate_max_stock_rows": 12_345,
+            "pair_candidate_max_stock_arrow_bytes": 987_654,
+            "pair_candidate_max_output_batch_rows": 249_999,
+            "pair_candidate_batch_bound_respected": True,
+            "pair_candidate_segment_rejected_count": 321,
+            "pair_candidate_missing_segment_rejected_count": 12,
+            "pair_candidate_replace_first_live_count": 88,
+            "pair_candidate_replace_first_traded_count": 7,
+            "pair_candidate_top_20_heavy_stocks": [
+                {
+                    "code": "000001",
+                    "rows": 12_345,
+                    "arrow_bytes": 987_654,
+                    "batches": 3,
+                    "max_output_batch_rows": 10_000,
+                }
+            ],
+        },
     )
     scheduler_manifest = scheduler / f"scheduler_{day}_{day}.jsonl"
     scheduler_manifest.write_text(
@@ -265,9 +292,39 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
         report["naive_linear_projection"]["training_728_wall_seconds"]
         == 3_600 * 728
     )
+    assert report["pair_candidates"]["rows"] == 1_234_567
+    assert report["pair_candidates"]["schema_version"] == "pair_candidates_v2"
+    assert report["pair_candidates"]["persisted_column_count"] == 15
+    assert report["pair_candidates"]["derived_column_count"] == 6
+    assert report["pair_candidates"]["largest_stock"]["code"] == "000001"
+    assert report["pair_candidates"]["max_output_batch_rows"] == 249_999
+    assert report["pair_candidates"]["batch_bound_respected"] is True
     summary = args.summary_md.read_text(encoding="utf-8")
     assert "free server memory" in summary
     assert "not forecasts" in summary
+    assert "Pair candidate rows: 1,234,567" in summary
+    assert "Batch bound respected: PASS" in summary
+
+
+def test_summarize_fails_when_pair_candidate_batch_bound_is_breached(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    args = _summary_args(tmp_path)
+    telemetry_path = (
+        args.output_root
+        / "panel_win0930_1030"
+        / "shards"
+        / f"date={args.date}.telemetry.json"
+    )
+    telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+    telemetry["pair_candidate_batch_bound_respected"] = False
+    _write_json(telemetry_path, telemetry)
+
+    assert module._summarize(args) == 0
+    report = json.loads(args.result_json.read_text(encoding="utf-8"))
+    assert report["status"] == "FAIL"
+    assert report["validations"]["pair_candidate_batch_bound"] is False
 
 
 def test_summarize_still_writes_failure_evidence_when_guard_has_no_manifest(
