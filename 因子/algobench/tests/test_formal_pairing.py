@@ -5,6 +5,7 @@ from pandas.testing import assert_frame_equal
 import pytest
 
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
     build_pair_candidates,
     match_candidate_edges,
@@ -193,8 +194,11 @@ def test_component_table_parquet_round_trip_preserves_schema_and_values(tmp_path
     path = tmp_path / "components.parquet"
 
     write_pair_candidates(original, path)
-    restored = read_pair_candidates(path)
+    restored = read_pair_candidates(path, view="legacy_v1")
+    canonical = read_pair_candidates(path)
 
     assert tuple(restored.columns) == PAIR_CANDIDATE_COLUMNS
     assert PAIR_CANDIDATE_COLUMNS == REFERENCE_COLUMNS
     assert_frame_equal(restored, original, check_like=False)
+    assert tuple(canonical.columns) == PAIR_CANDIDATE_CANONICAL_COLUMNS
+    assert canonical.attrs["pair_candidate_schema_version"] == "pair_candidates_v1"

@@ -7,12 +7,18 @@ economic scales and weights are applied later by formal scorers.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, fields
 import math
+import os
 from pathlib import Path
-from typing import Mapping
+import time
+from typing import Iterator, Mapping, Sequence
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from .formal_primitives import (
     link_score_full,
@@ -21,9 +27,10 @@ from .formal_primitives import (
 )
 
 
-PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v1"
+PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
+PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v2"
 DEFAULT_SEGMENT_ID = "continuous_0930_1030"
-PAIR_CANDIDATE_COLUMNS = (
+PAIR_CANDIDATE_COLUMNS_V1 = (
     "schema_version",
     "date",
     "code",
@@ -58,6 +65,313 @@ PAIR_CANDIDATE_COLUMNS = (
     "replace_live_at_cancel",
     "replace_traded_before_cancel",
 )
+PAIR_CANDIDATE_COLUMNS = PAIR_CANDIDATE_COLUMNS_V1
+PAIR_CANDIDATE_BASE_COLUMNS = (
+    "channel_no",
+    "cancel_order_id",
+    "cancel_seq",
+    "cancel_ts",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "replacement_submit_ts",
+    "side",
+    "sequence_mode",
+    "cancel_event_qty",
+    "cancel_remaining_before",
+    "replacement_submit_qty",
+    "old_price_tick",
+    "directed_price_change_ticks",
+    "cancel_spread_ticks_pre",
+)
+PAIR_CANDIDATE_DERIVED_COLUMNS = (
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+    "abs_log_qty_ratio_cancelled",
+    "abs_log_qty_ratio_residual",
+    "abs_price_diff_ticks",
+    "price_distance_spread_units",
+)
+PAIR_CANDIDATE_FILE_METADATA_KEYS = ("schema_version", "date", "code")
+PAIR_CANDIDATE_CANONICAL_COLUMNS = (
+    *PAIR_CANDIDATE_BASE_COLUMNS,
+    *PAIR_CANDIDATE_DERIVED_COLUMNS,
+    *PAIR_CANDIDATE_FILE_METADATA_KEYS,
+)
+
+_V1_INTEGER_COLUMNS = (
+    "channel_no",
+    "cancel_order_id",
+    "cancel_seq",
+    "replacement_order_id",
+    "replacement_submit_seq",
+)
+_V1_FLOAT_COLUMNS = (
+    "delta_t_seconds",
+    "delta_event_count",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+    "cancel_event_qty",
+    "cancel_remaining_before",
+    "cancel_remaining_after",
+    "replacement_submit_qty",
+    "abs_log_qty_ratio_cancelled",
+    "abs_log_qty_ratio_residual",
+    "old_price_tick",
+    "new_price_tick",
+    "price_change_ticks",
+    "directed_price_change_ticks",
+    "abs_price_diff_ticks",
+    "cancel_spread_ticks_pre",
+    "price_distance_spread_units",
+)
+
+
+def _arrow_field_for_pair_column(column: str) -> pa.Field:
+    if column in _V1_INTEGER_COLUMNS:
+        return pa.field(column, pa.int64(), nullable=False)
+    if column in ("cancel_ts", "replacement_submit_ts"):
+        return pa.field(column, pa.timestamp("ns"), nullable=False)
+    if column in ("replace_live_at_cancel", "replace_traded_before_cancel"):
+        return pa.field(column, pa.bool_(), nullable=False)
+    if column in _V1_FLOAT_COLUMNS:
+        return pa.field(column, pa.float64(), nullable=True)
+    return pa.field(column, pa.string(), nullable=False)
+
+
+PAIR_CANDIDATE_ARROW_SCHEMA_V1 = pa.schema(
+    [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_COLUMNS_V1]
+)
+PAIR_CANDIDATE_ARROW_SCHEMA_V2 = pa.schema(
+    [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS]
+)
+_DERIVED_DEPENDENCIES = {
+    "abs_delta_t_seconds": ("cancel_ts", "replacement_submit_ts"),
+    "abs_delta_event_count": ("cancel_seq", "replacement_submit_seq"),
+    "abs_log_qty_ratio_cancelled": ("cancel_event_qty", "replacement_submit_qty"),
+    "abs_log_qty_ratio_residual": (
+        "cancel_remaining_before",
+        "replacement_submit_qty",
+    ),
+    "abs_price_diff_ticks": ("directed_price_change_ticks",),
+    "price_distance_spread_units": (
+        "directed_price_change_ticks",
+        "cancel_spread_ticks_pre",
+    ),
+}
+
+_AUDIT_METADATA_KEYS = (
+    "replace_first_live_count",
+    "replace_first_traded_count",
+    "segment_rejected_count",
+    "missing_segment_rejected_count",
+)
+_STATS_METADATA_KEYS = (
+    "order_count",
+    "valid_cancel_count",
+    "candidate_row_count",
+    "batch_count",
+    "max_raw_pair_count",
+    "max_output_batch_rows",
+    "arrow_bytes",
+    "build_seconds",
+    *_AUDIT_METADATA_KEYS,
+)
+_PAIR_METADATA_PREFIX = "algobench.pair_candidates."
+
+
+@dataclass(frozen=True)
+class PairCandidateBatchConfig:
+    cancel_batch_size: int = 128
+    max_pairs_per_batch: int = 250_000
+    parquet_row_group_rows: int = 250_000
+
+    def __post_init__(self) -> None:
+        for field in fields(self):
+            value = getattr(self, field.name)
+            if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value <= 0:
+                raise ValueError(f"{field.name} must be a positive integer")
+
+
+@dataclass(frozen=True)
+class PairCandidateBuildStats:
+    order_count: int
+    valid_cancel_count: int
+    candidate_row_count: int
+    batch_count: int
+    max_raw_pair_count: int
+    max_output_batch_rows: int
+    arrow_bytes: int
+    build_seconds: float
+    replace_first_live_count: int
+    replace_first_traded_count: int
+    segment_rejected_count: int
+    missing_segment_rejected_count: int
+
+    def __post_init__(self) -> None:
+        for field in fields(self):
+            value = getattr(self, field.name)
+            if field.name == "build_seconds":
+                if not math.isfinite(float(value)) or float(value) < 0:
+                    raise ValueError("build_seconds must be finite and non-negative")
+            elif isinstance(value, bool) or int(value) != value or int(value) < 0:
+                raise ValueError(f"{field.name} must be a non-negative integer")
+
+
+@dataclass
+class PairCandidateStore:
+    path: Path
+    stats: PairCandidateBuildStats
+    schema_version: str = PAIR_CANDIDATE_SCHEMA_VERSION
+    date: str = ""
+    code: str = ""
+    batch_size: int = 250_000
+    _owns_path: bool = False
+    _closed: bool = False
+
+    def __post_init__(self) -> None:
+        self.path = Path(self.path)
+        if self.schema_version not in {
+            PAIR_CANDIDATE_SCHEMA_VERSION_V1,
+            PAIR_CANDIDATE_SCHEMA_VERSION,
+        }:
+            raise ValueError(f"unsupported pair candidate schema: {self.schema_version!r}")
+        if self.batch_size <= 0:
+            raise ValueError("batch_size must be positive")
+        _validate_pair_candidate_store(self)
+
+    @property
+    def empty(self) -> bool:
+        return self.stats.candidate_row_count == 0
+
+    def iter_record_batches(
+        self,
+        *,
+        columns: Sequence[str] | None = None,
+        batch_size: int | None = None,
+    ) -> Iterator[pa.RecordBatch]:
+        self._ensure_open()
+        requested = tuple(columns) if columns is not None else PAIR_CANDIDATE_BASE_COLUMNS
+        unknown = sorted(set(requested) - set(PAIR_CANDIDATE_CANONICAL_COLUMNS))
+        if unknown:
+            raise KeyError(f"unknown pair candidate columns: {unknown}")
+        size = self.batch_size if batch_size is None else _positive_integer(
+            batch_size, "batch_size"
+        )
+        needs_derived = tuple(
+            column for column in requested if column in PAIR_CANDIDATE_DERIVED_COLUMNS
+        )
+        needs_metadata = tuple(
+            column for column in requested if column in PAIR_CANDIDATE_FILE_METADATA_KEYS
+        )
+        physical = set(requested) - set(needs_metadata)
+        if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+            physical -= set(needs_derived)
+            for column in needs_derived:
+                physical.update(_DERIVED_DEPENDENCIES[column])
+        physical_order = tuple(
+            column
+            for column in PAIR_CANDIDATE_COLUMNS_V1
+            if column in physical
+        )
+        parquet = pq.ParquetFile(self.path)
+        for batch in parquet.iter_batches(batch_size=size, columns=list(physical_order)):
+            frame = batch.to_pandas()
+            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION and needs_derived:
+                derived = derive_pair_candidate_columns(frame, columns=needs_derived)
+                for column, values in derived.items():
+                    frame[column] = values
+            for column in needs_metadata:
+                frame[column] = {
+                    "schema_version": self.schema_version,
+                    "date": self.date,
+                    "code": self.code,
+                }[column]
+            yield pa.RecordBatch.from_pandas(
+                frame.loc[:, list(requested)],
+                preserve_index=False,
+            )
+
+    def iter_frames(
+        self,
+        *,
+        columns: Sequence[str] | None = None,
+        sequence: str = "both",
+        include_derived: bool = False,
+        include_file_metadata: bool = False,
+        batch_size: int | None = None,
+    ) -> Iterator[pd.DataFrame]:
+        requested = list(columns) if columns is not None else list(PAIR_CANDIDATE_BASE_COLUMNS)
+        if include_derived:
+            requested.extend(
+                column
+                for column in PAIR_CANDIDATE_DERIVED_COLUMNS
+                if column not in requested
+            )
+        if include_file_metadata:
+            requested.extend(
+                column
+                for column in PAIR_CANDIDATE_FILE_METADATA_KEYS
+                if column not in requested
+            )
+        sequence_column_added = "sequence_mode" not in requested
+        physical_request = [*requested]
+        if sequence_column_added:
+            physical_request.append("sequence_mode")
+        for batch in self.iter_record_batches(
+            columns=physical_request,
+            batch_size=batch_size,
+        ):
+            frame = batch.to_pandas()
+            frame = filter_candidate_sequence(frame, sequence)
+            if sequence_column_added:
+                frame = frame.drop(columns=["sequence_mode"])
+            yield _normalise_canonical_frame(frame.loc[:, requested], columns=requested)
+
+    def replacement_order_ids(self) -> np.ndarray:
+        observed: set[int] = set()
+        for batch in self.iter_record_batches(columns=["replacement_order_id"]):
+            observed.update(
+                np.asarray(batch.column(0), dtype=np.int64).tolist()
+            )
+        return np.asarray(sorted(observed), dtype=np.int64)
+
+    def to_frame(
+        self,
+        *,
+        include_derived: bool = False,
+        include_file_metadata: bool = False,
+    ) -> pd.DataFrame:
+        """Materialize a compatibility/testing view; never use in production."""
+
+        columns = list(PAIR_CANDIDATE_BASE_COLUMNS)
+        if include_derived:
+            columns.extend(PAIR_CANDIDATE_DERIVED_COLUMNS)
+        if include_file_metadata:
+            columns.extend(PAIR_CANDIDATE_FILE_METADATA_KEYS)
+        frames = list(
+            self.iter_frames(
+                columns=columns,
+                include_derived=False,
+                include_file_metadata=False,
+            )
+        )
+        if frames:
+            return _normalise_canonical_frame(
+                pd.concat(frames, ignore_index=True),
+                columns=columns,
+            )
+        return _empty_canonical_frame(columns)
+
+    def close(self, *, remove_owned_staging: bool = True) -> None:
+        if self._closed:
+            return
+        if remove_owned_staging and self._owns_path:
+            self.path.unlink(missing_ok=True)
+        self._closed = True
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise RuntimeError("pair candidate store is closed")
 
 _INTEGER_COLUMNS = (
     "channel_no",
@@ -229,7 +543,7 @@ def build_pair_candidates(
                 )
                 rows.append(
                     {
-                        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+                        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION_V1,
                         "date": str(old.date),
                         "code": str(old.code),
                         "channel_no": int(old.channel_no),
@@ -426,27 +740,245 @@ def match_candidate_edges(
     ).reset_index(drop=True)
 
 
-def write_pair_candidates(frame: pd.DataFrame, path: str | Path) -> Path:
-    """Atomically persist one component table without dataframe attrs."""
+def derive_pair_candidate_columns(
+    base_batch: pa.RecordBatch | Mapping[str, np.ndarray] | pd.DataFrame,
+    *,
+    columns: Sequence[str] = PAIR_CANDIDATE_DERIVED_COLUMNS,
+) -> Mapping[str, np.ndarray]:
+    """Derive requested scoring columns from one bounded canonical base batch."""
+
+    requested = tuple(columns)
+    unknown = sorted(set(requested) - set(PAIR_CANDIDATE_DERIVED_COLUMNS))
+    if unknown:
+        raise KeyError(f"unknown derived pair candidate columns: {unknown}")
+    dependencies = {
+        dependency
+        for column in requested
+        for dependency in _DERIVED_DEPENDENCIES[column]
+    }
+    arrays = {
+        column: _pair_batch_numpy(base_batch, column)
+        for column in dependencies
+    }
+    result: dict[str, np.ndarray] = {}
+    if "abs_delta_t_seconds" in requested:
+        cancel_ns = arrays["cancel_ts"].astype("datetime64[ns]").astype(np.int64)
+        replacement_ns = (
+            arrays["replacement_submit_ts"].astype("datetime64[ns]").astype(np.int64)
+        )
+        result["abs_delta_t_seconds"] = (
+            np.abs(replacement_ns - cancel_ns).astype(np.float64) / 1_000_000_000.0
+        )
+    if "abs_delta_event_count" in requested:
+        delta = (
+            arrays["replacement_submit_seq"].astype(np.int64)
+            - arrays["cancel_seq"].astype(np.int64)
+        )
+        result["abs_delta_event_count"] = np.maximum(
+            np.abs(delta) - 1,
+            0,
+        ).astype(np.float64)
+    if "abs_log_qty_ratio_cancelled" in requested:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            result["abs_log_qty_ratio_cancelled"] = np.abs(
+                np.log(
+                    (arrays["replacement_submit_qty"].astype(np.float64) + 1e-12)
+                    / (arrays["cancel_event_qty"].astype(np.float64) + 1e-12)
+                )
+            )
+    if "abs_log_qty_ratio_residual" in requested:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            result["abs_log_qty_ratio_residual"] = np.abs(
+                np.log(
+                    (arrays["replacement_submit_qty"].astype(np.float64) + 1e-12)
+                    / (
+                        arrays["cancel_remaining_before"].astype(np.float64)
+                        + 1e-12
+                    )
+                )
+            )
+    if "abs_price_diff_ticks" in requested:
+        result["abs_price_diff_ticks"] = np.abs(
+            arrays["directed_price_change_ticks"].astype(np.float64)
+        )
+    if "price_distance_spread_units" in requested:
+        directed = arrays["directed_price_change_ticks"].astype(np.float64)
+        spread = arrays["cancel_spread_ticks_pre"].astype(np.float64)
+        denominator = np.maximum(1.0, spread)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            distance = np.abs(directed) / denominator
+        distance[~np.isfinite(spread)] = np.nan
+        result["price_distance_spread_units"] = distance
+    return {column: result[column] for column in requested}
+
+
+def build_pair_candidate_store(
+    lifecycle: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    *,
+    staging_path: Path,
+    source_events: pd.DataFrame | None = None,
+    max_wall_seconds: float = 300.0,
+    max_event_count: int = 100_000,
+    batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
+) -> PairCandidateStore:
+    """Build a bounded v2 store.
+
+    The columnar builder is implemented in the subsequent construction task.
+    """
+
+    raise NotImplementedError("columnar pair candidate builder is not implemented yet")
+
+
+def write_pair_candidates(
+    frame: pd.DataFrame | PairCandidateStore,
+    path: str | Path,
+) -> Path:
+    """Atomically persist a v1 compatibility frame or finalize a v2 store."""
 
     target = Path(path)
-    normalised = _normalise_pair_candidates(frame)
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(f".{target.name}.tmp")
-    normalised.to_parquet(temporary, index=False)
-    temporary.replace(target)
+    if isinstance(frame, PairCandidateStore):
+        frame._ensure_open()
+        if frame.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError("only pair_candidates_v2 stores may be finalized")
+        if frame.path.resolve() != target.resolve():
+            frame.path.replace(target)
+            frame.path = target
+        frame._owns_path = False
+        _validate_pair_candidate_store(frame)
+        return target
+
+    if set(PAIR_CANDIDATE_COLUMNS_V1) == set(frame.columns):
+        normalised = _normalise_pair_candidates(frame)
+        versions = normalised["schema_version"].dropna().unique().tolist()
+        if versions not in ([], [PAIR_CANDIDATE_SCHEMA_VERSION_V1]):
+            raise ValueError(f"unsupported v1 schema versions: {versions}")
+        temporary = _unique_staging_path(target)
+        try:
+            normalised.to_parquet(temporary, index=False)
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return target
+
+    missing = sorted(set(PAIR_CANDIDATE_BASE_COLUMNS) - set(frame.columns))
+    if missing:
+        raise ValueError(f"pair candidate v2 frame is missing base columns: {missing}")
+    date = _single_file_value(frame, "date")
+    code = _single_file_value(frame, "code")
+    version = _single_file_value(frame, "schema_version")
+    if version and version != PAIR_CANDIDATE_SCHEMA_VERSION:
+        raise ValueError(f"v2 frame has unsupported schema version: {version!r}")
+    _write_v2_frame(
+        frame,
+        target,
+        date=date,
+        code=code,
+        batch_config=PairCandidateBatchConfig(),
+    )
     return target
 
 
-def read_pair_candidates(path: str | Path) -> pd.DataFrame:
-    """Read and validate a persisted scale-free component table."""
+def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
+    """Open a v1 or v2 Parquet artifact as a bounded canonical store."""
 
     source = Path(path)
-    result = _normalise_pair_candidates(pd.read_parquet(source))
-    versions = result["schema_version"].dropna().unique().tolist()
-    if versions not in ([], [PAIR_CANDIDATE_SCHEMA_VERSION]):
-        raise ValueError(f"unsupported pair candidate schema versions: {versions}")
-    return result
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    parquet = pq.ParquetFile(source)
+    names = tuple(parquet.schema_arrow.names)
+    metadata = _decoded_parquet_metadata(parquet)
+    if names == PAIR_CANDIDATE_BASE_COLUMNS:
+        version = metadata.get("schema_version", "")
+        if version != PAIR_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError(
+                "v2 pair candidate metadata must declare "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION!r}; got {version!r}"
+            )
+        date = metadata.get("date", "")
+        code = metadata.get("code", "")
+    elif names == PAIR_CANDIDATE_COLUMNS_V1:
+        version = PAIR_CANDIDATE_SCHEMA_VERSION_V1
+        date, code, row_versions = _read_v1_file_constants(parquet)
+        if row_versions not in (set(), {PAIR_CANDIDATE_SCHEMA_VERSION_V1}):
+            raise ValueError(f"unsupported v1 row schema versions: {sorted(row_versions)}")
+    else:
+        raise ValueError(f"unsupported pair candidate Parquet columns: {names}")
+
+    row_count = int(parquet.metadata.num_rows)
+    stats = PairCandidateBuildStats(
+        order_count=_metadata_int(metadata, "order_count"),
+        valid_cancel_count=_metadata_int(metadata, "valid_cancel_count"),
+        candidate_row_count=row_count,
+        batch_count=_metadata_int(
+            metadata,
+            "batch_count",
+            default=int(parquet.metadata.num_row_groups),
+        ),
+        max_raw_pair_count=_metadata_int(metadata, "max_raw_pair_count"),
+        max_output_batch_rows=_metadata_int(metadata, "max_output_batch_rows"),
+        arrow_bytes=int(source.stat().st_size),
+        build_seconds=_metadata_float(metadata, "build_seconds"),
+        replace_first_live_count=_metadata_int(
+            metadata, "replace_first_live_count"
+        ),
+        replace_first_traded_count=_metadata_int(
+            metadata, "replace_first_traded_count"
+        ),
+        segment_rejected_count=_metadata_int(metadata, "segment_rejected_count"),
+        missing_segment_rejected_count=_metadata_int(
+            metadata, "missing_segment_rejected_count"
+        ),
+    )
+    return PairCandidateStore(
+        path=source,
+        stats=stats,
+        schema_version=version,
+        date=date,
+        code=code,
+        batch_size=250_000,
+    )
+
+
+def iter_pair_candidate_batches(
+    path: str | Path,
+    *,
+    columns: Sequence[str] | None = None,
+    batch_size: int = 250_000,
+) -> Iterator[pa.RecordBatch]:
+    """Yield bounded canonical batches from either persisted schema version."""
+
+    store = read_pair_candidate_store(path)
+    try:
+        yield from store.iter_record_batches(columns=columns, batch_size=batch_size)
+    finally:
+        store.close(remove_owned_staging=False)
+
+
+def read_pair_candidates(
+    path: str | Path,
+    *,
+    view: str = "canonical",
+    include_derived: bool = True,
+    include_file_metadata: bool = True,
+) -> pd.DataFrame:
+    """Read a compatibility frame while preserving bounded reader APIs."""
+
+    store = read_pair_candidate_store(path)
+    try:
+        if view == "legacy_v1":
+            if store.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION_V1:
+                raise ValueError("legacy_v1 view is unavailable for v2 artifacts")
+            return _normalise_pair_candidates(pd.read_parquet(store.path))
+        if view != "canonical":
+            raise ValueError(f"unsupported pair candidate view: {view!r}")
+        return store.to_frame(
+            include_derived=include_derived,
+            include_file_metadata=include_file_metadata,
+        )
+    finally:
+        store.close(remove_owned_staging=False)
 
 
 def _global_one_to_one(ordered: pd.DataFrame, score_column: str) -> pd.DataFrame:
@@ -613,6 +1145,267 @@ def _price_components(
     }
 
 
+def _pair_batch_numpy(
+    batch: pa.RecordBatch | Mapping[str, np.ndarray] | pd.DataFrame,
+    column: str,
+) -> np.ndarray:
+    if isinstance(batch, pa.RecordBatch):
+        index = batch.schema.get_field_index(column)
+        if index < 0:
+            raise KeyError(f"pair candidate batch is missing column: {column}")
+        return batch.column(index).to_numpy(zero_copy_only=False)
+    if isinstance(batch, pd.DataFrame):
+        if column not in batch:
+            raise KeyError(f"pair candidate batch is missing column: {column}")
+        return batch[column].to_numpy(copy=False)
+    try:
+        return np.asarray(batch[column])
+    except KeyError as exc:
+        raise KeyError(f"pair candidate batch is missing column: {column}") from exc
+
+
+def _normalise_canonical_frame(
+    frame: pd.DataFrame,
+    *,
+    columns: Sequence[str],
+) -> pd.DataFrame:
+    requested = tuple(columns)
+    missing = sorted(set(requested) - set(frame.columns))
+    unknown = sorted(set(requested) - set(PAIR_CANDIDATE_CANONICAL_COLUMNS))
+    if missing or unknown:
+        raise ValueError(
+            f"canonical pair candidate columns mismatch; missing={missing} unknown={unknown}"
+        )
+    result = frame.loc[:, list(requested)].copy()
+    for column in _V1_INTEGER_COLUMNS:
+        if column in result:
+            result[column] = pd.to_numeric(result[column], errors="raise").astype("int64")
+    for column in (
+        *PAIR_CANDIDATE_DERIVED_COLUMNS,
+        "cancel_event_qty",
+        "cancel_remaining_before",
+        "replacement_submit_qty",
+        "old_price_tick",
+        "directed_price_change_ticks",
+        "cancel_spread_ticks_pre",
+    ):
+        if column in result:
+            result[column] = pd.to_numeric(result[column], errors="coerce").astype(
+                "float64"
+            )
+    for column in ("cancel_ts", "replacement_submit_ts"):
+        if column in result:
+            result[column] = pd.to_datetime(result[column], errors="raise")
+    for column in (
+        "side",
+        "sequence_mode",
+        *PAIR_CANDIDATE_FILE_METADATA_KEYS,
+    ):
+        if column in result:
+            result[column] = result[column].astype("object")
+    result.attrs["pair_candidate_schema_version"] = (
+        str(result["schema_version"].iloc[0])
+        if "schema_version" in result and not result.empty
+        else PAIR_CANDIDATE_SCHEMA_VERSION
+    )
+    return result.reset_index(drop=True)
+
+
+def _empty_canonical_frame(columns: Sequence[str]) -> pd.DataFrame:
+    raw: dict[str, pd.Series] = {}
+    for column in columns:
+        field = _arrow_field_for_pair_column(column)
+        if pa.types.is_integer(field.type):
+            dtype = "int64"
+        elif pa.types.is_floating(field.type):
+            dtype = "float64"
+        elif pa.types.is_timestamp(field.type):
+            dtype = "datetime64[ns]"
+        else:
+            dtype = "object"
+        raw[column] = pd.Series(dtype=dtype)
+    return _normalise_canonical_frame(pd.DataFrame(raw), columns=columns)
+
+
+def _single_file_value(frame: pd.DataFrame, column: str) -> str:
+    if column in frame:
+        values = frame[column].dropna().astype(str).unique().tolist()
+        if len(values) > 1:
+            raise ValueError(f"pair candidate {column} must be constant per file")
+        if values:
+            return values[0]
+    attr_name = f"pair_candidate_{column}"
+    value = frame.attrs.get(attr_name, frame.attrs.get(column, ""))
+    return str(value) if value is not None else ""
+
+
+def _pair_metadata_bytes(values: Mapping[str, object]) -> dict[bytes, bytes]:
+    return {
+        f"{_PAIR_METADATA_PREFIX}{key}".encode("utf-8"): str(value).encode("utf-8")
+        for key, value in values.items()
+    }
+
+
+def _decoded_parquet_metadata(parquet: pq.ParquetFile) -> dict[str, str]:
+    raw = parquet.schema_arrow.metadata or {}
+    values: dict[str, str] = {}
+    for key, value in raw.items():
+        text = key.decode("utf-8", errors="replace")
+        if text.startswith(_PAIR_METADATA_PREFIX):
+            values[text.removeprefix(_PAIR_METADATA_PREFIX)] = value.decode(
+                "utf-8", errors="replace"
+            )
+    return values
+
+
+def _metadata_int(
+    metadata: Mapping[str, str],
+    key: str,
+    *,
+    default: int = 0,
+) -> int:
+    raw = metadata.get(key)
+    if raw in (None, ""):
+        return default
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid pair candidate metadata integer {key}={raw!r}") from exc
+    if value < 0:
+        raise ValueError(f"pair candidate metadata {key} must be non-negative")
+    return value
+
+
+def _metadata_float(
+    metadata: Mapping[str, str],
+    key: str,
+    *,
+    default: float = 0.0,
+) -> float:
+    raw = metadata.get(key)
+    if raw in (None, ""):
+        return default
+    try:
+        value = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid pair candidate metadata float {key}={raw!r}") from exc
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"pair candidate metadata {key} must be finite and non-negative")
+    return value
+
+
+def _unique_staging_path(target: Path) -> Path:
+    return target.with_name(f".{target.name}.{os.getpid()}.{uuid4().hex}.tmp")
+
+
+def _write_v2_frame(
+    frame: pd.DataFrame,
+    target: Path,
+    *,
+    date: str,
+    code: str,
+    batch_config: PairCandidateBatchConfig,
+) -> None:
+    base = _normalise_canonical_frame(
+        frame,
+        columns=PAIR_CANDIDATE_BASE_COLUMNS,
+    )
+    table = pa.Table.from_pandas(
+        base,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        preserve_index=False,
+        safe=True,
+    )
+    metadata_values: dict[str, object] = {
+        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "date": date,
+        "code": code,
+        "order_count": 0,
+        "valid_cancel_count": 0,
+        "candidate_row_count": len(base),
+        "batch_count": 1 if len(base) else 0,
+        "max_raw_pair_count": len(base),
+        "max_output_batch_rows": len(base),
+        "arrow_bytes": int(table.nbytes),
+        "build_seconds": 0.0,
+        **{key: 0 for key in _AUDIT_METADATA_KEYS},
+    }
+    table = table.replace_schema_metadata(_pair_metadata_bytes(metadata_values))
+    temporary = _unique_staging_path(target)
+    try:
+        pq.write_table(
+            table,
+            temporary,
+            compression="zstd",
+            row_group_size=batch_config.parquet_row_group_rows,
+        )
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _read_v1_file_constants(
+    parquet: pq.ParquetFile,
+) -> tuple[str, str, set[str]]:
+    dates: set[str] = set()
+    codes: set[str] = set()
+    versions: set[str] = set()
+    for batch in parquet.iter_batches(
+        batch_size=250_000,
+        columns=["schema_version", "date", "code"],
+    ):
+        frame = batch.to_pandas()
+        versions.update(frame["schema_version"].dropna().astype(str).unique().tolist())
+        dates.update(frame["date"].dropna().astype(str).unique().tolist())
+        codes.update(frame["code"].dropna().astype(str).unique().tolist())
+        if len(versions) > 1 or len(dates) > 1 or len(codes) > 1:
+            raise ValueError("v1 pair candidate file constants are not unique")
+    return (
+        next(iter(dates), ""),
+        next(iter(codes), ""),
+        versions,
+    )
+
+
+def _partition_value(path: Path, key: str) -> str | None:
+    prefix = f"{key}="
+    for parent in (path.parent, *path.parents):
+        if parent.name.startswith(prefix):
+            return parent.name.removeprefix(prefix)
+    return None
+
+
+def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
+    if not store.path.is_file():
+        raise FileNotFoundError(store.path)
+    parquet = pq.ParquetFile(store.path)
+    names = tuple(parquet.schema_arrow.names)
+    expected = (
+        PAIR_CANDIDATE_BASE_COLUMNS
+        if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        else PAIR_CANDIDATE_COLUMNS_V1
+    )
+    if names != expected:
+        raise ValueError(
+            f"pair candidate schema mismatch; expected={expected} actual={names}"
+        )
+    if int(parquet.metadata.num_rows) != store.stats.candidate_row_count:
+        raise ValueError("pair candidate stats row count does not match Parquet metadata")
+    if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        metadata = _decoded_parquet_metadata(parquet)
+        if metadata.get("schema_version") != store.schema_version:
+            raise ValueError("pair candidate metadata schema version mismatch")
+        if metadata.get("date", "") != store.date or metadata.get("code", "") != store.code:
+            raise ValueError("pair candidate file metadata date/code mismatch")
+        for key, value in (("date", store.date), ("code", store.code)):
+            partition = _partition_value(store.path, key)
+            if partition is not None and partition != value:
+                raise ValueError(
+                    f"pair candidate {key} partition {partition!r} "
+                    f"does not match metadata {value!r}"
+                )
+
+
 def _normalise_pair_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     missing = sorted(set(PAIR_CANDIDATE_COLUMNS) - set(frame.columns))
     extra = sorted(set(frame.columns) - set(PAIR_CANDIDATE_COLUMNS))
@@ -637,7 +1430,7 @@ def _normalise_pair_candidates(frame: pd.DataFrame) -> pd.DataFrame:
         "replacement_segment_id",
     ):
         result[column] = result[column].astype("object")
-    result.attrs["pair_candidate_schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
+    result.attrs["pair_candidate_schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION_V1
     return result.reset_index(drop=True)
 
 
