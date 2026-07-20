@@ -16,6 +16,7 @@ import math
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping, Sequence
+from uuid import uuid4
 
 import pandas as pd
 import yaml
@@ -33,7 +34,8 @@ from .formal_lifecycle import build_formal_lifecycle
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
-    build_pair_candidates,
+    PairCandidateStore,
+    build_pair_candidate_store,
     write_pair_candidates,
 )
 from .formal_placebo import (
@@ -229,7 +231,7 @@ class SharedArtifacts:
     lifecycle: pd.DataFrame
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
-    pair_candidates: pd.DataFrame
+    pair_candidates: PairCandidateStore
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     placebo_sufficient: PlaceboSufficientArtifact = field(
         default_factory=empty_placebo_sufficient
@@ -495,7 +497,7 @@ class FormalStockDayResult:
     row: pd.DataFrame
     telemetry: tuple[FactorTelemetry, ...]
     formal_columns: tuple[str, ...]
-    pair_candidates: pd.DataFrame
+    pair_candidates: PairCandidateStore
     placebo_sufficient: PlaceboSufficientArtifact
 
 
@@ -515,6 +517,7 @@ def build_shared_artifacts(
     pair_candidate_window_seconds: float = 300.0,
     pair_candidate_window_events: int = 100_000,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
+    pair_candidate_staging_path: str | Path | None = None,
 ) -> SharedArtifacts:
     """Build each shared formal artifact exactly once for one stock-day."""
 
@@ -537,16 +540,28 @@ def build_shared_artifacts(
         raise ValueError("order prestate must contain one submit row per order_id")
     order_prestate = order_prestate.set_index("action_order_id", drop=False)
     order_prestate.index = pd.Index(order_prestate.index.astype("int64"), name="order_id")
-    pair_candidates = build_pair_candidates(
+    staging_path = (
+        Path(pair_candidate_staging_path)
+        if pair_candidate_staging_path is not None
+        else _unique_pair_staging_path(
+            DEFAULT_OUTPUT_ROOT / ".pair-candidate-staging" / "components.parquet"
+        )
+    )
+    pair_candidates = build_pair_candidate_store(
         lifecycle,
         event_prestate,
+        staging_path=staging_path,
         source_events=windows.evidence_events,
         max_wall_seconds=pair_candidate_window_seconds,
         max_event_count=pair_candidate_window_events,
+        date=dates[0],
+        code=codes[0],
     )
     market_impacts = build_market_impacts(event_prestate)
     placebo_sufficient = build_placebo_sufficient(
-        lifecycle, event_prestate, pair_candidates
+        lifecycle,
+        event_prestate,
+        observed_replacement_ids=pair_candidates.replacement_order_ids(),
     )
     return SharedArtifacts(
         code=codes[0],
@@ -612,6 +627,7 @@ class FormalFactorEngine:
         code: str | None = None,
         date: str | None = None,
         historical_baselines: Mapping[str, pd.DataFrame] | None = None,
+        pair_candidate_staging_path: str | Path | None = None,
     ) -> FormalStockDayResult:
         try:
             artifacts = build_shared_artifacts(
@@ -621,10 +637,23 @@ class FormalFactorEngine:
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
                 historical_baselines=historical_baselines,
+                pair_candidate_staging_path=(
+                    Path(pair_candidate_staging_path)
+                    if pair_candidate_staging_path is not None
+                    else _unique_pair_staging_path(
+                        self.config.output_root
+                        / ".pair-candidate-staging"
+                        / "components.parquet"
+                    )
+                ),
             )
         except NoEvidenceOrders:
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
-            return self._empty_stock_day_result(resolved_code, resolved_date)
+            return self._empty_stock_day_result(
+                resolved_code,
+                resolved_date,
+                pair_candidate_staging_path=pair_candidate_staging_path,
+            )
         validate_hist_baseline_bundle(
             artifacts.historical_baselines,
             current_date=artifacts.date,
@@ -774,7 +803,13 @@ class FormalFactorEngine:
             placebo_sufficient=artifacts.placebo_sufficient,
         )
 
-    def _empty_stock_day_result(self, code: str, date: str) -> FormalStockDayResult:
+    def _empty_stock_day_result(
+        self,
+        code: str,
+        date: str,
+        *,
+        pair_candidate_staging_path: str | Path | None = None,
+    ) -> FormalStockDayResult:
         row: dict[str, object] = {
             "date": date,
             "code": code,
@@ -819,7 +854,7 @@ class FormalFactorEngine:
             row=output,
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
-            pair_candidates=build_pair_candidates(
+            pair_candidates=build_pair_candidate_store(
                 pd.DataFrame(
                     columns=[
                         "date", "code", "channel_no", "order_id", "submit_seq",
@@ -830,16 +865,37 @@ class FormalFactorEngine:
                 pd.DataFrame(
                     columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
                 ),
+                staging_path=(
+                    Path(pair_candidate_staging_path)
+                    if pair_candidate_staging_path is not None
+                    else _unique_pair_staging_path(
+                        self.config.output_root
+                        / ".pair-candidate-staging"
+                        / "components.parquet"
+                    )
+                ),
+                date=date,
+                code=code,
             ),
             placebo_sufficient=empty_placebo_sufficient(),
         )
 
-    def empty_stock_day_result(self, *, code: str, date: str) -> FormalStockDayResult:
+    def empty_stock_day_result(
+        self,
+        *,
+        code: str,
+        date: str,
+        pair_candidate_staging_path: str | Path | None = None,
+    ) -> FormalStockDayResult:
         """Return the schema-complete row used for an explicit no-data task."""
 
         resolved_code = str(code).zfill(6)
         resolved_date = pd.Timestamp(date).date().isoformat()
-        return self._empty_stock_day_result(resolved_code, resolved_date)
+        return self._empty_stock_day_result(
+            resolved_code,
+            resolved_date,
+            pair_candidate_staging_path=pair_candidate_staging_path,
+        )
 
     def run_day(
         self,
@@ -851,7 +907,17 @@ class FormalFactorEngine:
         results: list[FormalStockDayResult] = []
         telemetry: list[FactorTelemetry] = []
         for expected_code, events in stock_day_events.items():
-            result = self.run_stock_day(events, code=str(expected_code), date=day)
+            pair_path = formal_pair_candidate_path(
+                self.config.output_root,
+                str(expected_code),
+                day,
+            )
+            result = self.run_stock_day(
+                events,
+                code=str(expected_code),
+                date=day,
+                pair_candidate_staging_path=_unique_pair_staging_path(pair_path),
+            )
             actual = result.row.iloc[0]
             if str(actual["code"]) != str(expected_code):
                 raise ValueError(
@@ -863,7 +929,7 @@ class FormalFactorEngine:
             telemetry.extend(result.telemetry)
             write_pair_candidates(
                 result.pair_candidates,
-                formal_pair_candidate_path(self.config.output_root, str(expected_code), day),
+                pair_path,
             )
             write_placebo_sufficient(
                 result.placebo_sufficient,
@@ -871,6 +937,7 @@ class FormalFactorEngine:
                     self.config.output_root, str(expected_code), day
                 ),
             )
+            result.pair_candidates.close(remove_owned_staging=False)
         if not results:
             raise ValueError("run_day requires at least one stock-day event frame")
 
@@ -1165,6 +1232,12 @@ def _mapping_hash(value: object) -> str:
         default=str,
     ).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _unique_pair_staging_path(final_path: Path) -> Path:
+    target = Path(final_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target.with_name(f".pair-{uuid4().hex[:12]}.parquet")
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:

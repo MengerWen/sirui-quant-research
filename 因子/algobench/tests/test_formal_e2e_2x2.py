@@ -382,9 +382,22 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
     no_future = engine.run_stock_day(source.loc[source["ts"].dt.time < pd.Timestamp("10:30").time()])
     pd.testing.assert_frame_equal(ordered.row, shuffled.row)
     pd.testing.assert_frame_equal(ordered.row, no_future.row)
-    pd.testing.assert_frame_equal(ordered.pair_candidates, shuffled.pair_candidates)
+    pd.testing.assert_frame_equal(
+        ordered.pair_candidates.to_frame(
+            include_derived=True,
+            include_file_metadata=True,
+        ),
+        shuffled.pair_candidates.to_frame(
+            include_derived=True,
+            include_file_metadata=True,
+        ),
+    )
     assert ordered.placebo_sufficient.fingerprint == shuffled.placebo_sufficient.fingerprint
     assert any(item.right_censored_count > 0 for item in ordered.telemetry)
+    shared.pair_candidates.close()
+    ordered.pair_candidates.close()
+    shuffled.pair_candidates.close()
+    no_future.pair_candidates.close()
 
     _SyntheticScheduler.engine = engine
     _SyntheticScheduler.events = events

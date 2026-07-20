@@ -9,6 +9,7 @@ after the formal evidence window.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import asdict, dataclass
 from datetime import time
 import hashlib
@@ -211,9 +212,16 @@ class PlaceboCalibration:
 def build_placebo_sufficient(
     lifecycle: pd.DataFrame,
     event_prestate: pd.DataFrame,
-    pair_candidates: pd.DataFrame,
+    pair_candidates: pd.DataFrame | None = None,
+    *,
+    observed_replacement_ids: Collection[int] | np.ndarray | None = None,
 ) -> PlaceboSufficientArtifact:
     """Create minimal irreversible state-binned inputs from shared artifacts."""
+
+    if pair_candidates is not None and observed_replacement_ids is not None:
+        raise ValueError(
+            "pair_candidates and observed_replacement_ids are mutually exclusive"
+        )
 
     _reject_forbidden_columns(lifecycle, "lifecycle")
     _reject_forbidden_columns(event_prestate, "event_prestate")
@@ -247,11 +255,22 @@ def build_placebo_sufficient(
     if order_state["action_order_id"].duplicated().any():
         raise ValueError("placebo order state contains duplicate order_id")
 
-    observed_replacements = (
-        set(pd.to_numeric(pair_candidates["replacement_order_id"], errors="raise").astype(int))
-        if not pair_candidates.empty and "replacement_order_id" in pair_candidates
-        else set()
-    )
+    if observed_replacement_ids is not None:
+        observed_replacements = {
+            int(value) for value in np.asarray(tuple(observed_replacement_ids)).ravel()
+        }
+    else:
+        observed_replacements = (
+            set(
+                pd.to_numeric(
+                    pair_candidates["replacement_order_id"], errors="raise"
+                ).astype(int)
+            )
+            if pair_candidates is not None
+            and not pair_candidates.empty
+            and "replacement_order_id" in pair_candidates
+            else set()
+        )
     order_state = order_state.set_index("action_order_id", drop=False)
     order_rows: list[dict[str, object]] = []
     for row in life.itertuples(index=False):

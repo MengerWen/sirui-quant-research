@@ -16,6 +16,7 @@ from algobench.formal_engine import (
     diagnostic_column,
 )
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
+from algobench.formal_placebo import build_placebo_sufficient
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
 
 
@@ -179,8 +180,16 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert calls == {"prestate": 1, "lifecycle": 1}
     assert artifacts.lifecycle.attrs["lifecycle_schema_version"] == "lifecycle_v1"
     assert artifacts.event_prestate.attrs["event_prestate_schema_version"] == "event_prestate_v1"
-    assert artifacts.pair_candidates.attrs["pair_candidate_schema_version"] == "pair_candidates_v1"
+    assert artifacts.pair_candidates.schema_version == "pair_candidates_v2"
+    assert artifacts.pair_candidates.stats.candidate_row_count > 0
     assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
+    legacy_placebo = build_placebo_sufficient(
+        artifacts.lifecycle,
+        artifacts.event_prestate,
+        artifacts.pair_candidates.to_frame(),
+    )
+    assert legacy_placebo.fingerprint == artifacts.placebo_sufficient.fingerprint
+    artifacts.pair_candidates.close()
 
 
 def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():

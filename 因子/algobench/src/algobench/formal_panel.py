@@ -17,6 +17,7 @@ from pathlib import Path
 import threading
 import time
 from typing import Callable, Mapping, Sequence
+from uuid import uuid4
 
 import pandas as pd
 import pyarrow.parquet as pq
@@ -124,14 +125,18 @@ class FormalPanelConsumer:
             date=item.date,
             code=item.code,
         )
+        pair_path = formal_pair_candidate_path(
+            self.output_root, item.code, item.date
+        )
+        pair_staging = pair_path.with_name(
+            f".pair-{uuid4().hex[:12]}.parquet"
+        )
         result = engine.run_stock_day(
             events,
             code=item.code,
             date=item.date,
             historical_baselines=historical_baselines,
-        )
-        pair_path = formal_pair_candidate_path(
-            self.output_root, item.code, item.date
+            pair_candidate_staging_path=pair_staging,
         )
         write_pair_candidates(result.pair_candidates, pair_path)
         placebo_root = formal_placebo_sufficient_root(
@@ -140,6 +145,7 @@ class FormalPanelConsumer:
         placebo_paths = write_placebo_sufficient(
             result.placebo_sufficient, placebo_root
         )
+        result.pair_candidates.close(remove_owned_staging=False)
         factor_seconds = time.perf_counter() - factor_started
         if self.emit_progress:
             print(
@@ -508,14 +514,22 @@ def run_formal_panel(
                         str(value.get("status", "unknown"))
                     ] += 1
             elif task.status == "skipped_no_data":
-                empty = current_engine.empty_stock_day_result(code=code, date=day)
-                row = empty.row.copy()
                 pair_path = formal_pair_candidate_path(root, code, day)
+                empty = current_engine.empty_stock_day_result(
+                    code=code,
+                    date=day,
+                    pair_candidate_staging_path=pair_path.with_name(
+                        f".pair-{uuid4().hex[:12]}.parquet"
+                    ),
+                )
+                row = empty.row.copy()
                 write_pair_candidates(empty.pair_candidates, pair_path)
                 write_placebo_sufficient(
                     empty.placebo_sufficient,
                     formal_placebo_sufficient_root(root, code, day),
                 )
+                if hasattr(empty.pair_candidates, "close"):
+                    empty.pair_candidates.close(remove_owned_staging=False)
                 no_evidence_codes.append(code)
                 stock_seconds.append(0.0)
                 for value in empty.telemetry:

@@ -42,7 +42,9 @@ class _FakeEngine:
     catalog = SimpleNamespace(registry_hash="registry-hash")
     scorer_registry = SimpleNamespace(registry_hash="scorer-hash")
 
-    def empty_stock_day_result(self, *, code, date):
+    def empty_stock_day_result(
+        self, *, code, date, pair_candidate_staging_path=None
+    ):
         return SimpleNamespace(
             row=pd.DataFrame(
                 [

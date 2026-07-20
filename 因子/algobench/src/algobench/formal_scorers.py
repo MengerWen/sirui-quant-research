@@ -30,6 +30,7 @@ from .historical_baselines import (
 )
 from .formal_aggregation import EvidenceAssignment, assign_evidence_scores
 from .formal_pairing import (
+    PairCandidateStore,
     filter_candidate_sequence,
     match_candidate_edges,
     score_candidate_components,
@@ -2005,7 +2006,15 @@ def _scored_pair_edges(
     include_price: bool,
     quantity_component: str = "cancelled",
 ) -> pd.DataFrame:
-    candidates = filter_candidate_sequence(artifacts.pair_candidates, params.sequence)
+    source = artifacts.pair_candidates
+    # Transitional compatibility only. Task 9 replaces this full
+    # materialization with exact batch reducers before any benchmark run.
+    candidates = (
+        source.to_frame(include_derived=True)
+        if isinstance(source, PairCandidateStore)
+        else source
+    )
+    candidates = filter_candidate_sequence(candidates, params.sequence)
     return score_candidate_components(
         candidates,
         theta_wall_seconds=params.theta_wall_seconds,

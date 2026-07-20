@@ -1403,6 +1403,8 @@ def build_pair_candidate_store(
     max_wall_seconds: float = 300.0,
     max_event_count: int = 100_000,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
+    date: str | None = None,
+    code: str | None = None,
 ) -> PairCandidateStore:
     """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
 
@@ -1412,6 +1414,14 @@ def build_pair_candidate_store(
     if not isinstance(batch_config, PairCandidateBatchConfig):
         raise TypeError("batch_config must be PairCandidateBatchConfig")
     orders = _prepare_order_columns(lifecycle)
+    artifact_date = orders.date or (
+        pd.Timestamp(date).date().isoformat() if date is not None else ""
+    )
+    artifact_code = orders.code or (str(code).zfill(6) if code is not None else "")
+    if date is not None and orders.date and artifact_date != pd.Timestamp(date).date().isoformat():
+        raise ValueError("pair candidate lifecycle date does not match requested date")
+    if code is not None and orders.code and artifact_code != str(code).zfill(6):
+        raise ValueError("pair candidate lifecycle code does not match requested code")
     spread_lookup = _prepare_spread_lookup(event_prestate)
     segment_lookup = _encode_segments(source_events)
     cancels = _flatten_cancel_columns(orders)
@@ -1428,8 +1438,8 @@ def build_pair_candidate_store(
 
     metadata_seed = {
         "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
-        "date": orders.date,
-        "code": orders.code,
+        "date": artifact_date,
+        "code": artifact_code,
     }
     writer_schema = PAIR_CANDIDATE_ARROW_SCHEMA_V2.with_metadata(
         _pair_metadata_bytes(metadata_seed)
@@ -1539,8 +1549,8 @@ def build_pair_candidate_store(
             path=target,
             stats=stats,
             schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
-            date=orders.date,
-            code=orders.code,
+            date=artifact_date,
+            code=artifact_code,
             batch_size=batch_config.max_pairs_per_batch,
             _owns_path=True,
         )
@@ -2016,7 +2026,7 @@ def _metadata_float(
 
 
 def _unique_staging_path(target: Path) -> Path:
-    return target.with_name(f".{target.name}.{os.getpid()}.{uuid4().hex}.tmp")
+    return target.with_name(f".pair-{os.getpid()}-{uuid4().hex[:12]}.tmp")
 
 
 def _write_v2_frame(
