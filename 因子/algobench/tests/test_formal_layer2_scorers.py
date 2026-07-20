@@ -7,7 +7,13 @@ import pandas as pd
 import pytest
 
 from algobench.formal_engine import ScoreParameters, ScorerOutput, SharedArtifacts
-from algobench.formal_pairing import PAIR_CANDIDATE_COLUMNS, PAIR_CANDIDATE_SCHEMA_VERSION
+from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
+    PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    read_pair_candidate_store,
+    write_pair_candidates,
+)
 from algobench.formal_scorers import (
     score_aggressive_repost,
     score_cancel_repost_burst,
@@ -222,6 +228,40 @@ def test_soft_repost_sequence_versions_and_urgent_repost():
     assert replace_first.to_dict() == pytest.approx({1: 1.0, 2: 0.0, 3: 1.0})
     urgent = _scores(score_urgent_repost(artifacts, BASE_PARAMS)).max()
     assert 0.0 < urgent < 1.0
+
+
+def test_soft_repost_store_batches_equal_legacy_frame(tmp_path):
+    cancel = _cancel(100, 100)
+    artifacts = _artifacts(
+        [_life(1, 10, cancels=[cancel]), _life(2, 101), _life(3, 101)],
+        [
+            _edge(1, 100, 2, 101, delta_t=0.2),
+            _edge(1, 100, 3, 101, delta_t=0.1),
+        ],
+    )
+    artifacts.pair_candidates.loc[:, "replacement_submit_ts"] = [
+        _ts("09:30:10.200"),
+        _ts("09:30:10.100"),
+    ]
+    path = tmp_path / "pairs.parquet"
+    write_pair_candidates(
+        artifacts.pair_candidates[list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        path,
+    )
+    store = read_pair_candidate_store(path)
+    store.batch_size = 1
+
+    expected = score_soft_repost(artifacts, BASE_PARAMS)
+    actual = score_soft_repost(
+        replace(artifacts, pair_candidates=store),
+        BASE_PARAMS,
+    )
+
+    pd.testing.assert_series_equal(_scores(actual), _scores(expected))
+    pd.testing.assert_series_equal(
+        actual.horizon_anchors.sort_index(),
+        expected.horizon_anchors.sort_index(),
+    )
 
 
 def test_residual_size_uses_remaining_before_cancel_not_cancel_event_qty():

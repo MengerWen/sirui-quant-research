@@ -30,9 +30,13 @@ from .historical_baselines import (
 )
 from .formal_aggregation import EvidenceAssignment, assign_evidence_scores
 from .formal_pairing import (
+    PAIR_CANDIDATE_BASE_COLUMNS,
+    PAIR_CANDIDATE_DERIVED_COLUMNS,
     PairCandidateStore,
     filter_candidate_sequence,
+    iter_scored_pair_frames,
     match_candidate_edges,
+    reduce_local_best,
     score_candidate_components,
 )
 from .formal_primitives import (
@@ -357,37 +361,53 @@ def score_conditional_lifetime_surprise(
 def score_soft_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    edges = _collect_local_best_pair_edges(
+        artifacts, params, include_price=True
+    )
     return _matched_pair_output(artifacts, "soft_repost", edges, params)
 
 
 def score_urgent_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
     lifecycle = _lifecycle_by_order(artifacts)
 
-    def urgent(row: object) -> float:
-        old = lifecycle.get(int(row.cancel_order_id))
-        if old is None:
-            return math.nan
-        kernel = _hybrid_kernel(
-            old.submit_ts,
-            row.cancel_ts,
-            old.submit_seq,
-            row.cancel_seq,
-            params,
-        )
-        return float(row.edge_score) * kernel if not math.isnan(kernel) else math.nan
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        def urgent(row: object) -> float:
+            old = lifecycle.get(int(row.cancel_order_id))
+            if old is None:
+                return math.nan
+            kernel = _hybrid_kernel(
+                old.submit_ts,
+                row.cancel_ts,
+                old.submit_seq,
+                row.cancel_seq,
+                params,
+            )
+            return (
+                float(row.edge_score) * kernel
+                if not math.isnan(kernel)
+                else math.nan
+            )
 
-    edges["edge_score"] = [urgent(row) for row in edges.itertuples(index=False)]
+        batch["edge_score"] = [
+            urgent(row) for row in batch.itertuples(index=False)
+        ]
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=True,
+        transform=transform,
+    )
     return _matched_pair_output(artifacts, "urgent_repost", edges, params)
 
 
 def score_residual_size_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(
+    edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=True,
@@ -399,37 +419,69 @@ def score_residual_size_repost(
 def score_same_level_refresh(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
-    distance = pd.to_numeric(edges["abs_price_diff_ticks"], errors="coerce")
-    edges["edge_score"] *= (-distance / params.same_level_theta_ticks).map(math.exp)
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        distance = pd.to_numeric(
+            batch["directed_price_change_ticks"], errors="coerce"
+        ).abs()
+        batch["edge_score"] *= (
+            -distance / params.same_level_theta_ticks
+        ).map(math.exp)
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
+    )
     return _matched_pair_output(artifacts, "same_level_refresh", edges, params)
 
 
 def score_price_saving_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
-    directed = pd.to_numeric(edges["directed_price_change_ticks"], errors="coerce")
-    direction_score = directed.map(
-        lambda value: sat(max(-float(value), 0.0), c=params.c_price)
-        if pd.notna(value)
-        else math.nan
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        directed = pd.to_numeric(
+            batch["directed_price_change_ticks"], errors="coerce"
+        )
+        direction_score = directed.map(
+            lambda value: sat(max(-float(value), 0.0), c=params.c_price)
+            if pd.notna(value)
+            else math.nan
+        )
+        batch["edge_score"] *= direction_score
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
     )
-    edges["edge_score"] *= direction_score
     return _matched_pair_output(artifacts, "price_saving_repost", edges, params)
 
 
 def score_aggressive_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
-    directed = pd.to_numeric(edges["directed_price_change_ticks"], errors="coerce")
-    direction_score = directed.map(
-        lambda value: sat(max(float(value), 0.0), c=params.c_price)
-        if pd.notna(value)
-        else math.nan
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        directed = pd.to_numeric(
+            batch["directed_price_change_ticks"], errors="coerce"
+        )
+        direction_score = directed.map(
+            lambda value: sat(max(float(value), 0.0), c=params.c_price)
+            if pd.notna(value)
+            else math.nan
+        )
+        batch["edge_score"] *= direction_score
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
     )
-    edges["edge_score"] *= direction_score
     return _matched_pair_output(artifacts, "aggressive_repost", edges, params)
 
 
@@ -438,23 +490,37 @@ def score_queue_improving_repost(
 ) -> ScorerOutput:
     """Factor 16: L^(-p) times improvement from cancel-pre queue ahead."""
 
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
     cancel_ahead = _cancel_qty_ahead_map(artifacts)
 
-    def queue_score(row: object) -> float:
-        old_ahead = cancel_ahead.get((int(row.cancel_order_id), int(row.cancel_seq)))
-        replacement = _prestate_for_order(artifacts, int(row.replacement_order_id))
-        new_ahead = (
-            _optional_non_negative(replacement.get("qty_ahead_pre"))
-            if replacement is not None
-            else None
-        )
-        improvement = _queue_improvement(old_ahead, new_ahead, params)
-        if math.isnan(improvement) or pd.isna(row.edge_score):
-            return math.nan
-        return float(row.edge_score) * improvement
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        def queue_score(row: object) -> float:
+            old_ahead = cancel_ahead.get(
+                (int(row.cancel_order_id), int(row.cancel_seq))
+            )
+            replacement = _prestate_for_order(
+                artifacts, int(row.replacement_order_id)
+            )
+            new_ahead = (
+                _optional_non_negative(replacement.get("qty_ahead_pre"))
+                if replacement is not None
+                else None
+            )
+            improvement = _queue_improvement(old_ahead, new_ahead, params)
+            if math.isnan(improvement) or pd.isna(row.edge_score):
+                return math.nan
+            return float(row.edge_score) * improvement
 
-    edges["edge_score"] = [queue_score(row) for row in edges.itertuples(index=False)]
+        batch["edge_score"] = [
+            queue_score(row) for row in batch.itertuples(index=False)
+        ]
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
+    )
     return _matched_pair_output(artifacts, "queue_improving_repost", edges, params)
 
 
@@ -475,20 +541,30 @@ def score_merge_reallocation(
 def score_cancel_to_marketable(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    edges = _scored_pair_edges(artifacts, params, include_price=False)
     lifecycle = _lifecycle_by_order(artifacts)
 
-    def switch_score(row: object) -> float:
-        replacement = lifecycle.get(int(row.replacement_order_id))
-        if replacement is None:
-            return math.nan
-        marketable = _marketability_for_order(artifacts, replacement, params)
-        speed = _execution_speed(replacement, params)
-        if math.isnan(marketable) or math.isnan(speed):
-            return math.nan
-        return float(row.edge_score) * marketable * speed
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        def switch_score(row: object) -> float:
+            replacement = lifecycle.get(int(row.replacement_order_id))
+            if replacement is None:
+                return math.nan
+            marketable = _marketability_for_order(artifacts, replacement, params)
+            speed = _execution_speed(replacement, params)
+            if math.isnan(marketable) or math.isnan(speed):
+                return math.nan
+            return float(row.edge_score) * marketable * speed
 
-    edges["edge_score"] = [switch_score(row) for row in edges.itertuples(index=False)]
+        batch["edge_score"] = [
+            switch_score(row) for row in batch.itertuples(index=False)
+        ]
+        return batch
+
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+        transform=transform,
+    )
     return _matched_pair_output(artifacts, "cancel_to_marketable", edges, params)
 
 
@@ -1204,9 +1280,10 @@ def score_two_sided_quote_management(
         return _all_nan_output(
             artifacts, "two_sided_quote_management", "pair_cancel_ts"
         )
-    edges = match_candidate_edges(
-        _scored_pair_edges(artifacts, params, include_price=True),
-        mode=params.matching,
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=True,
     )
     if edges.empty or set(edges["side"].astype(str)) != {"B", "S"}:
         return _matched_component_output(
@@ -1330,9 +1407,10 @@ def score_active_revision_cycle(
 ) -> ScorerOutput:
     """Factor 51 five-ring active revision cycle with missingness preserved."""
 
-    edges = match_candidate_edges(
-        _scored_pair_edges(artifacts, params, include_price=True),
-        mode=params.matching,
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=True,
     ).copy()
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
@@ -1609,8 +1687,9 @@ def score_ctrl_random_cancel(
     lifecycle = artifacts.lifecycle
 
     if params.matching != "match_na":
-        edges = _scored_pair_edges(artifacts, params, include_price=True)
-        matched = match_candidate_edges(edges, mode=params.matching)
+        matched = _collect_local_best_pair_edges(
+            artifacts, params, include_price=True
+        )
         best_by_cancel = {
             (int(row.cancel_order_id), int(row.cancel_seq)): float(row.edge_score)
             for row in matched.itertuples(index=False)
@@ -2030,15 +2109,85 @@ def _scored_pair_edges(
     )
 
 
+def _iter_scored_pair_edges(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    include_price: bool,
+    quantity_component: str = "cancelled",
+):
+    source = artifacts.pair_candidates
+    if isinstance(source, PairCandidateStore):
+        yield from iter_scored_pair_frames(
+            source,
+            sequence=params.sequence,
+            theta_wall_seconds=params.theta_wall_seconds,
+            theta_events=params.theta_events,
+            theta_qty=params.theta_qty,
+            theta_price=params.theta_price,
+            p=params.p,
+            w_t=params.w_t,
+            w_q=params.w_q,
+            w_p=params.w_p,
+            quantity_component=quantity_component,
+            include_price=include_price,
+        )
+        return
+    yield _scored_pair_edges(
+        artifacts,
+        params,
+        include_price=include_price,
+        quantity_component=quantity_component,
+    )
+
+
+def _collect_local_best_pair_edges(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    include_price: bool,
+    quantity_component: str = "cancelled",
+    transform: Callable[[pd.DataFrame], pd.DataFrame] | None = None,
+) -> pd.DataFrame:
+    if params.matching != "match_local_best":
+        raise ValueError(
+            "streaming pair edge collection requires match_local_best; "
+            f"got {params.matching!r}"
+        )
+    current: pd.DataFrame | None = None
+    for batch in _iter_scored_pair_edges(
+        artifacts,
+        params,
+        include_price=include_price,
+        quantity_component=quantity_component,
+    ):
+        transformed = transform(batch.copy()) if transform is not None else batch
+        current = reduce_local_best(current, transformed)
+    if current is not None:
+        return current
+    return pd.DataFrame(
+        columns=[
+            *PAIR_CANDIDATE_BASE_COLUMNS,
+            *PAIR_CANDIDATE_DERIVED_COLUMNS,
+            "time_similarity",
+            "quantity_similarity",
+            "price_similarity",
+            "edge_score",
+        ]
+    )
+
+
 def _chain_artifact(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ChainArtifact:
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    edges = _collect_local_best_pair_edges(
+        artifacts, params, include_price=True
+    )
     return build_order_chains(
         artifacts.lifecycle,
         artifacts.event_prestate,
         edges,
-        matching=params.matching,
+        matching="match_local_best",
     )
 
 
@@ -2077,7 +2226,9 @@ def _evidence_chain_artifact(
         terminal_ts, terminal_seq = max(endpoints, key=lambda value: (value[0], value[1]))
         lifecycle.at[index, "terminal_ts"] = terminal_ts
         lifecycle.at[index, "terminal_seq"] = terminal_seq
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
+    edges = _collect_local_best_pair_edges(
+        artifacts, params, include_price=True
+    )
     if not edges.empty:
         cancel_time = pd.to_datetime(edges["cancel_ts"], errors="coerce")
         replacement_time = pd.to_datetime(
@@ -2088,7 +2239,7 @@ def _evidence_chain_artifact(
         )
         edges = edges.loc[within].copy()
     return build_order_chains(
-        lifecycle, artifacts.event_prestate, edges, matching=params.matching
+        lifecycle, artifacts.event_prestate, edges, matching="match_local_best"
     )
 
 
@@ -2347,8 +2498,9 @@ def _best_pair_score_by_order(
 ) -> dict[int, float]:
     if artifacts.pair_candidates.empty:
         return {}
-    edges = _scored_pair_edges(artifacts, params, include_price=True)
-    matched = match_candidate_edges(edges, mode=params.matching)
+    matched = _collect_local_best_pair_edges(
+        artifacts, params, include_price=True
+    )
     best: dict[int, float] = {}
     for edge in matched.itertuples(index=False):
         score = float(edge.edge_score)

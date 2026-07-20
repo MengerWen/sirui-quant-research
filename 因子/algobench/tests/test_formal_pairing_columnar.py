@@ -470,3 +470,34 @@ def test_iter_scored_pair_frames_never_exceeds_store_batch_bound(tmp_path):
     assert sum(map(len, frames)) == store.stats.candidate_row_count
     assert max(map(len, frames)) <= 2
     assert all("edge_score" in frame for frame in frames)
+
+
+def test_reduce_local_best_preserves_cross_batch_tie_break_order():
+    first = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 2],
+            "cancel_seq": [10, 20],
+            "replacement_order_id": [101, 201],
+            "replacement_submit_seq": [101, 201],
+            "abs_delta_t_seconds": [0.2, 0.4],
+            "edge_score": [0.9, 0.8],
+        }
+    )
+    second = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 2],
+            "cancel_seq": [10, 20],
+            "replacement_order_id": [102, 202],
+            "replacement_submit_seq": [100, 202],
+            "abs_delta_t_seconds": [0.2, 0.1],
+            "edge_score": [0.9, 0.8],
+        }
+    )
+
+    reduced = pairing.reduce_local_best(first, second)
+    oracle = pairing.match_candidate_edges(
+        pd.concat([first, second], ignore_index=True),
+        mode="local_best",
+    )
+
+    assert_frame_equal(reduced, oracle, check_like=False, check_exact=True)

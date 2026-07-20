@@ -1138,6 +1138,30 @@ def match_candidate_edges(
     ).reset_index(drop=True)
 
 
+def reduce_local_best(
+    current_best: pd.DataFrame | None,
+    scored_batch: pd.DataFrame,
+    *,
+    score_column: str = "edge_score",
+) -> pd.DataFrame:
+    """Combine a scored batch into exact bounded per-cancellation best state."""
+
+    batch_best = match_candidate_edges(
+        scored_batch,
+        mode="local_best",
+        score_column=score_column,
+    )
+    if current_best is None or current_best.empty:
+        return batch_best
+    if batch_best.empty:
+        return current_best.copy()
+    return match_candidate_edges(
+        pd.concat([current_best, batch_best], ignore_index=True),
+        mode="local_best",
+        score_column=score_column,
+    )
+
+
 def derive_pair_candidate_columns(
     base_batch: pa.RecordBatch | Mapping[str, np.ndarray] | pd.DataFrame,
     *,
