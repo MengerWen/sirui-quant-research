@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import inspect
 
+import numpy as np
 import pandas as pd
 import pytest
 
+import algobench.event_prestate as prestate_module
 from algobench.event_prestate import (
     EVENT_PRESTATE_COLUMNS,
     PRE_STATE_FEATURE_COLUMNS,
@@ -71,6 +73,122 @@ def _causal_windows():
 
 def _row(frame: pd.DataFrame, seq: int, leg: str) -> pd.Series:
     return frame.loc[frame["seq"].eq(seq) & frame["event_leg"].eq(leg)].iloc[0]
+
+
+def test_incremental_depth_index_matches_orderbook_random_stream():
+    from snapshot.orderbook import OrderBook
+
+    rng = np.random.default_rng(20260720)
+    prices = list(range(95, 106))
+    book = OrderBook(strict=False)
+    depth = prestate_module._DepthIndex(prices)
+    next_order_id = 1
+
+    for _ in range(500):
+        live_ids = [
+            order_id
+            for order_id, state in book.orders.items()
+            if int(state.remaining) > 0
+        ]
+        operation = (
+            "order"
+            if not live_ids or rng.random() < 0.55
+            else str(rng.choice(["cancel", "trade"]))
+        )
+        if operation == "order":
+            side = str(rng.choice(["B", "S"]))
+            ord_type = str(rng.choice(["L", "M", "U"]))
+            price = int(rng.choice(prices)) if ord_type == "L" else 0
+            quantity = int(rng.integers(1, 200))
+            before = prestate_module._resting_depth_state(
+                book, next_order_id
+            )
+            book.apply_order(
+                next_order_id,
+                side,
+                price,
+                quantity,
+                ord_type,
+            )
+            prestate_module._sync_depth_order(
+                depth,
+                before=before,
+                after=prestate_module._resting_depth_state(
+                    book, next_order_id
+                ),
+            )
+            next_order_id += 1
+        elif operation == "cancel":
+            order_id = int(rng.choice(live_ids))
+            state = book.orders[order_id]
+            quantity = int(rng.integers(1, int(state.remaining) + 1))
+            before = prestate_module._resting_depth_state(book, order_id)
+            book.apply_cancel(order_id, quantity)
+            prestate_module._sync_depth_order(
+                depth,
+                before=before,
+                after=prestate_module._resting_depth_state(book, order_id),
+            )
+        else:
+            bids = [
+                order_id
+                for order_id in live_ids
+                if str(book.orders[order_id].side) == "B"
+            ]
+            asks = [
+                order_id
+                for order_id in live_ids
+                if str(book.orders[order_id].side) == "S"
+            ]
+            if not bids or not asks:
+                continue
+            bid_id = int(rng.choice(bids))
+            ask_id = int(rng.choice(asks))
+            quantity = int(
+                rng.integers(
+                    1,
+                    min(
+                        int(book.orders[bid_id].remaining),
+                        int(book.orders[ask_id].remaining),
+                    )
+                    + 1,
+                )
+            )
+            before = {
+                order_id: prestate_module._resting_depth_state(
+                    book, order_id
+                )
+                for order_id in (bid_id, ask_id)
+            }
+            book.apply_trade(bid_id, ask_id, quantity)
+            for order_id, previous in before.items():
+                prestate_module._sync_depth_order(
+                    depth,
+                    before=previous,
+                    after=prestate_module._resting_depth_state(
+                        book, order_id
+                    ),
+                )
+
+        expected = prestate_module._book_prestate(
+            book,
+            top_n=5,
+            buy="B",
+            sell="S",
+        )
+        actual = prestate_module._book_prestate(
+            book,
+            top_n=5,
+            buy="B",
+            sell="S",
+            depth_index=depth,
+        )
+        pd.testing.assert_series_equal(
+            pd.Series(actual),
+            pd.Series(expected),
+            check_names=False,
+            check_exact=True,
+        )
 
 
 def test_event_prestate_schema_is_evidence_only_and_pre_only():

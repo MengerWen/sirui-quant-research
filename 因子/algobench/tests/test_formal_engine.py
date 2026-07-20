@@ -161,10 +161,16 @@ def test_catalog_resolves_only_sets_present_in_valid_frozen_overlay(tmp_path):
 
 def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     import algobench.formal_engine as module
+    import lowlat.events as lowlat_events
 
-    calls = {"prestate": 0, "lifecycle": 0}
+    calls = {"standardize": 0, "prestate": 0, "lifecycle": 0}
+    original_standardize = lowlat_events.standardize_events
     original_prestate = module.build_event_prestate
     original_lifecycle = module.build_formal_lifecycle
+
+    def counted_standardize(*args, **kwargs):
+        calls["standardize"] += 1
+        return original_standardize(*args, **kwargs)
 
     def counted_prestate(*args, **kwargs):
         calls["prestate"] += 1
@@ -174,11 +180,16 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
         calls["lifecycle"] += 1
         return original_lifecycle(*args, **kwargs)
 
+    monkeypatch.setattr(
+        lowlat_events,
+        "standardize_events",
+        counted_standardize,
+    )
     monkeypatch.setattr(module, "build_event_prestate", counted_prestate)
     monkeypatch.setattr(module, "build_formal_lifecycle", counted_lifecycle)
     artifacts = build_shared_artifacts(_synthetic_events())
 
-    assert calls == {"prestate": 1, "lifecycle": 1}
+    assert calls == {"standardize": 1, "prestate": 1, "lifecycle": 1}
     assert artifacts.lifecycle.attrs["lifecycle_schema_version"] == "lifecycle_v1"
     assert artifacts.event_prestate.attrs["event_prestate_schema_version"] == "event_prestate_v1"
     assert artifacts.pair_candidates.schema_version == "pair_candidates_v2"

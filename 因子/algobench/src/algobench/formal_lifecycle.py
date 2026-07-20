@@ -117,8 +117,8 @@ def build_formal_lifecycle(
     and ``best_ask_tick`` by order submit sequence for compatibility.
     """
 
-    context = windows.context_events.copy()
-    evidence = windows.evidence_events.copy()
+    context = windows.context_events
+    evidence = windows.evidence_events
     if context.empty and evidence.empty:
         return _empty_formal_lifecycle()
 
@@ -150,14 +150,23 @@ def build_formal_lifecycle(
         ].itertuples(index=False)
     }
 
-    context["formal_view"] = "context"
-    evidence["formal_view"] = "evidence"
-    replay_input = pd.concat([context, evidence], ignore_index=True)
+    if windows.canonical_block is not None:
+        events = windows.canonical_block.frame.iloc[
+            windows.canonical_block.replay_positions
+        ]
+    else:
+        context = context.copy()
+        evidence = evidence.copy()
+        context["formal_view"] = "context"
+        evidence["formal_view"] = "evidence"
+        replay_input = pd.concat([context, evidence], ignore_index=True)
+        ensure_reuse_paths()
+        from lowlat.events import standardize_events
 
-    ensure_reuse_paths()
-    from lowlat.events import standardize_events
-
-    events = standardize_events(replay_input, passthrough_vendor_side=True)
+        events = standardize_events(
+            replay_input,
+            passthrough_vendor_side=True,
+        )
     day, code, channel_no = _validate_stock_day(events)
     observation_end = day + EVIDENCE_END
     _validate_view_boundaries(events, day)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from .event_windows import EVIDENCE_END, EVIDENCE_START, EventWindows
@@ -131,6 +132,145 @@ class _FenwickTree:
             position -= position & -position
         return int(total)
 
+    @property
+    def total(self) -> int:
+        return self.prefix_sum(self.size)
+
+    def find_by_order(self, rank: int) -> int:
+        """Return the 1-based index containing one positive prefix rank."""
+
+        target = int(rank)
+        if target <= 0 or target > self.total:
+            raise IndexError(f"Fenwick rank out of range: {target}")
+        index = 0
+        bit = 1 << (self.size.bit_length() - 1)
+        while bit:
+            candidate = index + bit
+            if candidate <= self.size and self._tree[candidate] < target:
+                target -= self._tree[candidate]
+                index = candidate
+            bit >>= 1
+        return index + 1
+
+
+class _DepthIndex:
+    """Fixed-coordinate depth totals and active levels in logarithmic time."""
+
+    __slots__ = (
+        "_prices",
+        "_price_positions",
+        "_quantities",
+        "_quantity_trees",
+        "_active_trees",
+        "_totals",
+    )
+
+    def __init__(self, price_ticks: list[int]) -> None:
+        self._prices = np.asarray(
+            sorted({int(value) for value in price_ticks if int(value) > 0}),
+            dtype=np.int64,
+        )
+        self._price_positions = {
+            int(price): position
+            for position, price in enumerate(self._prices.tolist())
+        }
+        size = len(self._prices)
+        self._quantities = {
+            "B": np.zeros(size, dtype=np.int64),
+            "S": np.zeros(size, dtype=np.int64),
+        }
+        self._quantity_trees = {
+            "B": _FenwickTree(size),
+            "S": _FenwickTree(size),
+        }
+        self._active_trees = {
+            "B": _FenwickTree(size),
+            "S": _FenwickTree(size),
+        }
+        self._totals = {"B": 0, "S": 0}
+
+    def price_position(self, price_tick: int) -> int:
+        try:
+            return self._price_positions[int(price_tick)]
+        except KeyError as exc:
+            raise ValueError(
+                f"price is absent from stock-day coordinates: {price_tick}"
+            ) from exc
+
+    def add(self, side: int | str, price_position: int, delta: int) -> None:
+        normalized = _depth_side(side)
+        position = int(price_position)
+        if position < 0 or position >= len(self._prices):
+            raise IndexError(f"depth price position out of range: {position}")
+        change = int(delta)
+        previous = int(self._quantities[normalized][position])
+        updated = previous + change
+        if updated < 0:
+            raise ValueError(
+                "negative incremental depth "
+                f"side={normalized} price={int(self._prices[position])} "
+                f"qty={updated}"
+            )
+        if change == 0:
+            return
+        self._quantities[normalized][position] = updated
+        self._quantity_trees[normalized].add(position + 1, change)
+        self._totals[normalized] += change
+        if previous == 0 and updated > 0:
+            self._active_trees[normalized].add(position + 1, 1)
+        elif previous > 0 and updated == 0:
+            self._active_trees[normalized].add(position + 1, -1)
+
+    def total(self, side: int | str) -> int:
+        return int(self._totals[_depth_side(side)])
+
+    def best(self, side: int | str) -> tuple[int | None, int]:
+        normalized = _depth_side(side)
+        active = self._active_trees[normalized]
+        if active.total == 0:
+            return None, 0
+        rank = active.total if normalized == "B" else 1
+        position = active.find_by_order(rank) - 1
+        return (
+            int(self._prices[position]),
+            int(self._quantities[normalized][position]),
+        )
+
+    def top_n(
+        self,
+        side: int | str,
+        n: int,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        normalized = _depth_side(side)
+        count = min(max(int(n), 0), self._active_trees[normalized].total)
+        if count == 0:
+            return (
+                np.empty(0, dtype=np.int64),
+                np.empty(0, dtype=np.int64),
+            )
+        active = self._active_trees[normalized]
+        if normalized == "B":
+            ranks = range(active.total, active.total - count, -1)
+        else:
+            ranks = range(1, count + 1)
+        positions = np.fromiter(
+            (active.find_by_order(rank) - 1 for rank in ranks),
+            dtype=np.int64,
+            count=count,
+        )
+        return (
+            self._prices[positions].copy(),
+            self._quantities[normalized][positions].copy(),
+        )
+
+
+def _depth_side(side: int | str) -> str:
+    if side in (1, "B"):
+        return "B"
+    if side in (-1, "S"):
+        return "S"
+    raise ValueError(f"unsupported depth side: {side!r}")
+
 
 @dataclass
 class _FifoOrder:
@@ -220,6 +360,42 @@ class _PriceTimeFifo:
         return totals.prefix_sum(index - 1)
 
 
+def _resting_depth_state(
+    book: object,
+    order_id: int,
+) -> tuple[str, int, int] | None:
+    state = book.orders.get(int(order_id))
+    if (
+        state is None
+        or not bool(state.resting)
+        or int(state.remaining) <= 0
+    ):
+        return None
+    return str(state.side), int(state.price_i), int(state.remaining)
+
+
+def _sync_depth_order(
+    depth_index: _DepthIndex,
+    *,
+    before: tuple[str, int, int] | None,
+    after: tuple[str, int, int] | None,
+) -> None:
+    if before is not None:
+        side, price_tick, quantity = before
+        depth_index.add(
+            side,
+            depth_index.price_position(price_tick),
+            -quantity,
+        )
+    if after is not None:
+        side, price_tick, quantity = after
+        depth_index.add(
+            side,
+            depth_index.price_position(price_tick),
+            quantity,
+        )
+
+
 def build_event_prestate(
     windows: EventWindows,
     *,
@@ -239,19 +415,27 @@ def build_event_prestate(
     if int(trade_lookback_ms) <= 0:
         raise ValueError("trade_lookback_ms must be positive")
 
-    context = windows.context_events.copy()
-    evidence = windows.evidence_events.copy()
+    context = windows.context_events
+    evidence = windows.evidence_events
     if context.empty and evidence.empty:
         return _empty_event_prestate(top_n=top_n, trade_lookback_ms=trade_lookback_ms)
-    context["formal_view"] = "context"
-    evidence["formal_view"] = "evidence"
-    replay_input = pd.concat([context, evidence], ignore_index=True)
+    if windows.canonical_block is not None:
+        events = windows.canonical_block.frame.iloc[
+            windows.canonical_block.replay_positions
+        ]
+    else:
+        context = context.copy()
+        evidence = evidence.copy()
+        context["formal_view"] = "context"
+        evidence["formal_view"] = "evidence"
+        replay_input = pd.concat([context, evidence], ignore_index=True)
+        ensure_reuse_paths()
+        from lowlat.events import standardize_events
+
+        events = standardize_events(replay_input)
 
     ensure_reuse_paths()
-    from lowlat.events import standardize_events
     from snapshot.orderbook import BUY, SELL, OrderBook, normalize_ord_type, normalize_side
-
-    events = standardize_events(replay_input)
     day, code, channel_no = _validate_stock_day(events)
     _validate_views(events, day)
     if events.duplicated(["channel_no", "seq"]).any():
@@ -265,8 +449,13 @@ def build_event_prestate(
     fifo = _PriceTimeFifo(
         [int(value) for value in order_prices.dropna().tolist() if int(value) > 0]
     )
+    depth_index = _DepthIndex(
+        [int(value) for value in order_prices.dropna().tolist() if int(value) > 0]
+    )
     submit_meta_by_order: dict[int, _SubmitMeta] = {}
     recent_trades: deque[_PriorTrade] = deque()
+    recent_trade_count = 0
+    recent_trade_qty = 0
     last_trade_side = ""
     last_trade_direction = 0
     last_trade_qty = 0
@@ -281,10 +470,16 @@ def build_event_prestate(
         if is_evidence:
             cutoff = event_ts - lookback
             while recent_trades and recent_trades[0].ts < cutoff:
-                recent_trades.popleft()
-            active_recent = [trade for trade in recent_trades if trade.ts <= event_ts]
-            recent_qty = int(sum(trade.qty for trade in active_recent))
-            common = _book_prestate(book, top_n=int(top_n), buy=BUY, sell=SELL)
+                expired = recent_trades.popleft()
+                recent_trade_count -= 1
+                recent_trade_qty -= expired.qty
+            common = _book_prestate(
+                book,
+                top_n=int(top_n),
+                buy=BUY,
+                sell=SELL,
+                depth_index=depth_index,
+            )
             actions = _actions_before(
                 event,
                 book=book,
@@ -318,9 +513,11 @@ def build_event_prestate(
                         "last_trade_side_pre": last_trade_side,
                         "last_trade_direction_pre": last_trade_direction,
                         "last_trade_qty_pre": last_trade_qty,
-                        "recent_trade_count_pre": len(active_recent),
-                        "recent_trade_qty_pre": recent_qty,
-                        "trade_intensity_pre": recent_qty / lookback_seconds,
+                        "recent_trade_count_pre": recent_trade_count,
+                        "recent_trade_qty_pre": recent_trade_qty,
+                        "trade_intensity_pre": (
+                            recent_trade_qty / lookback_seconds
+                        ),
                         "ref_complete_pre": action.ref_complete,
                         **eligibility,
                     }
@@ -329,6 +526,7 @@ def build_event_prestate(
         event_kind = str(event.etype)
         if event_kind == "order":
             order_id = int(event.order_id)
+            before_depth = _resting_depth_state(book, order_id)
             submit_meta_by_order[order_id] = _SubmitMeta(
                 seq=int(event.seq),
                 event_pos=int(event.event_pos),
@@ -346,10 +544,19 @@ def build_event_prestate(
                 int(event.qty),
                 str(event.ord_type),
             )
+            _sync_depth_order(
+                depth_index,
+                before=before_depth,
+                after=_resting_depth_state(book, order_id),
+            )
             fifo.add_from_book(book, order_id)
         elif event_kind == "trade":
             bid_id = int(event.bid_id)
             ask_id = int(event.ask_id)
+            before_depth = {
+                order_id: _resting_depth_state(book, order_id)
+                for order_id in {bid_id, ask_id}
+            }
             if is_evidence:
                 direction = _trade_direction(
                     bid_id,
@@ -363,7 +570,15 @@ def build_event_prestate(
                 recent_trades.append(
                     _PriorTrade(ts=event_ts, qty=int(event.qty), direction=direction)
                 )
+                recent_trade_count += 1
+                recent_trade_qty += int(event.qty)
             book.apply_trade(bid_id, ask_id, int(event.qty))
+            for order_id, previous in before_depth.items():
+                _sync_depth_order(
+                    depth_index,
+                    before=previous,
+                    after=_resting_depth_state(book, order_id),
+                )
             fifo.reduce(bid_id, int(event.qty))
             fifo.reduce(ask_id, int(event.qty))
             for order_id in (bid_id, ask_id):
@@ -372,7 +587,13 @@ def build_event_prestate(
                     meta.last_related_event_pos = int(event.event_pos)
         elif event_kind == "cancel":
             order_id = int(event.order_id)
+            before_depth = _resting_depth_state(book, order_id)
             book.apply_cancel(order_id, int(event.qty))
+            _sync_depth_order(
+                depth_index,
+                before=before_depth,
+                after=_resting_depth_state(book, order_id),
+            )
             fifo.reduce(order_id, int(event.qty))
             meta = submit_meta_by_order.get(order_id)
             if meta is not None:
@@ -436,11 +657,28 @@ def _validate_views(events: pd.DataFrame, day: pd.Timestamp) -> None:
         raise ValueError("context seq must precede every evidence seq")
 
 
-def _book_prestate(book: object, *, top_n: int, buy: str, sell: str) -> dict[str, object]:
-    bid_prices, bid_qty = book.depth(buy, top_n=top_n)
-    ask_prices, ask_qty = book.depth(sell, top_n=top_n)
-    all_bid_qty = int(sum(book.bid_book.values()))
-    all_ask_qty = int(sum(book.ask_book.values()))
+def _book_prestate(
+    book: object,
+    *,
+    top_n: int,
+    buy: str,
+    sell: str,
+    depth_index: _DepthIndex | None = None,
+) -> dict[str, object]:
+    if depth_index is None:
+        bid_prices, bid_qty = book.depth(buy, top_n=top_n)
+        ask_prices, ask_qty = book.depth(sell, top_n=top_n)
+        all_bid_qty = int(sum(book.bid_book.values()))
+        all_ask_qty = int(sum(book.ask_book.values()))
+    else:
+        bid_price_values, bid_qty_values = depth_index.top_n(buy, top_n)
+        ask_price_values, ask_qty_values = depth_index.top_n(sell, top_n)
+        bid_prices = bid_price_values.tolist()
+        bid_qty = bid_qty_values.tolist()
+        ask_prices = ask_price_values.tolist()
+        ask_qty = ask_qty_values.tolist()
+        all_bid_qty = depth_index.total(buy)
+        all_ask_qty = depth_index.total(sell)
     best_bid = int(bid_prices[0]) if bid_prices else None
     best_ask = int(ask_prices[0]) if ask_prices else None
     best_bid_qty = int(bid_qty[0]) if bid_qty else 0

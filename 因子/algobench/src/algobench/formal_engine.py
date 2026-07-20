@@ -23,7 +23,7 @@ import pandas as pd
 import yaml
 
 from .event_prestate import build_event_prestate
-from .event_windows import split_event_windows
+from .event_windows import canonicalize_event_block, split_event_windows
 from .formal_aggregation import (
     AggregationContext,
     AggregationResult,
@@ -549,7 +549,8 @@ def build_shared_artifacts(
 
     phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
     phase_started = time.perf_counter()
-    windows = split_event_windows(events)
+    canonical_events = canonicalize_event_block(events)
+    windows = split_event_windows(canonical_events)
     phase_seconds["event_window_prepare"] = (
         time.perf_counter() - phase_started
     )
