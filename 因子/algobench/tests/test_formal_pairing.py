@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
 import pytest
@@ -8,9 +10,15 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
     build_pair_candidates,
+    score_candidate_components,
     match_candidate_edges,
     read_pair_candidates,
     write_pair_candidates,
+)
+from algobench.formal_primitives import (
+    link_score_full,
+    link_score_minus_price,
+    stretched_exponential_kernel,
 )
 from _formal_pairing_reference import REFERENCE_COLUMNS
 
@@ -198,3 +206,107 @@ def test_component_table_parquet_round_trip_preserves_schema_and_values(tmp_path
     assert PAIR_CANDIDATE_COLUMNS == REFERENCE_COLUMNS
     assert_frame_equal(restored, original, check_like=False)
     assert restored.attrs["pair_candidate_schema_version"] == "pair_candidates_v2"
+
+
+@pytest.mark.parametrize("p", [0.5, 1.0, 2.0])
+@pytest.mark.parametrize("weights", [(0.0, 0.0, 0.0), (0.5, 1.0, 2.0)])
+@pytest.mark.parametrize("include_price", [False, True])
+@pytest.mark.parametrize("quantity_component", ["cancelled", "residual"])
+def test_vector_component_scoring_matches_scalar_primitives(
+    p, weights, include_price, quantity_component
+):
+    frame = pd.DataFrame(
+        {
+            "abs_delta_t_seconds": [0.0, 1.5, np.nan],
+            "abs_delta_event_count": [2.0, 0.0, 1.0],
+            "abs_log_qty_ratio_cancelled": [0.0, 0.5, 1.0],
+            "abs_log_qty_ratio_residual": [0.25, 0.0, 2.0],
+            "price_distance_spread_units": [1.0, np.nan, 0.0],
+        }
+    )
+    w_t, w_q, w_p = weights
+
+    actual = score_candidate_components(
+        frame,
+        theta_wall_seconds=2.0,
+        theta_events=3.0,
+        theta_qty=4.0,
+        theta_price=5.0,
+        p=p,
+        w_t=w_t,
+        w_q=w_q,
+        w_p=w_p,
+        include_price=include_price,
+        quantity_component=quantity_component,
+    )
+
+    expected = []
+    quantity_column = f"abs_log_qty_ratio_{quantity_component}"
+    for row in frame.itertuples(index=False):
+        if pd.isna(row.abs_delta_t_seconds) or pd.isna(row.abs_delta_event_count):
+            expected.append(math.nan)
+            continue
+        wall = stretched_exponential_kernel(
+            row.abs_delta_t_seconds, theta=2.0, p=p
+        )
+        event = stretched_exponential_kernel(
+            row.abs_delta_event_count, theta=3.0, p=p
+        )
+        time_similarity = math.sqrt(wall * event)
+        quantity_similarity = math.exp(-getattr(row, quantity_column) / 4.0)
+        price_similarity = (
+            math.exp(-row.price_distance_spread_units / 5.0)
+            if not pd.isna(row.price_distance_spread_units)
+            else math.nan
+        )
+        if include_price:
+            expected.append(
+                math.nan
+                if pd.isna(price_similarity)
+                else link_score_full(
+                    True,
+                    time_similarity,
+                    quantity_similarity,
+                    price_similarity,
+                    w_t=w_t,
+                    w_q=w_q,
+                    w_p=w_p,
+                )
+            )
+        else:
+            expected.append(
+                link_score_minus_price(
+                    True,
+                    time_similarity,
+                    quantity_similarity,
+                    w_t=w_t,
+                    w_q=w_q,
+                )
+            )
+    np.testing.assert_allclose(
+        actual["edge_score"].to_numpy(),
+        np.asarray(expected),
+        rtol=1e-15,
+        atol=1e-15,
+        equal_nan=True,
+    )
+
+
+def test_minus_price_scoring_does_not_require_price_distance_column():
+    frame = pd.DataFrame(
+        {
+            "abs_delta_t_seconds": [1.0],
+            "abs_delta_event_count": [1.0],
+            "abs_log_qty_ratio_cancelled": [0.0],
+            "abs_log_qty_ratio_residual": [0.0],
+        }
+    )
+    result = score_candidate_components(
+        frame,
+        theta_wall_seconds=1.0,
+        theta_events=1.0,
+        theta_qty=1.0,
+        theta_price=1.0,
+        include_price=False,
+    )
+    assert result["edge_score"].iloc[0] == pytest.approx(math.exp(-1.0))

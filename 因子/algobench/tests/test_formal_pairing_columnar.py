@@ -436,3 +436,37 @@ def test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base():
         -actual["directed_price_change_ticks"],
     )
     assert reconstructed_change.tolist() == expected["price_change_ticks"].tolist()
+
+
+def test_iter_scored_pair_frames_never_exceeds_store_batch_bound(tmp_path):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, qty=100, cancels=[_cancel(100, 10_000, 100, 0)]),
+            *[_order(order_id, 100 + order_id, 10_000 + order_id) for order_id in range(2, 10)],
+        ]
+    )
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        staging_path=tmp_path / "pairs.parquet",
+        batch_config=pairing.PairCandidateBatchConfig(
+            cancel_batch_size=1,
+            max_pairs_per_batch=2,
+            parquet_row_group_rows=2,
+        ),
+    )
+
+    frames = list(
+        pairing.iter_scored_pair_frames(
+            store,
+            sequence="both",
+            theta_wall_seconds=2.0,
+            theta_events=3.0,
+            theta_qty=4.0,
+            theta_price=5.0,
+        )
+    )
+
+    assert sum(map(len, frames)) == store.stats.candidate_row_count
+    assert max(map(len, frames)) <= 2
+    assert all("edge_score" in frame for frame in frames)

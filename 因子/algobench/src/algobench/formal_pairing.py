@@ -21,13 +21,6 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .formal_primitives import (
-    link_score_full,
-    link_score_minus_price,
-    stretched_exponential_kernel,
-)
-
-
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v2"
 DEFAULT_SEGMENT_ID = "continuous_0930_1030"
@@ -955,15 +948,21 @@ def score_candidate_components(
     quantity_component: str = "cancelled",
     include_price: bool = True,
 ) -> pd.DataFrame:
-    """Apply calibrated kernels to a copy of the scale-free component table."""
+    """Apply calibrated kernels with vectorized NumPy operations."""
 
+    quantity_column = {
+        "cancelled": "abs_log_qty_ratio_cancelled",
+        "residual": "abs_log_qty_ratio_residual",
+    }.get(str(quantity_component))
+    if quantity_column is None:
+        raise ValueError(f"unsupported quantity component: {quantity_component!r}")
     required = {
         "abs_delta_t_seconds",
         "abs_delta_event_count",
-        "abs_log_qty_ratio_cancelled",
-        "abs_log_qty_ratio_residual",
-        "price_distance_spread_units",
+        quantity_column,
     }
+    if include_price:
+        required.add("price_distance_spread_units")
     _require_columns(candidates, required, "candidates")
     wall_scale = _positive(theta_wall_seconds, "theta_wall_seconds")
     event_scale = _positive(theta_events, "theta_events")
@@ -973,58 +972,114 @@ def score_candidate_components(
     for value, name in ((w_t, "w_t"), (w_q, "w_q"), (w_p, "w_p")):
         if float(value) < 0:
             raise ValueError(f"{name} must be non-negative")
+    result = candidates.copy()
+    wall_distance = pd.to_numeric(
+        result["abs_delta_t_seconds"], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+    event_distance = pd.to_numeric(
+        result["abs_delta_event_count"], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+    quantity_distance = pd.to_numeric(
+        result[quantity_column], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+    for values, name in (
+        (wall_distance, "abs_delta_t_seconds"),
+        (event_distance, "abs_delta_event_count"),
+        (quantity_distance, quantity_column),
+    ):
+        if np.any(np.isfinite(values) & (values < 0)):
+            raise ValueError(f"{name} must be non-negative")
+    with np.errstate(over="ignore", invalid="ignore"):
+        wall = np.exp(-np.power(wall_distance / wall_scale, power))
+        event = np.exp(-np.power(event_distance / event_scale, power))
+        time_similarity = np.sqrt(wall * event)
+        quantity_similarity = np.exp(-quantity_distance / qty_scale)
+    if "price_distance_spread_units" in result:
+        price_distance = pd.to_numeric(
+            result["price_distance_spread_units"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        if include_price and np.any(np.isfinite(price_distance) & (price_distance < 0)):
+            raise ValueError("price_distance_spread_units must be non-negative")
+        with np.errstate(over="ignore", invalid="ignore"):
+            price_similarity = np.exp(-price_distance / price_scale)
+    else:
+        price_similarity = np.full(len(result), np.nan, dtype=np.float64)
+    edge_score = np.full(len(result), np.nan, dtype=np.float64)
+    valid = np.isfinite(time_similarity) & np.isfinite(quantity_similarity)
+    if include_price:
+        valid &= np.isfinite(price_similarity)
+    with np.errstate(invalid="ignore"):
+        edge_score[valid] = (
+            np.power(time_similarity[valid], float(w_t))
+            * np.power(quantity_similarity[valid], float(w_q))
+        )
+        if include_price:
+            edge_score[valid] *= np.power(price_similarity[valid], float(w_p))
+    result["time_similarity"] = time_similarity
+    result["quantity_similarity"] = quantity_similarity
+    result["price_similarity"] = price_similarity
+    result["edge_score"] = edge_score
+    return result
+
+
+def iter_scored_pair_frames(
+    store: PairCandidateStore,
+    *,
+    sequence: str,
+    theta_wall_seconds: float,
+    theta_events: float,
+    theta_qty: float,
+    theta_price: float,
+    p: float = 1.0,
+    w_t: float = 1.0,
+    w_q: float = 1.0,
+    w_p: float = 1.0,
+    quantity_component: str = "cancelled",
+    include_price: bool = True,
+    columns: Sequence[str] | None = None,
+) -> Iterator[pd.DataFrame]:
+    """Yield scored compatibility frames without exceeding the store batch bound."""
+
+    if not isinstance(store, PairCandidateStore):
+        raise TypeError("store must be PairCandidateStore")
     quantity_column = {
         "cancelled": "abs_log_qty_ratio_cancelled",
         "residual": "abs_log_qty_ratio_residual",
     }.get(str(quantity_component))
     if quantity_column is None:
         raise ValueError(f"unsupported quantity component: {quantity_component!r}")
-
-    result = candidates.copy()
-    wall = pd.to_numeric(result["abs_delta_t_seconds"], errors="coerce").map(
-        lambda value: stretched_exponential_kernel(value, theta=wall_scale, p=power)
-        if pd.notna(value)
-        else math.nan
-    )
-    event = pd.to_numeric(result["abs_delta_event_count"], errors="coerce").map(
-        lambda value: stretched_exponential_kernel(value, theta=event_scale, p=power)
-        if pd.notna(value)
-        else math.nan
-    )
-    result["time_similarity"] = np.sqrt(wall * event)
-    result["quantity_similarity"] = np.exp(
-        -pd.to_numeric(result[quantity_column], errors="coerce") / qty_scale
-    )
-    result["price_similarity"] = np.exp(
-        -pd.to_numeric(result["price_distance_spread_units"], errors="coerce")
-        / price_scale
-    )
-
-    def edge_score(row: object) -> float:
-        if pd.isna(row.time_similarity) or pd.isna(row.quantity_similarity):
-            return math.nan
-        if include_price:
-            if pd.isna(row.price_similarity):
-                return math.nan
-            return link_score_full(
-                True,
-                float(row.time_similarity),
-                float(row.quantity_similarity),
-                float(row.price_similarity),
-                w_t=float(w_t),
-                w_q=float(w_q),
-                w_p=float(w_p),
-            )
-        return link_score_minus_price(
-            True,
-            float(row.time_similarity),
-            float(row.quantity_similarity),
-            w_t=float(w_t),
-            w_q=float(w_q),
+    derived = [
+        "abs_delta_t_seconds",
+        "abs_delta_event_count",
+        quantity_column,
+    ]
+    if include_price:
+        derived.append("price_distance_spread_units")
+    requested = [*PAIR_CANDIDATE_BASE_COLUMNS, *derived]
+    for frame in store.iter_frames(
+        columns=requested,
+        sequence=sequence,
+        batch_size=store.batch_size,
+    ):
+        scored = score_candidate_components(
+            frame,
+            theta_wall_seconds=theta_wall_seconds,
+            theta_events=theta_events,
+            theta_qty=theta_qty,
+            theta_price=theta_price,
+            p=p,
+            w_t=w_t,
+            w_q=w_q,
+            w_p=w_p,
+            quantity_component=quantity_component,
+            include_price=include_price,
         )
-
-    result["edge_score"] = [edge_score(row) for row in result.itertuples(index=False)]
-    return result
+        if columns is not None:
+            missing = sorted(set(columns) - set(scored.columns))
+            if missing:
+                raise KeyError(f"scored pair frame is missing columns: {missing}")
+            scored = scored.loc[:, list(columns)].copy()
+        yield scored
 
 
 def match_candidate_edges(
