@@ -23,6 +23,8 @@ def test_pair_candidate_v2_api_contract_is_exposed():
         "read_pair_candidate_store",
         "iter_pair_candidate_batches",
         "derive_pair_candidate_columns",
+        "pair_candidate_fingerprint",
+        "update_pair_candidate_fingerprint",
     }
     assert expected <= set(dir(pairing))
 
@@ -164,3 +166,19 @@ def test_v2_legacy_view_is_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="legacy_v1"):
         pairing.read_pair_candidates(path, view="legacy_v1")
+
+
+def test_v2_canonical_fingerprint_ignores_batch_and_row_group_layout(tmp_path):
+    first = tmp_path / "first.parquet"
+    second = tmp_path / "second.parquet"
+    pairing.write_pair_candidates(_v2_frame(), first)
+    pq.write_table(pq.read_table(first), second, row_group_size=1)
+
+    fingerprints = {
+        pairing.pair_candidate_fingerprint(first, batch_size=1),
+        pairing.pair_candidate_fingerprint(first, batch_size=100),
+        pairing.pair_candidate_fingerprint(second, batch_size=1),
+        pairing.pair_candidate_fingerprint(second, batch_size=100),
+    }
+    assert len(fingerprints) == 1
+    assert next(iter(fingerprints)).startswith("pair_candidate_fingerprint_v2:")

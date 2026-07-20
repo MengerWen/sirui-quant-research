@@ -10,7 +10,10 @@ import algobench.idio_decomposition as idio
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    derive_pair_candidate_columns,
     write_pair_candidates,
 )
 from algobench.formal_placebo import (
@@ -249,6 +252,55 @@ def _catalog() -> PreregisterCatalog:
     return PreregisterCatalog(document={"test": True}, specifications=specifications)
 
 
+def test_idio_v2_batches_equal_canonical_frame(tmp_path) -> None:
+    sufficient = _sufficient("000001")
+    frame = pd.DataFrame(
+        {
+            "channel_no": [1],
+            "cancel_order_id": [1],
+            "cancel_seq": [20],
+            "cancel_ts": [pd.Timestamp(f"{DAY} 09:30:01")],
+            "replacement_order_id": [2],
+            "replacement_submit_seq": [21],
+            "replacement_submit_ts": [pd.Timestamp(f"{DAY} 09:30:01.100")],
+            "side": ["B"],
+            "sequence_mode": ["cancel_first"],
+            "cancel_event_qty": [100.0],
+            "cancel_remaining_before": [100.0],
+            "replacement_submit_qty": [100.0],
+            "old_price_tick": [100.0],
+            "directed_price_change_ticks": [0.0],
+            "cancel_spread_ticks_pre": [1.0],
+            "schema_version": [PAIR_CANDIDATE_SCHEMA_VERSION],
+            "date": [DAY],
+            "code": ["000001"],
+        }
+    )
+    for column, values in derive_pair_candidate_columns(frame).items():
+        frame[column] = values
+    frame = frame.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)]
+    path = tmp_path / "components.parquet"
+    write_pair_candidates(frame, path)
+    store = idio.read_pair_candidate_store(path)
+    store.batch_size = 1
+    groups = pd.DataFrame(
+        {"date": [DAY], "code": ["000001"], "liquidity_group": ["liquid"]}
+    )
+    catalog = _catalog()
+    kwargs = {
+        "soft_repost_parameters": idio._parameters(catalog, "f10_both_v1"),
+        "cancel_urgency_parameters": idio._parameters(
+            catalog, "f03_hybrid_v1"
+        ),
+        "config": CONFIG,
+    }
+
+    expected = idio.build_idio_events([(sufficient, frame)], groups, **kwargs)
+    actual = idio.build_idio_events([(sufficient, store)], groups, **kwargs)
+
+    pd.testing.assert_frame_equal(actual, expected)
+
+
 def test_idio_stage2_resume_requires_matching_input_fingerprint(
     tmp_path, monkeypatch
 ) -> None:
@@ -286,7 +338,7 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
             idio.read_placebo_sufficient(
                 formal_placebo_sufficient_root(tmp_path, code, DAY)
             ),
-            idio.read_pair_candidates(
+            idio.read_pair_candidate_store(
                 formal_pair_candidate_path(tmp_path, code, DAY)
             ),
         )
@@ -326,7 +378,7 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
     )
     reads = {"sufficient": 0, "pairs": 0}
     original_sufficient = idio.read_placebo_sufficient
-    original_pairs = idio.read_pair_candidates
+    original_pairs = idio.read_pair_candidate_store
 
     def counted_sufficient(path):
         reads["sufficient"] += 1
@@ -337,7 +389,7 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
         return original_pairs(path)
 
     monkeypatch.setattr(idio, "read_placebo_sufficient", counted_sufficient)
-    monkeypatch.setattr(idio, "read_pair_candidates", counted_pairs)
+    monkeypatch.setattr(idio, "read_pair_candidate_store", counted_pairs)
 
     shard_path, manifest_path, first_skipped = run_idio_decomposition_date(
         tmp_path,
@@ -351,7 +403,9 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
     first_fingerprint = first_manifest["input_fingerprint"]
     assert first_fingerprint == legacy_fingerprint
     assert first_manifest["schema_version"] == idio.IDIO_SCHEMA_VERSION
-    assert reads == {"sufficient": 8, "pairs": 8}
+    assert first_manifest["pair_candidate_schema_version"] == "pair_candidates_v1"
+    assert first_manifest["pair_candidate_fingerprint_version"] == "legacy_full_frame_v1"
+    assert reads == {"sufficient": 8, "pairs": 12}
     pd.testing.assert_frame_equal(pd.read_parquet(shard_path), expected_panel)
     _, _, second_skipped = run_idio_decomposition_date(
         tmp_path,
@@ -361,7 +415,7 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
         config=CONFIG,
         resume=True,
     )
-    assert reads == {"sufficient": 12, "pairs": 12}
+    assert reads == {"sufficient": 12, "pairs": 20}
     groups.loc[groups["code"].eq("000004"), "liquidity_group"] = "less_liquid"
     groups.to_parquet(group_path, index=False)
     _, manifest_path, changed_skipped = run_idio_decomposition_date(
@@ -380,4 +434,4 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
     assert second_skipped is True
     assert changed_skipped is False
     assert changed_fingerprint != first_fingerprint
-    assert reads == {"sufficient": 20, "pairs": 20}
+    assert reads == {"sufficient": 20, "pairs": 32}

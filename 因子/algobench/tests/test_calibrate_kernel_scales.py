@@ -11,8 +11,10 @@ import pytest
 import yaml
 
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    PAIR_CANDIDATE_SCHEMA_VERSION_V1,
     read_pair_candidates,
     write_pair_candidates,
 )
@@ -60,7 +62,7 @@ def _golden_candidates() -> pd.DataFrame:
                 price_change = float((row_index % 5) - 2)
                 rows.append(
                     {
-                        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+                        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION_V1,
                         "date": date,
                         "code": code,
                         "channel_no": code_index,
@@ -125,6 +127,31 @@ def _write_candidate_file(
 def _write_candidate_root(root: Path, frame: pd.DataFrame) -> Path:
     for (code, date), part in frame.groupby(["code", "date"], sort=True):
         _write_candidate_file(root, part, code=str(code), date=str(date))
+    return root
+
+
+def _write_v2_candidate_root(root: Path, frame: pd.DataFrame) -> Path:
+    for (code, date), part in frame.groupby(["code", "date"], sort=True):
+        compact = part.copy()
+        compact["schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
+        compact["sequence_mode"] = "cancel_first"
+        compact["replacement_submit_seq"] = (
+            compact["cancel_seq"].astype("int64")
+            + compact["abs_delta_event_count"].astype("int64")
+            + 1
+        )
+        path = (
+            root
+            / f"code={code}"
+            / f"date={date}"
+            / "components.parquet"
+        )
+        write_pair_candidates(
+            compact.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)].reset_index(
+                drop=True
+            ),
+            path,
+        )
     return root
 
 
@@ -215,6 +242,26 @@ def test_calibration_golden_oracle(tmp_path):
 
     assert asdict(dataframe_result) == expected
     assert asdict(streaming_result) == expected
+
+
+def test_v2_multibatch_calibration_matches_v1_except_versioned_hash(
+    tmp_path,
+    monkeypatch,
+):
+    candidates = _golden_candidates()
+    v1_root = _write_candidate_root(tmp_path / "v1", candidates)
+    v2_root = _write_v2_candidate_root(tmp_path / "v2", candidates)
+    monkeypatch.setattr(calibration, "PAIR_CANDIDATE_BATCH_SIZE", 2)
+
+    v1 = asdict(calibration.calibrate_from_candidate_root(v1_root, seed=19))
+    v2 = asdict(calibration.calibrate_from_candidate_root(v2_root, seed=19))
+
+    v1_hash = v1.pop("candidate_hash")
+    v2_hash = v2.pop("candidate_hash")
+    assert v2 == v1
+    assert len(v1_hash) == 64
+    assert v2_hash.startswith("pair_candidate_fingerprint_v2:")
+    assert v2_hash != v1_hash
 
 
 @pytest.mark.parametrize("other_kind", ["empty", "outside_training", "invalid_qty"])

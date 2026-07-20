@@ -10,8 +10,10 @@ from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_chains import CHAIN_COLUMNS, CHAIN_SCHEMA_VERSION, ChainArtifact
 from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    PAIR_CANDIDATE_SCHEMA_VERSION_V1,
     write_pair_candidates,
 )
 from algobench.formal_placebo import (
@@ -178,7 +180,7 @@ def _sufficient(count: int = 12) -> tuple[PlaceboSufficientArtifact, pd.DataFram
         pair = {column: None for column in PAIR_CANDIDATE_COLUMNS}
         pair.update(
             {
-                "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+                "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION_V1,
                 "date": DAY,
                 "code": "000001",
                 "channel_no": 7,
@@ -244,6 +246,38 @@ def test_nonrandom_stock_day_publishes_f48_f49_three_weight_pairs() -> None:
     assert frame[[f"f48_{name}" for name in ("count", "qty", "amount")]].min(axis=1).iloc[0] > 0.5
     assert frame[[f"f49_{name}" for name in ("count", "qty", "amount")]].max(axis=1).iloc[0] == 0.0
     assert manifest["l2_replay_count"] == 0
+
+
+def test_nonrandom_stock_day_v2_batches_equal_legacy_v1(tmp_path) -> None:
+    artifact, pairs = _sufficient()
+    repost = _spec("f48_default_v1", "nonrandom_repost", "f48")
+    run = _spec("f49_default_v1", "nonrandom_run", "f49")
+    expected_frame, expected_manifest = build_nonrandom_stock_day(
+        artifact,
+        pairs,
+        repost_specification=repost,
+        run_specification=run,
+        config=CONFIG,
+    )
+    compact = pairs.copy()
+    compact["schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
+    path = tmp_path / "components.parquet"
+    write_pair_candidates(
+        compact.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        path,
+    )
+    store = stage2.read_pair_candidate_store(path)
+    store.batch_size = 2
+    actual_frame, actual_manifest = build_nonrandom_stock_day(
+        artifact,
+        store,
+        repost_specification=repost,
+        run_specification=run,
+        config=CONFIG,
+    )
+
+    pd.testing.assert_frame_equal(actual_frame, expected_frame)
+    assert actual_manifest == expected_manifest
 
 
 def _chain_calibration_fixture() -> tuple[ChainArtifact, PlaceboSufficientArtifact]:
@@ -342,6 +376,16 @@ def test_stage2_registry_has_real_processors_not_fake_stock_day_scorers() -> Non
         "f10_both_v1",
         "f03_hybrid_v1",
     )
+    assert "pair_candidates_v2" in registry[
+        "nonrandom_placebo_v1"
+    ].required_artifacts
+    assert "pair_candidates_v2" in registry[
+        "idiosyncratic_active_v1"
+    ].required_artifacts
+    assert all(
+        "pair_candidates_v1" not in registration.required_artifacts
+        for registration in registry.values()
+    )
 
 
 def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
@@ -375,7 +419,7 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
     persisted_sufficient = stage2.read_placebo_sufficient(
         formal_placebo_sufficient_root(tmp_path, "000001", DAY)
     )
-    persisted_pairs = stage2.read_pair_candidates(
+    persisted_pairs = stage2.read_pair_candidate_store(
         formal_pair_candidate_path(tmp_path, "000001", DAY)
     )
     legacy_fingerprint = stage2._input_fingerprint(
@@ -395,7 +439,7 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
     )
     reads = {"sufficient": 0, "pairs": 0}
     original_sufficient = stage2.read_placebo_sufficient
-    original_pairs = stage2.read_pair_candidates
+    original_pairs = stage2.read_pair_candidate_store
 
     def counted_sufficient(path):
         reads["sufficient"] += 1
@@ -406,21 +450,23 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
         return original_pairs(path)
 
     monkeypatch.setattr(stage2, "read_placebo_sufficient", counted_sufficient)
-    monkeypatch.setattr(stage2, "read_pair_candidates", counted_pairs)
+    monkeypatch.setattr(stage2, "read_pair_candidate_store", counted_pairs)
 
     shard_path, manifest_path, first_skipped = run_nonrandom_stage2_date(
         tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
     )
     first_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     first_fingerprint = first_manifest["input_fingerprint"]
-    assert reads == {"sufficient": 2, "pairs": 2}
+    assert reads == {"sufficient": 2, "pairs": 3}
     assert first_fingerprint == legacy_fingerprint
     assert first_manifest["schema_version"] == NONRANDOM_STAGE2_SCHEMA_VERSION
+    assert first_manifest["pair_candidate_schema_version"] == "pair_candidates_v1"
+    assert first_manifest["pair_candidate_fingerprint_version"] == "legacy_full_frame_v1"
     pd.testing.assert_frame_equal(pd.read_parquet(shard_path), expected_panel)
     _, _, second_skipped = run_nonrandom_stage2_date(
         tmp_path, DAY, catalog=catalog, config=CONFIG, resume=True
     )
-    assert reads == {"sufficient": 3, "pairs": 3}
+    assert reads == {"sufficient": 3, "pairs": 5}
     telemetry["source_revision"] = 2
     telemetry_path.write_text(json.dumps(telemetry), encoding="utf-8")
     _, manifest_path, changed_skipped = run_nonrandom_stage2_date(
@@ -434,4 +480,4 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
     assert second_skipped is True
     assert changed_skipped is False
     assert changed_fingerprint != first_fingerprint
-    assert reads == {"sufficient": 5, "pairs": 5}
+    assert reads == {"sufficient": 5, "pairs": 8}

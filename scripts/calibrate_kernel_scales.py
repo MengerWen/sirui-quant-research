@@ -31,13 +31,19 @@ SRC = ALGOBENCH_ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from algobench.formal_pairing import read_pair_candidates  # noqa: E402
+from algobench.formal_pairing import (  # noqa: E402
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    read_pair_candidate_store,
+    read_pair_candidates,
+)
 from algobench.paths import DEFAULT_OUTPUT_ROOT  # noqa: E402
 
 
 TRAIN_START = "2020-01-02"
 TRAIN_END = "2022-12-31"
 DEFAULT_SEED = 20260716
+PAIR_CANDIDATE_BATCH_SIZE = 250_000
 FROZEN_SCHEMA_VERSION = "formal_kernel_params_v1"
 FROZEN_PARAMS_VERSION = "params_set01_frozen"
 FROZEN_PARAMETER_SET_IDS = (
@@ -54,7 +60,7 @@ FROZEN_PARAMETER_SET_IDS = (
     "params_set21",
     "params_set58_pairing",
 )
-REQUIRED_COLUMNS = {
+CALIBRATION_BASE_COLUMNS = (
     "date",
     "code",
     "side",
@@ -64,15 +70,20 @@ REQUIRED_COLUMNS = {
     "replacement_order_id",
     "replacement_submit_seq",
     "replacement_submit_ts",
-    "abs_delta_t_seconds",
-    "abs_delta_event_count",
     "cancel_event_qty",
     "replacement_submit_qty",
+    "cancel_spread_ticks_pre",
+)
+CALIBRATION_DERIVED_COLUMNS = (
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
     "abs_log_qty_ratio_cancelled",
     "abs_price_diff_ticks",
     "price_distance_spread_units",
-    "cancel_spread_ticks_pre",
-}
+)
+REQUIRED_COLUMNS = set(
+    (*CALIBRATION_BASE_COLUMNS, *CALIBRATION_DERIVED_COLUMNS)
+)
 REAL_COLUMNS = (
     "date",
     "code",
@@ -129,6 +140,7 @@ class _PreparationAccumulator:
     training_rows_before_qty: int = 0
     training_rows_after_qty: int = 0
     dropped_nontraining_rows: int = 0
+    schema_version: str | None = None
 
 
 def calibrate_from_candidates(
@@ -281,7 +293,10 @@ def load_candidate_root(root: str | Path) -> pd.DataFrame:
     paths = sorted(source.rglob("components.parquet"))
     if not paths:
         raise FileNotFoundError(f"no pair candidate artifacts below {source}")
-    return pd.concat([read_pair_candidates(path) for path in paths], ignore_index=True)
+    frames: list[pd.DataFrame] = []
+    for path in paths:
+        frames.append(read_pair_candidates(path))
+    return pd.concat(frames, ignore_index=True)
 
 
 def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCalibration:
@@ -297,9 +312,36 @@ def _prepare_candidate_root(root: str | Path, *, seed: int) -> _PreparedCalibrat
         raise FileNotFoundError(f"no pair candidate artifacts below {source}")
     accumulated = _new_accumulator()
     for file_number, path in enumerate(paths, start=1):
-        frame = read_pair_candidates(path)
-        _assert_file_identity(frame, path)
-        _prepare_one_file(frame, accumulators=accumulated)
+        try:
+            store = read_pair_candidate_store(path)
+        except ValueError as exc:
+            raise ValueError(
+                f"pair candidate columns mismatch for {path}: {exc}"
+            ) from exc
+        try:
+            _set_accumulator_schema(accumulated, store.schema_version)
+            if store.date and store.code:
+                _assert_partition_identity(store.date, store.code, path)
+            file_best: pd.DataFrame | None = None
+            for batch in store.iter_record_batches(
+                columns=(
+                    *CALIBRATION_BASE_COLUMNS,
+                    *CALIBRATION_DERIVED_COLUMNS,
+                ),
+                batch_size=PAIR_CANDIDATE_BATCH_SIZE,
+            ):
+                frame = batch.to_pandas()
+                _assert_file_identity(frame, path)
+                batch_best = _prepare_one_file(
+                    frame,
+                    accumulators=accumulated,
+                    append_real=False,
+                )
+                file_best = _merge_structural_local_best(file_best, batch_best)
+            if file_best is not None and not file_best.empty:
+                accumulated.real_parts.append(file_best.loc[:, REAL_COLUMNS])
+        finally:
+            store.close(remove_owned_staging=False)
         if file_number % 200 == 0:
             print(
                 "progress "
@@ -319,6 +361,7 @@ def _prepare_one_file(
     candidates: pd.DataFrame,
     *,
     accumulators: _PreparationAccumulator,
+    append_real: bool = True,
 ) -> pd.DataFrame:
     forbidden = sorted(
         column for column in candidates.columns if _FORBIDDEN_COLUMN.search(str(column))
@@ -328,6 +371,17 @@ def _prepare_one_file(
     missing = sorted(REQUIRED_COLUMNS - set(candidates.columns))
     if missing:
         raise KeyError(f"candidate table is missing calibration columns: {missing}")
+    versions = (
+        candidates["schema_version"].dropna().astype(str).unique().tolist()
+        if "schema_version" in candidates
+        else []
+    )
+    if len(versions) > 1:
+        raise ValueError(f"candidate table mixes schema versions: {versions}")
+    if versions:
+        _set_accumulator_schema(accumulators, versions[0])
+    elif accumulators.schema_version is None:
+        _set_accumulator_schema(accumulators, "pair_candidates_v1")
     work = candidates.copy()
     dates = pd.to_datetime(work["date"], errors="coerce")
     if dates.isna().any():
@@ -356,12 +410,19 @@ def _prepare_one_file(
     accumulators.training_rows_after_qty += int(len(training))
     if training.empty:
         return training.loc[:, REAL_COLUMNS]
-    columns = sorted(REQUIRED_COLUMNS)
+    columns = (
+        tuple(sorted(REQUIRED_COLUMNS))
+        if accumulators.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION
+        else (*CALIBRATION_BASE_COLUMNS, *CALIBRATION_DERIVED_COLUMNS)
+    )
     payload = (
-        pd.util.hash_pandas_object(training[columns], index=False).to_numpy().tobytes()
+        pd.util.hash_pandas_object(
+            training.loc[:, list(columns)],
+            index=False,
+        ).to_numpy().tobytes()
     )
     accumulators.candidate_hasher.update(payload)
-    real = training.sort_values(
+    local_best = training.sort_values(
         [
             "abs_delta_t_seconds",
             "abs_delta_event_count",
@@ -370,10 +431,64 @@ def _prepare_one_file(
         ],
         kind="mergesort",
     ).drop_duplicates(["date", "code", "cancel_order_id", "cancel_seq"], keep="first")
-    real = real.loc[:, REAL_COLUMNS]
-    if not real.empty:
+    real = local_best.loc[:, REAL_COLUMNS]
+    if append_real and not real.empty:
         accumulators.real_parts.append(real)
-    return real
+    if append_real:
+        return real
+    return local_best.loc[
+        :,
+        [
+            *REAL_COLUMNS,
+            "replacement_submit_seq",
+            "replacement_order_id",
+        ],
+    ]
+
+
+def _set_accumulator_schema(
+    accumulated: _PreparationAccumulator,
+    schema_version: str,
+) -> None:
+    value = str(schema_version)
+    if accumulated.schema_version is None:
+        accumulated.schema_version = value
+        if value == PAIR_CANDIDATE_SCHEMA_VERSION:
+            accumulated.candidate_hasher.update(
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8")
+            )
+    elif accumulated.schema_version != value:
+        raise ValueError(
+            "calibration candidate files mix schema versions: "
+            f"{accumulated.schema_version!r} and {value!r}"
+        )
+
+
+def _merge_structural_local_best(
+    current: pd.DataFrame | None,
+    batch: pd.DataFrame,
+) -> pd.DataFrame:
+    if current is None or current.empty:
+        return batch.copy()
+    if batch.empty:
+        return current
+    return (
+        pd.concat([current, batch], ignore_index=True)
+        .sort_values(
+            [
+                "abs_delta_t_seconds",
+                "abs_delta_event_count",
+                "replacement_submit_seq",
+                "replacement_order_id",
+            ],
+            kind="mergesort",
+        )
+        .drop_duplicates(
+            ["date", "code", "cancel_order_id", "cancel_seq"],
+            keep="first",
+        )
+        .reset_index(drop=True)
+    )
 
 
 def _finalize_prepared(
@@ -409,7 +524,12 @@ def _finalize_prepared(
         training_rows=accumulated.training_rows_after_qty,
         real_pairs=real,
         permuted_abs_log_qty=permuted.astype("float64"),
-        candidate_hash=accumulated.candidate_hasher.hexdigest(),
+        candidate_hash=(
+            f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:"
+            f"{accumulated.candidate_hasher.hexdigest()}"
+            if accumulated.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+            else accumulated.candidate_hasher.hexdigest()
+        ),
         dropped_nontraining_rows=accumulated.dropped_nontraining_rows,
     )
 
@@ -430,6 +550,21 @@ def _assert_file_identity(frame: pd.DataFrame, path: Path) -> None:
         raise ValueError(
             "candidate file identity does not match partition path: "
             f"path={path} dates={dates} codes={codes}"
+        )
+
+
+def _assert_partition_identity(date: str, code: str, path: Path) -> None:
+    expected_date = path.parent.name.removeprefix("date=")
+    expected_code = path.parent.parent.name.removeprefix("code=")
+    if (
+        not path.parent.name.startswith("date=")
+        or not path.parent.parent.name.startswith("code=")
+        or str(date) != expected_date
+        or str(code).zfill(6) != expected_code
+    ):
+        raise ValueError(
+            "candidate file identity does not match partition path: "
+            f"path={path} dates={[date]} codes={[code]}"
         )
 
 

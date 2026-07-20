@@ -8,6 +8,7 @@ economic scales and weights are applied later by formal scorers.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -23,6 +24,7 @@ import pyarrow.parquet as pq
 
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v2"
+PAIR_CANDIDATE_FINGERPRINT_VERSION_V2 = "pair_candidate_fingerprint_v2"
 DEFAULT_SEGMENT_ID = "continuous_0930_1030"
 PAIR_CANDIDATE_COLUMNS_V1 = (
     "schema_version",
@@ -342,13 +344,13 @@ class PairCandidateStore:
             columns.extend(PAIR_CANDIDATE_DERIVED_COLUMNS)
         if include_file_metadata:
             columns.extend(PAIR_CANDIDATE_FILE_METADATA_KEYS)
-        frames = list(
-            self.iter_frames(
+        frames = [
+            _normalise_canonical_frame(
+                batch.to_pandas(),
                 columns=columns,
-                include_derived=False,
-                include_file_metadata=False,
             )
-        )
+            for batch in self.iter_record_batches(columns=columns)
+        ]
         if frames:
             return _normalise_canonical_frame(
                 pd.concat(frames, ignore_index=True),
@@ -1709,6 +1711,134 @@ def iter_pair_candidate_batches(
         yield from store.iter_record_batches(columns=columns, batch_size=batch_size)
     finally:
         store.close(remove_owned_staging=False)
+
+
+def pair_candidate_fingerprint(
+    source: str | Path | PairCandidateStore | pd.DataFrame,
+    *,
+    batch_size: int = 250_000,
+) -> str:
+    """Hash pair content with an explicit v2 canonical or legacy-v1 contract."""
+
+    schema_version = _pair_candidate_source_schema(source)
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V1:
+        frame = (
+            read_pair_candidates(source, view="legacy_v1")
+            if isinstance(source, (str, Path))
+            else _normalise_pair_candidates(pd.read_parquet(source.path))
+            if isinstance(source, PairCandidateStore)
+            else source
+        )
+        digest = hashlib.sha256()
+        digest.update(
+            pd.util.hash_pandas_object(frame, index=False)
+            .to_numpy(dtype="<u8")
+            .tobytes()
+        )
+        return digest.hexdigest()
+
+    digest = hashlib.sha256()
+    digest.update(f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8"))
+    for frame in _iter_pair_candidate_fingerprint_frames(
+        source,
+        batch_size=batch_size,
+    ):
+        digest.update(
+            pd.util.hash_pandas_object(
+                frame.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+                index=False,
+            )
+            .to_numpy(dtype="<u8")
+            .tobytes()
+        )
+    return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:{digest.hexdigest()}"
+
+
+def update_pair_candidate_fingerprint(
+    digest: object,
+    source: str | Path | PairCandidateStore | pd.DataFrame,
+    *,
+    batch_size: int = 250_000,
+) -> str:
+    """Update a composite digest while preserving the historical v1 branch."""
+
+    schema_version = _pair_candidate_source_schema(source)
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V1:
+        frame = (
+            read_pair_candidates(source, view="legacy_v1")
+            if isinstance(source, (str, Path))
+            else _normalise_pair_candidates(pd.read_parquet(source.path))
+            if isinstance(source, PairCandidateStore)
+            else source
+        )
+        digest.update(
+            pd.util.hash_pandas_object(frame, index=False)
+            .to_numpy(dtype="<u8")
+            .tobytes()
+        )
+        return schema_version
+    digest.update(
+        pair_candidate_fingerprint(source, batch_size=batch_size).encode("utf-8")
+    )
+    return schema_version
+
+
+def _pair_candidate_source_schema(
+    source: str | Path | PairCandidateStore | pd.DataFrame,
+) -> str:
+    if isinstance(source, PairCandidateStore):
+        return source.schema_version
+    if isinstance(source, (str, Path)):
+        store = read_pair_candidate_store(source)
+        try:
+            return store.schema_version
+        finally:
+            store.close(remove_owned_staging=False)
+    if not isinstance(source, pd.DataFrame):
+        raise TypeError("pair candidate source must be a path, store, or DataFrame")
+    versions = source.get(
+        "schema_version",
+        pd.Series(dtype="object"),
+    ).dropna().astype(str).unique().tolist()
+    if versions == [PAIR_CANDIDATE_SCHEMA_VERSION]:
+        return PAIR_CANDIDATE_SCHEMA_VERSION
+    if versions in ([], [PAIR_CANDIDATE_SCHEMA_VERSION_V1]):
+        return PAIR_CANDIDATE_SCHEMA_VERSION_V1
+    raise ValueError(f"unsupported pair candidate schema versions: {versions}")
+
+
+def _iter_pair_candidate_fingerprint_frames(
+    source: str | Path | PairCandidateStore | pd.DataFrame,
+    *,
+    batch_size: int,
+) -> Iterator[pd.DataFrame]:
+    if isinstance(source, pd.DataFrame):
+        missing = sorted(
+            set(PAIR_CANDIDATE_CANONICAL_COLUMNS).difference(source.columns)
+        )
+        if missing:
+            raise KeyError(f"v2 pair candidate fingerprint missing columns: {missing}")
+        size = _positive_integer(batch_size, "batch_size")
+        for start in range(0, len(source), size):
+            yield source.iloc[start : start + size].loc[
+                :, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)
+            ]
+        return
+    owns_store = not isinstance(source, PairCandidateStore)
+    store = (
+        read_pair_candidate_store(source)
+        if owns_store
+        else source
+    )
+    assert isinstance(store, PairCandidateStore)
+    try:
+        yield from store.iter_frames(
+            columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
+            batch_size=batch_size,
+        )
+    finally:
+        if owns_store:
+            store.close(remove_owned_staging=False)
 
 
 def read_pair_candidates(

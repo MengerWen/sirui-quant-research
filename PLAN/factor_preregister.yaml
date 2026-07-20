@@ -99,7 +99,7 @@ stage2_processor_registry:
     producer: "因子/algobench/src/algobench/formal_stage2.py"
     execution_stage: "panel_stage2"
     specification_ids: ["f48_default_v1", "f49_default_v1"]
-    inputs: ["formal_panel_shard", "pair_candidates_v1", "placebo_sufficient_v1"]
+    inputs: ["formal_panel_shard", "pair_candidates_v2", "placebo_sufficient_v1"]
     outputs: "formal_columns_from_specification_ids"
     config:
       seed: 20260716
@@ -115,7 +115,7 @@ stage2_processor_registry:
     execution_stage: "panel_stage2"
     specification_ids: ["f53_raw_v1", "f53_idio_v1"]
     source_specification_ids: ["f10_both_v1", "f03_hybrid_v1"]
-    inputs: ["formal_panel_shard", "pair_candidates_v1", "placebo_sufficient_v1", "liquidity_group_v1"]
+    inputs: ["formal_panel_shard", "pair_candidates_v2", "placebo_sufficient_v1", "liquidity_group_v1"]
     outputs: "formal_columns_from_specification_ids"
     liquidity_group_definition: "strict_prior_training_median_turnover_quantiles_v1"
     config:

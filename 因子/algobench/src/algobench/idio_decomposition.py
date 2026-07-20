@@ -16,9 +16,16 @@ import pandas as pd
 from .formal_aggregation import CoverageThresholds
 from .formal_engine import PreregisterCatalog, RegisteredSpecification, ScoreParameters
 from .formal_pairing import (
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    PAIR_CANDIDATE_SCHEMA_VERSION_V1,
+    PairCandidateStore,
     filter_candidate_sequence,
-    read_pair_candidates,
+    iter_scored_pair_frames,
+    read_pair_candidate_store,
+    reduce_local_best,
     score_candidate_components,
+    update_pair_candidate_fingerprint,
 )
 from .formal_placebo import PlaceboSufficientArtifact, read_placebo_sufficient
 from .formal_primitives import sat, time_kernels
@@ -209,7 +216,9 @@ def decompose_idiosyncratic_events(
 
 
 def build_idio_events(
-    inputs: Iterable[tuple[PlaceboSufficientArtifact, pd.DataFrame]],
+    inputs: Iterable[
+        tuple[PlaceboSufficientArtifact, pd.DataFrame | PairCandidateStore]
+    ],
     liquidity_groups: pd.DataFrame,
     *,
     soft_repost_parameters: ScoreParameters,
@@ -442,6 +451,9 @@ def run_idio_decomposition_date(
     codes = sorted(
         raw.loc[raw["date"].astype(str).eq(day), "code"].astype(str).str.zfill(6).unique()
     )
+    pair_candidate_contract = _pair_candidate_input_contract(
+        root, codes, day
+    )
     input_fingerprint = _input_fingerprint(
         raw_path,
         telemetry_path,
@@ -457,6 +469,10 @@ def run_idio_decomposition_date(
             manifest.get("schema_version") == IDIO_SCHEMA_VERSION
             and manifest.get("input_fingerprint") == input_fingerprint
             and manifest.get("config_hash") == config.config_hash
+            and manifest.get("pair_candidate_schema_version")
+            == pair_candidate_contract["pair_candidate_schema_version"]
+            and manifest.get("pair_candidate_fingerprint_version")
+            == pair_candidate_contract["pair_candidate_fingerprint_version"]
         ):
             return shard, manifest_path, True
     # f10 is split into cancel-first/replace-first/both specifications in the
@@ -501,6 +517,7 @@ def run_idio_decomposition_date(
             **manifest,
             "date": day,
             "input_fingerprint": input_fingerprint,
+            **pair_candidate_contract,
             "raw_panel_shard": str(raw_path),
             "liquidity_group_path": str(groups_path),
         },
@@ -513,18 +530,83 @@ def _iter_idio_inputs(
     root: Path,
     codes: Iterable[str],
     day: str,
-) -> Iterable[tuple[PlaceboSufficientArtifact, pd.DataFrame]]:
+) -> Iterable[tuple[PlaceboSufficientArtifact, PairCandidateStore]]:
     for code in codes:
         sufficient = read_placebo_sufficient(
             formal_placebo_sufficient_root(root, code, day)
         )
-        pairs = read_pair_candidates(formal_pair_candidate_path(root, code, day))
-        yield sufficient, pairs
+        pairs = read_pair_candidate_store(formal_pair_candidate_path(root, code, day))
+        try:
+            yield sufficient, pairs
+        finally:
+            pairs.close(remove_owned_staging=False)
+
+
+def _pair_candidate_input_contract(
+    root: Path,
+    codes: Iterable[str],
+    day: str,
+) -> dict[str, str]:
+    versions: set[str] = set()
+    for code in codes:
+        store = read_pair_candidate_store(
+            formal_pair_candidate_path(root, code, day)
+        )
+        try:
+            versions.add(store.schema_version)
+        finally:
+            store.close(remove_owned_staging=False)
+    if versions == {PAIR_CANDIDATE_SCHEMA_VERSION}:
+        return {
+            "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "pair_candidate_fingerprint_version": (
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V2
+            ),
+        }
+    if versions in (set(), {PAIR_CANDIDATE_SCHEMA_VERSION_V1}):
+        return {
+            "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION_V1,
+            "pair_candidate_fingerprint_version": "legacy_full_frame_v1",
+        }
+    raise ValueError(f"idio candidate inputs mix schema versions: {versions}")
 
 
 def _score_soft_repost(
-    candidates: pd.DataFrame, params: ScoreParameters
+    candidates: pd.DataFrame | PairCandidateStore,
+    params: ScoreParameters,
 ) -> pd.DataFrame:
+    if isinstance(candidates, PairCandidateStore):
+        if params.matching != "match_local_best":
+            raise ValueError(
+                "streamed idio pair scoring requires match_local_best"
+            )
+        current: pd.DataFrame | None = None
+        for batch in iter_scored_pair_frames(
+            candidates,
+            sequence=params.sequence,
+            theta_wall_seconds=params.theta_wall_seconds,
+            theta_events=params.theta_events,
+            theta_qty=params.theta_qty,
+            theta_price=params.theta_price,
+            p=params.p,
+            w_t=params.w_t,
+            w_q=params.w_q,
+            w_p=params.w_p,
+            quantity_component="cancelled",
+            include_price=True,
+        ):
+            current = reduce_local_best(current, batch)
+        return current if current is not None else pd.DataFrame(
+            columns=[
+                "channel_no",
+                "cancel_order_id",
+                "cancel_seq",
+                "replacement_order_id",
+                "replacement_submit_seq",
+                "abs_delta_t_seconds",
+                "edge_score",
+            ]
+        )
     filtered = filter_candidate_sequence(candidates, params.sequence)
     return score_candidate_components(
         filtered,
@@ -630,7 +712,9 @@ def _input_fingerprint(
     raw_path: Path,
     telemetry_path: Path,
     groups_path: Path,
-    inputs: Iterable[tuple[PlaceboSufficientArtifact, pd.DataFrame]],
+    inputs: Iterable[
+        tuple[PlaceboSufficientArtifact, pd.DataFrame | PairCandidateStore]
+    ],
     config_hash: str,
 ) -> str:
     payload = hashlib.sha256()
@@ -640,9 +724,7 @@ def _input_fingerprint(
     payload.update(config_hash.encode("utf-8"))
     for artifact, pairs in inputs:
         payload.update(artifact.fingerprint.encode("utf-8"))
-        payload.update(
-            pd.util.hash_pandas_object(pairs, index=False).to_numpy(dtype="uint64").tobytes()
-        )
+        update_pair_candidate_fingerprint(payload, pairs)
     return payload.hexdigest()
 
 
