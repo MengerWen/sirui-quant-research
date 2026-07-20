@@ -31,7 +31,11 @@ from algobench.formal_labels import (
     extract_d1_1030_close_raw,
 )
 from algobench.formal_pairing import write_pair_candidates
-from algobench.formal_panel import FORMAL_PANEL_CONSUMER_NAME, run_formal_panel
+from algobench.formal_panel import (
+    FORMAL_PANEL_CONSUMER_NAME,
+    _pair_candidate_telemetry,
+    run_formal_panel,
+)
 from algobench.formal_placebo import PlaceboConfig, write_placebo_sufficient
 from algobench.formal_scorers import build_formal_scorer_registry
 from algobench.formal_stage2 import (
@@ -268,6 +272,7 @@ class _SyntheticScheduler:
                             },
                             "event_seconds": 0.001,
                             "factor_seconds": 0.009,
+                            **_pair_candidate_telemetry(result.pair_candidates),
                             "artifact_paths": (str(pair_path), *(str(path) for path in placebo_paths)),
                         },
                     )
