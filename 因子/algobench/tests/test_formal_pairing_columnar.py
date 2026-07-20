@@ -246,3 +246,71 @@ def test_structured_segment_and_spread_lookup_rejects_conflicts():
     )
     with pytest.raises(ValueError, match="duplicate cancellation pre-state"):
         pairing._prepare_spread_lookup(duplicate_spread)
+
+
+def test_searchsorted_windows_intersect_non_monotonic_time_and_event_ranges():
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, cancels=[_cancel(100, 10_000, 100, 0)]),
+            _order(2, 98, 10_500),
+            _order(3, 99, 20_000),
+            _order(4, 101, 9_500),
+            _order(5, 104, 10_100),
+            _order(6, 102, 11_001),
+        ]
+    )
+    orders = pairing._prepare_order_columns(lifecycle)
+    cancels = pairing._flatten_cancel_columns(orders)
+
+    windows = list(
+        pairing._iter_candidate_pair_windows(
+            orders,
+            cancels,
+            wall_limit_ns=1_000_000_000,
+            event_limit=2,
+            batch_config=pairing.PairCandidateBatchConfig(
+                cancel_batch_size=2,
+                max_pairs_per_batch=2,
+                parquet_row_group_rows=2,
+            ),
+        )
+    )
+
+    pairs = [
+        (int(cancel), int(replacement))
+        for cancel_positions, replacement_positions in windows
+        for cancel, replacement in zip(cancel_positions, replacement_positions)
+    ]
+    assert pairs == [(0, 1), (0, 3)]
+    assert all(len(cancel) <= 2 for cancel, _ in windows)
+
+
+def test_single_cancel_window_is_sliced_at_hard_pair_bound():
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 1, 1, cancels=[_cancel(100, 100, 100, 0)]),
+            *[_order(order_id, 100 + order_id, 100 + order_id) for order_id in range(2, 12)],
+        ]
+    )
+    orders = pairing._prepare_order_columns(lifecycle)
+    cancels = pairing._flatten_cancel_columns(orders)
+    config = pairing.PairCandidateBatchConfig(
+        cancel_batch_size=1,
+        max_pairs_per_batch=3,
+        parquet_row_group_rows=3,
+    )
+
+    windows = list(
+        pairing._iter_candidate_pair_windows(
+            orders,
+            cancels,
+            wall_limit_ns=60_000_000_000,
+            event_limit=100,
+            batch_config=config,
+        )
+    )
+
+    assert [len(cancel) for cancel, _ in windows] == [3, 3, 3, 2]
+    assert np.concatenate([replacement for _, replacement in windows]).tolist() == list(
+        range(11)
+    )

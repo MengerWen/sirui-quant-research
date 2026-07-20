@@ -766,6 +766,107 @@ def _prepare_spread_lookup(event_prestate: pd.DataFrame) -> _SpreadLookup:
         values = np.empty(0, dtype=np.float64)
     return _SpreadLookup(keys=keys, values=values)
 
+
+def _iter_candidate_pair_windows(
+    orders: _OrderColumns,
+    cancels: _CancelColumns,
+    *,
+    wall_limit_ns: int,
+    event_limit: int,
+    batch_config: PairCandidateBatchConfig,
+) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    """Yield bounded ragged pair indices from intersected seq/time windows."""
+
+    if wall_limit_ns < 0 or event_limit < 0:
+        raise ValueError("candidate window limits must be non-negative")
+    if not len(orders) or not len(cancels):
+        return
+    seq_sorted_positions = np.argsort(orders.submit_seq, kind="stable")
+    time_sorted_positions = np.argsort(orders.submit_ts_ns, kind="stable")
+    seq_values = orders.submit_seq[seq_sorted_positions]
+    time_values = orders.submit_ts_ns[time_sorted_positions]
+    event_radius = int(event_limit) + 1
+    bound = batch_config.max_pairs_per_batch
+
+    for cancel_start in range(0, len(cancels), batch_config.cancel_batch_size):
+        cancel_stop = min(
+            cancel_start + batch_config.cancel_batch_size,
+            len(cancels),
+        )
+        pending_cancel: list[np.ndarray] = []
+        pending_replacement: list[np.ndarray] = []
+        pending_count = 0
+        for cancel_position in range(cancel_start, cancel_stop):
+            cancel_seq = int(cancels.cancel_seq[cancel_position])
+            cancel_ts = int(cancels.cancel_ts_ns[cancel_position])
+            seq_left = int(
+                np.searchsorted(
+                    seq_values,
+                    cancel_seq - event_radius,
+                    side="left",
+                )
+            )
+            seq_right = int(
+                np.searchsorted(
+                    seq_values,
+                    cancel_seq + event_radius,
+                    side="right",
+                )
+            )
+            time_left = int(
+                np.searchsorted(
+                    time_values,
+                    cancel_ts - wall_limit_ns,
+                    side="left",
+                )
+            )
+            time_right = int(
+                np.searchsorted(
+                    time_values,
+                    cancel_ts + wall_limit_ns,
+                    side="right",
+                )
+            )
+            if seq_right - seq_left <= time_right - time_left:
+                candidates = seq_sorted_positions[seq_left:seq_right]
+                values = orders.submit_ts_ns[candidates]
+                candidates = candidates[
+                    (values >= cancel_ts - wall_limit_ns)
+                    & (values <= cancel_ts + wall_limit_ns)
+                ]
+            else:
+                candidates = time_sorted_positions[time_left:time_right]
+                values = orders.submit_seq[candidates]
+                candidates = candidates[
+                    (values >= cancel_seq - event_radius)
+                    & (values <= cancel_seq + event_radius)
+                ]
+            candidates = np.sort(candidates.astype(np.int64, copy=False), kind="stable")
+            offset = 0
+            while offset < len(candidates):
+                available = bound - pending_count
+                take = min(available, len(candidates) - offset)
+                replacement_slice = candidates[offset : offset + take]
+                pending_replacement.append(replacement_slice)
+                pending_cancel.append(
+                    np.full(take, cancel_position, dtype=np.int64)
+                )
+                pending_count += take
+                offset += take
+                if pending_count == bound:
+                    yield (
+                        np.concatenate(pending_cancel),
+                        np.concatenate(pending_replacement),
+                    )
+                    pending_cancel = []
+                    pending_replacement = []
+                    pending_count = 0
+        if pending_count:
+            yield (
+                np.concatenate(pending_cancel),
+                np.concatenate(pending_replacement),
+            )
+
 _INTEGER_COLUMNS = (
     "channel_no",
     "cancel_order_id",
