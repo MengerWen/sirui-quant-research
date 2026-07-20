@@ -3,7 +3,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
+import pytest
 
+import algobench.formal_pairing as pairing
 from algobench.formal_pairing import build_pair_candidates
 
 from _formal_pairing_reference import (
@@ -130,3 +132,117 @@ def test_frozen_reference_preserves_closed_wall_and_event_boundaries():
     )
     assert result["replacement_order_id"].tolist() == [2]
     assert tuple(result.columns) == REFERENCE_COLUMNS
+
+
+def test_prepare_order_columns_is_stable_and_uses_fixed_numpy_dtypes():
+    lifecycle = pd.DataFrame(
+        [
+            _order(3, 20, 2_000),
+            _order(1, 10, 1_000),
+            _order(2, 20, 1_500, side="S"),
+        ]
+    )
+
+    orders = pairing._prepare_order_columns(lifecycle)
+
+    assert orders.order_id.tolist() == [1, 3, 2]
+    assert orders.order_id.dtype == np.dtype("int64")
+    assert orders.submit_seq.dtype == np.dtype("int64")
+    assert orders.submit_ts_ns.dtype == np.dtype("int64")
+    assert orders.side_code.dtype == np.dtype("int8")
+    assert orders.side_code.tolist() == [1, 1, -1]
+    assert orders.canonical_position.tolist() == [0, 1, 2]
+
+
+def test_prepare_order_columns_rejects_duplicate_identity():
+    lifecycle = pd.DataFrame([_order(1, 10, 1_000), _order(1, 20, 2_000)])
+
+    with pytest.raises(ValueError, match="unique order_id"):
+        pairing._prepare_order_columns(lifecycle)
+
+
+def test_flatten_cancel_columns_keeps_event_order_and_drops_invalid_cancels():
+    lifecycle = pd.DataFrame(
+        [
+            _order(
+                1,
+                10,
+                1_000,
+                cancels=[
+                    _cancel(100, 10_000, 100, 50),
+                    _cancel(101, 10_100, 50, 50),
+                    _cancel(102, 10_200, 50, 0),
+                ],
+            ),
+            _order(2, 20, 2_000, side="X", cancels=[_cancel(103, 10_300, 10, 0)]),
+        ]
+    )
+    orders = pairing._prepare_order_columns(lifecycle)
+
+    cancels = pairing._flatten_cancel_columns(orders)
+
+    assert cancels.cancel_old_position.tolist() == [0, 0]
+    assert cancels.cancel_original_ordinal.tolist() == [0, 2]
+    assert cancels.cancel_seq.tolist() == [100, 102]
+    assert cancels.cancel_event_qty.tolist() == [50.0, 50.0]
+
+
+def test_child_event_csr_preserves_sorted_overlap_semantics():
+    lifecycle = pd.DataFrame(
+        [
+            _order(
+                1,
+                10,
+                1_000,
+                qty=100,
+                trades=[
+                    {"seq": 30, "ts": _ts(3_000), "qty": 25},
+                    {"seq": 20, "ts": _ts(2_000), "qty": 10},
+                ],
+                cancels=[_cancel(20, 2_000, 90, 80)],
+            )
+        ]
+    )
+    orders = pairing._prepare_order_columns(lifecycle)
+    csr = pairing._build_child_event_csr(orders)
+
+    live, traded = pairing._overlap_from_csr(
+        orders,
+        csr,
+        replacement_positions=np.array([0, 0, 0], dtype=np.int64),
+        cancel_seq=np.array([19, 20, 30], dtype=np.int64),
+    )
+
+    assert live.tolist() == [True, True, True]
+    assert traded.tolist() == [False, True, True]
+    assert csr.child_seq.tolist() == [20, 20, 30]
+
+
+def test_structured_segment_and_spread_lookup_rejects_conflicts():
+    conflicting = pd.DataFrame(
+        [
+            {"seq": 10, "segment_id": "A"},
+            {"seq": 10, "segment_id": "B"},
+        ]
+    )
+    with pytest.raises(ValueError, match="conflicting trading segment"):
+        pairing._encode_segments(conflicting)
+
+    duplicate_spread = pd.DataFrame(
+        [
+            {
+                "seq": 100,
+                "event_leg": "cancel",
+                "action_order_id": 1,
+                "spread_ticks_pre": 2,
+            },
+            {
+                "seq": 100,
+                "event_leg": "cancel",
+                "action_order_id": 1,
+                "spread_ticks_pre": 3,
+            },
+        ]
+    )
+    with pytest.raises(ValueError, match="duplicate cancellation pre-state"):
+        pairing._prepare_spread_lookup(duplicate_spread)

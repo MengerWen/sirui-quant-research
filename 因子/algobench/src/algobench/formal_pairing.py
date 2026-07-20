@@ -373,6 +373,399 @@ class PairCandidateStore:
         if self._closed:
             raise RuntimeError("pair candidate store is closed")
 
+
+@dataclass(frozen=True)
+class _OrderColumns:
+    date: str
+    code: str
+    order_id: np.ndarray
+    submit_seq: np.ndarray
+    submit_ts_ns: np.ndarray
+    side_code: np.ndarray
+    submit_price_tick: np.ndarray
+    submit_qty: np.ndarray
+    channel_no: np.ndarray
+    canonical_position: np.ndarray
+    trade_events: np.ndarray
+    cancel_events: np.ndarray
+
+    def __len__(self) -> int:
+        return len(self.order_id)
+
+
+@dataclass(frozen=True)
+class _CancelColumns:
+    cancel_old_position: np.ndarray
+    cancel_original_ordinal: np.ndarray
+    cancel_seq: np.ndarray
+    cancel_ts_ns: np.ndarray
+    remaining_before: np.ndarray
+    cancel_event_qty: np.ndarray
+
+    def __len__(self) -> int:
+        return len(self.cancel_seq)
+
+
+@dataclass(frozen=True)
+class _ChildEventCSR:
+    child_offsets: np.ndarray
+    child_seq: np.ndarray
+    child_cum_consumed: np.ndarray
+    child_cum_trade_count: np.ndarray
+
+
+@dataclass(frozen=True)
+class _SegmentLookup:
+    seq: np.ndarray
+    code: np.ndarray
+    labels: tuple[str, ...]
+    explicit: bool
+    suspended: bool
+
+    def lookup(self, query_seq: np.ndarray) -> np.ndarray:
+        query = np.asarray(query_seq, dtype=np.int64)
+        if not self.explicit:
+            return np.zeros(query.shape, dtype=np.int32)
+        if self.seq.size == 0:
+            return np.full(query.shape, -1, dtype=np.int32)
+        positions = np.searchsorted(self.seq, query, side="left")
+        valid = positions < self.seq.size
+        clipped = np.minimum(positions, self.seq.size - 1)
+        valid &= self.seq[clipped] == query
+        result = np.full(query.shape, -1, dtype=np.int32)
+        result[valid] = self.code[clipped[valid]]
+        return result
+
+
+@dataclass(frozen=True)
+class _SpreadLookup:
+    keys: np.ndarray
+    values: np.ndarray
+
+    def lookup(self, seq: np.ndarray, order_id: np.ndarray) -> np.ndarray:
+        query = _structured_pair_keys(seq, order_id)
+        return _lookup_structured_keys(self.keys, self.values, query, missing=np.nan)
+
+
+_PAIR_KEY_DTYPE = np.dtype([("seq", "<i8"), ("order_id", "<i8")])
+
+
+def _prepare_order_columns(lifecycle: pd.DataFrame) -> _OrderColumns:
+    _require_columns(
+        lifecycle,
+        {
+            "date",
+            "code",
+            "channel_no",
+            "order_id",
+            "submit_seq",
+            "submit_ts",
+            "side",
+            "submit_price_tick",
+            "submit_qty",
+            "trade_events",
+            "cancel_events",
+        },
+        "lifecycle",
+    )
+    work = lifecycle.copy()
+    work["submit_ts"] = pd.to_datetime(work["submit_ts"], errors="coerce")
+    work["submit_seq"] = pd.to_numeric(work["submit_seq"], errors="coerce")
+    work["order_id"] = pd.to_numeric(work["order_id"], errors="coerce")
+    work["channel_no"] = pd.to_numeric(work["channel_no"], errors="coerce")
+    if work[["submit_ts", "submit_seq", "order_id"]].isna().any().any():
+        raise ValueError("lifecycle contains invalid submit identity fields")
+    if work["channel_no"].isna().any():
+        raise ValueError("lifecycle contains invalid channel_no")
+    for column in ("submit_seq", "order_id", "channel_no"):
+        numbers = work[column].to_numpy(dtype=np.float64, copy=False)
+        if not np.equal(numbers, np.floor(numbers)).all():
+            raise ValueError(f"lifecycle contains non-integral {column}")
+    if work["order_id"].duplicated().any():
+        raise ValueError("pair candidate lifecycle requires unique order_id")
+    work = work.sort_values("submit_seq", kind="mergesort").reset_index(drop=True)
+    dates = work["date"].dropna().astype(str).unique().tolist()
+    codes = work["code"].dropna().astype(str).unique().tolist()
+    if len(dates) > 1 or len(codes) > 1:
+        raise ValueError("pair candidate lifecycle must contain one date/code")
+    side_code = np.fromiter(
+        (1 if _side(value) == "B" else -1 if _side(value) == "S" else 0 for value in work["side"]),
+        dtype=np.int8,
+        count=len(work),
+    )
+    return _OrderColumns(
+        date=dates[0] if dates else "",
+        code=codes[0] if codes else "",
+        order_id=work["order_id"].to_numpy(dtype=np.int64, copy=True),
+        submit_seq=work["submit_seq"].to_numpy(dtype=np.int64, copy=True),
+        submit_ts_ns=work["submit_ts"].to_numpy(dtype="datetime64[ns]").astype(np.int64),
+        side_code=side_code,
+        submit_price_tick=pd.to_numeric(
+            work["submit_price_tick"], errors="coerce"
+        ).to_numpy(dtype=np.float64, copy=True),
+        submit_qty=pd.to_numeric(work["submit_qty"], errors="coerce").to_numpy(
+            dtype=np.float64, copy=True
+        ),
+        channel_no=work["channel_no"].to_numpy(dtype=np.int64, copy=True),
+        canonical_position=np.arange(len(work), dtype=np.int64),
+        trade_events=work["trade_events"].to_numpy(dtype=object, copy=True),
+        cancel_events=work["cancel_events"].to_numpy(dtype=object, copy=True),
+    )
+
+
+def _flatten_cancel_columns(orders: _OrderColumns) -> _CancelColumns:
+    old_positions: list[int] = []
+    ordinals: list[int] = []
+    sequences: list[int] = []
+    timestamps: list[int] = []
+    before_values: list[float] = []
+    quantities: list[float] = []
+    for old_position in range(len(orders)):
+        if orders.side_code[old_position] == 0:
+            continue
+        for ordinal, event in enumerate(_event_dicts(orders.cancel_events[old_position])):
+            seq = _optional_integer(event.get("seq"))
+            timestamp = _optional_timestamp(event.get("ts"))
+            before = _optional_non_negative(event.get("remaining_before"))
+            after = _optional_non_negative(event.get("remaining_after"))
+            if (
+                seq is None
+                or timestamp is None
+                or before is None
+                or after is None
+                or after > before
+            ):
+                continue
+            quantity = before - after
+            if quantity <= 0:
+                continue
+            old_positions.append(old_position)
+            ordinals.append(ordinal)
+            sequences.append(seq)
+            timestamps.append(int(timestamp.value))
+            before_values.append(float(before))
+            quantities.append(float(quantity))
+    return _CancelColumns(
+        cancel_old_position=np.asarray(old_positions, dtype=np.int64),
+        cancel_original_ordinal=np.asarray(ordinals, dtype=np.int64),
+        cancel_seq=np.asarray(sequences, dtype=np.int64),
+        cancel_ts_ns=np.asarray(timestamps, dtype=np.int64),
+        remaining_before=np.asarray(before_values, dtype=np.float64),
+        cancel_event_qty=np.asarray(quantities, dtype=np.float64),
+    )
+
+
+def _build_child_event_csr(orders: _OrderColumns) -> _ChildEventCSR:
+    offsets = np.zeros(len(orders) + 1, dtype=np.int64)
+    child_sequences: list[int] = []
+    cumulative_consumed: list[float] = []
+    cumulative_trade_count: list[int] = []
+    for position in range(len(orders)):
+        children: list[tuple[int, str, float]] = []
+        for event in _event_dicts(orders.trade_events[position]):
+            seq = _optional_integer(event.get("seq"))
+            qty = _optional_non_negative(event.get("qty"))
+            if seq is not None and qty is not None:
+                children.append((seq, "trade", qty))
+        for event in _event_dicts(orders.cancel_events[position]):
+            seq = _optional_integer(event.get("seq"))
+            if seq is None:
+                continue
+            before = _optional_non_negative(event.get("remaining_before"))
+            after = _optional_non_negative(event.get("remaining_after"))
+            qty = (
+                before - after
+                if before is not None and after is not None
+                else _optional_non_negative(event.get("qty"))
+            )
+            if qty is not None:
+                children.append((seq, "cancel", qty))
+        consumed = 0.0
+        trade_count = 0
+        for seq, kind, qty in sorted(children):
+            consumed += qty
+            trade_count += int(kind == "trade" and qty > 0)
+            child_sequences.append(seq)
+            cumulative_consumed.append(consumed)
+            cumulative_trade_count.append(trade_count)
+        offsets[position + 1] = len(child_sequences)
+    return _ChildEventCSR(
+        child_offsets=offsets,
+        child_seq=np.asarray(child_sequences, dtype=np.int64),
+        child_cum_consumed=np.asarray(cumulative_consumed, dtype=np.float64),
+        child_cum_trade_count=np.asarray(cumulative_trade_count, dtype=np.int64),
+    )
+
+
+def _overlap_from_csr(
+    orders: _OrderColumns,
+    csr: _ChildEventCSR,
+    *,
+    replacement_positions: np.ndarray,
+    cancel_seq: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    positions = np.asarray(replacement_positions, dtype=np.int64)
+    sequences = np.asarray(cancel_seq, dtype=np.int64)
+    consumed = np.zeros(len(positions), dtype=np.float64)
+    trade_count = np.zeros(len(positions), dtype=np.int64)
+    for replacement in np.unique(positions):
+        mask_positions = np.flatnonzero(positions == replacement)
+        start = int(csr.child_offsets[replacement])
+        stop = int(csr.child_offsets[replacement + 1])
+        if start == stop:
+            continue
+        local = np.searchsorted(
+            csr.child_seq[start:stop],
+            sequences[mask_positions],
+            side="right",
+        )
+        present = local > 0
+        absolute = start + local[present] - 1
+        consumed[mask_positions[present]] = csr.child_cum_consumed[absolute]
+        trade_count[mask_positions[present]] = csr.child_cum_trade_count[absolute]
+    remaining = orders.submit_qty[positions] - consumed
+    return remaining > 0, trade_count > 0
+
+
+def _encode_segments(source_events: pd.DataFrame | None) -> _SegmentLookup:
+    if source_events is None:
+        return _SegmentLookup(
+            seq=np.empty(0, dtype=np.int64),
+            code=np.empty(0, dtype=np.int32),
+            labels=(DEFAULT_SEGMENT_ID,),
+            explicit=False,
+            suspended=False,
+        )
+    if "is_suspended" in source_events.columns:
+        suspended = source_events["is_suspended"].astype("boolean").fillna(False)
+        if bool(suspended.any()):
+            return _SegmentLookup(
+                seq=np.empty(0, dtype=np.int64),
+                code=np.empty(0, dtype=np.int32),
+                labels=(),
+                explicit=True,
+                suspended=True,
+            )
+    segment_column = next(
+        (
+            column
+            for column in ("trading_segment_id", "segment_id", "phase")
+            if column in source_events.columns
+        ),
+        None,
+    )
+    if segment_column is None:
+        return _SegmentLookup(
+            seq=np.empty(0, dtype=np.int64),
+            code=np.empty(0, dtype=np.int32),
+            labels=(DEFAULT_SEGMENT_ID,),
+            explicit=False,
+            suspended=False,
+        )
+    if "seq" not in source_events.columns:
+        raise ValueError("source_events with explicit segments must contain seq")
+    pairs: list[tuple[int, str]] = []
+    for raw_seq, raw_segment in source_events[["seq", segment_column]].itertuples(
+        index=False, name=None
+    ):
+        seq = _optional_integer(raw_seq)
+        segment = str(raw_segment).strip() if not pd.isna(raw_segment) else ""
+        if seq is not None and segment:
+            pairs.append((seq, segment))
+    pairs.sort()
+    unique_pairs: list[tuple[int, str]] = []
+    for seq, segment in pairs:
+        if unique_pairs and unique_pairs[-1][0] == seq:
+            if unique_pairs[-1][1] != segment:
+                raise ValueError(f"conflicting trading segment for seq={seq}")
+            continue
+        unique_pairs.append((seq, segment))
+    labels = tuple(sorted({segment for _, segment in unique_pairs}))
+    codes = {label: index for index, label in enumerate(labels)}
+    return _SegmentLookup(
+        seq=np.asarray([seq for seq, _ in unique_pairs], dtype=np.int64),
+        code=np.asarray([codes[segment] for _, segment in unique_pairs], dtype=np.int32),
+        labels=labels,
+        explicit=True,
+        suspended=False,
+    )
+
+
+def _structured_pair_keys(seq: np.ndarray, order_id: np.ndarray) -> np.ndarray:
+    sequences = np.asarray(seq, dtype=np.int64)
+    order_ids = np.asarray(order_id, dtype=np.int64)
+    if sequences.shape != order_ids.shape:
+        raise ValueError("structured pair key arrays must have the same shape")
+    keys = np.empty(sequences.shape, dtype=_PAIR_KEY_DTYPE)
+    keys["seq"] = sequences
+    keys["order_id"] = order_ids
+    return keys
+
+
+def _lookup_structured_keys(
+    sorted_keys: np.ndarray,
+    values: np.ndarray,
+    query_keys: np.ndarray,
+    *,
+    missing: float,
+) -> np.ndarray:
+    result = np.full(query_keys.shape, missing, dtype=np.asarray(values).dtype)
+    if sorted_keys.size == 0:
+        return result
+    positions = np.searchsorted(sorted_keys, query_keys, side="left")
+    valid = positions < sorted_keys.size
+    clipped = np.minimum(positions, sorted_keys.size - 1)
+    valid &= (
+        (sorted_keys["seq"][clipped] == query_keys["seq"])
+        & (sorted_keys["order_id"][clipped] == query_keys["order_id"])
+    )
+    result[valid] = values[clipped[valid]]
+    return result
+
+
+def _prepare_spread_lookup(event_prestate: pd.DataFrame) -> _SpreadLookup:
+    _require_columns(
+        event_prestate,
+        {"seq", "event_leg", "action_order_id", "spread_ticks_pre"},
+        "event_prestate",
+    )
+    cancel = event_prestate.loc[
+        event_prestate["event_leg"].astype(str).eq("cancel")
+    ]
+    sequences: list[int] = []
+    order_ids: list[int] = []
+    spreads: list[float] = []
+    for raw_seq, raw_order_id, raw_spread in cancel[
+        ["seq", "action_order_id", "spread_ticks_pre"]
+    ].itertuples(index=False, name=None):
+        seq = _optional_integer(raw_seq)
+        order_id = _optional_integer(raw_order_id)
+        spread = _optional_non_negative(raw_spread)
+        if seq is None or order_id is None:
+            continue
+        sequences.append(seq)
+        order_ids.append(order_id)
+        spreads.append(float(spread) if spread is not None else math.nan)
+    keys = _structured_pair_keys(
+        np.asarray(sequences, dtype=np.int64),
+        np.asarray(order_ids, dtype=np.int64),
+    )
+    if keys.size:
+        order = np.argsort(keys, kind="stable")
+        keys = keys[order]
+        values = np.asarray(spreads, dtype=np.float64)[order]
+        duplicate = (
+            (keys["seq"][1:] == keys["seq"][:-1])
+            & (keys["order_id"][1:] == keys["order_id"][:-1])
+        )
+        if duplicate.any():
+            first = int(np.flatnonzero(duplicate)[0])
+            key = (int(keys["seq"][first]), int(keys["order_id"][first]))
+            raise ValueError(f"duplicate cancellation pre-state row: {key}")
+    else:
+        values = np.empty(0, dtype=np.float64)
+    return _SpreadLookup(keys=keys, values=values)
+
 _INTEGER_COLUMNS = (
     "channel_no",
     "cancel_order_id",
