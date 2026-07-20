@@ -163,7 +163,7 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_batch_row_bound": int(store.batch_size),
         }
     # Test doubles and legacy no-data callers may still expose an empty frame.
-    if isinstance(store, pd.DataFrame) and store.empty:
+    if store is None or (isinstance(store, pd.DataFrame) and store.empty):
         return {
             "pair_candidate_raw_pair_count": 0,
             "pair_candidate_basic_rejected_count": 0,
@@ -366,6 +366,7 @@ class FormalPanelConsumer:
     output_root: Path
     preregister_path: Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
     frozen_parameters_path: Path = DEFAULT_FORMAL_PARAMS_FROZEN
+    phase: str = "all"
     emit_progress: bool = False
 
     def __call__(self, item):
@@ -406,6 +407,7 @@ class FormalPanelConsumer:
             str(Path(self.output_root).resolve()),
             str(Path(self.preregister_path).resolve()),
             str(Path(self.frozen_parameters_path).resolve()),
+            self.phase,
         )
         baseline_started = time.perf_counter()
         historical_baselines = load_hist_baseline_bundle(
@@ -427,19 +429,27 @@ class FormalPanelConsumer:
             historical_baselines=historical_baselines,
             pair_candidate_staging_path=pair_staging,
         )
-        pair_finalize_started = time.perf_counter()
-        write_pair_candidates(result.pair_candidates, pair_path)
-        pair_finalize_seconds = time.perf_counter() - pair_finalize_started
+        artifact_paths: list[str] = []
+        pair_finalize_seconds = 0.0
+        if result.pair_candidates is not None:
+            pair_finalize_started = time.perf_counter()
+            write_pair_candidates(result.pair_candidates, pair_path)
+            pair_finalize_seconds = time.perf_counter() - pair_finalize_started
+            artifact_paths.append(str(pair_path))
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         placebo_root = formal_placebo_sufficient_root(
             self.output_root, item.code, item.date
         )
-        placebo_started = time.perf_counter()
-        placebo_paths = write_placebo_sufficient(
-            result.placebo_sufficient, placebo_root
-        )
-        placebo_write_seconds = time.perf_counter() - placebo_started
-        result.pair_candidates.close(remove_owned_staging=False)
+        placebo_write_seconds = 0.0
+        if result.placebo_sufficient is not None:
+            placebo_started = time.perf_counter()
+            placebo_paths = write_placebo_sufficient(
+                result.placebo_sufficient, placebo_root
+            )
+            placebo_write_seconds = time.perf_counter() - placebo_started
+            artifact_paths.extend(str(path) for path in placebo_paths)
+        if result.pair_candidates is not None:
+            result.pair_candidates.close(remove_owned_staging=False)
         engine_phases = dict(getattr(result, "phase_seconds", {}))
         stock_day_phases = {
             "input_validation": float(input_validation_seconds),
@@ -484,7 +494,7 @@ class FormalPanelConsumer:
                 flush=True,
             )
         return ConsumerOutput(
-            artifact_paths=(str(pair_path), *(str(path) for path in placebo_paths)),
+            artifact_paths=tuple(artifact_paths),
             payload={
                 "row": result.row,
                 "factor_telemetry": tuple(asdict(value) for value in result.telemetry),
@@ -510,6 +520,7 @@ def _cached_engine(
     output_root: str,
     preregister_path: str,
     frozen_parameters_path: str,
+    phase: str,
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -519,7 +530,7 @@ def _cached_engine(
             frozen_parameters_path=frozen_parameters_path,
         ),
         scorer_registry=build_formal_scorer_registry(),
-        config=EngineConfig(output_root=Path(output_root)),
+        config=EngineConfig(output_root=Path(output_root), phase=phase),
     )
 
 
@@ -673,7 +684,7 @@ def run_formal_panel(
         universe = universe[universe["code"].isin(requested_code_filter)].copy()
 
     current_engine = engine or FormalFactorEngine.from_defaults(
-        config=EngineConfig(output_root=root)
+        config=EngineConfig(output_root=root, phase=phase)
     )
     formal_columns = tuple(current_engine.formal_columns)
     if not formal_columns or len(formal_columns) != len(set(formal_columns)):
@@ -772,6 +783,7 @@ def run_formal_panel(
             FormalPanelConsumer(
                 cfg=cfg,
                 output_root=root,
+                phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
             ),
         )
@@ -928,11 +940,13 @@ def run_formal_panel(
                     ),
                 )
                 row = empty.row.copy()
-                write_pair_candidates(empty.pair_candidates, pair_path)
-                write_placebo_sufficient(
-                    empty.placebo_sufficient,
-                    formal_placebo_sufficient_root(root, code, day),
-                )
+                if empty.pair_candidates is not None:
+                    write_pair_candidates(empty.pair_candidates, pair_path)
+                if empty.placebo_sufficient is not None:
+                    write_placebo_sufficient(
+                        empty.placebo_sufficient,
+                        formal_placebo_sufficient_root(root, code, day),
+                    )
                 pair_candidate_stocks.append(
                     {
                         "code": code,

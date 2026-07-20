@@ -12,10 +12,13 @@ from algobench.formal_engine import (
     EngineConfig,
     FormalFactorEngine,
     PreregisterCatalog,
+    ScorerRegistration,
+    ScorerRegistry,
     SHARED_ARTIFACT_PHASES,
     build_shared_artifacts,
     diagnostic_column,
 )
+from algobench.formal_artifact_graph import Artifact
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_placebo import build_placebo_sufficient
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
@@ -202,6 +205,16 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
         artifacts.event_prestate,
         artifacts.pair_candidates.to_frame(),
     )
+    pd.testing.assert_frame_equal(
+        legacy_placebo.anchors,
+        artifacts.placebo_sufficient.anchors,
+        check_exact=True,
+    )
+    pd.testing.assert_frame_equal(
+        legacy_placebo.orders,
+        artifacts.placebo_sufficient.orders,
+        check_exact=True,
+    )
     assert legacy_placebo.fingerprint == artifacts.placebo_sufficient.fingerprint
     artifacts.pair_candidates.close()
 
@@ -261,6 +274,143 @@ def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():
     assert by_id[blocked_id].reason == "blocked: synthetic blocked test"
     for column in pending_spec.formal_columns.values():
         assert pd.isna(result.row.iloc[0][column])
+
+
+def test_train_pending_builds_persisted_artifacts_but_not_impacts_or_aggregation(
+    monkeypatch,
+):
+    import algobench.formal_engine as module
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("unused train-phase artifact was built")
+
+    monkeypatch.setattr(module, "build_market_impacts", forbidden)
+    monkeypatch.setattr(
+        module.AggregationContext,
+        "from_lifecycle",
+        classmethod(forbidden),
+    )
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_load_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(phase="train"),
+    )
+
+    result = engine.run_stock_day(_synthetic_events())
+
+    assert result.pair_candidates is not None
+    assert result.placebo_sufficient is not None
+    assert result.phase_seconds["market_impacts_build"] == 0.0
+    assert {item.status for item in result.telemetry} == {"skipped"}
+    result.pair_candidates.close()
+
+
+def _single_logic_engine(
+    *,
+    artifacts: frozenset[Artifact],
+) -> FormalFactorEngine:
+    def scorer(shared, params):
+        return pd.Series(
+            0.5,
+            index=pd.Index(
+                shared.lifecycle["order_id"].astype("int64"), name="order_id"
+            ),
+            dtype="float64",
+        )
+
+    return FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(
+            _synthetically_calibrated_document()
+        ),
+        scorer_registry=ScorerRegistry(
+            (
+                ScorerRegistration(
+                    "cancel_presence",
+                    scorer,
+                    clocks=("clock_na",),
+                    artifacts=artifacts,
+                ),
+            )
+        ),
+        config=EngineConfig(phase="score"),
+    )
+
+
+def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
+    import algobench.formal_engine as module
+
+    calls = {"impacts": 0, "pairs": 0}
+    original_impacts = module.build_market_impacts
+    original_pairs = module.build_pair_candidate_store
+
+    def counted_impacts(*args, **kwargs):
+        calls["impacts"] += 1
+        return original_impacts(*args, **kwargs)
+
+    def counted_pairs(*args, **kwargs):
+        calls["pairs"] += 1
+        return original_pairs(*args, **kwargs)
+
+    monkeypatch.setattr(module, "build_market_impacts", counted_impacts)
+    monkeypatch.setattr(module, "build_pair_candidate_store", counted_pairs)
+    engine = _single_logic_engine(artifacts=frozenset({Artifact.IMPACTS}))
+
+    result = engine.run_stock_day(_synthetic_events())
+
+    assert calls == {"impacts": 1, "pairs": 0}
+    assert result.pair_candidates is None
+    assert result.placebo_sufficient is None
+
+
+def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
+    import algobench.formal_engine as module
+
+    calls = {"impacts": 0, "pairs": 0}
+    original_pairs = module.build_pair_candidate_store
+
+    def forbidden_impacts(*args, **kwargs):
+        calls["impacts"] += 1
+        raise AssertionError("pair-only scorer built market impacts")
+
+    def counted_pairs(*args, **kwargs):
+        calls["pairs"] += 1
+        return original_pairs(*args, **kwargs)
+
+    monkeypatch.setattr(module, "build_market_impacts", forbidden_impacts)
+    monkeypatch.setattr(module, "build_pair_candidate_store", counted_pairs)
+    engine = _single_logic_engine(artifacts=frozenset({Artifact.PAIRS}))
+
+    result = engine.run_stock_day(_synthetic_events())
+
+    assert calls == {"impacts": 0, "pairs": 1}
+    assert result.pair_candidates is not None
+    assert result.placebo_sufficient is None
+    result.pair_candidates.close()
+
+
+def test_score_all_static_skip_builds_no_shared_artifacts(monkeypatch):
+    import algobench.formal_engine as module
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("static-skipped score phase built shared artifacts")
+
+    monkeypatch.setattr(module, "build_shared_artifacts", forbidden)
+    monkeypatch.setattr(
+        module.AggregationContext,
+        "from_lifecycle",
+        classmethod(forbidden),
+    )
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_load_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(phase="score"),
+    )
+
+    result = engine.run_stock_day(_synthetic_events())
+
+    assert result.pair_candidates is None
+    assert result.placebo_sufficient is None
+    assert {item.status for item in result.telemetry} == {"skipped"}
 
 
 def test_stock_day_without_evidence_orders_keeps_the_daily_row():

@@ -24,6 +24,13 @@ import yaml
 
 from .event_prestate import build_event_prestate
 from .event_windows import canonicalize_event_block, split_event_windows
+from .formal_artifact_graph import (
+    ALL_ARTIFACTS,
+    Artifact,
+    ArtifactGraph,
+    dependency_closure,
+    persisted_artifacts,
+)
 from .formal_aggregation import (
     AggregationContext,
     AggregationResult,
@@ -251,11 +258,9 @@ class SharedArtifacts:
     lifecycle: pd.DataFrame
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
-    pair_candidates: PairCandidateStore
+    pair_candidates: PairCandidateStore | None
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
-    placebo_sufficient: PlaceboSufficientArtifact = field(
-        default_factory=empty_placebo_sufficient
-    )
+    placebo_sufficient: PlaceboSufficientArtifact | None = None
     historical_baselines: Mapping[str, pd.DataFrame] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -295,6 +300,11 @@ class ScorerRegistration:
     calibrations: tuple[str, ...] = ()
     baseline_kinds: tuple[str, ...] = ()
     specification_ids: tuple[str, ...] = ()
+    artifacts: frozenset[Artifact] = field(
+        default_factory=lambda: frozenset(
+            {Artifact.PRESTATE, Artifact.LIFECYCLE}
+        )
+    )
 
     def __post_init__(self) -> None:
         logic = str(self.base_logic).strip()
@@ -305,6 +315,11 @@ class ScorerRegistration:
         if not str(self.horizon_anchor_column).strip():
             raise ValueError("horizon_anchor_column is required")
         object.__setattr__(self, "base_logic", logic)
+        object.__setattr__(
+            self,
+            "artifacts",
+            frozenset(Artifact(value) for value in self.artifacts),
+        )
 
     def supports(self, specification: "RegisteredSpecification") -> bool:
         if specification.base_logic != self.base_logic:
@@ -461,6 +476,7 @@ class EngineConfig:
     kernel_floor: float = 0.01
     pair_candidate_window_seconds: float = 300.0
     pair_candidate_window_events: int = 100_000
+    phase: str = "all"
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
 
     def __post_init__(self) -> None:
@@ -486,6 +502,10 @@ class EngineConfig:
         if pair_events <= 0 or float(pair_events) != float(self.pair_candidate_window_events):
             raise ValueError("pair_candidate_window_events must be a positive integer")
         object.__setattr__(self, "pair_candidate_window_events", pair_events)
+        phase = str(self.phase).strip().lower()
+        if phase not in {"all", "train", "score"}:
+            raise ValueError("phase must be one of: all, train, score")
+        object.__setattr__(self, "phase", phase)
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -520,8 +540,8 @@ class FormalStockDayResult:
     row: pd.DataFrame
     telemetry: tuple[FactorTelemetry, ...]
     formal_columns: tuple[str, ...]
-    pair_candidates: PairCandidateStore
-    placebo_sufficient: PlaceboSufficientArtifact
+    pair_candidates: PairCandidateStore | None
+    placebo_sufficient: PlaceboSufficientArtifact | None
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
     cache_counts: Mapping[str, int] = field(default_factory=dict)
@@ -544,8 +564,9 @@ def build_shared_artifacts(
     pair_candidate_window_events: int = 100_000,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     pair_candidate_staging_path: str | Path | None = None,
+    required_artifacts: Iterable[Artifact | str] | None = None,
 ) -> SharedArtifacts:
-    """Build each shared formal artifact exactly once for one stock-day."""
+    """Lazily build the selected shared artifacts once for one stock-day."""
 
     phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
     phase_started = time.perf_counter()
@@ -554,87 +575,128 @@ def build_shared_artifacts(
     phase_seconds["event_window_prepare"] = (
         time.perf_counter() - phase_started
     )
-    phase_started = time.perf_counter()
-    event_prestate = build_event_prestate(
-        windows,
-        top_n=prestate_top_n,
-        trade_lookback_ms=trade_lookback_ms,
+    selected = dependency_closure(
+        ALL_ARTIFACTS if required_artifacts is None else required_artifacts
     )
-    phase_seconds["event_prestate_build"] = (
-        time.perf_counter() - phase_started
-    )
-    phase_started = time.perf_counter()
-    lifecycle = build_formal_lifecycle(windows, event_prestate=event_prestate)
-    phase_seconds["lifecycle_build"] = time.perf_counter() - phase_started
-    if lifecycle.empty:
-        raise NoEvidenceOrders("formal stock-day has no evidence-window order")
-    codes = lifecycle["code"].astype(str).unique().tolist()
-    dates = lifecycle["date"].astype(str).unique().tolist()
-    if len(codes) != 1 or len(dates) != 1:
-        raise ValueError("shared artifacts require exactly one code and date")
+    if Artifact.LIFECYCLE not in selected:
+        raise ValueError("shared artifacts require lifecycle identity")
 
-    order_prestate = event_prestate.loc[event_prestate["event_leg"].eq("order")].copy()
-    if order_prestate["action_order_id"].duplicated().any():
-        raise ValueError("order prestate must contain one submit row per order_id")
-    order_prestate = order_prestate.set_index("action_order_id", drop=False)
-    order_prestate.index = pd.Index(order_prestate.index.astype("int64"), name="order_id")
-    staging_path = (
-        Path(pair_candidate_staging_path)
-        if pair_candidate_staging_path is not None
-        else _unique_pair_staging_path(
-            DEFAULT_OUTPUT_ROOT / ".pair-candidate-staging" / "components.parquet"
+    identity: dict[str, str] = {}
+
+    def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
+        started = time.perf_counter()
+        value = build_event_prestate(
+            windows,
+            top_n=prestate_top_n,
+            trade_lookback_ms=trade_lookback_ms,
         )
-    )
-    pair_candidates = build_pair_candidate_store(
-        lifecycle,
-        event_prestate,
-        staging_path=staging_path,
-        source_events=windows.evidence_events,
-        max_wall_seconds=pair_candidate_window_seconds,
-        max_event_count=pair_candidate_window_events,
-        date=dates[0],
-        code=codes[0],
-    )
-    pair_stats = pair_candidates.stats
-    phase_seconds.update(
+        phase_seconds["event_prestate_build"] = time.perf_counter() - started
+        return value
+
+    def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
+        started = time.perf_counter()
+        value = build_formal_lifecycle(
+            windows, event_prestate=graph.get(Artifact.PRESTATE)
+        )
+        phase_seconds["lifecycle_build"] = time.perf_counter() - started
+        if value.empty:
+            raise NoEvidenceOrders("formal stock-day has no evidence-window order")
+        codes = value["code"].astype(str).unique().tolist()
+        dates = value["date"].astype(str).unique().tolist()
+        if len(codes) != 1 or len(dates) != 1:
+            raise ValueError("shared artifacts require exactly one code and date")
+        identity.update(code=codes[0], date=dates[0])
+        return value
+
+    def build_order_prestate(graph: ArtifactGraph) -> pd.DataFrame:
+        value = graph.get(Artifact.PRESTATE)
+        result = value.loc[value["event_leg"].eq("order")].copy()
+        if result["action_order_id"].duplicated().any():
+            raise ValueError("order prestate must contain one submit row per order_id")
+        result = result.set_index("action_order_id", drop=False)
+        result.index = pd.Index(result.index.astype("int64"), name="order_id")
+        return result
+
+    def build_pairs(graph: ArtifactGraph) -> PairCandidateStore:
+        lifecycle = graph.get(Artifact.LIFECYCLE)
+        event_prestate = graph.get(Artifact.PRESTATE)
+        staging_path = (
+            Path(pair_candidate_staging_path)
+            if pair_candidate_staging_path is not None
+            else _unique_pair_staging_path(
+                DEFAULT_OUTPUT_ROOT
+                / ".pair-candidate-staging"
+                / "components.parquet"
+            )
+        )
+        value = build_pair_candidate_store(
+            lifecycle,
+            event_prestate,
+            staging_path=staging_path,
+            source_events=windows.evidence_events,
+            max_wall_seconds=pair_candidate_window_seconds,
+            max_event_count=pair_candidate_window_events,
+            date=identity["date"],
+            code=identity["code"],
+        )
+        stats = value.stats
+        phase_seconds.update(
+            {
+                "pair_prepare": float(stats.prepare_seconds),
+                "pair_window_enumeration": float(
+                    stats.window_enumeration_seconds
+                ),
+                "pair_overlap_lookup": float(stats.overlap_lookup_seconds),
+                "pair_arrow_encode": float(stats.arrow_encode_seconds),
+                "pair_parquet_write": float(stats.parquet_write_seconds),
+            }
+        )
+        return value
+
+    def build_impacts(graph: ArtifactGraph) -> pd.DataFrame:
+        started = time.perf_counter()
+        value = build_market_impacts(graph.get(Artifact.PRESTATE))
+        phase_seconds["market_impacts_build"] = time.perf_counter() - started
+        return value
+
+    def build_placebo(graph: ArtifactGraph) -> PlaceboSufficientArtifact:
+        pair_candidates = graph.get(Artifact.PAIRS)
+        started = time.perf_counter()
+        replacement_order_ids = pair_candidates.replacement_order_ids()
+        phase_seconds["pair_replacement_id_collect"] = (
+            time.perf_counter() - started
+        )
+        started = time.perf_counter()
+        value = build_placebo_sufficient(
+            graph.get(Artifact.LIFECYCLE),
+            graph.get(Artifact.PRESTATE),
+            observed_replacement_ids=replacement_order_ids,
+        )
+        phase_seconds["placebo_build"] = time.perf_counter() - started
+        return value
+
+    graph = ArtifactGraph(
         {
-            "pair_prepare": float(pair_stats.prepare_seconds),
-            "pair_window_enumeration": float(
-                pair_stats.window_enumeration_seconds
-            ),
-            "pair_overlap_lookup": float(
-                pair_stats.overlap_lookup_seconds
-            ),
-            "pair_arrow_encode": float(pair_stats.arrow_encode_seconds),
-            "pair_parquet_write": float(pair_stats.parquet_write_seconds),
+            Artifact.PRESTATE: build_prestate,
+            Artifact.LIFECYCLE: build_lifecycle,
+            Artifact.ORDER_PRESTATE: build_order_prestate,
+            Artifact.PAIRS: build_pairs,
+            Artifact.IMPACTS: build_impacts,
+            Artifact.PLACEBO: build_placebo,
         }
     )
-    phase_started = time.perf_counter()
-    replacement_order_ids = pair_candidates.replacement_order_ids()
-    phase_seconds["pair_replacement_id_collect"] = (
-        time.perf_counter() - phase_started
-    )
-    phase_started = time.perf_counter()
-    market_impacts = build_market_impacts(event_prestate)
-    phase_seconds["market_impacts_build"] = (
-        time.perf_counter() - phase_started
-    )
-    phase_started = time.perf_counter()
-    placebo_sufficient = build_placebo_sufficient(
-        lifecycle,
-        event_prestate,
-        observed_replacement_ids=replacement_order_ids,
-    )
-    phase_seconds["placebo_build"] = time.perf_counter() - phase_started
+    graph.build(selected)
+    lifecycle = graph.get(Artifact.LIFECYCLE)
+    event_prestate = graph.get(Artifact.PRESTATE)
     return SharedArtifacts(
-        code=codes[0],
-        date=dates[0],
+        code=identity["code"],
+        date=identity["date"],
         lifecycle=lifecycle,
         event_prestate=event_prestate,
-        order_prestate=order_prestate,
-        pair_candidates=pair_candidates,
-        market_impacts=market_impacts,
-        placebo_sufficient=placebo_sufficient,
+        order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
+        pair_candidates=graph.peek(Artifact.PAIRS),
+        market_impacts=graph.peek(Artifact.IMPACTS, pd.DataFrame()),
+        placebo_sufficient=graph.peek(Artifact.PLACEBO),
         historical_baselines=MappingProxyType(
             {
                 str(kind): frame.copy()
@@ -700,6 +762,37 @@ class FormalFactorEngine:
             "scorer_total": 0.0,
             "aggregation_total": 0.0,
         }
+        baseline_views = historical_baselines or {}
+        pre_artifact_skip_reasons = {
+            specification.specification_id: _pre_artifact_skip_reason(
+                specification,
+                self.scorer_registry[specification.base_logic],
+                baseline_views,
+            )
+            for specification in self.specifications
+        }
+        active_specifications = tuple(
+            specification
+            for specification in self.specifications
+            if pre_artifact_skip_reasons[specification.specification_id] is None
+        )
+        required = set(persisted_artifacts(self.config.phase))
+        if active_specifications:
+            required.add(Artifact.LIFECYCLE)
+            for specification in active_specifications:
+                required.update(
+                    self.scorer_registry[specification.base_logic].artifacts
+                )
+        if not required:
+            resolved_code, resolved_date = _stock_day_identity(
+                events, code=code, date=date
+            )
+            return self._static_skipped_stock_day_result(
+                resolved_code,
+                resolved_date,
+                skip_reasons=pre_artifact_skip_reasons,
+                phase_seconds=phase_seconds,
+            )
         shared_started = time.perf_counter()
         try:
             artifacts = build_shared_artifacts(
@@ -709,6 +802,7 @@ class FormalFactorEngine:
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
                 historical_baselines=historical_baselines,
+                required_artifacts=required,
                 pair_candidate_staging_path=(
                     Path(pair_candidate_staging_path)
                     if pair_candidate_staging_path is not None
@@ -749,16 +843,18 @@ class FormalFactorEngine:
             time.perf_counter() - baseline_validation_started
         )
         workspace = ScoringWorkspace()
-        aggregation_context_started = time.perf_counter()
-        aggregation_context = AggregationContext.from_lifecycle(
-            artifacts.lifecycle,
-            price_tick_scale=self.config.price_tick_scale,
-        )
-        aggregation_context_seconds = (
-            time.perf_counter() - aggregation_context_started
-        )
-        phase_seconds["aggregation_total"] += aggregation_context_seconds
-        workspace.add_phase("aggregation", aggregation_context_seconds)
+        aggregation_context: AggregationContext | None = None
+        if active_specifications:
+            aggregation_context_started = time.perf_counter()
+            aggregation_context = AggregationContext.from_lifecycle(
+                artifacts.lifecycle,
+                price_tick_scale=self.config.price_tick_scale,
+            )
+            aggregation_context_seconds = (
+                time.perf_counter() - aggregation_context_started
+            )
+            phase_seconds["aggregation_total"] += aggregation_context_seconds
+            workspace.add_phase("aggregation", aggregation_context_seconds)
         row: dict[str, object] = {
             "date": artifacts.date,
             "code": artifacts.code,
@@ -777,14 +873,9 @@ class FormalFactorEngine:
                     for name in _diagnostic_names()
                 }
             )
-            skip_reason = _specification_skip_reason(specification)
-            baseline_reason = _historical_baseline_skip_reason(
-                artifacts, registration, specification
-            )
-            if skip_reason is None or (
-                skip_reason == "pending_calibration" and baseline_reason is not None
-            ):
-                skip_reason = baseline_reason
+            skip_reason = pre_artifact_skip_reasons[
+                specification.specification_id
+            ]
             if skip_reason is not None:
                 telemetry.append(
                     FactorTelemetry(
@@ -872,6 +963,10 @@ class FormalFactorEngine:
                 phase_before=scorer_phase_before,
             )
             aggregation_started = time.perf_counter()
+            if aggregation_context is None:
+                raise RuntimeError(
+                    "active formal specification missing aggregation context"
+                )
             if isinstance(raw_output, ScorerOutput):
                 scores = _validated_scores(raw_output.scores)
                 anchors = _validated_horizon_anchors(raw_output.horizon_anchors)
@@ -962,6 +1057,77 @@ class FormalFactorEngine:
             cache_counts=MappingProxyType(cache_counts),
         )
 
+    def _static_skipped_stock_day_result(
+        self,
+        code: str,
+        date: str,
+        *,
+        skip_reasons: Mapping[str, str | None],
+        phase_seconds: Mapping[str, float],
+    ) -> FormalStockDayResult:
+        row: dict[str, object] = {
+            "date": date,
+            "code": str(code).zfill(6),
+            "engine_schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
+            "config_hash": self.config.config_hash,
+            "registry_hash": self.catalog.registry_hash,
+            "scorer_registry_hash": self.scorer_registry.registry_hash,
+        }
+        telemetry: list[FactorTelemetry] = []
+        for specification in self.specifications:
+            registration = self.scorer_registry[specification.base_logic]
+            reason = skip_reasons.get(specification.specification_id)
+            if reason is None:
+                raise RuntimeError(
+                    "static skipped result received an active specification"
+                )
+            row.update(
+                {
+                    column: math.nan
+                    for column in specification.formal_columns.values()
+                }
+            )
+            row.update(
+                {
+                    diagnostic_column(specification.specification_id, name): math.nan
+                    for name in _diagnostic_names()
+                }
+            )
+            telemetry.append(
+                FactorTelemetry(
+                    specification_id=specification.specification_id,
+                    base_logic=specification.base_logic,
+                    status="skipped",
+                    reason=reason,
+                    horizon_anchor_column=registration.horizon_anchor_column,
+                    horizon_seconds=None,
+                    score_na_count=0,
+                    right_censored_count=0,
+                )
+            )
+        identity = (
+            "date",
+            "code",
+            "engine_schema_version",
+            "config_hash",
+            "registry_hash",
+            "scorer_registry_hash",
+        )
+        diagnostics = tuple(
+            column for column in row if column.startswith("diag__")
+        )
+        output = pd.DataFrame(
+            [row], columns=[*identity, *self.formal_columns, *diagnostics]
+        )
+        return FormalStockDayResult(
+            row=output,
+            telemetry=tuple(telemetry),
+            formal_columns=self.formal_columns,
+            pair_candidates=None,
+            placebo_sufficient=None,
+            phase_seconds=MappingProxyType(dict(phase_seconds)),
+        )
+
     def _empty_stock_day_result(
         self,
         code: str,
@@ -1010,11 +1176,9 @@ class FormalFactorEngine:
         )
         diagnostics = tuple(column for column in row if column.startswith("diag__"))
         output = pd.DataFrame([row], columns=[*identity, *self.formal_columns, *diagnostics])
-        return FormalStockDayResult(
-            row=output,
-            telemetry=tuple(telemetry),
-            formal_columns=self.formal_columns,
-            pair_candidates=build_pair_candidate_store(
+        persist = dependency_closure(persisted_artifacts(self.config.phase))
+        empty_pairs = (
+            build_pair_candidate_store(
                 pd.DataFrame(
                     columns=[
                         "date", "code", "channel_no", "order_id", "submit_seq",
@@ -1036,8 +1200,20 @@ class FormalFactorEngine:
                 ),
                 date=date,
                 code=code,
+            )
+            if Artifact.PAIRS in persist
+            else None
+        )
+        return FormalStockDayResult(
+            row=output,
+            telemetry=tuple(telemetry),
+            formal_columns=self.formal_columns,
+            pair_candidates=empty_pairs,
+            placebo_sufficient=(
+                empty_placebo_sufficient()
+                if Artifact.PLACEBO in persist
+                else None
             ),
-            placebo_sufficient=empty_placebo_sufficient(),
             phase_seconds=MappingProxyType(dict(phase_seconds or {})),
         )
 
@@ -1088,17 +1264,17 @@ class FormalFactorEngine:
                 raise ValueError(f"stock-day date mismatch: expected={day} actual={actual['date']}")
             results.append(result)
             telemetry.extend(result.telemetry)
-            write_pair_candidates(
-                result.pair_candidates,
-                pair_path,
-            )
-            write_placebo_sufficient(
-                result.placebo_sufficient,
-                formal_placebo_sufficient_root(
-                    self.config.output_root, str(expected_code), day
-                ),
-            )
-            result.pair_candidates.close(remove_owned_staging=False)
+            if result.pair_candidates is not None:
+                write_pair_candidates(result.pair_candidates, pair_path)
+            if result.placebo_sufficient is not None:
+                write_placebo_sufficient(
+                    result.placebo_sufficient,
+                    formal_placebo_sufficient_root(
+                        self.config.output_root, str(expected_code), day
+                    ),
+                )
+            if result.pair_candidates is not None:
+                result.pair_candidates.close(remove_owned_staging=False)
         if not results:
             raise ValueError("run_day requires at least one stock-day event frame")
 
@@ -1207,10 +1383,20 @@ def _historical_baseline_skip_reason(
     registration: ScorerRegistration,
     specification: RegisteredSpecification,
 ) -> str | None:
+    return _baseline_skip_reason(
+        artifacts.historical_baselines, registration, specification
+    )
+
+
+def _baseline_skip_reason(
+    baselines: Mapping[str, pd.DataFrame],
+    registration: ScorerRegistration,
+    specification: RegisteredSpecification,
+) -> str | None:
     if not registration.baseline_kinds:
         return None
     for kind in registration.baseline_kinds:
-        frame = artifacts.historical_baselines.get(kind)
+        frame = baselines.get(kind)
         if frame is None or frame.empty:
             return f"blocked: missing_hist_baseline:{kind}"
         if "calibration" not in frame.columns:
@@ -1221,6 +1407,22 @@ def _historical_baseline_skip_reason(
                 f"{specification.calibration}"
             )
     return None
+
+
+def _pre_artifact_skip_reason(
+    specification: RegisteredSpecification,
+    registration: ScorerRegistration,
+    baselines: Mapping[str, pd.DataFrame],
+) -> str | None:
+    static_reason = _specification_skip_reason(specification)
+    baseline_reason = _baseline_skip_reason(
+        baselines, registration, specification
+    )
+    if static_reason is None or (
+        static_reason == "pending_calibration" and baseline_reason is not None
+    ):
+        return baseline_reason
+    return static_reason
 
 
 def _record_scorer_remainder(

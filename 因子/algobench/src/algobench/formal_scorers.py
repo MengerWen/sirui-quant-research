@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_right
+from dataclasses import replace
 from statistics import NormalDist
 import time
 from typing import Callable
@@ -16,6 +17,7 @@ from .formal_chains import (
     build_aggressive_clusters,
     build_order_chains,
 )
+from .formal_artifact_graph import Artifact
 from .formal_engine import (
     HistoricalBaselineBlocked,
     ScoreParameters,
@@ -2099,7 +2101,88 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             matchings=("match_na", "match_local_best"),
         ),
     )
-    return ScorerRegistry(registrations)
+    return ScorerRegistry(
+        replace(
+            registration,
+            artifacts=_artifacts_for_logic(registration.base_logic),
+        )
+        for registration in registrations
+    )
+
+
+_PAIR_ARTIFACT_LOGICS = frozenset(
+    {
+        "soft_repost",
+        "urgent_repost",
+        "residual_size_repost",
+        "same_level_refresh",
+        "price_saving_repost",
+        "aggressive_repost",
+        "queue_improving_repost",
+        "split_reallocation",
+        "merge_reallocation",
+        "cancel_to_marketable",
+        "fill_then_reallocate",
+        "cancel_repost_burst",
+        "queue_optimizing_run",
+        "queue_dilution_response",
+        "child_execution_sequence",
+        "liquidity_switching_cycle",
+        "soft_run_membership",
+        "long_run_saturation",
+        "high_confidence_run",
+        "repricing_run",
+        "bbo_following_run",
+        "cost_saving_run",
+        "aggressive_escalation_run",
+        "execution_completing_run",
+        "state_adaptive_run",
+        "two_sided_quote_management",
+        "reactive_nonperiodic_run",
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+        "unexpected_response",
+        "active_revision_cycle",
+        "cost_improving_completed_cycle",
+    }
+)
+
+_IMPACT_ARTIFACT_LOGICS = frozenset(
+    {
+        "state_adaptive_run",
+        "two_sided_quote_management",
+        "reactive_nonperiodic_run",
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+        "unexpected_response",
+        "active_revision_cycle",
+    }
+)
+
+_PLACEBO_ARTIFACT_LOGICS = frozenset({"two_sided_quote_management"})
+
+
+def _artifacts_for_logic(base_logic: str) -> frozenset[Artifact]:
+    """The audited, explicit shared-artifact contract for one scorer."""
+
+    required = {
+        Artifact.PRESTATE,
+        Artifact.LIFECYCLE,
+        Artifact.ORDER_PRESTATE,
+    }
+    if base_logic in _PAIR_ARTIFACT_LOGICS:
+        required.add(Artifact.PAIRS)
+    if base_logic in _IMPACT_ARTIFACT_LOGICS:
+        required.add(Artifact.IMPACTS)
+    if base_logic in _PLACEBO_ARTIFACT_LOGICS:
+        required.add(Artifact.PLACEBO)
+    return frozenset(required)
 
 
 def _scored_pair_edges(

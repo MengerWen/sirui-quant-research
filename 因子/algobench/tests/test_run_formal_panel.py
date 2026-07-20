@@ -114,3 +114,30 @@ def test_cli_forwards_independent_output_root_without_resume(
     assert module.main(["--output-root", str(canary_root)]) == 0
     assert captured["output_root"] == canary_root
     assert captured["resume"] is False
+
+
+def test_cli_normalises_deduplicates_and_forwards_szse_canary_codes(monkeypatch):
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+
+    def fake_run_formal_panel(cfg, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            dates=(),
+            processed_dates=(),
+            skipped_dates=(),
+            failed_dates=(),
+        )
+
+    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+
+    assert module.main(["--codes", "725,300059,000725"]) == 0
+    assert captured["codes"] == ("000725", "300059")
+
+
+def test_cli_rejects_non_szse_canary_codes():
+    module = _load_module()
+
+    with pytest.raises(SystemExit):
+        module.build_parser().parse_args(["--codes", "600000"])

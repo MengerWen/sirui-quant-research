@@ -29,8 +29,19 @@ from algobench.formal_panel import (  # noqa: E402
     PHASE_BOUNDS,
     RESEARCH_END,
     RESEARCH_START,
+    assert_szse_codes,
     run_formal_panel,
 )
+
+
+def _parse_codes(value: str) -> tuple[str, ...]:
+    raw = tuple(part.strip() for part in str(value).split(",") if part.strip())
+    if not raw:
+        raise argparse.ArgumentTypeError("--codes requires at least one code")
+    try:
+        return assert_szse_codes(raw, label="--codes canary")
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -83,6 +94,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
     parser.add_argument(
+        "--codes",
+        type=_parse_codes,
+        help="audited canary codes, comma-separated (for example 000725,300059)",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=ALGOBENCH_ROOT / "configs" / "attention_ic_1d3d.yaml",
@@ -106,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
         emit_stock_day_progress=args.stock_day_progress,
         resume=args.resume,
         phase=args.phase,
+        codes=args.codes,
         output_root=args.output_root,
     )
     print(
