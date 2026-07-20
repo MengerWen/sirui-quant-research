@@ -177,6 +177,10 @@ class _FakeScheduler:
                             "table_rows": {"order": 10, "trade": 15, "cancel": 5},
                             "event_seconds": 0.05,
                             "factor_seconds": 0.15,
+                            "pair_candidate_raw_pair_count": 32,
+                            "pair_candidate_basic_rejected_count": 10,
+                            "pair_candidate_overlap_checked_count": 18,
+                            "pair_candidate_accepted_pair_count": 12,
                             "pair_candidate_rows": 12,
                             "pair_candidate_batches": 2,
                             "pair_candidate_arrow_bytes": 1200,
@@ -330,6 +334,10 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         assert telemetry["l2_query_count"] == 3
         assert telemetry["l2_replay_count"] == 0
         assert telemetry["pair_candidate_rows"] == 24
+        assert telemetry["pair_candidate_raw_pair_count"] == 64
+        assert telemetry["pair_candidate_basic_rejected_count"] == 20
+        assert telemetry["pair_candidate_overlap_checked_count"] == 36
+        assert telemetry["pair_candidate_accepted_pair_count"] == 24
         assert telemetry["pair_candidate_batches"] == 4
         assert telemetry["pair_candidate_arrow_bytes"] == 2400
         assert telemetry["pair_candidate_max_stock_rows"] == 12

@@ -17,8 +17,14 @@ import time
 from typing import Any, Mapping, Sequence
 import uuid
 
+import pyarrow.parquet as pq
+
 
 CGROUP_ROOT = Path("/sys/fs/cgroup")
+FORMAL_SHARED_ARTIFACT_BASELINE_REVISION = (
+    "0f96bd77649760e0342e39482f830a0b57d08179"
+)
+FORMAL_HEAVY_STOCK_CODES = ("000725", "300059", "000955")
 SIZE_PATTERN = re.compile(r"^([1-9][0-9]*)([KMGT]?)$", re.IGNORECASE)
 FORMAL_SUMMARY_PATTERN = re.compile(
     r"formal-panel dates=1 processed=1 skipped=0 failed=0"
@@ -321,6 +327,91 @@ def _sha256(path: Path) -> str | None:
     return digest.hexdigest()
 
 
+def _parquet_artifact_summary(path: Path) -> dict[str, Any]:
+    """Describe one derived Parquet artifact without materializing its rows."""
+
+    if not path.is_file():
+        return {
+            "path": str(path),
+            "exists": False,
+            "rows": 0,
+            "schema": [],
+            "null_counts": {},
+            "sha256": None,
+        }
+    try:
+        parquet = pq.ParquetFile(path)
+    except (OSError, ValueError) as exc:
+        return {
+            "path": str(path),
+            "exists": True,
+            "bytes": int(path.stat().st_size),
+            "rows": None,
+            "schema": [],
+            "null_counts": {},
+            "sha256": _sha256(path),
+            "error": str(exc),
+        }
+    schema = [
+        {
+            "name": field.name,
+            "dtype": str(field.type),
+            "nullable": bool(field.nullable),
+        }
+        for field in parquet.schema_arrow
+    ]
+    null_counts: dict[str, int | None] = {}
+    for column_index, name in enumerate(parquet.schema_arrow.names):
+        total = 0
+        available = True
+        for row_group_index in range(parquet.metadata.num_row_groups):
+            statistics = parquet.metadata.row_group(row_group_index).column(
+                column_index
+            ).statistics
+            if statistics is None or statistics.null_count is None:
+                available = False
+                break
+            total += int(statistics.null_count)
+        null_counts[name] = total if available else None
+    return {
+        "path": str(path),
+        "exists": True,
+        "bytes": int(path.stat().st_size),
+        "rows": int(parquet.metadata.num_rows),
+        "row_groups": int(parquet.metadata.num_row_groups),
+        "schema": schema,
+        "null_counts": null_counts,
+        "sha256": _sha256(path),
+    }
+
+
+def _tree_structure_fingerprint(path: Path) -> dict[str, Any]:
+    """Hash derived artifact paths and sizes without reading their row payload."""
+
+    digest = hashlib.sha256()
+    files = 0
+    total_bytes = 0
+    if path.is_dir():
+        for item in sorted(
+            (candidate for candidate in path.rglob("*") if candidate.is_file()),
+            key=lambda candidate: candidate.relative_to(path).as_posix(),
+        ):
+            relative = item.relative_to(path).as_posix()
+            size = int(item.stat().st_size)
+            digest.update(relative.encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(str(size).encode("ascii"))
+            digest.update(b"\n")
+            files += 1
+            total_bytes += size
+    return {
+        "path": str(path),
+        "files": files,
+        "bytes": total_bytes,
+        "structure_fingerprint": digest.hexdigest(),
+    }
+
+
 def _parse_size(value: str) -> int:
     match = SIZE_PATTERN.fullmatch(value.strip())
     if match is None:
@@ -450,6 +541,9 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         f"- Status: **{report.get('status', 'UNKNOWN')}**",
         f"- Date: `{report.get('date')}`",
         f"- Revision: `{report.get('revision')}`",
+        f"- Baseline revision: `{report.get('baseline_revision')}`",
+        f"- Universe hash: `{report.get('universe_hash')}`",
+        f"- Config hash: `{report.get('config_hash')}`",
         f"- Wall time: {_format_duration(report.get('wall_seconds'))}",
         (
             "- Peak cgroup memory: "
@@ -473,6 +567,12 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             f"{int(total.get('files', 0)):,} files"
         ),
         f"- Pair candidate rows: {int(pair_candidates.get('rows', 0)):,}",
+        (
+            "- Pair funnel raw / overlap checked / accepted: "
+            f"{int(pair_candidates.get('raw_pair_count', 0)):,} / "
+            f"{int(pair_candidates.get('overlap_checked_count', 0)):,} / "
+            f"{int(pair_candidates.get('accepted_pair_count', 0)):,}"
+        ),
         (
             "- Pair candidate schema/base/derived columns: "
             f"`{pair_candidates.get('schema_version')}` / "
@@ -864,6 +964,26 @@ def _summarize(args: argparse.Namespace) -> int:
         }
     )
     pair_candidates = {
+        "raw_pair_count": int(
+            day_telemetry.get("pair_candidate_raw_pair_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "basic_rejected_count": int(
+            day_telemetry.get("pair_candidate_basic_rejected_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "overlap_checked_count": int(
+            day_telemetry.get("pair_candidate_overlap_checked_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "accepted_pair_count": int(
+            day_telemetry.get("pair_candidate_accepted_pair_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
         "rows": int(
             day_telemetry.get("pair_candidate_rows", 0)
             if day_telemetry is not None
@@ -992,11 +1112,63 @@ def _summarize(args: argparse.Namespace) -> int:
             ),
         },
     }
+    baseline_revision = str(
+        getattr(
+            args,
+            "baseline_revision",
+            FORMAL_SHARED_ARTIFACT_BASELINE_REVISION,
+        )
+    )
+    baseline_identity = {
+        "baseline_revision": baseline_revision,
+        "benchmark_date": args.date,
+        "phase": str(day_values.get("phase", "")),
+        "universe_hash": str(
+            day_values.get(
+                "universe_fingerprint",
+                dict(day_values.get("universe", {})).get("fingerprint", ""),
+            )
+        ),
+        "config_hash": str(day_values.get("engine_config_hash", "")),
+        "registry_hash": str(day_values.get("registry_hash", "")),
+        "scorer_registry_hash": str(
+            day_values.get("scorer_registry_hash", "")
+        ),
+    }
+    artifact_comparison_summary = {
+        "panel": _parquet_artifact_summary(day_shard_path),
+        "pair_candidates": {
+            **_tree_structure_fingerprint(
+                args.output_root / "pair_candidates"
+            ),
+            "schema_version": pair_candidates["schema_version"],
+            "rows": pair_candidates["rows"],
+            "persisted_column_count": pair_candidates[
+                "persisted_column_count"
+            ],
+            "derived_column_count": pair_candidates[
+                "derived_column_count"
+            ],
+        },
+        "placebo_sufficient": _tree_structure_fingerprint(
+            args.output_root / "placebo_sufficient"
+        ),
+        "run_fingerprint": day_values.get("fingerprint"),
+    }
     report: dict[str, Any] = {
         "schema_version": 1,
         "status": status,
         "date": args.date,
         "revision": args.revision,
+        **baseline_identity,
+        "baseline_identity": baseline_identity,
+        "performance_samples": {
+            "full_market_date": args.date,
+            "heavy_stock_codes": list(FORMAL_HEAVY_STOCK_CODES),
+            "random_reference": (
+                "因子/algobench/tests/_formal_pairing_reference.py"
+            ),
+        },
         "memory_max": args.memory_max,
         "workers": {
             "cpu_quota": resource_configuration.get("cpu_quota"),
@@ -1025,6 +1197,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "wall_seconds": wall_seconds,
         "resource_usage": resource_usage,
         "pair_candidates": pair_candidates,
+        "artifact_comparison_summary": artifact_comparison_summary,
         "execution_observability": execution_observability,
         "outputs": output_categories,
         "naive_linear_projection": {
@@ -1117,6 +1290,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     summarize.add_argument("--date", required=True)
     summarize.add_argument("--revision", required=True)
+    summarize.add_argument(
+        "--baseline-revision",
+        default=FORMAL_SHARED_ARTIFACT_BASELINE_REVISION,
+    )
     summarize.add_argument("--memory-max", required=True)
     summarize.add_argument("--output-root", type=Path, required=True)
     summarize.add_argument("--run-dir", type=Path, required=True)

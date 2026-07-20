@@ -12,6 +12,7 @@ from algobench.formal_engine import (
     EngineConfig,
     FormalFactorEngine,
     PreregisterCatalog,
+    SHARED_ARTIFACT_PHASES,
     build_shared_artifacts,
     diagnostic_column,
 )
@@ -182,6 +183,8 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert artifacts.event_prestate.attrs["event_prestate_schema_version"] == "event_prestate_v1"
     assert artifacts.pair_candidates.schema_version == "pair_candidates_v2"
     assert artifacts.pair_candidates.stats.candidate_row_count > 0
+    assert set(artifacts.phase_seconds) == set(SHARED_ARTIFACT_PHASES)
+    assert all(value >= 0 for value in artifacts.phase_seconds.values())
     assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
     legacy_placebo = build_placebo_sufficient(
         artifacts.lifecycle,
@@ -190,6 +193,33 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     )
     assert legacy_placebo.fingerprint == artifacts.placebo_sufficient.fingerprint
     artifacts.pair_candidates.close()
+
+
+def test_stock_day_shared_phase_telemetry_is_attributable():
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_load_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(),
+    )
+
+    result = engine.run_stock_day(_synthetic_events())
+
+    assert set(SHARED_ARTIFACT_PHASES).issubset(result.phase_seconds)
+    subphase_total = sum(
+        result.phase_seconds[name] for name in SHARED_ARTIFACT_PHASES
+    )
+    assert subphase_total <= (
+        result.phase_seconds["shared_artifact_build_total"] + 0.05
+    )
+    stats = result.pair_candidates.stats
+    assert stats.raw_pair_count == (
+        stats.basic_rejected_count
+        + stats.segment_rejected_count
+        + stats.missing_segment_rejected_count
+        + stats.overlap_checked_count
+    )
+    assert stats.accepted_pair_count == stats.candidate_row_count
+    result.pair_candidates.close()
 
 
 def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():

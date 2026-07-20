@@ -27,6 +27,7 @@ from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
     PreregisterCatalog,
+    SHARED_ARTIFACT_PHASES,
 )
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
@@ -68,6 +69,10 @@ PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
 }
 
 _PAIR_CANDIDATE_COUNTER_FIELDS = (
+    "pair_candidate_raw_pair_count",
+    "pair_candidate_basic_rejected_count",
+    "pair_candidate_overlap_checked_count",
+    "pair_candidate_accepted_pair_count",
     "pair_candidate_rows",
     "pair_candidate_batches",
     "pair_candidate_arrow_bytes",
@@ -83,6 +88,7 @@ _STOCK_DAY_PHASE_FIELDS = (
     "input_validation",
     "event_conversion",
     "baseline_lookup",
+    *SHARED_ARTIFACT_PHASES,
     "shared_artifact_build_total",
     "baseline_validation",
     "scorer_total",
@@ -116,6 +122,16 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     if isinstance(store, PairCandidateStore):
         stats = store.stats
         return {
+            "pair_candidate_raw_pair_count": int(stats.raw_pair_count),
+            "pair_candidate_basic_rejected_count": int(
+                stats.basic_rejected_count
+            ),
+            "pair_candidate_overlap_checked_count": int(
+                stats.overlap_checked_count
+            ),
+            "pair_candidate_accepted_pair_count": int(
+                stats.accepted_pair_count
+            ),
             "pair_candidate_rows": int(stats.candidate_row_count),
             "pair_candidate_batches": int(stats.batch_count),
             "pair_candidate_arrow_bytes": int(stats.arrow_bytes),
@@ -149,6 +165,10 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     # Test doubles and legacy no-data callers may still expose an empty frame.
     if isinstance(store, pd.DataFrame) and store.empty:
         return {
+            "pair_candidate_raw_pair_count": 0,
+            "pair_candidate_basic_rejected_count": 0,
+            "pair_candidate_overlap_checked_count": 0,
+            "pair_candidate_accepted_pair_count": 0,
             "pair_candidate_rows": 0,
             "pair_candidate_batches": 0,
             "pair_candidate_arrow_bytes": 0,
@@ -237,6 +257,18 @@ def _aggregate_pair_candidate_telemetry(
                 "max_output_batch_rows": int(
                     stock["pair_candidate_max_output_batch_rows"]
                 ),
+                "raw_pair_count": int(
+                    stock["pair_candidate_raw_pair_count"]
+                ),
+                "accepted_pair_count": int(
+                    stock["pair_candidate_accepted_pair_count"]
+                ),
+                "raw_to_accepted_ratio": (
+                    int(stock["pair_candidate_raw_pair_count"])
+                    / int(stock["pair_candidate_accepted_pair_count"])
+                    if int(stock["pair_candidate_accepted_pair_count"]) > 0
+                    else None
+                ),
             }
             for stock in stocks
         ),
@@ -247,6 +279,21 @@ def _aggregate_pair_candidate_telemetry(
         ),
     )
     return {
+        "pair_candidate_raw_pair_count": sum(
+            int(stock["pair_candidate_raw_pair_count"]) for stock in stocks
+        ),
+        "pair_candidate_basic_rejected_count": sum(
+            int(stock["pair_candidate_basic_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_candidate_overlap_checked_count": sum(
+            int(stock["pair_candidate_overlap_checked_count"])
+            for stock in stocks
+        ),
+        "pair_candidate_accepted_pair_count": sum(
+            int(stock["pair_candidate_accepted_pair_count"])
+            for stock in stocks
+        ),
         "pair_candidate_rows": sum(
             int(stock["pair_candidate_rows"]) for stock in stocks
         ),
@@ -411,7 +458,19 @@ class FormalPanelConsumer:
             "pair_finalize_write": float(pair_finalize_seconds),
             "placebo_write": float(placebo_write_seconds),
         }
-        factor_seconds = float(sum(stock_day_phases.values()))
+        stock_day_phases.update(
+            {
+                phase: float(engine_phases.get(phase, 0.0))
+                for phase in SHARED_ARTIFACT_PHASES
+            }
+        )
+        factor_seconds = float(
+            sum(
+                value
+                for phase, value in stock_day_phases.items()
+                if phase not in SHARED_ARTIFACT_PHASES
+            )
+        )
         stock_day_phases["worker_total"] = float(
             time.perf_counter() - worker_started
         )
@@ -813,7 +872,19 @@ def run_formal_panel(
                         payload.get("factor_seconds", task.elapsed_seconds)
                     )
                 stock_seconds.append(payload_phases["worker_total"])
-                phase_row: dict[str, object] = {"code": code}
+                phase_row: dict[str, object] = {
+                    "code": code,
+                    "event_rows": int(task.input_rows),
+                    "order_rows": int(complete_table_rows["order"]),
+                    "trade_rows": int(complete_table_rows["trade"]),
+                    "cancel_rows": int(complete_table_rows["cancel"]),
+                    "raw_pair_count": int(
+                        payload.get("pair_candidate_raw_pair_count", 0)
+                    ),
+                    "accepted_pair_count": int(
+                        payload.get("pair_candidate_accepted_pair_count", 0)
+                    ),
+                }
                 for phase in _STOCK_DAY_PHASE_FIELDS:
                     value = float(payload_phases.get(phase, 0.0))
                     stock_phase_values[phase].append(value)
@@ -873,7 +944,16 @@ def run_formal_panel(
                 no_evidence_codes.append(code)
                 stock_seconds.append(0.0)
                 stock_phase_rows.append(
-                    {"code": code, **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0)}
+                    {
+                        "code": code,
+                        "event_rows": 0,
+                        "order_rows": 0,
+                        "trade_rows": 0,
+                        "cancel_rows": 0,
+                        "raw_pair_count": 0,
+                        "accepted_pair_count": 0,
+                        **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0),
+                    }
                 )
                 for phase in _STOCK_DAY_PHASE_FIELDS:
                     stock_phase_values[phase].append(0.0)
@@ -992,7 +1072,18 @@ def run_formal_panel(
                 for phase, values in scheduler_phase_values.items()
             },
             "top_slow_stocks": sorted(
-                stock_phase_rows,
+                (
+                    {
+                        **row,
+                        "raw_to_accepted_ratio": (
+                            int(row["raw_pair_count"])
+                            / int(row["accepted_pair_count"])
+                            if int(row["accepted_pair_count"]) > 0
+                            else None
+                        ),
+                    }
+                    for row in stock_phase_rows
+                ),
                 key=lambda value: (
                     -float(value["worker_total"]),
                     str(value["code"]),

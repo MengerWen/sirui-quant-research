@@ -153,7 +153,16 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
         {
             "status": "success",
             "date": day,
+            "phase": "train",
+            "universe_fingerprint": "universe-hash",
+            "engine_config_hash": "config-hash",
+            "registry_hash": "registry-hash",
+            "scorer_registry_hash": "scorer-registry-hash",
             "expected_codes": 2_196,
+            "pair_candidate_raw_pair_count": 2_000_000,
+            "pair_candidate_basic_rejected_count": 500_000,
+            "pair_candidate_overlap_checked_count": 1_400_000,
+            "pair_candidate_accepted_pair_count": 1_234_567,
             "pair_candidate_rows": 1_234_567,
             "pair_candidate_batches": 42,
             "pair_candidate_arrow_bytes": 98_765_432,
@@ -351,6 +360,21 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
 
     report = json.loads(args.result_json.read_text(encoding="utf-8"))
     assert report["status"] == "PASS"
+    assert report["baseline_revision"] == (
+        "0f96bd77649760e0342e39482f830a0b57d08179"
+    )
+    assert report["benchmark_date"] == "2020-01-02"
+    assert report["phase"] == "train"
+    assert report["universe_hash"] == "universe-hash"
+    assert report["config_hash"] == "config-hash"
+    assert report["registry_hash"] == "registry-hash"
+    assert report["scorer_registry_hash"] == "scorer-registry-hash"
+    assert report["performance_samples"]["heavy_stock_codes"] == [
+        "000725",
+        "300059",
+        "000955",
+    ]
+    assert report["artifact_comparison_summary"]["panel"]["sha256"]
     assert all(report["validations"].values())
     assert report["resource_usage"]["memory_peak_bytes"] == 90 * 1024**3
     assert report["resource_usage"]["memory_limit_utilization"] == 0.9
@@ -359,6 +383,9 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
         == 3_600 * 728
     )
     assert report["pair_candidates"]["rows"] == 1_234_567
+    assert report["pair_candidates"]["raw_pair_count"] == 2_000_000
+    assert report["pair_candidates"]["overlap_checked_count"] == 1_400_000
+    assert report["pair_candidates"]["accepted_pair_count"] == 1_234_567
     assert report["pair_candidates"]["schema_version"] == "pair_candidates_v2"
     assert report["pair_candidates"]["persisted_column_count"] == 15
     assert report["pair_candidates"]["derived_column_count"] == 6
@@ -380,6 +407,10 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert "free server memory" in summary
     assert "not forecasts" in summary
     assert "Pair candidate rows: 1,234,567" in summary
+    assert (
+        "Pair funnel raw / overlap checked / accepted: "
+        "2,000,000 / 1,400,000 / 1,234,567"
+    ) in summary
     assert "Batch bound respected: PASS" in summary
     assert (
         "Compute queue depth / peak in-flight / peak busy workers: "
@@ -433,6 +464,10 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     script = RUNNER.read_text(encoding="utf-8")
 
     assert 'BENCHMARK_DATE="${BENCHMARK_DATE:-2020-01-02}"' in script
+    assert (
+        'BENCHMARK_BASELINE_REVISION="${BENCHMARK_BASELINE_REVISION:-'
+        '0f96bd77649760e0342e39482f830a0b57d08179}"'
+    ) in script
     assert 'BENCHMARK_MEMORY_MAX="${BENCHMARK_MEMORY_MAX:-100G}"' in script
     assert 'test ! -e "$BENCHMARK_BASE"' in script
     assert '--workers "$SIRUI_EXTRACT_WORKERS" \\\n' in script

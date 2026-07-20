@@ -63,6 +63,19 @@ from .paths import (
 
 
 FORMAL_ENGINE_SCHEMA_VERSION = "formal_engine_v1"
+SHARED_ARTIFACT_PHASES = (
+    "event_window_prepare",
+    "event_prestate_build",
+    "lifecycle_build",
+    "pair_prepare",
+    "pair_window_enumeration",
+    "pair_overlap_lookup",
+    "pair_arrow_encode",
+    "pair_parquet_write",
+    "pair_replacement_id_collect",
+    "market_impacts_build",
+    "placebo_build",
+)
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
 AGGREGATIONS = ("count", "qty", "amount")
 AGGREGATION_SHARE_FIELDS = {
@@ -244,6 +257,9 @@ class SharedArtifacts:
         default_factory=empty_placebo_sufficient
     )
     historical_baselines: Mapping[str, pd.DataFrame] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    phase_seconds: Mapping[str, float] = field(
         default_factory=lambda: MappingProxyType({})
     )
 
@@ -531,13 +547,24 @@ def build_shared_artifacts(
 ) -> SharedArtifacts:
     """Build each shared formal artifact exactly once for one stock-day."""
 
+    phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
+    phase_started = time.perf_counter()
     windows = split_event_windows(events)
+    phase_seconds["event_window_prepare"] = (
+        time.perf_counter() - phase_started
+    )
+    phase_started = time.perf_counter()
     event_prestate = build_event_prestate(
         windows,
         top_n=prestate_top_n,
         trade_lookback_ms=trade_lookback_ms,
     )
+    phase_seconds["event_prestate_build"] = (
+        time.perf_counter() - phase_started
+    )
+    phase_started = time.perf_counter()
     lifecycle = build_formal_lifecycle(windows, event_prestate=event_prestate)
+    phase_seconds["lifecycle_build"] = time.perf_counter() - phase_started
     if lifecycle.empty:
         raise NoEvidenceOrders("formal stock-day has no evidence-window order")
     codes = lifecycle["code"].astype(str).unique().tolist()
@@ -567,12 +594,37 @@ def build_shared_artifacts(
         date=dates[0],
         code=codes[0],
     )
+    pair_stats = pair_candidates.stats
+    phase_seconds.update(
+        {
+            "pair_prepare": float(pair_stats.prepare_seconds),
+            "pair_window_enumeration": float(
+                pair_stats.window_enumeration_seconds
+            ),
+            "pair_overlap_lookup": float(
+                pair_stats.overlap_lookup_seconds
+            ),
+            "pair_arrow_encode": float(pair_stats.arrow_encode_seconds),
+            "pair_parquet_write": float(pair_stats.parquet_write_seconds),
+        }
+    )
+    phase_started = time.perf_counter()
+    replacement_order_ids = pair_candidates.replacement_order_ids()
+    phase_seconds["pair_replacement_id_collect"] = (
+        time.perf_counter() - phase_started
+    )
+    phase_started = time.perf_counter()
     market_impacts = build_market_impacts(event_prestate)
+    phase_seconds["market_impacts_build"] = (
+        time.perf_counter() - phase_started
+    )
+    phase_started = time.perf_counter()
     placebo_sufficient = build_placebo_sufficient(
         lifecycle,
         event_prestate,
-        observed_replacement_ids=pair_candidates.replacement_order_ids(),
+        observed_replacement_ids=replacement_order_ids,
     )
+    phase_seconds["placebo_build"] = time.perf_counter() - phase_started
     return SharedArtifacts(
         code=codes[0],
         date=dates[0],
@@ -588,6 +640,7 @@ def build_shared_artifacts(
                 for kind, frame in (historical_baselines or {}).items()
             }
         ),
+        phase_seconds=MappingProxyType(dict(phase_seconds)),
     )
 
 
@@ -640,6 +693,7 @@ class FormalFactorEngine:
         pair_candidate_staging_path: str | Path | None = None,
     ) -> FormalStockDayResult:
         phase_seconds = {
+            **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
             "shared_artifact_build_total": 0.0,
             "baseline_validation": 0.0,
             "scorer_total": 0.0,
@@ -677,6 +731,12 @@ class FormalFactorEngine:
             )
         phase_seconds["shared_artifact_build_total"] = (
             time.perf_counter() - shared_started
+        )
+        phase_seconds.update(
+            {
+                name: float(value)
+                for name, value in artifacts.phase_seconds.items()
+            }
         )
         baseline_validation_started = time.perf_counter()
         validate_hist_baseline_bundle(

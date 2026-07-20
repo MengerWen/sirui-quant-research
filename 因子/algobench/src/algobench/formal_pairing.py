@@ -164,12 +164,21 @@ _AUDIT_METADATA_KEYS = (
 _STATS_METADATA_KEYS = (
     "order_count",
     "valid_cancel_count",
+    "raw_pair_count",
+    "basic_rejected_count",
+    "overlap_checked_count",
+    "accepted_pair_count",
     "candidate_row_count",
     "batch_count",
     "max_raw_pair_count",
     "max_output_batch_rows",
     "arrow_bytes",
     "build_seconds",
+    "prepare_seconds",
+    "window_enumeration_seconds",
+    "overlap_lookup_seconds",
+    "arrow_encode_seconds",
+    "parquet_write_seconds",
     *_AUDIT_METADATA_KEYS,
 )
 _PAIR_METADATA_PREFIX = "algobench.pair_candidates."
@@ -192,12 +201,21 @@ class PairCandidateBatchConfig:
 class PairCandidateBuildStats:
     order_count: int
     valid_cancel_count: int
+    raw_pair_count: int
+    basic_rejected_count: int
+    overlap_checked_count: int
+    accepted_pair_count: int
     candidate_row_count: int
     batch_count: int
     max_raw_pair_count: int
     max_output_batch_rows: int
     arrow_bytes: int
     build_seconds: float
+    prepare_seconds: float
+    window_enumeration_seconds: float
+    overlap_lookup_seconds: float
+    arrow_encode_seconds: float
+    parquet_write_seconds: float
     replace_first_live_count: int
     replace_first_traded_count: int
     segment_rejected_count: int
@@ -206,11 +224,26 @@ class PairCandidateBuildStats:
     def __post_init__(self) -> None:
         for field in fields(self):
             value = getattr(self, field.name)
-            if field.name == "build_seconds":
+            if field.name.endswith("_seconds"):
                 if not math.isfinite(float(value)) or float(value) < 0:
-                    raise ValueError("build_seconds must be finite and non-negative")
+                    raise ValueError(
+                        f"{field.name} must be finite and non-negative"
+                    )
             elif isinstance(value, bool) or int(value) != value or int(value) < 0:
                 raise ValueError(f"{field.name} must be a non-negative integer")
+        if self.accepted_pair_count != self.candidate_row_count:
+            raise ValueError(
+                "accepted_pair_count must equal candidate_row_count"
+            )
+        early_rejected = (
+            self.basic_rejected_count
+            + self.segment_rejected_count
+            + self.missing_segment_rejected_count
+        )
+        if self.raw_pair_count != early_rejected + self.overlap_checked_count:
+            raise ValueError(
+                "raw pair funnel must equal early rejects plus overlap checks"
+            )
 
 
 @dataclass
@@ -221,6 +254,7 @@ class PairCandidateStore:
     date: str = ""
     code: str = ""
     batch_size: int = 250_000
+    _replacement_order_ids: np.ndarray | None = None
     _owns_path: bool = False
     _closed: bool = False
 
@@ -377,6 +411,11 @@ class PairCandidateStore:
             yield projected
 
     def replacement_order_ids(self) -> np.ndarray:
+        if self._replacement_order_ids is not None:
+            return np.asarray(
+                self._replacement_order_ids,
+                dtype=np.int64,
+            ).copy()
         observed: set[int] = set()
         for batch in self.iter_record_batches(columns=["replacement_order_id"]):
             observed.update(
@@ -512,6 +551,21 @@ class _ChildEventCSR:
     child_seq: np.ndarray
     child_cum_consumed: np.ndarray
     child_cum_trade_count: np.ndarray
+
+
+@dataclass(frozen=True)
+class _CandidateBatchResult:
+    batch: pa.RecordBatch
+    accepted_cancel_positions: np.ndarray
+    accepted_replacement_positions: np.ndarray
+    basic_rejected_count: int
+    segment_rejected_count: int
+    missing_segment_rejected_count: int
+    overlap_checked_count: int
+    replace_first_live_count: int
+    replace_first_traded_count: int
+    overlap_lookup_seconds: float
+    arrow_encode_seconds: float
 
 
 @dataclass(frozen=True)
@@ -1376,7 +1430,7 @@ def _candidate_record_batch(
     cancel_spreads: np.ndarray,
     wall_limit_ns: int,
     event_limit: int,
-) -> tuple[pa.RecordBatch, np.ndarray, int, int, int, int]:
+) -> _CandidateBatchResult:
     cancel_index = np.asarray(cancel_positions, dtype=np.int64)
     replacement = np.asarray(replacement_positions, dtype=np.int64)
     if cancel_index.shape != replacement.shape:
@@ -1394,6 +1448,7 @@ def _candidate_record_batch(
         & (np.abs(delta_ns) <= wall_limit_ns)
         & (event_distance <= event_limit)
     )
+    basic_rejected = int(len(cancel_index) - np.count_nonzero(basic))
     cancel_segment = cancel_segments[cancel_index]
     replacement_segment = order_segments[replacement]
     missing_segment = basic & (
@@ -1409,25 +1464,33 @@ def _candidate_record_batch(
     eligible_positions = np.flatnonzero(
         basic & ~missing_segment & ~segment_mismatch
     )
+    overlap_checked_count = int(len(eligible_positions))
     if not len(eligible_positions):
-        return (
-            _empty_v2_record_batch(),
-            np.empty(0, dtype=np.int64),
-            0,
-            0,
-            segment_rejected,
-            missing_segment_rejected,
+        return _CandidateBatchResult(
+            batch=_empty_v2_record_batch(),
+            accepted_cancel_positions=np.empty(0, dtype=np.int64),
+            accepted_replacement_positions=np.empty(0, dtype=np.int64),
+            basic_rejected_count=basic_rejected,
+            segment_rejected_count=segment_rejected,
+            missing_segment_rejected_count=missing_segment_rejected,
+            overlap_checked_count=0,
+            replace_first_live_count=0,
+            replace_first_traded_count=0,
+            overlap_lookup_seconds=0.0,
+            arrow_encode_seconds=0.0,
         )
 
     cancel_index = cancel_index[eligible_positions]
     replacement = replacement[eligible_positions]
     old = old[eligible_positions]
+    overlap_started = time.perf_counter()
     live, traded = _overlap_from_csr(
         orders,
         csr,
         replacement_positions=replacement,
         cancel_seq=cancels.cancel_seq[cancel_index],
     )
+    overlap_seconds = time.perf_counter() - overlap_started
     cancel_first = (
         (orders.submit_seq[replacement] > cancels.cancel_seq[cancel_index])
         & (
@@ -1453,14 +1516,20 @@ def _candidate_record_batch(
     )
     accepted_positions = np.flatnonzero(accepted)
     if not len(accepted_positions):
-        return (
-            _empty_v2_record_batch(),
-            np.empty(0, dtype=np.int64),
-            0,
-            0,
-            segment_rejected,
-            missing_segment_rejected,
+        return _CandidateBatchResult(
+            batch=_empty_v2_record_batch(),
+            accepted_cancel_positions=np.empty(0, dtype=np.int64),
+            accepted_replacement_positions=np.empty(0, dtype=np.int64),
+            basic_rejected_count=basic_rejected,
+            segment_rejected_count=segment_rejected,
+            missing_segment_rejected_count=missing_segment_rejected,
+            overlap_checked_count=overlap_checked_count,
+            replace_first_live_count=0,
+            replace_first_traded_count=0,
+            overlap_lookup_seconds=overlap_seconds,
+            arrow_encode_seconds=0.0,
         )
+    encode_started = time.perf_counter()
     cancel_index = cancel_index[accepted_positions]
     replacement = replacement[accepted_positions]
     old = old[accepted_positions]
@@ -1512,13 +1581,18 @@ def _candidate_record_batch(
         arrays,
         schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
     )
-    return (
-        batch,
-        cancel_index,
-        int(np.count_nonzero(replace_first & live)),
-        int(np.count_nonzero(replace_first & traded)),
-        segment_rejected,
-        missing_segment_rejected,
+    return _CandidateBatchResult(
+        batch=batch,
+        accepted_cancel_positions=cancel_index,
+        accepted_replacement_positions=replacement,
+        basic_rejected_count=basic_rejected,
+        segment_rejected_count=segment_rejected,
+        missing_segment_rejected_count=missing_segment_rejected,
+        overlap_checked_count=overlap_checked_count,
+        replace_first_live_count=int(np.count_nonzero(replace_first & live)),
+        replace_first_traded_count=int(np.count_nonzero(replace_first & traded)),
+        overlap_lookup_seconds=overlap_seconds,
+        arrow_encode_seconds=time.perf_counter() - encode_started,
     )
 
 
@@ -1579,7 +1653,11 @@ def build_pair_candidate_store(
     writer_schema = PAIR_CANDIDATE_ARROW_SCHEMA_V2.with_metadata(
         _pair_metadata_bytes(metadata_seed)
     )
+    prepare_seconds = time.perf_counter() - started
     writer: pq.ParquetWriter | None = None
+    raw_pair_count = 0
+    basic_rejected_count = 0
+    overlap_checked_count = 0
     candidate_row_count = 0
     batch_count = 0
     max_raw_pair_count = 0
@@ -1589,6 +1667,11 @@ def build_pair_candidate_store(
     replace_first_traded_count = 0
     segment_rejected_count = 0
     missing_segment_rejected_count = 0
+    window_enumeration_seconds = 0.0
+    overlap_lookup_seconds = 0.0
+    arrow_encode_seconds = 0.0
+    parquet_write_seconds = 0.0
+    observed_replacement = np.zeros(len(orders), dtype=np.bool_)
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
         writer = pq.ParquetWriter(
@@ -1598,22 +1681,30 @@ def build_pair_candidate_store(
         )
         if not segment_lookup.suspended:
             wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
-            for cancel_positions, replacement_positions in _iter_candidate_pair_windows(
-                orders,
-                cancels,
-                wall_limit_ns=wall_limit_ns,
-                event_limit=event_limit,
-                batch_config=batch_config,
-            ):
+            windows = iter(
+                _iter_candidate_pair_windows(
+                    orders,
+                    cancels,
+                    wall_limit_ns=wall_limit_ns,
+                    event_limit=event_limit,
+                    batch_config=batch_config,
+                )
+            )
+            while True:
+                enumeration_started = time.perf_counter()
+                try:
+                    cancel_positions, replacement_positions = next(windows)
+                except StopIteration:
+                    window_enumeration_seconds += (
+                        time.perf_counter() - enumeration_started
+                    )
+                    break
+                window_enumeration_seconds += (
+                    time.perf_counter() - enumeration_started
+                )
+                raw_pair_count += len(cancel_positions)
                 max_raw_pair_count = max(max_raw_pair_count, len(cancel_positions))
-                (
-                    batch,
-                    accepted_cancel_positions,
-                    live_count,
-                    traded_count,
-                    segment_rejected,
-                    missing_segment_rejected,
-                ) = _candidate_record_batch(
+                candidate = _candidate_record_batch(
                     orders,
                     cancels,
                     csr,
@@ -1625,11 +1716,20 @@ def build_pair_candidate_store(
                     wall_limit_ns=wall_limit_ns,
                     event_limit=event_limit,
                 )
-                segment_rejected_count += segment_rejected
-                missing_segment_rejected_count += missing_segment_rejected
+                basic_rejected_count += candidate.basic_rejected_count
+                segment_rejected_count += candidate.segment_rejected_count
+                missing_segment_rejected_count += (
+                    candidate.missing_segment_rejected_count
+                )
+                overlap_checked_count += candidate.overlap_checked_count
+                overlap_lookup_seconds += candidate.overlap_lookup_seconds
+                arrow_encode_seconds += candidate.arrow_encode_seconds
+                batch = candidate.batch
                 if batch.num_rows == 0:
                     continue
-                for cancel_position in np.unique(accepted_cancel_positions):
+                for cancel_position in np.unique(
+                    candidate.accepted_cancel_positions
+                ):
                     old_position = int(cancels.cancel_old_position[cancel_position])
                     key = (
                         int(orders.order_id[old_position]),
@@ -1640,27 +1740,43 @@ def build_pair_candidate_store(
                         raise ValueError(
                             "pair candidate construction produced duplicate edge keys"
                         )
+                observed_replacement[
+                    candidate.accepted_replacement_positions
+                ] = True
+                write_started = time.perf_counter()
                 writer.write_batch(
                     batch,
                     row_group_size=batch_config.parquet_row_group_rows,
                 )
+                parquet_write_seconds += time.perf_counter() - write_started
                 candidate_row_count += batch.num_rows
                 batch_count += 1
                 max_output_batch_rows = max(max_output_batch_rows, batch.num_rows)
                 arrow_bytes += int(batch.nbytes)
-                replace_first_live_count += live_count
-                replace_first_traded_count += traded_count
+                replace_first_live_count += candidate.replace_first_live_count
+                replace_first_traded_count += (
+                    candidate.replace_first_traded_count
+                )
                 del batch
         elapsed = time.perf_counter() - started
         stats = PairCandidateBuildStats(
             order_count=len(orders),
             valid_cancel_count=len(cancels),
+            raw_pair_count=raw_pair_count,
+            basic_rejected_count=basic_rejected_count,
+            overlap_checked_count=overlap_checked_count,
+            accepted_pair_count=candidate_row_count,
             candidate_row_count=candidate_row_count,
             batch_count=batch_count,
             max_raw_pair_count=max_raw_pair_count,
             max_output_batch_rows=max_output_batch_rows,
             arrow_bytes=arrow_bytes,
             build_seconds=elapsed,
+            prepare_seconds=prepare_seconds,
+            window_enumeration_seconds=window_enumeration_seconds,
+            overlap_lookup_seconds=overlap_lookup_seconds,
+            arrow_encode_seconds=arrow_encode_seconds,
+            parquet_write_seconds=parquet_write_seconds,
             replace_first_live_count=replace_first_live_count,
             replace_first_traded_count=replace_first_traded_count,
             segment_rejected_count=segment_rejected_count,
@@ -1687,6 +1803,9 @@ def build_pair_candidate_store(
             date=artifact_date,
             code=artifact_code,
             batch_size=batch_config.max_pairs_per_batch,
+            _replacement_order_ids=np.sort(
+                orders.order_id[observed_replacement]
+            ).astype(np.int64, copy=False),
             _owns_path=True,
         )
     except BaseException:
@@ -1773,9 +1892,36 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         raise ValueError(f"unsupported pair candidate Parquet columns: {names}")
 
     row_count = int(parquet.metadata.num_rows)
+    segment_rejected = _metadata_int(metadata, "segment_rejected_count")
+    missing_segment_rejected = _metadata_int(
+        metadata, "missing_segment_rejected_count"
+    )
+    basic_rejected = _metadata_int(metadata, "basic_rejected_count")
+    overlap_checked = _metadata_int(
+        metadata,
+        "overlap_checked_count",
+        default=row_count,
+    )
     stats = PairCandidateBuildStats(
         order_count=_metadata_int(metadata, "order_count"),
         valid_cancel_count=_metadata_int(metadata, "valid_cancel_count"),
+        raw_pair_count=_metadata_int(
+            metadata,
+            "raw_pair_count",
+            default=(
+                basic_rejected
+                + segment_rejected
+                + missing_segment_rejected
+                + overlap_checked
+            ),
+        ),
+        basic_rejected_count=basic_rejected,
+        overlap_checked_count=overlap_checked,
+        accepted_pair_count=_metadata_int(
+            metadata,
+            "accepted_pair_count",
+            default=row_count,
+        ),
         candidate_row_count=row_count,
         batch_count=_metadata_int(
             metadata,
@@ -1786,16 +1932,27 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         max_output_batch_rows=_metadata_int(metadata, "max_output_batch_rows"),
         arrow_bytes=int(source.stat().st_size),
         build_seconds=_metadata_float(metadata, "build_seconds"),
+        prepare_seconds=_metadata_float(metadata, "prepare_seconds"),
+        window_enumeration_seconds=_metadata_float(
+            metadata, "window_enumeration_seconds"
+        ),
+        overlap_lookup_seconds=_metadata_float(
+            metadata, "overlap_lookup_seconds"
+        ),
+        arrow_encode_seconds=_metadata_float(
+            metadata, "arrow_encode_seconds"
+        ),
+        parquet_write_seconds=_metadata_float(
+            metadata, "parquet_write_seconds"
+        ),
         replace_first_live_count=_metadata_int(
             metadata, "replace_first_live_count"
         ),
         replace_first_traded_count=_metadata_int(
             metadata, "replace_first_traded_count"
         ),
-        segment_rejected_count=_metadata_int(metadata, "segment_rejected_count"),
-        missing_segment_rejected_count=_metadata_int(
-            metadata, "missing_segment_rejected_count"
-        ),
+        segment_rejected_count=segment_rejected,
+        missing_segment_rejected_count=missing_segment_rejected,
     )
     return PairCandidateStore(
         path=source,
@@ -2316,12 +2473,21 @@ def _write_v2_frame(
         "code": code,
         "order_count": 0,
         "valid_cancel_count": 0,
+        "raw_pair_count": len(base),
+        "basic_rejected_count": 0,
+        "overlap_checked_count": len(base),
+        "accepted_pair_count": len(base),
         "candidate_row_count": len(base),
         "batch_count": 1 if len(base) else 0,
         "max_raw_pair_count": len(base),
         "max_output_batch_rows": len(base),
         "arrow_bytes": int(table.nbytes),
         "build_seconds": 0.0,
+        "prepare_seconds": 0.0,
+        "window_enumeration_seconds": 0.0,
+        "overlap_lookup_seconds": 0.0,
+        "arrow_encode_seconds": 0.0,
+        "parquet_write_seconds": 0.0,
         **{key: 0 for key in _AUDIT_METADATA_KEYS},
     }
     table = table.replace_schema_metadata(_pair_metadata_bytes(metadata_values))
