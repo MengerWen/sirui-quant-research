@@ -11,6 +11,7 @@ from algobench.formal_pairing import (
     read_pair_candidates,
     write_pair_candidates,
 )
+from _formal_pairing_reference import REFERENCE_COLUMNS
 
 
 DAY = "2024-01-02"
@@ -195,5 +196,5 @@ def test_component_table_parquet_round_trip_preserves_schema_and_values(tmp_path
     restored = read_pair_candidates(path)
 
     assert tuple(restored.columns) == PAIR_CANDIDATE_COLUMNS
+    assert PAIR_CANDIDATE_COLUMNS == REFERENCE_COLUMNS
     assert_frame_equal(restored, original, check_like=False)
-
