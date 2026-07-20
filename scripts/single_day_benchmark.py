@@ -398,15 +398,20 @@ def _guard_passed(
 def _scheduler_passed(scheduler: Mapping[str, Any] | None) -> bool:
     if scheduler is None:
         return False
+    quota = dict(scheduler.get("resource_quota", {}))
     return (
         scheduler.get("record_type") == "run"
-        and scheduler.get("extract_workers") == 4
-        and scheduler.get("compute_workers") == 8
-        and scheduler.get("parser_threads_per_stream") == 8
-        and scheduler.get("materialized_day_limit") == 1
+        and quota.get("cpu_cores") == 16
+        and scheduler.get("extract_workers") == 2
+        and scheduler.get("compute_workers") == 16
+        and scheduler.get("compute_queue_depth") == 32
+        and scheduler.get("parser_threads_per_stream") == 4
+        and scheduler.get("materialized_day_limit") == 2
+        and scheduler.get("worker_internal_threads") == 1
         and int(scheduler.get("max_materialized_days_observed", 2)) <= 1
-        and int(scheduler.get("max_compute_tasks_in_flight_observed", 9))
-        <= 8
+        and int(scheduler.get("max_compute_tasks_in_flight_observed", 33))
+        <= 32
+        and int(scheduler.get("max_busy_workers_observed", 17)) <= 16
     )
 
 
@@ -426,6 +431,19 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     validations = dict(report.get("validations", {}))
     pair_candidates = dict(report.get("pair_candidates", {}))
     largest_stock = dict(pair_candidates.get("largest_stock", {}))
+    execution = dict(report.get("execution_observability", {}))
+    resources = dict(execution.get("resource_configuration", {}))
+    day_timing = dict(execution.get("daily_timing_seconds", {}))
+    specification_counts = dict(execution.get("specification_counts", {}))
+    cache_counts = dict(execution.get("cache_counts", {}))
+    scorer_phases = dict(execution.get("scorer_phase_seconds", {}))
+    stock_phases = dict(
+        execution.get("stock_day_phase_timing_seconds", {})
+    )
+    scheduler_phases = dict(
+        execution.get("scheduler_phase_timing_seconds", {})
+    )
+    top_slow_stocks = list(execution.get("top_slow_stocks", ()))
     lines = [
         "# Single-day formal benchmark",
         "",
@@ -481,9 +499,107 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             f"{int(pair_candidates.get('missing_segment_rejected_count', 0)):,}"
         ),
         "",
-        "## Validation",
+        "## Execution observability",
         "",
+        (
+            "- Fixed resources (CPU quota / extract / compute / parser / "
+            "worker internal threads): "
+            f"{resources.get('cpu_quota')} / "
+            f"{resources.get('extract_workers')} / "
+            f"{resources.get('compute_workers')} / "
+            f"{resources.get('parser_threads_per_stream')} / "
+            f"{resources.get('worker_internal_threads')}"
+        ),
+        (
+            "- Compute queue depth / peak in-flight / peak busy workers: "
+            f"{resources.get('compute_queue_depth')} / "
+            f"{execution.get('max_compute_tasks_in_flight_observed')} / "
+            f"{execution.get('max_busy_workers_observed')}"
+        ),
+        (
+            "- Materialized-day limit / observed peak: "
+            f"{resources.get('materialized_day_limit')} / "
+            f"{execution.get('max_materialized_days_observed')}"
+        ),
+        (
+            "- Daily extraction / compute / shard write: "
+            f"{_format_duration(day_timing.get('daily_extraction'))} / "
+            f"{_format_duration(day_timing.get('daily_compute'))} / "
+            f"{_format_duration(day_timing.get('shard_write'))}"
+        ),
+        (
+            "- Specifications pending calibration / computed / skipped: "
+            f"{int(specification_counts.get('pending_calibration', 0)):,} / "
+            f"{int(specification_counts.get('computed', 0)):,} / "
+            f"{int(specification_counts.get('skipped', 0)):,}"
+        ),
+        "",
+        "### Stock-day phase distributions (seconds)",
+        "",
+        "| Phase | Sum | Mean | p50 | p90 | p95 | Max |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
+    for phase, values in sorted(stock_phases.items()):
+        distribution = dict(values)
+        lines.append(
+            f"| `{phase}` | {float(distribution.get('sum', 0)):.3f} | "
+            f"{float(distribution.get('mean', 0)):.3f} | "
+            f"{float(distribution.get('p50', 0)):.3f} | "
+            f"{float(distribution.get('p90', 0)):.3f} | "
+            f"{float(distribution.get('p95', 0)):.3f} | "
+            f"{float(distribution.get('max', 0)):.3f} |"
+        )
+    lines.extend(
+        [
+            "",
+            "### Scheduler phase distributions (seconds)",
+            "",
+            "| Phase | Sum | Mean | p50 | p90 | p95 | Max |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for phase, values in sorted(scheduler_phases.items()):
+        distribution = dict(values)
+        lines.append(
+            f"| `{phase}` | {float(distribution.get('sum', 0)):.3f} | "
+            f"{float(distribution.get('mean', 0)):.3f} | "
+            f"{float(distribution.get('p50', 0)):.3f} | "
+            f"{float(distribution.get('p90', 0)):.3f} | "
+            f"{float(distribution.get('p95', 0)):.3f} | "
+            f"{float(distribution.get('max', 0)):.3f} |"
+        )
+    lines.extend(["", "### Scorer phase totals (seconds)", ""])
+    if scorer_phases:
+        for name, value in sorted(scorer_phases.items()):
+            lines.append(f"- `{name}`: {float(value):.3f}")
+    else:
+        lines.append("- No scorer phase totals were recorded.")
+    lines.extend(["", "### Cache reuse", ""])
+    if cache_counts:
+        for name, value in sorted(cache_counts.items()):
+            lines.append(f"- `{name}`: {int(value):,}")
+    else:
+        lines.append("- No cache counters were recorded.")
+    lines.extend(["", "### Slowest stocks", ""])
+    if top_slow_stocks:
+        for value in top_slow_stocks:
+            row = dict(value)
+            lines.append(
+                f"- `{row.get('code', '')}`: total="
+                f"{float(row.get('worker_total', 0)):.3f}s, shared="
+                f"{float(row.get('shared_artifact_build_total', 0)):.3f}s, "
+                f"scorer={float(row.get('scorer_total', 0)):.3f}s, "
+                f"aggregation={float(row.get('aggregation_total', 0)):.3f}s"
+            )
+    else:
+        lines.append("- No stock-level phase rows were recorded.")
+    lines.extend(
+        [
+            "",
+            "## Validation",
+            "",
+        ]
+    )
     for name, passed in sorted(validations.items()):
         lines.append(f"- `{name}`: {'PASS' if passed else 'FAIL'}")
     lines.extend(
@@ -819,6 +935,63 @@ def _summarize(args: argparse.Namespace) -> int:
         ),
         "top_20_heavy_stocks": pair_heavy,
     }
+    day_values = dict(day_telemetry or {})
+    scheduler_values = dict(scheduler or {})
+    resource_configuration = dict(
+        day_values.get("resource_configuration", {})
+    )
+    resource_configuration.setdefault(
+        "cpu_quota",
+        dict(scheduler_values.get("resource_quota", {})).get("cpu_cores"),
+    )
+    for name in (
+        "extract_workers",
+        "compute_workers",
+        "compute_queue_depth",
+        "parser_threads_per_stream",
+        "materialized_day_limit",
+        "worker_internal_threads",
+    ):
+        resource_configuration.setdefault(name, scheduler_values.get(name))
+    execution_observability = {
+        "resource_configuration": resource_configuration,
+        "max_materialized_days_observed": scheduler_values.get(
+            "max_materialized_days_observed"
+        ),
+        "max_compute_tasks_in_flight_observed": day_values.get(
+            "max_compute_tasks_in_flight_observed",
+            scheduler_values.get("max_compute_tasks_in_flight_observed"),
+        ),
+        "max_busy_workers_observed": day_values.get(
+            "max_busy_workers_observed",
+            scheduler_values.get("max_busy_workers_observed"),
+        ),
+        "stock_day_phase_timing_seconds": dict(
+            day_values.get("stock_day_phase_timing_seconds", {})
+        ),
+        "scheduler_phase_timing_seconds": dict(
+            day_values.get("scheduler_phase_timing_seconds", {})
+        ),
+        "scorer_phase_seconds": dict(
+            day_values.get("scorer_phase_seconds", {})
+        ),
+        "cache_counts": dict(day_values.get("cache_counts", {})),
+        "top_slow_stocks": list(day_values.get("top_slow_stocks", ())),
+        "daily_timing_seconds": dict(day_values.get("timing_seconds", {})),
+        "specification_counts": {
+            "pending_calibration": int(
+                day_values.get(
+                    "pending_calibration_specification_count", 0
+                )
+            ),
+            "computed": int(
+                day_values.get("computed_specification_count", 0)
+            ),
+            "skipped": int(
+                day_values.get("skipped_specification_count", 0)
+            ),
+        },
+    }
     report: dict[str, Any] = {
         "schema_version": 1,
         "status": status,
@@ -826,10 +999,21 @@ def _summarize(args: argparse.Namespace) -> int:
         "revision": args.revision,
         "memory_max": args.memory_max,
         "workers": {
-            "extract": 4,
-            "compute": 8,
-            "parser_threads_per_stream": 8,
-            "materialized_day_limit": 1,
+            "cpu_quota": resource_configuration.get("cpu_quota"),
+            "extract": resource_configuration.get("extract_workers"),
+            "compute": resource_configuration.get("compute_workers"),
+            "compute_queue_depth": resource_configuration.get(
+                "compute_queue_depth"
+            ),
+            "parser_threads_per_stream": resource_configuration.get(
+                "parser_threads_per_stream"
+            ),
+            "materialized_day_limit": resource_configuration.get(
+                "materialized_day_limit"
+            ),
+            "worker_internal_threads": resource_configuration.get(
+                "worker_internal_threads"
+            ),
         },
         "resume": False,
         "started_at_utc": (
@@ -841,6 +1025,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "wall_seconds": wall_seconds,
         "resource_usage": resource_usage,
         "pair_candidates": pair_candidates,
+        "execution_observability": execution_observability,
         "outputs": output_categories,
         "naive_linear_projection": {
             "four_days_wall_seconds": wall_seconds * 4,
@@ -892,6 +1077,11 @@ def _summarize(args: argparse.Namespace) -> int:
                 "baseline inputs. Those baselines are built later from "
                 "training observations; dependent factors remain blocked or "
                 "skipped exactly as they do during STEP7A."
+            ),
+            (
+                "PASS/FAIL covers correctness, resource-profile, guard, and "
+                "artifact validations only; no performance threshold is "
+                "applied."
             ),
         ],
         "output_root": str(args.output_root),

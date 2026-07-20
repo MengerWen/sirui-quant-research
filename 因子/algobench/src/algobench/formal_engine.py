@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import time
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping, Sequence
 from uuid import uuid4
@@ -24,11 +25,11 @@ import yaml
 from .event_prestate import build_event_prestate
 from .event_windows import split_event_windows
 from .formal_aggregation import (
+    AggregationContext,
     AggregationResult,
     CoverageThresholds,
     HorizonSpec,
-    aggregate_order_scores,
-    with_factor_observability,
+    factor_observability,
 )
 from .formal_lifecycle import build_formal_lifecycle
 from .formal_impacts import build_market_impacts
@@ -43,6 +44,12 @@ from .formal_placebo import (
     build_placebo_sufficient,
     empty_placebo_sufficient,
     write_placebo_sufficient,
+)
+from .formal_scoring_workspace import (
+    ScoringWorkspace,
+    aggregation_cache_key,
+    clone_scorer_output,
+    scorer_output_cache_key,
 )
 from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
@@ -499,6 +506,9 @@ class FormalStockDayResult:
     formal_columns: tuple[str, ...]
     pair_candidates: PairCandidateStore
     placebo_sufficient: PlaceboSufficientArtifact
+    phase_seconds: Mapping[str, float] = field(default_factory=dict)
+    scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
+    cache_counts: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -629,6 +639,13 @@ class FormalFactorEngine:
         historical_baselines: Mapping[str, pd.DataFrame] | None = None,
         pair_candidate_staging_path: str | Path | None = None,
     ) -> FormalStockDayResult:
+        phase_seconds = {
+            "shared_artifact_build_total": 0.0,
+            "baseline_validation": 0.0,
+            "scorer_total": 0.0,
+            "aggregation_total": 0.0,
+        }
+        shared_started = time.perf_counter()
         try:
             artifacts = build_shared_artifacts(
                 events,
@@ -648,17 +665,39 @@ class FormalFactorEngine:
                 ),
             )
         except NoEvidenceOrders:
+            phase_seconds["shared_artifact_build_total"] = (
+                time.perf_counter() - shared_started
+            )
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
             return self._empty_stock_day_result(
                 resolved_code,
                 resolved_date,
                 pair_candidate_staging_path=pair_candidate_staging_path,
+                phase_seconds=phase_seconds,
             )
+        phase_seconds["shared_artifact_build_total"] = (
+            time.perf_counter() - shared_started
+        )
+        baseline_validation_started = time.perf_counter()
         validate_hist_baseline_bundle(
             artifacts.historical_baselines,
             current_date=artifacts.date,
             code=artifacts.code,
         )
+        phase_seconds["baseline_validation"] = (
+            time.perf_counter() - baseline_validation_started
+        )
+        workspace = ScoringWorkspace()
+        aggregation_context_started = time.perf_counter()
+        aggregation_context = AggregationContext.from_lifecycle(
+            artifacts.lifecycle,
+            price_tick_scale=self.config.price_tick_scale,
+        )
+        aggregation_context_seconds = (
+            time.perf_counter() - aggregation_context_started
+        )
+        phase_seconds["aggregation_total"] += aggregation_context_seconds
+        workspace.add_phase("aggregation", aggregation_context_seconds)
         row: dict[str, object] = {
             "date": artifacts.date,
             "code": artifacts.code,
@@ -715,9 +754,41 @@ class FormalFactorEngine:
                 p=params.p,
                 kernel_floor=self.config.kernel_floor,
             )
+            scorer_key = scorer_output_cache_key(
+                base_logic=specification.base_logic,
+                params=params,
+                scorer_variant=(
+                    f"{registration.scorer.__module__}."
+                    f"{registration.scorer.__qualname__}",
+                    registration.horizon_anchor_column,
+                ),
+            )
+            scorer_started = time.perf_counter()
+            scorer_phase_before = sum(workspace.phase_seconds.values())
             try:
-                raw_output = registration.scorer(artifacts, params)
+                scorer_found, cached_output = workspace.lookup(
+                    "scorer_output",
+                    scorer_key,
+                )
+                if scorer_found:
+                    raw_output = clone_scorer_output(cached_output)
+                else:
+                    with workspace.activate():
+                        raw_output = registration.scorer(artifacts, params)
+                    workspace.store(
+                        "scorer_output",
+                        scorer_key,
+                        clone_scorer_output(raw_output),
+                    )
             except HistoricalBaselineBlocked as exc:
+                scorer_seconds = time.perf_counter() - scorer_started
+                phase_seconds["scorer_total"] += scorer_seconds
+                _record_scorer_remainder(
+                    workspace,
+                    base_logic=specification.base_logic,
+                    elapsed_seconds=scorer_seconds,
+                    phase_before=scorer_phase_before,
+                )
                 telemetry.append(
                     FactorTelemetry(
                         specification_id=specification.specification_id,
@@ -731,29 +802,48 @@ class FormalFactorEngine:
                     )
                 )
                 continue
+            scorer_seconds = time.perf_counter() - scorer_started
+            phase_seconds["scorer_total"] += scorer_seconds
+            _record_scorer_remainder(
+                workspace,
+                base_logic=specification.base_logic,
+                elapsed_seconds=scorer_seconds,
+                phase_before=scorer_phase_before,
+            )
+            aggregation_started = time.perf_counter()
             if isinstance(raw_output, ScorerOutput):
                 scores = _validated_scores(raw_output.scores)
                 anchors = _validated_horizon_anchors(raw_output.horizon_anchors)
             else:
                 scores = _validated_scores(raw_output)
                 anchors = None
-            lifecycle = artifacts.lifecycle.copy()
-            if registration.horizon_anchor_column not in lifecycle.columns:
+            if registration.horizon_anchor_column in artifacts.lifecycle.columns:
+                horizon_anchors = artifacts.lifecycle[
+                    registration.horizon_anchor_column
+                ]
+            else:
                 if anchors is None:
                     raise ValueError(
                         f"{specification.specification_id}: scorer did not supply "
                         f"dynamic horizon anchors for {registration.horizon_anchor_column!r}"
                     )
-                lifecycle[registration.horizon_anchor_column] = lifecycle["order_id"].map(
+                horizon_anchors = artifacts.lifecycle["order_id"].map(
                     anchors
                 )
-            lifecycle = with_factor_observability(lifecycle, horizon)
-            result = aggregate_order_scores(
-                lifecycle,
-                scores,
-                observable_column=horizon.observable_column,
-                coverage_thresholds=self.config.coverage_thresholds,
-                price_tick_scale=self.config.price_tick_scale,
+            observable = factor_observability(
+                horizon_anchors,
+                horizon,
+            ).to_numpy(dtype=bool)
+            aggregation_key = aggregation_cache_key(scores, observable)
+            result = workspace.get_or_compute(
+                "aggregation",
+                aggregation_key,
+                lambda: aggregation_context.reduce(
+                    scores,
+                    horizon_observable_mask=observable,
+                    coverage_thresholds=self.config.coverage_thresholds,
+                ),
+                phase="aggregation",
             )
             result_values = result.as_dict()
             for aggregation, column in specification.formal_columns.items():
@@ -768,9 +858,8 @@ class FormalFactorEngine:
                 horizon.horizon_seconds
             )
 
-            score_by_order = lifecycle["order_id"].map(scores)
-            quality = lifecycle["observable_for_lifecycle"].astype("boolean").fillna(False)
-            observable = lifecycle[horizon.observable_column].astype("boolean").fillna(False)
+            score_by_order = aggregation_context.aligned_scores(scores)
+            quality = aggregation_context.lifecycle_quality_mask
             telemetry.append(
                 FactorTelemetry(
                     specification_id=specification.specification_id,
@@ -779,9 +868,12 @@ class FormalFactorEngine:
                     reason="",
                     horizon_anchor_column=registration.horizon_anchor_column,
                     horizon_seconds=horizon.horizon_seconds,
-                    score_na_count=int(score_by_order.isna().sum()),
+                    score_na_count=int(pd.isna(score_by_order).sum()),
                     right_censored_count=int((quality & ~observable).sum()),
                 )
+            )
+            phase_seconds["aggregation_total"] += (
+                time.perf_counter() - aggregation_started
             )
 
         formal_columns = self.formal_columns
@@ -795,12 +887,18 @@ class FormalFactorEngine:
         )
         diagnostics = tuple(column for column in row if column.startswith("diag__"))
         output = pd.DataFrame([row], columns=[*identity, *formal_columns, *diagnostics])
+        scorer_phase_seconds = dict(workspace.phase_seconds)
+        cache_counts = dict(workspace.cache_counts)
+        workspace.clear()
         return FormalStockDayResult(
             row=output,
             telemetry=tuple(telemetry),
             formal_columns=formal_columns,
             pair_candidates=artifacts.pair_candidates,
             placebo_sufficient=artifacts.placebo_sufficient,
+            phase_seconds=MappingProxyType(dict(phase_seconds)),
+            scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
+            cache_counts=MappingProxyType(cache_counts),
         )
 
     def _empty_stock_day_result(
@@ -809,6 +907,7 @@ class FormalFactorEngine:
         date: str,
         *,
         pair_candidate_staging_path: str | Path | None = None,
+        phase_seconds: Mapping[str, float] | None = None,
     ) -> FormalStockDayResult:
         row: dict[str, object] = {
             "date": date,
@@ -878,6 +977,7 @@ class FormalFactorEngine:
                 code=code,
             ),
             placebo_sufficient=empty_placebo_sufficient(),
+            phase_seconds=MappingProxyType(dict(phase_seconds or {})),
         )
 
     def empty_stock_day_result(
@@ -1060,6 +1160,23 @@ def _historical_baseline_skip_reason(
                 f"{specification.calibration}"
             )
     return None
+
+
+def _record_scorer_remainder(
+    workspace: ScoringWorkspace,
+    *,
+    base_logic: str,
+    elapsed_seconds: float,
+    phase_before: float,
+) -> None:
+    """Attribute only scorer time not already measured by a narrower phase."""
+
+    phase_after = sum(workspace.phase_seconds.values())
+    internally_measured = max(0.0, phase_after - phase_before)
+    workspace.add_phase(
+        "response" if "response" in base_logic else "other_scorer",
+        max(0.0, float(elapsed_seconds) - internally_measured),
+    )
 
 
 def _validated_scores(scores: pd.Series) -> pd.Series:

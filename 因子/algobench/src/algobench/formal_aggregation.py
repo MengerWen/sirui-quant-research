@@ -9,6 +9,7 @@ import re
 from types import MappingProxyType
 from typing import Iterable, Mapping, Sequence
 
+import numpy as np
 import pandas as pd
 
 
@@ -112,6 +113,185 @@ class HorizonSpec:
         return f"observable_for_{self.logic}"
 
 
+@dataclass(frozen=True)
+class AggregationContext:
+    """Read-only stock-day arrays reused across every specification."""
+
+    order_id: np.ndarray
+    submit_qty: np.ndarray
+    amount_weight: np.ndarray
+    count_base_mask: np.ndarray
+    qty_base_mask: np.ndarray
+    amount_base_mask: np.ndarray
+    lifecycle_quality_mask: np.ndarray
+    window_count: float
+    window_qty: float
+    window_amount: float
+
+    @classmethod
+    def from_lifecycle(
+        cls,
+        lifecycle: pd.DataFrame,
+        *,
+        price_tick_scale: float = 10000.0,
+        required_quality_columns: Sequence[str] = (
+            "observable_for_lifecycle",
+        ),
+    ) -> "AggregationContext":
+        required = {
+            "order_id",
+            "submit_qty",
+            "amount_reference_price_tick_pre",
+            "count_eligible_pre",
+            "qty_eligible_pre",
+            "amount_eligible_pre",
+            *required_quality_columns,
+        }
+        missing = sorted(required - set(lifecycle.columns))
+        if missing:
+            raise KeyError(f"lifecycle is missing required columns: {missing}")
+        if lifecycle["order_id"].duplicated().any():
+            raise ValueError("lifecycle order_id must be unique")
+        scale = _positive(price_tick_scale, "price_tick_scale")
+
+        order_id = pd.to_numeric(
+            lifecycle["order_id"], errors="raise"
+        ).to_numpy(dtype=np.int64, copy=True)
+        submit_qty = pd.to_numeric(
+            lifecycle["submit_qty"], errors="coerce"
+        ).to_numpy(dtype=np.float64, copy=True)
+        price = pd.to_numeric(
+            lifecycle["amount_reference_price_tick_pre"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=True)
+        count_base = _bool_array(lifecycle["count_eligible_pre"])
+        qty_base = (
+            _bool_array(lifecycle["qty_eligible_pre"])
+            & np.isfinite(submit_qty)
+            & (submit_qty > 0.0)
+        )
+        amount_base = (
+            _bool_array(lifecycle["amount_eligible_pre"])
+            & qty_base
+            & np.isfinite(price)
+            & (price > 0.0)
+        )
+        lifecycle_quality = np.ones(len(lifecycle), dtype=bool)
+        for column in required_quality_columns:
+            lifecycle_quality &= _bool_array(lifecycle[column])
+        amount_weight = submit_qty * price / scale
+        arrays = (
+            order_id,
+            submit_qty,
+            amount_weight,
+            count_base,
+            qty_base,
+            amount_base,
+            lifecycle_quality,
+        )
+        for values in arrays:
+            values.setflags(write=False)
+        return cls(
+            order_id=order_id,
+            submit_qty=submit_qty,
+            amount_weight=amount_weight,
+            count_base_mask=count_base,
+            qty_base_mask=qty_base,
+            amount_base_mask=amount_base,
+            lifecycle_quality_mask=lifecycle_quality,
+            window_count=float(np.count_nonzero(count_base)),
+            window_qty=float(np.sum(submit_qty[qty_base])),
+            window_amount=float(np.sum(amount_weight[amount_base])),
+        )
+
+    def aligned_scores(
+        self,
+        scores: Mapping[int, float] | pd.Series,
+    ) -> np.ndarray:
+        score_series = _score_series(scores)
+        positions = {
+            int(order_id): position
+            for position, order_id in enumerate(self.order_id)
+        }
+        unknown = set(score_series.index) - set(positions)
+        if unknown:
+            raise KeyError(f"scores reference unknown order ids: {sorted(unknown)}")
+        aligned = np.full(len(self.order_id), np.nan, dtype=np.float64)
+        for order_id, value in score_series.items():
+            aligned[positions[int(order_id)]] = float(value)
+        aligned.setflags(write=False)
+        return aligned
+
+    def reduce(
+        self,
+        scores: Mapping[int, float] | pd.Series,
+        *,
+        horizon_observable_mask: np.ndarray | pd.Series,
+        coverage_thresholds: CoverageThresholds,
+    ) -> AggregationResult:
+        if not isinstance(coverage_thresholds, CoverageThresholds):
+            raise TypeError("coverage_thresholds must be CoverageThresholds")
+        horizon = np.asarray(horizon_observable_mask, dtype=bool)
+        if horizon.shape != self.order_id.shape:
+            raise ValueError("horizon observable mask must match lifecycle rows")
+        score = self.aligned_scores(scores)
+        score_available = np.isfinite(score)
+        quality = self.lifecycle_quality_mask & horizon
+        determinable = quality & score_available
+        count_mask = self.count_base_mask & determinable
+        qty_mask = self.qty_base_mask & determinable
+        amount_mask = self.amount_base_mask & determinable
+
+        determinable_count = float(np.count_nonzero(count_mask))
+        determinable_qty = float(np.sum(self.submit_qty[qty_mask]))
+        determinable_amount = float(np.sum(self.amount_weight[amount_mask]))
+        activity_count = float(np.sum(score[count_mask]))
+        activity_qty = float(
+            np.sum(score[qty_mask] * self.submit_qty[qty_mask])
+        )
+        activity_amount = float(
+            np.sum(score[amount_mask] * self.amount_weight[amount_mask])
+        )
+        coverage_count = _safe_ratio(determinable_count, self.window_count)
+        coverage_qty = _safe_ratio(determinable_qty, self.window_qty)
+        coverage_amount = _safe_ratio(
+            determinable_amount,
+            self.window_amount,
+        )
+        return AggregationResult(
+            share_count=_published_share(
+                activity_count,
+                determinable_count,
+                coverage_count,
+                coverage_thresholds.count,
+            ),
+            share_qty=_published_share(
+                activity_qty,
+                determinable_qty,
+                coverage_qty,
+                coverage_thresholds.qty,
+            ),
+            share_amount=_published_share(
+                activity_amount,
+                determinable_amount,
+                coverage_amount,
+                coverage_thresholds.amount,
+            ),
+            coverage_count=coverage_count,
+            coverage_qty=coverage_qty,
+            coverage_amount=coverage_amount,
+            activity_count=activity_count,
+            activity_qty=activity_qty,
+            activity_amount=activity_amount,
+            determinable_total_count=determinable_count,
+            determinable_total_qty=determinable_qty,
+            determinable_total_amount=determinable_amount,
+            window_total_count=self.window_count,
+            window_total_qty=self.window_qty,
+            window_total_amount=self.window_amount,
+        )
+
+
 def assign_evidence_scores(
     order_ids: Iterable[int], evidence: Iterable[EvidenceAssignment]
 ) -> pd.Series:
@@ -161,90 +341,15 @@ def aggregate_order_scores(
         raise ValueError("lifecycle order_id must be unique")
     if not isinstance(coverage_thresholds, CoverageThresholds):
         raise TypeError("coverage_thresholds must be CoverageThresholds")
-    scale = _positive(price_tick_scale, "price_tick_scale")
-
-    frame = lifecycle.copy()
-    frame["order_id"] = pd.to_numeric(frame["order_id"], errors="raise").astype("int64")
-    score_series = _score_series(scores)
-    unknown = set(score_series.index) - set(frame["order_id"])
-    if unknown:
-        raise KeyError(f"scores reference unknown order ids: {sorted(unknown)}")
-    frame["_score"] = frame["order_id"].map(score_series)
-
-    qty = pd.to_numeric(frame["submit_qty"], errors="coerce").astype("float64")
-    price = pd.to_numeric(
-        frame["amount_reference_price_tick_pre"], errors="coerce"
-    ).astype("float64")
-    count_base = _bool_series(frame["count_eligible_pre"])
-    qty_base = _bool_series(frame["qty_eligible_pre"]) & qty.gt(0) & qty.notna()
-    amount_base = (
-        _bool_series(frame["amount_eligible_pre"])
-        & qty_base
-        & price.gt(0)
-        & price.notna()
+    context = AggregationContext.from_lifecycle(
+        lifecycle,
+        price_tick_scale=price_tick_scale,
+        required_quality_columns=required_quality_columns,
     )
-
-    quality = _bool_series(frame[observable_column])
-    for column in required_quality_columns:
-        quality &= _bool_series(frame[column])
-    score_available = frame["_score"].notna()
-    determinable = quality & score_available
-    score = pd.to_numeric(frame["_score"], errors="coerce").astype("float64")
-    invalid_score = score.notna() & ~score.between(0.0, 1.0, inclusive="both")
-    if invalid_score.any():
-        raise ValueError("scores must be inside [0, 1]")
-
-    count_mask = count_base & determinable
-    qty_mask = qty_base & determinable
-    amount_mask = amount_base & determinable
-    amount_weight = qty * price / scale
-
-    window_count = float(count_base.sum())
-    window_qty = float(qty.loc[qty_base].sum())
-    window_amount = float(amount_weight.loc[amount_base].sum())
-    determinable_count = float(count_mask.sum())
-    determinable_qty = float(qty.loc[qty_mask].sum())
-    determinable_amount = float(amount_weight.loc[amount_mask].sum())
-    activity_count = float(score.loc[count_mask].sum())
-    activity_qty = float((score.loc[qty_mask] * qty.loc[qty_mask]).sum())
-    activity_amount = float(
-        (score.loc[amount_mask] * amount_weight.loc[amount_mask]).sum()
-    )
-
-    coverage_count = _safe_ratio(determinable_count, window_count)
-    coverage_qty = _safe_ratio(determinable_qty, window_qty)
-    coverage_amount = _safe_ratio(determinable_amount, window_amount)
-    return AggregationResult(
-        share_count=_published_share(
-            activity_count,
-            determinable_count,
-            coverage_count,
-            coverage_thresholds.count,
-        ),
-        share_qty=_published_share(
-            activity_qty,
-            determinable_qty,
-            coverage_qty,
-            coverage_thresholds.qty,
-        ),
-        share_amount=_published_share(
-            activity_amount,
-            determinable_amount,
-            coverage_amount,
-            coverage_thresholds.amount,
-        ),
-        coverage_count=coverage_count,
-        coverage_qty=coverage_qty,
-        coverage_amount=coverage_amount,
-        activity_count=activity_count,
-        activity_qty=activity_qty,
-        activity_amount=activity_amount,
-        determinable_total_count=determinable_count,
-        determinable_total_qty=determinable_qty,
-        determinable_total_amount=determinable_amount,
-        window_total_count=window_count,
-        window_total_qty=window_qty,
-        window_total_amount=window_amount,
+    return context.reduce(
+        scores,
+        horizon_observable_mask=_bool_array(lifecycle[observable_column]),
+        coverage_thresholds=coverage_thresholds,
     )
 
 
@@ -328,6 +433,10 @@ def _score_series(scores: Mapping[int, float] | pd.Series) -> pd.Series:
 
 def _bool_series(values: pd.Series) -> pd.Series:
     return values.astype("boolean").fillna(False).astype(bool)
+
+
+def _bool_array(values: pd.Series) -> np.ndarray:
+    return _bool_series(values).to_numpy(dtype=bool, copy=True)
 
 
 def _published_share(

@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
-from typing import Iterator, Mapping, Sequence
+from typing import Callable, Iterator, Mapping, Sequence
 from uuid import uuid4
 
 import numpy as np
@@ -244,6 +244,7 @@ class PairCandidateStore:
         *,
         columns: Sequence[str] | None = None,
         batch_size: int | None = None,
+        phase_sink: Callable[[str, float], None] | None = None,
     ) -> Iterator[pa.RecordBatch]:
         self._ensure_open()
         requested = tuple(columns) if columns is not None else PAIR_CANDIDATE_BASE_COLUMNS
@@ -270,22 +271,62 @@ class PairCandidateStore:
             if column in physical
         )
         parquet = pq.ParquetFile(self.path)
-        for batch in parquet.iter_batches(batch_size=size, columns=list(physical_order)):
-            frame = batch.to_pandas()
-            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION and needs_derived:
-                derived = derive_pair_candidate_columns(frame, columns=needs_derived)
-                for column, values in derived.items():
-                    frame[column] = values
-            for column in needs_metadata:
-                frame[column] = {
+        batches = iter(
+            parquet.iter_batches(
+                batch_size=size,
+                columns=list(physical_order),
+            )
+        )
+        while True:
+            read_started = time.perf_counter()
+            try:
+                batch = next(batches)
+            except StopIteration:
+                break
+            if phase_sink is not None:
+                phase_sink(
+                    "pair_batch_read",
+                    time.perf_counter() - read_started,
+                )
+            derive_started = time.perf_counter()
+            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+                derived = (
+                    derive_pair_candidate_columns(batch, columns=needs_derived)
+                    if needs_derived
+                    else {}
+                )
+                projected = _project_v2_record_batch(
+                    batch,
+                    requested=requested,
+                    derived=derived,
+                    metadata={
+                        "schema_version": self.schema_version,
+                        "date": self.date,
+                        "code": self.code,
+                    },
+                )
+                if phase_sink is not None:
+                    phase_sink(
+                        "pair_column_derive",
+                        time.perf_counter() - derive_started,
+                    )
+                yield projected
+                continue
+            projected = _project_v1_record_batch(
+                batch,
+                requested=requested,
+                metadata={
                     "schema_version": self.schema_version,
                     "date": self.date,
                     "code": self.code,
-                }[column]
-            yield pa.RecordBatch.from_pandas(
-                frame.loc[:, list(requested)],
-                preserve_index=False,
+                },
             )
+            if phase_sink is not None:
+                phase_sink(
+                    "pair_column_derive",
+                    time.perf_counter() - derive_started,
+                )
+            yield projected
 
     def iter_frames(
         self,
@@ -295,6 +336,7 @@ class PairCandidateStore:
         include_derived: bool = False,
         include_file_metadata: bool = False,
         batch_size: int | None = None,
+        phase_sink: Callable[[str, float], None] | None = None,
     ) -> Iterator[pd.DataFrame]:
         requested = list(columns) if columns is not None else list(PAIR_CANDIDATE_BASE_COLUMNS)
         if include_derived:
@@ -316,12 +358,23 @@ class PairCandidateStore:
         for batch in self.iter_record_batches(
             columns=physical_request,
             batch_size=batch_size,
+            phase_sink=phase_sink,
         ):
+            derive_started = time.perf_counter()
             frame = batch.to_pandas()
             frame = filter_candidate_sequence(frame, sequence)
             if sequence_column_added:
                 frame = frame.drop(columns=["sequence_mode"])
-            yield _normalise_canonical_frame(frame.loc[:, requested], columns=requested)
+            projected = _normalise_canonical_frame(
+                frame.loc[:, requested],
+                columns=requested,
+            )
+            if phase_sink is not None:
+                phase_sink(
+                    "pair_column_derive",
+                    time.perf_counter() - derive_started,
+                )
+            yield projected
 
     def replacement_order_ids(self) -> np.ndarray:
         observed: set[int] = set()
@@ -368,6 +421,57 @@ class PairCandidateStore:
     def _ensure_open(self) -> None:
         if self._closed:
             raise RuntimeError("pair candidate store is closed")
+
+
+def _project_v2_record_batch(
+    batch: pa.RecordBatch,
+    *,
+    requested: Sequence[str],
+    derived: Mapping[str, np.ndarray],
+    metadata: Mapping[str, str],
+) -> pa.RecordBatch:
+    """Project a v2 batch without routing physical columns through Pandas."""
+
+    arrays: list[pa.Array] = []
+    for column in requested:
+        index = batch.schema.get_field_index(column)
+        if index >= 0:
+            arrays.append(batch.column(index))
+        elif column in derived:
+            arrays.append(
+                pa.array(
+                    derived[column],
+                    type=_arrow_field_for_pair_column(column).type,
+                    from_pandas=True,
+                )
+            )
+        else:
+            field = _arrow_field_for_pair_column(column)
+            arrays.append(
+                pa.repeat(
+                    pa.scalar(metadata[column], type=field.type),
+                    batch.num_rows,
+                )
+            )
+    return pa.RecordBatch.from_arrays(arrays, names=list(requested))
+
+
+def _project_v1_record_batch(
+    batch: pa.RecordBatch,
+    *,
+    requested: Sequence[str],
+    metadata: Mapping[str, str],
+) -> pa.RecordBatch:
+    """Preserve the historical DataFrame-backed v1 compatibility path."""
+
+    frame = batch.to_pandas()
+    for column in requested:
+        if column not in frame and column in metadata:
+            frame[column] = metadata[column]
+    return pa.RecordBatch.from_pandas(
+        frame.loc[:, list(requested)],
+        preserve_index=False,
+    )
 
 
 @dataclass(frozen=True)
@@ -1039,6 +1143,7 @@ def iter_scored_pair_frames(
     quantity_component: str = "cancelled",
     include_price: bool = True,
     columns: Sequence[str] | None = None,
+    phase_sink: Callable[[str, float], None] | None = None,
 ) -> Iterator[pd.DataFrame]:
     """Yield scored compatibility frames without exceeding the store batch bound."""
 
@@ -1062,7 +1167,9 @@ def iter_scored_pair_frames(
         columns=requested,
         sequence=sequence,
         batch_size=store.batch_size,
+        phase_sink=phase_sink,
     ):
+        score_started = time.perf_counter()
         scored = score_candidate_components(
             frame,
             theta_wall_seconds=theta_wall_seconds,
@@ -1076,6 +1183,8 @@ def iter_scored_pair_frames(
             quantity_component=quantity_component,
             include_price=include_price,
         )
+        if phase_sink is not None:
+            phase_sink("pair_score", time.perf_counter() - score_started)
         if columns is not None:
             missing = sorted(set(columns) - set(scored.columns))
             if missing:

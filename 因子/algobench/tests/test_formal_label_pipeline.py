@@ -72,10 +72,12 @@ class SyntheticDayLoader:
     def __init__(self) -> None:
         self.calls: list[str] = []
         self.telemetry_sinks: list[object] = []
+        self.planned_tables: list[tuple[str, ...]] = []
 
     def __call__(self, plan, **kwargs) -> RawDaySlice:
         self.calls.append(plan.date)
         self.telemetry_sinks.append(kwargs.get("telemetry_sink"))
+        self.planned_tables.append(plan.tables)
         tables = {name: {} for name in TABLE_COLUMNS}
         for code in plan.codes or ():
             if code == "000002" and plan.date == "2024-01-02":
@@ -131,6 +133,7 @@ def test_rqdata_source_builds_one_daily_plan_and_resumes_by_fingerprint(formal_t
     assert first.skipped_dates == ()
     assert first_loader.calls == ["2024-01-02"]
     assert all(callable(value) for value in first_loader.telemetry_sinks)
+    assert first_loader.planned_tables == [("trade",)]
     scheduler_manifest = next(
         (formal_tmp / "labels_d1_1030" / "scheduler").glob("*.jsonl")
     )
@@ -206,6 +209,7 @@ def test_doris_source_explicitly_uses_four_unique_daily_plans(formal_tmp: Path) 
     run = _run(formal_tmp, loader=loader, batch=_price_batch(), source="doris")
     assert loader.calls == ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"]
     assert len(loader.calls) == len(set(loader.calls))
+    assert loader.planned_tables == [("trade",)] * 4
     shard = pd.read_parquet(run.shard_paths[0])
     # Jan-03 Doris VWAP = (11*100 + 13*300)/400 = 12.5.
     assert shard.loc[shard["code"].eq("000001"), "price_d2_vwap"].iloc[0] == 12.5

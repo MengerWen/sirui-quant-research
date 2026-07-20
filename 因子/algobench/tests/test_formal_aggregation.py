@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from algobench.formal_aggregation import (
+    AggregationContext,
     CoverageThresholds,
     EvidenceAssignment,
     HorizonSpec,
@@ -124,6 +125,24 @@ def test_default_price_tick_scale_converts_amount_activity_to_price_units():
 
     assert result.activity_amount == 1000.0
     assert result.window_total_amount == 1000.0
+
+
+def test_aggregation_context_freezes_reused_stock_day_arrays():
+    lifecycle = _known_answer_lifecycle()
+    context = AggregationContext.from_lifecycle(
+        lifecycle,
+        price_tick_scale=1.0,
+    )
+
+    assert context.order_id.tolist() == [1, 2, 3, 4]
+    assert context.window_count == 4.0
+    assert context.window_qty == 1000.0
+    assert context.window_amount == 14000.0
+    assert not context.order_id.flags.writeable
+    assert not context.submit_qty.flags.writeable
+    assert not context.amount_weight.flags.writeable
+    assert not context.count_base_mask.flags.writeable
+    assert not context.lifecycle_quality_mask.flags.writeable
 
 
 def test_horizon_is_kernel_floor_duration_and_observability_stops_at_1030():

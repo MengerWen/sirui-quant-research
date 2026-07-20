@@ -28,9 +28,12 @@ def _load_module():
         (
             [],
             {
-                "workers": 4,
-                "compute_workers": 8,
-                "parser_threads_per_stream": 8,
+                "workers": 2,
+                "compute_workers": 16,
+                "compute_queue_depth": 32,
+                "parser_threads_per_stream": 4,
+                "materialized_day_limit": 2,
+                "worker_internal_threads": 1,
                 "emit_stock_day_progress": True,
             },
         ),
@@ -40,13 +43,18 @@ def _load_module():
                 "3",
                 "--compute-workers",
                 "2",
+                "--compute-queue-depth",
+                "6",
                 "--parser-threads",
                 "5",
             ],
             {
                 "workers": 3,
                 "compute_workers": 2,
+                "compute_queue_depth": 6,
                 "parser_threads_per_stream": 5,
+                "materialized_day_limit": 2,
+                "worker_internal_threads": 1,
                 "emit_stock_day_progress": True,
             },
         ),
@@ -74,7 +82,10 @@ def test_cli_forwards_fixed_scheduler_settings(monkeypatch, arguments, expected)
         for key in (
             "workers",
             "compute_workers",
+            "compute_queue_depth",
             "parser_threads_per_stream",
+            "materialized_day_limit",
+            "worker_internal_threads",
             "emit_stock_day_progress",
         )
     } == expected

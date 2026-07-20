@@ -79,6 +79,24 @@ _PAIR_CANDIDATE_COUNTER_FIELDS = (
     "pair_candidate_replace_first_traded_count",
     "pair_candidate_batch_row_bound",
 )
+_STOCK_DAY_PHASE_FIELDS = (
+    "input_validation",
+    "event_conversion",
+    "baseline_lookup",
+    "shared_artifact_build_total",
+    "baseline_validation",
+    "scorer_total",
+    "aggregation_total",
+    "pair_finalize_write",
+    "placebo_write",
+    "worker_total",
+)
+_SCHEDULER_PHASE_FIELDS = (
+    "parent_prepare_and_submit",
+    "queue_wait",
+    "worker_execution",
+    "parent_receive",
+)
 
 
 @dataclass(frozen=True)
@@ -308,6 +326,8 @@ class FormalPanelConsumer:
 
         from .data import events_from_tables
 
+        worker_started = time.perf_counter()
+        validation_started = time.perf_counter()
         assert_szse_codes((item.code,), label="formal scheduler task")
         for table, frame in (
             ("order", item.order),
@@ -317,6 +337,7 @@ class FormalPanelConsumer:
             assert_szse_extracted_frame(
                 frame, expected_code=item.code, table=table
             )
+        input_validation_seconds = time.perf_counter() - validation_started
 
         event_started = time.perf_counter()
         events = events_from_tables(
@@ -331,20 +352,21 @@ class FormalPanelConsumer:
             assert_szse_codes(
                 events["code"].astype(str).unique(),
                 label="post-extraction formal events",
-            )
+        )
         event_seconds = time.perf_counter() - event_started
 
-        factor_started = time.perf_counter()
         engine = _cached_engine(
             str(Path(self.output_root).resolve()),
             str(Path(self.preregister_path).resolve()),
             str(Path(self.frozen_parameters_path).resolve()),
         )
+        baseline_started = time.perf_counter()
         historical_baselines = load_hist_baseline_bundle(
             self.output_root,
             date=item.date,
             code=item.code,
         )
+        baseline_lookup_seconds = time.perf_counter() - baseline_started
         pair_path = formal_pair_candidate_path(
             self.output_root, item.code, item.date
         )
@@ -358,20 +380,48 @@ class FormalPanelConsumer:
             historical_baselines=historical_baselines,
             pair_candidate_staging_path=pair_staging,
         )
+        pair_finalize_started = time.perf_counter()
         write_pair_candidates(result.pair_candidates, pair_path)
+        pair_finalize_seconds = time.perf_counter() - pair_finalize_started
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         placebo_root = formal_placebo_sufficient_root(
             self.output_root, item.code, item.date
         )
+        placebo_started = time.perf_counter()
         placebo_paths = write_placebo_sufficient(
             result.placebo_sufficient, placebo_root
         )
+        placebo_write_seconds = time.perf_counter() - placebo_started
         result.pair_candidates.close(remove_owned_staging=False)
-        factor_seconds = time.perf_counter() - factor_started
+        engine_phases = dict(getattr(result, "phase_seconds", {}))
+        stock_day_phases = {
+            "input_validation": float(input_validation_seconds),
+            "event_conversion": float(event_seconds),
+            "baseline_lookup": float(baseline_lookup_seconds),
+            "shared_artifact_build_total": float(
+                engine_phases.get("shared_artifact_build_total", 0.0)
+            ),
+            "baseline_validation": float(
+                engine_phases.get("baseline_validation", 0.0)
+            ),
+            "scorer_total": float(engine_phases.get("scorer_total", 0.0)),
+            "aggregation_total": float(
+                engine_phases.get("aggregation_total", 0.0)
+            ),
+            "pair_finalize_write": float(pair_finalize_seconds),
+            "placebo_write": float(placebo_write_seconds),
+        }
+        factor_seconds = float(sum(stock_day_phases.values()))
+        stock_day_phases["worker_total"] = float(
+            time.perf_counter() - worker_started
+        )
         if self.emit_progress:
             print(
                 f"[formal][stock-day-factor] date={item.date} code={item.code} "
-                f"status=complete seconds={factor_seconds:.3f}",
+                f"status=complete seconds={stock_day_phases['worker_total']:.3f} "
+                f"shared={stock_day_phases['shared_artifact_build_total']:.3f} "
+                f"scorer={stock_day_phases['scorer_total']:.3f} "
+                f"aggregation={stock_day_phases['aggregation_total']:.3f}",
                 flush=True,
             )
         return ConsumerOutput(
@@ -386,6 +436,11 @@ class FormalPanelConsumer:
                 },
                 "event_seconds": float(event_seconds),
                 "factor_seconds": float(factor_seconds),
+                "stock_day_phases": stock_day_phases,
+                "scorer_phase_seconds": dict(
+                    getattr(result, "scorer_phase_seconds", {})
+                ),
+                "cache_counts": dict(getattr(result, "cache_counts", {})),
                 **pair_telemetry,
             },
         )
@@ -478,9 +533,12 @@ def run_formal_panel(
     *,
     start: str = RESEARCH_START,
     end: str = RESEARCH_END,
-    workers: int = 4,
-    compute_workers: int | None = 8,
-    parser_threads_per_stream: int = 8,
+    workers: int = 2,
+    compute_workers: int | None = 16,
+    compute_queue_depth: int = 32,
+    parser_threads_per_stream: int = 4,
+    materialized_day_limit: int = 2,
+    worker_internal_threads: int = 1,
     resume: bool = False,
     phase: str = "all",
     output_root: str | Path | None = None,
@@ -641,7 +699,10 @@ def run_formal_panel(
         settings = settings_factory(
             extract_workers=worker_count,
             compute_workers=compute_workers,
+            compute_queue_depth=compute_queue_depth,
             parser_threads_per_stream=parser_threads_per_stream,
+            materialized_day_limit=materialized_day_limit,
+            worker_internal_threads=worker_internal_threads,
         )
         scheduler = scheduler_factory(
             settings,
@@ -685,11 +746,22 @@ def run_formal_panel(
             continue
         rows: list[pd.DataFrame] = []
         stock_seconds: list[float] = []
+        stock_phase_values: dict[str, list[float]] = {
+            phase: [] for phase in _STOCK_DAY_PHASE_FIELDS
+        }
+        stock_phase_rows: list[dict[str, object]] = []
+        scheduler_phase_values: dict[str, list[float]] = {
+            phase: [] for phase in _SCHEDULER_PHASE_FIELDS
+        }
+        scheduler_phase_rows: list[dict[str, object]] = []
+        cache_counts: Counter[str] = Counter()
+        scorer_phase_totals: Counter[str] = Counter()
         table_rows: Counter[str] = Counter()
         table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
         available_codes: list[str] = []
         no_evidence_codes: list[str] = []
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
+        pending_calibration_count = 0
         pair_candidate_stocks: list[dict[str, object]] = []
         day_error = ""
         for code in context["expected_codes"]:
@@ -731,7 +803,35 @@ def run_formal_panel(
                     table_rows[table] += count
                     if count:
                         table_codes[table].add(code)
-                stock_seconds.append(float(payload.get("factor_seconds", task.elapsed_seconds)))
+                payload_phases = {
+                    str(name): float(value)
+                    for name, value in payload.get("stock_day_phases", {}).items()
+                    if name in _STOCK_DAY_PHASE_FIELDS
+                }
+                if "worker_total" not in payload_phases:
+                    payload_phases["worker_total"] = float(
+                        payload.get("factor_seconds", task.elapsed_seconds)
+                    )
+                stock_seconds.append(payload_phases["worker_total"])
+                phase_row: dict[str, object] = {"code": code}
+                for phase in _STOCK_DAY_PHASE_FIELDS:
+                    value = float(payload_phases.get(phase, 0.0))
+                    stock_phase_values[phase].append(value)
+                    phase_row[phase] = value
+                stock_phase_rows.append(phase_row)
+                for name, value in payload.get("cache_counts", {}).items():
+                    cache_counts[str(name)] += int(value)
+                for name, value in payload.get(
+                    "scorer_phase_seconds", {}
+                ).items():
+                    scorer_phase_totals[str(name)] += float(value)
+                scheduler_phase_row: dict[str, object] = {"code": code}
+                for phase in _SCHEDULER_PHASE_FIELDS:
+                    value = getattr(task, phase, None)
+                    if value is not None:
+                        scheduler_phase_values[phase].append(float(value))
+                        scheduler_phase_row[phase] = float(value)
+                scheduler_phase_rows.append(scheduler_phase_row)
                 try:
                     pair_candidate_stocks.append(
                         _pair_candidate_payload_for_day(payload, code=code)
@@ -745,6 +845,8 @@ def run_formal_panel(
                     factor_counts[str(value.get("specification_id", ""))][
                         str(value.get("status", "unknown"))
                     ] += 1
+                    if str(value.get("reason", "")) == "pending_calibration":
+                        pending_calibration_count += 1
             elif task.status == "skipped_no_data":
                 pair_path = formal_pair_candidate_path(root, code, day)
                 empty = current_engine.empty_stock_day_result(
@@ -770,6 +872,11 @@ def run_formal_panel(
                     empty.pair_candidates.close(remove_owned_staging=False)
                 no_evidence_codes.append(code)
                 stock_seconds.append(0.0)
+                stock_phase_rows.append(
+                    {"code": code, **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0)}
+                )
+                for phase in _STOCK_DAY_PHASE_FIELDS:
+                    stock_phase_values[phase].append(0.0)
                 for value in empty.telemetry:
                     factor_counts[value.specification_id][value.status] += 1
             else:
@@ -868,9 +975,73 @@ def run_formal_panel(
                 key: dict(value) for key, value in sorted(factor_counts.items()) if key
             },
             "stock_day_factor_timing_seconds": _timing_distribution(stock_seconds),
+            "stock_day_phase_timing_seconds": {
+                phase: _timing_distribution_with_top_stocks(
+                    values,
+                    stock_phase_rows,
+                    phase=phase,
+                )
+                for phase, values in stock_phase_values.items()
+            },
+            "scheduler_phase_timing_seconds": {
+                phase: _timing_distribution_with_top_stocks(
+                    values,
+                    scheduler_phase_rows,
+                    phase=phase,
+                )
+                for phase, values in scheduler_phase_values.items()
+            },
+            "top_slow_stocks": sorted(
+                stock_phase_rows,
+                key=lambda value: (
+                    -float(value["worker_total"]),
+                    str(value["code"]),
+                ),
+            )[:20],
+            "scorer_phase_seconds": dict(sorted(scorer_phase_totals.items())),
+            "cache_counts": dict(sorted(cache_counts.items())),
+            "resource_configuration": {
+                "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
+                if hasattr(scheduler_run.settings, "quota")
+                else None,
+                "extract_workers": getattr(
+                    scheduler_run.settings, "extract_workers", None
+                ),
+                "compute_workers": getattr(
+                    scheduler_run.settings, "compute_workers", None
+                ),
+                "compute_queue_depth": getattr(
+                    scheduler_run.settings, "compute_queue_depth", None
+                ),
+                "parser_threads_per_stream": getattr(
+                    scheduler_run.settings, "parser_threads_per_stream", None
+                ),
+                "materialized_day_limit": getattr(
+                    scheduler_run.settings, "materialized_day_limit", None
+                ),
+                "worker_internal_threads": getattr(
+                    scheduler_run.settings, "worker_internal_threads", None
+                ),
+            },
+            "max_compute_tasks_in_flight_observed": getattr(
+                scheduler_run, "max_compute_tasks_in_flight_observed", 0
+            ),
+            "max_busy_workers_observed": getattr(
+                scheduler_run, "max_busy_workers_observed", 0
+            ),
+            "pending_calibration_specification_count": pending_calibration_count,
+            "computed_specification_count": sum(
+                counts.get("computed", 0) for counts in factor_counts.values()
+            ),
+            "skipped_specification_count": sum(
+                counts.get("skipped", 0) for counts in factor_counts.values()
+            ),
             **_aggregate_pair_candidate_telemetry(pair_candidate_stocks),
             "timing_seconds": {
                 "daily_extraction": float(date_record.elapsed_seconds),
+                "daily_compute": float(
+                    getattr(date_record, "compute_seconds", sum(stock_seconds))
+                ),
                 "factor_sum": float(sum(stock_seconds)),
                 "shard_write": float(write_seconds),
             },
@@ -1204,15 +1375,47 @@ def _validate_day_panel(
 
 def _timing_distribution(values: Sequence[float]) -> dict[str, float]:
     if not values:
-        return {"count": 0, "mean": 0.0, "p50": 0.0, "p95": 0.0, "max": 0.0}
+        return {
+            "count": 0,
+            "sum": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "max": 0.0,
+        }
     series = pd.Series(values, dtype=float)
     return {
         "count": int(len(series)),
+        "sum": float(series.sum()),
         "mean": float(series.mean()),
         "p50": float(series.quantile(0.50)),
+        "p90": float(series.quantile(0.90)),
         "p95": float(series.quantile(0.95)),
         "max": float(series.max()),
     }
+
+
+def _timing_distribution_with_top_stocks(
+    values: Sequence[float],
+    stock_rows: Sequence[Mapping[str, object]],
+    *,
+    phase: str,
+) -> dict[str, object]:
+    result: dict[str, object] = dict(_timing_distribution(values))
+    ranked = sorted(
+        (
+            {
+                "code": str(row["code"]),
+                "seconds": float(row[phase]),
+            }
+            for row in stock_rows
+            if phase in row
+        ),
+        key=lambda row: (-float(row["seconds"]), str(row["code"])),
+    )
+    result["top_slow_stocks"] = ranked[:20]
+    return result
 
 
 def _normalise_date(value: object) -> str:

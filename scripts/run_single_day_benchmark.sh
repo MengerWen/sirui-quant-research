@@ -112,9 +112,12 @@ if python scripts/run_guarded.py \
       --start "$BENCHMARK_DATE" \
       --end "$BENCHMARK_DATE" \
       --phase train \
-      --workers 4 \
-      --compute-workers 8 \
-      --parser-threads 8 \
+      --workers "$SIRUI_EXTRACT_WORKERS" \
+      --compute-workers "$SIRUI_COMPUTE_WORKERS" \
+      --compute-queue-depth "$SIRUI_COMPUTE_QUEUE_DEPTH" \
+      --parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \
+      --materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \
+      --worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \
       --stock-day-progress \
       --output-root "$OUTPUT_ROOT"; then
   GUARD_RETURNCODE=0

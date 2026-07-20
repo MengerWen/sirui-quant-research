@@ -1,0 +1,254 @@
+"""Ephemeral stock-day scoring caches and phase telemetry.
+
+The workspace is deliberately process-local and activated only while one
+``FormalFactorEngine.run_stock_day`` scorer loop is running.  It never owns or
+persists lifecycle artifacts.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import fields, is_dataclass
+import hashlib
+import time
+from typing import Callable, Iterator, Mapping, TypeVar
+
+import numpy as np
+import pandas as pd
+
+
+T = TypeVar("T")
+_ACTIVE_WORKSPACE: ContextVar["ScoringWorkspace | None"] = ContextVar(
+    "formal_scoring_workspace",
+    default=None,
+)
+
+
+def score_parameters_signature(params: object) -> tuple[tuple[str, object], ...]:
+    """Return every frozen ScoreParameters field in declaration order."""
+
+    if not is_dataclass(params):
+        raise TypeError("score parameters must be a dataclass instance")
+    return tuple((item.name, getattr(params, item.name)) for item in fields(params))
+
+
+def pair_score_key(
+    params: object,
+    *,
+    quantity_component: str,
+    include_price: bool,
+) -> tuple[object, ...]:
+    return (
+        str(getattr(params, "sequence")),
+        float(getattr(params, "theta_wall_seconds")),
+        float(getattr(params, "theta_events")),
+        float(getattr(params, "theta_qty")),
+        float(getattr(params, "theta_price")),
+        float(getattr(params, "p")),
+        float(getattr(params, "w_t")),
+        float(getattr(params, "w_q")),
+        float(getattr(params, "w_p")),
+        str(quantity_component),
+        bool(include_price),
+    )
+
+
+def matching_cache_key(
+    pair_key: tuple[object, ...],
+    *,
+    matching: str,
+    transform_identity: object,
+) -> tuple[object, ...]:
+    return (pair_key, str(matching), transform_identity)
+
+
+def chain_cache_key(
+    matching_key: tuple[object, ...],
+    *,
+    chain_variant: str,
+    chain_parameter_signature: object,
+) -> tuple[object, ...]:
+    if chain_variant not in {"standard", "evidence_window"}:
+        raise ValueError(f"unsupported chain variant: {chain_variant!r}")
+    return (
+        matching_key,
+        chain_variant,
+        chain_parameter_signature,
+    )
+
+
+def cluster_cache_key(params: object) -> tuple[object, ...]:
+    return (
+        float(getattr(params, "theta_wall_seconds")),
+        float(getattr(params, "theta_events")),
+        float(getattr(params, "theta_qty")),
+        float(getattr(params, "p")),
+        float(getattr(params, "c_group")),
+        float(getattr(params, "c_depth")),
+        float(getattr(params, "c_x")),
+    )
+
+
+def scorer_output_cache_key(
+    *,
+    base_logic: str,
+    params: object,
+    scorer_variant: object,
+) -> tuple[object, ...]:
+    return (
+        str(base_logic),
+        score_parameters_signature(params),
+        scorer_variant,
+    )
+
+
+def aggregation_cache_key(
+    scores: pd.Series,
+    horizon_observable: np.ndarray,
+) -> tuple[str, str]:
+    numeric = pd.to_numeric(scores, errors="coerce").astype("float64")
+    index = np.asarray([int(value) for value in numeric.index], dtype="<i8")
+    values = numeric.to_numpy(dtype="<f8", copy=True)
+    # Canonicalize every missing score to one stable IEEE NaN payload.
+    values[np.isnan(values)] = np.nan
+    observable = np.asarray(horizon_observable, dtype=np.uint8)
+    return (
+        hashlib.sha256(index.tobytes() + values.tobytes()).hexdigest(),
+        hashlib.sha256(observable.tobytes()).hexdigest(),
+    )
+
+
+def transform_cache_identity(
+    transform: Callable[[pd.DataFrame], pd.DataFrame] | None,
+    params: object,
+) -> tuple[object, ...]:
+    if transform is None:
+        return ("identity",)
+    return (
+        f"{transform.__module__}.{transform.__qualname__}",
+        score_parameters_signature(params),
+    )
+
+
+class ScoringWorkspace:
+    """Per-stock cache container with observable hit/miss and phase totals."""
+
+    def __init__(self) -> None:
+        self._caches: dict[str, dict[object, object]] = defaultdict(dict)
+        self._counts: Counter[str] = Counter()
+        self._phase_seconds: Counter[str] = Counter()
+
+    @contextmanager
+    def activate(self) -> Iterator["ScoringWorkspace"]:
+        token = _ACTIVE_WORKSPACE.set(self)
+        try:
+            yield self
+        finally:
+            _ACTIVE_WORKSPACE.reset(token)
+
+    def lookup(self, namespace: str, key: object) -> tuple[bool, object | None]:
+        cache = self._caches[namespace]
+        if key in cache:
+            self._counts[f"{namespace}_cache_hit"] += 1
+            return True, cache[key]
+        self._counts[f"{namespace}_cache_miss"] += 1
+        return False, None
+
+    def store(self, namespace: str, key: object, value: T) -> T:
+        self._caches[namespace][key] = value
+        return value
+
+    def get_or_compute(
+        self,
+        namespace: str,
+        key: object,
+        compute: Callable[[], T],
+        *,
+        phase: str | None = None,
+    ) -> T:
+        found, cached = self.lookup(namespace, key)
+        if found:
+            return cached  # type: ignore[return-value]
+        started = time.perf_counter()
+        value = compute()
+        if phase is not None:
+            self.add_phase(phase, time.perf_counter() - started)
+        return self.store(namespace, key, value)
+
+    def add_phase(self, phase: str, seconds: float) -> None:
+        value = float(seconds)
+        if value < 0.0 or not np.isfinite(value):
+            raise ValueError("phase seconds must be finite and non-negative")
+        self._phase_seconds[str(phase)] += value
+
+    @contextmanager
+    def measure(self, phase: str) -> Iterator[None]:
+        started = time.perf_counter()
+        try:
+            yield
+        finally:
+            self.add_phase(phase, time.perf_counter() - started)
+
+    @property
+    def cache_counts(self) -> Mapping[str, int]:
+        expected = (
+            "pair_score",
+            "matching",
+            "chain",
+            "cluster",
+            "scorer_output",
+            "aggregation",
+        )
+        return {
+            f"{namespace}_cache_{outcome}": int(
+                self._counts[f"{namespace}_cache_{outcome}"]
+            )
+            for namespace in expected
+            for outcome in ("hit", "miss")
+        }
+
+    @property
+    def phase_seconds(self) -> Mapping[str, float]:
+        expected = (
+            "pair_batch_read",
+            "pair_column_derive",
+            "pair_score",
+            "local_best",
+            "chain",
+            "cluster",
+            "response",
+            "other_scorer",
+            "aggregation",
+        )
+        return {
+            phase: float(self._phase_seconds[phase])
+            for phase in expected
+        }
+
+    def clear(self) -> None:
+        self._caches.clear()
+
+
+def current_scoring_workspace() -> ScoringWorkspace | None:
+    return _ACTIVE_WORKSPACE.get()
+
+
+def clone_scorer_output(value: object) -> object:
+    """Copy only the narrow scorer vectors exposed to engine callers."""
+
+    if isinstance(value, pd.Series):
+        return value.copy(deep=True)
+    scores = getattr(value, "scores", None)
+    if not isinstance(scores, pd.Series):
+        return value
+    anchors = getattr(value, "horizon_anchors", None)
+    return type(value)(
+        scores=scores.copy(deep=True),
+        horizon_anchors=(
+            anchors.copy(deep=True)
+            if isinstance(anchors, pd.Series)
+            else None
+        ),
+    )

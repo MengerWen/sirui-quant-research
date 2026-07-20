@@ -11,11 +11,13 @@ import weakref
 import pandas as pd
 import pytest
 
+import algobench.historical_baselines as historical_baselines
 from algobench.historical_baselines import (
     BASELINE_KINDS,
     BaselineBuildConfig,
     build_hist_baseline_kind,
     build_hist_baselines,
+    load_hist_baseline_bundle,
     write_hist_baselines,
 )
 
@@ -211,6 +213,36 @@ def test_writes_date_versioned_baseline_artifacts_and_manifest(tmp_path):
     assert manifest["strict_prior_day"] is True
     assert manifest["train_start"] == "2020-01-02"
     assert manifest["schema_version"] == "hist_baseline_v1"
+
+
+def test_effective_day_files_build_one_reused_stock_index(tmp_path):
+    result = build_hist_baselines(
+        _activity_observations(),
+        _cancel_observations(),
+        _lifetime_observations(),
+        response_observations=_response_observations(),
+        config=_config(),
+    )
+    write_hist_baselines(result, output_root=tmp_path)
+    historical_baselines._load_hist_baseline_day.cache_clear()
+
+    first = load_hist_baseline_bundle(
+        tmp_path,
+        date="2020-01-06",
+        code="000001",
+    )
+    third = load_hist_baseline_bundle(
+        tmp_path,
+        date="2020-01-06",
+        code="000003",
+    )
+
+    assert first["activity"]["code"].unique().tolist() == ["000001"]
+    assert third["activity"]["code"].unique().tolist() == ["000003"]
+    assert third["cancel_intensity"].empty
+    cache = historical_baselines._load_hist_baseline_day.cache_info()
+    assert cache.misses == 1
+    assert cache.hits == 1
 
 
 def test_per_kind_build_matches_frozen_interleaved_output_hashes():

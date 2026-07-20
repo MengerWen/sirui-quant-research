@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_right
 from statistics import NormalDist
+import time
 from typing import Callable
 
 import pandas as pd
@@ -46,6 +47,14 @@ from .formal_primitives import (
     stretched_exponential_kernel,
     time_kernels,
     wall_time_distance,
+)
+from .formal_scoring_workspace import (
+    chain_cache_key,
+    cluster_cache_key,
+    current_scoring_workspace,
+    matching_cache_key,
+    pair_score_key,
+    transform_cache_identity,
 )
 
 
@@ -2128,9 +2137,23 @@ def _iter_scored_pair_edges(
     include_price: bool,
     quantity_component: str = "cancelled",
 ):
+    workspace = current_scoring_workspace()
+    cache_key = pair_score_key(
+        params,
+        quantity_component=quantity_component,
+        include_price=include_price,
+    )
+    if workspace is not None:
+        found, cached = workspace.lookup("pair_score", cache_key)
+        if found:
+            for frame in cached:
+                yield frame.copy(deep=False)
+            return
+
     source = artifacts.pair_candidates
+    frames: list[pd.DataFrame] = []
     if isinstance(source, PairCandidateStore):
-        yield from iter_scored_pair_frames(
+        iterator = iter_scored_pair_frames(
             source,
             sequence=params.sequence,
             theta_wall_seconds=params.theta_wall_seconds,
@@ -2143,14 +2166,33 @@ def _iter_scored_pair_edges(
             w_p=params.w_p,
             quantity_component=quantity_component,
             include_price=include_price,
+            phase_sink=(
+                workspace.add_phase if workspace is not None else None
+            ),
         )
-        return
-    yield _scored_pair_edges(
-        artifacts,
-        params,
-        include_price=include_price,
-        quantity_component=quantity_component,
-    )
+    else:
+        score_started = time.perf_counter()
+        iterator = iter(
+            (
+                _scored_pair_edges(
+                    artifacts,
+                    params,
+                    include_price=include_price,
+                    quantity_component=quantity_component,
+                ),
+            )
+        )
+        if workspace is not None:
+            workspace.add_phase(
+                "pair_score",
+                time.perf_counter() - score_started,
+            )
+    for frame in iterator:
+        stored = frame.copy(deep=True)
+        frames.append(stored)
+        yield stored.copy(deep=False)
+    if workspace is not None:
+        workspace.store("pair_score", cache_key, tuple(frames))
 
 
 def _collect_local_best_pair_edges(
@@ -2166,6 +2208,21 @@ def _collect_local_best_pair_edges(
             "streaming pair edge collection requires match_local_best; "
             f"got {params.matching!r}"
         )
+    workspace = current_scoring_workspace()
+    pair_key = pair_score_key(
+        params,
+        quantity_component=quantity_component,
+        include_price=include_price,
+    )
+    cache_key = matching_cache_key(
+        pair_key,
+        matching=params.matching,
+        transform_identity=transform_cache_identity(transform, params),
+    )
+    if workspace is not None:
+        found, cached = workspace.lookup("matching", cache_key)
+        if found:
+            return cached.copy(deep=False)
     current: pd.DataFrame | None = None
     for batch in _iter_scored_pair_edges(
         artifacts,
@@ -2173,34 +2230,75 @@ def _collect_local_best_pair_edges(
         include_price=include_price,
         quantity_component=quantity_component,
     ):
+        started = time.perf_counter()
         transformed = transform(batch.copy()) if transform is not None else batch
         current = reduce_local_best(current, transformed)
+        if workspace is not None:
+            workspace.add_phase(
+                "local_best",
+                time.perf_counter() - started,
+            )
+    finalize_started = time.perf_counter()
     if current is not None:
-        return current
-    return pd.DataFrame(
-        columns=[
-            *PAIR_CANDIDATE_BASE_COLUMNS,
-            *PAIR_CANDIDATE_DERIVED_COLUMNS,
-            "time_similarity",
-            "quantity_similarity",
-            "price_similarity",
-            "edge_score",
-        ]
-    )
+        result = current
+    else:
+        result = pd.DataFrame(
+            columns=[
+                *PAIR_CANDIDATE_BASE_COLUMNS,
+                *PAIR_CANDIDATE_DERIVED_COLUMNS,
+                "time_similarity",
+                "quantity_similarity",
+                "price_similarity",
+                "edge_score",
+            ]
+        )
+    if workspace is not None:
+        workspace.add_phase(
+            "local_best",
+            time.perf_counter() - finalize_started,
+        )
+        workspace.store("matching", cache_key, result.copy(deep=True))
+    return result
 
 
 def _chain_artifact(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ChainArtifact:
+    workspace = current_scoring_workspace()
+    pair_key = pair_score_key(
+        params,
+        quantity_component="cancelled",
+        include_price=True,
+    )
+    matching_key = matching_cache_key(
+        pair_key,
+        matching=params.matching,
+        transform_identity=("identity",),
+    )
+    key = chain_cache_key(
+        matching_key,
+        chain_variant="standard",
+        chain_parameter_signature=("build_order_chains_v1",),
+    )
+
+    if workspace is not None:
+        found, cached = workspace.lookup("chain", key)
+        if found:
+            return cached
     edges = _collect_local_best_pair_edges(
         artifacts, params, include_price=True
     )
-    return build_order_chains(
+    started = time.perf_counter()
+    result = build_order_chains(
         artifacts.lifecycle,
         artifacts.event_prestate,
         edges,
         matching="match_local_best",
     )
+    if workspace is not None:
+        workspace.add_phase("chain", time.perf_counter() - started)
+        workspace.store("chain", key, result)
+    return result
 
 
 def _evidence_chain_artifact(
@@ -2208,6 +2306,41 @@ def _evidence_chain_artifact(
 ) -> ChainArtifact:
     """Build a chain after removing every lifecycle child at/after 10:30."""
 
+    workspace = current_scoring_workspace()
+    pair_key = pair_score_key(
+        params,
+        quantity_component="cancelled",
+        include_price=True,
+    )
+    matching_key = matching_cache_key(
+        pair_key,
+        matching=params.matching,
+        transform_identity=("identity",),
+    )
+    key = chain_cache_key(
+        matching_key,
+        chain_variant="evidence_window",
+        chain_parameter_signature=("build_order_chains_v1",),
+    )
+
+    if workspace is not None:
+        found, cached = workspace.lookup("chain", key)
+        if found:
+            return cached
+    result = _build_evidence_chain_artifact(artifacts, params)
+    if workspace is not None:
+        workspace.store("chain", key, result)
+    return result
+
+
+def _build_evidence_chain_artifact(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+) -> ChainArtifact:
+    """Uncached evidence-window chain implementation."""
+
+    workspace = current_scoring_workspace()
+    started = time.perf_counter()
     lifecycle = artifacts.lifecycle.copy(deep=True)
     for index, row in lifecycle.iterrows():
         day = pd.Timestamp(row["submit_ts"]).normalize()
@@ -2238,9 +2371,12 @@ def _evidence_chain_artifact(
         terminal_ts, terminal_seq = max(endpoints, key=lambda value: (value[0], value[1]))
         lifecycle.at[index, "terminal_ts"] = terminal_ts
         lifecycle.at[index, "terminal_seq"] = terminal_seq
+    if workspace is not None:
+        workspace.add_phase("chain", time.perf_counter() - started)
     edges = _collect_local_best_pair_edges(
         artifacts, params, include_price=True
     )
+    started = time.perf_counter()
     if not edges.empty:
         cancel_time = pd.to_datetime(edges["cancel_ts"], errors="coerce")
         replacement_time = pd.to_datetime(
@@ -2250,25 +2386,36 @@ def _evidence_chain_artifact(
             pd.Timestamp("10:30").time()
         )
         edges = edges.loc[within].copy()
-    return build_order_chains(
+    result = build_order_chains(
         lifecycle, artifacts.event_prestate, edges, matching="match_local_best"
     )
+    if workspace is not None:
+        workspace.add_phase("chain", time.perf_counter() - started)
+    return result
 
 
 def _aggressive_cluster_artifact(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> AggressiveClusterArtifact:
-    return build_aggressive_clusters(
-        artifacts.lifecycle,
-        artifacts.event_prestate,
-        theta_wall_seconds=params.theta_wall_seconds,
-        theta_events=params.theta_events,
-        theta_qty=params.theta_qty,
-        p=params.p,
-        c_group=params.c_group,
-        c_depth=params.c_depth,
-        c_x=params.c_x,
-    )
+    workspace = current_scoring_workspace()
+    key = cluster_cache_key(params)
+
+    def build() -> AggressiveClusterArtifact:
+        return build_aggressive_clusters(
+            artifacts.lifecycle,
+            artifacts.event_prestate,
+            theta_wall_seconds=params.theta_wall_seconds,
+            theta_events=params.theta_events,
+            theta_qty=params.theta_qty,
+            p=params.p,
+            c_group=params.c_group,
+            c_depth=params.c_depth,
+            c_x=params.c_x,
+        )
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("cluster", key, build, phase="cluster")
 
 
 def _chain_output(

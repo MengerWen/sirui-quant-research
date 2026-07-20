@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pandas as pd
+
+from algobench.formal_engine import ScoreParameters
+from algobench.formal_scoring_workspace import (
+    ScoringWorkspace,
+    chain_cache_key,
+    cluster_cache_key,
+    matching_cache_key,
+    pair_score_key,
+    scorer_output_cache_key,
+)
+
+
+PARAMS = ScoreParameters(
+    theta_wall_seconds=1.0,
+    theta_events=2.0,
+    theta_qty=3.0,
+    theta_price=4.0,
+    p=1.5,
+    w_t=0.5,
+    w_q=0.75,
+    w_p=1.25,
+    c_group=2.0,
+    c_depth=3.0,
+    c_x=4.0,
+    sequence="seq_both",
+    matching="match_local_best",
+    calibration="calib_na",
+    registered_logic="soft_repost",
+)
+
+
+def test_pair_matching_chain_and_cluster_keys_cover_required_dimensions():
+    base = pair_score_key(
+        PARAMS,
+        quantity_component="cancelled",
+        include_price=True,
+    )
+    changed = (
+        replace(PARAMS, sequence="seq_cancel_first"),
+        replace(PARAMS, theta_wall_seconds=9.0),
+        replace(PARAMS, theta_events=9.0),
+        replace(PARAMS, theta_qty=9.0),
+        replace(PARAMS, theta_price=9.0),
+        replace(PARAMS, p=2.0),
+        replace(PARAMS, w_t=9.0),
+        replace(PARAMS, w_q=9.0),
+        replace(PARAMS, w_p=9.0),
+    )
+    assert all(
+        pair_score_key(
+            params,
+            quantity_component="cancelled",
+            include_price=True,
+        )
+        != base
+        for params in changed
+    )
+    assert pair_score_key(
+        PARAMS,
+        quantity_component="residual",
+        include_price=True,
+    ) != base
+    assert pair_score_key(
+        PARAMS,
+        quantity_component="cancelled",
+        include_price=False,
+    ) != base
+
+    matching = matching_cache_key(
+        base,
+        matching="match_local_best",
+        transform_identity=("identity",),
+    )
+    assert matching != matching_cache_key(
+        base,
+        matching="match_local_best",
+        transform_identity=("price_saving",),
+    )
+    standard = chain_cache_key(
+        matching,
+        chain_variant="standard",
+        chain_parameter_signature=("chain_v1",),
+    )
+    evidence = chain_cache_key(
+        matching,
+        chain_variant="evidence_window",
+        chain_parameter_signature=("chain_v1",),
+    )
+    assert standard != evidence
+    assert cluster_cache_key(PARAMS) != cluster_cache_key(
+        replace(PARAMS, c_group=9.0)
+    )
+
+
+def test_scorer_output_key_uses_complete_parameters_and_workspace_counts_hits():
+    key = scorer_output_cache_key(
+        base_logic="soft_repost",
+        params=PARAMS,
+        scorer_variant="score_soft_repost",
+    )
+    assert key != scorer_output_cache_key(
+        base_logic="soft_repost",
+        params=replace(PARAMS, registered_logic="another_logic"),
+        scorer_variant="score_soft_repost",
+    )
+
+    workspace = ScoringWorkspace()
+    computed = workspace.get_or_compute(
+        "scorer_output",
+        key,
+        lambda: pd.Series({1: 0.5}, dtype="float64"),
+    )
+    reused = workspace.get_or_compute(
+        "scorer_output",
+        key,
+        lambda: pd.Series({1: 1.0}, dtype="float64"),
+    )
+
+    assert computed.equals(reused)
+    assert workspace.cache_counts["scorer_output_cache_miss"] == 1
+    assert workspace.cache_counts["scorer_output_cache_hit"] == 1

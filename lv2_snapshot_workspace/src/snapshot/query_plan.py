@@ -31,19 +31,40 @@ from .storage_policy import assert_allowed_derived_artifact
 class QueryPlan:
     date: str
     codes: tuple[str, ...] | None
+    tables: tuple[TableName, ...] = tuple(TABLE_COLUMNS)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
+        if not self.tables:
+            raise ValueError("query plan tables must not be empty")
+        invalid = sorted(set(self.tables).difference(TABLE_COLUMNS))
+        if invalid:
+            raise ValueError(f"unsupported query plan tables: {invalid}")
+        object.__setattr__(
+            self,
+            "tables",
+            tuple(dict.fromkeys(self.tables)),
+        )
 
     @classmethod
-    def create(cls, date: str, codes: Sequence[str] | None) -> "QueryPlan":
-        return cls(date=date, codes=None if codes is None else tuple(codes))
+    def create(
+        cls,
+        date: str,
+        codes: Sequence[str] | None,
+        *,
+        tables: Sequence[TableName] | None = None,
+    ) -> "QueryPlan":
+        return cls(
+            date=date,
+            codes=None if codes is None else tuple(codes),
+            tables=tuple(TABLE_COLUMNS) if tables is None else tuple(tables),
+        )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:
         return tuple(
-            make_query_spec(self.date, table, self.codes) for table in TABLE_COLUMNS
+            make_query_spec(self.date, table, self.codes) for table in self.tables
         )
 
 
@@ -57,6 +78,7 @@ class QueryTelemetry:
     first_row_seconds: float
     elapsed_seconds: float
     peak_rss_bytes: int
+    planned_tables: tuple[str, ...] = ()
 
 
 @dataclass
@@ -82,7 +104,7 @@ class RawDaySlice:
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         stock = validate_codes((code,))[0]
         return tuple(
-            self.table_frames[table].get(
+            self.table_frames.get(table, {}).get(
                 stock, pd.DataFrame(columns=TABLE_COLUMNS[table])
             )
             for table in TABLE_COLUMNS
@@ -120,6 +142,7 @@ def load_raw_day(
             arrow_threads=arrow_threads,
             retries=retries,
             peak_rss_reader=peak_rss_reader,
+            planned_tables=plan.tables,
         )
         tables[spec.table] = table_frames
         if telemetry_sink is not None:
@@ -135,6 +158,7 @@ def _load_table(
     arrow_threads: int | None,
     retries: int,
     peak_rss_reader: Callable[[], int],
+    planned_tables: tuple[TableName, ...],
 ) -> tuple[dict[str, pd.DataFrame], QueryTelemetry]:
     last_error: BaseException | None = None
     for attempt in range(retries + 1):
@@ -160,6 +184,7 @@ def _load_table(
                 first_row_seconds=metrics.first_row_seconds,
                 elapsed_seconds=metrics.elapsed_seconds,
                 peak_rss_bytes=metrics.peak_rss_bytes,
+                planned_tables=planned_tables,
             )
         except BaseException as exc:  # noqa: BLE001 - retry must preserve scope.
             last_error = exc

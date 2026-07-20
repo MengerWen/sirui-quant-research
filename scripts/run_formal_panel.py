@@ -40,24 +40,32 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--workers",
         type=int,
-        default=4,
+        default=2,
         help=(
             "extraction executor pool size; complete RawDaySlice residency "
-            "is independently fixed at one"
+            "is independently fixed at two"
         ),
     )
     parser.add_argument(
         "--compute-workers",
         type=int,
-        default=8,
+        default=16,
         help="bounded concurrent compute tasks",
+    )
+    parser.add_argument(
+        "--compute-queue-depth",
+        type=int,
+        default=32,
+        help="fixed maximum number of submitted compute tasks",
     )
     parser.add_argument(
         "--parser-threads",
         type=int,
-        default=8,
+        default=4,
         help="Arrow parser thread-pool size",
     )
+    parser.add_argument("--materialized-day-limit", type=int, default=2)
+    parser.add_argument("--worker-internal-threads", type=int, default=1)
     parser.add_argument(
         "--stock-day-progress",
         action=argparse.BooleanOptionalAction,
@@ -91,7 +99,10 @@ def main(argv: list[str] | None = None) -> int:
         end=args.end,
         workers=args.workers,
         compute_workers=args.compute_workers,
+        compute_queue_depth=args.compute_queue_depth,
         parser_threads_per_stream=args.parser_threads,
+        materialized_day_limit=args.materialized_day_limit,
+        worker_internal_threads=args.worker_internal_threads,
         emit_stock_day_progress=args.stock_day_progress,
         resume=args.resume,
         phase=args.phase,
@@ -102,6 +113,19 @@ def main(argv: list[str] | None = None) -> int:
         f"dates={len(result.dates)} processed={len(result.processed_dates)} "
         f"skipped={len(result.skipped_dates)} failed={len(result.failed_dates)}"
     )
+    scheduler_run = getattr(result, "scheduler_run", None)
+    if scheduler_run is not None:
+        settings = scheduler_run.settings
+        print(
+            "formal-panel-resources "
+            f"cpu_quota={settings.quota.cpu_cores} "
+            f"extract_workers={settings.extract_workers} "
+            f"compute_workers={settings.compute_workers} "
+            f"compute_queue_depth={settings.compute_queue_depth} "
+            f"parser_threads_per_stream={settings.parser_threads_per_stream} "
+            f"materialized_day_limit={settings.materialized_day_limit} "
+            f"worker_internal_threads={settings.worker_internal_threads}"
+        )
     for day in result.failed_dates:
         print(f"FAILED {day}", file=sys.stderr)
     return int(bool(result.failed_dates))

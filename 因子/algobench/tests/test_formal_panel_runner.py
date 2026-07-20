@@ -239,7 +239,10 @@ def _settings_factory(**kwargs):
     return SimpleNamespace(
         extract_workers=kwargs["extract_workers"],
         compute_workers=kwargs["compute_workers"],
+        compute_queue_depth=kwargs["compute_queue_depth"],
         parser_threads_per_stream=kwargs["parser_threads_per_stream"],
+        materialized_day_limit=kwargs["materialized_day_limit"],
+        worker_internal_threads=kwargs["worker_internal_threads"],
     )
 
 
@@ -304,6 +307,7 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         (DAY1, ("000001", "300001")),
         (DAY2, ("000001", "300001")),
     ]
+    assert all(plan.tables == ("order", "trade", "cancel") for plan in plans)
     for day in (DAY1, DAY2):
         shard = formal_panel_shard_path(tmp_path, day)
         telemetry_path = formal_panel_telemetry_path(tmp_path, day)
@@ -338,6 +342,15 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         assert telemetry["pair_candidate_segment_rejected_count"] == 6
         assert telemetry["pair_candidate_missing_segment_rejected_count"] == 2
         assert len(telemetry["pair_candidate_top_20_heavy_stocks"]) == 2
+        worker_timing = telemetry["stock_day_phase_timing_seconds"][
+            "worker_total"
+        ]
+        assert set(
+            ("sum", "mean", "p50", "p90", "p95", "max")
+        ).issubset(worker_timing)
+        assert [
+            row["code"] for row in worker_timing["top_slow_stocks"]
+        ] == ["000001", "300001"]
         availability = pd.read_parquet(formal_l2_availability_path(tmp_path, day))
         assert availability["code"].tolist() == ["000001", "300001"]
         availability_manifest = json.loads(
@@ -399,12 +412,15 @@ def test_runner_forwards_compute_and_parser_workers(
     )
 
     assert SETTINGS_CALLS == [
-        {
-            "extract_workers": 2,
-            "compute_workers": compute_workers,
-            "parser_threads_per_stream": parser_threads_per_stream,
-        }
-    ]
+            {
+                "extract_workers": 2,
+                "compute_workers": compute_workers,
+                "compute_queue_depth": 32,
+                "parser_threads_per_stream": parser_threads_per_stream,
+                "materialized_day_limit": 2,
+                "worker_internal_threads": 1,
+            }
+        ]
 
 
 def test_runner_refuses_to_write_a_shard_missing_a_yaml_engine_column(tmp_path):

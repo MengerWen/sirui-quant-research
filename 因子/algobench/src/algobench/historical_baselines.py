@@ -190,6 +190,24 @@ class BaselineKindWriteSummary:
     version_dates: Mapping[str, tuple[str, ...]]
 
 
+@dataclass(frozen=True)
+class _IndexedBaselineDay:
+    """One effective-date bundle with a one-time kind/code row index."""
+
+    frames: Mapping[str, pd.DataFrame]
+    positions_by_kind_code: Mapping[str, Mapping[str, np.ndarray]]
+
+    def bundle_for(self, stock: str) -> dict[str, pd.DataFrame]:
+        selected: dict[str, pd.DataFrame] = {}
+        for kind, frame in self.frames.items():
+            positions = self.positions_by_kind_code[kind].get(stock)
+            if positions is None:
+                selected[kind] = frame.iloc[0:0].copy().reset_index(drop=True)
+            else:
+                selected[kind] = frame.iloc[positions].reset_index(drop=True)
+        return selected
+
+
 class _MedianAccumulator:
     def __init__(self) -> None:
         self.lower: list[float] = []
@@ -590,26 +608,39 @@ def load_hist_baseline_bundle(
     day_bundle = _load_hist_baseline_day(
         str(Path(output_root).expanduser().resolve()), day
     )
-    return {
-        kind: frame.loc[
-            frame["code"].astype(str).str.zfill(6).eq(stock)
-        ].reset_index(drop=True)
-        for kind, frame in day_bundle.items()
-    }
+    return day_bundle.bundle_for(stock)
 
 
 @lru_cache(maxsize=16)
 def _load_hist_baseline_day(
     output_root: str, day: str
-) -> dict[str, pd.DataFrame]:
-    """Read each effective-date parquet once per long-lived panel worker."""
+) -> _IndexedBaselineDay:
+    """Read and index each effective-date parquet once per panel worker."""
 
     bundle: dict[str, pd.DataFrame] = {}
+    positions_by_kind_code: dict[str, dict[str, np.ndarray]] = {}
     for kind in BASELINE_KINDS:
         path = hist_baseline_path(output_root, day, kind)
         if path.exists():
-            bundle[kind] = pd.read_parquet(path)
-    return bundle
+            frame = pd.read_parquet(path)
+            if "code" not in frame.columns:
+                raise ValueError(
+                    f"historical baseline {kind} missing columns: ['code']"
+                )
+            frame["code"] = frame["code"].astype(str).str.zfill(6)
+            bundle[kind] = frame
+            positions_by_kind_code[kind] = {
+                str(code): np.asarray(positions, dtype=np.intp)
+                for code, positions in frame.groupby(
+                    "code",
+                    sort=False,
+                    observed=True,
+                ).indices.items()
+            }
+    return _IndexedBaselineDay(
+        frames=bundle,
+        positions_by_kind_code=positions_by_kind_code,
+    )
 
 
 def validate_hist_baseline_bundle(

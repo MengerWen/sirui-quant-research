@@ -342,7 +342,7 @@ def run_formal_label_build(
         from snapshot.scheduler import DailyScheduler, SchedulerSettings
 
         plans = [
-            QueryPlan.create(day, sorted(codes))
+            QueryPlan.create(day, sorted(codes), tables=("trade",))
             for day, codes in sorted(plan_codes.items())
         ]
         settings = SchedulerSettings.from_env(

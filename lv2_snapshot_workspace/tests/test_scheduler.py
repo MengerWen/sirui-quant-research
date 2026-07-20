@@ -3,6 +3,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import inspect
 import json
+import threading
 import time
 
 import pandas as pd
@@ -41,12 +42,14 @@ def _settings(
     *,
     extract_workers: int = 2,
     compute_workers: int = 2,
+    compute_queue_depth: int = 32,
     parser_threads_per_stream: int | None = None,
 ) -> SchedulerSettings:
     return SchedulerSettings(
         quota=ResourceQuota(cpu_cores=8, memory_gib=64),
         extract_workers=extract_workers,
         compute_workers=compute_workers,
+        compute_queue_depth=compute_queue_depth,
         parser_threads_per_stream=parser_threads_per_stream,
     )
 
@@ -82,9 +85,12 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
         environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"}
     )
 
-    assert settings.extract_workers == 16
-    assert settings.parser_threads_per_stream == 1
+    assert settings.extract_workers == 2
+    assert settings.parser_threads_per_stream == 4
     assert settings.compute_workers == 16
+    assert settings.compute_queue_depth == 32
+    assert settings.materialized_day_limit == 2
+    assert settings.worker_internal_threads == 1
     fixed = SchedulerSettings.from_env(
         extract_workers=4,
         compute_workers=8,
@@ -94,7 +100,7 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
     assert fixed.extract_workers == 4
     assert fixed.compute_workers == 8
     assert fixed.parser_threads_per_stream == 8
-    assert fixed.materialized_day_limit == 1
+    assert fixed.materialized_day_limit == 2
     pure = SchedulerSettings.from_env(
         extract_workers=16,
         pure_extract=True,
@@ -116,6 +122,12 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
         SchedulerSettings.from_env(
             extract_workers=16,
             compute_workers=17,
+            environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
+        )
+    with pytest.raises(ValueError, match="greater than or equal"):
+        SchedulerSettings.from_env(
+            compute_workers=8,
+            compute_queue_depth=7,
             environ={"SIRUI_CPU_QUOTA": "16", "SIRUI_MEM_QUOTA_GIB": "128"},
         )
     with pytest.raises(ValueError, match="one-day estimate"):
@@ -172,14 +184,106 @@ def test_one_daily_load_feeds_multiple_consumers_and_queries_each_table_once(mon
     result = scheduler.run(plans)
 
     assert sorted(query_calls) == sorted(
-        (day, table, ("000001", "000002"), 2)
+        (day, table, ("000001", "000002"), 4)
         for day in ("2024-01-02", "2024-01-03")
         for table in ("order", "trade", "cancel")
     )
     assert len(result.tasks) == 8
     assert {task.status for task in result.tasks} == {"done"}
+    assert all(task.parent_prepare_and_submit is not None for task in result.tasks)
+    assert all(task.queue_wait is not None for task in result.tasks)
+    assert all(task.worker_execution is not None for task in result.tasks)
+    assert all(task.parent_receive is not None for task in result.tasks)
     assert len(first.calls) == 4
     assert len(second.calls) == 4
+
+
+def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001", "000002", "000003", "000004"],
+    )
+    row_counts = {
+        "000001": 1,
+        "000002": 9,
+        "000003": 9,
+        "000004": 3,
+    }
+    tables = {}
+    for table, columns in TABLE_COLUMNS.items():
+        tables[table] = {}
+        for code, count in row_counts.items():
+            size = count if table == "order" else 0
+            tables[table][code] = pd.DataFrame(
+                {
+                    column: (
+                        [code] * size
+                        if column == "code"
+                        else range(size)
+                    )
+                    for column in columns
+                }
+            )
+    raw = RawDaySlice(plan=plan, table_frames=tables)
+    observed: list[str] = []
+
+    class OrderedConsumer:
+        def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+            observed.append(item.code)
+            return ConsumerOutput()
+
+    scheduler = DailyScheduler(
+        _settings(compute_workers=1, compute_queue_depth=4),
+        loader=lambda *_args, **_kwargs: raw,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("ordered", OrderedConsumer())
+
+    result = scheduler.run([plan])
+
+    assert observed == ["000002", "000003", "000004", "000001"]
+    assert [task.code for task in result.tasks] == [
+        "000001",
+        "000002",
+        "000003",
+        "000004",
+    ]
+    assert result.max_materialized_days_observed == 1
+
+
+def test_next_day_extract_overlaps_current_day_compute() -> None:
+    second_day_loaded = threading.Event()
+    overlap_observed = threading.Event()
+
+    def loader(plan, **_kwargs):
+        if plan.date == "2024-01-03":
+            second_day_loaded.set()
+        return _raw_day(plan)
+
+    class OverlapConsumer:
+        def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+            if item.date == "2024-01-02" and second_day_loaded.wait(timeout=1.0):
+                overlap_observed.set()
+            return ConsumerOutput()
+
+    scheduler = DailyScheduler(
+        _settings(compute_workers=1),
+        loader=loader,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("overlap", OverlapConsumer())
+
+    result = scheduler.run(
+        [
+            QueryPlan.create("2024-01-02", ["000001"]),
+            QueryPlan.create("2024-01-03", ["000001"]),
+        ]
+    )
+
+    assert overlap_observed.is_set()
+    assert result.max_materialized_days_observed == 2
 
 
 def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(tmp_path) -> None:
@@ -266,15 +370,19 @@ def test_four_day_run_bounds_materialized_days_and_records_manifest(
 
     assert [record.status for record in result.dates] == ["done"] * 4
     assert len(result.tasks) == len(plans) * len(codes)
-    assert result.max_materialized_days_observed <= 1
-    assert result.max_compute_tasks_in_flight_observed == 8
+    assert result.max_materialized_days_observed <= 2
+    assert result.max_compute_tasks_in_flight_observed == 12
+    assert result.max_busy_workers_observed == 8
     header = json.loads(manifest.read_text(encoding="utf-8").splitlines()[0])
     assert header["extract_workers"] == 4
     assert header["compute_workers"] == 8
     assert header["parser_threads_per_stream"] == 8
-    assert header["materialized_day_limit"] == 1
-    assert header["max_materialized_days_observed"] <= 1
-    assert header["max_compute_tasks_in_flight_observed"] == 8
+    assert header["compute_queue_depth"] == 32
+    assert header["materialized_day_limit"] == 2
+    assert header["worker_internal_threads"] == 1
+    assert header["max_materialized_days_observed"] <= 2
+    assert header["max_compute_tasks_in_flight_observed"] == 12
+    assert header["max_busy_workers_observed"] == 8
 
 
 def test_materialization_permit_survives_loader_and_consumer_failures() -> None:
@@ -319,7 +427,7 @@ def test_materialization_permit_survives_loader_and_consumer_failures() -> None:
         "2024-01-05",
     ]
     assert {task.status for task in result.tasks} == {"failed"}
-    assert result.max_materialized_days_observed <= 1
+    assert result.max_materialized_days_observed <= 2
 
 
 def test_compute_executor_submit_error_releases_materialization_permit(

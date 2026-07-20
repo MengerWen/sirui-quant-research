@@ -177,6 +177,59 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                     "max_output_batch_rows": 10_000,
                 }
             ],
+            "resource_configuration": {
+                "cpu_quota": 16,
+                "extract_workers": 2,
+                "compute_workers": 16,
+                "compute_queue_depth": 32,
+                "parser_threads_per_stream": 4,
+                "materialized_day_limit": 2,
+                "worker_internal_threads": 1,
+            },
+            "max_compute_tasks_in_flight_observed": 32,
+            "max_busy_workers_observed": 16,
+            "stock_day_phase_timing_seconds": {
+                "worker_total": {
+                    "sum": 30.0,
+                    "mean": 15.0,
+                    "p50": 15.0,
+                    "p90": 19.0,
+                    "p95": 19.5,
+                    "max": 20.0,
+                }
+            },
+            "scheduler_phase_timing_seconds": {
+                "queue_wait": {
+                    "sum": 4.0,
+                    "mean": 2.0,
+                    "p50": 2.0,
+                    "p90": 2.8,
+                    "p95": 2.9,
+                    "max": 3.0,
+                }
+            },
+            "scorer_phase_seconds": {"pair_score": 3.5},
+            "cache_counts": {
+                "pair_score_cache_hit": 11,
+                "pair_score_cache_miss": 2,
+            },
+            "top_slow_stocks": [
+                {
+                    "code": "000001",
+                    "worker_total": 20.0,
+                    "shared_artifact_build_total": 8.0,
+                    "scorer_total": 9.0,
+                    "aggregation_total": 2.0,
+                }
+            ],
+            "pending_calibration_specification_count": 5,
+            "computed_specification_count": 100,
+            "skipped_specification_count": 7,
+            "timing_seconds": {
+                "daily_extraction": 100.0,
+                "daily_compute": 3000.0,
+                "shard_write": 30.0,
+            },
         },
     )
     scheduler_manifest = scheduler / f"scheduler_{day}_{day}.jsonl"
@@ -184,12 +237,19 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
         json.dumps(
             {
                 "record_type": "run",
-                "extract_workers": 4,
-                "compute_workers": 8,
-                "parser_threads_per_stream": 8,
-                "materialized_day_limit": 1,
+                "resource_quota": {
+                    "cpu_cores": 16,
+                    "memory_gb": 100,
+                },
+                "extract_workers": 2,
+                "compute_workers": 16,
+                "compute_queue_depth": 32,
+                "parser_threads_per_stream": 4,
+                "materialized_day_limit": 2,
+                "worker_internal_threads": 1,
                 "max_materialized_days_observed": 1,
-                "max_compute_tasks_in_flight_observed": 8,
+                "max_compute_tasks_in_flight_observed": 32,
+                "max_busy_workers_observed": 16,
             }
         )
         + "\n",
@@ -218,11 +278,17 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 "--phase",
                 "train",
                 "--workers",
-                "4",
+                "2",
                 "--compute-workers",
-                "8",
+                "16",
+                "--compute-queue-depth",
+                "32",
                 "--parser-threads",
-                "8",
+                "4",
+                "--materialized-day-limit",
+                "2",
+                "--worker-internal-threads",
+                "1",
                 "--output-root",
                 str(output),
             ],
@@ -299,11 +365,29 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["pair_candidates"]["largest_stock"]["code"] == "000001"
     assert report["pair_candidates"]["max_output_batch_rows"] == 249_999
     assert report["pair_candidates"]["batch_bound_respected"] is True
+    execution = report["execution_observability"]
+    assert execution["resource_configuration"]["compute_workers"] == 16
+    assert execution["max_compute_tasks_in_flight_observed"] == 32
+    assert execution["max_busy_workers_observed"] == 16
+    assert execution["cache_counts"]["pair_score_cache_hit"] == 11
+    assert execution["specification_counts"] == {
+        "pending_calibration": 5,
+        "computed": 100,
+        "skipped": 7,
+    }
+    assert execution["top_slow_stocks"][0]["code"] == "000001"
     summary = args.summary_md.read_text(encoding="utf-8")
     assert "free server memory" in summary
     assert "not forecasts" in summary
     assert "Pair candidate rows: 1,234,567" in summary
     assert "Batch bound respected: PASS" in summary
+    assert (
+        "Compute queue depth / peak in-flight / peak busy workers: "
+        "32 / 32 / 16"
+    ) in summary
+    assert "`pair_score`: 3.500" in summary
+    assert "`pair_score_cache_hit`: 11" in summary
+    assert "`000001`: total=20.000s" in summary
 
 
 def test_summarize_fails_when_pair_candidate_batch_bound_is_breached(
@@ -351,9 +435,12 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert 'BENCHMARK_DATE="${BENCHMARK_DATE:-2020-01-02}"' in script
     assert 'BENCHMARK_MEMORY_MAX="${BENCHMARK_MEMORY_MAX:-100G}"' in script
     assert 'test ! -e "$BENCHMARK_BASE"' in script
-    assert '--workers 4 \\\n' in script
-    assert '--compute-workers 8 \\\n' in script
-    assert '--parser-threads 8 \\\n' in script
+    assert '--workers "$SIRUI_EXTRACT_WORKERS" \\\n' in script
+    assert '--compute-workers "$SIRUI_COMPUTE_WORKERS" \\\n' in script
+    assert '--compute-queue-depth "$SIRUI_COMPUTE_QUEUE_DEPTH" \\\n' in script
+    assert '--parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \\\n' in script
+    assert '--materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \\\n' in script
+    assert '--worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \\\n' in script
     assert "--resume" not in script
     assert "scripts/single_day_benchmark.py monitor" in script
     assert "scripts/single_day_benchmark.py summarize" in script

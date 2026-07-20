@@ -31,6 +31,44 @@ def test_full_market_plan_has_three_specs_without_code_predicates() -> None:
     assert all(spec.codes is None for spec in plan.specs())
 
 
+def test_trade_only_plan_queries_trade_and_preserves_empty_table_contract(
+    monkeypatch,
+) -> None:
+    calls: list[str] = []
+
+    def fake_iter(spec, **kwargs):
+        calls.append(spec.table)
+        metrics: StreamMetrics = kwargs["metrics"]
+        metrics.rows = 1
+        frame = pd.DataFrame({column: [0] for column in TABLE_COLUMNS[spec.table]})
+        frame["code"] = "000001"
+        yield "000001", frame
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    telemetry: list[QueryTelemetry] = []
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001"],
+        tables=("trade",),
+    )
+    raw = load_raw_day(plan, telemetry_sink=telemetry.append)
+    order, trade, cancel = raw.for_code("000001")
+
+    assert plan.tables == ("trade",)
+    assert calls == ["trade"]
+    assert order.empty and list(order.columns) == list(TABLE_COLUMNS["order"])
+    assert len(trade) == 1
+    assert cancel.empty and list(cancel.columns) == list(TABLE_COLUMNS["cancel"])
+    assert [item.table for item in telemetry] == ["trade"]
+    assert telemetry[0].planned_tables == ("trade",)
+
+
+@pytest.mark.parametrize("tables", [(), ("unknown",)])
+def test_query_plan_rejects_empty_or_unknown_tables(tables) -> None:
+    with pytest.raises(ValueError):
+        QueryPlan.create("2024-01-02", ["000001"], tables=tables)
+
+
 @pytest.mark.parametrize(
     ("date", "codes"),
     [("2024-01-32", None), ("2024-01-02", []), ("2024-01-02", ["bad"])],
@@ -126,6 +164,7 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "elapsed_seconds": 1.2,
         "first_row_seconds": 0.1,
         "peak_rss_bytes": 789,
+        "planned_tables": [],
         "rows": 123,
         "table": "order",
     }

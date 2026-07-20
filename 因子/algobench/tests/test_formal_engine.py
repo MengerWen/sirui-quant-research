@@ -287,6 +287,29 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
         item for item in result.telemetry if item.base_logic == "unexpected_response"
     )
     assert unexpected.reason == "blocked: missing_hist_baseline:response_latency"
+    assert result.cache_counts["pair_score_cache_hit"] > 0
+    assert result.cache_counts["matching_cache_hit"] > 0
+    assert result.cache_counts["chain_cache_hit"] > 0
+    assert result.cache_counts["cluster_cache_hit"] > 0
+    assert result.cache_counts["aggregation_cache_hit"] > 0
+    assert result.cache_counts["scorer_output_cache_miss"] > 0
+    assert set(result.scorer_phase_seconds) == {
+        "pair_batch_read",
+        "pair_column_derive",
+        "pair_score",
+        "local_best",
+        "chain",
+        "cluster",
+        "response",
+        "other_scorer",
+        "aggregation",
+    }
+    scorer_breakdown = sum(
+        seconds
+        for phase, seconds in result.scorer_phase_seconds.items()
+        if phase != "aggregation"
+    )
+    assert scorer_breakdown <= result.phase_seconds["scorer_total"] * 1.01
 
 
 @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])

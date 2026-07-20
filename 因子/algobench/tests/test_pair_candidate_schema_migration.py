@@ -133,6 +133,49 @@ def test_v2_store_round_trip_projects_batches_and_keeps_row_schema_compact(tmp_p
     )
 
 
+def test_v2_projection_avoids_legacy_pandas_path_and_derives_only_on_demand(
+    tmp_path,
+    monkeypatch,
+):
+    path = tmp_path / "pairs.parquet"
+    pairing.write_pair_candidates(_v2_frame(), path)
+    store = pairing.read_pair_candidate_store(path)
+    derive_calls: list[tuple[str, ...]] = []
+    real_derive = pairing.derive_pair_candidate_columns
+
+    def reject_legacy(*_args, **_kwargs):
+        raise AssertionError("v2 projection entered the v1 Pandas path")
+
+    def observed_derive(batch, *, columns):
+        derive_calls.append(tuple(columns))
+        return real_derive(batch, columns=columns)
+
+    monkeypatch.setattr(pairing, "_project_v1_record_batch", reject_legacy)
+    monkeypatch.setattr(pairing, "derive_pair_candidate_columns", observed_derive)
+
+    physical = list(
+        store.iter_record_batches(
+            columns=["replacement_order_id", "schema_version"],
+        )
+    )
+    derived = list(
+        store.iter_record_batches(
+            columns=["replacement_order_id", "abs_delta_t_seconds"],
+        )
+    )
+
+    assert derive_calls == [("abs_delta_t_seconds",)]
+    assert physical[0].schema.names == [
+        "replacement_order_id",
+        "schema_version",
+    ]
+    assert derived[0].schema.names == [
+        "replacement_order_id",
+        "abs_delta_t_seconds",
+    ]
+    assert physical[0].column(0).to_pylist() == [2, 3]
+
+
 def test_store_finalize_moves_owned_staging_and_close_never_deletes_final(tmp_path):
     staging = tmp_path / "staging.parquet"
     final = tmp_path / "final.parquet"
