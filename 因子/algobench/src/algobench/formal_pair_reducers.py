@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 import math
 from types import MappingProxyType
-from typing import Iterable, Mapping
+from typing import Callable, Iterable, Mapping
 
 import pandas as pd
 import pyarrow as pa
@@ -25,6 +25,23 @@ GROUP_PAIR_LOGICS = frozenset(
     {"split_reallocation", "merge_reallocation", "fill_then_reallocate"}
 )
 BURST_PAIR_LOGICS = frozenset({"cancel_repost_burst"})
+TRANSFORM_PAIR_LOGICS = frozenset(
+    {
+        "urgent_repost",
+        "same_level_refresh",
+        "price_saving_repost",
+        "aggressive_repost",
+        "queue_improving_repost",
+        "cancel_to_marketable",
+        "queue_dilution_response",
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+        "unexpected_response",
+    }
+)
 
 
 @dataclass(frozen=True, order=True)
@@ -92,11 +109,31 @@ class BurstReductionSpec:
     c_group: float
 
 
+@dataclass(frozen=True, order=True)
+class TransformReductionSpec:
+    identity: tuple[object, ...]
+    base_logic: str
+    signature: PairScoreSignature
+    params: object = field(compare=False, hash=False, repr=False)
+
+
+def pair_transform_identity(
+    base_logic: str, params: object
+) -> tuple[object, ...]:
+    if not is_dataclass(params):
+        raise TypeError("pair transform parameters must be a dataclass")
+    return (
+        str(base_logic),
+        tuple((item.name, getattr(params, item.name)) for item in fields(params)),
+    )
+
+
 @dataclass(frozen=True)
 class PairReductionPlan:
     signatures: tuple[PairScoreSignature, ...]
     group_specs: tuple[GroupReductionSpec, ...] = ()
     burst_specs: tuple[BurstReductionSpec, ...] = ()
+    transform_specs: tuple[TransformReductionSpec, ...] = ()
 
     @classmethod
     def from_parameter_specs(
@@ -105,11 +142,25 @@ class PairReductionPlan:
         signatures: set[PairScoreSignature] = set()
         groups: set[GroupReductionSpec] = set()
         bursts: set[BurstReductionSpec] = set()
+        transforms: set[TransformReductionSpec] = set()
         for base_logic, params in values:
             if str(getattr(params, "matching", "match_na")) == "match_na":
                 continue
-            common = PairScoreSignature.from_parameters(params)
+            transform_logic = base_logic in TRANSFORM_PAIR_LOGICS
+            common = PairScoreSignature.from_parameters(
+                params,
+                include_price=(base_logic == "urgent_repost" or not transform_logic),
+            )
             signatures.add(common)
+            if transform_logic:
+                transforms.add(
+                    TransformReductionSpec(
+                        identity=pair_transform_identity(base_logic, params),
+                        base_logic=base_logic,
+                        signature=common,
+                        params=params,
+                    )
+                )
             if base_logic == "residual_size_repost":
                 signatures.add(
                     PairScoreSignature.from_parameters(
@@ -134,6 +185,7 @@ class PairReductionPlan:
             signatures=tuple(sorted(signatures)),
             group_specs=tuple(sorted(groups)),
             burst_specs=tuple(sorted(bursts)),
+            transform_specs=tuple(sorted(transforms)),
         )
 
     @property
@@ -143,6 +195,7 @@ class PairReductionPlan:
                 "pair_reduction_signature_count": len(self.signatures),
                 "pair_reduction_group_count": len(self.group_specs),
                 "pair_reduction_burst_count": len(self.burst_specs),
+                "pair_reduction_transform_count": len(self.transform_specs),
             }
         )
 
@@ -156,10 +209,13 @@ class PairReductionResult:
         BurstReductionSpec,
         tuple[tuple[tuple[int, ...], float, pd.Timestamp, str], ...],
     ]
+    transformed_local_best: Mapping[tuple[object, ...], pd.DataFrame]
+    transform_errors: Mapping[tuple[object, ...], Exception]
     telemetry_counts: Mapping[str, int]
 
     def retained_bytes(self) -> int:
         frames = list(self.local_best.values())
+        frames.extend(self.transformed_local_best.values())
         for groups in (*self.split_groups.values(), *self.merge_groups.values()):
             frames.extend(groups.values())
         return sum(
@@ -421,13 +477,37 @@ class PairReducerSink:
         self.bursts = {
             spec: _BurstReducer(spec) for spec in plan.burst_specs
         }
+        self.transform_reducers = {
+            spec: LocalBestPairReducer(spec.signature)
+            for spec in plan.transform_specs
+        }
+        self._transforms: dict[
+            TransformReductionSpec, Callable[[pd.DataFrame], pd.DataFrame]
+        ] = {}
+        self._transform_errors: dict[TransformReductionSpec, Exception] = {}
         self.result: PairReductionResult | None = None
+
+    def bind_context(self, artifacts: object) -> None:
+        from .formal_scorers import build_pair_stream_transform
+
+        self._transforms = {
+            spec: build_pair_stream_transform(
+                artifacts,
+                spec.params,
+                base_logic=spec.base_logic,
+            )
+            for spec in self.plan.transform_specs
+        }
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         for reducer in self.locals.values():
             reducer.begin(schema=schema, metadata=metadata)
 
     def consume(self, batch: pa.RecordBatch) -> None:
+        if self.plan.transform_specs and len(self._transforms) != len(
+            self.plan.transform_specs
+        ):
+            raise RuntimeError("pair transform reducers have no bound artifact context")
         scored_by_signature = {
             signature: _score_record_batch(batch, signature)
             for signature in self.plan.signatures
@@ -438,6 +518,17 @@ class PairReducerSink:
             reducer.consume(scored_by_signature[spec.signature])
         for spec, reducer in self.bursts.items():
             reducer.consume(scored_by_signature[spec.signature])
+        for spec, reducer in self.transform_reducers.items():
+            if spec in self._transform_errors:
+                continue
+            transform = self._transforms[spec]
+            try:
+                transformed = transform(scored_by_signature[spec.signature].copy())
+                reducer.consume_scored(transformed)
+            except Exception as exc:
+                # A factor-specific blocked condition must not abort production
+                # for unrelated signatures.  The scorer re-raises it later.
+                self._transform_errors[spec] = exc
 
     def finish(self, *, stats: PairCandidateBuildStats) -> object:
         local = {
@@ -461,6 +552,15 @@ class PairReducerSink:
             burst_evidence=MappingProxyType(
                 {spec: reducer.finish() for spec, reducer in self.bursts.items()}
             ),
+            transformed_local_best=MappingProxyType(
+                {
+                    spec.identity: reducer.finish(stats=stats)
+                    for spec, reducer in self.transform_reducers.items()
+                }
+            ),
+            transform_errors=MappingProxyType(
+                {spec.identity: exc for spec, exc in self._transform_errors.items()}
+            ),
             telemetry_counts=self.plan.telemetry_counts,
         )
         return self.result
@@ -468,10 +568,19 @@ class PairReducerSink:
     def abort(self, exc: BaseException) -> None:
         for reducer in self.locals.values():
             reducer.abort(exc)
+        for reducer in self.transform_reducers.values():
+            reducer.abort(exc)
+        self._transform_errors.clear()
         self.result = None
 
     def retained_bytes(self) -> int:
-        return sum(reducer.retained_bytes() for reducer in self.locals.values()) + sum(
+        return sum(
+            reducer.retained_bytes()
+            for reducer in (
+                *self.locals.values(),
+                *self.transform_reducers.values(),
+            )
+        ) + sum(
             int(frame.memory_usage(index=True, deep=True).sum())
             for reducer in self.groups.values()
             for groups in (reducer.split, reducer.merge)

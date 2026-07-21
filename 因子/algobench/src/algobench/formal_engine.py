@@ -632,6 +632,45 @@ def build_shared_artifacts(
     def build_pairs(graph: ArtifactGraph) -> PairCandidateStore:
         lifecycle = graph.get(Artifact.LIFECYCLE)
         event_prestate = graph.get(Artifact.PRESTATE)
+        from .formal_pair_reducers import PairReducerSink
+
+        reduction_sinks = tuple(
+            sink for sink in pair_candidate_sinks if isinstance(sink, PairReducerSink)
+        )
+        if reduction_sinks:
+            impact_logics = {
+                "best_quote_response",
+                "depletion_or_large_trade_response",
+                "spread_regime_response",
+                "imbalance_flip_response",
+                "volatility_jump_response",
+                "unexpected_response",
+            }
+            needs_impacts = any(
+                spec.base_logic in impact_logics
+                for sink in reduction_sinks
+                for spec in sink.plan.transform_specs
+            )
+            transform_context = SharedArtifacts(
+                code=identity["code"],
+                date=identity["date"],
+                lifecycle=lifecycle,
+                event_prestate=event_prestate,
+                order_prestate=graph.get(Artifact.ORDER_PRESTATE),
+                pair_candidates=None,
+                market_impacts=(
+                    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
+                ),
+                historical_baselines=MappingProxyType(
+                    {
+                        str(kind): frame.copy()
+                        for kind, frame in (historical_baselines or {}).items()
+                    }
+                ),
+                phase_seconds=MappingProxyType(dict(phase_seconds)),
+            )
+            for sink in reduction_sinks:
+                sink.bind_context(transform_context)
         staging_path = (
             pair_candidate_staging_path
             if pair_candidate_staging_path is not None

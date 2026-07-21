@@ -63,6 +63,7 @@ from .formal_pair_reducers import (
     GroupReductionSpec,
     PairReductionResult,
     PairScoreSignature,
+    pair_transform_identity,
 )
 
 
@@ -387,36 +388,14 @@ def score_soft_repost(
 def score_urgent_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    lifecycle = _lifecycle_by_order(artifacts)
-
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        def urgent(row: object) -> float:
-            old = lifecycle.get(int(row.cancel_order_id))
-            if old is None:
-                return math.nan
-            kernel = _hybrid_kernel(
-                old.submit_ts,
-                row.cancel_ts,
-                old.submit_seq,
-                row.cancel_seq,
-                params,
-            )
-            return (
-                float(row.edge_score) * kernel
-                if not math.isnan(kernel)
-                else math.nan
-            )
-
-        batch["edge_score"] = [
-            urgent(row) for row in batch.itertuples(index=False)
-        ]
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=True,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="urgent_repost"
+        ),
+        transform_logic="urgent_repost",
     )
     return _matched_pair_output(artifacts, "urgent_repost", edges, params)
 
@@ -436,20 +415,14 @@ def score_residual_size_repost(
 def score_same_level_refresh(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        distance = pd.to_numeric(
-            batch["directed_price_change_ticks"], errors="coerce"
-        ).abs()
-        batch["edge_score"] *= (
-            -distance / params.same_level_theta_ticks
-        ).map(math.exp)
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="same_level_refresh"
+        ),
+        transform_logic="same_level_refresh",
     )
     return _matched_pair_output(artifacts, "same_level_refresh", edges, params)
 
@@ -457,23 +430,14 @@ def score_same_level_refresh(
 def score_price_saving_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        directed = pd.to_numeric(
-            batch["directed_price_change_ticks"], errors="coerce"
-        )
-        direction_score = directed.map(
-            lambda value: sat(max(-float(value), 0.0), c=params.c_price)
-            if pd.notna(value)
-            else math.nan
-        )
-        batch["edge_score"] *= direction_score
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="price_saving_repost"
+        ),
+        transform_logic="price_saving_repost",
     )
     return _matched_pair_output(artifacts, "price_saving_repost", edges, params)
 
@@ -481,23 +445,14 @@ def score_price_saving_repost(
 def score_aggressive_repost(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        directed = pd.to_numeric(
-            batch["directed_price_change_ticks"], errors="coerce"
-        )
-        direction_score = directed.map(
-            lambda value: sat(max(float(value), 0.0), c=params.c_price)
-            if pd.notna(value)
-            else math.nan
-        )
-        batch["edge_score"] *= direction_score
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="aggressive_repost"
+        ),
+        transform_logic="aggressive_repost",
     )
     return _matched_pair_output(artifacts, "aggressive_repost", edges, params)
 
@@ -507,36 +462,14 @@ def score_queue_improving_repost(
 ) -> ScorerOutput:
     """Factor 16: L^(-p) times improvement from cancel-pre queue ahead."""
 
-    cancel_ahead = _cancel_qty_ahead_map(artifacts)
-
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        def queue_score(row: object) -> float:
-            old_ahead = cancel_ahead.get(
-                (int(row.cancel_order_id), int(row.cancel_seq))
-            )
-            replacement = _prestate_for_order(
-                artifacts, int(row.replacement_order_id)
-            )
-            new_ahead = (
-                _optional_non_negative(replacement.get("qty_ahead_pre"))
-                if replacement is not None
-                else None
-            )
-            improvement = _queue_improvement(old_ahead, new_ahead, params)
-            if math.isnan(improvement) or pd.isna(row.edge_score):
-                return math.nan
-            return float(row.edge_score) * improvement
-
-        batch["edge_score"] = [
-            queue_score(row) for row in batch.itertuples(index=False)
-        ]
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="queue_improving_repost"
+        ),
+        transform_logic="queue_improving_repost",
     )
     return _matched_pair_output(artifacts, "queue_improving_repost", edges, params)
 
@@ -558,29 +491,14 @@ def score_merge_reallocation(
 def score_cancel_to_marketable(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    lifecycle = _lifecycle_by_order(artifacts)
-
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        def switch_score(row: object) -> float:
-            replacement = lifecycle.get(int(row.replacement_order_id))
-            if replacement is None:
-                return math.nan
-            marketable = _marketability_for_order(artifacts, replacement, params)
-            speed = _execution_speed(replacement, params)
-            if math.isnan(marketable) or math.isnan(speed):
-                return math.nan
-            return float(row.edge_score) * marketable * speed
-
-        batch["edge_score"] = [
-            switch_score(row) for row in batch.itertuples(index=False)
-        ]
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="cancel_to_marketable"
+        ),
+        transform_logic="cancel_to_marketable",
     )
     return _matched_pair_output(artifacts, "cancel_to_marketable", edges, params)
 
@@ -693,63 +611,14 @@ def _score_queue_dilution_simple(
 ) -> ScorerOutput:
     """Frozen score_v1 using queue_ahead_increase_fraction_v1."""
 
-    cancel_rows = _cancel_prestate_map(artifacts)
-    lifecycle = _lifecycle_by_order(artifacts)
-    order_actions = _queue_order_actions(artifacts)
-
-    def response_score(row: object) -> float:
-        old = lifecycle.get(int(row.cancel_order_id))
-        replacement = _prestate_for_order(artifacts, int(row.replacement_order_id))
-        old_submit = _prestate_for_order(artifacts, int(row.cancel_order_id))
-        cancel = cancel_rows.get((int(row.cancel_order_id), int(row.cancel_seq)))
-        if old is None or replacement is None or old_submit is None or cancel is None:
-            return math.nan
-
-        submit_ahead = _optional_non_negative(old_submit.get("qty_ahead_pre"))
-        cancel_ahead = _optional_non_negative(cancel.get("qty_ahead_pre"))
-        new_ahead = _optional_non_negative(replacement.get("qty_ahead_pre"))
-        if submit_ahead is None or cancel_ahead is None or new_ahead is None:
-            return math.nan
-        net_increase = max(cancel_ahead - submit_ahead, 0.0)
-        shock_strength = net_increase / cancel_ahead if cancel_ahead > 0.0 else 0.0
-        if shock_strength == 0.0:
-            return 0.0
-
-        old_price = _effective_queue_price(old, old_submit)
-        shock = _latest_better_price_order(
-            order_actions.get(str(old.side), ()),
-            old_side=str(old.side),
-            old_price=old_price,
-            after_seq=int(old.submit_seq),
-            through_seq=int(row.cancel_seq),
-            excluded_order_ids={int(row.cancel_order_id), int(row.replacement_order_id)},
-        )
-        if shock is None:
-            return math.nan
-        time_score = _hybrid_kernel(
-            shock[1],
-            cancel.get("ts"),
-            shock[0],
-            cancel.get("seq"),
-            params,
-        )
-        queue_improvement = _queue_improvement(cancel_ahead, new_ahead, params)
-        if math.isnan(time_score) or math.isnan(queue_improvement) or pd.isna(row.edge_score):
-            return math.nan
-        action_consistency = float(row.edge_score) * queue_improvement
-        return shock_strength * time_score * action_consistency
-
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        batch["edge_score"] = [
-            response_score(row) for row in batch.itertuples(index=False)
-        ]
-        return batch
-
     edges = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="queue_dilution_response"
+        ),
+        transform_logic="queue_dilution_response",
     )
     return _matched_pair_output(artifacts, "queue_dilution_response", edges, params)
 
@@ -873,103 +742,14 @@ def score_unexpected_response(
             f"response_latency baseline missing columns: {missing}"
         )
 
-    lifecycle = _lifecycle_by_order(artifacts)
-    cancel_rows = _cancel_prestate_map(artifacts)
-
-    def transform(batch: pd.DataFrame) -> pd.DataFrame:
-        scores: list[float] = []
-        anchors: list[pd.Timestamp] = []
-        sources: list[str] = []
-        for edge in batch.itertuples(index=False):
-            old = lifecycle.get(int(edge.cancel_order_id))
-            replacement = lifecycle.get(int(edge.replacement_order_id))
-            action_seq, action_ts = _response_action_anchor(edge)
-            anchors.append(action_ts)
-            if old is None or replacement is None or pd.isna(edge.edge_score):
-                scores.append(math.nan)
-                sources.append("unavailable_action")
-                continue
-            profile = _response_action_profile(
-                artifacts, edge, params, cancel_rows=cancel_rows
-            )
-            candidates = _response_candidates_for_edge(
-                artifacts,
-                edge,
-                old,
-                action_seq=action_seq,
-                action_ts=action_ts,
-                link_score=float(edge.edge_score),
-                action_profile=profile,
-                params=params,
-                rules=_unified_response_rules(),
-            )
-            if not candidates:
-                scores.append(0.0)
-                sources.append("no_shock")
-                continue
-
-            scored_candidates: list[tuple[float, dict[str, object]]] = []
-            for candidate in candidates:
-                consistency_bucket = response_consistency_bucket(
-                    candidate["action_consistency"]
-                )
-                selected = baseline.loc[
-                    pd.to_numeric(baseline["order_id"], errors="coerce").eq(
-                        int(edge.cancel_order_id)
-                    )
-                    & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
-                        int(candidate["action_seq"])
-                    )
-                    & baseline["response_kind"].astype(str).eq(
-                        str(candidate["response_kind"])
-                    )
-                    & baseline["response_direction"].astype(str).eq(
-                        str(candidate["response_direction"])
-                    )
-                    & pd.to_numeric(
-                        baseline["consistency_bucket"], errors="coerce"
-                    ).eq(consistency_bucket)
-                ]
-                if selected.empty:
-                    raise HistoricalBaselineBlocked(
-                        "missing_hist_baseline:response_latency:conditional_response"
-                    )
-                if len(selected) != 1:
-                    raise HistoricalBaselineBlocked(
-                        "ambiguous_hist_baseline:response_latency:conditional_response"
-                    )
-                null_cdf = response_latency_cdf_from_histogram(
-                    float(candidate["latency_seconds"]),
-                    str(selected.iloc[0]["response_latency_hist_counts_json"]),
-                )
-                score = (
-                    float(candidate["shock_strength"])
-                    * float(candidate["action_consistency"])
-                    * (1.0 - null_cdf)
-                )
-                scored_candidates.append((min(max(score, 0.0), 1.0), candidate))
-
-            score, best = max(
-                scored_candidates,
-                key=lambda value: (
-                    value[0],
-                    int(value[1]["shock_seq"]),
-                    str(value[1]["response_kind"]),
-                ),
-            )
-            scores.append(score)
-            sources.append(str(best["response_kind"]))
-
-        batch["edge_score"] = scores
-        batch["response_action_ts"] = anchors
-        batch["response_source"] = sources
-        return batch
-
     matched = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=build_pair_stream_transform(
+            artifacts, params, base_logic="unexpected_response"
+        ),
+        transform_logic="unexpected_response",
     )
     evidence = [
         (
@@ -2286,6 +2066,7 @@ def _collect_local_best_pair_edges(
     include_price: bool,
     quantity_component: str = "cancelled",
     transform: Callable[[pd.DataFrame], pd.DataFrame] | None = None,
+    transform_logic: str | None = None,
 ) -> pd.DataFrame:
     if params.matching != "match_local_best":
         raise ValueError(
@@ -2311,19 +2092,32 @@ def _collect_local_best_pair_edges(
     source = artifacts.pair_candidates
     reduction_result = getattr(source, "_pair_reduction_result", None)
     scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
-    if transform is None and isinstance(reduction_result, PairReductionResult):
-        signature = PairScoreSignature.from_parameters(
-            params,
-            quantity_component=quantity_component,
-            include_price=include_price,
-        )
-        value = reduction_result.local_best.get(signature)
+    if isinstance(reduction_result, PairReductionResult):
+        if transform_logic is not None:
+            identity = pair_transform_identity(transform_logic, params)
+            error = reduction_result.transform_errors.get(identity)
+            if error is not None:
+                raise error
+            value = reduction_result.transformed_local_best.get(identity)
+        elif transform is None:
+            signature = PairScoreSignature.from_parameters(
+                params,
+                quantity_component=quantity_component,
+                include_price=include_price,
+            )
+            value = reduction_result.local_best.get(signature)
+        else:
+            value = None
         if value is not None:
             streamed = value.copy(deep=False)
             if scoring_mode == "stream":
                 if workspace is not None:
                     workspace.store("matching", cache_key, streamed.copy(deep=True))
                 return streamed
+    if scoring_mode == "stream":
+        raise RuntimeError(
+            "stream pair scoring requires an online reduction for every scorer"
+        )
     current: pd.DataFrame | None = None
     for batch in _iter_scored_pair_edges(
         artifacts,
@@ -3405,15 +3199,283 @@ def _cancel_seq_for_anchor(row: object, anchor: pd.Timestamp) -> int | None:
     return max(candidates) if candidates else None
 
 
-def _score_response_pairs(
+def build_pair_stream_transform(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
     *,
-    name: str,
-    rules: tuple[tuple[str, str, str], ...],
-) -> ScorerOutput:
-    """Apply PLAN §3.11 to every soft cancel/replacement action."""
+    base_logic: str,
+) -> Callable[[pd.DataFrame], pd.DataFrame]:
+    """Build the exact scorer transform used by the fused pair reducer."""
 
+    if base_logic == "urgent_repost":
+        lifecycle = _lifecycle_by_order(artifacts)
+
+        def transform(batch: pd.DataFrame) -> pd.DataFrame:
+            def urgent(row: object) -> float:
+                old = lifecycle.get(int(row.cancel_order_id))
+                if old is None:
+                    return math.nan
+                kernel = _hybrid_kernel(
+                    old.submit_ts,
+                    row.cancel_ts,
+                    old.submit_seq,
+                    row.cancel_seq,
+                    params,
+                )
+                return (
+                    float(row.edge_score) * kernel
+                    if not math.isnan(kernel)
+                    else math.nan
+                )
+
+            batch["edge_score"] = [
+                urgent(row) for row in batch.itertuples(index=False)
+            ]
+            return batch
+
+        return transform
+
+    if base_logic == "same_level_refresh":
+        def transform(batch: pd.DataFrame) -> pd.DataFrame:
+            distance = pd.to_numeric(
+                batch["directed_price_change_ticks"], errors="coerce"
+            ).abs()
+            batch["edge_score"] *= (
+                -distance / params.same_level_theta_ticks
+            ).map(math.exp)
+            return batch
+
+        return transform
+
+    if base_logic in {"price_saving_repost", "aggressive_repost"}:
+        direction = -1.0 if base_logic == "price_saving_repost" else 1.0
+
+        def transform(batch: pd.DataFrame) -> pd.DataFrame:
+            directed = pd.to_numeric(
+                batch["directed_price_change_ticks"], errors="coerce"
+            )
+            direction_score = directed.map(
+                lambda value: sat(
+                    max(direction * float(value), 0.0), c=params.c_price
+                )
+                if pd.notna(value)
+                else math.nan
+            )
+            batch["edge_score"] *= direction_score
+            return batch
+
+        return transform
+
+    if base_logic == "queue_improving_repost":
+        cancel_ahead = _cancel_qty_ahead_map(artifacts)
+
+        def transform(batch: pd.DataFrame) -> pd.DataFrame:
+            def queue_score(row: object) -> float:
+                old_ahead = cancel_ahead.get(
+                    (int(row.cancel_order_id), int(row.cancel_seq))
+                )
+                replacement = _prestate_for_order(
+                    artifacts, int(row.replacement_order_id)
+                )
+                new_ahead = (
+                    _optional_non_negative(replacement.get("qty_ahead_pre"))
+                    if replacement is not None
+                    else None
+                )
+                improvement = _queue_improvement(old_ahead, new_ahead, params)
+                if math.isnan(improvement) or pd.isna(row.edge_score):
+                    return math.nan
+                return float(row.edge_score) * improvement
+
+            batch["edge_score"] = [
+                queue_score(row) for row in batch.itertuples(index=False)
+            ]
+            return batch
+
+        return transform
+
+    if base_logic == "cancel_to_marketable":
+        lifecycle = _lifecycle_by_order(artifacts)
+
+        def transform(batch: pd.DataFrame) -> pd.DataFrame:
+            def switch_score(row: object) -> float:
+                replacement = lifecycle.get(int(row.replacement_order_id))
+                if replacement is None:
+                    return math.nan
+                marketable = _marketability_for_order(artifacts, replacement, params)
+                speed = _execution_speed(replacement, params)
+                if math.isnan(marketable) or math.isnan(speed):
+                    return math.nan
+                return float(row.edge_score) * marketable * speed
+
+            batch["edge_score"] = [
+                switch_score(row) for row in batch.itertuples(index=False)
+            ]
+            return batch
+
+        return transform
+
+    if base_logic == "queue_dilution_response":
+        if params.registered_logic == "queue_dilution_response_formal":
+            return _build_response_pair_transform(
+                artifacts,
+                params,
+                rules=(("queue_dilution_strength", "queue", "queue_dilution"),),
+            )
+        cancel_rows = _cancel_prestate_map(artifacts)
+        lifecycle = _lifecycle_by_order(artifacts)
+        order_actions = _queue_order_actions(artifacts)
+
+        def response_score(row: object) -> float:
+            old = lifecycle.get(int(row.cancel_order_id))
+            replacement = _prestate_for_order(
+                artifacts, int(row.replacement_order_id)
+            )
+            old_submit = _prestate_for_order(artifacts, int(row.cancel_order_id))
+            cancel = cancel_rows.get((int(row.cancel_order_id), int(row.cancel_seq)))
+            if (
+                old is None
+                or replacement is None
+                or old_submit is None
+                or cancel is None
+            ):
+                return math.nan
+            submit_ahead = _optional_non_negative(old_submit.get("qty_ahead_pre"))
+            cancel_ahead = _optional_non_negative(cancel.get("qty_ahead_pre"))
+            new_ahead = _optional_non_negative(replacement.get("qty_ahead_pre"))
+            if submit_ahead is None or cancel_ahead is None or new_ahead is None:
+                return math.nan
+            net_increase = max(cancel_ahead - submit_ahead, 0.0)
+            shock_strength = (
+                net_increase / cancel_ahead if cancel_ahead > 0.0 else 0.0
+            )
+            if shock_strength == 0.0:
+                return 0.0
+            old_price = _effective_queue_price(old, old_submit)
+            shock = _latest_better_price_order(
+                order_actions.get(str(old.side), ()),
+                old_side=str(old.side),
+                old_price=old_price,
+                after_seq=int(old.submit_seq),
+                through_seq=int(row.cancel_seq),
+                excluded_order_ids={
+                    int(row.cancel_order_id),
+                    int(row.replacement_order_id),
+                },
+            )
+            if shock is None:
+                return math.nan
+            time_score = _hybrid_kernel(
+                shock[1],
+                cancel.get("ts"),
+                shock[0],
+                cancel.get("seq"),
+                params,
+            )
+            queue_improvement = _queue_improvement(cancel_ahead, new_ahead, params)
+            if (
+                math.isnan(time_score)
+                or math.isnan(queue_improvement)
+                or pd.isna(row.edge_score)
+            ):
+                return math.nan
+            action_consistency = float(row.edge_score) * queue_improvement
+            return shock_strength * time_score * action_consistency
+
+        def transform(batch: pd.DataFrame) -> pd.DataFrame:
+            batch["edge_score"] = [
+                response_score(row) for row in batch.itertuples(index=False)
+            ]
+            return batch
+
+        return transform
+
+    response_rules: dict[str, tuple[tuple[str, str, str], ...]] = {
+        "depletion_or_large_trade_response": (
+            (
+                "aggressive_trade_pressure_strength",
+                "aggressive",
+                "trade_pressure_aggressive",
+            ),
+            (
+                "retreat_trade_pressure_strength",
+                "retreat",
+                "trade_pressure_retreat",
+            ),
+        ),
+        "imbalance_flip_response": (
+            (
+                "aggressive_imbalance_flip_strength",
+                "aggressive",
+                "imbalance_flip_aggressive",
+            ),
+            (
+                "retreat_imbalance_flip_strength",
+                "retreat",
+                "imbalance_flip_retreat",
+            ),
+        ),
+        "volatility_jump_response": (
+            ("volatility_jump_strength", "retreat", "volatility_jump"),
+        ),
+    }
+    if base_logic == "best_quote_response":
+        if params.registered_logic == "best_quote_response_own_bbo":
+            rules = (
+                (
+                    "own_bbo_aggressive_strength",
+                    "aggressive",
+                    "own_bbo_aggressive",
+                ),
+                ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
+            )
+        elif params.registered_logic == "best_quote_response_opposite_bbo":
+            rules = (
+                (
+                    "opponent_bbo_away_strength",
+                    "aggressive",
+                    "opponent_bbo_away",
+                ),
+                (
+                    "opponent_bbo_toward_strength",
+                    "retreat",
+                    "opponent_bbo_toward",
+                ),
+            )
+        else:
+            raise ValueError(
+                "best_quote_response requires own_bbo or opposite_bbo registered logic"
+            )
+        return _build_response_pair_transform(artifacts, params, rules=rules)
+    if base_logic == "spread_regime_response":
+        if params.registered_logic == "spread_narrowing_response":
+            rules = (
+                ("spread_narrowing_strength", "aggressive", "spread_narrowing"),
+            )
+        elif params.registered_logic == "spread_widening_response":
+            rules = (
+                ("spread_widening_strength", "retreat", "spread_widening"),
+            )
+        else:
+            raise ValueError(
+                "spread_regime_response requires narrowing or widening logic"
+            )
+        return _build_response_pair_transform(artifacts, params, rules=rules)
+    if base_logic in response_rules:
+        return _build_response_pair_transform(
+            artifacts, params, rules=response_rules[base_logic]
+        )
+    if base_logic == "unexpected_response":
+        return _build_unexpected_response_transform(artifacts, params)
+    raise ValueError(f"unsupported streaming pair transform: {base_logic!r}")
+
+
+def _build_response_pair_transform(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    rules: tuple[tuple[str, str, str], ...],
+) -> Callable[[pd.DataFrame], pd.DataFrame]:
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
 
@@ -3461,17 +3523,143 @@ def _score_response_pairs(
             )
             response_scores.append(float(best["score"]))
             response_sources.append(str(best["response_kind"]))
-
         batch["edge_score"] = response_scores
         batch["response_action_ts"] = response_anchors
         batch["response_source"] = response_sources
         return batch
 
+    return transform
+
+
+def _build_unexpected_response_transform(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+) -> Callable[[pd.DataFrame], pd.DataFrame]:
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
+
+    def transform(batch: pd.DataFrame) -> pd.DataFrame:
+        baseline = _historical_baseline_table(
+            artifacts, "response_latency", params.calibration
+        )
+        required = {
+            "order_id",
+            "response_seq",
+            "response_kind",
+            "response_direction",
+            "consistency_bucket",
+            "response_latency_hist_counts_json",
+        }
+        missing = sorted(required - set(baseline.columns))
+        if missing:
+            raise HistoricalBaselineBlocked(
+                f"response_latency baseline missing columns: {missing}"
+            )
+        scores: list[float] = []
+        anchors: list[pd.Timestamp] = []
+        sources: list[str] = []
+        for edge in batch.itertuples(index=False):
+            old = lifecycle.get(int(edge.cancel_order_id))
+            replacement = lifecycle.get(int(edge.replacement_order_id))
+            action_seq, action_ts = _response_action_anchor(edge)
+            anchors.append(action_ts)
+            if old is None or replacement is None or pd.isna(edge.edge_score):
+                scores.append(math.nan)
+                sources.append("unavailable_action")
+                continue
+            profile = _response_action_profile(
+                artifacts, edge, params, cancel_rows=cancel_rows
+            )
+            candidates = _response_candidates_for_edge(
+                artifacts,
+                edge,
+                old,
+                action_seq=action_seq,
+                action_ts=action_ts,
+                link_score=float(edge.edge_score),
+                action_profile=profile,
+                params=params,
+                rules=_unified_response_rules(),
+            )
+            if not candidates:
+                scores.append(0.0)
+                sources.append("no_shock")
+                continue
+            scored_candidates: list[tuple[float, dict[str, object]]] = []
+            for candidate in candidates:
+                consistency_bucket = response_consistency_bucket(
+                    candidate["action_consistency"]
+                )
+                selected = baseline.loc[
+                    pd.to_numeric(baseline["order_id"], errors="coerce").eq(
+                        int(edge.cancel_order_id)
+                    )
+                    & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
+                        int(candidate["action_seq"])
+                    )
+                    & baseline["response_kind"].astype(str).eq(
+                        str(candidate["response_kind"])
+                    )
+                    & baseline["response_direction"].astype(str).eq(
+                        str(candidate["response_direction"])
+                    )
+                    & pd.to_numeric(
+                        baseline["consistency_bucket"], errors="coerce"
+                    ).eq(consistency_bucket)
+                ]
+                if selected.empty:
+                    raise HistoricalBaselineBlocked(
+                        "missing_hist_baseline:response_latency:conditional_response"
+                    )
+                if len(selected) != 1:
+                    raise HistoricalBaselineBlocked(
+                        "ambiguous_hist_baseline:response_latency:conditional_response"
+                    )
+                null_cdf = response_latency_cdf_from_histogram(
+                    float(candidate["latency_seconds"]),
+                    str(selected.iloc[0]["response_latency_hist_counts_json"]),
+                )
+                score = (
+                    float(candidate["shock_strength"])
+                    * float(candidate["action_consistency"])
+                    * (1.0 - null_cdf)
+                )
+                scored_candidates.append((min(max(score, 0.0), 1.0), candidate))
+            score, best = max(
+                scored_candidates,
+                key=lambda value: (
+                    value[0],
+                    int(value[1]["shock_seq"]),
+                    str(value[1]["response_kind"]),
+                ),
+            )
+            scores.append(score)
+            sources.append(str(best["response_kind"]))
+        batch["edge_score"] = scores
+        batch["response_action_ts"] = anchors
+        batch["response_source"] = sources
+        return batch
+
+    return transform
+
+
+def _score_response_pairs(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    name: str,
+    rules: tuple[tuple[str, str, str], ...],
+) -> ScorerOutput:
+    """Apply PLAN §3.11 to every soft cancel/replacement action."""
+
     matched = _collect_local_best_pair_edges(
         artifacts,
         params,
         include_price=False,
-        transform=transform,
+        transform=_build_response_pair_transform(
+            artifacts, params, rules=rules
+        ),
+        transform_logic=name,
     )
     evidence = [
         (

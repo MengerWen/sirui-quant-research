@@ -19,6 +19,7 @@ from algobench.formal_engine import (
     diagnostic_column,
 )
 from algobench.formal_artifact_graph import Artifact, persisted_artifacts
+from algobench.formal_pairing import PairCandidateStore
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_placebo import build_placebo_sufficient
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
@@ -552,6 +553,32 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
     for result in results.values():
         if result.pair_candidates is not None:
             result.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
+    tmp_path, monkeypatch
+):
+    def reject_reopen(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("stream mode reopened the pair candidate parquet")
+
+    monkeypatch.setattr(PairCandidateStore, "iter_record_batches", reject_reopen)
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path / "stream",
+            pair_scoring_mode="stream",
+        ),
+    )
+    result = engine.run_stock_day(
+        _synthetic_events(),
+        pair_candidate_staging_path=tmp_path / "pairs-stream.parquet",
+    )
+
+    assert result.pair_reduction_counts["pair_reduction_transform_count"] > 0
+    if result.pair_candidates is not None:
+        result.pair_candidates.close(remove_owned_staging=True)
 
 
 @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
