@@ -302,6 +302,8 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     assert output.payload["pair_candidate_enumerated"] is True
     assert output.payload["pair_candidate_materialized"] is False
     assert output.payload["pair_candidate_logical_fingerprint"]
+    assert output.payload["pair_candidate_replacement_order_id_count"] == 1
+    assert len(output.payload["pair_candidate_replacement_order_ids_hash"]) == 64
     assert output.payload["pair_sink_telemetry"]["summary"][
         "instance_count"
     ] == 1
@@ -317,6 +319,14 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     assert aggregated["parquet_sink_instance_count"] == 0
     assert aggregated["pair_candidate_logical_fingerprints"] == {
         "000001": output.payload["pair_candidate_logical_fingerprint"]
+    }
+    assert aggregated["pair_candidate_replacement_order_ids"] == {
+        "000001": {
+            "count": 1,
+            "hash": output.payload[
+                "pair_candidate_replacement_order_ids_hash"
+            ],
+        }
     }
 
 

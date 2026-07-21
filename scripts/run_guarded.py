@@ -690,7 +690,7 @@ def _read_optional_int(path: Path) -> int | None:
 
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary = path.parent / f".atomic-{uuid.uuid4().hex[:12]}.tmp"
     temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)
 
@@ -1307,7 +1307,7 @@ def _atomic_write_manifest(path: Path, manifest: dict[str, Any]) -> None:
     if path.exists():
         raise GuardError(f"refusing to overwrite guard manifest: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary = path.parent / f".atomic-{uuid.uuid4().hex[:12]}.tmp"
     temporary.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

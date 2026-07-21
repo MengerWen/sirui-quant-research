@@ -167,6 +167,10 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     if isinstance(store, (PairCandidateStore, ReducedPairCandidateSource)):
         stats = store.stats
         stream_telemetry = dict(store.stream_telemetry)
+        replacement_order_ids = store.replacement_order_ids()
+        replacement_order_ids_hash = hashlib.sha256(
+            replacement_order_ids.astype("<i8", copy=False).tobytes()
+        ).hexdigest()
         logical_fingerprint = (
             getattr(store, "_logical_fingerprint", None)
             if isinstance(store, PairCandidateStore)
@@ -197,6 +201,12 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             ),
             "pair_candidate_logical_fingerprint": (
                 str(logical_fingerprint) if logical_fingerprint else ""
+            ),
+            "pair_candidate_replacement_order_id_count": int(
+                replacement_order_ids.size
+            ),
+            "pair_candidate_replacement_order_ids_hash": (
+                replacement_order_ids_hash
             ),
             "pair_candidate_store_mode": (
                 "parquet"
@@ -246,6 +256,10 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_enumerated": False,
             "pair_candidate_materialized": False,
             "pair_candidate_logical_fingerprint": "",
+            "pair_candidate_replacement_order_id_count": 0,
+            "pair_candidate_replacement_order_ids_hash": hashlib.sha256(
+                b""
+            ).hexdigest(),
             "pair_candidate_store_mode": "parquet",
             "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
             "pair_candidate_persisted_column_count": len(
@@ -316,6 +330,15 @@ def _pair_candidate_payload_for_day(
             ),
             "pair_candidate_logical_fingerprint": str(
                 payload.get("pair_candidate_logical_fingerprint", "")
+            ),
+            "pair_candidate_replacement_order_id_count": int(
+                payload.get("pair_candidate_replacement_order_id_count", 0)
+            ),
+            "pair_candidate_replacement_order_ids_hash": str(
+                payload.get(
+                    "pair_candidate_replacement_order_ids_hash",
+                    hashlib.sha256(b"").hexdigest(),
+                )
             ),
             "pair_stream_telemetry_enabled": bool(
                 payload.get("pair_stream_telemetry_enabled", False)
@@ -422,6 +445,17 @@ def _aggregate_pair_candidate_telemetry(
         for stock in stocks
         if str(stock.get("pair_candidate_logical_fingerprint", ""))
     }
+    replacement_id_evidence = {
+        str(stock["code"]): {
+            "count": int(
+                stock["pair_candidate_replacement_order_id_count"]
+            ),
+            "hash": str(
+                stock["pair_candidate_replacement_order_ids_hash"]
+            ),
+        }
+        for stock in stocks
+    }
     return {
         "pair_stream_telemetry_enabled": all(
             bool(stock.get("pair_stream_telemetry_enabled", False))
@@ -443,6 +477,14 @@ def _aggregate_pair_candidate_telemetry(
         "pair_candidate_logical_fingerprints_hash": hashlib.sha256(
             json.dumps(
                 logical_fingerprints,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest(),
+        "pair_candidate_replacement_order_ids": replacement_id_evidence,
+        "pair_candidate_replacement_order_ids_hash": hashlib.sha256(
+            json.dumps(
+                replacement_id_evidence,
                 sort_keys=True,
                 separators=(",", ":"),
             ).encode("utf-8")

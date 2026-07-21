@@ -322,6 +322,17 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "pair_candidate_rows": 1_234_567,
             "pair_candidate_batches": 42,
             "pair_candidate_arrow_bytes": 98_765_432,
+            "pair_candidate_store_mode": "parquet",
+            "pair_candidate_enumerated_stock_count": 2_196,
+            "pair_candidate_materialized_stock_count": 2_196,
+            "pair_candidate_logical_fingerprints": {
+                "000001": "candidate-logical-hash"
+            },
+            "pair_candidate_logical_fingerprints_hash": "logical-map-hash",
+            "pair_candidate_replacement_order_ids": {
+                "000001": {"count": 3, "hash": "replacement-hash"}
+            },
+            "pair_candidate_replacement_order_ids_hash": "replacement-map-hash",
             "pair_candidate_schema_version": "pair_candidates_v2",
             "pair_candidate_persisted_column_count": 15,
             "pair_candidate_derived_column_count": 6,
@@ -615,6 +626,15 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["pair_candidates"]["raw_pair_count"] == 2_000_000
     assert report["pair_candidates"]["overlap_checked_count"] == 1_400_000
     assert report["pair_candidates"]["accepted_pair_count"] == 1_234_567
+    assert report["pair_candidates"]["store_mode"] == "parquet"
+    assert report["pair_candidates"]["enumerated_stock_count"] == 2_196
+    assert report["pair_candidates"]["materialized_stock_count"] == 2_196
+    assert report["pair_candidates"]["logical_fingerprints_hash"] == (
+        "logical-map-hash"
+    )
+    assert report["pair_candidates"]["replacement_order_ids_hash"] == (
+        "replacement-map-hash"
+    )
     assert report["pair_candidates"]["schema_version"] == "pair_candidates_v2"
     assert report["pair_candidates"]["persisted_column_count"] == 15
     assert report["pair_candidates"]["derived_column_count"] == 6
@@ -625,6 +645,8 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["pair_scoring_mode"] == "store"
     assert report["parquet_sink_instance_count"] == 1
     assert report["durable_pair_file_count"] == 1
+    assert report["pair_staging_file_count"] == 0
+    assert report["validations"]["zero_pair_persistence_contract"] is True
     assert set(report["performance_comparisons"]) == {
         "original_baseline",
         "failed_generation_baseline",
@@ -666,6 +688,53 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert "`pair_score`: 3.500" in summary
     assert "`pair_score_cache_hit`: 11" in summary
     assert "`000001`: total=20.000s" in summary
+
+
+def test_sufficient_stream_requires_zero_pair_and_staging_files(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    args = _summary_args(tmp_path)
+    telemetry_path = (
+        args.output_root
+        / "panel_win0930_1030"
+        / "shards"
+        / f"date={args.date}.telemetry.json"
+    )
+    telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+    telemetry.update(
+        {
+            "train_artifact_mode": "sufficient",
+            "train_artifact_schema": "calibration_pair_sufficient_v1",
+            "pair_scoring_mode": "stream",
+            "pair_candidate_store_mode": "summary",
+            "pair_candidate_materialized_stock_count": 0,
+            "parquet_sink_instance_count": 0,
+        }
+    )
+    _write_json(telemetry_path, telemetry)
+    pair_root = args.output_root / "pair_candidates"
+    for candidate in sorted(pair_root.rglob("*"), reverse=True):
+        if candidate.is_file():
+            candidate.unlink()
+        elif candidate.is_dir():
+            candidate.rmdir()
+    pair_root.rmdir()
+
+    assert module._summarize(args) == 0
+    report = json.loads(args.result_json.read_text(encoding="utf-8"))
+    assert report["status"] == "PASS"
+    assert report["durable_pair_file_count"] == 0
+    assert report["pair_staging_file_count"] == 0
+    assert report["validations"]["zero_pair_persistence_contract"] is True
+
+    staging = args.output_root / ".pair-candidate-staging"
+    staging.mkdir(parents=True)
+    (staging / "orphan.parquet").write_bytes(b"partial")
+    assert module._summarize(args) == 0
+    failed = json.loads(args.result_json.read_text(encoding="utf-8"))
+    assert failed["status"] == "FAIL"
+    assert failed["validations"]["zero_pair_persistence_contract"] is False
 
 
 def test_summarize_fails_when_pair_candidate_batch_bound_is_breached(

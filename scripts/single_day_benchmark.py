@@ -837,6 +837,21 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             f"{int(report.get('parquet_sink_instance_count', 0)):,} / "
             f"{int(report.get('durable_pair_file_count', 0)):,}"
         ),
+        (
+            "- Pair staging files: "
+            f"{int(report.get('pair_staging_file_count', 0)):,}"
+        ),
+        (
+            "- Pair source mode / enumerated / materialized stocks: "
+            f"`{pair_candidates.get('store_mode')}` / "
+            f"{int(pair_candidates.get('enumerated_stock_count', 0)):,} / "
+            f"{int(pair_candidates.get('materialized_stock_count', 0)):,}"
+        ),
+        (
+            "- Candidate logical/replacement map hashes: "
+            f"`{pair_candidates.get('logical_fingerprints_hash', '')}` / "
+            f"`{pair_candidates.get('replacement_order_ids_hash', '')}`"
+        ),
         f"- Pair candidate rows: {int(pair_candidates.get('rows', 0)):,}",
         (
             "- Pair funnel raw / overlap checked / accepted: "
@@ -1239,7 +1254,55 @@ def _summarize(args: argparse.Namespace) -> int:
         and day_telemetry.get("pair_scoring_mode")
         in {"store", "shadow", "stream"}
         and day_telemetry.get("train_artifact_schema")
-        in {"pair_candidates_v2", "calibration_pair_sufficient_v1"}
+        in {
+            "pair_candidates_v2",
+            "calibration_pair_sufficient_v1",
+            "pair_candidates_v2+calibration_pair_sufficient_v1",
+        }
+    )
+    pair_candidate_root = args.output_root / "pair_candidates"
+    pair_candidate_staging_root = (
+        args.output_root / ".pair-candidate-staging"
+    )
+    durable_pair_stats = tree_stats(pair_candidate_root)
+    staging_pair_stats = tree_stats(pair_candidate_staging_root)
+    durable_pair_file_count = int(durable_pair_stats["files"])
+    pair_staging_file_count = int(staging_pair_stats["files"])
+    parquet_sink_instance_count = int(
+        day_values.get(
+            "parquet_sink_instance_count",
+            sum(
+                1
+                for candidate in pair_candidate_root.rglob(
+                    "components.parquet"
+                )
+                if candidate.is_file()
+            ),
+        )
+        if day_telemetry is not None
+        else 0
+    )
+    zero_pair_persistence_contract_ok = bool(
+        day_telemetry is not None
+        and (
+            not (
+                day_telemetry.get("train_artifact_mode") == "sufficient"
+                and day_telemetry.get("pair_scoring_mode") == "stream"
+            )
+            or (
+                parquet_sink_instance_count == 0
+                and durable_pair_file_count == 0
+                and pair_staging_file_count == 0
+                and int(
+                    day_telemetry.get(
+                        "pair_candidate_materialized_stock_count", 0
+                    )
+                )
+                == 0
+                and day_telemetry.get("pair_candidate_store_mode")
+                == "summary"
+            )
+        )
     )
     monitored_command = (
         [str(value) for value in metrics.get("command", ())]
@@ -1273,6 +1336,9 @@ def _summarize(args: argparse.Namespace) -> int:
         "pair_candidate_batch_bound": pair_batch_bound_ok,
         "telemetry_phase_contract": telemetry_phase_contract_ok,
         "artifact_mode_contract": artifact_mode_contract_ok,
+        "zero_pair_persistence_contract": (
+            zero_pair_persistence_contract_ok
+        ),
         "requested_phase_contract": requested_phase_contract_ok,
     }
     execution_pass = all(
@@ -1292,6 +1358,7 @@ def _summarize(args: argparse.Namespace) -> int:
             "pair_candidate_batch_bound",
             "telemetry_phase_contract",
             "artifact_mode_contract",
+            "zero_pair_persistence_contract",
             "requested_phase_contract",
         )
     )
@@ -1324,21 +1391,8 @@ def _summarize(args: argparse.Namespace) -> int:
     output_categories["measurement_evidence_at_summary"] = tree_stats(
         args.run_dir
     )
+    output_categories["pair_candidate_staging"] = staging_pair_stats
     total_output_bytes = int(output_categories["total"]["bytes"])
-    pair_candidate_root = args.output_root / "pair_candidates"
-    durable_pair_file_count = int(output_categories["pair_candidates"]["files"])
-    parquet_sink_instance_count = int(
-        day_values.get(
-            "parquet_sink_instance_count",
-            sum(
-                1
-                for candidate in pair_candidate_root.rglob("components.parquet")
-                if candidate.is_file()
-            ),
-        )
-        if day_telemetry is not None
-        else 0
-    )
 
     resource_usage = dict(metrics_usage)
     resource_usage.update(
@@ -1354,6 +1408,45 @@ def _summarize(args: argparse.Namespace) -> int:
         }
     )
     pair_candidates = {
+        "store_mode": str(
+            day_telemetry.get("pair_candidate_store_mode", "")
+            if day_telemetry is not None
+            else ""
+        ),
+        "enumerated_stock_count": int(
+            day_telemetry.get("pair_candidate_enumerated_stock_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "materialized_stock_count": int(
+            day_telemetry.get("pair_candidate_materialized_stock_count", 0)
+            if day_telemetry is not None
+            else 0
+        ),
+        "logical_fingerprints": dict(
+            day_telemetry.get("pair_candidate_logical_fingerprints", {})
+            if day_telemetry is not None
+            else {}
+        ),
+        "logical_fingerprints_hash": str(
+            day_telemetry.get(
+                "pair_candidate_logical_fingerprints_hash", ""
+            )
+            if day_telemetry is not None
+            else ""
+        ),
+        "replacement_order_ids": dict(
+            day_telemetry.get("pair_candidate_replacement_order_ids", {})
+            if day_telemetry is not None
+            else {}
+        ),
+        "replacement_order_ids_hash": str(
+            day_telemetry.get(
+                "pair_candidate_replacement_order_ids_hash", ""
+            )
+            if day_telemetry is not None
+            else ""
+        ),
         "raw_pair_count": int(
             day_telemetry.get("pair_candidate_raw_pair_count", 0)
             if day_telemetry is not None
@@ -1719,6 +1812,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "pair_candidates": pair_candidates,
         "parquet_sink_instance_count": parquet_sink_instance_count,
         "durable_pair_file_count": durable_pair_file_count,
+        "pair_staging_file_count": pair_staging_file_count,
         "artifact_comparison_summary": artifact_comparison_summary,
         "execution_observability": execution_observability,
         "performance_comparisons": performance_comparisons,
