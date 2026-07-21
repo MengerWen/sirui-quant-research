@@ -2221,20 +2221,19 @@ def _iter_scored_pair_edges(
     quantity_component: str = "cancelled",
 ):
     workspace = current_scoring_workspace()
-    cache_key = pair_score_key(
-        params,
-        quantity_component=quantity_component,
-        include_price=include_price,
-    )
     if workspace is not None:
-        found, cached = workspace.lookup("pair_score", cache_key)
-        if found:
-            for frame in cached:
-                yield frame.copy(deep=False)
-            return
+        # A lookup records each scan without retaining the scored batches.
+        # Reusable state is cached only after a bounded reduction completes.
+        workspace.lookup(
+            "pair_score",
+            pair_score_key(
+                params,
+                quantity_component=quantity_component,
+                include_price=include_price,
+            ),
+        )
 
     source = artifacts.pair_candidates
-    frames: list[pd.DataFrame] = []
     if isinstance(source, PairCandidateStore):
         iterator = iter_scored_pair_frames(
             source,
@@ -2271,11 +2270,7 @@ def _iter_scored_pair_edges(
                 time.perf_counter() - score_started,
             )
     for frame in iterator:
-        stored = frame.copy(deep=True)
-        frames.append(stored)
-        yield stored.copy(deep=False)
-    if workspace is not None:
-        workspace.store("pair_score", cache_key, tuple(frames))
+        yield frame
 
 
 def _collect_local_best_pair_edges(

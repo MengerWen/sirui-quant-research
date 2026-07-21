@@ -10,7 +10,17 @@ import pandas as pd
 import pytest
 
 from algobench.formal_aggregation import CoverageThresholds, aggregate_order_scores
-from algobench.formal_engine import ScoreParameters, build_shared_artifacts
+from algobench.formal_engine import (
+    ScoreParameters,
+    SharedArtifacts,
+    build_shared_artifacts,
+)
+from algobench.formal_pairing import (
+    PairCandidateBatchConfig,
+    build_pair_candidate_store,
+    iter_scored_pair_frames,
+    match_candidate_edges,
+)
 from algobench.formal_scorers import (
     FORMAL_SCORER_LOGICS,
     build_formal_scorer_registry,
@@ -29,7 +39,9 @@ from algobench.formal_scorers import (
     score_near_touch_fleeting,
     score_partial_fill_exit,
     score_subhuman_latency_cancel,
+    _collect_local_best_pair_edges,
 )
+from algobench.formal_scoring_workspace import ScoringWorkspace
 from algobench.historical_baselines import (
     HIST_BASELINE_SCHEMA_VERSION,
     LIFETIME_HISTOGRAM_EDGES_SECONDS,
@@ -63,6 +75,106 @@ PARAMS_HIST = replace(
     c_x=1.0,
     c_z=1.0,
 )
+
+
+def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):
+    start = pd.Timestamp(f"{DAY} 09:30:00")
+    lifecycle = pd.DataFrame(
+        [
+            {
+                "date": DAY,
+                "code": CODE,
+                "channel_no": CHANNEL,
+                "order_id": 1,
+                "submit_seq": 1,
+                "submit_ts": start,
+                "side": "B",
+                "ord_type": "L",
+                "submit_price_tick": 100.0,
+                "submit_qty": 100.0,
+                "trade_events": [],
+                "cancel_events": [
+                    {
+                        "seq": 10,
+                        "ts": start + pd.Timedelta(milliseconds=10),
+                        "qty": 100.0,
+                        "remaining_before": 100.0,
+                        "remaining_after": 0.0,
+                    }
+                ],
+            },
+            *[
+                {
+                    "date": DAY,
+                    "code": CODE,
+                    "channel_no": CHANNEL,
+                    "order_id": order_id,
+                    "submit_seq": 10 + order_id,
+                    "submit_ts": start + pd.Timedelta(milliseconds=10 + order_id),
+                    "side": "B",
+                    "ord_type": "L",
+                    "submit_price_tick": 100.0 + order_id,
+                    "submit_qty": 100.0,
+                    "trade_events": [],
+                    "cancel_events": [],
+                }
+                for order_id in range(2, 10)
+            ],
+        ]
+    )
+    prestate = pd.DataFrame(
+        [{"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0}]
+    )
+    store = build_pair_candidate_store(
+        lifecycle,
+        prestate,
+        staging_path=tmp_path / "pairs.parquet",
+        batch_config=PairCandidateBatchConfig(
+            cancel_batch_size=1,
+            max_pairs_per_batch=2,
+            parquet_row_group_rows=2,
+        ),
+    )
+    assert store.stats.candidate_row_count >= 6
+    params = replace(PARAMS, sequence="seq_both", matching="match_local_best")
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=lifecycle,
+        event_prestate=prestate,
+        order_prestate=pd.DataFrame(),
+        pair_candidates=store,
+    )
+    reference_batches = list(
+        iter_scored_pair_frames(
+            store,
+            sequence=params.sequence,
+            theta_wall_seconds=params.theta_wall_seconds,
+            theta_events=params.theta_events,
+            theta_qty=params.theta_qty,
+            theta_price=params.theta_price,
+            p=params.p,
+            w_t=params.w_t,
+            w_q=params.w_q,
+            w_p=params.w_p,
+            include_price=True,
+        )
+    )
+    assert len(reference_batches) >= 3
+    reference = match_candidate_edges(
+        pd.concat(reference_batches, ignore_index=True), mode="local_best"
+    )
+
+    workspace = ScoringWorkspace()
+    with workspace.activate():
+        actual = _collect_local_best_pair_edges(
+            artifacts, params, include_price=True
+        )
+
+    pd.testing.assert_frame_equal(actual, reference)
+    assert workspace.retained_bytes_by_cache()["pair_score"] == 0
+    assert workspace.retained_bytes_by_cache()["matching"] > 0
+    assert workspace.cache_counts["pair_score_cache_miss"] == 1
 
 
 def _event(

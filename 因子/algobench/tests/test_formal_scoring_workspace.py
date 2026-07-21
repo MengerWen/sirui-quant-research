@@ -124,3 +124,24 @@ def test_scorer_output_key_uses_complete_parameters_and_workspace_counts_hits():
     assert computed.equals(reused)
     assert workspace.cache_counts["scorer_output_cache_miss"] == 1
     assert workspace.cache_counts["scorer_output_cache_hit"] == 1
+
+
+def test_retained_bytes_reports_dataframe_payload_without_copying():
+    workspace = ScoringWorkspace()
+    frame = pd.DataFrame({"order_id": [1, 2], "label": ["a", "longer"]})
+    workspace.store("matching", ("key",), frame)
+
+    retained = workspace.retained_bytes_by_cache()
+
+    assert retained["matching"] == int(
+        frame.memory_usage(index=True, deep=True).sum()
+    )
+    assert retained["pair_score"] == 0
+    assert set(retained) == {
+        "pair_score",
+        "matching",
+        "chain",
+        "cluster",
+        "scorer_output",
+        "aggregation",
+    }

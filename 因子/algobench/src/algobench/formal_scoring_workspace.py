@@ -18,6 +18,11 @@ from typing import Callable, Iterator, Mapping, TypeVar
 import numpy as np
 import pandas as pd
 
+try:
+    import pyarrow as pa
+except ImportError:  # pragma: no cover - pyarrow is required by the formal runner
+    pa = None  # type: ignore[assignment]
+
 
 T = TypeVar("T")
 _ACTIVE_WORKSPACE: ContextVar["ScoringWorkspace | None"] = ContextVar(
@@ -227,12 +232,69 @@ class ScoringWorkspace:
             for phase in expected
         }
 
+    def retained_bytes_by_cache(self) -> Mapping[str, int]:
+        """Estimate retained payload bytes without copying cached values.
+
+        The estimate deliberately uses pandas/Arrow metadata rather than a
+        process RSS sample.  It is intended for bounded-memory assertions and
+        operational diagnostics, not as an allocator-precise measurement.
+        """
+
+        expected = (
+            "pair_score",
+            "matching",
+            "chain",
+            "cluster",
+            "scorer_output",
+            "aggregation",
+        )
+        return {
+            namespace: sum(
+                _retained_payload_bytes(value)
+                for value in self._caches.get(namespace, {}).values()
+            )
+            for namespace in expected
+        }
+
     def clear(self) -> None:
         self._caches.clear()
 
 
 def current_scoring_workspace() -> ScoringWorkspace | None:
     return _ACTIVE_WORKSPACE.get()
+
+
+def _retained_payload_bytes(value: object, seen: set[int] | None = None) -> int:
+    """Return a conservative, non-copying estimate for cache payloads."""
+
+    if seen is None:
+        seen = set()
+    identity = id(value)
+    if identity in seen:
+        return 0
+    seen.add(identity)
+    if isinstance(value, pd.DataFrame):
+        return int(value.memory_usage(index=True, deep=True).sum())
+    if isinstance(value, pd.Series):
+        return int(value.memory_usage(index=True, deep=True))
+    if pa is not None and isinstance(value, (pa.Table, pa.RecordBatch)):
+        return int(value.nbytes)
+    if isinstance(value, np.ndarray):
+        return int(value.nbytes)
+    if isinstance(value, Mapping):
+        return sum(
+            _retained_payload_bytes(item, seen) for item in value.values()
+        )
+    if isinstance(value, (tuple, list, set, frozenset)):
+        return sum(_retained_payload_bytes(item, seen) for item in value)
+    # Cached dataclass-like artifacts commonly contain pandas members.  Avoid
+    # walking arbitrary objects with descriptors; only inspect a plain dict.
+    attributes = getattr(value, "__dict__", None)
+    if isinstance(attributes, dict):
+        return sum(
+            _retained_payload_bytes(item, seen) for item in attributes.values()
+        )
+    return 0
 
 
 def clone_scorer_output(value: object) -> object:
