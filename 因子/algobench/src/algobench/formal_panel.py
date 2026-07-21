@@ -53,6 +53,7 @@ from .formal_pair_execution import (
     PairExecutionPlan,
     plan_pair_execution,
 )
+from .formal_pair_stream import ReducedPairCandidateSource
 from .formal_placebo import read_placebo_sufficient, write_placebo_sufficient
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
@@ -162,7 +163,7 @@ class FormalPanelRun:
 def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     """Project builder counters into the stable stock-day payload contract."""
 
-    if isinstance(store, PairCandidateStore):
+    if isinstance(store, (PairCandidateStore, ReducedPairCandidateSource)):
         stats = store.stats
         stream_telemetry = dict(store.stream_telemetry)
         return {
@@ -184,7 +185,11 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
                 stats.max_output_batch_rows
             ),
             "pair_candidate_build_seconds": float(stats.build_seconds),
-            "pair_candidate_store_mode": "parquet",
+            "pair_candidate_store_mode": (
+                "parquet"
+                if isinstance(store, PairCandidateStore)
+                else "summary"
+            ),
             "pair_candidate_schema_version": store.schema_version,
             "pair_candidate_persisted_column_count": len(
                 PAIR_CANDIDATE_BASE_COLUMNS

@@ -1983,6 +1983,10 @@ def _scored_pair_edges(
         raise TypeError(
             "PairCandidateStore scoring must use the bounded batch iterator"
         )
+    if str(getattr(candidates, "_pair_scoring_mode", "store")) == "stream":
+        raise RuntimeError(
+            "stream pair scoring requires an online reduction for every scorer"
+        )
     candidates = filter_candidate_sequence(candidates, params.sequence)
     return score_candidate_components(
         candidates,
@@ -2807,6 +2811,10 @@ def _bounded_grouped_pair_edges(
             streamed = reduction_result.merge_groups.get(spec)
         if streamed is not None and scoring_mode == "stream":
             return {key: value.copy(deep=False) for key, value in streamed.items()}
+    if scoring_mode == "stream":
+        raise RuntimeError(
+            "stream pair scoring requires an online reduction for every scorer"
+        )
     groups: dict[tuple[int, ...], pd.DataFrame] = {}
     for batch in _iter_scored_pair_edges(
         artifacts,
@@ -2887,6 +2895,10 @@ def _burst_evidence(
         streamed = reduction_result.burst_evidence.get(spec)
         if streamed is not None and scoring_mode == "stream":
             return list(streamed)
+    if scoring_mode == "stream":
+        raise RuntimeError(
+            "stream pair scoring requires an online reduction for every scorer"
+        )
     parent: dict[tuple[object, ...], tuple[object, ...]] = {}
 
     def find(node: tuple[object, ...]) -> tuple[object, ...]:

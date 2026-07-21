@@ -42,9 +42,9 @@ from .formal_lifecycle import build_formal_lifecycle
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
+    PairCandidateBatchConfig,
     PairCandidateBuildTarget,
     PairCandidateStore,
-    build_pair_candidate_store,
     write_pair_candidates,
 )
 from .formal_pair_execution import (
@@ -56,6 +56,11 @@ from .formal_pair_execution import (
 from .formal_pair_stream import (
     PAIR_STREAM_TELEMETRY_PHASES,
     PAIR_STREAM_TOP_LEVEL_PHASES,
+    PairStreamSummary,
+    PairStreamSummarySink,
+    ParquetPairCandidateSink,
+    ReducedPairCandidateSource,
+    produce_pair_candidate_stream,
 )
 from .formal_placebo import (
     PlaceboSufficientArtifact,
@@ -278,7 +283,7 @@ class SharedArtifacts:
     lifecycle: pd.DataFrame
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
-    pair_candidates: PairCandidateStore | None
+    pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     placebo_sufficient: PlaceboSufficientArtifact | None = None
     historical_baselines: Mapping[str, pd.DataFrame] = field(
@@ -582,7 +587,7 @@ class FormalStockDayResult:
     row: pd.DataFrame
     telemetry: tuple[FactorTelemetry, ...]
     formal_columns: tuple[str, ...]
-    pair_candidates: PairCandidateStore | None
+    pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
     placebo_sufficient: PlaceboSufficientArtifact | None
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
@@ -599,6 +604,98 @@ class FormalDayResult:
     telemetry_path: Path
 
 
+def _produce_pair_candidate_source(
+    lifecycle: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    *,
+    execution: PairExecutionPlan,
+    pair_scoring_mode: str,
+    pair_candidate_staging_path: (
+        str | Path | PairCandidateBuildTarget | None
+    ),
+    pair_candidate_sinks: Sequence[object],
+    source_events: pd.DataFrame | None = None,
+    max_wall_seconds: float = 300.0,
+    max_event_count: int = 100_000,
+    date: str,
+    code: str,
+) -> PairCandidateStore | ReducedPairCandidateSource:
+    """Produce one pair stream and select a materialized or summary source."""
+
+    summary_sink = PairStreamSummarySink()
+    sinks: list[object] = [summary_sink]
+    if execution.create_parquet_sink:
+        target = (
+            pair_candidate_staging_path
+            if pair_candidate_staging_path is not None
+            else _unique_pair_staging_path(
+                DEFAULT_OUTPUT_ROOT
+                / ".pair-candidate-staging"
+                / "components.parquet"
+            )
+        )
+        sinks.append(
+            ParquetPairCandidateSink(
+                target=target,
+                batch_config=PairCandidateBatchConfig(),
+            )
+        )
+    sinks.extend(pair_candidate_sinks)
+    outcome = produce_pair_candidate_stream(
+        lifecycle,
+        event_prestate,
+        sinks=sinks,
+        source_events=source_events,
+        max_wall_seconds=max_wall_seconds,
+        max_event_count=max_event_count,
+        date=date,
+        code=code,
+    )
+    summary = next(
+        (
+            value
+            for value in outcome.sink_results
+            if isinstance(value, PairStreamSummary)
+        ),
+        None,
+    )
+    if summary is None:
+        raise RuntimeError("pair stream did not return its required summary")
+    reduction_result = next(
+        (
+            value
+            for value in outcome.sink_results
+            if type(value).__name__ == "PairReductionResult"
+        ),
+        None,
+    )
+    store = next(
+        (
+            value
+            for value in outcome.sink_results
+            if isinstance(value, PairCandidateStore)
+        ),
+        None,
+    )
+    if execution.create_parquet_sink:
+        if store is None:
+            raise RuntimeError("pair execution required a materialized source")
+        store._pair_scoring_mode = pair_scoring_mode
+        store._pair_reduction_result = reduction_result
+        store._logical_fingerprint = summary.logical_fingerprint
+        return store
+    if store is not None:
+        raise RuntimeError("non-materialized pair execution created a store")
+    return ReducedPairCandidateSource(
+        summary=summary,
+        _pair_scoring_mode=pair_scoring_mode,
+        _pair_reduction_result=reduction_result,
+        _stream_telemetry=outcome.telemetry.as_payload(),
+        date=date,
+        code=code,
+    )
+
+
 def build_shared_artifacts(
     events: pd.DataFrame,
     *,
@@ -609,6 +706,8 @@ def build_shared_artifacts(
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     pair_candidate_sinks: Sequence[object] = (),
+    pair_execution_plan: PairExecutionPlan | None = None,
+    pair_scoring_mode: str = "store",
     required_artifacts: Iterable[Artifact | str] | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
@@ -662,7 +761,19 @@ def build_shared_artifacts(
         result.index = pd.Index(result.index.astype("int64"), name="order_id")
         return result
 
-    def build_pairs(graph: ArtifactGraph) -> PairCandidateStore:
+    execution = (
+        pair_execution_plan
+        or plan_pair_execution(
+            phase="all",
+            train_artifact_mode="full",
+            pair_scoring_mode=pair_scoring_mode,
+            has_active_pair_specs=True,
+        )
+    ).require_valid()
+
+    def build_pairs(
+        graph: ArtifactGraph,
+    ) -> PairCandidateStore | ReducedPairCandidateSource:
         lifecycle = graph.get(Artifact.LIFECYCLE)
         event_prestate = graph.get(Artifact.PRESTATE)
         from .formal_pair_reducers import PairReducerSink
@@ -704,25 +815,18 @@ def build_shared_artifacts(
             )
             for sink in reduction_sinks:
                 sink.bind_context(transform_context)
-        staging_path = (
-            pair_candidate_staging_path
-            if pair_candidate_staging_path is not None
-            else _unique_pair_staging_path(
-                DEFAULT_OUTPUT_ROOT
-                / ".pair-candidate-staging"
-                / "components.parquet"
-            )
-        )
-        value = build_pair_candidate_store(
+        value = _produce_pair_candidate_source(
             lifecycle,
             event_prestate,
-            staging_path=staging_path,
+            execution=execution,
+            pair_scoring_mode=pair_scoring_mode,
+            pair_candidate_staging_path=pair_candidate_staging_path,
+            pair_candidate_sinks=pair_candidate_sinks,
             source_events=windows.evidence_events,
             max_wall_seconds=pair_candidate_window_seconds,
             max_event_count=pair_candidate_window_events,
             date=identity["date"],
             code=identity["code"],
-            additional_sinks=pair_candidate_sinks,
         )
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
@@ -980,15 +1084,21 @@ class FormalFactorEngine:
                 historical_baselines=historical_baselines,
                 required_artifacts=required,
                 pair_candidate_staging_path=(
-                    pair_candidate_staging_path
-                    if pair_candidate_staging_path is not None
-                    else _unique_pair_staging_path(
-                        self.config.output_root
-                        / ".pair-candidate-staging"
-                        / "components.parquet"
+                    (
+                        pair_candidate_staging_path
+                        if pair_candidate_staging_path is not None
+                        else _unique_pair_staging_path(
+                            self.config.output_root
+                            / ".pair-candidate-staging"
+                            / "components.parquet"
+                        )
                     )
+                    if pair_execution.create_parquet_sink
+                    else None
                 ),
                 pair_candidate_sinks=combined_pair_sinks,
+                pair_execution_plan=pair_execution,
+                pair_scoring_mode=self.config.pair_scoring_mode,
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (
@@ -1003,6 +1113,7 @@ class FormalFactorEngine:
                 resolved_date,
                 pair_candidate_staging_path=pair_candidate_staging_path,
                 pair_candidate_sinks=combined_pair_sinks,
+                pair_execution_plan=pair_execution,
                 phase_seconds=phase_seconds,
             )
         phase_seconds["shared_artifact_build_total"] = (
@@ -1341,6 +1452,7 @@ class FormalFactorEngine:
         *,
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
         pair_candidate_sinks: Sequence[object] = (),
+        pair_execution_plan: PairExecutionPlan | None = None,
         phase_seconds: Mapping[str, float] | None = None,
     ) -> FormalStockDayResult:
         row: dict[str, object] = {
@@ -1384,8 +1496,12 @@ class FormalFactorEngine:
         diagnostics = tuple(column for column in row if column.startswith("diag__"))
         output = pd.DataFrame([row], columns=[*identity, *self.formal_columns, *diagnostics])
         persist = dependency_closure(persisted_artifacts(self.config.phase))
+        execution = (
+            pair_execution_plan
+            or self.pair_execution_plan()
+        ).require_valid()
         empty_pairs = (
-            build_pair_candidate_store(
+            _produce_pair_candidate_source(
                 pd.DataFrame(
                     columns=[
                         "date", "code", "channel_no", "order_id", "submit_seq",
@@ -1396,18 +1512,12 @@ class FormalFactorEngine:
                 pd.DataFrame(
                     columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
                 ),
-                staging_path=(
-                    pair_candidate_staging_path
-                    if pair_candidate_staging_path is not None
-                    else _unique_pair_staging_path(
-                        self.config.output_root
-                        / ".pair-candidate-staging"
-                        / "components.parquet"
-                    )
-                ),
+                execution=execution,
+                pair_scoring_mode=self.config.pair_scoring_mode,
+                pair_candidate_staging_path=pair_candidate_staging_path,
+                pair_candidate_sinks=pair_candidate_sinks,
                 date=date,
                 code=code,
-                additional_sinks=pair_candidate_sinks,
             )
             if Artifact.PAIRS in persist
             else None
@@ -1474,7 +1584,7 @@ class FormalFactorEngine:
                 raise ValueError(f"stock-day date mismatch: expected={day} actual={actual['date']}")
             results.append(result)
             telemetry.extend(result.telemetry)
-            if result.pair_candidates is not None:
+            if isinstance(result.pair_candidates, PairCandidateStore):
                 write_pair_candidates(result.pair_candidates, pair_path)
             if result.placebo_sufficient is not None:
                 write_placebo_sufficient(

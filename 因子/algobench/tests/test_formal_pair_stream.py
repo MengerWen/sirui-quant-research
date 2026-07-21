@@ -260,6 +260,24 @@ def test_sink_failure_aborts_all_started_sinks_and_does_not_publish(tmp_path):
     assert not list(tmp_path.glob("*.tmp-*"))
 
 
+def test_first_sink_failure_aborts_later_started_sinks():
+    lifecycle, prestate = _inputs()
+    failing = _FailingSink()
+    later = _RecordingSink()
+
+    with pytest.raises(RuntimeError, match="sink failed"):
+        produce_pair_candidate_stream(
+            lifecycle,
+            prestate,
+            sinks=(failing, later),
+            batch_config=PairCandidateBatchConfig(max_pairs_per_batch=2),
+        )
+
+    assert failing.aborted
+    assert later.aborted
+    assert later.finished is False
+
+
 def test_finish_failure_happens_before_any_publishing_sink(tmp_path):
     lifecycle, prestate = _inputs()
     target = tmp_path / "pairs.parquet"

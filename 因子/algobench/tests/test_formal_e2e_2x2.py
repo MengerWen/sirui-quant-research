@@ -17,6 +17,7 @@ import yaml
 
 from algobench.event_windows import split_event_windows
 from algobench.formal_aggregation import CoverageThresholds
+from algobench.formal_calibration_sufficient import CalibrationSufficientSink
 from algobench.formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -31,6 +32,7 @@ from algobench.formal_labels import (
     extract_d1_1030_close_raw,
 )
 from algobench.formal_pairing import write_pair_candidates
+from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
     _pair_candidate_telemetry,
@@ -354,6 +356,46 @@ def _assert_score_domain(frame: pd.DataFrame, columns: list[str] | tuple[str, ..
     for column in columns:
         values = pd.to_numeric(frame[column], errors="coerce")
         assert not (values.notna() & ~values.between(0.0, 1.0, inclusive="both")).any(), column
+
+
+def test_dense_stock_day_sufficient_stream_is_fully_non_materialized(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_pair_stream as stream_module
+
+    def forbidden(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("Parquet sink must not be constructed")
+
+    monkeypatch.setattr(stream_module, "ParquetPairCandidateSink", forbidden)
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_calibrated_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            phase="all",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+            coverage_thresholds=CoverageThresholds(
+                count=0.0,
+                qty=0.0,
+                amount=0.0,
+            ),
+        ),
+    )
+    calibration = CalibrationSufficientSink()
+
+    result = engine.run_stock_day(
+        _synthetic_events(DAYS[0], CODES[0]),
+        pair_candidate_sinks=(calibration,),
+    )
+
+    assert isinstance(result.pair_candidates, ReducedPairCandidateSource)
+    assert calibration.result is not None
+    assert result.pair_candidates.stats.accepted_pair_count > 0
+    assert result.pair_reduction_counts["pair_reduction_signature_count"] > 0
+    assert any(item.status == "computed" for item in result.telemetry)
+    assert not list(tmp_path.rglob("*.parquet"))
 
 
 def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):

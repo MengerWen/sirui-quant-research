@@ -39,6 +39,8 @@ from algobench.formal_scorers import (
     score_near_touch_fleeting,
     score_partial_fill_exit,
     score_subhuman_latency_cancel,
+    _bounded_grouped_pair_edges,
+    _burst_evidence,
     _collect_local_best_pair_edges,
 )
 from algobench.formal_scoring_workspace import ScoringWorkspace
@@ -75,6 +77,54 @@ PARAMS_HIST = replace(
     c_x=1.0,
     c_z=1.0,
 )
+
+
+@pytest.mark.parametrize(
+    "collector",
+    (
+        lambda artifacts: _collect_local_best_pair_edges(
+            artifacts,
+            replace(PARAMS, matching="match_local_best"),
+            include_price=True,
+        ),
+        lambda artifacts: _bounded_grouped_pair_edges(
+            artifacts,
+            replace(
+                PARAMS,
+                matching="match_local_best",
+                group_max_orders=3,
+            ),
+            group_columns=("cancel_order_id", "cancel_seq"),
+            sort_columns=("edge_score",),
+            deduplicate_columns=("replacement_order_id",),
+        ),
+        lambda artifacts: _burst_evidence(
+            artifacts,
+            replace(PARAMS, matching="match_local_best"),
+        ),
+    ),
+)
+def test_stream_pair_collectors_fail_closed_without_online_reduction(collector):
+    source = type(
+        "MissingReductionSource",
+        (),
+        {
+            "empty": False,
+            "_pair_scoring_mode": "stream",
+            "_pair_reduction_result": None,
+        },
+    )()
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=pd.DataFrame(),
+        event_prestate=pd.DataFrame(),
+        order_prestate=pd.DataFrame(),
+        pair_candidates=source,
+    )
+
+    with pytest.raises(RuntimeError, match="online reduction"):
+        collector(artifacts)
 
 
 def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):

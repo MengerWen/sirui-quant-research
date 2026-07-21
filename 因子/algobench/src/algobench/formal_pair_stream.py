@@ -132,6 +132,10 @@ class ReducedPairCandidateSource:
     _pair_scoring_mode: str
     _pair_reduction_result: object | None = None
     _stream_telemetry: Mapping[str, object] | None = None
+    schema_version: str = pairing.PAIR_CANDIDATE_SCHEMA_VERSION
+    date: str = ""
+    code: str = ""
+    batch_size: int = 250_000
 
     @property
     def stats(self) -> pairing.PairCandidateBuildStats:

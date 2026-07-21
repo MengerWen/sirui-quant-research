@@ -20,7 +20,9 @@ from algobench.formal_engine import (
     diagnostic_column,
 )
 from algobench.formal_artifact_graph import Artifact, persisted_artifacts
+from algobench.formal_calibration_sufficient import CalibrationSufficientSink
 from algobench.formal_pairing import PairCandidateStore
+from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_placebo import build_placebo_sufficient
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
@@ -355,7 +357,7 @@ def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
 
     calls = {"impacts": 0, "pairs": 0}
     original_impacts = module.build_market_impacts
-    original_pairs = module.build_pair_candidate_store
+    original_pairs = module._produce_pair_candidate_source
 
     def counted_impacts(*args, **kwargs):
         calls["impacts"] += 1
@@ -366,7 +368,7 @@ def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
         return original_pairs(*args, **kwargs)
 
     monkeypatch.setattr(module, "build_market_impacts", counted_impacts)
-    monkeypatch.setattr(module, "build_pair_candidate_store", counted_pairs)
+    monkeypatch.setattr(module, "_produce_pair_candidate_source", counted_pairs)
     engine = _single_logic_engine(artifacts=frozenset({Artifact.IMPACTS}))
 
     result = engine.run_stock_day(_synthetic_events())
@@ -380,7 +382,7 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
     import algobench.formal_engine as module
 
     calls = {"impacts": 0, "pairs": 0}
-    original_pairs = module.build_pair_candidate_store
+    original_pairs = module._produce_pair_candidate_source
 
     def forbidden_impacts(*args, **kwargs):
         calls["impacts"] += 1
@@ -391,7 +393,7 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
         return original_pairs(*args, **kwargs)
 
     monkeypatch.setattr(module, "build_market_impacts", forbidden_impacts)
-    monkeypatch.setattr(module, "build_pair_candidate_store", counted_pairs)
+    monkeypatch.setattr(module, "_produce_pair_candidate_source", counted_pairs)
     engine = _single_logic_engine(artifacts=frozenset({Artifact.PAIRS}))
 
     result = engine.run_stock_day(_synthetic_events())
@@ -585,6 +587,85 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
     for result in results.values():
         if result.pair_candidates is not None:
             result.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_sufficient_stream_never_constructs_parquet_sink(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_pair_stream as stream_module
+
+    def forbidden(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("Parquet sink must not be constructed")
+
+    monkeypatch.setattr(stream_module, "ParquetPairCandidateSink", forbidden)
+    calibration = CalibrationSufficientSink()
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(
+            _synthetically_calibrated_document()
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            phase="all",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+        ),
+    )
+
+    result = engine.run_stock_day(
+        _synthetic_events(),
+        pair_candidate_sinks=(calibration,),
+    )
+
+    assert isinstance(result.pair_candidates, ReducedPairCandidateSource)
+    assert result.pair_candidates.stats.accepted_pair_count > 0
+    assert result.pair_candidates.logical_fingerprint
+    assert result.placebo_sufficient is not None
+    assert calibration.result is not None
+    assert result.pair_reduction_counts["pair_reduction_signature_count"] > 0
+    assert {item.status for item in result.telemetry} == {"computed", "skipped"}
+    assert not list(tmp_path.rglob("*.parquet"))
+    assert not (tmp_path / ".pair-candidate-staging").exists()
+
+
+def test_empty_sufficient_stream_never_constructs_parquet_sink(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_pair_stream as stream_module
+
+    def forbidden(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("Parquet sink must not be constructed")
+
+    monkeypatch.setattr(stream_module, "ParquetPairCandidateSink", forbidden)
+    calibration = CalibrationSufficientSink()
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(
+            _synthetically_calibrated_document()
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            phase="all",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+        ),
+    )
+    no_evidence = pd.DataFrame(
+        [_event(100, "10:30:00.000", "cancel", order_id=999, qty=1)]
+    )
+
+    result = engine.run_stock_day(
+        no_evidence,
+        pair_candidate_sinks=(calibration,),
+    )
+
+    assert isinstance(result.pair_candidates, ReducedPairCandidateSource)
+    assert result.pair_candidates.empty
+    assert result.pair_candidates.replacement_order_ids().size == 0
+    assert calibration.result is not None
+    assert not list(tmp_path.rglob("*.parquet"))
 
 
 def test_invalid_sufficient_store_plan_fails_before_artifact_creation(
