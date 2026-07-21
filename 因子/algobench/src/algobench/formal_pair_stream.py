@@ -62,7 +62,19 @@ class _PairSinkDispatcher:
     def finish(
         self, *, stats: pairing.PairCandidateBuildStats
     ) -> tuple[object, ...]:
-        return tuple(sink.finish(stats=stats) for sink in self._started)
+        results: list[object | None] = [None] * len(self._started)
+        # Complete purely in-memory reducers before any sink that publishes a
+        # visible artifact.  Therefore a reducer finish failure cannot expose
+        # a partial multi-sink result.
+        order = sorted(
+            range(len(self._started)),
+            key=lambda index: bool(
+                getattr(self._started[index], "_publishes_on_finish", False)
+            ),
+        )
+        for index in order:
+            results[index] = self._started[index].finish(stats=stats)
+        return tuple(results)
 
     def abort(self, exc: BaseException) -> None:
         for sink in reversed(self._started):
@@ -75,6 +87,8 @@ class _PairSinkDispatcher:
 
 class ParquetPairCandidateSink:
     """Production sink that writes the existing pair_candidates_v2 artifact."""
+
+    _publishes_on_finish = True
 
     def __init__(
         self,

@@ -117,6 +117,12 @@ class _FailingSink(_RecordingSink):
             raise RuntimeError("sink failed")
 
 
+class _FinishFailingSink(_RecordingSink):
+    def finish(self, *, stats: PairCandidateBuildStats) -> object:
+        del stats
+        raise RuntimeError("finish failed")
+
+
 def test_sinks_observe_same_bounded_immutable_batches_in_order():
     lifecycle, prestate = _inputs()
     first = _RecordingSink()
@@ -169,6 +175,27 @@ def test_sink_failure_aborts_all_started_sinks_and_does_not_publish(tmp_path):
     assert failing.aborted
     assert not target.exists()
     assert not list(tmp_path.glob("*.tmp-*"))
+
+
+def test_finish_failure_happens_before_any_publishing_sink(tmp_path):
+    lifecycle, prestate = _inputs()
+    target = tmp_path / "pairs.parquet"
+    parquet = ParquetPairCandidateSink(
+        target=target,
+        batch_config=PairCandidateBatchConfig(max_pairs_per_batch=2),
+    )
+    failing = _FinishFailingSink()
+
+    with pytest.raises(RuntimeError, match="finish failed"):
+        produce_pair_candidate_stream(
+            lifecycle,
+            prestate,
+            sinks=(parquet, failing),
+            batch_config=PairCandidateBatchConfig(max_pairs_per_batch=2),
+        )
+
+    assert failing.aborted
+    assert not target.exists()
 
 
 def test_zero_row_stream_finishes_every_sink():
