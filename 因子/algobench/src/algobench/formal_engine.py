@@ -175,11 +175,18 @@ def pair_sinks_for_mode(
     if needs_calibration:
         from .formal_calibration_sufficient import CalibrationSufficientSink
 
-        sinks.append(CalibrationSufficientSink())
+        sinks.append(
+            CalibrationSufficientSink(audit_stream=combination == ("shadow", "shadow"))
+        )
     if needs_reducer:
         from .formal_pair_reducers import PairReducerSink
 
-        sinks.append(PairReducerSink(reduction_plan))
+        sinks.append(
+            PairReducerSink(
+                reduction_plan,
+                audit_stream=combination == ("shadow", "shadow"),
+            )
+        )
     return tuple(sinks)
 
 
@@ -1058,6 +1065,24 @@ class FormalFactorEngine:
         phase_seconds["shared_artifact_build_total"] = (
             time.perf_counter() - shared_started
         )
+        if self.config.pair_scoring_mode == "shadow":
+            if artifacts.pair_summary is None:
+                raise ValueError("shadow pair run is missing its stream summary")
+            audited = tuple(
+                value
+                for value in artifacts.pair_sink_results
+                if hasattr(value, "stream_fingerprint")
+            )
+            if len(audited) < 2:
+                raise ValueError(
+                    "shadow pair run requires calibration and reducer audits"
+                )
+            for value in audited:
+                if (
+                    value.stream_fingerprint
+                    != artifacts.pair_summary.logical_fingerprint
+                ):
+                    raise ValueError("shadow pair sink fingerprint mismatch")
         phase_seconds.update(
             {
                 name: float(value)

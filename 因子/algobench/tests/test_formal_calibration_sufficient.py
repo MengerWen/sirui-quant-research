@@ -22,6 +22,7 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBatchConfig,
     build_pair_candidate_store,
+    pair_candidate_fingerprint,
 )
 
 
@@ -190,7 +191,7 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
     prestate = pd.DataFrame(
         [{"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0}]
     )
-    sink = CalibrationSufficientSink()
+    sink = CalibrationSufficientSink(audit_stream=True)
     store = build_pair_candidate_store(
         lifecycle,
         prestate,
@@ -203,6 +204,7 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
         additional_sinks=(sink,),
     )
     assert isinstance(sink.result, CalibrationSufficientResult)
+    assert sink.result.stream_fingerprint == pair_candidate_fingerprint(store)
     replay = calibration_sufficient_from_store(store, batch_size=3)
 
     assert sink.result.candidate_hash == replay.candidate_hash

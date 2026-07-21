@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 from pathlib import Path
 import re
@@ -27,6 +27,7 @@ from .formal_pairing import (
     PairCandidateBuildStats,
     PairCandidateStore,
     derive_pair_candidate_columns,
+    update_pair_candidate_v2_fingerprint_digest,
 )
 
 
@@ -115,6 +116,8 @@ class CalibrationSufficientResult:
     training_rows_before_qty: int
     training_rows_after_qty: int
     dropped_nontraining_rows: int
+    stream_fingerprint: str | None = None
+    selected_rows_fingerprint: str | None = None
 
 
 def validate_calibration_columns(candidates: pd.DataFrame) -> None:
@@ -238,23 +241,36 @@ def finish_calibration_selection(
             ["date", "code", "side", "cancel_order_id", "cancel_seq"],
             kind="mergesort",
         ).reset_index(drop=True)
+    rows = pa.Table.from_pandas(selected, preserve_index=False)
+    selected_digest = hashlib.sha256()
+    selected_digest.update("\0".join(rows.column_names).encode("utf-8"))
+    selected_digest.update(
+        pd.util.hash_pandas_object(selected, index=False)
+        .to_numpy(dtype="<u8")
+        .tobytes()
+    )
     return CalibrationSufficientResult(
-        rows=pa.Table.from_pandas(selected, preserve_index=False),
+        rows=rows,
         candidate_hash=state.candidate_hash,
         training_rows_before_qty=state.training_rows_before_qty,
         training_rows_after_qty=state.training_rows_after_qty,
         dropped_nontraining_rows=state.dropped_nontraining_rows,
+        selected_rows_fingerprint=(
+            f"calibration_selected_rows_v1:{selected_digest.hexdigest()}"
+        ),
     )
 
 
 class CalibrationSufficientSink(PairCandidateSink):
     """Keep at most one exact structural edge per cancellation anchor."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, audit_stream: bool = False) -> None:
         self._state = CalibrationSelectionState.create()
         self._metadata: dict[str, object] = {}
         self._begun = False
         self.result: CalibrationSufficientResult | None = None
+        self._audit_stream = bool(audit_stream)
+        self._stream_digest: Any | None = None
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         if self._begun:
@@ -263,6 +279,11 @@ class CalibrationSufficientSink(PairCandidateSink):
         if missing:
             raise KeyError(f"pair stream is missing calibration base fields: {missing}")
         self._metadata = dict(metadata)
+        if self._audit_stream:
+            self._stream_digest = hashlib.sha256()
+            self._stream_digest.update(
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8")
+            )
         _set_schema(
             self._state,
             str(metadata.get("schema_version", PAIR_CANDIDATE_SCHEMA_VERSION)),
@@ -272,6 +293,16 @@ class CalibrationSufficientSink(PairCandidateSink):
     def consume(self, batch: pa.RecordBatch) -> None:
         if not self._begun:
             raise RuntimeError("calibration sufficient sink is not active")
+        if self._stream_digest is not None:
+            update_pair_candidate_v2_fingerprint_digest(
+                self._stream_digest,
+                batch,
+                metadata={
+                    "schema_version": str(self._metadata["schema_version"]),
+                    "date": str(self._metadata["date"]),
+                    "code": str(self._metadata["code"]),
+                },
+            )
         derived = derive_pair_candidate_columns(
             batch, columns=CALIBRATION_DERIVED_COLUMNS
         )
@@ -298,15 +329,28 @@ class CalibrationSufficientSink(PairCandidateSink):
         )
 
     def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
-        del stats, summary
+        del stats
         if not self._begun:
             raise RuntimeError("calibration sufficient sink is not active")
         self.result = finish_calibration_selection(self._state)
+        if self._stream_digest is not None:
+            stream_fingerprint = (
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:"
+                f"{self._stream_digest.hexdigest()}"
+            )
+            expected = getattr(summary, "logical_fingerprint", None)
+            if expected is not None and stream_fingerprint != expected:
+                raise ValueError("calibration stream fingerprint mismatch")
+            self.result = replace(
+                self.result,
+                stream_fingerprint=stream_fingerprint,
+            )
         return self.result
 
     def abort(self, exc: BaseException) -> None:
         del exc
         self.result = None
+        self._stream_digest = None
 
 
 def calibration_sufficient_from_store(
@@ -353,6 +397,8 @@ def write_calibration_sufficient(
         components=(artifact_component,),
         metadata={
             "candidate_hash": result.candidate_hash,
+            "stream_fingerprint": result.stream_fingerprint,
+            "selected_rows_fingerprint": result.selected_rows_fingerprint,
             "source_pair_schema_version": source_pair_schema_version,
             "training_rows_before_qty": result.training_rows_before_qty,
             "training_rows_after_qty": result.training_rows_after_qty,
@@ -411,6 +457,16 @@ def read_calibration_sufficient(
         training_rows_before_qty=int(metadata["training_rows_before_qty"]),
         training_rows_after_qty=int(metadata["training_rows_after_qty"]),
         dropped_nontraining_rows=int(metadata["dropped_nontraining_rows"]),
+        stream_fingerprint=(
+            str(metadata["stream_fingerprint"])
+            if metadata.get("stream_fingerprint") is not None
+            else None
+        ),
+        selected_rows_fingerprint=(
+            str(metadata["selected_rows_fingerprint"])
+            if metadata.get("selected_rows_fingerprint") is not None
+            else None
+        ),
     )
     if table.num_rows > result.training_rows_after_qty:
         raise ValueError("calibration sufficient rows exceed accepted training rows")

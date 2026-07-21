@@ -33,7 +33,6 @@ from .formal_artifact_graph import Artifact, persisted_artifacts
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
     CalibrationSufficientResult,
-    calibration_sufficient_from_store,
     read_calibration_sufficient,
     write_calibration_sufficient,
     write_calibration_sufficient_component,
@@ -291,6 +290,46 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     raise TypeError(
         "pair candidate telemetry requires a store or stream summary"
     )
+
+
+def _pair_shadow_gate(result: object) -> dict[str, object]:
+    sink_results = tuple(getattr(result, "pair_sink_results", ()))
+    calibration_result = next(
+        (
+            value
+            for value in sink_results
+            if isinstance(value, CalibrationSufficientResult)
+        ),
+        None,
+    )
+    reduction_result = getattr(result, "pair_reduction_result", None)
+    summary_fingerprint = getattr(
+        getattr(result, "pair_summary", None), "logical_fingerprint", None
+    )
+    gate = {
+        "candidate_fingerprint": summary_fingerprint,
+        "calibration_stream_fingerprint": getattr(
+            calibration_result, "stream_fingerprint", None
+        ),
+        "calibration_selected_rows_fingerprint": getattr(
+            calibration_result, "selected_rows_fingerprint", None
+        ),
+        "reducer_stream_fingerprint": getattr(
+            reduction_result, "stream_fingerprint", None
+        ),
+        "reducer_output_fingerprint": getattr(
+            reduction_result, "output_fingerprint", None
+        ),
+    }
+    gate["p2_pass"] = bool(
+        gate["calibration_stream_fingerprint"] == summary_fingerprint
+        and gate["calibration_selected_rows_fingerprint"]
+    )
+    gate["p3_pass"] = bool(
+        gate["reducer_stream_fingerprint"] == summary_fingerprint
+        and gate["reducer_output_fingerprint"]
+    )
+    return gate
 
 
 def _pair_candidate_payload_for_day(
@@ -643,13 +682,6 @@ class FormalPanelConsumer:
             None,
         )
         if calibration_result is not None:
-            if self.train_artifact_mode == "shadow":
-                if result.pair_candidates is None:
-                    raise ValueError("shadow calibration requires a pair store")
-                _assert_calibration_sufficient_equivalent(
-                    calibration_result,
-                    calibration_sufficient_from_store(result.pair_candidates),
-                )
             if day_generation is not None:
                 calibration_path = day_generation.calibration_path(item.code)
                 receipt = write_calibration_sufficient_component(
@@ -680,6 +712,11 @@ class FormalPanelConsumer:
         pair_control = result.pair_candidates or result.pair_summary
         pair_telemetry = _pair_candidate_telemetry(pair_control)
         pair_stats = getattr(pair_control, "stats", None)
+        shadow_gate = (
+            _pair_shadow_gate(result)
+            if self.pair_scoring_mode == "shadow"
+            else {"p2_pass": True, "p3_pass": True}
+        )
         placebo_root = (
             formal_placebo_sufficient_root(self.output_root, item.code, item.date)
             if day_generation is None
@@ -925,6 +962,7 @@ class FormalPanelConsumer:
                 "pair_reduction_counts": dict(
                     getattr(result, "pair_reduction_counts", {})
                 ),
+                "pair_shadow_gate": shadow_gate,
                 "retained_bytes_by_cache": dict(
                     getattr(result, "retained_bytes_by_cache", {})
                 ),
@@ -1328,6 +1366,7 @@ def run_formal_panel(
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
         pending_calibration_count = 0
         pair_candidate_stocks: list[dict[str, object]] = []
+        pair_shadow_gates: list[dict[str, object]] = []
         pending_artifacts: list[PendingArtifactDescriptor] = []
         artifact_commit_contract_complete = True
         day_error = ""
@@ -1338,6 +1377,15 @@ def run_formal_panel(
                 break
             if task.status == "done":
                 payload = task.payload
+                if scoring_mode == "shadow":
+                    gate = payload.get("pair_shadow_gate")
+                    if not isinstance(gate, Mapping) or not (
+                        bool(gate.get("p2_pass"))
+                        and bool(gate.get("p3_pass"))
+                    ):
+                        day_error = f"P2/P3 shadow gate failed for {day} {code}"
+                        break
+                    pair_shadow_gates.append(dict(gate))
                 pending_artifacts.extend(
                     value
                     for value in getattr(
@@ -1476,6 +1524,12 @@ def run_formal_panel(
                     ),
                 )
                 empty = current_engine.empty_stock_day_result(**empty_kwargs)
+                if scoring_mode == "shadow":
+                    gate = _pair_shadow_gate(empty)
+                    if not (gate["p2_pass"] and gate["p3_pass"]):
+                        day_error = f"P2/P3 empty shadow gate failed for {day} {code}"
+                        break
+                    pair_shadow_gates.append(gate)
                 row = empty.row.copy()
                 if (
                     not prebuilt_pending
@@ -1656,6 +1710,9 @@ def run_formal_panel(
                 "train_artifact_config_hash": context["fingerprint"][
                     "train_artifact_config_hash"
                 ],
+                "train_artifact_approval_status": context["fingerprint"][
+                    "train_artifact_approval_status"
+                ],
                 "formal_day_fingerprint": context["fingerprint"]["fingerprint"],
             },
         )
@@ -1818,6 +1875,37 @@ def run_formal_panel(
             "pair_reduction_counts": dict(
                 sorted(pair_reduction_counts.items())
             ),
+            "pair_shadow_gate": {
+                "required": scoring_mode == "shadow",
+                "stock_count": len(pair_shadow_gates),
+                "expected_stock_count": len(context["expected_codes"]),
+                "p2_pass": bool(
+                    scoring_mode != "shadow"
+                    or (
+                        len(pair_shadow_gates) == len(context["expected_codes"])
+                        and all(row["p2_pass"] for row in pair_shadow_gates)
+                    )
+                ),
+                "p3_pass": bool(
+                    scoring_mode != "shadow"
+                    or (
+                        len(pair_shadow_gates) == len(context["expected_codes"])
+                        and all(row["p3_pass"] for row in pair_shadow_gates)
+                    )
+                ),
+                "status": (
+                    "PASS"
+                    if scoring_mode == "shadow"
+                    and len(pair_shadow_gates) == len(context["expected_codes"])
+                    and all(
+                        row["p2_pass"] and row["p3_pass"]
+                        for row in pair_shadow_gates
+                    )
+                    else "NOT_REQUIRED"
+                    if scoring_mode != "shadow"
+                    else "FAIL"
+                ),
+            },
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
                 if hasattr(scheduler_run.settings, "quota")

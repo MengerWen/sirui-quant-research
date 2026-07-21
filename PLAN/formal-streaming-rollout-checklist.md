@@ -31,6 +31,14 @@
 - 通过条件：逻辑证据全等；`day-v2 files < stock-v1 files`；控制面 worker-s 中位数下降至少 80%；五股 wall 中位数下降至少 15%。
 - 五股通过后才允许运行完整 `2020-01-02`；任一项失败停止，不调整 worker 数量。
 
+### 闸门 C（P2/P3 shadow）服务器待办
+
+- 状态：`PENDING_SERVER`；本地合成/reference 等价测试已通过，不代替服务器批准。
+- 固定股票：`000725,300803,002503,300773,<冻结基线 p50 股票>`；`shadow/shadow/day-v2`，每次使用全新 output root，重复 3 次。
+- 五股全部 P2/P3 PASS 后才可运行完整 `2020-01-02`。每股必须报告 candidate rolling fingerprint、selected-row fingerprint 和 reducer-output fingerprint。
+- 正式 shadow 不得回读每股全量 pair Parquet；持久化 reader 只在独立合成 reference 和五股抽检中验证。
+- 训练工件默认仍为 `full/store`。日级 manifest 明确记录 `train_artifact_approval_status=explicit_nondefault_pending_default_approval`；未获得相关人员批准前不得改成默认 `sufficient/stream`。
+
 ## 发布硬门
 
 - [ ] 已获得训练持久化工件模式的相关人员批准

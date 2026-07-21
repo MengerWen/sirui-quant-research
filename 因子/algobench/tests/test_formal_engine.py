@@ -562,8 +562,12 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
             result.pair_candidates.close(remove_owned_staging=True)
 
 
-def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("artifact_mode", "scoring_mode"),
+    (("full", "stream"), ("shadow", "shadow")),
+)
+def test_online_pair_scoring_does_not_reopen_candidate_parquet(
+    tmp_path, monkeypatch, artifact_mode, scoring_mode
 ):
     def reject_reopen(*args, **kwargs):
         del args, kwargs
@@ -574,13 +578,14 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
         catalog=PreregisterCatalog.from_document(_synthetically_calibrated_document()),
         scorer_registry=build_formal_scorer_registry(),
         config=EngineConfig(
-            output_root=tmp_path / "stream",
-            pair_scoring_mode="stream",
+            output_root=tmp_path / scoring_mode,
+            train_artifact_mode=artifact_mode,
+            pair_scoring_mode=scoring_mode,
         ),
     )
     result = engine.run_stock_day(
         _synthetic_events(),
-        pair_candidate_staging_path=tmp_path / "pairs-stream.parquet",
+        pair_candidate_staging_path=tmp_path / f"pairs-{scoring_mode}.parquet",
     )
 
     assert result.pair_reduction_counts["pair_reduction_transform_count"] > 0

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass, replace
+import hashlib
 import math
 from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
@@ -13,11 +14,13 @@ import pyarrow as pa
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
     PairCandidateBuildStats,
     derive_pair_candidate_columns,
     filter_candidate_sequence,
     reduce_local_best,
     score_candidate_components,
+    update_pair_candidate_v2_fingerprint_digest,
 )
 
 
@@ -212,6 +215,8 @@ class PairReductionResult:
     transformed_local_best: Mapping[tuple[object, ...], pd.DataFrame]
     transform_errors: Mapping[tuple[object, ...], Exception]
     telemetry_counts: Mapping[str, int]
+    stream_fingerprint: str | None = None
+    output_fingerprint: str | None = None
 
     def retained_bytes(self) -> int:
         frames = list(self.local_best.values())
@@ -221,6 +226,44 @@ class PairReductionResult:
         return sum(
             int(frame.memory_usage(index=True, deep=True).sum()) for frame in frames
         )
+
+
+def pair_reduction_output_fingerprint(result: PairReductionResult) -> str:
+    """Hash every retained reducer output in deterministic key/row order."""
+
+    digest = hashlib.sha256()
+
+    def update_frame(label: object, frame: pd.DataFrame) -> None:
+        digest.update(repr(label).encode("utf-8"))
+        digest.update("\0".join(map(str, frame.columns)).encode("utf-8"))
+        digest.update(
+            pd.util.hash_pandas_object(frame, index=False)
+            .to_numpy(dtype="<u8")
+            .tobytes()
+        )
+
+    for signature, frame in sorted(result.local_best.items(), key=lambda value: value[0]):
+        update_frame(("local", signature), frame)
+    for kind, values in (
+        ("split", result.split_groups),
+        ("merge", result.merge_groups),
+    ):
+        for spec, groups in sorted(values.items(), key=lambda value: value[0]):
+            for key, frame in sorted(groups.items()):
+                update_frame((kind, spec, key), frame)
+    for spec, evidence in sorted(result.burst_evidence.items(), key=lambda value: value[0]):
+        digest.update(repr(("burst", spec, evidence)).encode("utf-8"))
+    for identity, frame in sorted(
+        result.transformed_local_best.items(), key=lambda value: repr(value[0])
+    ):
+        update_frame(("transform", identity), frame)
+    for identity, error in sorted(
+        result.transform_errors.items(), key=lambda value: repr(value[0])
+    ):
+        digest.update(
+            repr(("error", identity, type(error).__name__, str(error))).encode("utf-8")
+        )
+    return f"pair_reduction_output_v1:{digest.hexdigest()}"
 
 
 class LocalBestPairReducer:
@@ -464,7 +507,7 @@ class _BurstReducer:
 class PairReducerSink:
     """Score each unique signature once and feed all exact bounded reducers."""
 
-    def __init__(self, plan: PairReductionPlan) -> None:
+    def __init__(self, plan: PairReductionPlan, *, audit_stream: bool = False) -> None:
         self.plan = plan
         self.locals = {
             signature: LocalBestPairReducer(signature)
@@ -486,6 +529,9 @@ class PairReducerSink:
         ] = {}
         self._transform_errors: dict[TransformReductionSpec, Exception] = {}
         self.result: PairReductionResult | None = None
+        self._audit_stream = bool(audit_stream)
+        self._stream_digest: object | None = None
+        self._stream_metadata: dict[str, str] = {}
 
     def bind_context(self, artifacts: object) -> None:
         from .formal_scorers import build_pair_stream_transform
@@ -500,6 +546,16 @@ class PairReducerSink:
         }
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        if self._audit_stream:
+            self._stream_metadata = {
+                "schema_version": str(metadata["schema_version"]),
+                "date": str(metadata["date"]),
+                "code": str(metadata["code"]),
+            }
+            self._stream_digest = hashlib.sha256()
+            self._stream_digest.update(
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8")
+            )
         for reducer in self.locals.values():
             reducer.begin(schema=schema, metadata=metadata)
 
@@ -508,6 +564,12 @@ class PairReducerSink:
             self.plan.transform_specs
         ):
             raise RuntimeError("pair transform reducers have no bound artifact context")
+        if self._stream_digest is not None:
+            update_pair_candidate_v2_fingerprint_digest(
+                self._stream_digest,
+                batch,
+                metadata=self._stream_metadata,
+            )
         scored_by_signature = {
             signature: _score_record_batch(batch, signature)
             for signature in self.plan.signatures
@@ -531,7 +593,15 @@ class PairReducerSink:
                 self._transform_errors[spec] = exc
 
     def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
-        del summary
+        stream_fingerprint = None
+        if self._stream_digest is not None:
+            stream_fingerprint = (
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:"
+                f"{self._stream_digest.hexdigest()}"
+            )
+            expected = getattr(summary, "logical_fingerprint", None)
+            if expected is not None and stream_fingerprint != expected:
+                raise ValueError("pair reducer stream fingerprint mismatch")
         local = {
             signature: reducer.finish(stats=stats)
             for signature, reducer in self.locals.items()
@@ -563,6 +633,11 @@ class PairReducerSink:
                 {spec.identity: exc for spec, exc in self._transform_errors.items()}
             ),
             telemetry_counts=self.plan.telemetry_counts,
+            stream_fingerprint=stream_fingerprint,
+        )
+        self.result = replace(
+            self.result,
+            output_fingerprint=pair_reduction_output_fingerprint(self.result),
         )
         return self.result
 
@@ -573,6 +648,8 @@ class PairReducerSink:
             reducer.abort(exc)
         self._transform_errors.clear()
         self.result = None
+        self._stream_digest = None
+        self._stream_metadata.clear()
 
     def retained_bytes(self) -> int:
         return sum(

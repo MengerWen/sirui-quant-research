@@ -2109,11 +2109,11 @@ def _collect_local_best_pair_edges(
             value = None
         if value is not None:
             streamed = value.copy(deep=False)
-            if scoring_mode == "stream":
+            if scoring_mode in {"shadow", "stream"}:
                 if workspace is not None:
                     workspace.store("matching", cache_key, streamed.copy(deep=True))
                 return streamed
-    if scoring_mode == "stream":
+    if scoring_mode in {"shadow", "stream"}:
         raise RuntimeError(
             "stream pair scoring requires an online reduction for every scorer"
         )
@@ -2807,7 +2807,7 @@ def _bounded_grouped_pair_edges(
             streamed = reduction_result.split_groups.get(spec)
         elif group_columns == ("replacement_order_id",):
             streamed = reduction_result.merge_groups.get(spec)
-        if streamed is not None and scoring_mode == "stream":
+        if streamed is not None and scoring_mode in {"shadow", "stream"}:
             return {key: value.copy(deep=False) for key, value in streamed.items()}
     groups: dict[tuple[int, ...], pd.DataFrame] = {}
     for batch in _iter_scored_pair_edges(
@@ -2832,20 +2832,6 @@ def _bounded_grouped_pair_edges(
                 .head(params.group_max_orders)
                 .reset_index(drop=True)
             )
-    if streamed is not None and scoring_mode == "shadow":
-        if set(groups) != set(streamed):
-            raise ValueError("pair group stream shadow key mismatch")
-        for key in groups:
-            try:
-                pd.testing.assert_frame_equal(
-                    groups[key].reset_index(drop=True),
-                    streamed[key].reset_index(drop=True),
-                    check_exact=True,
-                )
-            except AssertionError as exc:
-                raise ValueError(
-                    f"pair group stream shadow mismatch for {key}"
-                ) from exc
     return groups
 
 
@@ -2886,7 +2872,7 @@ def _burst_evidence(
             c_group=params.c_group,
         )
         streamed = reduction_result.burst_evidence.get(spec)
-        if streamed is not None and scoring_mode == "stream":
+        if streamed is not None and scoring_mode in {"shadow", "stream"}:
             return list(streamed)
     parent: dict[tuple[object, ...], tuple[object, ...]] = {}
 
