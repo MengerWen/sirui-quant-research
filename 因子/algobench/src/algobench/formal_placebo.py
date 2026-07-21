@@ -27,10 +27,10 @@ import pyarrow.parquet as pq
 
 from .formal_artifact_commit import (
     ARTIFACT_COMMIT_PHASE_FIELDS,
-    COMMIT_SCHEMA_VERSION,
-    ArtifactComponent,
+    SUPPORTED_COMMIT_SCHEMA_VERSIONS,
     ArtifactCommitTelemetry,
     begin_artifact_generation,
+    close_artifact_component,
     resolve_artifact_components,
 )
 
@@ -525,31 +525,36 @@ def write_placebo_sufficient(
         for phase in ARTIFACT_COMMIT_PHASE_FIELDS
     }
     manifest_started = time_module.perf_counter()
-    stat_started = time_module.perf_counter()
-    anchors_size = int(anchors_path.stat().st_size)
-    orders_size = int(orders_path.stat().st_size)
-    commit_telemetry.record(
-        "component_stat_seconds",
-        time_module.perf_counter() - stat_started,
+    def validate_rows(expected_rows: int):
+        def validate(path: Path) -> None:
+            if int(pq.ParquetFile(path).metadata.num_rows) != expected_rows:
+                raise ValueError("placebo Parquet row count mismatch")
+
+        return validate
+
+    anchors_receipt = close_artifact_component(
+        anchors_path,
+        name="anchors",
+        relative_path=anchors_path.name,
+        row_count=int(len(artifact.anchors)),
+        logical_fingerprint=artifact.fingerprint,
+        schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        footer_validator=validate_rows(len(artifact.anchors)),
+        telemetry=commit_telemetry,
+    )
+    orders_receipt = close_artifact_component(
+        orders_path,
+        name="orders",
+        relative_path=orders_path.name,
+        row_count=int(len(artifact.orders)),
+        logical_fingerprint=artifact.fingerprint,
+        schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        footer_validator=validate_rows(len(artifact.orders)),
+        telemetry=commit_telemetry,
     )
     manifest_path = generation.commit(
         artifact_schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-        components=[
-            ArtifactComponent(
-                name="anchors",
-                relative_path=anchors_path.name,
-                row_count=int(len(artifact.anchors)),
-                byte_size=anchors_size,
-                logical_fingerprint=artifact.fingerprint,
-            ),
-            ArtifactComponent(
-                name="orders",
-                relative_path=orders_path.name,
-                row_count=int(len(artifact.orders)),
-                byte_size=orders_size,
-                logical_fingerprint=artifact.fingerprint,
-            ),
-        ],
+        components=[anchors_receipt, orders_receipt],
         metadata=manifest_metadata,
     )
     _record_seconds(
@@ -586,7 +591,10 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
     manifest_payload = json.loads(
         (source / "manifest.json").read_text(encoding="utf-8")
     )
-    if manifest_payload.get("commit_schema_version") == COMMIT_SCHEMA_VERSION:
+    if (
+        manifest_payload.get("commit_schema_version")
+        in SUPPORTED_COMMIT_SCHEMA_VERSIONS
+    ):
         components = resolve_artifact_components(
             source,
             expected_artifact_schema=PLACEBO_SUFFICIENT_SCHEMA_VERSION,

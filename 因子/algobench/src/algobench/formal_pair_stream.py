@@ -217,6 +217,14 @@ class ParquetPairCandidateSink:
             and target.parent.parent.name == "generations"
             else None
         )
+        receipt = pairing._close_pair_candidate_component(
+            target,
+            stats=final_stats,
+            date=str(self._metadata["date"]),
+            code=str(self._metadata["code"]),
+            logical_fingerprint=summary.logical_fingerprint,
+            telemetry=self._build_target.artifact_commit_telemetry,
+        )
         return pairing.PairCandidateStore(
             path=target,
             stats=final_stats,
@@ -235,6 +243,7 @@ class ParquetPairCandidateSink:
                 generation_root.name if generation_root is not None else None
             ),
             _logical_fingerprint=summary.logical_fingerprint,
+            _closed_component=receipt,
         )
 
     def abort(self, exc: BaseException) -> None:

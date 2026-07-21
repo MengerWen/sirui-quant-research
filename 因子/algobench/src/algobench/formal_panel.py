@@ -25,6 +25,7 @@ from .config import BenchConfig
 from .formal_artifact_commit import (
     ARTIFACT_COMMIT_PHASE_FIELDS,
     COMMIT_SCHEMA_VERSION,
+    SUPPORTED_COMMIT_SCHEMA_VERSIONS,
     ArtifactCommitTelemetry,
     begin_artifact_generation,
 )
@@ -507,6 +508,7 @@ class FormalPanelConsumer:
         pair_target = PairCandidateBuildTarget(
             path=pair_generation.component_path("components.parquet"),
             is_uncommitted_unique_component=True,
+            artifact_commit_telemetry=pair_commit_telemetry,
         )
         calibration_sink = (
             CalibrationSufficientSink()
@@ -1182,7 +1184,7 @@ def run_formal_panel(
                 artifact_commit_contract_complete = (
                     artifact_commit_contract_complete
                     and payload.get("artifact_commit_schema")
-                    == COMMIT_SCHEMA_VERSION
+                    in SUPPORTED_COMMIT_SCHEMA_VERSIONS
                 )
                 row = payload["row"].copy()
                 payload_table_rows = {
@@ -1869,7 +1871,10 @@ def _completed_day_matches(
     actual_no_evidence = sorted(set(expected).difference(actual_available))
     query_contract = {table: 1 for table in L2_TABLES}
     artifact_contract_ok = True
-    if telemetry.get("artifact_commit_schema") == COMMIT_SCHEMA_VERSION:
+    if (
+        telemetry.get("artifact_commit_schema")
+        in SUPPORTED_COMMIT_SCHEMA_VERSIONS
+    ):
         artifact_contract_ok = _durable_artifacts_committed(
             shard.parents[2],
             phase=str(telemetry.get("phase", "")),
@@ -1966,7 +1971,10 @@ def _durable_artifacts_committed(
             ):
                 pair_root = formal_pair_candidate_root(output_root, code, day)
                 pair_manifest = _read_json(pair_root / "manifest.json")
-                if pair_manifest.get("commit_schema_version") != COMMIT_SCHEMA_VERSION:
+                if (
+                    pair_manifest.get("commit_schema_version")
+                    not in SUPPORTED_COMMIT_SCHEMA_VERSIONS
+                ):
                     return False
                 store = read_pair_candidate_store(pair_root)
                 try:
@@ -1986,7 +1994,7 @@ def _durable_artifacts_committed(
                 )
                 if (
                     calibration_manifest.get("commit_schema_version")
-                    != COMMIT_SCHEMA_VERSION
+                    not in SUPPORTED_COMMIT_SCHEMA_VERSIONS
                 ):
                     return False
                 _, metadata = read_calibration_sufficient(calibration_root)
@@ -2004,7 +2012,7 @@ def _durable_artifacts_committed(
                 placebo_manifest = _read_json(placebo_root / "manifest.json")
                 if (
                     placebo_manifest.get("commit_schema_version")
-                    != COMMIT_SCHEMA_VERSION
+                    not in SUPPORTED_COMMIT_SCHEMA_VERSIONS
                 ):
                     return False
                 read_placebo_sufficient(placebo_root)

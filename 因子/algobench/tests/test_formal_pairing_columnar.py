@@ -468,6 +468,7 @@ def test_generation_pair_store_publishes_without_component_rename(
         staging_path=pairing.PairCandidateBuildTarget(
             path=component,
             is_uncommitted_unique_component=True,
+            artifact_commit_telemetry=commit_telemetry,
         ),
     )
     with pytest.raises(FileNotFoundError):
@@ -487,7 +488,7 @@ def test_generation_pair_store_publishes_without_component_rename(
         )
         assert commit_telemetry.component_stat_seconds > 0.0
         assert commit_telemetry.manifest_publish_seconds > 0.0
-        assert commit_telemetry.resolve_after_commit_seconds > 0.0
+        assert commit_telemetry.resolve_after_commit_seconds == 0.0
         assert commit_telemetry.footer_validation_seconds > 0.0
         store.close(remove_owned_staging=True)
         assert component.is_file()

@@ -13,8 +13,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .formal_artifact_commit import (
-    ArtifactComponent,
     ArtifactGeneration,
+    close_artifact_component,
     resolve_artifact_components,
 )
 from .formal_pair_stream import PairCandidateSink
@@ -341,12 +341,15 @@ def write_calibration_sufficient(
 ) -> Path:
     component = generation.component_path("local_best.parquet")
     pq.write_table(result.rows, component, compression="zstd")
-    artifact_component = ArtifactComponent(
+    artifact_component = close_artifact_component(
+        component,
         name="local_best",
         relative_path=component.name,
         row_count=result.rows.num_rows,
-        byte_size=component.stat().st_size,
         logical_fingerprint=result.candidate_hash,
+        schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+        footer_validator=lambda path: pq.ParquetFile(path),
+        telemetry=generation.telemetry,
     )
     return generation.commit(
         artifact_schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
