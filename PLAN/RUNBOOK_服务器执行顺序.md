@@ -1596,6 +1596,24 @@ echo "STEP12=PASS PRODUCTION_ACCEPTED run_dir=$RUN_DIR"
 
 生成/执行数量必须动态等于 active inventory，失败为 0；f53 必须有 raw×idio 四象限。notebook、hash、inventory、存储 advisory 记录、CHAIN、revision、审批字段或未解释的 NaN 任一不通过，都不得写 `production_acceptance.txt` 或 STEP12 marker；磁盘余量数值本身不阻断，实际 `ENOSPC` 仍通过命令失败阻断。当前没有单独的 coverage/failure/resource 总报告 finalizer，不能仅凭文件名声称已生成。**【用户回填】**：generated/executed/failed、分层计数、最终 coverage/失败/blocked、guard manifest、资源、RUN_DIR 与 final bundle hash。
 
+## 派生工件写入基准矩阵
+
+该基准只重放已经验证的 pair candidate store 和 placebo sufficient 工件；不得传入原始 L2 路径，也不得在运行前后查询数据库。每个组合使用新的 `$DERIVED_SCRATCH` 子目录：
+
+```bash
+python scripts/benchmark_formal_artifact_writes.py \
+  --pair-store "$PAIR_STORE" \
+  --placebo-root "$PLACEBO_ROOT" \
+  --destination-root "$DERIVED_SCRATCH/write-bench" \
+  --codec zstd \
+  --zstd-level 3 \
+  --writer-concurrency 1 \
+  --repeat 3 \
+  --result-json "$DERIVED_SCRATCH/write-bench-zstd3-c1.json"
+```
+
+对 `zstd`、`snappy`、`lz4` 以及 `--writer-concurrency 1/2/4/8` 运行矩阵。JSON 必须保留每次原始重复、median、schema/行数/fingerprint 回读验证、逻辑字节数和文件数量。只有端到端墙钟至少改善 5% 或受影响写入阶段至少改善 20%，同时输出不超过基线 1.5 倍且回读下降不超过 20% 时，才允许修改生产默认 codec/并发；否则保留当前默认值并封存结果。
+
 ## 证据链、不可变目录与覆盖规则
 
 - **A 原始输入**：L1/L2、reference cache、observation 永不修改。
