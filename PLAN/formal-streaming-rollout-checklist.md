@@ -15,7 +15,7 @@
 | 冻结基线与连续执行规则 | `e7ec862`, `7421c6d` | 完成 |
 | 写盘 telemetry/基准 | `dc8ea71`, `25a2d03` | 完成 |
 | generation commit 与阶段持久化 | `d35da88`–`295d5eb` | 完成 |
-| 有界评分 cache 与 pair stream | `1264641`, `70e47a9` | 完成 |
+| 有界评分 cache 与 pair stream | `1264641`, `70e47a9`, `ca2f79e` | 完成；多 sink finish 失败先于发布 |
 | 校准充分统计 | `b86f542` | 合成 shadow PASS；正式 P2 待执行 |
 | 在线评分 reducer | `5639a6d` | 64-spec 合成 store/shadow/stream PASS；正式 P3 待执行 |
 
@@ -42,6 +42,7 @@
 - `python -m pytest lv2_snapshot_workspace/tests -m "not slow" --basetemp .pytest_tmp/lv2_full -q`：`70 passed in 9.16s`。
 - `python -m pytest 因子/algobench/tests -m "not slow" -q`：`496 passed, 7 skipped, 1 deselected in 102.79s`。
 - 合计：`566 passed, 7 skipped, 1 slow deselected`。
+- 多 sink 延迟发布跟进后，pair stream/calibration/reducer 定向回归：`14 passed in 2.05s`。
 
 PLAN 原始的双目录单命令在默认 pytest 导入模式下会因两个目录均存在 `test_server_paths.py` 而收集冲突；`--import-mode=importlib` 又与 algobench 测试的同级 helper 导入不兼容。因此按目录独立执行了完全相同的非 slow 范围。lv2 首次独立执行还遇到系统 `%TEMP%/pytest-of-19927` 权限错误，改用仓库内显式 `--basetemp` 后全部通过。这些是收集/临时目录问题，不记为业务测试 PASS 前的失败断言。
 
