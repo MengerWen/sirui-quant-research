@@ -30,14 +30,17 @@ from algobench.formal_pairing import (  # noqa: E402
     pair_candidate_fingerprint,
     read_pair_candidate_store,
 )
+from algobench.formal_day_artifacts import resolve_day_artifact_paths  # noqa: E402
 from algobench.formal_placebo import (  # noqa: E402
     PlaceboSufficientArtifact,
     read_placebo_sufficient,
+    sufficient_fingerprint,
 )
 
 
-RESULT_SCHEMA_VERSION = "formal_artifact_write_benchmark_v1"
+RESULT_SCHEMA_VERSION = "formal_artifact_write_benchmark_v2"
 CODECS = ("zstd", "snappy", "lz4")
+COMMIT_LAYOUTS = ("stock-v1", "stock-v2", "day-v2")
 
 
 def _positive_int(raw: str) -> int:
@@ -47,18 +50,35 @@ def _positive_int(raw: str) -> int:
     return value
 
 
-def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> None:
+def _atomic_write_json(
+    path: Path,
+    payload: Mapping[str, object],
+) -> dict[str, float]:
+    parent_started = time.perf_counter()
     path.parent.mkdir(parents=True, exist_ok=True)
+    parent_seconds = time.perf_counter() - parent_started
     temporary = path.with_name(f".{path.stem}.tmp")
+    encode_started = time.perf_counter()
+    encoded = (
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+        + "\n"
+    )
+    encode_seconds = time.perf_counter() - encode_started
     try:
-        temporary.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
-            + "\n",
-            encoding="utf-8",
-        )
+        write_started = time.perf_counter()
+        temporary.write_text(encoded, encoding="utf-8")
+        write_seconds = time.perf_counter() - write_started
+        publish_started = time.perf_counter()
         os.replace(temporary, path)
+        publish_seconds = time.perf_counter() - publish_started
     finally:
         temporary.unlink(missing_ok=True)
+    return {
+        "manifest_parent_prepare_seconds": parent_seconds,
+        "manifest_json_encode_seconds": encode_seconds,
+        "manifest_temp_write_seconds": write_seconds,
+        "manifest_publish_seconds": publish_seconds,
+    }
 
 
 def _writer_options(codec: str, zstd_level: int) -> dict[str, object]:
@@ -208,17 +228,43 @@ def _load_inputs(
         )
         if not isinstance(manifest, dict):
             raise ValueError("placebo manifest must be an object")
-        if manifest.get("commit_schema_version") == "formal_artifact_commit_v1":
+        if str(manifest.get("commit_schema_version", "")).startswith(
+            "formal_artifact_commit_v"
+        ):
             metadata = manifest.get("metadata")
             if not isinstance(metadata, dict):
                 raise ValueError("placebo commit metadata must be an object")
             manifest = metadata
-    except (OSError, TypeError, ValueError) as exc:
-        pair_store.close(remove_owned_staging=False)
-        raise ValueError(
-            f"--placebo-root is not a recognized derived placebo artifact: "
-            f"{placebo_root}"
-        ) from exc
+    except (OSError, TypeError, ValueError):
+        try:
+            components = resolve_day_artifact_paths(placebo_root)
+            anchors = pd.read_parquet(
+                components[("placebo_anchors", pair_store.code)]
+            )
+            orders = pd.read_parquet(
+                components[("placebo_orders", pair_store.code)]
+            )
+            placebo = PlaceboSufficientArtifact(
+                anchors=anchors,
+                orders=orders,
+                fingerprint=sufficient_fingerprint(anchors, orders),
+            )
+            manifest = {
+                "schema_version": placebo.schema_version,
+                "fingerprint": placebo.fingerprint,
+                "date": placebo.date,
+                "code": placebo.code,
+                "channel_nos": list(placebo.channel_nos),
+                "anchor_rows": len(placebo.anchors),
+                "order_rows": len(placebo.orders),
+                "contains_raw_l2_rows": False,
+            }
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            pair_store.close(remove_owned_staging=False)
+            raise ValueError(
+                f"--placebo-root is not a recognized derived placebo artifact: "
+                f"{placebo_root}"
+            ) from exc
     return pair_store, placebo, manifest
 
 
@@ -350,6 +396,278 @@ def _run_repeat(
     }
 
 
+def _run_layout_repeat(
+    repeat_index: int,
+    *,
+    pair_store: PairCandidateStore,
+    placebo: PlaceboSufficientArtifact,
+    placebo_manifest: Mapping[str, object],
+    destination_root: Path,
+    codec: str,
+    zstd_level: int,
+    writer_concurrency: int,
+    source_pair_fingerprint: str,
+    commit_layout: str,
+) -> dict[str, object]:
+    if commit_layout not in COMMIT_LAYOUTS:
+        raise ValueError(f"unsupported commit layout: {commit_layout!r}")
+    repeat_root = destination_root / (
+        f"{commit_layout}-repeat-{repeat_index:03d}-{uuid4().hex[:8]}"
+    )
+    if repeat_root.exists():
+        raise FileExistsError(f"benchmark target already exists: {repeat_root}")
+    repeat_root.mkdir(parents=True)
+    generation_id = uuid4().hex[:12]
+    code = str(pair_store.code or placebo.code or "000000").zfill(6)
+    if commit_layout in {"stock-v1", "stock-v2"}:
+        pair_generation = repeat_root / "pair" / "generations" / generation_id
+        placebo_generation = (
+            repeat_root / "placebo" / "generations" / generation_id
+        )
+        pair_target = pair_generation / "components.parquet"
+        anchors_target = placebo_generation / "anchors.parquet"
+        orders_target = placebo_generation / "orders.parquet"
+    else:
+        day_generation = repeat_root / "day" / "generations" / generation_id
+        pair_target = day_generation / "pairs" / f"code={code}.parquet"
+        anchors_target = (
+            day_generation / "placebo" / "anchors" / f"code={code}.parquet"
+        )
+        orders_target = (
+            day_generation / "placebo" / "orders" / f"code={code}.parquet"
+        )
+
+    wall_started = time.perf_counter()
+    cpu_started = time.process_time()
+    jobs = (
+        ("pair_candidates", _write_pair_component, (pair_store, pair_target)),
+        (
+            "placebo_anchors",
+            _write_frame_component,
+            ("placebo_anchors", placebo.anchors, anchors_target),
+        ),
+        (
+            "placebo_orders",
+            _write_frame_component,
+            ("placebo_orders", placebo.orders, orders_target),
+        ),
+    )
+    components: dict[str, dict[str, object]] = {}
+    with ThreadPoolExecutor(max_workers=writer_concurrency) as executor:
+        futures = {
+            name: executor.submit(
+                function,
+                *arguments,
+                codec=codec,
+                zstd_level=zstd_level,
+            )
+            for name, function, arguments in jobs
+        }
+        for name, future in futures.items():
+            components[name] = future.result()
+
+    component_rows = [
+        {
+            "name": name,
+            "relative_path": Path(str(component["path"]))
+            .relative_to(
+                pair_generation
+                if name == "pair_candidates" and commit_layout != "day-v2"
+                else placebo_generation
+                if commit_layout != "day-v2"
+                else day_generation
+            )
+            .as_posix(),
+            "row_count": int(component["rows"]),
+            "byte_size": int(component["bytes"]),
+        }
+        for name, component in sorted(components.items())
+    ]
+    commit_schema = (
+        "formal_artifact_commit_v1"
+        if commit_layout == "stock-v1"
+        else "formal_artifact_commit_v2"
+    )
+    manifests: list[tuple[Path, Mapping[str, object]]] = []
+    marker_paths: list[Path] = []
+    if commit_layout in {"stock-v1", "stock-v2"}:
+        pair_row = {
+            **next(
+                row
+                for row in component_rows
+                if row["name"] == "pair_candidates"
+            ),
+            "name": "components",
+        }
+        placebo_rows = [
+            {
+                **row,
+                "name": (
+                    "anchors"
+                    if row["name"] == "placebo_anchors"
+                    else "orders"
+                ),
+            }
+            for row in component_rows
+            if row["name"] != "pair_candidates"
+        ]
+        manifests.extend(
+            (
+                (
+                    repeat_root / "pair" / "manifest.json",
+                    {
+                        "commit_schema_version": commit_schema,
+                        "artifact_schema_version": pair_store.schema_version,
+                        "generation_id": generation_id,
+                        "components": [pair_row],
+                        "metadata": {"date": pair_store.date, "code": code},
+                    },
+                ),
+                (
+                    repeat_root / "placebo" / "manifest.json",
+                    {
+                        "commit_schema_version": commit_schema,
+                        "artifact_schema_version": placebo.schema_version,
+                        "generation_id": generation_id,
+                        "components": placebo_rows,
+                        "metadata": dict(placebo_manifest),
+                    },
+                ),
+            )
+        )
+        if commit_layout == "stock-v1":
+            marker_paths.extend(
+                (
+                    pair_generation / ".committed",
+                    placebo_generation / ".committed",
+                )
+            )
+    else:
+        manifests.append(
+            (
+                repeat_root / "day" / "manifest.json",
+                {
+                    "commit_schema_version": commit_schema,
+                    "artifact_schema_version": "formal_day_artifacts_v2",
+                    "generation_id": generation_id,
+                    "components": [
+                        {**row, "name": f"{row['name']}__{code}"}
+                        for row in component_rows
+                    ],
+                    "metadata": {
+                        "date": pair_store.date or placebo.date,
+                        "code": code,
+                        "contains_raw_l2_rows": False,
+                    },
+                },
+            )
+        )
+
+    manifest_phases = {
+        "manifest_parent_prepare_seconds": 0.0,
+        "manifest_json_encode_seconds": 0.0,
+        "manifest_temp_write_seconds": 0.0,
+        "manifest_publish_seconds": 0.0,
+    }
+    for manifest_path, payload in manifests:
+        for name, seconds in _atomic_write_json(manifest_path, payload).items():
+            manifest_phases[name] += float(seconds)
+    marker_seconds = 0.0
+    if marker_paths:
+        marker_started = time.perf_counter()
+        for marker_path in marker_paths:
+            marker_path.write_text(generation_id + "\n", encoding="utf-8")
+        marker_seconds = time.perf_counter() - marker_started
+
+    readback_started = time.perf_counter()
+    restored_pair = read_pair_candidate_store(pair_target)
+    try:
+        pair_validation = {
+            "schema_version_equal": restored_pair.schema_version
+            == pair_store.schema_version,
+            "row_count_equal": restored_pair.stats.candidate_row_count
+            == pair_store.stats.candidate_row_count,
+            "metadata_equal": restored_pair.date == pair_store.date
+            and restored_pair.code == pair_store.code,
+            "logical_fingerprint_equal": pair_candidate_fingerprint(restored_pair)
+            == source_pair_fingerprint,
+        }
+    finally:
+        restored_pair.close(remove_owned_staging=False)
+    restored_anchors = pd.read_parquet(anchors_target)
+    restored_orders = pd.read_parquet(orders_target)
+    placebo_validation = {
+        "anchor_rows_equal": len(restored_anchors) == len(placebo.anchors),
+        "order_rows_equal": len(restored_orders) == len(placebo.orders),
+        "logical_fingerprint_equal": sufficient_fingerprint(
+            restored_anchors,
+            restored_orders,
+        )
+        == placebo.fingerprint,
+    }
+    readback_seconds = time.perf_counter() - readback_started
+    validations = {
+        **pair_validation,
+        **{f"placebo_{name}": value for name, value in placebo_validation.items()},
+    }
+    if not all(validations.values()):
+        failed = sorted(name for name, passed in validations.items() if not passed)
+        raise ValueError(f"derived artifact replay validation failed: {failed}")
+
+    final_file_count, final_bytes = _tree_stats(repeat_root)
+    data_bytes = sum(int(component["bytes"]) for component in components.values())
+    phase_seconds = {
+        "data_encode_seconds": sum(
+            float(component["encode_seconds"]) for component in components.values()
+        ),
+        "writer_open_seconds": sum(
+            float(component["writer_open_seconds"])
+            for component in components.values()
+        ),
+        "data_write_seconds": sum(
+            float(component["write_seconds"]) for component in components.values()
+        ),
+        "writer_close_seconds": sum(
+            float(component["writer_close_seconds"])
+            for component in components.values()
+        ),
+        "data_finalize_seconds": sum(
+            float(component["finalize_seconds"])
+            for component in components.values()
+        ),
+        **manifest_phases,
+        "marker_write_seconds": marker_seconds,
+        "readback_validation_seconds": readback_seconds,
+    }
+    elapsed = time.perf_counter() - wall_started
+    phase_seconds["control_residual_seconds"] = max(
+        0.0,
+        elapsed - sum(phase_seconds.values()),
+    )
+    system_call_counts = {
+        "mkdir": 1 + len(components) + len(manifests),
+        "replace": len(components) + len(manifests),
+        "stat": len(components) + final_file_count,
+        "manifest_publish": len(manifests),
+        "marker_write": len(marker_paths),
+        "footer_validation": len(components),
+    }
+    return {
+        "repeat": repeat_index,
+        "commit_layout": commit_layout,
+        "root": str(repeat_root),
+        "wall_seconds": elapsed,
+        "cpu_seconds": time.process_time() - cpu_started,
+        "data_bytes": data_bytes,
+        "final_bytes": final_bytes,
+        "final_files": final_file_count,
+        "system_call_counts": system_call_counts,
+        "phase_seconds": phase_seconds,
+        "components": components,
+        "validations": validations,
+    }
+
+
 def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
     pair_path = Path(args.pair_store).expanduser().resolve()
     placebo_root = Path(args.placebo_root).expanduser().resolve()
@@ -363,7 +681,7 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
         source_pair_fingerprint = pair_candidate_fingerprint(pair_store)
         destination_root.mkdir(parents=True, exist_ok=True)
         repeats = [
-            _run_repeat(
+            _run_layout_repeat(
                 index,
                 pair_store=pair_store,
                 placebo=placebo,
@@ -373,20 +691,29 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
                 zstd_level=args.zstd_level,
                 writer_concurrency=args.writer_concurrency,
                 source_pair_fingerprint=source_pair_fingerprint,
+                commit_layout=args.commit_layout,
             )
             for index in range(1, args.repeat + 1)
         ]
     finally:
         pair_store.close(remove_owned_staging=False)
-    summary = {
+    summary: dict[str, object] = {
         name: median(float(row[name]) for row in repeats)
         for name in (
             "wall_seconds",
             "cpu_seconds",
-            "readback_seconds",
-            "bytes",
-            "files",
+            "data_bytes",
+            "final_bytes",
+            "final_files",
         )
+    }
+    summary["phase_seconds"] = {
+        name: median(float(row["phase_seconds"][name]) for row in repeats)
+        for name in repeats[0]["phase_seconds"]
+    }
+    summary["system_call_counts"] = {
+        name: median(float(row["system_call_counts"][name]) for row in repeats)
+        for name in repeats[0]["system_call_counts"]
     }
     payload: dict[str, object] = {
         "schema_version": RESULT_SCHEMA_VERSION,
@@ -403,6 +730,7 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
             "zstd_level": int(args.zstd_level),
             "writer_concurrency": int(args.writer_concurrency),
             "repeat": int(args.repeat),
+            "commit_layout": args.commit_layout,
         },
         "filesystem": _filesystem_metadata(destination_root),
         "median": summary,
@@ -422,7 +750,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--codec", choices=CODECS, required=True)
     parser.add_argument("--zstd-level", type=int, default=3)
     parser.add_argument("--writer-concurrency", type=_positive_int, default=1)
-    parser.add_argument("--repeat", type=_positive_int, default=1)
+    parser.add_argument("--commit-layout", choices=COMMIT_LAYOUTS, required=True)
+    parser.add_argument("--repeat", type=_positive_int, default=3)
     parser.add_argument("--result-json", type=Path, required=True)
     return parser
 

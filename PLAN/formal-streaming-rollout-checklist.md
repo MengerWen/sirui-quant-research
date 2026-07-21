@@ -19,6 +19,17 @@
 | 有界评分 cache 与 pair stream | `1264641`, `70e47a9`, `ca2f79e` | 完成；多 sink finish 失败先于发布 |
 | 校准充分统计 | `b86f542` | 合成 shadow PASS；正式 P2 待执行 |
 | 在线评分 reducer | `5639a6d`, `4d4a334` | 64-spec 合成 store/shadow/stream PASS；含 13 类变换签名的在线归约，stream 不回读 pair Parquet；正式 P3 待执行 |
+| 2026-07-21 日级控制面任务 1–6 | `283709e`–`897e3c9` | 本地实现与定向回归完成；保持 `full/store/v2` 默认 |
+| 闸门 B 测量工具 | 本实施任务 7 | `stock-v1/stock-v2/day-v2`、三次重复、中位数、文件/字节/控制面操作/互斥阶段已实现；`PENDING_SERVER` |
+
+### 闸门 B 服务器待办
+
+- 状态：`PENDING_SERVER`，未声称性能 PASS。
+- 固定股票：`000725,300803,002503,300773,<冻结基线 p50 股票>`。
+- 固定模式：`--train-artifact-mode full --pair-scoring-mode store`。
+- 每只股票对三种 layout 各运行 `--repeat 3`，每次使用全新 output root。
+- 通过条件：逻辑证据全等；`day-v2 files < stock-v1 files`；控制面 worker-s 中位数下降至少 80%；五股 wall 中位数下降至少 15%。
+- 五股通过后才允许运行完整 `2020-01-02`；任一项失败停止，不调整 worker 数量。
 
 ## 发布硬门
 

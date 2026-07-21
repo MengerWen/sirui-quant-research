@@ -50,6 +50,8 @@ def test_cli_contract_and_unrecognized_inputs_fail_closed(tmp_path: Path) -> Non
             "3",
             "--writer-concurrency",
             "2",
+            "--commit-layout",
+            "day-v2",
             "--repeat",
             "3",
             "--result-json",
@@ -59,6 +61,7 @@ def test_cli_contract_and_unrecognized_inputs_fail_closed(tmp_path: Path) -> Non
 
     assert args.codec == "zstd"
     assert args.writer_concurrency == 2
+    assert args.commit_layout == "day-v2"
     assert args.repeat == 3
     with pytest.raises(ValueError, match="recognized derived pair store"):
         module.run_benchmark(args)
@@ -76,6 +79,8 @@ def test_parser_rejects_invalid_bounded_settings() -> None:
         "destination",
         "--codec",
         "snappy",
+        "--commit-layout",
+        "stock-v2",
         "--result-json",
         "result.json",
     ]
@@ -86,7 +91,21 @@ def test_parser_rejects_invalid_bounded_settings() -> None:
         parser.parse_args([*common, "--repeat", "0"])
 
 
-def test_replay_is_bounded_versioned_and_logically_equal(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("commit_layout", "expected_files", "expected_manifests", "expected_markers"),
+    (
+        ("stock-v1", 7, 2, 2),
+        ("stock-v2", 5, 2, 0),
+        ("day-v2", 4, 1, 0),
+    ),
+)
+def test_replay_is_bounded_versioned_and_logically_equal(
+    tmp_path: Path,
+    commit_layout: str,
+    expected_files: int,
+    expected_manifests: int,
+    expected_markers: int,
+) -> None:
     module = _load_module()
     frame = pd.DataFrame(
         {
@@ -129,15 +148,37 @@ def test_replay_is_bounded_versioned_and_logically_equal(tmp_path: Path) -> None
             zstd_level=3,
             writer_concurrency=2,
             repeat=2,
+            commit_layout=commit_layout,
             result_json=result_json,
         )
     )
 
-    assert report["schema_version"] == "formal_artifact_write_benchmark_v1"
+    assert report["schema_version"] == "formal_artifact_write_benchmark_v2"
     assert len(report["repeats"]) == 2
+    assert report["configuration"]["commit_layout"] == commit_layout
     assert all(
         all(repeat["validations"].values()) for repeat in report["repeats"]
     )
+    assert all(repeat["final_files"] == expected_files for repeat in report["repeats"])
+    assert all(
+        repeat["system_call_counts"]["manifest_publish"] == expected_manifests
+        and repeat["system_call_counts"]["marker_write"] == expected_markers
+        for repeat in report["repeats"]
+    )
+    assert all(
+        repeat["data_bytes"]
+        == sum(
+            component["bytes"] for component in repeat["components"].values()
+        )
+        for repeat in report["repeats"]
+    )
+    assert {
+        "data_encode_seconds",
+        "data_write_seconds",
+        "manifest_publish_seconds",
+        "readback_validation_seconds",
+        "control_residual_seconds",
+    } <= report["median"]["phase_seconds"].keys()
     assert all(
         repeat["components"]["pair_candidates"]["max_batch_rows"]
         <= repeat["components"]["pair_candidates"]["row_group_limit"]
