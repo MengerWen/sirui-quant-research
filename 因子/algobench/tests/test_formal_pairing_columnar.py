@@ -480,6 +480,32 @@ def test_generation_pair_store_publishes_without_component_rename(
         assert component.is_file()
     finally:
         restored.close(remove_owned_staging=False)
+
+
+def test_uncommitted_generation_owned_by_store_is_removed_on_close(tmp_path):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, qty=100, cancels=[_cancel(100, 10_000, 100, 0)]),
+            _order(2, 101, 10_100, qty=100),
+        ]
+    )
+    artifact_root = tmp_path / "score-only-pair"
+    generation = begin_artifact_generation(artifact_root)
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        staging_path=pairing.PairCandidateBuildTarget(
+            path=generation.component_path("components.parquet"),
+            is_uncommitted_unique_component=True,
+        ),
+    )
+
+    store.close(remove_owned_staging=True)
+
+    assert not (artifact_root / "manifest.json").exists()
+    assert not generation.generation_root.exists()
+
+
 def test_columnar_builder_records_segment_and_replace_first_audit_counts(tmp_path):
     lifecycle = pd.DataFrame(
         [

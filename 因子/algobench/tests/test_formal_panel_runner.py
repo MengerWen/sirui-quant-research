@@ -542,6 +542,21 @@ def test_resume_recomputes_when_availability_telemetry_is_tampered(tmp_path):
     assert len(_FakeScheduler.calls) == 1
 
 
+def test_resume_recomputes_when_commit_contract_has_no_valid_manifests(tmp_path):
+    _run(tmp_path, resume=True, dates=(DAY1,))
+    telemetry_path = formal_panel_telemetry_path(tmp_path, DAY1)
+    telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+    telemetry["artifact_commit_schema"] = "formal_artifact_commit_v1"
+    telemetry_path.write_text(json.dumps(telemetry), encoding="utf-8")
+    _FakeScheduler.calls = []
+
+    result = _run(tmp_path, resume=True, dates=(DAY1,))
+
+    assert result.processed_dates == (DAY1,)
+    assert result.skipped_dates == ()
+    assert len(_FakeScheduler.calls) == 1
+
+
 def test_success_outputs_only_derived_data_and_no_raw_l2_rows(tmp_path):
     _run(tmp_path, resume=False, dates=(DAY1,))
 

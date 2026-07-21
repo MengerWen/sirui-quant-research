@@ -480,6 +480,18 @@ class PairCandidateStore:
             return
         if remove_owned_staging and self._owns_path:
             self.path.unlink(missing_ok=True)
+            if self._artifact_root is not None and self._generation_id is not None:
+                generation_root = (
+                    self._artifact_root / "generations" / self._generation_id
+                )
+                try:
+                    generation_root.rmdir()
+                except OSError:
+                    pass
+                try:
+                    (self._artifact_root / "generations").rmdir()
+                except OSError:
+                    pass
         self._closed = True
 
     def _ensure_open(self) -> None:

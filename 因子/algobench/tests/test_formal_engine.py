@@ -18,7 +18,7 @@ from algobench.formal_engine import (
     build_shared_artifacts,
     diagnostic_column,
 )
-from algobench.formal_artifact_graph import Artifact
+from algobench.formal_artifact_graph import Artifact, persisted_artifacts
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_placebo import build_placebo_sufficient
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
@@ -28,6 +28,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
 DAY = "2024-01-02"
 CHANNEL = 2014
+
+
+def test_phase_persistence_matrix_is_explicit() -> None:
+    assert persisted_artifacts("train") == {Artifact.PAIRS, Artifact.PLACEBO}
+    assert persisted_artifacts("score") == frozenset()
+    assert persisted_artifacts("all") == {Artifact.PAIRS, Artifact.PLACEBO}
 
 
 def _event(

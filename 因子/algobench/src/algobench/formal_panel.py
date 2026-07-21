@@ -22,7 +22,8 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from .config import BenchConfig
-from .formal_artifact_commit import begin_artifact_generation
+from .formal_artifact_commit import COMMIT_SCHEMA_VERSION, begin_artifact_generation
+from .formal_artifact_graph import Artifact, persisted_artifacts
 from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -35,9 +36,10 @@ from .formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBuildTarget,
     PairCandidateStore,
+    read_pair_candidate_store,
     write_pair_candidates,
 )
-from .formal_placebo import write_placebo_sufficient
+from .formal_placebo import read_placebo_sufficient, write_placebo_sufficient
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
@@ -116,6 +118,19 @@ _SCHEDULER_PHASE_FIELDS = (
     "worker_execution",
     "parent_receive",
 )
+
+
+def _discard_empty_generation(generation_root: Path) -> None:
+    """Remove only a current-call generation when it contains no component."""
+
+    try:
+        generation_root.rmdir()
+    except OSError:
+        return
+    try:
+        generation_root.parent.rmdir()
+    except OSError:
+        pass
 
 
 @dataclass(frozen=True)
@@ -388,6 +403,7 @@ class FormalPanelConsumer:
         from .data import events_from_tables
 
         worker_started = time.perf_counter()
+        durable = persisted_artifacts(self.phase)
         validation_started = time.perf_counter()
         assert_szse_codes((item.code,), label="formal scheduler task")
         for table, frame in (
@@ -446,7 +462,7 @@ class FormalPanelConsumer:
         )
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
-        if result.pair_candidates is not None:
+        if result.pair_candidates is not None and Artifact.PAIRS in durable:
             pair_finalize_started = time.perf_counter()
             pair_manifest = write_pair_candidates(result.pair_candidates, pair_root)
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
@@ -468,7 +484,7 @@ class FormalPanelConsumer:
                 "placebo_data_finalize",
             )
         }
-        if result.placebo_sufficient is not None:
+        if result.placebo_sufficient is not None and Artifact.PLACEBO in durable:
             placebo_started = time.perf_counter()
             placebo_paths = write_placebo_sufficient(
                 result.placebo_sufficient,
@@ -478,7 +494,11 @@ class FormalPanelConsumer:
             placebo_write_seconds = time.perf_counter() - placebo_started
             artifact_paths.extend(str(path) for path in placebo_paths)
         if result.pair_candidates is not None:
-            result.pair_candidates.close(remove_owned_staging=False)
+            result.pair_candidates.close(
+                remove_owned_staging=Artifact.PAIRS not in durable
+            )
+        else:
+            _discard_empty_generation(pair_generation.generation_root)
         engine_phases = dict(getattr(result, "phase_seconds", {}))
         stock_day_phases = {
             "input_validation": float(input_validation_seconds),
@@ -559,6 +579,8 @@ class FormalPanelConsumer:
                     getattr(result, "scorer_phase_seconds", {})
                 ),
                 "cache_counts": dict(getattr(result, "cache_counts", {})),
+                "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
+                "durable_artifact_manifests": tuple(artifact_paths),
                 **pair_telemetry,
             },
         )
@@ -679,6 +701,7 @@ def run_formal_panel(
     if worker_count <= 0:
         raise ValueError("workers must be positive")
     root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
+    durable = persisted_artifacts(phase)
 
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
@@ -895,6 +918,7 @@ def run_formal_panel(
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
         pending_calibration_count = 0
         pair_candidate_stocks: list[dict[str, object]] = []
+        artifact_commit_contract_complete = True
         day_error = ""
         for code in context["expected_codes"]:
             task = task_records.get((day, code))
@@ -903,6 +927,11 @@ def run_formal_panel(
                 break
             if task.status == "done":
                 payload = task.payload
+                artifact_commit_contract_complete = (
+                    artifact_commit_contract_complete
+                    and payload.get("artifact_commit_schema")
+                    == COMMIT_SCHEMA_VERSION
+                )
                 row = payload["row"].copy()
                 payload_table_rows = {
                     str(table): int(count)
@@ -1005,9 +1034,12 @@ def run_formal_panel(
                     ),
                 )
                 row = empty.row.copy()
-                if empty.pair_candidates is not None:
+                if empty.pair_candidates is not None and Artifact.PAIRS in durable:
                     write_pair_candidates(empty.pair_candidates, pair_root)
-                if empty.placebo_sufficient is not None:
+                if (
+                    empty.placebo_sufficient is not None
+                    and Artifact.PLACEBO in durable
+                ):
                     write_placebo_sufficient(
                         empty.placebo_sufficient,
                         formal_placebo_sufficient_root(root, code, day),
@@ -1019,7 +1051,11 @@ def run_formal_panel(
                     }
                 )
                 if hasattr(empty.pair_candidates, "close"):
-                    empty.pair_candidates.close(remove_owned_staging=False)
+                    empty.pair_candidates.close(
+                        remove_owned_staging=Artifact.PAIRS not in durable
+                    )
+                else:
+                    _discard_empty_generation(pair_generation.generation_root)
                 no_evidence_codes.append(code)
                 stock_seconds.append(0.0)
                 stock_phase_rows.append(
@@ -1233,6 +1269,8 @@ def run_formal_panel(
             },
             "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
         }
+        if artifact_commit_contract_complete:
+            manifest["artifact_commit_schema"] = COMMIT_SCHEMA_VERSION
         manifest["timing_seconds"]["day_manifest_finalize"] = float(
             time.perf_counter() - day_manifest_finalize_started
         )
@@ -1445,6 +1483,14 @@ def _completed_day_matches(
     actual_available = sorted(availability["code"].astype(str).tolist())
     actual_no_evidence = sorted(set(expected).difference(actual_available))
     query_contract = {table: 1 for table in L2_TABLES}
+    artifact_contract_ok = True
+    if telemetry.get("artifact_commit_schema") == COMMIT_SCHEMA_VERSION:
+        artifact_contract_ok = _durable_artifacts_committed(
+            shard.parents[2],
+            phase=str(telemetry.get("phase", "")),
+            codes=expected,
+            day=str(fingerprint["date"]),
+        )
     return (
         telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
         and telemetry.get("status") == "success"
@@ -1464,6 +1510,7 @@ def _completed_day_matches(
         and telemetry.get("l2_queries_per_table") == query_contract
         and telemetry.get("l2_query_count") == len(L2_TABLES)
         and telemetry.get("l2_replay_count") == 0
+        and artifact_contract_ok
         and telemetry.get("table_rows")
         == availability_manifest.get("table_rows")
         and telemetry.get("availability_schema_version")
@@ -1512,6 +1559,45 @@ def _completed_day_matches(
         .eq(FORMAL_L2_AVAILABILITY_SCHEMA_VERSION)
         .all()
     )
+
+
+def _durable_artifacts_committed(
+    output_root: Path,
+    *,
+    phase: str,
+    codes: Sequence[str],
+    day: str,
+) -> bool:
+    try:
+        durable = persisted_artifacts(phase)
+        for code in codes:
+            if Artifact.PAIRS in durable:
+                pair_root = formal_pair_candidate_root(output_root, code, day)
+                pair_manifest = _read_json(pair_root / "manifest.json")
+                if pair_manifest.get("commit_schema_version") != COMMIT_SCHEMA_VERSION:
+                    return False
+                store = read_pair_candidate_store(pair_root)
+                try:
+                    if store.date != day or store.code != code:
+                        return False
+                finally:
+                    store.close(remove_owned_staging=False)
+            if Artifact.PLACEBO in durable:
+                placebo_root = formal_placebo_sufficient_root(
+                    output_root,
+                    code,
+                    day,
+                )
+                placebo_manifest = _read_json(placebo_root / "manifest.json")
+                if (
+                    placebo_manifest.get("commit_schema_version")
+                    != COMMIT_SCHEMA_VERSION
+                ):
+                    return False
+                read_placebo_sufficient(placebo_root)
+    except (FileNotFoundError, KeyError, OSError, TypeError, ValueError):
+        return False
+    return True
 
 
 def _validate_stock_day_row(
