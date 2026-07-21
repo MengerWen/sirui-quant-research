@@ -4,11 +4,17 @@ import math
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
+import pyarrow as pa
 import pytest
 
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
+    PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    PAIR_CANDIDATE_BASE_COLUMNS,
+    PAIR_CANDIDATE_DERIVED_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    PairCandidateBatchView,
     build_pair_candidates,
     score_candidate_components,
     match_candidate_edges,
@@ -90,6 +96,58 @@ def _segments(values: dict[int, str]) -> pd.DataFrame:
     return pd.DataFrame(
         [{"seq": seq, "segment_id": segment, "is_suspended": False} for seq, segment in values.items()]
     )
+
+
+def test_shared_columnar_view_reproduces_pandas_hash_without_frame_conversion():
+    base = pd.DataFrame(
+        {
+            "channel_no": [2014, 2014, 2014],
+            "cancel_order_id": [1, 1, 2],
+            "cancel_seq": [10, 10, 20],
+            "cancel_ts": pd.to_datetime([f"{DAY} 09:30:00"] * 3),
+            "replacement_order_id": [3, 4, 5],
+            "replacement_submit_seq": [11, 12, 25],
+            "replacement_submit_ts": pd.to_datetime(
+                [f"{DAY} 09:30:00.001", f"{DAY} 09:30:00.002", f"{DAY} 09:30:01"],
+                format="mixed",
+            ),
+            "side": ["B", "B", "S"],
+            "sequence_mode": ["cancel_first", "cancel_first", "cancel_first"],
+            "cancel_event_qty": [100.0, np.inf, 0.0],
+            "cancel_remaining_before": [100.0, np.inf, 1.0],
+            "replacement_submit_qty": [90.0, 50.0, np.nan],
+            "old_price_tick": [100.0, 100.0, 99.0],
+            "directed_price_change_ticks": [1.0, -2.0, np.nan],
+            "cancel_spread_ticks_pre": [2.0, np.nan, 0.0],
+        }
+    )
+    batch = pa.Table.from_pandas(
+        base,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        preserve_index=False,
+        safe=True,
+    ).to_batches()[0]
+    view = PairCandidateBatchView.create(
+        batch,
+        metadata={
+            "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "date": DAY,
+            "code": "000001",
+        },
+    )
+    canonical = pd.DataFrame(
+        {column: view.array(column) for column in PAIR_CANDIDATE_CANONICAL_COLUMNS}
+    )
+    expected = (
+        pd.util.hash_pandas_object(canonical, index=False)
+        .to_numpy(dtype="<u8")
+        .tobytes()
+    )
+
+    assert view.pandas_row_hash_bytes(PAIR_CANDIDATE_CANONICAL_COLUMNS) == expected
+    first = view.array("abs_delta_t_seconds")
+    assert view.array("abs_delta_t_seconds") is first
+    assert not first.flags.writeable
 
 
 def test_cancel_first_and_replace_first_legality_uses_overlap_state():

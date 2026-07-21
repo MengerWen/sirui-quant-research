@@ -213,11 +213,17 @@ class PairStreamSummarySink:
         self._begun = True
 
     def consume(self, batch: pa.RecordBatch) -> None:
+        self.consume_view(
+            pairing.PairCandidateBatchView.create(
+                batch,
+                metadata=self._metadata,
+            )
+        )
+
+    def consume_view(self, view: pairing.PairCandidateBatchView) -> None:
         if not self._begun or self._fingerprint_hasher is None:
             raise RuntimeError("pair stream summary sink is not active")
-        replacement = batch.column(
-            batch.schema.get_field_index("replacement_order_id")
-        ).to_numpy(zero_copy_only=False)
+        replacement = view.array("replacement_order_id")
         self._replacement_order_ids = pairing._merge_sorted_unique_int64(
             self._replacement_order_ids,
             replacement,
@@ -225,33 +231,8 @@ class PairStreamSummarySink:
         fingerprint_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
-        derived = pairing.derive_pair_candidate_columns(
-            batch,
-            columns=pairing.PAIR_CANDIDATE_DERIVED_COLUMNS,
-        )
-        projected = pairing._project_v2_record_batch(
-            batch,
-            requested=pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS,
-            derived=derived,
-            metadata={
-                "schema_version": str(self._metadata["schema_version"]),
-                "date": str(self._metadata["date"]),
-                "code": str(self._metadata["code"]),
-            },
-        )
-        frame = pairing._normalise_canonical_frame(
-            projected.to_pandas(),
-            columns=pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS,
-        )
         self._fingerprint_hasher.update(
-            pd.util.hash_pandas_object(
-                frame.loc[
-                    :, list(pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS)
-                ],
-                index=False,
-            )
-            .to_numpy(dtype="<u8")
-            .tobytes()
+            view.pandas_row_hash_bytes(pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS)
         )
         if fingerprint_started is not None:
             self._fingerprint_seconds += (
@@ -320,6 +301,7 @@ class _PairSinkDispatcher:
         self._sinks = tuple(sinks)
         self._started: list[PairCandidateSink] = []
         self._telemetry_enabled = bool(telemetry_enabled)
+        self._metadata: Mapping[str, object] = MappingProxyType({})
         self._observations = [
             {
                 "kind": _sink_kind(sink),
@@ -336,6 +318,7 @@ class _PairSinkDispatcher:
                 setter(self._telemetry_enabled)
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        self._metadata = MappingProxyType(dict(metadata))
         for sink in self._sinks:
             self._started.append(sink)
             sink.begin(
@@ -349,11 +332,21 @@ class _PairSinkDispatcher:
         dispatch_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
+        shared_view: pairing.PairCandidateBatchView | None = None
         for index, sink in enumerate(self._started):
             sink_started = (
                 time.perf_counter() if self._telemetry_enabled else None
             )
-            sink.consume(batch.slice(0, batch.num_rows))
+            consume_view = getattr(sink, "consume_view", None)
+            if callable(consume_view):
+                if shared_view is None:
+                    shared_view = pairing.PairCandidateBatchView.create(
+                        batch,
+                        metadata=self._metadata,
+                    )
+                consume_view(shared_view)
+            else:
+                sink.consume(batch.slice(0, batch.num_rows))
             if sink_started is not None:
                 observation = self._observations[index]
                 observation["consume_calls"] = int(

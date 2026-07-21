@@ -9,6 +9,7 @@ import re
 import time
 from typing import Any, Mapping
 
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -24,8 +25,8 @@ from .formal_pairing import (
     PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBuildStats,
+    PairCandidateBatchView,
     PairCandidateStore,
-    derive_pair_candidate_columns,
 )
 
 
@@ -220,6 +221,135 @@ def update_calibration_selection(
     return batch_best
 
 
+def update_calibration_selection_view(
+    view: PairCandidateBatchView,
+    state: CalibrationSelectionState,
+    *,
+    telemetry: dict[str, float] | None = None,
+) -> pd.DataFrame:
+    """Update calibration state directly from one shared typed batch view."""
+
+    resolved_schema = str(
+        view.metadata.get("schema_version", PAIR_CANDIDATE_SCHEMA_VERSION)
+    )
+    _set_schema(state, resolved_schema)
+    date_values = view.array("date")
+    dates = pd.to_datetime(date_values, errors="coerce", format="mixed")
+    if bool(pd.isna(dates).any()):
+        raise ValueError("candidate table contains invalid dates")
+    train_mask = np.asarray(
+        (dates >= pd.Timestamp(TRAIN_START)) & (dates <= pd.Timestamp(TRAIN_END)),
+        dtype=bool,
+    )
+    state.dropped_nontraining_rows += int((~train_mask).sum())
+    state.training_rows_before_qty += int(train_mask.sum())
+    if not bool(train_mask.any()):
+        return _empty_selected_frame()
+
+    cancel_qty = np.asarray(view.array("cancel_event_qty"), dtype=np.float64)
+    replacement_qty = np.asarray(
+        view.array("replacement_submit_qty"), dtype=np.float64
+    )
+    valid_mask = (
+        train_mask
+        & ~np.isnan(cancel_qty)
+        & ~np.isnan(replacement_qty)
+        & (cancel_qty > 0.0)
+        & (replacement_qty > 0.0)
+    )
+    state.training_rows_after_qty += int(valid_mask.sum())
+    if not bool(valid_mask.any()):
+        return _empty_selected_frame()
+
+    hash_columns = (
+        (*CALIBRATION_BASE_COLUMNS, *CALIBRATION_DERIVED_COLUMNS)
+        if state.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        else tuple(sorted(REQUIRED_COLUMNS))
+    )
+    hash_started = time.perf_counter() if telemetry is not None else None
+    state.candidate_hasher.update(
+        view.pandas_row_hash_bytes(hash_columns, mask=valid_mask)
+    )
+    if hash_started is not None:
+        telemetry["pair_calibration_hash"] = float(
+            telemetry.get("pair_calibration_hash", 0.0)
+        ) + (time.perf_counter() - hash_started)
+
+    reduce_started = time.perf_counter() if telemetry is not None else None
+    arrays = view.arrays(
+        tuple(dict.fromkeys((*REAL_COLUMNS, *TIE_COLUMNS, *IDENTITY_COLUMNS)))
+    )
+    selected_indices = _lexicographic_local_best_indices(arrays, valid_mask)
+    batch_best = pd.DataFrame(
+        {
+            column: np.asarray(arrays[column])[selected_indices]
+            for column in (
+                *REAL_COLUMNS,
+                "replacement_submit_seq",
+                "replacement_order_id",
+            )
+        }
+    ).reset_index(drop=True)
+    state.local_best = merge_structural_local_best(state.local_best, batch_best)
+    if reduce_started is not None:
+        telemetry["pair_calibration_reduce"] = float(
+            telemetry.get("pair_calibration_reduce", 0.0)
+        ) + (time.perf_counter() - reduce_started)
+    return batch_best
+
+
+def _lexicographic_local_best_indices(
+    arrays: Mapping[str, np.ndarray],
+    mask: np.ndarray,
+) -> np.ndarray:
+    eligible = np.flatnonzero(np.asarray(mask, dtype=bool))
+    if eligible.size == 0:
+        return eligible
+    position = np.arange(eligible.size, dtype=np.int64)
+    cancel_order_id = np.asarray(arrays["cancel_order_id"], dtype=np.int64)[eligible]
+    cancel_seq = np.asarray(arrays["cancel_seq"], dtype=np.int64)[eligible]
+    replacement_order_id = np.asarray(
+        arrays["replacement_order_id"], dtype=np.int64
+    )[eligible]
+    replacement_submit_seq = np.asarray(
+        arrays["replacement_submit_seq"], dtype=np.int64
+    )[eligible]
+    event_distance = np.asarray(
+        arrays["abs_delta_event_count"], dtype=np.float64
+    )[eligible]
+    wall_distance = np.asarray(
+        arrays["abs_delta_t_seconds"], dtype=np.float64
+    )[eligible]
+    grouped = np.lexsort(
+        (
+            position,
+            replacement_order_id,
+            replacement_submit_seq,
+            event_distance,
+            wall_distance,
+            cancel_seq,
+            cancel_order_id,
+        )
+    )
+    first = np.ones(len(grouped), dtype=bool)
+    first[1:] = (
+        cancel_order_id[grouped[1:]] != cancel_order_id[grouped[:-1]]
+    ) | (
+        cancel_seq[grouped[1:]] != cancel_seq[grouped[:-1]]
+    )
+    chosen_positions = grouped[first]
+    final_order = np.lexsort(
+        (
+            position[chosen_positions],
+            replacement_order_id[chosen_positions],
+            replacement_submit_seq[chosen_positions],
+            event_distance[chosen_positions],
+            wall_distance[chosen_positions],
+        )
+    )
+    return eligible[chosen_positions[final_order]]
+
+
 def merge_structural_local_best(
     current: pd.DataFrame | None, batch: pd.DataFrame
 ) -> pd.DataFrame:
@@ -291,38 +421,25 @@ class CalibrationSufficientSink(PairCandidateSink):
         self._begun = True
 
     def consume(self, batch: pa.RecordBatch) -> None:
+        self.consume_view(
+            PairCandidateBatchView.create(batch, metadata=self._metadata)
+        )
+
+    def consume_view(self, view: PairCandidateBatchView) -> None:
         if not self._begun:
             raise RuntimeError("calibration sufficient sink is not active")
         derive_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
-        derived = derive_pair_candidate_columns(
-            batch, columns=CALIBRATION_DERIVED_COLUMNS
-        )
-        values: dict[str, object] = {
-            name: batch.column(batch.schema.get_field_index(name))
-            for name in batch.schema.names
-        }
-        values.update(derived)
-        frame = pa.Table.from_arrays(
-            [values[name] for name in PAIR_CANDIDATE_ARROW_SCHEMA_V2.names],
-            names=list(PAIR_CANDIDATE_ARROW_SCHEMA_V2.names),
-        ).to_pandas()
-        for name in CALIBRATION_DERIVED_COLUMNS:
-            frame[name] = derived[name]
-        frame["date"] = str(self._metadata.get("date", ""))
-        frame["code"] = str(self._metadata.get("code", "")).zfill(6)
-        frame["schema_version"] = str(
-            self._metadata.get("schema_version", PAIR_CANDIDATE_SCHEMA_VERSION)
-        )
+        for column in CALIBRATION_DERIVED_COLUMNS:
+            view.array(column)
         if derive_started is not None:
             self._phase_seconds["pair_calibration_derive"] += (
                 time.perf_counter() - derive_started
             )
-        update_calibration_selection(
-            frame,
+        update_calibration_selection_view(
+            view,
             self._state,
-            schema_version=str(frame["schema_version"].iloc[0]) if len(frame) else None,
             telemetry=(self._phase_seconds if self._telemetry_enabled else None),
         )
 

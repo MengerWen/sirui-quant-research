@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
+import pyarrow as pa
 import pytest
 
 from algobench.formal_artifact_commit import begin_artifact_generation
@@ -16,10 +17,15 @@ from algobench.formal_calibration_sufficient import (
     finish_calibration_selection,
     read_calibration_sufficient,
     update_calibration_selection,
+    update_calibration_selection_view,
     write_calibration_sufficient,
 )
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    PAIR_CANDIDATE_BASE_COLUMNS,
+    PAIR_CANDIDATE_DERIVED_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    PairCandidateBatchView,
     PairCandidateBatchConfig,
     build_pair_candidate_store,
 )
@@ -55,14 +61,17 @@ def _candidate(
         "cancel_spread_ticks_pre": 2.0,
         "abs_delta_t_seconds": wall,
         "abs_delta_event_count": events,
-        "abs_log_qty_ratio_cancelled": abs(
-            np.log((replacement_qty + 1e-12) / (cancel_qty + 1e-12))
-        )
+        "abs_log_qty_ratio_cancelled": _abs_log_ratio(replacement_qty, cancel_qty)
         if cancel_qty > 0 and replacement_qty > 0
         else np.nan,
         "abs_price_diff_ticks": 1.0,
         "price_distance_spread_units": 0.5,
     }
+
+
+def _abs_log_ratio(numerator: float, denominator: float) -> float:
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return float(abs(np.log((numerator + 1e-12) / (denominator + 1e-12))))
 
 
 def _select_in_parts(frame: pd.DataFrame, boundaries: tuple[int, ...]):
@@ -76,6 +85,55 @@ def _select_in_parts(frame: pd.DataFrame, boundaries: tuple[int, ...]):
         )
         start = end
     return finish_calibration_selection(state)
+
+
+def _columnar_fixture() -> tuple[pd.DataFrame, pa.RecordBatch]:
+    rows = [
+        _candidate(replacement_order_id=9, replacement_submit_seq=14),
+        _candidate(replacement_order_id=8, replacement_submit_seq=13),
+        _candidate(replacement_order_id=7, replacement_submit_seq=13),
+        _candidate(cancel_order_id=2, cancel_seq=20, replacement_order_id=30, replacement_submit_seq=23),
+        _candidate(cancel_order_id=2, cancel_seq=20, replacement_order_id=29, replacement_submit_seq=23),
+        _candidate(cancel_order_id=3, cancel_seq=30, replacement_order_id=40, replacement_submit_seq=31, cancel_qty=np.inf),
+        _candidate(cancel_order_id=4, cancel_seq=40, replacement_order_id=50, replacement_submit_seq=41, replacement_qty=np.nan),
+        _candidate(cancel_order_id=5, cancel_seq=50, replacement_order_id=60, replacement_submit_seq=51, date="2023-01-03"),
+    ]
+    frame = pd.DataFrame(rows)
+    frame["channel_no"] = 2014
+    frame["sequence_mode"] = "cancel_first"
+    frame["cancel_remaining_before"] = frame["cancel_event_qty"]
+    frame["old_price_tick"] = 100.0
+    frame["directed_price_change_ticks"] = frame["abs_price_diff_ticks"]
+    base = frame.loc[:, list(PAIR_CANDIDATE_BASE_COLUMNS)]
+    table = pa.Table.from_pandas(
+        base,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        preserve_index=False,
+        safe=True,
+    )
+    batch = table.to_batches(max_chunksize=len(frame))[0]
+    view = PairCandidateBatchView.create(
+        batch,
+        metadata={
+            "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "date": DAY,
+            "code": "000001",
+        },
+    )
+    canonical = pd.DataFrame(
+        {
+            column: view.array(column)
+            for column in (
+                *PAIR_CANDIDATE_BASE_COLUMNS,
+                *PAIR_CANDIDATE_DERIVED_COLUMNS,
+            )
+        }
+    )
+    canonical["date"] = DAY
+    canonical["code"] = "000001"
+    canonical["schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
+    canonical.loc[len(canonical) - 1, "date"] = "2023-01-03"
+    return canonical, batch
 
 
 def test_tie_break_and_candidate_hash_are_batch_boundary_invariant():
@@ -101,6 +159,63 @@ def test_tie_break_and_candidate_hash_are_batch_boundary_invariant():
     state = CalibrationSelectionState.create()
     chosen = update_calibration_selection(frame, state)
     assert int(chosen.loc[chosen["cancel_order_id"].eq(1), "replacement_order_id"].iloc[0]) == 6
+
+
+def test_columnar_reference_freezes_hash_ties_extremes_and_batch_boundaries():
+    canonical, batch = _columnar_fixture()
+    legacy_state = CalibrationSelectionState.create()
+    update_calibration_selection(canonical, legacy_state)
+    legacy = finish_calibration_selection(legacy_state)
+
+    results = []
+    for boundaries in ((len(canonical),), (1, 3, 5, 6, 8), (2, 4, 6, 8)):
+        state = CalibrationSelectionState.create()
+        start = 0
+        for end in boundaries:
+            metadata = {
+                "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+                "date": DAY if end <= 7 else "2023-01-03",
+                "code": "000001",
+            }
+            # Keep the non-training row in its own batch, as production does
+            # for a stock-day stream.
+            if start < 7 < end:
+                first = PairCandidateBatchView.create(
+                    batch.slice(start, 7 - start), metadata={**metadata, "date": DAY}
+                )
+                update_calibration_selection_view(first, state)
+                start = 7
+            view = PairCandidateBatchView.create(
+                batch.slice(start, end - start), metadata=metadata
+            )
+            update_calibration_selection_view(view, state)
+            start = end
+        results.append(
+            (
+                finish_calibration_selection(state),
+                state.local_best.sort_values("cancel_order_id")[
+                    "replacement_order_id"
+                ].astype(int).tolist(),
+            )
+        )
+
+    assert legacy.candidate_hash == (
+        "pair_candidate_fingerprint_v2:"
+        "07b653d4989fc00b39ca1a9dda20291daba2fb7e4c4c9eee4e88b7195e2f319b"
+    )
+    assert legacy.training_rows_before_qty == 7
+    assert legacy.training_rows_after_qty == 6
+    assert legacy.dropped_nontraining_rows == 1
+    assert legacy_state.local_best.sort_values("cancel_order_id")[
+        "replacement_order_id"
+    ].astype(int).tolist() == [7, 29, 40]
+    for result, replacement_order_ids in results:
+        assert replacement_order_ids == [7, 29, 40]
+        assert result.candidate_hash == legacy.candidate_hash
+        assert result.training_rows_before_qty == legacy.training_rows_before_qty
+        assert result.training_rows_after_qty == legacy.training_rows_after_qty
+        assert result.dropped_nontraining_rows == legacy.dropped_nontraining_rows
+        assert_frame_equal(result.rows.to_pandas(), legacy.rows.to_pandas(), check_exact=True)
 
 
 def test_training_and_positive_quantity_filters_and_forbidden_columns():

@@ -20,6 +20,7 @@ from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+from pandas.core.util.hashing import combine_hash_arrays
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -1713,6 +1714,86 @@ def reduce_local_best(
         mode="local_best",
         score_column=score_column,
     )
+
+
+@dataclass
+class PairCandidateBatchView:
+    """One immutable typed-array projection shared by stream reducers."""
+
+    batch: pa.RecordBatch
+    metadata: Mapping[str, object]
+    _arrays: dict[str, np.ndarray] = field(default_factory=dict)
+
+    @classmethod
+    def create(
+        cls,
+        batch: pa.RecordBatch,
+        *,
+        metadata: Mapping[str, object],
+    ) -> "PairCandidateBatchView":
+        return cls(
+            batch=batch,
+            metadata=MappingProxyType(dict(metadata)),
+        )
+
+    @property
+    def num_rows(self) -> int:
+        return int(self.batch.num_rows)
+
+    def array(self, column: str) -> np.ndarray:
+        cached = self._arrays.get(column)
+        if cached is not None:
+            return cached
+        if column in PAIR_CANDIDATE_DERIVED_COLUMNS:
+            dependencies = {
+                dependency: self.array(dependency)
+                for dependency in _DERIVED_DEPENDENCIES[column]
+            }
+            value = np.asarray(
+                derive_pair_candidate_columns(dependencies, columns=(column,))[column]
+            )
+        elif column in PAIR_CANDIDATE_FILE_METADATA_KEYS:
+            value = np.full(
+                self.num_rows,
+                str(self.metadata.get(column, "")),
+                dtype=object,
+            )
+        else:
+            value = np.asarray(_pair_batch_numpy(self.batch, column))
+        try:
+            value.setflags(write=False)
+        except ValueError:
+            pass
+        self._arrays[column] = value
+        return value
+
+    def arrays(self, columns: Sequence[str]) -> Mapping[str, np.ndarray]:
+        return MappingProxyType({column: self.array(column) for column in columns})
+
+    def pandas_row_hash_bytes(
+        self,
+        columns: Sequence[str],
+        *,
+        mask: np.ndarray | None = None,
+    ) -> bytes:
+        """Reproduce ``hash_pandas_object(..., index=False)`` without a frame."""
+
+        requested = tuple(columns)
+        if not requested:
+            return b""
+        selected = (
+            np.ones(self.num_rows, dtype=bool)
+            if mask is None
+            else np.asarray(mask, dtype=bool)
+        )
+        if selected.shape != (self.num_rows,):
+            raise ValueError("pair candidate hash mask has invalid shape")
+        hashes = (
+            pd.util.hash_array(self.array(column)[selected], categorize=True)
+            for column in requested
+        )
+        combined = combine_hash_arrays(hashes, len(requested))
+        return combined.astype("<u8", copy=False).tobytes()
 
 
 def derive_pair_candidate_columns(
