@@ -47,6 +47,12 @@ from .formal_pairing import (
     read_pair_candidate_store,
     write_pair_candidates,
 )
+from .formal_pair_execution import (
+    PAIR_SCORING_MODES,
+    TRAIN_ARTIFACT_MODES,
+    PairExecutionPlan,
+    plan_pair_execution,
+)
 from .formal_placebo import read_placebo_sufficient, write_placebo_sufficient
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
@@ -73,8 +79,6 @@ L2_PROVIDER = "Apache Doris"
 L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
-TRAIN_ARTIFACT_MODES = ("full", "shadow", "sufficient")
-PAIR_SCORING_MODES = ("store", "shadow", "stream")
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
     "all": (RESEARCH_START, RESEARCH_END),
     "train": ("2020-01-02", "2022-12-31"),
@@ -528,8 +532,10 @@ class FormalPanelConsumer:
             str(Path(self.preregister_path).resolve()),
             str(Path(self.frozen_parameters_path).resolve()),
             self.phase,
+            self.train_artifact_mode,
             self.pair_scoring_mode,
         )
+        pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
         historical_baselines = load_hist_baseline_bundle(
             self.output_root,
@@ -547,8 +553,7 @@ class FormalPanelConsumer:
         )
         calibration_sink = (
             CalibrationSufficientSink()
-            if self.phase in {"train", "all"}
-            and self.train_artifact_mode in {"shadow", "sufficient"}
+            if pair_execution.create_calibration_sink
             else None
         )
         result = engine.run_stock_day(
@@ -563,7 +568,7 @@ class FormalPanelConsumer:
         )
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
-        persist_full_pairs = self.train_artifact_mode in {"full", "shadow"}
+        persist_full_pairs = pair_execution.persist_full_pairs
         if (
             result.pair_candidates is not None
             and Artifact.PAIRS in durable
@@ -724,6 +729,7 @@ class FormalPanelConsumer:
                     else "explicit_nondefault_pending_default_approval"
                 ),
                 "pair_scoring_mode": self.pair_scoring_mode,
+                "pair_execution_plan": asdict(pair_execution),
                 "pair_reduction_counts": dict(
                     getattr(result, "pair_reduction_counts", {})
                 ),
@@ -763,6 +769,7 @@ def _cached_engine(
     preregister_path: str,
     frozen_parameters_path: str,
     phase: str,
+    train_artifact_mode: str,
     pair_scoring_mode: str = "store",
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
@@ -776,6 +783,7 @@ def _cached_engine(
         config=EngineConfig(
             output_root=Path(output_root),
             phase=phase,
+            train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
         ),
     )
@@ -892,6 +900,30 @@ def run_formal_panel(
             "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
         )
 
+    current_engine = engine or FormalFactorEngine.from_defaults(
+        config=EngineConfig(
+            output_root=root,
+            phase=phase,
+            train_artifact_mode=artifact_mode,
+            pair_scoring_mode=scoring_mode,
+        )
+    )
+    engine_planner = getattr(current_engine, "pair_execution_plan", None)
+    if callable(engine_planner):
+        preflight_pair_execution = engine_planner(
+            phase=phase,
+            train_artifact_mode=artifact_mode,
+            pair_scoring_mode=scoring_mode,
+        )
+    else:
+        preflight_pair_execution = plan_pair_execution(
+            phase=phase,
+            train_artifact_mode=artifact_mode,
+            pair_scoring_mode=scoring_mode,
+            has_active_pair_specs=False,
+        )
+    preflight_pair_execution.require_valid()
+
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
     if universe_loader is None:
@@ -947,13 +979,6 @@ def run_formal_panel(
     if requested_code_filter is not None:
         universe = universe[universe["code"].isin(requested_code_filter)].copy()
 
-    current_engine = engine or FormalFactorEngine.from_defaults(
-        config=EngineConfig(
-            output_root=root,
-            phase=phase,
-            pair_scoring_mode=scoring_mode,
-        )
-    )
     formal_columns = tuple(current_engine.formal_columns)
     if not formal_columns or len(formal_columns) != len(set(formal_columns)):
         raise ValueError("formal engine must expose unique YAML-backed formal columns")
@@ -1243,8 +1268,7 @@ def run_formal_panel(
                 pair_generation = begin_artifact_generation(pair_root)
                 empty_calibration_sink = (
                     CalibrationSufficientSink()
-                    if phase in {"train", "all"}
-                    and artifact_mode in {"shadow", "sufficient"}
+                    if preflight_pair_execution.create_calibration_sink
                     else None
                 )
                 empty_kwargs: dict[str, object] = dict(
@@ -1266,7 +1290,7 @@ def run_formal_panel(
                 if (
                     empty.pair_candidates is not None
                     and Artifact.PAIRS in durable
-                    and artifact_mode in {"full", "shadow"}
+                    and preflight_pair_execution.persist_full_pairs
                 ):
                     write_pair_candidates(empty.pair_candidates, pair_root)
                 if (
@@ -1301,7 +1325,7 @@ def run_formal_panel(
                     empty.pair_candidates.close(
                         remove_owned_staging=(
                             Artifact.PAIRS not in durable
-                            or artifact_mode == "sufficient"
+                            or not preflight_pair_execution.persist_full_pairs
                         )
                     )
                 else:
@@ -1508,6 +1532,7 @@ def run_formal_panel(
                 scheduler_run, "max_busy_workers_observed", 0
             ),
             "pending_calibration_specification_count": pending_calibration_count,
+            "pair_execution_plan": asdict(preflight_pair_execution),
             "computed_specification_count": sum(
                 counts.get("computed", 0) for counts in factor_counts.values()
             ),
@@ -1865,10 +1890,16 @@ def _durable_artifacts_committed(
 ) -> bool:
     try:
         durable = persisted_artifacts(phase)
+        execution = plan_pair_execution(
+            phase=phase,
+            train_artifact_mode=train_artifact_mode,
+            pair_scoring_mode="store",
+            has_active_pair_specs=False,
+        ).require_valid()
         for code in codes:
             if (
                 Artifact.PAIRS in durable
-                and train_artifact_mode in {"full", "shadow"}
+                and execution.persist_full_pairs
             ):
                 pair_root = formal_pair_candidate_root(output_root, code, day)
                 pair_manifest = _read_json(pair_root / "manifest.json")
@@ -1882,7 +1913,7 @@ def _durable_artifacts_committed(
                     store.close(remove_owned_staging=False)
             if (
                 Artifact.PAIRS in durable
-                and train_artifact_mode in {"shadow", "sufficient"}
+                and execution.create_calibration_sink
             ):
                 calibration_root = formal_calibration_pair_sufficient_root(
                     output_root, code, day

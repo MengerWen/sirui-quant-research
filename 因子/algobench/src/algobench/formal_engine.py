@@ -47,6 +47,12 @@ from .formal_pairing import (
     build_pair_candidate_store,
     write_pair_candidates,
 )
+from .formal_pair_execution import (
+    PAIR_SCORING_MODES,
+    TRAIN_ARTIFACT_MODES,
+    PairExecutionPlan,
+    plan_pair_execution,
+)
 from .formal_pair_stream import (
     PAIR_STREAM_TELEMETRY_PHASES,
     PAIR_STREAM_TOP_LEVEL_PHASES,
@@ -491,6 +497,7 @@ class EngineConfig:
     pair_candidate_window_seconds: float = 300.0
     pair_candidate_window_events: int = 100_000
     phase: str = "all"
+    train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
 
@@ -521,10 +528,22 @@ class EngineConfig:
         if phase not in {"all", "train", "score"}:
             raise ValueError("phase must be one of: all, train, score")
         object.__setattr__(self, "phase", phase)
-        pair_scoring_mode = str(self.pair_scoring_mode).strip().lower()
-        if pair_scoring_mode not in {"store", "shadow", "stream"}:
+        train_artifact_mode = str(self.train_artifact_mode).strip().lower()
+        if train_artifact_mode not in TRAIN_ARTIFACT_MODES:
             raise ValueError(
-                "pair_scoring_mode must be one of: store, shadow, stream"
+                "train_artifact_mode must be one of: "
+                + ", ".join(TRAIN_ARTIFACT_MODES)
+            )
+        object.__setattr__(
+            self,
+            "train_artifact_mode",
+            train_artifact_mode,
+        )
+        pair_scoring_mode = str(self.pair_scoring_mode).strip().lower()
+        if pair_scoring_mode not in PAIR_SCORING_MODES:
+            raise ValueError(
+                "pair_scoring_mode must be one of: "
+                + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", pair_scoring_mode)
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
@@ -540,6 +559,7 @@ class EngineConfig:
             "kernel_floor": self.kernel_floor,
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
+            "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
         }
         return _mapping_hash(payload)
@@ -812,6 +832,61 @@ class FormalFactorEngine:
             for column in specification.formal_columns.values()
         )
 
+    def pair_execution_plan(
+        self,
+        *,
+        active_specifications: Sequence[RegisteredSpecification] | None = None,
+        phase: str | None = None,
+        train_artifact_mode: str | None = None,
+        pair_scoring_mode: str | None = None,
+    ) -> PairExecutionPlan:
+        """Plan pair sinks without touching stock-day data or the filesystem."""
+
+        from .formal_pair_reducers import PairReductionPlan
+
+        candidates = (
+            tuple(active_specifications)
+            if active_specifications is not None
+            else tuple(
+                specification
+                for specification in self.specifications
+                if _specification_skip_reason(specification) is None
+            )
+        )
+        pair_specifications = tuple(
+            specification
+            for specification in candidates
+            if Artifact.PAIRS
+            in self.scorer_registry[specification.base_logic].artifacts
+        )
+        stream_coverage_complete = True
+        for specification in pair_specifications:
+            parameters = ScoreParameters.from_mapping(
+                specification.parameters,
+                registered_scale=specification.scale,
+                registered_sequence=specification.sequence,
+                registered_matching=specification.matching,
+                registered_calibration=specification.calibration,
+                registered_logic=specification.logic,
+            )
+            reduction = PairReductionPlan.from_parameter_specs(
+                ((specification.base_logic, parameters),)
+            )
+            if not reduction.signatures:
+                stream_coverage_complete = False
+                break
+        return plan_pair_execution(
+            phase=phase or self.config.phase,
+            train_artifact_mode=(
+                train_artifact_mode or self.config.train_artifact_mode
+            ),
+            pair_scoring_mode=(
+                pair_scoring_mode or self.config.pair_scoring_mode
+            ),
+            has_active_pair_specs=bool(pair_specifications),
+            stream_coverage_complete=stream_coverage_complete,
+        )
+
     def run_stock_day(
         self,
         events: pd.DataFrame,
@@ -843,8 +918,11 @@ class FormalFactorEngine:
             for specification in self.specifications
             if pre_artifact_skip_reasons[specification.specification_id] is None
         )
+        pair_execution = self.pair_execution_plan(
+            active_specifications=active_specifications
+        ).require_valid()
         reduction_sink = None
-        if self.config.pair_scoring_mode != "store":
+        if pair_execution.create_reducer_sink:
             from .formal_pair_reducers import PairReducerSink, PairReductionPlan
 
             reduction_parameters: list[tuple[str, ScoreParameters]] = []

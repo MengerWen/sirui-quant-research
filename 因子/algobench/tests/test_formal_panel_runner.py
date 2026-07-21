@@ -18,6 +18,7 @@ from algobench.formal_panel import (
     assert_szse_extracted_frame,
     run_formal_panel,
 )
+from algobench.formal_pair_execution import plan_pair_execution
 from algobench.paths import (
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
@@ -103,6 +104,48 @@ class _FakeEngine:
             pair_candidates=pd.DataFrame(),
             placebo_sufficient=SimpleNamespace(),
         )
+
+
+def test_invalid_pair_plan_fails_before_date_or_universe_load(tmp_path):
+    calls: list[str] = []
+
+    class _ActivePairEngine(_FakeEngine):
+        def pair_execution_plan(self, **kwargs):
+            return plan_pair_execution(
+                phase=kwargs["phase"],
+                train_artifact_mode=kwargs["train_artifact_mode"],
+                pair_scoring_mode=kwargs["pair_scoring_mode"],
+                has_active_pair_specs=True,
+            )
+
+    def date_loader(*args, **kwargs):
+        del args, kwargs
+        calls.append("dates")
+        return ("2021-01-04",)
+
+    def universe_loader(*args, **kwargs):
+        del args, kwargs
+        calls.append("universe")
+        return pd.DataFrame()
+
+    with pytest.raises(
+        ValueError,
+        match="store_requires_materialized_pair_source",
+    ):
+        run_formal_panel(
+            _FakeConfig(output_root=tmp_path),
+            start="2021-01-04",
+            end="2021-01-04",
+            phase="train",
+            output_root=tmp_path,
+            date_loader=date_loader,
+            universe_loader=universe_loader,
+            engine=_ActivePairEngine(),
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="store",
+        )
+
+    assert calls == []
 
 
 class _FakeScheduler:
@@ -434,6 +477,14 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "retained_bytes": 256,
         }
         assert telemetry["parquet_sink_instance_count"] == 2
+        assert telemetry["pair_execution_plan"] == {
+            "create_parquet_sink": True,
+            "create_calibration_sink": False,
+            "create_reducer_sink": False,
+            "persist_full_pairs": True,
+            "require_exact_shadow_compare": False,
+            "failure_reason": None,
+        }
         assert {
             "day_preflight",
             "day_universe_prepare",

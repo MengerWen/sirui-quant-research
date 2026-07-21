@@ -318,6 +318,7 @@ def test_train_pending_builds_persisted_artifacts_but_not_impacts_or_aggregation
 def _single_logic_engine(
     *,
     artifacts: frozenset[Artifact],
+    pair_scoring_mode: str = "store",
 ) -> FormalFactorEngine:
     def scorer(shared, params):
         return pd.Series(
@@ -342,7 +343,10 @@ def _single_logic_engine(
                 ),
             )
         ),
-        config=EngineConfig(phase="score"),
+        config=EngineConfig(
+            phase="score",
+            pair_scoring_mode=pair_scoring_mode,
+        ),
     )
 
 
@@ -396,6 +400,28 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
     assert result.pair_candidates is not None
     assert result.placebo_sufficient is None
     result.pair_candidates.close()
+
+
+def test_stream_mode_rejects_uncovered_active_pair_scorer_before_artifacts(
+    monkeypatch,
+):
+    import algobench.formal_engine as module
+
+    def forbidden(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("uncovered stream scorer started artifact creation")
+
+    monkeypatch.setattr(module, "build_shared_artifacts", forbidden)
+    engine = _single_logic_engine(
+        artifacts=frozenset({Artifact.PAIRS}),
+        pair_scoring_mode="stream",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="stream_reducer_coverage_incomplete",
+    ):
+        engine.run_stock_day(_synthetic_events())
 
 
 def test_score_all_static_skip_builds_no_shared_artifacts(monkeypatch):
@@ -553,9 +579,44 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
     assert EngineConfig(pair_scoring_mode="store").config_hash != EngineConfig(
         pair_scoring_mode="stream"
     ).config_hash
+    assert EngineConfig(train_artifact_mode="full").config_hash != EngineConfig(
+        train_artifact_mode="sufficient"
+    ).config_hash
     for result in results.values():
         if result.pair_candidates is not None:
             result.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_invalid_sufficient_store_plan_fails_before_artifact_creation(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_engine as module
+
+    def forbidden(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("invalid pair plan started artifact creation")
+
+    monkeypatch.setattr(module, "build_shared_artifacts", forbidden)
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(
+            _synthetically_calibrated_document()
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            phase="train",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="store",
+        ),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="store_requires_materialized_pair_source",
+    ):
+        engine.run_stock_day(_synthetic_events())
+
+    assert tuple(tmp_path.iterdir()) == ()
 
 
 def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
