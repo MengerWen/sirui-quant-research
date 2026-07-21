@@ -1980,6 +1980,38 @@ def build_pair_candidate_store(
 ) -> PairCandidateStore:
     """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
 
+    # Imported lazily to keep the public pairing types available to the stream
+    # module while it orchestrates the existing enumeration primitives.
+    from .formal_pair_stream import (
+        ParquetPairCandidateSink,
+        produce_pair_candidate_stream,
+    )
+
+    outcome = produce_pair_candidate_stream(
+        lifecycle,
+        event_prestate,
+        sinks=(
+            ParquetPairCandidateSink(
+                target=staging_path,
+                batch_config=batch_config,
+            ),
+        ),
+        source_events=source_events,
+        max_wall_seconds=max_wall_seconds,
+        max_event_count=max_event_count,
+        batch_config=batch_config,
+        date=date,
+        code=code,
+    )
+    store = outcome.sink_results[0]
+    if not isinstance(store, PairCandidateStore):
+        raise TypeError("ParquetPairCandidateSink did not return a pair store")
+    return store
+
+    # The implementation below is retained temporarily as a frozen audit
+    # reference during the stream-shadow rollout.  It is unreachable from the
+    # public wrapper and must not be used by new consumers.
+
     started = time.perf_counter()
     wall_limit = _positive(max_wall_seconds, "max_wall_seconds")
     event_limit = _positive_integer(max_event_count, "max_event_count")

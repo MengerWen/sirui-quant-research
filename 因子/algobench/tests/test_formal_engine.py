@@ -484,7 +484,10 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
         item for item in result.telemetry if item.base_logic == "unexpected_response"
     )
     assert unexpected.reason == "blocked: missing_hist_baseline:response_latency"
-    assert result.cache_counts["pair_score_cache_hit"] > 0
+    # Scored candidate batches are intentionally never retained; reuse starts
+    # only after bounded matching/chain/cluster reduction.
+    assert result.cache_counts["pair_score_cache_hit"] == 0
+    assert result.cache_counts["pair_score_cache_miss"] > 0
     assert result.cache_counts["matching_cache_hit"] > 0
     assert result.cache_counts["chain_cache_hit"] > 0
     assert result.cache_counts["cluster_cache_hit"] > 0
