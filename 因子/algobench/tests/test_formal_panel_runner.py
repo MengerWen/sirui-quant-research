@@ -330,6 +330,25 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     }
 
 
+def test_consumer_configuration_does_not_capture_run_date_collections(
+    tmp_path,
+) -> None:
+    consumer = FormalPanelConsumer(
+        cfg=SimpleNamespace(),
+        output_root=tmp_path,
+        phase="train",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+    )
+
+    assert not {
+        "dates",
+        "contexts",
+        "generations",
+        "date_generations",
+    }.intersection(vars(consumer))
+
+
 class _FakeScheduler:
     calls: list[tuple[object, ...]] = []
     drop_column = ""
@@ -345,7 +364,7 @@ class _FakeScheduler:
     def register(self, name, consumer):
         self.consumers.append((name, consumer))
 
-    def run(self, plans, *, manifest_path=None):
+    def run(self, plans, *, manifest_path=None, on_day_complete=None):
         from snapshot.query_plan import QueryTelemetry
 
         type(self).calls.append(tuple(plans))
@@ -384,18 +403,20 @@ class _FakeScheduler:
                         peak_rss_bytes=1024,
                     )
                 )
-            dates.append(
-                SimpleNamespace(
-                    date=plan.date,
-                    status="done",
-                    code_count=len(plan.codes or ()),
-                    elapsed_seconds=1.25,
-                    error="",
-                )
+            date_record = SimpleNamespace(
+                date=plan.date,
+                status="done",
+                code_count=len(plan.codes or ()),
+                elapsed_seconds=1.25,
+                compute_seconds=0.4,
+                max_compute_tasks_in_flight_observed=len(plan.codes or ()),
+                max_busy_workers_observed=len(plan.codes or ()),
             )
+            dates.append(date_record)
+            day_tasks = []
             for code in plan.codes or ():
                 if code in type(self).no_data_codes:
-                    tasks.append(
+                    day_tasks.append(
                         SimpleNamespace(
                             consumer=FORMAL_PANEL_CONSUMER_NAME,
                             date=plan.date,
@@ -420,7 +441,7 @@ class _FakeScheduler:
                     "diag__f01__coverage_count": 1.0,
                 }
                 row.pop(type(self).drop_column, None)
-                tasks.append(
+                day_tasks.append(
                     SimpleNamespace(
                         consumer=FORMAL_PANEL_CONSUMER_NAME,
                         date=plan.date,
@@ -468,10 +489,18 @@ class _FakeScheduler:
                         },
                     )
                 )
+            if on_day_complete is not None:
+                on_day_complete(date_record, tuple(day_tasks))
+                for task in day_tasks:
+                    task.payload = None
+            tasks.extend(day_tasks)
         return SimpleNamespace(
             settings=self.settings,
             dates=tuple(dates),
             tasks=tuple(tasks),
+            retained_task_payload_bytes=0,
+            day_callback_seconds=0.0,
+            day_commit_seconds=0.0,
         )
 
 
@@ -820,13 +849,45 @@ def test_failed_daily_l2_query_writes_no_success_artifacts(tmp_path):
 def test_incomplete_daily_query_telemetry_fails_closed(tmp_path):
     _FakeScheduler.omitted_telemetry_tables = {"cancel"}
 
-    result = _run(tmp_path, resume=False, dates=(DAY1,))
+    with pytest.raises(
+        ValueError,
+        match="exactly one successful query per table",
+    ):
+        _run(tmp_path, resume=False, dates=(DAY1,))
 
-    assert result.failed_dates == (DAY1,)
     assert not formal_panel_shard_path(tmp_path, DAY1).exists()
     assert not formal_panel_telemetry_path(tmp_path, DAY1).exists()
     assert not formal_l2_availability_path(tmp_path, DAY1).exists()
     assert not formal_l2_availability_manifest_path(tmp_path, DAY1).exists()
+
+
+def test_day_finalizer_failure_commits_prior_day_only_and_resume_recomputes(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_panel as panel_module
+
+    original = panel_module._finalize_formal_day
+
+    def fail_second_day(**kwargs):
+        if str(kwargs["date_record"].date) == DAY2:
+            raise RuntimeError("synthetic day finalizer failure")
+        return original(**kwargs)
+
+    monkeypatch.setattr(
+        panel_module, "_finalize_formal_day", fail_second_day
+    )
+    days = (DAY1, DAY2, "2024-01-04")
+    with pytest.raises(RuntimeError, match="synthetic day finalizer failure"):
+        _run(tmp_path, resume=True, dates=days)
+
+    assert formal_panel_shard_path(tmp_path, DAY1).is_file()
+    assert not formal_panel_shard_path(tmp_path, DAY2).exists()
+    assert not formal_panel_shard_path(tmp_path, "2024-01-04").exists()
+
+    monkeypatch.setattr(panel_module, "_finalize_formal_day", original)
+    resumed = _run(tmp_path, resume=True, dates=days)
+    assert resumed.skipped_dates == (DAY1,)
+    assert resumed.processed_dates == (DAY2, "2024-01-04")
 
 
 def test_resume_recomputes_when_availability_telemetry_is_tampered(tmp_path):

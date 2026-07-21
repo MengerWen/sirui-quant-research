@@ -1169,6 +1169,7 @@ def run_formal_panel(
     scheduler_run = None
     query_telemetry: dict[str, list[object]] = defaultdict(list)
     query_telemetry_lock = threading.Lock()
+    finalized_days: set[str] = set()
     if contexts:
         from snapshot.query_plan import QueryPlan, append_query_telemetry
 
@@ -1218,7 +1219,44 @@ def run_formal_panel(
             / "scheduler"
             / f"scheduler_{min(contexts)}_{max(contexts)}.jsonl"
         )
-        scheduler_run = scheduler.run(plans, manifest_path=scheduler_manifest)
+
+        def finalize_completed_day(date_record, day_tasks) -> None:
+            day = str(date_record.date)
+            context = contexts[day]
+            callback_started = time.perf_counter()
+            manifest = _finalize_formal_day(
+                root=root,
+                phase=phase,
+                durable=durable,
+                current_engine=current_engine,
+                preflight_pair_execution=preflight_pair_execution,
+                formal_columns=formal_columns,
+                context=context,
+                date_record=date_record,
+                day_tasks=day_tasks,
+                query_records=query_telemetry.get(day, ()),
+                scheduler_settings=settings,
+                day_preflight_seconds=day_preflight_per_day,
+                day_universe_prepare_seconds=day_universe_prepare_per_day,
+            )
+            callback_elapsed = time.perf_counter() - callback_started
+            manifest["timing_seconds"]["day_callback"] = float(
+                callback_elapsed
+            )
+            manifest["timing_seconds"]["day_commit"] = float(
+                callback_elapsed
+            )
+            _atomic_write_json(manifest, context["telemetry"])
+            processed.append(day)
+            shard_paths.append(context["shard"])
+            manifests.append(manifest)
+            finalized_days.add(day)
+
+        scheduler_run = scheduler.run(
+            plans,
+            manifest_path=scheduler_manifest,
+            on_day_complete=finalize_completed_day,
+        )
 
     task_records = (
         {
@@ -1235,6 +1273,8 @@ def run_formal_panel(
         else {}
     )
     for day, context in contexts.items():
+        if day in finalized_days:
+            continue
         day_result_validation_started = time.perf_counter()
         date_record = date_records.get(day)
         if date_record is None or date_record.status == "failed":
@@ -1709,6 +1749,474 @@ def run_formal_panel(
         manifests=tuple(value[1] for value in paired),
         scheduler_run=scheduler_run,
     )
+
+
+def _finalize_formal_day(
+    *,
+    root: Path,
+    phase: str,
+    durable: frozenset[Artifact] | set[Artifact],
+    current_engine: FormalFactorEngine,
+    preflight_pair_execution: PairExecutionPlan,
+    formal_columns: Sequence[str],
+    context: Mapping[str, object],
+    date_record: object,
+    day_tasks: Sequence[object],
+    query_records: Sequence[object],
+    scheduler_settings: object,
+    day_preflight_seconds: float,
+    day_universe_prepare_seconds: float,
+) -> dict[str, object]:
+    """Validate, publish, and release one completed scheduler day."""
+
+    day = str(getattr(date_record, "date"))
+    expected_codes = list(context["expected_codes"])
+    task_records = {
+        str(task.code): task
+        for task in day_tasks
+        if task.consumer == FORMAL_PANEL_CONSUMER_NAME
+    }
+    day_result_validation_started = time.perf_counter()
+    rows: list[pd.DataFrame] = []
+    stock_seconds: list[float] = []
+    stock_phase_values: dict[str, list[float]] = {
+        name: [] for name in _STOCK_DAY_PHASE_FIELDS
+    }
+    stock_phase_rows: list[dict[str, object]] = []
+    scheduler_phase_values: dict[str, list[float]] = {
+        name: [] for name in _SCHEDULER_PHASE_FIELDS
+    }
+    scheduler_phase_rows: list[dict[str, object]] = []
+    cache_counts: Counter[str] = Counter()
+    cache_retained_bytes: Counter[str] = Counter()
+    cache_retained_rows: list[dict[str, object]] = []
+    pair_reduction_counts: Counter[str] = Counter()
+    scorer_phase_totals: Counter[str] = Counter()
+    table_rows: Counter[str] = Counter()
+    table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
+    available_codes: list[str] = []
+    no_evidence_codes: list[str] = []
+    factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
+    pending_calibration_count = 0
+    pair_candidate_stocks: list[dict[str, object]] = []
+    artifact_commit_contract_complete = True
+
+    for code in expected_codes:
+        task = task_records.get(code)
+        if task is None:
+            raise RuntimeError(
+                f"missing formal scheduler task for {day} {code}"
+            )
+        if task.status == "done":
+            payload = task.payload
+            if not isinstance(payload, Mapping):
+                raise RuntimeError(
+                    f"formal scheduler payload is missing for {day} {code}"
+                )
+            artifact_commit_contract_complete = (
+                artifact_commit_contract_complete
+                and payload.get("artifact_commit_schema")
+                == COMMIT_SCHEMA_VERSION
+            )
+            row = payload["row"].copy()
+            payload_table_rows = {
+                str(table): int(count)
+                for table, count in payload.get("table_rows", {}).items()
+            }
+            unexpected_tables = sorted(
+                set(payload_table_rows).difference(L2_TABLES)
+            )
+            if unexpected_tables:
+                raise RuntimeError(
+                    f"unexpected L2 table counts for {day} {code}: "
+                    f"{unexpected_tables}"
+                )
+            complete_table_rows = {
+                table: payload_table_rows.get(table, 0) for table in L2_TABLES
+            }
+            if (
+                any(count < 0 for count in complete_table_rows.values())
+                or sum(complete_table_rows.values()) <= 0
+                or sum(complete_table_rows.values()) != int(task.input_rows)
+            ):
+                raise RuntimeError(
+                    f"inconsistent L2 row counts for {day} {code}: "
+                    f"task={task.input_rows} tables={complete_table_rows}"
+                )
+            available_codes.append(code)
+            for table, count in complete_table_rows.items():
+                table_rows[table] += count
+                if count:
+                    table_codes[table].add(code)
+            payload_phases = {
+                str(name): float(value)
+                for name, value in payload.get("stock_day_phases", {}).items()
+                if name in _STOCK_DAY_PHASE_FIELDS
+            }
+            if "worker_total" not in payload_phases:
+                payload_phases["worker_total"] = float(
+                    payload.get("factor_seconds", task.elapsed_seconds)
+                )
+            stock_seconds.append(payload_phases["worker_total"])
+            phase_row: dict[str, object] = {
+                "code": code,
+                "event_rows": int(task.input_rows),
+                "order_rows": int(complete_table_rows["order"]),
+                "trade_rows": int(complete_table_rows["trade"]),
+                "cancel_rows": int(complete_table_rows["cancel"]),
+                "raw_pair_count": int(
+                    payload.get("pair_candidate_raw_pair_count", 0)
+                ),
+                "accepted_pair_count": int(
+                    payload.get("pair_candidate_accepted_pair_count", 0)
+                ),
+            }
+            for phase_name in _STOCK_DAY_PHASE_FIELDS:
+                value = float(payload_phases.get(phase_name, 0.0))
+                stock_phase_values[phase_name].append(value)
+                phase_row[phase_name] = value
+            stock_phase_rows.append(phase_row)
+            for name, value in payload.get("cache_counts", {}).items():
+                cache_counts[str(name)] += int(value)
+            retained = {
+                str(name): int(value)
+                for name, value in payload.get(
+                    "retained_bytes_by_cache", {}
+                ).items()
+            }
+            cache_retained_bytes.update(retained)
+            cache_retained_rows.append(
+                {
+                    "code": code,
+                    "total_bytes": sum(retained.values()),
+                    "by_cache": retained,
+                }
+            )
+            for name, value in payload.get(
+                "pair_reduction_counts", {}
+            ).items():
+                pair_reduction_counts[str(name)] += int(value)
+            for name, value in payload.get(
+                "scorer_phase_seconds", {}
+            ).items():
+                scorer_phase_totals[str(name)] += float(value)
+            scheduler_phase_row: dict[str, object] = {"code": code}
+            for phase_name in _SCHEDULER_PHASE_FIELDS:
+                value = getattr(task, phase_name, None)
+                if value is not None:
+                    scheduler_phase_values[phase_name].append(float(value))
+                    scheduler_phase_row[phase_name] = float(value)
+            scheduler_phase_rows.append(scheduler_phase_row)
+            pair_candidate_stocks.append(
+                _pair_candidate_payload_for_day(payload, code=code)
+            )
+            for value in payload.get("factor_telemetry", ()):
+                factor_counts[str(value.get("specification_id", ""))][
+                    str(value.get("status", "unknown"))
+                ] += 1
+                if str(value.get("reason", "")) == "pending_calibration":
+                    pending_calibration_count += 1
+        elif task.status == "skipped_no_data":
+            pair_root: Path | None = None
+            pair_generation = None
+            pair_target: PairCandidateBuildTarget | None = None
+            if preflight_pair_execution.create_parquet_sink:
+                pair_root = formal_pair_candidate_root(root, code, day)
+                pair_generation = begin_artifact_generation(pair_root)
+                pair_target = PairCandidateBuildTarget(
+                    path=pair_generation.component_path("components.parquet"),
+                    is_uncommitted_unique_component=True,
+                )
+            empty_calibration_sink = (
+                CalibrationSufficientSink()
+                if preflight_pair_execution.create_calibration_sink
+                else None
+            )
+            empty_kwargs: dict[str, object] = {"code": code, "date": day}
+            if pair_target is not None:
+                empty_kwargs["pair_candidate_staging_path"] = pair_target
+            if empty_calibration_sink is not None:
+                empty_kwargs["pair_candidate_sinks"] = (
+                    empty_calibration_sink,
+                )
+            empty = current_engine.empty_stock_day_result(**empty_kwargs)
+            row = empty.row.copy()
+            if (
+                isinstance(empty.pair_candidates, PairCandidateStore)
+                and Artifact.PAIRS in durable
+                and preflight_pair_execution.persist_full_pairs
+            ):
+                if pair_root is None:
+                    raise RuntimeError(
+                        "empty materialized source is missing artifact root"
+                    )
+                write_pair_candidates(empty.pair_candidates, pair_root)
+            if (
+                empty_calibration_sink is not None
+                and empty_calibration_sink.result is not None
+            ):
+                write_calibration_sufficient(
+                    begin_artifact_generation(
+                        formal_calibration_pair_sufficient_root(
+                            root, code, day
+                        )
+                    ),
+                    empty_calibration_sink.result,
+                    date=day,
+                    code=code,
+                )
+            if (
+                empty.placebo_sufficient is not None
+                and Artifact.PLACEBO in durable
+            ):
+                write_placebo_sufficient(
+                    empty.placebo_sufficient,
+                    formal_placebo_sufficient_root(root, code, day),
+                )
+            pair_candidate_stocks.append(
+                {
+                    "code": code,
+                    **_pair_candidate_telemetry(empty.pair_candidates),
+                }
+            )
+            if hasattr(empty.pair_candidates, "close"):
+                empty.pair_candidates.close(
+                    remove_owned_staging=(
+                        Artifact.PAIRS not in durable
+                        or not preflight_pair_execution.persist_full_pairs
+                    )
+                )
+            elif pair_generation is not None:
+                _discard_empty_generation(pair_generation.generation_root)
+            no_evidence_codes.append(code)
+            stock_seconds.append(0.0)
+            stock_phase_rows.append(
+                {
+                    "code": code,
+                    "event_rows": 0,
+                    "order_rows": 0,
+                    "trade_rows": 0,
+                    "cancel_rows": 0,
+                    "raw_pair_count": 0,
+                    "accepted_pair_count": 0,
+                    **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0),
+                }
+            )
+            for phase_name in _STOCK_DAY_PHASE_FIELDS:
+                stock_phase_values[phase_name].append(0.0)
+            for value in empty.telemetry:
+                factor_counts[value.specification_id][value.status] += 1
+        else:
+            raise RuntimeError(
+                f"formal task failed for {day} {code}: {task.error}"
+            )
+        _validate_stock_day_row(
+            row,
+            expected_code=code,
+            expected_date=day,
+            formal_columns=formal_columns,
+        )
+        rows.append(row)
+
+    l2_audit = _validate_l2_query_audit(
+        day=day,
+        query_records=query_records,
+        expected_codes=expected_codes,
+        available_codes=available_codes,
+        no_evidence_codes=no_evidence_codes,
+        table_rows=table_rows,
+        table_codes=table_codes,
+    )
+    panel = pd.concat(rows, ignore_index=True)
+    panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
+        drop=True
+    )
+    _validate_day_panel(
+        panel,
+        expected_codes=expected_codes,
+        expected_date=day,
+        formal_columns=formal_columns,
+    )
+    day_result_validation_seconds = (
+        time.perf_counter() - day_result_validation_started
+    )
+    day_manifest_finalize_started = time.perf_counter()
+    write_started = time.perf_counter()
+    _atomic_write_parquet(panel, context["shard"])
+    availability = _availability_frame(day, available_codes)
+    _atomic_write_parquet(availability, context["availability"])
+    availability_sha256 = _sha256_file(context["availability"])
+    availability_manifest = {
+        "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+        "status": "success",
+        "provider": L2_PROVIDER,
+        "database": "l2",
+        "source_gateway": L2_SOURCE_GATEWAY,
+        "date": day,
+        "code_scope": "explicit formal L1 eligible universe",
+        "candidate_code_count": len(expected_codes),
+        "candidate_codes_hash": _codes_hash(expected_codes),
+        "available_code_count": len(available_codes),
+        "available_codes_hash": _codes_hash(available_codes),
+        "no_evidence_code_count": len(no_evidence_codes),
+        "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
+        "table_rows": l2_audit["table_rows"],
+        "l2_queries_per_table": l2_audit["l2_queries_per_table"],
+        "l2_query_count": l2_audit["l2_query_count"],
+        "l2_replay_count": 0,
+        "parquet_sha256": availability_sha256,
+        "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+    }
+    _atomic_write_json(
+        availability_manifest, context["availability_manifest"]
+    )
+    write_seconds = time.perf_counter() - write_started
+    output_rows = int(len(panel))
+    day_cleanup_started = time.perf_counter()
+    rows.clear()
+    del panel
+    day_cleanup_seconds = time.perf_counter() - day_cleanup_started
+    manifest = {
+        **context["fingerprint"],
+        "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
+        "status": "success",
+        "date": day,
+        "phase": phase,
+        "expected_codes": expected_codes,
+        "available_codes": list(available_codes),
+        "available_codes_hash": _codes_hash(available_codes),
+        "no_evidence_codes": list(no_evidence_codes),
+        "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
+        "output_rows": output_rows,
+        "formal_columns": list(formal_columns),
+        "universe": context["universe"],
+        "provider": L2_PROVIDER,
+        "database": "l2",
+        "source_gateway": L2_SOURCE_GATEWAY,
+        "l2_query_status": "success",
+        "l2_queries_per_table": l2_audit["l2_queries_per_table"],
+        "l2_query_count": l2_audit["l2_query_count"],
+        "l2_replay_count": 0,
+        "table_rows": l2_audit["table_rows"],
+        "availability_schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+        "availability_parquet_sha256": availability_sha256,
+        "factor_status_counts": {
+            key: dict(value)
+            for key, value in sorted(factor_counts.items())
+            if key
+        },
+        "stock_day_factor_timing_seconds": _timing_distribution(
+            stock_seconds
+        ),
+        "stock_day_phase_timing_seconds": {
+            name: _timing_distribution_with_top_stocks(
+                values, stock_phase_rows, phase=name
+            )
+            for name, values in stock_phase_values.items()
+        },
+        "scheduler_phase_timing_seconds": {
+            name: _timing_distribution_with_top_stocks(
+                values, scheduler_phase_rows, phase=name
+            )
+            for name, values in scheduler_phase_values.items()
+        },
+        "top_slow_stocks": sorted(
+            (
+                {
+                    **stock_row,
+                    "raw_to_accepted_ratio": (
+                        int(stock_row["raw_pair_count"])
+                        / int(stock_row["accepted_pair_count"])
+                        if int(stock_row["accepted_pair_count"]) > 0
+                        else None
+                    ),
+                }
+                for stock_row in stock_phase_rows
+            ),
+            key=lambda value: (
+                -float(value["worker_total"]),
+                str(value["code"]),
+            ),
+        )[:20],
+        "scorer_phase_seconds": dict(sorted(scorer_phase_totals.items())),
+        "cache_counts": dict(sorted(cache_counts.items())),
+        "cache_retained_bytes": dict(sorted(cache_retained_bytes.items())),
+        "top_cache_retained_stocks": sorted(
+            cache_retained_rows,
+            key=lambda value: (
+                -int(value["total_bytes"]),
+                str(value["code"]),
+            ),
+        )[:20],
+        "pair_reduction_counts": dict(sorted(pair_reduction_counts.items())),
+        "resource_configuration": {
+            "cpu_quota": int(scheduler_settings.quota.cpu_cores)
+            if hasattr(scheduler_settings, "quota")
+            else None,
+            "extract_workers": getattr(
+                scheduler_settings, "extract_workers", None
+            ),
+            "compute_workers": getattr(
+                scheduler_settings, "compute_workers", None
+            ),
+            "compute_queue_depth": getattr(
+                scheduler_settings, "compute_queue_depth", None
+            ),
+            "parser_threads_per_stream": getattr(
+                scheduler_settings, "parser_threads_per_stream", None
+            ),
+            "materialized_day_limit": getattr(
+                scheduler_settings, "materialized_day_limit", None
+            ),
+            "worker_internal_threads": getattr(
+                scheduler_settings, "worker_internal_threads", None
+            ),
+        },
+        "max_compute_tasks_in_flight_observed": int(
+            getattr(
+                date_record,
+                "max_compute_tasks_in_flight_observed",
+                0,
+            )
+        ),
+        "max_busy_workers_observed": int(
+            getattr(date_record, "max_busy_workers_observed", 0)
+        ),
+        "retained_task_payload_bytes": 0,
+        "pending_calibration_specification_count": (
+            pending_calibration_count
+        ),
+        "pair_execution_plan": asdict(preflight_pair_execution),
+        "computed_specification_count": sum(
+            counts.get("computed", 0) for counts in factor_counts.values()
+        ),
+        "skipped_specification_count": sum(
+            counts.get("skipped", 0) for counts in factor_counts.values()
+        ),
+        **_aggregate_pair_candidate_telemetry(pair_candidate_stocks),
+        "timing_seconds": {
+            "daily_extraction": float(date_record.elapsed_seconds),
+            "daily_compute": float(
+                getattr(date_record, "compute_seconds", sum(stock_seconds))
+            ),
+            "factor_sum": float(sum(stock_seconds)),
+            "shard_write": float(write_seconds),
+            "day_preflight": float(day_preflight_seconds),
+            "day_universe_prepare": float(day_universe_prepare_seconds),
+            "day_result_validation": float(day_result_validation_seconds),
+            "day_callback": 0.0,
+            "day_commit": 0.0,
+            "day_manifest_finalize": 0.0,
+            "day_cleanup": float(day_cleanup_seconds),
+        },
+        "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+    }
+    if artifact_commit_contract_complete:
+        manifest["artifact_commit_schema"] = COMMIT_SCHEMA_VERSION
+    manifest["timing_seconds"]["day_manifest_finalize"] = float(
+        time.perf_counter() - day_manifest_finalize_started
+    )
+    return manifest
 
 
 def _universe_identity(frame: pd.DataFrame) -> dict[str, object]:

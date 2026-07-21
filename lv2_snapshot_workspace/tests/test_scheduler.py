@@ -286,6 +286,78 @@ def test_next_day_extract_overlaps_current_day_compute() -> None:
     assert result.max_materialized_days_observed == 2
 
 
+def test_day_callback_receives_payload_then_scheduler_releases_it() -> None:
+    observed: list[tuple[str, tuple[str, ...]]] = []
+    scheduler = DailyScheduler(
+        _settings(compute_workers=1),
+        loader=lambda plan, **_kwargs: _raw_day(plan),
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("callback", _Consumer("callback"))
+
+    def on_day_complete(date_record, records):
+        observed.append(
+            (
+                date_record.date,
+                tuple(record.payload["private_payload"] for record in records),
+            )
+        )
+
+    result = scheduler.run(
+        [
+            QueryPlan.create("2024-01-02", ["000001"]),
+            QueryPlan.create("2024-01-03", ["000001"]),
+        ],
+        on_day_complete=on_day_complete,
+    )
+
+    assert observed == [
+        ("2024-01-02", ("000001",)),
+        ("2024-01-03", ("000001",)),
+    ]
+    assert all(task.payload is None for task in result.tasks)
+    assert result.retained_task_payload_bytes == 0
+    assert result.day_callback_seconds >= 0.0
+    assert result.day_commit_seconds >= 0.0
+
+
+def test_day_callback_failure_stops_before_later_day_and_resume_recomputes(
+    tmp_path,
+) -> None:
+    committed = tmp_path / "committed"
+    callback_dates: list[str] = []
+
+    def callback(date_record, _records):
+        callback_dates.append(date_record.date)
+        if date_record.date == "2024-01-03":
+            raise RuntimeError("synthetic day finalizer failure")
+        committed.mkdir(exist_ok=True)
+        (committed / date_record.date).write_text("committed", encoding="utf-8")
+
+    scheduler = DailyScheduler(
+        _settings(compute_workers=1),
+        loader=lambda plan, **_kwargs: _raw_day(plan),
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("callback", _Consumer("callback"))
+    plans = [
+        QueryPlan.create(day, ["000001"])
+        for day in ("2024-01-02", "2024-01-03", "2024-01-04")
+    ]
+
+    with pytest.raises(RuntimeError, match="synthetic day finalizer failure"):
+        scheduler.run(plans, on_day_complete=callback)
+
+    assert callback_dates == ["2024-01-02", "2024-01-03"]
+    assert sorted(path.name for path in committed.iterdir()) == ["2024-01-02"]
+    remaining = [
+        plan for plan in plans if not (committed / plan.date).is_file()
+    ]
+    assert [plan.date for plan in remaining] == ["2024-01-03", "2024-01-04"]
+
+
 def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(tmp_path) -> None:
     def loader(plan, **_kwargs):
         if plan.date == "2024-01-03":

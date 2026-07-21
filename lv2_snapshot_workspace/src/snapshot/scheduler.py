@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field, replace
 import json
 import os
 from pathlib import Path
+import sys
 import threading
 import time
 from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
@@ -267,6 +268,10 @@ class DateRecord:
     code_count: int
     elapsed_seconds: float
     compute_seconds: float = 0.0
+    day_callback_seconds: float = 0.0
+    day_commit_seconds: float = 0.0
+    max_compute_tasks_in_flight_observed: int = 0
+    max_busy_workers_observed: int = 0
     error: str = ""
 
 
@@ -278,6 +283,9 @@ class SchedulerRun:
     max_materialized_days_observed: int = 0
     max_compute_tasks_in_flight_observed: int = 0
     max_busy_workers_observed: int = 0
+    retained_task_payload_bytes: int = 0
+    day_callback_seconds: float = 0.0
+    day_commit_seconds: float = 0.0
 
     def write_manifest(self, path: str | Path) -> Path:
         target = assert_allowed_derived_artifact(path, kind="manifest")
@@ -298,6 +306,9 @@ class SchedulerRun:
                 self.max_compute_tasks_in_flight_observed
             ),
             "max_busy_workers_observed": self.max_busy_workers_observed,
+            "retained_task_payload_bytes": self.retained_task_payload_bytes,
+            "day_callback_seconds": self.day_callback_seconds,
+            "day_commit_seconds": self.day_commit_seconds,
             "scheduler_phase_fields": [
                 "parent_prepare_and_submit",
                 "queue_wait",
@@ -426,6 +437,9 @@ class DailyScheduler:
         plans: Sequence[QueryPlan],
         *,
         manifest_path: str | Path | None = None,
+        on_day_complete: (
+            Callable[[DateRecord, Sequence[TaskRecord]], object] | None
+        ) = None,
     ) -> SchedulerRun:
         if not self._consumers:
             raise ValueError("at least one consumer must be registered")
@@ -447,6 +461,8 @@ class DailyScheduler:
         )
         max_compute_tasks_in_flight = 0
         max_busy_workers = 0
+        day_callback_seconds = 0.0
+        day_commit_seconds = 0.0
         _configure_worker_thread_environment(
             self.settings.worker_internal_threads
         )
@@ -516,20 +532,40 @@ class DailyScheduler:
                                     max_busy_workers,
                                     busy_peak,
                                 )
-                                task_records.extend(records)
-                                date_records.append(
-                                    DateRecord(
-                                        date=plan.date,
-                                        status="empty" if not codes else "done",
-                                        code_count=len(codes),
-                                        elapsed_seconds=(
-                                            loaded_day.extraction_seconds
-                                        ),
-                                        compute_seconds=(
-                                            time.perf_counter() - compute_started
-                                        ),
-                                    )
+                                date_record = DateRecord(
+                                    date=plan.date,
+                                    status="empty" if not codes else "done",
+                                    code_count=len(codes),
+                                    elapsed_seconds=(
+                                        loaded_day.extraction_seconds
+                                    ),
+                                    compute_seconds=(
+                                        time.perf_counter() - compute_started
+                                    ),
+                                    max_compute_tasks_in_flight_observed=(
+                                        compute_peak
+                                    ),
+                                    max_busy_workers_observed=busy_peak,
                                 )
+                                if on_day_complete is not None:
+                                    callback_started = time.perf_counter()
+                                    on_day_complete(date_record, tuple(records))
+                                    callback_elapsed = (
+                                        time.perf_counter() - callback_started
+                                    )
+                                    day_callback_seconds += callback_elapsed
+                                    day_commit_seconds += callback_elapsed
+                                    date_record = replace(
+                                        date_record,
+                                        day_callback_seconds=callback_elapsed,
+                                        day_commit_seconds=callback_elapsed,
+                                    )
+                                    records = [
+                                        replace(record, payload=None)
+                                        for record in records
+                                    ]
+                                task_records.extend(records)
+                                date_records.append(date_record)
                             finally:
                                 del raw
                                 loaded_day.release()
@@ -566,6 +602,12 @@ class DailyScheduler:
                 max_compute_tasks_in_flight
             ),
             max_busy_workers_observed=max_busy_workers,
+            retained_task_payload_bytes=sum(
+                _payload_retained_bytes(record.payload)
+                for record in task_records
+            ),
+            day_callback_seconds=day_callback_seconds,
+            day_commit_seconds=day_commit_seconds,
         )
         if tracker.active != 0:
             raise RuntimeError("materialized-day permit leaked after scheduler run")
@@ -703,6 +745,36 @@ class DailyScheduler:
                 )
             fill_pending()
         return outcomes, max_observed, _max_interval_overlap(worker_intervals)
+
+
+def _payload_retained_bytes(value: object, _seen: set[int] | None = None) -> int:
+    """Best-effort retained-size telemetry without serializing task payloads."""
+
+    if value is None:
+        return 0
+    seen = _seen if _seen is not None else set()
+    identity = id(value)
+    if identity in seen:
+        return 0
+    seen.add(identity)
+    if isinstance(value, pd.DataFrame):
+        return int(value.memory_usage(index=True, deep=True).sum())
+    if isinstance(value, pd.Series):
+        return int(value.memory_usage(index=True, deep=True))
+    nbytes = getattr(value, "nbytes", None)
+    if isinstance(nbytes, int):
+        return max(0, nbytes)
+    if isinstance(value, Mapping):
+        return int(sys.getsizeof(value)) + sum(
+            _payload_retained_bytes(key, seen)
+            + _payload_retained_bytes(item, seen)
+            for key, item in value.items()
+        )
+    if isinstance(value, (tuple, list, set, frozenset)):
+        return int(sys.getsizeof(value)) + sum(
+            _payload_retained_bytes(item, seen) for item in value
+        )
+    return int(sys.getsizeof(value))
 
 
 def _code_day_input(raw: RawDaySlice, code: str) -> CodeDayInput:
