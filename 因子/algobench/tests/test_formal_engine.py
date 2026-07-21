@@ -644,6 +644,15 @@ def test_sufficient_stream_never_writes_or_reopens_full_pairs(
         type(value).__name__ == "CalibrationSufficientResult"
         for value in result.pair_sink_results
     )
+    assert set(result.retained_bytes_by_artifact) == {
+        "pair_stream_summary_bytes",
+        "calibration_sink_bytes",
+        "pair_reducer_bytes",
+        "placebo_artifact_bytes",
+    }
+    assert result.retained_bytes_by_artifact["pair_stream_summary_bytes"] > 0
+    assert result.retained_bytes_by_artifact["calibration_sink_bytes"] > 0
+    assert result.retained_bytes_by_artifact["pair_reducer_bytes"] > 0
 
 
 def test_pair_sink_mode_mapping_fails_closed_without_required_plan_or_target():

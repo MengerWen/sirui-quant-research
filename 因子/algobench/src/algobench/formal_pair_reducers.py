@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, fields, is_dataclass, replace
 import hashlib
 import math
+import sys
 from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
 
@@ -225,7 +226,18 @@ class PairReductionResult:
             frames.extend(groups.values())
         return sum(
             int(frame.memory_usage(index=True, deep=True).sum()) for frame in frames
+        ) + _deep_container_bytes(self.burst_evidence)
+
+
+def _deep_container_bytes(value: object) -> int:
+    if isinstance(value, Mapping):
+        return sys.getsizeof(value) + sum(
+            _deep_container_bytes(key) + _deep_container_bytes(item)
+            for key, item in value.items()
         )
+    if isinstance(value, (tuple, list, set, frozenset)):
+        return sys.getsizeof(value) + sum(_deep_container_bytes(item) for item in value)
+    return sys.getsizeof(value)
 
 
 def pair_reduction_output_fingerprint(result: PairReductionResult) -> str:
@@ -652,7 +664,7 @@ class PairReducerSink:
         self._stream_metadata.clear()
 
     def retained_bytes(self) -> int:
-        return sum(
+        result = sum(
             reducer.retained_bytes()
             for reducer in (
                 *self.locals.values(),
@@ -664,6 +676,12 @@ class PairReducerSink:
             for groups in (reducer.split, reducer.merge)
             for frame in groups.values()
         )
+        result += sum(
+            _deep_container_bytes(reducer.parent)
+            + _deep_container_bytes(reducer.states)
+            for reducer in self.bursts.values()
+        )
+        return int(result)
 
 
 def _score_record_batch(

@@ -670,6 +670,7 @@ class FormalStockDayResult:
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
     cache_counts: Mapping[str, int] = field(default_factory=dict)
     retained_bytes_by_cache: Mapping[str, int] = field(default_factory=dict)
+    retained_bytes_by_artifact: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
 
 
@@ -1308,6 +1309,36 @@ class FormalFactorEngine:
         scorer_phase_seconds = dict(workspace.phase_seconds)
         cache_counts = dict(workspace.cache_counts)
         retained_bytes = dict(workspace.retained_bytes_by_cache())
+        calibration_result = next(
+            (
+                value
+                for value in artifacts.pair_sink_results
+                if type(value).__name__ == "CalibrationSufficientResult"
+            ),
+            None,
+        )
+        retained_artifacts = {
+            "pair_stream_summary_bytes": (
+                artifacts.pair_summary.retained_bytes()
+                if artifacts.pair_summary is not None
+                else 0
+            ),
+            "calibration_sink_bytes": (
+                calibration_result.retained_bytes()
+                if calibration_result is not None
+                else 0
+            ),
+            "pair_reducer_bytes": (
+                artifacts.pair_reduction_result.retained_bytes()
+                if artifacts.pair_reduction_result is not None
+                else 0
+            ),
+            "placebo_artifact_bytes": (
+                artifacts.placebo_sufficient.retained_bytes()
+                if artifacts.placebo_sufficient is not None
+                else 0
+            ),
+        }
         pair_reduction_counts = (
             dict(reduction_sink.plan.telemetry_counts)
             if reduction_sink is not None
@@ -1331,6 +1362,7 @@ class FormalFactorEngine:
             scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
             cache_counts=MappingProxyType(cache_counts),
             retained_bytes_by_cache=MappingProxyType(retained_bytes),
+            retained_bytes_by_artifact=MappingProxyType(retained_artifacts),
             pair_reduction_counts=MappingProxyType(pair_reduction_counts),
         )
 

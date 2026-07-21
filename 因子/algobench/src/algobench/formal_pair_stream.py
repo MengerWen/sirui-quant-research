@@ -52,6 +52,12 @@ class PairCandidateStreamSummary:
         replacement_order_ids.setflags(write=False)
         object.__setattr__(self, "replacement_order_ids", replacement_order_ids)
 
+    def retained_bytes(self) -> int:
+        return int(
+            self.replacement_order_ids.nbytes
+            + len(self.logical_fingerprint.encode("utf-8"))
+        )
+
 
 @dataclass(frozen=True)
 class PairCandidateStreamOutcome:
@@ -259,6 +265,15 @@ class ParquetPairCandidateSink:
         if self._temporary is not None and not self._published:
             self._temporary.unlink(missing_ok=True)
 
+    def retained_bytes(self) -> int:
+        # Accepted Arrow batches are never retained by this sink.  Parquet's
+        # native writer buffers are intentionally outside the Python ownership
+        # contract reported here.
+        return sum(
+            len(str(key).encode("utf-8")) + len(str(value).encode("utf-8"))
+            for key, value in self._metadata.items()
+        )
+
 
 def produce_pair_candidate_stream(
     lifecycle: pd.DataFrame,
@@ -427,6 +442,7 @@ def produce_pair_candidate_stream(
                 arrow_bytes += int(batch.nbytes)
                 replace_first_live_count += candidate.replace_first_live_count
                 replace_first_traded_count += candidate.replace_first_traded_count
+                del batch, candidate
         basic_rejected_count += enumeration_basic_rejected_count
         segment_rejected_count += enumeration_segment_rejected_count
         missing_segment_rejected_count += enumeration_missing_segment_rejected_count

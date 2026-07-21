@@ -728,6 +728,13 @@ class FormalPanelConsumer:
             if self.pair_scoring_mode == "shadow"
             else {"p2_pass": True, "p3_pass": True}
         )
+        artifact_retained_bytes = {
+            str(name): int(value)
+            for name, value in getattr(
+                result, "retained_bytes_by_artifact", {}
+            ).items()
+        }
+        artifact_retained_bytes.setdefault("compaction_buffer_bytes", 0)
         placebo_root = (
             formal_placebo_sufficient_root(self.output_root, item.code, item.date)
             if day_generation is None
@@ -979,6 +986,8 @@ class FormalPanelConsumer:
                 "retained_bytes_by_cache": dict(
                     getattr(result, "retained_bytes_by_cache", {})
                 ),
+                "retained_bytes_by_artifact": artifact_retained_bytes,
+                **artifact_retained_bytes,
                 **pair_telemetry,
             },
         )
@@ -1377,6 +1386,7 @@ def run_formal_panel(
         scheduler_phase_rows: list[dict[str, object]] = []
         cache_counts: Counter[str] = Counter()
         cache_retained_bytes: Counter[str] = Counter()
+        artifact_retained_bytes: Counter[str] = Counter()
         cache_retained_rows: list[dict[str, object]] = []
         pair_reduction_counts: Counter[str] = Counter()
         scorer_phase_totals: Counter[str] = Counter()
@@ -1490,6 +1500,14 @@ def run_formal_panel(
                     ).items()
                 }
                 cache_retained_bytes.update(retained)
+                artifact_retained_bytes.update(
+                    {
+                        str(name): int(value)
+                        for name, value in payload.get(
+                            "retained_bytes_by_artifact", {}
+                        ).items()
+                    }
+                )
                 cache_retained_rows.append(
                     {
                         "code": code,
@@ -1908,6 +1926,9 @@ def run_formal_panel(
             "cache_counts": dict(sorted(cache_counts.items())),
             "cache_retained_bytes": dict(
                 sorted(cache_retained_bytes.items())
+            ),
+            "artifact_retained_bytes": dict(
+                sorted(artifact_retained_bytes.items())
             ),
             "top_cache_retained_stocks": sorted(
                 cache_retained_rows,

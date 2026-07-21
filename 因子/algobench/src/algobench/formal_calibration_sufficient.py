@@ -90,7 +90,6 @@ _FORBIDDEN_COLUMN = re.compile(
 @dataclass
 class CalibrationSelectionState:
     candidate_hasher: Any
-    real_parts: list[pd.DataFrame] | None = None
     local_best: pd.DataFrame | None = None
     training_rows_before_qty: int = 0
     training_rows_after_qty: int = 0
@@ -99,7 +98,7 @@ class CalibrationSelectionState:
 
     @classmethod
     def create(cls) -> "CalibrationSelectionState":
-        return cls(candidate_hasher=hashlib.sha256(), real_parts=[])
+        return cls(candidate_hasher=hashlib.sha256())
 
     @property
     def candidate_hash(self) -> str:
@@ -118,6 +117,19 @@ class CalibrationSufficientResult:
     dropped_nontraining_rows: int
     stream_fingerprint: str | None = None
     selected_rows_fingerprint: str | None = None
+
+    def retained_bytes(self) -> int:
+        return int(
+            self.rows.nbytes
+            + sum(
+                len(value.encode("utf-8"))
+                for value in (
+                    self.candidate_hash,
+                    self.stream_fingerprint or "",
+                    self.selected_rows_fingerprint or "",
+                )
+            )
+        )
 
 
 def validate_calibration_columns(candidates: pd.DataFrame) -> None:
@@ -345,12 +357,22 @@ class CalibrationSufficientSink(PairCandidateSink):
                 self.result,
                 stream_fingerprint=stream_fingerprint,
             )
+        self._state.local_best = None
         return self.result
 
     def abort(self, exc: BaseException) -> None:
         del exc
         self.result = None
         self._stream_digest = None
+
+    def retained_bytes(self) -> int:
+        if self.result is not None:
+            return self.result.retained_bytes()
+        if self._state.local_best is None:
+            return 0
+        return int(
+            self._state.local_best.memory_usage(index=True, deep=True).sum()
+        )
 
 
 def calibration_sufficient_from_store(

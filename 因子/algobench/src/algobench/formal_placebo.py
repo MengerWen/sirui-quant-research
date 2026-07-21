@@ -204,6 +204,16 @@ class PlaceboSufficientArtifact:
     channel_nos: tuple[int, ...] = ()
     schema_version: str = PLACEBO_SUFFICIENT_SCHEMA_VERSION
 
+    def retained_bytes(self) -> int:
+        return int(
+            self.anchors.memory_usage(index=True, deep=True).sum()
+            + self.orders.memory_usage(index=True, deep=True).sum()
+            + len(self.fingerprint.encode("utf-8"))
+            + len(self.date.encode("utf-8"))
+            + len(self.code.encode("utf-8"))
+            + 8 * len(self.channel_nos)
+        )
+
     def __post_init__(self) -> None:
         _validate_columns(self.anchors, ANCHOR_COLUMNS, "placebo anchors")
         _validate_columns(self.orders, ORDER_COLUMNS, "placebo orders")
@@ -631,6 +641,7 @@ def write_placebo_sufficient_components(
         anchors_table,
         anchors_path,
     )
+    del anchors_table
     _record_seconds(telemetry, "placebo_anchor_write", anchor_write_seconds)
     order_encode_started = time_module.perf_counter()
     orders_table = pa.Table.from_pandas(artifact.orders, preserve_index=False)
@@ -683,7 +694,7 @@ def write_placebo_sufficient_components(
         time_module.perf_counter() - component_close_started,
     )
     cleanup_started = time_module.perf_counter()
-    del anchors_table, orders_table
+    del orders_table
     _record_seconds(
         telemetry,
         "placebo_post_write_cleanup",

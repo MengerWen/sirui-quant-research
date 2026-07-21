@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import fields
+import gc
 from pathlib import Path
 from typing import Mapping
+import weakref
 
 import pandas as pd
 from pandas.testing import assert_frame_equal
@@ -131,6 +133,16 @@ class _RejectPythonReplacementCollection:
         raise AssertionError("replacement IDs must not be collected row by row in a sink")
 
 
+class _WeakBatchSink(_RecordingSink):
+    def __init__(self) -> None:
+        super().__init__()
+        self.batches = []
+        self.references = []
+
+    def consume(self, batch: pa.RecordBatch) -> None:
+        self.references.append(weakref.ref(batch))
+
+
 def test_sinks_observe_same_bounded_immutable_batches_in_order():
     lifecycle, prestate = _inputs()
     first = _RecordingSink()
@@ -230,6 +242,27 @@ def test_summary_only_stream_does_not_require_a_business_sink():
     assert result.sink_results == ()
     assert result.summary.stats.candidate_row_count == 7
     assert result.summary.replacement_order_ids.tolist() == list(range(2, 9))
+    assert result.summary.retained_bytes() <= (
+        result.summary.stats.order_count * 8
+        + len(result.summary.logical_fingerprint.encode("utf-8"))
+    )
+
+
+def test_no_parquet_stream_releases_every_arrow_batch_reference():
+    lifecycle, prestate = _inputs(replacements=20)
+    sink = _WeakBatchSink()
+
+    result = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(sink,),
+        batch_config=PairCandidateBatchConfig(max_pairs_per_batch=2),
+    )
+    gc.collect()
+
+    assert result.store is None
+    assert sink.references
+    assert all(reference() is None for reference in sink.references)
 
 
 def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):

@@ -163,6 +163,10 @@ LINK = LinkScoringConfig(
 
 def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
     artifact = _artifact()
+    assert artifact.retained_bytes() >= (
+        artifact.anchors.memory_usage(index=True, deep=True).sum()
+        + artifact.orders.memory_usage(index=True, deep=True).sum()
+    )
     first = calibrate_nonrandom_repost(artifact, _edges(artifact), placebo=CONFIG, link=LINK)
     second = calibrate_nonrandom_repost(artifact, _edges(artifact), placebo=CONFIG, link=LINK)
 
