@@ -697,6 +697,7 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "consume_seconds": pytest.approx(0.02),
             "finish_seconds": pytest.approx(0.004),
             "retained_bytes": 256,
+            "market_impact_index_retained_bytes": 0,
         }
         assert telemetry["parquet_sink_instance_count"] == 2
         assert telemetry["pair_execution_plan"] == {

@@ -388,6 +388,7 @@ def _aggregate_pair_candidate_telemetry(
         "consume_calls",
         "consume_rows",
         "retained_bytes",
+        "market_impact_index_retained_bytes",
     )
     float_sink_fields = ("consume_seconds", "finish_seconds")
     for stock in stocks:
@@ -886,6 +887,9 @@ class FormalPanelConsumer:
                 "pair_reduction_counts": dict(
                     getattr(result, "pair_reduction_counts", {})
                 ),
+                "pair_reduction_telemetry": dict(
+                    getattr(result, "pair_reduction_telemetry", {})
+                ),
                 "retained_bytes_by_cache": dict(
                     getattr(result, "retained_bytes_by_cache", {})
                 ),
@@ -1351,6 +1355,8 @@ def run_formal_panel(
         cache_retained_bytes: Counter[str] = Counter()
         cache_retained_rows: list[dict[str, object]] = []
         pair_reduction_counts: Counter[str] = Counter()
+        pair_reduction_scalars: Counter[str] = Counter()
+        pair_reduction_signatures: dict[str, Counter[str]] = defaultdict(Counter)
         scorer_phase_totals: Counter[str] = Counter()
         table_rows: Counter[str] = Counter()
         table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
@@ -1453,6 +1459,11 @@ def run_formal_panel(
                     "pair_reduction_counts", {}
                 ).items():
                     pair_reduction_counts[str(name)] += int(value)
+                _accumulate_pair_reduction_telemetry(
+                    payload.get("pair_reduction_telemetry", {}),
+                    scalars=pair_reduction_scalars,
+                    signatures=pair_reduction_signatures,
+                )
                 for name, value in payload.get(
                     "scorer_phase_seconds", {}
                 ).items():
@@ -1728,6 +1739,10 @@ def run_formal_panel(
             "pair_reduction_counts": dict(
                 sorted(pair_reduction_counts.items())
             ),
+            "pair_reduction_telemetry": _pair_reduction_telemetry_payload(
+                pair_reduction_scalars,
+                pair_reduction_signatures,
+            ),
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
                 if hasattr(scheduler_run.settings, "quota")
@@ -1851,6 +1866,8 @@ def _finalize_formal_day(
     cache_retained_bytes: Counter[str] = Counter()
     cache_retained_rows: list[dict[str, object]] = []
     pair_reduction_counts: Counter[str] = Counter()
+    pair_reduction_scalars: Counter[str] = Counter()
+    pair_reduction_signatures: dict[str, Counter[str]] = defaultdict(Counter)
     scorer_phase_totals: Counter[str] = Counter()
     table_rows: Counter[str] = Counter()
     table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
@@ -1957,6 +1974,11 @@ def _finalize_formal_day(
                 "pair_reduction_counts", {}
             ).items():
                 pair_reduction_counts[str(name)] += int(value)
+            _accumulate_pair_reduction_telemetry(
+                payload.get("pair_reduction_telemetry", {}),
+                scalars=pair_reduction_scalars,
+                signatures=pair_reduction_signatures,
+            )
             for name, value in payload.get(
                 "scorer_phase_seconds", {}
             ).items():
@@ -2227,6 +2249,10 @@ def _finalize_formal_day(
             ),
         )[:20],
         "pair_reduction_counts": dict(sorted(pair_reduction_counts.items())),
+        "pair_reduction_telemetry": _pair_reduction_telemetry_payload(
+            pair_reduction_scalars,
+            pair_reduction_signatures,
+        ),
         "resource_configuration": {
             "cpu_quota": int(scheduler_settings.quota.cpu_cores)
             if hasattr(scheduler_settings, "quota")
@@ -2776,6 +2802,69 @@ def _validate_day_panel(
     missing = sorted(set(formal_columns).difference(panel.columns))
     if missing:
         raise ValueError(f"formal column contract missing columns: {missing[:10]}")
+
+
+def _accumulate_pair_reduction_telemetry(
+    payload: object,
+    *,
+    scalars: Counter[str],
+    signatures: dict[str, Counter[str]],
+) -> None:
+    if not isinstance(payload, Mapping):
+        return
+    for name in (
+        "accepted_batch_count",
+        "arrow_to_pandas_count",
+        "base_projection_seconds",
+        "retained_bytes",
+    ):
+        value = payload.get(name, 0)
+        if isinstance(value, (int, float)):
+            scalars[name] += value
+    raw_signatures = payload.get("signatures", {})
+    if not isinstance(raw_signatures, Mapping):
+        return
+    for signature, metrics in raw_signatures.items():
+        if not isinstance(metrics, Mapping):
+            continue
+        target = signatures[str(signature)]
+        for name in (
+            "derive_seconds",
+            "score_seconds",
+            "local_best_seconds",
+            "group_seconds",
+            "burst_seconds",
+            "transform_seconds",
+            "response_seconds",
+            "retained_bytes",
+        ):
+            value = metrics.get(name, 0)
+            if isinstance(value, (int, float)):
+                target[name] += value
+
+
+def _pair_reduction_telemetry_payload(
+    scalars: Mapping[str, int | float],
+    signatures: Mapping[str, Mapping[str, int | float]],
+) -> dict[str, object]:
+    return {
+        "accepted_batch_count": int(scalars.get("accepted_batch_count", 0)),
+        "arrow_to_pandas_count": int(scalars.get("arrow_to_pandas_count", 0)),
+        "base_projection_seconds": float(
+            scalars.get("base_projection_seconds", 0.0)
+        ),
+        "retained_bytes": int(scalars.get("retained_bytes", 0)),
+        "market_impact_index_retained_bytes": int(
+            scalars.get("market_impact_index_retained_bytes", 0)
+        ),
+        "signatures": {
+            str(signature): {
+                name: (int(value) if name == "retained_bytes" else float(value))
+                for name, value in sorted(metrics.items())
+            }
+            for signature, metrics in sorted(signatures.items())
+        },
+    }
 
 
 def _timing_distribution(values: Sequence[float]) -> dict[str, float]:

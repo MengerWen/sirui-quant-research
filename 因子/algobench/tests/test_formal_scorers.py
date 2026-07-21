@@ -7,6 +7,7 @@ import math
 import numpy as np
 
 import pandas as pd
+from pandas.testing import assert_frame_equal
 import pytest
 
 from algobench.formal_aggregation import CoverageThresholds, aggregate_order_scores
@@ -23,6 +24,7 @@ from algobench.formal_pairing import (
 )
 from algobench.formal_scorers import (
     FORMAL_SCORER_LOGICS,
+    build_market_impact_index,
     build_formal_scorer_registry,
     score_cancel_burst_membership,
     score_cancel_fraction,
@@ -48,6 +50,39 @@ from algobench.historical_baselines import (
     HIST_BASELINE_SCHEMA_VERSION,
     LIFETIME_HISTOGRAM_EDGES_SECONDS,
 )
+
+
+def test_market_impact_index_matches_legacy_side_sequence_mask_exactly():
+    rng = np.random.default_rng(20260721)
+    frame = pd.DataFrame(
+        {
+            "shock_seq": rng.integers(1, 500, size=1000).astype(object),
+            "shock_ts": pd.Timestamp(DAY) + pd.to_timedelta(
+                rng.integers(1, 500, size=1000), unit="ms"
+            ),
+            "response_side": rng.choice(["B", "S"], size=1000),
+            "payload": np.arange(1000, dtype=np.int64),
+        }
+    )
+    frame.loc[[17, 91], "shock_seq"] = [None, "invalid"]
+    index = build_market_impact_index(frame)
+
+    assert index is not None
+    assert index.retained_bytes() > 0
+    numeric = pd.to_numeric(frame["shock_seq"], errors="coerce")
+    for side in ("B", "S", "unknown"):
+        for lower, upper in ((0, 500), (20, 21), (99, 320), (400, 100)):
+            expected = frame.loc[
+                frame["response_side"].astype(str).eq(side)
+                & numeric.gt(lower)
+                & numeric.lt(upper)
+            ]
+            actual = index.between(
+                side,
+                lower_exclusive=lower,
+                upper_exclusive=upper,
+            )
+            assert_frame_equal(actual, expected, check_exact=True)
 
 
 DAY = "2024-01-02"

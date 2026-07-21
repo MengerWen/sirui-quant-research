@@ -286,6 +286,7 @@ class SharedArtifacts:
     order_prestate: pd.DataFrame
     pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
+    market_impact_index: object | None = None
     placebo_sufficient: PlaceboSufficientArtifact | None = None
     historical_baselines: Mapping[str, pd.DataFrame] = field(
         default_factory=lambda: MappingProxyType({})
@@ -595,6 +596,7 @@ class FormalStockDayResult:
     cache_counts: Mapping[str, int] = field(default_factory=dict)
     retained_bytes_by_cache: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
+    pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -878,6 +880,9 @@ def build_shared_artifacts(
     graph.build(selected)
     lifecycle = graph.get(Artifact.LIFECYCLE)
     event_prestate = graph.get(Artifact.PRESTATE)
+    market_impacts = graph.peek(Artifact.IMPACTS, pd.DataFrame())
+    from .formal_scorers import build_market_impact_index
+
     return SharedArtifacts(
         code=identity["code"],
         date=identity["date"],
@@ -885,7 +890,8 @@ def build_shared_artifacts(
         event_prestate=event_prestate,
         order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
         pair_candidates=graph.peek(Artifact.PAIRS),
-        market_impacts=graph.peek(Artifact.IMPACTS, pd.DataFrame()),
+        market_impacts=market_impacts,
+        market_impact_index=build_market_impact_index(market_impacts),
         placebo_sufficient=graph.peek(Artifact.PLACEBO),
         historical_baselines=MappingProxyType(
             {
@@ -1352,13 +1358,26 @@ class FormalFactorEngine:
         scorer_phase_seconds = dict(workspace.phase_seconds)
         cache_counts = dict(workspace.cache_counts)
         retained_bytes = dict(workspace.retained_bytes_by_cache())
+        pair_reduction_telemetry = (
+            reduction_sink.telemetry_details() if reduction_sink is not None else {}
+        )
         pair_reduction_counts = (
-            dict(reduction_sink.plan.telemetry_counts)
+            {
+                **dict(reduction_sink.plan.telemetry_counts),
+                "pair_reduction_accepted_batch_count": int(
+                    pair_reduction_telemetry.get("accepted_batch_count", 0)
+                ),
+                "pair_reduction_arrow_to_pandas_count": int(
+                    pair_reduction_telemetry.get("arrow_to_pandas_count", 0)
+                ),
+            }
             if reduction_sink is not None
             else {
                 "pair_reduction_signature_count": 0,
                 "pair_reduction_group_count": 0,
                 "pair_reduction_burst_count": 0,
+                "pair_reduction_accepted_batch_count": 0,
+                "pair_reduction_arrow_to_pandas_count": 0,
             }
         )
         workspace.clear()
@@ -1373,6 +1392,7 @@ class FormalFactorEngine:
             cache_counts=MappingProxyType(cache_counts),
             retained_bytes_by_cache=MappingProxyType(retained_bytes),
             pair_reduction_counts=MappingProxyType(pair_reduction_counts),
+            pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
         )
 
     def _static_skipped_stock_day_result(

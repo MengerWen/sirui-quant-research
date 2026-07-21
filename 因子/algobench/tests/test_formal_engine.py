@@ -722,6 +722,14 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     )
 
     assert result.pair_reduction_counts["pair_reduction_transform_count"] > 0
+    assert result.pair_reduction_counts[
+        "pair_reduction_accepted_batch_count"
+    ] > 0
+    assert result.pair_reduction_counts[
+        "pair_reduction_arrow_to_pandas_count"
+    ] == 0
+    assert result.pair_reduction_telemetry["arrow_to_pandas_count"] == 0
+    assert result.pair_reduction_telemetry["signatures"]
     if result.pair_candidates is not None:
         result.pair_candidates.close(remove_owned_staging=True)
 

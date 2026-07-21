@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_right
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from statistics import NormalDist
 import time
 from typing import Callable, Mapping
 
 import pandas as pd
+import numpy as np
 
 from .formal_chains import (
     AggressiveClusterArtifact,
@@ -65,6 +66,57 @@ from .formal_pair_reducers import (
     PairScoreSignature,
     pair_transform_identity,
 )
+
+
+@dataclass(frozen=True)
+class MarketImpactIndex:
+    """Causal side/sequence index over one immutable market-impact table."""
+
+    frame: pd.DataFrame
+    by_side: Mapping[str, tuple[np.ndarray, np.ndarray]]
+
+    def between(
+        self,
+        side: str,
+        *,
+        lower_exclusive: int,
+        upper_exclusive: int,
+    ) -> pd.DataFrame:
+        indexed = self.by_side.get(str(side))
+        if indexed is None or upper_exclusive <= lower_exclusive:
+            return self.frame.iloc[0:0]
+        sequences, positions = indexed
+        left = int(np.searchsorted(sequences, lower_exclusive, side="right"))
+        right = int(np.searchsorted(sequences, upper_exclusive, side="left"))
+        if left >= right:
+            return self.frame.iloc[0:0]
+        # Restore source order so exact-tie behaviour matches the legacy mask.
+        return self.frame.iloc[np.sort(positions[left:right])]
+
+    def retained_bytes(self) -> int:
+        return int(
+            sum(values.nbytes for indexed in self.by_side.values() for values in indexed)
+        )
+
+
+def build_market_impact_index(frame: pd.DataFrame) -> MarketImpactIndex | None:
+    if frame.empty or not {"response_side", "shock_seq"}.issubset(frame.columns):
+        return None
+    sequences = pd.to_numeric(frame["shock_seq"], errors="coerce").to_numpy(
+        dtype=np.float64
+    )
+    sides = frame["response_side"].astype(str).to_numpy(dtype=object)
+    positions = np.arange(len(frame), dtype=np.int64)
+    by_side: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    for side in sorted(set(map(str, sides))):
+        selected = positions[(sides == side) & np.isfinite(sequences)]
+        order = np.argsort(sequences[selected], kind="stable")
+        ordered_positions = selected[order]
+        ordered_sequences = sequences[ordered_positions]
+        ordered_sequences.setflags(write=False)
+        ordered_positions.setflags(write=False)
+        by_side[side] = (ordered_sequences, ordered_positions)
+    return MarketImpactIndex(frame=frame, by_side=by_side)
 
 
 FORMAL_SCORER_LOGICS = (
@@ -3755,11 +3807,19 @@ def _response_candidates_for_edge(
         return []
     side = str(edge.side)
     old_submit_seq = int(old.submit_seq)
-    selected = frame.loc[
-        frame["response_side"].astype(str).eq(side)
-        & pd.to_numeric(frame["shock_seq"], errors="coerce").gt(old_submit_seq)
-        & pd.to_numeric(frame["shock_seq"], errors="coerce").lt(int(action_seq))
-    ]
+    impact_index = artifacts.market_impact_index
+    if isinstance(impact_index, MarketImpactIndex):
+        selected = impact_index.between(
+            side,
+            lower_exclusive=old_submit_seq,
+            upper_exclusive=int(action_seq),
+        )
+    else:
+        selected = frame.loc[
+            frame["response_side"].astype(str).eq(side)
+            & pd.to_numeric(frame["shock_seq"], errors="coerce").gt(old_submit_seq)
+            & pd.to_numeric(frame["shock_seq"], errors="coerce").lt(int(action_seq))
+        ]
     excluded_ids = {int(edge.cancel_order_id), int(edge.replacement_order_id)}
     candidates: list[dict[str, object]] = []
     for impact in selected.itertuples(index=False):

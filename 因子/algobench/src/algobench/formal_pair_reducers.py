@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass, replace
+import hashlib
 import math
 import time
 from types import MappingProxyType
@@ -13,9 +14,8 @@ import pyarrow as pa
 
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
-    PAIR_CANDIDATE_DERIVED_COLUMNS,
+    PairCandidateBatchView,
     PairCandidateBuildStats,
-    derive_pair_candidate_columns,
     filter_candidate_sequence,
     reduce_local_best,
     score_candidate_components,
@@ -213,6 +213,7 @@ class PairReductionResult:
     transformed_local_best: Mapping[tuple[object, ...], pd.DataFrame]
     transform_errors: Mapping[tuple[object, ...], Exception]
     telemetry_counts: Mapping[str, int]
+    telemetry_details: Mapping[str, object] = field(default_factory=dict)
 
     def retained_bytes(self) -> int:
         frames = list(self.local_best.values())
@@ -493,13 +494,46 @@ class PairReducerSink:
             "pair_score_derive": 0.0,
             "pair_score_reduce": 0.0,
         }
+        self._accepted_batch_count = 0
+        self._arrow_to_pandas_count = 0
+        self._base_projection_seconds = 0.0
+        self._market_impact_index_retained_bytes = 0
+        self._signature_metrics = {
+            signature: {
+                "derive_seconds": 0.0,
+                "score_seconds": 0.0,
+                "local_best_seconds": 0.0,
+                "group_seconds": 0.0,
+                "burst_seconds": 0.0,
+                "transform_seconds": 0.0,
+                "response_seconds": 0.0,
+            }
+            for signature in plan.signatures
+        }
         self.result: PairReductionResult | None = None
 
     def set_telemetry_enabled(self, enabled: bool) -> None:
         self._telemetry_enabled = bool(enabled)
 
     def bind_context(self, artifacts: object) -> None:
-        from .formal_scorers import build_pair_stream_transform
+        from .formal_scorers import (
+            build_market_impact_index,
+            build_pair_stream_transform,
+        )
+
+        if is_dataclass(artifacts) and hasattr(artifacts, "market_impact_index"):
+            impact_index = build_market_impact_index(
+                getattr(artifacts, "market_impacts", pd.DataFrame())
+            )
+            self._market_impact_index_retained_bytes = (
+                int(impact_index.retained_bytes())
+                if impact_index is not None
+                else 0
+            )
+            artifacts = replace(
+                artifacts,
+                market_impact_index=impact_index,
+            )
 
         self._transforms = {
             spec: build_pair_stream_transform(
@@ -515,17 +549,32 @@ class PairReducerSink:
             reducer.begin(schema=schema, metadata=metadata)
 
     def consume(self, batch: pa.RecordBatch) -> None:
+        self.consume_view(PairCandidateBatchView.create(batch, metadata={}))
+
+    def consume_view(self, view: PairCandidateBatchView) -> None:
         if self.plan.transform_specs and len(self._transforms) != len(
             self.plan.transform_specs
         ):
             raise RuntimeError("pair transform reducers have no bound artifact context")
+        self._accepted_batch_count += 1
         derive_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
-        scored_by_signature = {
-            signature: _score_record_batch(batch, signature)
-            for signature in self.plan.signatures
-        }
+        base_started = time.perf_counter()
+        base_frame = pd.DataFrame(
+            {
+                column: view.array(column)
+                for column in PAIR_CANDIDATE_BASE_COLUMNS
+            }
+        )
+        self._base_projection_seconds += time.perf_counter() - base_started
+        scored_by_signature: dict[PairScoreSignature, pd.DataFrame] = {}
+        for signature in self.plan.signatures:
+            scored_by_signature[signature] = self._score_view_signature(
+                view,
+                base_frame,
+                signature,
+            )
         if derive_started is not None:
             self._phase_seconds["pair_score_derive"] += (
                 time.perf_counter() - derive_started
@@ -534,18 +583,35 @@ class PairReducerSink:
             time.perf_counter() if self._telemetry_enabled else None
         )
         for signature, frame in scored_by_signature.items():
+            started = time.perf_counter()
             self.locals[signature].consume_scored(frame)
+            self._signature_metrics[signature]["local_best_seconds"] += (
+                time.perf_counter() - started
+            )
         for spec, reducer in self.groups.items():
+            started = time.perf_counter()
             reducer.consume(scored_by_signature[spec.signature])
+            self._signature_metrics[spec.signature]["group_seconds"] += (
+                time.perf_counter() - started
+            )
         for spec, reducer in self.bursts.items():
+            started = time.perf_counter()
             reducer.consume(scored_by_signature[spec.signature])
+            self._signature_metrics[spec.signature]["burst_seconds"] += (
+                time.perf_counter() - started
+            )
         for spec, reducer in self.transform_reducers.items():
             if spec in self._transform_errors:
                 continue
             transform = self._transforms[spec]
             try:
+                started = time.perf_counter()
                 transformed = transform(scored_by_signature[spec.signature].copy())
                 reducer.consume_scored(transformed)
+                elapsed = time.perf_counter() - started
+                self._signature_metrics[spec.signature]["transform_seconds"] += elapsed
+                if _is_response_logic(spec.base_logic):
+                    self._signature_metrics[spec.signature]["response_seconds"] += elapsed
             except Exception as exc:
                 # A factor-specific blocked condition must not abort production
                 # for unrelated signatures.  The scorer re-raises it later.
@@ -587,6 +653,7 @@ class PairReducerSink:
                 {spec.identity: exc for spec, exc in self._transform_errors.items()}
             ),
             telemetry_counts=self.plan.telemetry_counts,
+            telemetry_details=MappingProxyType(self.telemetry_details()),
         )
         return self.result
 
@@ -615,42 +682,97 @@ class PairReducerSink:
     def telemetry_phase_seconds(self) -> Mapping[str, float]:
         return dict(self._phase_seconds)
 
+    def telemetry_details(self) -> dict[str, object]:
+        return {
+            "accepted_batch_count": int(self._accepted_batch_count),
+            "arrow_to_pandas_count": int(self._arrow_to_pandas_count),
+            "base_projection_seconds": float(self._base_projection_seconds),
+            "retained_bytes": int(self.retained_bytes()),
+            "market_impact_index_retained_bytes": int(
+                self._market_impact_index_retained_bytes
+            ),
+            "signatures": {
+                _signature_label(signature): {
+                    **{name: float(value) for name, value in metrics.items()},
+                    "retained_bytes": int(self.locals[signature].retained_bytes()),
+                    "cache_key": list(signature.cache_key),
+                }
+                for signature, metrics in self._signature_metrics.items()
+            },
+        }
+
+    def _score_view_signature(
+        self,
+        view: PairCandidateBatchView,
+        base_frame: pd.DataFrame,
+        signature: PairScoreSignature,
+    ) -> pd.DataFrame:
+        quantity_column = (
+            "abs_log_qty_ratio_cancelled"
+            if signature.quantity_component == "cancelled"
+            else "abs_log_qty_ratio_residual"
+        )
+        requested = [
+            "abs_delta_t_seconds",
+            "abs_delta_event_count",
+            quantity_column,
+        ]
+        if signature.include_price:
+            requested.append("price_distance_spread_units")
+        started = time.perf_counter()
+        frame = base_frame.copy()
+        for column in requested:
+            frame[column] = view.array(column)
+        filtered = filter_candidate_sequence(frame, signature.sequence)
+        self._signature_metrics[signature]["derive_seconds"] += (
+            time.perf_counter() - started
+        )
+        started = time.perf_counter()
+        scored = score_candidate_components(
+            filtered,
+            theta_wall_seconds=signature.theta_wall_seconds,
+            theta_events=signature.theta_events,
+            theta_qty=signature.theta_qty,
+            theta_price=signature.theta_price,
+            p=signature.p,
+            w_t=signature.w_t,
+            w_q=signature.w_q,
+            w_p=signature.w_p,
+            quantity_component=signature.quantity_component,
+            include_price=signature.include_price,
+        )
+        self._signature_metrics[signature]["score_seconds"] += (
+            time.perf_counter() - started
+        )
+        return scored
+
 
 def _score_record_batch(
     batch: pa.RecordBatch, signature: PairScoreSignature
 ) -> pd.DataFrame:
-    frame = pa.Table.from_batches([batch]).to_pandas()
-    quantity_column = (
-        "abs_log_qty_ratio_cancelled"
-        if signature.quantity_component == "cancelled"
-        else "abs_log_qty_ratio_residual"
+    sink = PairReducerSink(PairReductionPlan(signatures=(signature,)))
+    view = PairCandidateBatchView.create(batch, metadata={})
+    base = pd.DataFrame(
+        {column: view.array(column) for column in PAIR_CANDIDATE_BASE_COLUMNS}
     )
-    requested_derived = [
-        "abs_delta_t_seconds",
-        "abs_delta_event_count",
-        quantity_column,
-    ]
-    if signature.include_price:
-        requested_derived.append("price_distance_spread_units")
-    derived = derive_pair_candidate_columns(
-        batch, columns=requested_derived
-    )
-    for name, values in derived.items():
-        frame[name] = values
-    filtered = filter_candidate_sequence(frame, signature.sequence)
-    return score_candidate_components(
-        filtered,
-        theta_wall_seconds=signature.theta_wall_seconds,
-        theta_events=signature.theta_events,
-        theta_qty=signature.theta_qty,
-        theta_price=signature.theta_price,
-        p=signature.p,
-        w_t=signature.w_t,
-        w_q=signature.w_q,
-        w_p=signature.w_p,
-        quantity_component=signature.quantity_component,
-        include_price=signature.include_price,
-    )
+    return sink._score_view_signature(view, base, signature)
+
+
+def _signature_label(signature: PairScoreSignature) -> str:
+    digest = hashlib.sha256(repr(signature.cache_key).encode("utf-8")).hexdigest()[:12]
+    return f"signature_{digest}"
+
+
+def _is_response_logic(base_logic: str) -> bool:
+    return str(base_logic) in {
+        "queue_dilution_response",
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+        "unexpected_response",
+    }
 
 
 def _update_geometric(state: dict[str, object], prefix: str, value: object) -> None:

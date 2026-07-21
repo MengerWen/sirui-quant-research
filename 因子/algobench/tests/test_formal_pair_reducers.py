@@ -197,6 +197,35 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
     }
     assert all(value >= 0.0 for value in phase_seconds.values())
     assert sink.retained_bytes() > 0
+    details = sink.result.telemetry_details
+    assert details["accepted_batch_count"] == store.stats.batch_count
+    assert details["arrow_to_pandas_count"] == 0
+    assert details["retained_bytes"] == sink.retained_bytes()
+    assert len(details["signatures"]) == 1
+    signature_metrics = next(iter(details["signatures"].values()))
+    assert {
+        "derive_seconds",
+        "score_seconds",
+        "local_best_seconds",
+        "group_seconds",
+        "burst_seconds",
+        "transform_seconds",
+        "response_seconds",
+        "retained_bytes",
+        "cache_key",
+    } == set(signature_metrics)
+    assert all(
+        signature_metrics[name] >= 0.0
+        for name in (
+            "derive_seconds",
+            "score_seconds",
+            "local_best_seconds",
+            "group_seconds",
+            "burst_seconds",
+            "transform_seconds",
+            "response_seconds",
+        )
+    )
 
 
 def test_local_reducer_retained_bytes_do_not_grow_with_edges_for_fixed_anchor(tmp_path):
