@@ -1,0 +1,83 @@
+# Formal streaming rollout checklist
+
+更新时间：2026-07-21
+
+## 当前结论
+
+代码实施已完成到任务 11，并保留 `full / store / v2` 安全回滚路径。任务 12–14 是有进入条件的任务；当前没有相关人员强制全量边审计的决定，也没有任务 5–11 后的正式服务器 profile 或提取占比证据，因此均判定为“未触发”，不是发布 PASS。
+
+本地 shadow 只证明合成/reference 等价，不能替代 `000725`、`300803`、`002503`、`300773`、冻结基线 p50 股票、完整 `2020-01-02`、四日和 20 日服务器闸门。默认值不得在这些证据和相关人员批准前切换。
+
+## 实施记录
+
+| 范围 | revision | 本地结论 |
+| --- | --- | --- |
+| 冻结基线与连续执行规则 | `e7ec862`, `7421c6d` | 完成 |
+| 写盘 telemetry/基准 | `dc8ea71`, `25a2d03` | 完成 |
+| generation commit 与阶段持久化 | `d35da88`–`295d5eb` | 完成 |
+| 有界评分 cache 与 pair stream | `1264641`, `70e47a9` | 完成 |
+| 校准充分统计 | `b86f542` | 合成 shadow PASS；正式 P2 待执行 |
+| 在线评分 reducer | `5639a6d` | 64-spec 合成 store/shadow/stream PASS；正式 P3 待执行 |
+
+## 发布硬门
+
+- [ ] 已获得训练持久化工件模式的相关人员批准
+- [ ] shadow 校准等价性 PASS（五只代表股票和完整 `2020-01-02`）
+- [ ] shadow 评分等价性 PASS（五只代表股票和完整 `2020-01-02`）
+- [x] 旧版 reader 兼容性 PASS（本地 v1/v2 与 generation reader 回归）
+- [ ] 单日性能闸门 PASS
+- [ ] 四日性能/resume 闸门 PASS
+- [ ] 20 日存储/文件数量投影 PASS
+- [ ] cgroup 内存/swap guard PASS
+- [ ] 原始 L2 未持久化审计 PASS
+- [x] 已记录回滚参数
+
+任何未勾选硬门都表示“不得全量发布”，不得改写为推断通过。
+
+## 本地完整验证记录
+
+- 实施 revision：`5639a6d8e9c3ff8db3d110fe0ddf6df7b2fa079c`（任务 15 文档/benchmark 修改提交前）。
+- `full/store` engine config hash：`8dbb8f7c9c8defc44e725d8dc88c738ba70dfe7dcc43aeb3e46d4eabd3b6896d`。
+- `full/shadow` engine config hash：`4a8d73b1ec351d80c78e74e4b19eafce006735fdf5040818cde60179bed1b1f9`。
+- `python -m pytest lv2_snapshot_workspace/tests -m "not slow" --basetemp .pytest_tmp/lv2_full -q`：`70 passed in 9.16s`。
+- `python -m pytest 因子/algobench/tests -m "not slow" -q`：`496 passed, 7 skipped, 1 deselected in 102.79s`。
+- 合计：`566 passed, 7 skipped, 1 slow deselected`。
+
+PLAN 原始的双目录单命令在默认 pytest 导入模式下会因两个目录均存在 `test_server_paths.py` 而收集冲突；`--import-mode=importlib` 又与 algobench 测试的同级 helper 导入不兼容。因此按目录独立执行了完全相同的非 slow 范围。lv2 首次独立执行还遇到系统 `%TEMP%/pytest-of-19927` 权限错误，改用仓库内显式 `--basetemp` 后全部通过。这些是收集/临时目录问题，不记为业务测试 PASS 前的失败断言。
+
+## 服务器证据包要求
+
+每个证据包必须包含：
+
+- revision、`git status --short`、完整命令行、日期和 universe hash；
+- engine/config/registry hash；
+- `train_artifact_mode`、`pair_scoring_mode`、`pair_storage_schema`、artifact commit schema；
+- candidate hash、逻辑 fingerprint、行数/funnel、每撤单选择行数和 shadow 差异；
+- 写入子阶段、校准/评分 reducer、cache retained bytes 和 top-20 股票；
+- wall/CPU/peak memory/swap/throttling/pressure、物理字节数和文件数量；
+- orphan generation 可见性、注入 worker 失败后的 resume，以及原始 L2 未落盘审计；
+- 相对冻结基线的绝对值、delta、ratio 和独立 gate 布尔值。
+
+## 模式与回滚
+
+安全默认及回滚参数：
+
+```text
+--train-artifact-mode full
+--pair-scoring-mode store
+--pair-storage-schema v2
+```
+
+校准验证：`--train-artifact-mode shadow`。评分验证：`--pair-scoring-mode shadow`。在约定保留期结束前不得删除 v1/v2 reader、全量 store 路径或 store-based scorer。
+
+若 shadow、性能、内存、resume、存储或审计任一项失败：停止后续范围，保留失败 output root 和证据，切回上述三个参数；不得删除失败 generation、覆盖旧 manifest 或通过扩大内存上限掩盖问题。
+
+## 条件任务判定
+
+| 任务 | 进入条件 | 当前判定 |
+| --- | --- | --- |
+| 12 / pair v3 | P2 后相关人员仍要求持久化全部已接受边 | 未触发：没有批准/要求记录 |
+| 13 / typed lifecycle | 新 profile 显示 lifecycle/event conversion/prestate ≥ 剩余计算墙钟 15% | 未触发：没有任务 5–11 后正式 profile |
+| 14 / 多日提取流水化 | 单日 ≤15 分钟、物化日峰值 ≤2、提取占比 ≥35% | 未触发：没有合格单日证据 |
+
+重新评估时必须附原始 JSON/Markdown、revision、config hash 和完整命令；不能只提供口头结论。

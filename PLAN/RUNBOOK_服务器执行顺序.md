@@ -18,6 +18,13 @@
 - 本 RUNBOOK 不授权自动删除任何中止、历史、smoke 或正式产物。旧产物、时区错误产物、v2 smoke、v2 紧凑验收、OOM 失败 RUN_DIR、partial shards/candidates 和正式输出必须分根保存。
 - 所有 `【用户回填】` 项必须来自真实服务器命令；不得编造耗时、coverage、磁盘、placebo 分布或 idio 分布。
 
+### 2026-07-21 流式工件实现补充（服务器闸门仍待执行）
+
+- 已实现不可变 generation 提交、按 `train/score/all` 持久化、校准充分统计和在线评分 reducer。安全默认值固定为 `--train-artifact-mode full --pair-scoring-mode store`；没有相关人员批准和正式 P2/P3 证据时不得修改默认值。
+- P2 校准 shadow 必须显式传 `--train-artifact-mode shadow`；P3 评分 shadow 必须显式传 `--pair-scoring-mode shadow`。两种模式都会进入 run fingerprint/config hash，使用不同模式 `--resume` 必须 fail-closed。
+- 本地合成等价性不替代正式服务器闸门。任务 12 未获得“仍须持久化全部已接受边”的相关人员要求，任务 13/14 也没有满足进入条件的新性能报告，因此三项均记录为“未触发”，不得擅自实施。
+- 每次服务器报告必须归档 revision、dirty 状态、完整命令、universe/config hash、artifact/scoring/storage/commit schema、cache retained bytes、shadow 对比和冻结基线对比。发布状态以 `PLAN/formal-streaming-rollout-checklist.md` 为准。
+
 通用资源门：panel、labels 与 pilot 固定使用 `extract pool=4 / compute=8 / Arrow parser threads=8`，运行期间不得改变这三项参数。`extract_workers=4` 是 executor pool 配置，不等于允许四个完整交易日驻留；`materialized_day_limit=1` 是独立硬门。scheduler manifest 必须记录 `materialized_day_limit=1`、`max_materialized_days_observed<=1` 和 `max_compute_tasks_in_flight_observed<=8`。当前日所有 compute future 排空、`RawDaySlice` 引用清除并释放 permit 后，下一完整日才可物化。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。guard 必须区分 `cgroup_oom`、`memory_max_guard_cleanup`、`no_progress_watchdog` 和普通命令非零退出；OOM 后自动清空整个 scope 并发布 manifest，不依赖人工 `systemctl stop`，也不使用 `ps --pgroup`。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---

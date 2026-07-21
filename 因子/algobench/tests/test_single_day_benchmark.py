@@ -254,6 +254,11 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "engine_config_hash": "config-hash",
             "registry_hash": "registry-hash",
             "scorer_registry_hash": "scorer-registry-hash",
+            "train_artifact_mode": "full",
+            "train_artifact_schema": "pair_candidates_v2",
+            "train_artifact_approval_status": "safe_default_full",
+            "pair_scoring_mode": "store",
+            "artifact_commit_schema": "formal_artifact_commit_v1",
             "expected_codes": 2_196,
             "pair_candidate_raw_pair_count": 2_000_000,
             "pair_candidate_basic_rejected_count": 500_000,
@@ -341,6 +346,15 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "cache_counts": {
                 "pair_score_cache_hit": 11,
                 "pair_score_cache_miss": 2,
+            },
+            "cache_retained_bytes": {"matching": 2048, "pair_score": 0},
+            "top_cache_retained_stocks": [
+                {"code": "000001", "total_bytes": 2048}
+            ],
+            "pair_reduction_counts": {
+                "pair_reduction_signature_count": 0,
+                "pair_reduction_group_count": 0,
+                "pair_reduction_burst_count": 0,
             },
             "top_slow_stocks": [
                 {

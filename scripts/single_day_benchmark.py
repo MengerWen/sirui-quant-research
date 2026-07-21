@@ -672,6 +672,15 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     day_timing = dict(execution.get("daily_timing_seconds", {}))
     specification_counts = dict(execution.get("specification_counts", {}))
     cache_counts = dict(execution.get("cache_counts", {}))
+    cache_retained_bytes = dict(
+        execution.get("cache_retained_bytes", {})
+    )
+    pair_reduction_counts = dict(
+        execution.get("pair_reduction_counts", {})
+    )
+    top_cache_retained_stocks = list(
+        execution.get("top_cache_retained_stocks", ())
+    )
     scorer_phases = dict(execution.get("scorer_phase_seconds", {}))
     stock_phases = dict(
         execution.get("stock_day_phase_timing_seconds", {})
@@ -689,6 +698,10 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         f"- Baseline revision: `{report.get('baseline_revision')}`",
         f"- Universe hash: `{report.get('universe_hash')}`",
         f"- Config hash: `{report.get('config_hash')}`",
+        f"- Train artifact mode/schema: `{report.get('train_artifact_mode')}` / `{report.get('train_artifact_schema')}`",
+        f"- Train artifact approval: `{report.get('train_artifact_approval_status')}`",
+        f"- Pair scoring/storage mode: `{report.get('pair_scoring_mode')}` / `{report.get('pair_storage_schema')}`",
+        f"- Artifact commit schema: `{report.get('artifact_commit_schema')}`",
         f"- Wall time: {_format_duration(report.get('wall_seconds'))}",
         (
             "- Peak cgroup memory: "
@@ -825,6 +838,32 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             lines.append(f"- `{name}`: {int(value):,}")
     else:
         lines.append("- No cache counters were recorded.")
+    lines.extend(["", "### Cache retained bytes", ""])
+    if cache_retained_bytes:
+        lines.extend(
+            [
+                "| Cache | Retained bytes |",
+                "| --- | ---: |",
+                *[
+                    f"| `{name}` | {int(value):,} |"
+                    for name, value in sorted(cache_retained_bytes.items())
+                ],
+            ]
+        )
+    else:
+        lines.append("- No retained-byte diagnostics were recorded.")
+    if pair_reduction_counts:
+        lines.extend(["", "### Pair reduction plan", ""])
+        for name, value in sorted(pair_reduction_counts.items()):
+            lines.append(f"- `{name}`: {int(value):,}")
+    if top_cache_retained_stocks:
+        lines.extend(["", "### Highest cache-retained stocks", ""])
+        for value in top_cache_retained_stocks:
+            row = dict(value)
+            lines.append(
+                f"- `{row.get('code', '')}`: "
+                f"{_format_bytes(row.get('total_bytes'))}"
+            )
     lines.extend(["", "### Slowest stocks", ""])
     if top_slow_stocks:
         for value in top_slow_stocks:
@@ -1058,6 +1097,15 @@ def _summarize(args: argparse.Namespace) -> int:
         )
         and all(float(daily_phases[phase]) >= 0.0 for phase in FORMAL_DAY_PHASES)
     )
+    artifact_mode_contract_ok = bool(
+        day_telemetry is not None
+        and day_telemetry.get("train_artifact_mode")
+        in {"full", "shadow", "sufficient"}
+        and day_telemetry.get("pair_scoring_mode")
+        in {"store", "shadow", "stream"}
+        and day_telemetry.get("train_artifact_schema")
+        in {"pair_candidates_v2", "calibration_pair_sufficient_v1"}
+    )
     monitored_command = (
         [str(value) for value in metrics.get("command", ())]
         if metrics is not None
@@ -1083,6 +1131,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "isolated_no_resume": isolated_no_resume_ok,
         "pair_candidate_batch_bound": pair_batch_bound_ok,
         "telemetry_phase_contract": telemetry_phase_contract_ok,
+        "artifact_mode_contract": artifact_mode_contract_ok,
     }
     status = "PASS" if all(validations.values()) else "FAIL"
 
@@ -1261,6 +1310,15 @@ def _summarize(args: argparse.Namespace) -> int:
             day_values.get("scorer_phase_seconds", {})
         ),
         "cache_counts": dict(day_values.get("cache_counts", {})),
+        "cache_retained_bytes": dict(
+            day_values.get("cache_retained_bytes", {})
+        ),
+        "top_cache_retained_stocks": list(
+            day_values.get("top_cache_retained_stocks", ())
+        ),
+        "pair_reduction_counts": dict(
+            day_values.get("pair_reduction_counts", {})
+        ),
         "top_slow_stocks": list(day_values.get("top_slow_stocks", ())),
         "daily_timing_seconds": dict(day_values.get("timing_seconds", {})),
         "specification_counts": {
@@ -1298,6 +1356,22 @@ def _summarize(args: argparse.Namespace) -> int:
         "registry_hash": str(day_values.get("registry_hash", "")),
         "scorer_registry_hash": str(
             day_values.get("scorer_registry_hash", "")
+        ),
+        "train_artifact_mode": str(
+            day_values.get("train_artifact_mode", "")
+        ),
+        "train_artifact_schema": str(
+            day_values.get("train_artifact_schema", "")
+        ),
+        "train_artifact_approval_status": str(
+            day_values.get("train_artifact_approval_status", "")
+        ),
+        "pair_scoring_mode": str(day_values.get("pair_scoring_mode", "")),
+        "pair_storage_schema": str(
+            day_values.get("pair_candidate_schema_version", "pair_candidates_v2")
+        ),
+        "artifact_commit_schema": str(
+            day_values.get("artifact_commit_schema", "")
         ),
     }
     artifact_comparison_summary = {

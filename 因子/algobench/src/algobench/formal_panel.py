@@ -1045,6 +1045,9 @@ def run_formal_panel(
         }
         scheduler_phase_rows: list[dict[str, object]] = []
         cache_counts: Counter[str] = Counter()
+        cache_retained_bytes: Counter[str] = Counter()
+        cache_retained_rows: list[dict[str, object]] = []
+        pair_reduction_counts: Counter[str] = Counter()
         scorer_phase_totals: Counter[str] = Counter()
         table_rows: Counter[str] = Counter()
         table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
@@ -1129,6 +1132,24 @@ def run_formal_panel(
                 stock_phase_rows.append(phase_row)
                 for name, value in payload.get("cache_counts", {}).items():
                     cache_counts[str(name)] += int(value)
+                retained = {
+                    str(name): int(value)
+                    for name, value in payload.get(
+                        "retained_bytes_by_cache", {}
+                    ).items()
+                }
+                cache_retained_bytes.update(retained)
+                cache_retained_rows.append(
+                    {
+                        "code": code,
+                        "total_bytes": sum(retained.values()),
+                        "by_cache": retained,
+                    }
+                )
+                for name, value in payload.get(
+                    "pair_reduction_counts", {}
+                ).items():
+                    pair_reduction_counts[str(name)] += int(value)
                 for name, value in payload.get(
                     "scorer_phase_seconds", {}
                 ).items():
@@ -1382,6 +1403,19 @@ def run_formal_panel(
             )[:20],
             "scorer_phase_seconds": dict(sorted(scorer_phase_totals.items())),
             "cache_counts": dict(sorted(cache_counts.items())),
+            "cache_retained_bytes": dict(
+                sorted(cache_retained_bytes.items())
+            ),
+            "top_cache_retained_stocks": sorted(
+                cache_retained_rows,
+                key=lambda value: (
+                    -int(value["total_bytes"]),
+                    str(value["code"]),
+                ),
+            )[:20],
+            "pair_reduction_counts": dict(
+                sorted(pair_reduction_counts.items())
+            ),
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
                 if hasattr(scheduler_run.settings, "quota")
