@@ -208,6 +208,11 @@ def _load_inputs(
         )
         if not isinstance(manifest, dict):
             raise ValueError("placebo manifest must be an object")
+        if manifest.get("commit_schema_version") == "formal_artifact_commit_v1":
+            metadata = manifest.get("metadata")
+            if not isinstance(metadata, dict):
+                raise ValueError("placebo commit metadata must be an object")
+            manifest = metadata
     except (OSError, TypeError, ValueError) as exc:
         pair_store.close(remove_owned_staging=False)
         raise ValueError(

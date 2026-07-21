@@ -15,7 +15,6 @@ from datetime import time
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import re
 import time as time_module
@@ -25,6 +24,13 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+
+from .formal_artifact_commit import (
+    COMMIT_SCHEMA_VERSION,
+    ArtifactComponent,
+    begin_artifact_generation,
+    resolve_artifact_components,
+)
 
 
 PLACEBO_SUFFICIENT_SCHEMA_VERSION = "placebo_sufficient_v1"
@@ -444,9 +450,9 @@ def write_placebo_sufficient(
     if not isinstance(artifact, PlaceboSufficientArtifact):
         raise TypeError("artifact must be PlaceboSufficientArtifact")
     target = Path(root)
-    anchors_path = target / "anchors.parquet"
-    orders_path = target / "orders.parquet"
-    manifest_path = target / "manifest.json"
+    generation = begin_artifact_generation(target)
+    anchors_path = generation.component_path("anchors.parquet")
+    orders_path = generation.component_path("orders.parquet")
     anchor_encode_started = time_module.perf_counter()
     anchors_table = pa.Table.from_pandas(artifact.anchors, preserve_index=False)
     _record_seconds(
@@ -478,22 +484,39 @@ def write_placebo_sufficient(
         anchor_finalize_seconds + order_finalize_seconds,
     )
     identity = _artifact_identity(artifact)
+    manifest_metadata = {
+        "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        "fingerprint": artifact.fingerprint,
+        "date": identity[0],
+        "code": identity[1],
+        "channel_nos": list(identity[2]),
+        "anchor_rows": int(len(artifact.anchors)),
+        "order_rows": int(len(artifact.orders)),
+        "contains_raw_l2_rows": False,
+        "return_labels_read": False,
+        "state_time_bucket_seconds": STATE_TIME_BUCKET_SECONDS,
+        "state_intensity_bucket_seconds": STATE_INTENSITY_BUCKET_SECONDS,
+    }
     manifest_started = time_module.perf_counter()
-    _atomic_write_json(
-        {
-            "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-            "fingerprint": artifact.fingerprint,
-            "date": identity[0],
-            "code": identity[1],
-            "channel_nos": list(identity[2]),
-            "anchor_rows": int(len(artifact.anchors)),
-            "order_rows": int(len(artifact.orders)),
-            "contains_raw_l2_rows": False,
-            "return_labels_read": False,
-            "state_time_bucket_seconds": STATE_TIME_BUCKET_SECONDS,
-            "state_intensity_bucket_seconds": STATE_INTENSITY_BUCKET_SECONDS,
-        },
-        manifest_path,
+    manifest_path = generation.commit(
+        artifact_schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        components=[
+            ArtifactComponent(
+                name="anchors",
+                relative_path=anchors_path.name,
+                row_count=int(len(artifact.anchors)),
+                byte_size=int(anchors_path.stat().st_size),
+                logical_fingerprint=artifact.fingerprint,
+            ),
+            ArtifactComponent(
+                name="orders",
+                relative_path=orders_path.name,
+                row_count=int(len(artifact.orders)),
+                byte_size=int(orders_path.stat().st_size),
+                logical_fingerprint=artifact.fingerprint,
+            ),
+        ],
+        metadata=manifest_metadata,
     )
     _record_seconds(
         telemetry,
@@ -505,12 +528,30 @@ def write_placebo_sufficient(
 
 def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
     source = Path(root)
-    manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+    manifest_payload = json.loads(
+        (source / "manifest.json").read_text(encoding="utf-8")
+    )
+    if manifest_payload.get("commit_schema_version") == COMMIT_SCHEMA_VERSION:
+        components = resolve_artifact_components(
+            source,
+            expected_artifact_schema=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        )
+        manifest = manifest_payload.get("metadata")
+        if not isinstance(manifest, dict):
+            raise ValueError("placebo commit metadata must be an object")
+        anchors_path = components.get("anchors")
+        orders_path = components.get("orders")
+        if anchors_path is None or orders_path is None:
+            raise ValueError("placebo commit is missing anchors/orders components")
+    else:
+        manifest = manifest_payload
+        anchors_path = source / "anchors.parquet"
+        orders_path = source / "orders.parquet"
     anchors = _normalise_sufficient_frame(
-        pd.read_parquet(source / "anchors.parquet"), identity="anchors"
+        pd.read_parquet(anchors_path), identity="anchors"
     )
     orders = _normalise_sufficient_frame(
-        pd.read_parquet(source / "orders.parquet"), identity="orders"
+        pd.read_parquet(orders_path), identity="orders"
     )
     fingerprint = sufficient_fingerprint(anchors, orders)
     if manifest.get("schema_version") != PLACEBO_SUFFICIENT_SCHEMA_VERSION:
@@ -1240,21 +1281,7 @@ def _atomic_write_arrow_table(
     path: Path,
 ) -> tuple[float, float]:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
     write_started = time_module.perf_counter()
-    pq.write_table(table, temporary, compression="snappy")
+    pq.write_table(table, path, compression="snappy")
     write_seconds = time_module.perf_counter() - write_started
-    finalize_started = time_module.perf_counter()
-    os.replace(temporary, path)
-    finalize_seconds = time_module.perf_counter() - finalize_started
-    return write_seconds, finalize_seconds
-
-
-def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2),
-        encoding="utf-8",
-    )
-    os.replace(temporary, path)
+    return write_seconds, 0.0

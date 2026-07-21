@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import algobench.formal_placebo as formal_placebo
+
 from algobench.formal_placebo import (
     ANCHOR_COLUMNS,
     ORDER_COLUMNS,
@@ -190,6 +192,30 @@ def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
     )
     pd.testing.assert_frame_equal(restored.orders, expected_orders)
     assert restored.fingerprint == artifact.fingerprint
+
+
+def test_placebo_generation_failure_keeps_previous_commit_visible(
+    tmp_path,
+    monkeypatch,
+):
+    first = _artifact(count=2)
+    paths = write_placebo_sufficient(first, tmp_path)
+    previous_manifest = (tmp_path / "manifest.json").read_bytes()
+    assert all("generations" in path.parts for path in paths[:2])
+    assert not (tmp_path / "anchors.parquet").exists()
+    real_write = formal_placebo._atomic_write_arrow_table
+
+    def fail_orders(table, path):
+        if path.name == "orders.parquet":
+            raise OSError("injected order component failure")
+        return real_write(table, path)
+
+    monkeypatch.setattr(formal_placebo, "_atomic_write_arrow_table", fail_orders)
+    with pytest.raises(OSError, match="injected"):
+        write_placebo_sufficient(_artifact(count=3), tmp_path)
+
+    assert (tmp_path / "manifest.json").read_bytes() == previous_manifest
+    assert read_placebo_sufficient(tmp_path).fingerprint == first.fingerprint
 
 
 def test_placebo_randomized_assignments_are_locally_uniform() -> None:

@@ -35,7 +35,7 @@ def _under(root: Path, relative: Path, *, label: str) -> Path:
 
 def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    temporary = path.with_name(f".{path.name}.{uuid4().hex[:8]}.tmp")
     try:
         temporary.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
@@ -144,7 +144,7 @@ def begin_artifact_generation(root: str | Path) -> ArtifactGeneration:
     artifact_root = Path(root).expanduser().resolve()
     generations = artifact_root / "generations"
     generations.mkdir(parents=True, exist_ok=True)
-    generation_id = uuid4().hex
+    generation_id = uuid4().hex[:12]
     generation_root = generations / generation_id
     generation_root.mkdir()
     return ArtifactGeneration(
