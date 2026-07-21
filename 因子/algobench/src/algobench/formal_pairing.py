@@ -216,6 +216,21 @@ class PairCandidateBuildTarget:
         object.__setattr__(self, "path", Path(self.path))
 
 
+def _merge_sorted_unique_int64(
+    current: np.ndarray,
+    values: np.ndarray,
+) -> np.ndarray:
+    """Merge bounded order identities without per-edge Python objects."""
+
+    left = np.asarray(current, dtype=np.int64)
+    right = np.unique(np.asarray(values, dtype=np.int64))
+    if left.size == 0:
+        return right.copy()
+    if right.size == 0:
+        return left.copy()
+    return np.union1d(left, right).astype(np.int64, copy=False)
+
+
 @dataclass(frozen=True)
 class PairCandidateBuildStats:
     order_count: int

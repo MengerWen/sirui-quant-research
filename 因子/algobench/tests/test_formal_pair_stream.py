@@ -14,13 +14,17 @@ import pytest
 from algobench.formal_pair_stream import (
     PAIR_STREAM_TELEMETRY_PHASES,
     PairCandidateSink,
+    PairStreamSummarySink,
     ParquetPairCandidateSink,
+    ReducedPairCandidateSource,
     produce_pair_candidate_stream,
 )
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_ARROW_SCHEMA_V2,
     PairCandidateBatchConfig,
     PairCandidateBuildStats,
     build_pair_candidate_store,
+    pair_candidate_fingerprint,
 )
 
 
@@ -334,3 +338,105 @@ def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):
             assert getattr(streamed.stats, field.name) == getattr(direct.stats, field.name)
     assert streamed.date == direct.date == DAY
     assert streamed.code == direct.code == "000001"
+
+
+def test_summary_matches_parquet_without_creating_an_artifact(tmp_path):
+    lifecycle, prestate = _inputs()
+    config = PairCandidateBatchConfig(
+        cancel_batch_size=1,
+        max_pairs_per_batch=2,
+        parquet_row_group_rows=2,
+    )
+    summary_sink = PairStreamSummarySink()
+    result = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(
+            summary_sink,
+            ParquetPairCandidateSink(
+                target=tmp_path / "reference.parquet",
+                batch_config=config,
+            ),
+        ),
+        batch_config=config,
+    )
+    summary, store = result.sink_results
+
+    assert summary.stats == store.stats == result.stats
+    assert summary.replacement_order_ids.tolist() == [2, 3, 4, 5, 6, 7, 8]
+    assert summary.replacement_order_ids.tolist() == store.replacement_order_ids().tolist()
+    assert summary.logical_fingerprint == pair_candidate_fingerprint(store)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["reference.parquet"]
+    assert result.telemetry.sinks["summary"]["instance_count"] == 1
+    assert result.telemetry.sinks["summary"]["consume_rows"] == 7
+    assert result.stats.fingerprint_seconds >= 0.0
+    store.close()
+
+
+def test_summary_retained_bytes_scale_with_unique_order_ids_not_edges():
+    lifecycle, prestate = _inputs(replacements=1)
+    recording = _RecordingSink()
+    produce_pair_candidate_stream(lifecycle, prestate, sinks=(recording,))
+    batch = recording.batches[0]
+
+    one = PairStreamSummarySink()
+    one.begin(
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        metadata={"schema_version": "pair_candidates_v2", "date": DAY, "code": "000001"},
+    )
+    one.consume(batch)
+    one_bytes = one.retained_bytes()
+
+    repeated = PairStreamSummarySink()
+    repeated.begin(
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        metadata={"schema_version": "pair_candidates_v2", "date": DAY, "code": "000001"},
+    )
+    for _ in range(100):
+        repeated.consume(batch)
+
+    assert repeated.retained_bytes() == one_bytes
+
+
+def test_summary_abort_clears_mutable_state():
+    lifecycle, prestate = _inputs(replacements=1)
+    recording = _RecordingSink()
+    produce_pair_candidate_stream(lifecycle, prestate, sinks=(recording,))
+    summary = PairStreamSummarySink()
+    summary.begin(
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        metadata={"schema_version": "pair_candidates_v2", "date": DAY, "code": "000001"},
+    )
+    summary.consume(recording.batches[0])
+
+    summary.abort(RuntimeError("synthetic"))
+
+    assert summary.retained_bytes() == 0
+    assert summary.result is None
+
+
+def test_reduced_source_exposes_only_summary_contract(tmp_path):
+    lifecycle, prestate = _inputs()
+    sink = PairStreamSummarySink()
+    stream = produce_pair_candidate_stream(lifecycle, prestate, sinks=(sink,))
+    summary = stream.sink_results[0]
+    source = ReducedPairCandidateSource(
+        summary=summary,
+        _pair_scoring_mode="stream",
+        _pair_reduction_result={"synthetic": True},
+    )
+
+    assert source.stats == stream.stats
+    assert source.replacement_order_ids().tolist() == [2, 3, 4, 5, 6, 7, 8]
+    returned = source.replacement_order_ids()
+    returned[0] = -1
+    assert source.replacement_order_ids()[0] == 2
+    assert source.empty is False
+    assert source.logical_fingerprint == summary.logical_fingerprint
+    with pytest.raises(RuntimeError, match="non-materialized pair source"):
+        next(source.iter_record_batches())
+    with pytest.raises(RuntimeError, match="non-materialized pair source"):
+        next(source.iter_frames())
+    with pytest.raises(RuntimeError, match="non-materialized pair source"):
+        source.to_frame()
+    assert not list(tmp_path.iterdir())

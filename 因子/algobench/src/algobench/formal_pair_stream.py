@@ -8,6 +8,7 @@ consume the same immutable accepted batches.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
+import hashlib
 import math
 from pathlib import Path
 import re
@@ -99,6 +100,196 @@ class PairCandidateStreamResult:
     stats: pairing.PairCandidateBuildStats
     sink_results: tuple[object, ...]
     telemetry: PairStreamTelemetry
+
+
+@dataclass(frozen=True)
+class PairStreamSummary:
+    stats: pairing.PairCandidateBuildStats
+    replacement_order_ids: np.ndarray
+    logical_fingerprint: str | None
+
+    def __post_init__(self) -> None:
+        identities = np.asarray(
+            self.replacement_order_ids,
+            dtype=np.int64,
+        ).copy()
+        if identities.size and not np.array_equal(
+            identities,
+            np.unique(identities),
+        ):
+            raise ValueError(
+                "pair stream replacement_order_ids must be sorted and unique"
+            )
+        identities.flags.writeable = False
+        object.__setattr__(self, "replacement_order_ids", identities)
+
+
+@dataclass
+class ReducedPairCandidateSource:
+    """Small pair result that deliberately has no materialized row source."""
+
+    summary: PairStreamSummary
+    _pair_scoring_mode: str
+    _pair_reduction_result: object | None = None
+    _stream_telemetry: Mapping[str, object] | None = None
+
+    @property
+    def stats(self) -> pairing.PairCandidateBuildStats:
+        return self.summary.stats
+
+    @property
+    def empty(self) -> bool:
+        return self.stats.candidate_row_count == 0
+
+    @property
+    def logical_fingerprint(self) -> str | None:
+        return self.summary.logical_fingerprint
+
+    @property
+    def stream_telemetry(self) -> Mapping[str, object]:
+        return MappingProxyType(dict(self._stream_telemetry or {}))
+
+    def replacement_order_ids(self) -> np.ndarray:
+        return self.summary.replacement_order_ids.copy()
+
+    def iter_record_batches(self, *args, **kwargs):
+        del args, kwargs
+        raise RuntimeError("non-materialized pair source has no record batches")
+
+    def iter_frames(self, *args, **kwargs):
+        del args, kwargs
+        raise RuntimeError("non-materialized pair source has no record batches")
+
+    def to_frame(self, *args, **kwargs):
+        del args, kwargs
+        raise RuntimeError("non-materialized pair source has no record batches")
+
+    def close(self, *, remove_owned_staging: bool = True) -> None:
+        del remove_owned_staging
+
+
+class PairStreamSummarySink:
+    """Retain exact stream evidence without writing candidate rows."""
+
+    _pair_sink_kind = "summary"
+
+    def __init__(self) -> None:
+        self._metadata: dict[str, object] = {}
+        self._replacement_order_ids = np.empty(0, dtype=np.int64)
+        self._fingerprint_hasher: object | None = None
+        self._begun = False
+        self._telemetry_enabled = True
+        self._fingerprint_seconds = 0.0
+        self.result: PairStreamSummary | None = None
+
+    def set_telemetry_enabled(self, enabled: bool) -> None:
+        self._telemetry_enabled = bool(enabled)
+
+    def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        if self._begun:
+            raise RuntimeError("pair stream summary sink has already begun")
+        missing = sorted(
+            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V2.names)
+            - set(schema.names)
+        )
+        if missing:
+            raise KeyError(f"pair stream is missing summary fields: {missing}")
+        schema_version = str(metadata.get("schema_version", ""))
+        if schema_version != pairing.PAIR_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError(
+                "pair stream summary requires pair_candidates_v2 batches"
+            )
+        self._metadata = dict(metadata)
+        self._fingerprint_hasher = hashlib.sha256()
+        self._fingerprint_hasher.update(
+            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode(
+                "utf-8"
+            )
+        )
+        self._begun = True
+
+    def consume(self, batch: pa.RecordBatch) -> None:
+        if not self._begun or self._fingerprint_hasher is None:
+            raise RuntimeError("pair stream summary sink is not active")
+        replacement = batch.column(
+            batch.schema.get_field_index("replacement_order_id")
+        ).to_numpy(zero_copy_only=False)
+        self._replacement_order_ids = pairing._merge_sorted_unique_int64(
+            self._replacement_order_ids,
+            replacement,
+        )
+        fingerprint_started = (
+            time.perf_counter() if self._telemetry_enabled else None
+        )
+        derived = pairing.derive_pair_candidate_columns(
+            batch,
+            columns=pairing.PAIR_CANDIDATE_DERIVED_COLUMNS,
+        )
+        projected = pairing._project_v2_record_batch(
+            batch,
+            requested=pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS,
+            derived=derived,
+            metadata={
+                "schema_version": str(self._metadata["schema_version"]),
+                "date": str(self._metadata["date"]),
+                "code": str(self._metadata["code"]),
+            },
+        )
+        frame = pairing._normalise_canonical_frame(
+            projected.to_pandas(),
+            columns=pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS,
+        )
+        self._fingerprint_hasher.update(
+            pd.util.hash_pandas_object(
+                frame.loc[
+                    :, list(pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS)
+                ],
+                index=False,
+            )
+            .to_numpy(dtype="<u8")
+            .tobytes()
+        )
+        if fingerprint_started is not None:
+            self._fingerprint_seconds += (
+                time.perf_counter() - fingerprint_started
+            )
+
+    def finish(self, *, stats: pairing.PairCandidateBuildStats) -> object:
+        if not self._begun or self._fingerprint_hasher is None:
+            raise RuntimeError("pair stream summary sink is not active")
+        self.result = PairStreamSummary(
+            stats=replace(
+                stats,
+                fingerprint_seconds=self._fingerprint_seconds,
+            ),
+            replacement_order_ids=self._replacement_order_ids,
+            logical_fingerprint=(
+                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:"
+                f"{self._fingerprint_hasher.hexdigest()}"
+            ),
+        )
+        self._replacement_order_ids = np.empty(0, dtype=np.int64)
+        return self.result
+
+    def abort(self, exc: BaseException) -> None:
+        del exc
+        self._metadata.clear()
+        self._replacement_order_ids = np.empty(0, dtype=np.int64)
+        self._fingerprint_hasher = None
+        self._begun = False
+        self._fingerprint_seconds = 0.0
+        self.result = None
+
+    def telemetry_phase_seconds(self) -> Mapping[str, float]:
+        return {"pair_fingerprint": self._fingerprint_seconds}
+
+    def retained_bytes(self) -> int:
+        identities = (
+            self.result.replacement_order_ids
+            if self.result is not None
+            else self._replacement_order_ids
+        )
+        return int(identities.nbytes)
 
 
 def _sink_kind(sink: PairCandidateSink) -> str:
@@ -276,7 +467,7 @@ class ParquetPairCandidateSink:
         self._temporary: Path | None = None
         self._writer: pq.ParquetWriter | None = None
         self._metadata: dict[str, object] = {}
-        self._replacement_order_ids: set[int] = set()
+        self._replacement_order_ids = np.empty(0, dtype=np.int64)
         self._writer_open_seconds = 0.0
         self._parquet_write_seconds = 0.0
         self._published = False
@@ -317,7 +508,10 @@ class ParquetPairCandidateSink:
         replacement = batch.column(
             batch.schema.get_field_index("replacement_order_id")
         ).to_numpy(zero_copy_only=False)
-        self._replacement_order_ids.update(int(value) for value in replacement)
+        self._replacement_order_ids = pairing._merge_sorted_unique_int64(
+            self._replacement_order_ids,
+            replacement,
+        )
 
     def finish(self, *, stats: pairing.PairCandidateBuildStats) -> object:
         if self._writer is None or self._temporary is None:
@@ -368,9 +562,7 @@ class ParquetPairCandidateSink:
             date=str(self._metadata["date"]),
             code=str(self._metadata["code"]),
             batch_size=self._batch_config.max_pairs_per_batch,
-            _replacement_order_ids=np.asarray(
-                sorted(self._replacement_order_ids), dtype=np.int64
-            ),
+            _replacement_order_ids=self._replacement_order_ids.copy(),
             _owns_path=True,
             _artifact_root=(
                 generation_root.parent.parent
@@ -389,11 +581,10 @@ class ParquetPairCandidateSink:
             self._writer = None
         if self._temporary is not None and not self._published:
             self._temporary.unlink(missing_ok=True)
+        self._replacement_order_ids = np.empty(0, dtype=np.int64)
 
     def retained_bytes(self) -> int:
-        return int(self._replacement_order_ids.__sizeof__()) + (
-            len(self._replacement_order_ids) * int(0).__sizeof__()
-        )
+        return int(self._replacement_order_ids.nbytes)
 
 
 def produce_pair_candidate_stream(
@@ -595,7 +786,7 @@ def produce_pair_candidate_stream(
             phase_seconds["pair_parquet_consume"] = float(
                 sink_telemetry.get("parquet", {}).get("consume_seconds", 0.0)
             )
-            phase_seconds["pair_summary_consume"] = float(
+            summary_consume_seconds = float(
                 sink_telemetry.get("summary", {}).get("consume_seconds", 0.0)
             )
             for name in (
@@ -615,6 +806,11 @@ def produce_pair_candidate_stream(
                     "pair_fingerprint", 0.0
                 )
             )
+            phase_seconds["pair_summary_consume"] = max(
+                0.0,
+                summary_consume_seconds
+                - phase_seconds["pair_fingerprint"],
+            )
             dispatch_children = sum(
                 phase_seconds[name]
                 for name in (
@@ -625,6 +821,7 @@ def produce_pair_candidate_stream(
                     "pair_calibration_reduce",
                     "pair_score_derive",
                     "pair_score_reduce",
+                    "pair_fingerprint",
                 )
             )
             phase_seconds["pair_dispatch_remainder"] = max(
@@ -655,11 +852,23 @@ def produce_pair_candidate_stream(
             build_seconds=final_build_seconds,
             dispatch_seconds=dispatch_seconds,
             sink_finish_seconds=sink_finish_seconds,
+            fingerprint_seconds=phase_seconds["pair_fingerprint"],
         )
+        normalized_results: list[object] = []
         for result in results:
             if isinstance(result, pairing.PairCandidateStore):
                 result.stats = result_stats
                 result._stream_telemetry = telemetry.as_payload()
+                normalized_results.append(result)
+            elif isinstance(result, PairStreamSummary):
+                normalized_results.append(replace(result, stats=result_stats))
+            else:
+                normalized_results.append(result)
+        results = tuple(normalized_results)
+        for sink, result in zip(sinks, results):
+            if isinstance(sink, PairStreamSummarySink):
+                assert isinstance(result, PairStreamSummary)
+                sink.result = result
         return PairCandidateStreamResult(
             stats=result_stats,
             sink_results=results,
