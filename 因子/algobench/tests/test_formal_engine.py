@@ -206,6 +206,10 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert artifacts.pair_candidates.stats.candidate_row_count > 0
     assert set(artifacts.phase_seconds) == set(SHARED_ARTIFACT_PHASES)
     assert all(value >= 0 for value in artifacts.phase_seconds.values())
+    assert artifacts.phase_seconds["placebo_identity_build"] > 0.0
+    assert artifacts.placebo_sufficient.date == DAY
+    assert artifacts.placebo_sufficient.code == "000001"
+    assert artifacts.placebo_sufficient.channel_nos == (CHANNEL,)
     assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
     legacy_placebo = build_placebo_sufficient(
         artifacts.lifecycle,

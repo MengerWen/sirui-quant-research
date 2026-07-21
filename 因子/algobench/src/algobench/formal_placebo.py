@@ -199,6 +199,9 @@ class PlaceboSufficientArtifact:
     anchors: pd.DataFrame
     orders: pd.DataFrame
     fingerprint: str
+    date: str = ""
+    code: str = ""
+    channel_nos: tuple[int, ...] = ()
     schema_version: str = PLACEBO_SUFFICIENT_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
@@ -210,6 +213,22 @@ class PlaceboSufficientArtifact:
             raise ValueError("placebo orders contain duplicate identities")
         if not re.fullmatch(r"[0-9a-f]{64}", str(self.fingerprint)):
             raise ValueError("placebo sufficient fingerprint must be sha256")
+        if (not self.date or not self.code) and (
+            not self.anchors.empty or not self.orders.empty
+        ):
+            date, code, channel_nos = _identity_from_sufficient_frames(
+                self.anchors,
+                self.orders,
+            )
+            object.__setattr__(self, "date", date)
+            object.__setattr__(self, "code", code)
+            object.__setattr__(self, "channel_nos", channel_nos)
+        if self.date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", self.date):
+            raise ValueError("placebo sufficient date must be canonical")
+        if self.code and not re.fullmatch(r"[03]\d{5}", self.code):
+            raise ValueError("placebo sufficient code must be a six-digit SZSE code")
+        channels = tuple(sorted(dict.fromkeys(int(value) for value in self.channel_nos)))
+        object.__setattr__(self, "channel_nos", channels)
 
 
 @dataclass(frozen=True)
@@ -227,6 +246,7 @@ def build_placebo_sufficient(
     pair_candidates: pd.DataFrame | None = None,
     *,
     observed_replacement_ids: Collection[int] | np.ndarray | None = None,
+    telemetry: MutableMapping[str, float] | None = None,
 ) -> PlaceboSufficientArtifact:
     """Create minimal irreversible state-binned inputs from shared artifacts."""
 
@@ -404,7 +424,28 @@ def build_placebo_sufficient(
     anchors = _normalise_sufficient_frame(anchors, identity="anchors")
     orders = _normalise_sufficient_frame(orders, identity="orders")
     fingerprint = sufficient_fingerprint(anchors, orders)
-    return PlaceboSufficientArtifact(anchors=anchors, orders=orders, fingerprint=fingerprint)
+    identity_started = time_module.perf_counter()
+    dates = tuple(dict.fromkeys(life["date"].astype(str)))
+    codes = tuple(dict.fromkeys(life["code"].astype(str).str.zfill(6)))
+    if len(dates) != 1 or len(codes) != 1:
+        raise ValueError("placebo sufficient artifact must contain one stock-date")
+    channel_nos = tuple(
+        int(value)
+        for value in np.unique(_integer_array(life["channel_no"], default=-1))
+    )
+    _record_seconds(
+        telemetry,
+        "placebo_identity_build",
+        time_module.perf_counter() - identity_started,
+    )
+    return PlaceboSufficientArtifact(
+        anchors=anchors,
+        orders=orders,
+        fingerprint=fingerprint,
+        date=dates[0],
+        code=codes[0],
+        channel_nos=channel_nos,
+    )
 
 
 def empty_placebo_sufficient() -> PlaceboSufficientArtifact:
@@ -416,6 +457,9 @@ def empty_placebo_sufficient() -> PlaceboSufficientArtifact:
         anchors=anchors,
         orders=orders,
         fingerprint=sufficient_fingerprint(anchors, orders),
+        date="",
+        code="",
+        channel_nos=(),
     )
 
 
@@ -451,6 +495,7 @@ def write_placebo_sufficient(
     telemetry: MutableMapping[str, float] | None = None,
     artifact_commit_telemetry: ArtifactCommitTelemetry | None = None,
 ) -> tuple[Path, Path, Path]:
+    write_started = time_module.perf_counter()
     if not isinstance(artifact, PlaceboSufficientArtifact):
         raise TypeError("artifact must be PlaceboSufficientArtifact")
     target = Path(root)
@@ -471,42 +516,16 @@ def write_placebo_sufficient(
             for phase in ARTIFACT_COMMIT_PHASE_FIELDS
         ),
     )
-    anchor_encode_started = time_module.perf_counter()
-    anchors_table = pa.Table.from_pandas(artifact.anchors, preserve_index=False)
-    _record_seconds(
-        telemetry,
-        "placebo_anchor_encode",
-        time_module.perf_counter() - anchor_encode_started,
-    )
-    anchor_write_seconds, anchor_finalize_seconds = _atomic_write_arrow_table(
-        anchors_table,
-        anchors_path,
-    )
-    _record_seconds(telemetry, "placebo_anchor_write", anchor_write_seconds)
-
-    order_encode_started = time_module.perf_counter()
-    orders_table = pa.Table.from_pandas(artifact.orders, preserve_index=False)
-    _record_seconds(
-        telemetry,
-        "placebo_order_encode",
-        time_module.perf_counter() - order_encode_started,
-    )
-    order_write_seconds, order_finalize_seconds = _atomic_write_arrow_table(
-        orders_table,
-        orders_path,
-    )
-    _record_seconds(telemetry, "placebo_order_write", order_write_seconds)
-    _record_seconds(
-        telemetry,
-        "placebo_data_finalize",
-        anchor_finalize_seconds + order_finalize_seconds,
-    )
-    identity_started = time_module.perf_counter()
-    identity = _artifact_identity(artifact)
-    _record_seconds(
-        telemetry,
-        "placebo_identity_build",
-        time_module.perf_counter() - identity_started,
+    anchors_receipt, orders_receipt, identity = (
+        write_placebo_sufficient_components(
+            artifact,
+            anchors_path=anchors_path,
+            orders_path=orders_path,
+            anchors_relative_path=anchors_path.name,
+            orders_relative_path=orders_path.name,
+            telemetry=telemetry,
+            artifact_commit_telemetry=commit_telemetry,
+        )
     )
     manifest_metadata = {
         "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
@@ -526,33 +545,6 @@ def write_placebo_sufficient(
         for phase in ARTIFACT_COMMIT_PHASE_FIELDS
     }
     manifest_started = time_module.perf_counter()
-    def validate_rows(expected_rows: int):
-        def validate(path: Path) -> None:
-            if int(pq.ParquetFile(path).metadata.num_rows) != expected_rows:
-                raise ValueError("placebo Parquet row count mismatch")
-
-        return validate
-
-    anchors_receipt = close_artifact_component(
-        anchors_path,
-        name="anchors",
-        relative_path=anchors_path.name,
-        row_count=int(len(artifact.anchors)),
-        logical_fingerprint=artifact.fingerprint,
-        schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-        footer_validator=validate_rows(len(artifact.anchors)),
-        telemetry=commit_telemetry,
-    )
-    orders_receipt = close_artifact_component(
-        orders_path,
-        name="orders",
-        relative_path=orders_path.name,
-        row_count=int(len(artifact.orders)),
-        logical_fingerprint=artifact.fingerprint,
-        schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-        footer_validator=validate_rows(len(artifact.orders)),
-        telemetry=commit_telemetry,
-    )
     manifest_path = generation.commit(
         artifact_schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
         components=[anchors_receipt, orders_receipt],
@@ -570,20 +562,34 @@ def write_placebo_sufficient(
             float(getattr(commit_telemetry, phase))
             - commit_before_manifest[phase],
         )
-    cleanup_started = time_module.perf_counter()
-    del anchors_table
-    del orders_table
-    _record_seconds(
-        telemetry,
-        "placebo_post_write_cleanup",
-        time_module.perf_counter() - cleanup_started,
-    )
     for phase in ARTIFACT_COMMIT_PHASE_FIELDS:
         _record_seconds(
             telemetry,
             f"placebo_commit_{phase}",
             float(getattr(commit_telemetry, phase)),
         )
+    exclusive = (
+        "placebo_generation_prepare",
+        "placebo_anchor_encode",
+        "placebo_anchor_write",
+        "placebo_order_encode",
+        "placebo_order_write",
+        "placebo_data_finalize",
+        "placebo_component_close",
+        "placebo_manifest_write",
+        "placebo_post_write_cleanup",
+        "placebo_control",
+    )
+    _record_seconds(
+        telemetry,
+        "placebo_control",
+        max(
+            0.0,
+            time_module.perf_counter()
+            - write_started
+            - sum(float((telemetry or {}).get(name, 0.0)) for name in exclusive),
+        ),
+    )
     return anchors_path, orders_path, manifest_path
 
 
@@ -603,6 +609,7 @@ def write_placebo_sufficient_components(
 ]:
     """Close worker-owned placebo components without publishing a manifest."""
 
+    write_started = time_module.perf_counter()
     if not isinstance(artifact, PlaceboSufficientArtifact):
         raise TypeError("artifact must be PlaceboSufficientArtifact")
     anchors_path = Path(anchors_path)
@@ -637,14 +644,6 @@ def write_placebo_sufficient_components(
         "placebo_data_finalize",
         anchor_finalize_seconds + order_finalize_seconds,
     )
-    identity_started = time_module.perf_counter()
-    identity = _artifact_identity(artifact)
-    _record_seconds(
-        telemetry,
-        "placebo_identity_build",
-        time_module.perf_counter() - identity_started,
-    )
-
     def validate_rows(expected_rows: int):
         def validate(path: Path) -> None:
             if int(pq.ParquetFile(path).metadata.num_rows) != expected_rows:
@@ -652,6 +651,7 @@ def write_placebo_sufficient_components(
 
         return validate
 
+    component_close_started = time_module.perf_counter()
     anchors_receipt = close_artifact_component(
         anchors_path,
         name="anchors",
@@ -672,6 +672,11 @@ def write_placebo_sufficient_components(
         footer_validator=validate_rows(len(artifact.orders)),
         telemetry=commit_telemetry,
     )
+    _record_seconds(
+        telemetry,
+        "placebo_component_close",
+        time_module.perf_counter() - component_close_started,
+    )
     cleanup_started = time_module.perf_counter()
     del anchors_table, orders_table
     _record_seconds(
@@ -679,7 +684,31 @@ def write_placebo_sufficient_components(
         "placebo_post_write_cleanup",
         time_module.perf_counter() - cleanup_started,
     )
-    return anchors_receipt, orders_receipt, identity
+    exclusive = (
+        "placebo_anchor_encode",
+        "placebo_anchor_write",
+        "placebo_order_encode",
+        "placebo_order_write",
+        "placebo_data_finalize",
+        "placebo_component_close",
+        "placebo_post_write_cleanup",
+        "placebo_control",
+    )
+    _record_seconds(
+        telemetry,
+        "placebo_control",
+        max(
+            0.0,
+            time_module.perf_counter()
+            - write_started
+            - sum(float((telemetry or {}).get(name, 0.0)) for name in exclusive),
+        ),
+    )
+    return (
+        anchors_receipt,
+        orders_receipt,
+        (artifact.date, artifact.code, artifact.channel_nos),
+    )
 
 
 def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
@@ -718,7 +747,12 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
     if manifest.get("fingerprint") != fingerprint:
         raise ValueError("placebo sufficient fingerprint mismatch")
     return PlaceboSufficientArtifact(
-        anchors=anchors, orders=orders, fingerprint=fingerprint
+        anchors=anchors,
+        orders=orders,
+        fingerprint=fingerprint,
+        date=str(manifest.get("date", "")),
+        code=str(manifest.get("code", "")),
+        channel_nos=tuple(int(value) for value in manifest.get("channel_nos", ())),
     )
 
 
@@ -1235,22 +1269,31 @@ def _empty_calibration(
     )
 
 
-def _artifact_identity(
-    artifact: PlaceboSufficientArtifact,
+def _identity_from_sufficient_frames(
+    anchors: pd.DataFrame,
+    orders: pd.DataFrame,
 ) -> tuple[str, str, tuple[int, ...]]:
-    frames = [frame for frame in (artifact.anchors, artifact.orders) if not frame.empty]
+    frames = [frame for frame in (anchors, orders) if not frame.empty]
     if not frames:
         return "", "", ()
-    combined = pd.concat(
-        [frame.loc[:, ["date", "code", "channel_no"]] for frame in frames],
-        ignore_index=True,
-    ).drop_duplicates()
-    stock_days = combined.loc[:, ["date", "code"]].drop_duplicates()
+    stock_days = {
+        (str(date), str(code).zfill(6))
+        for frame in frames
+        for date, code in zip(frame["date"], frame["code"])
+    }
     if len(stock_days) != 1:
         raise ValueError("placebo sufficient artifact must contain one stock-date")
-    row = stock_days.iloc[0]
-    channels = tuple(sorted(int(value) for value in combined["channel_no"].unique()))
-    return str(row["date"]), str(row["code"]), channels
+    date, code = next(iter(stock_days))
+    channels = tuple(
+        sorted(
+            {
+                int(value)
+                for frame in frames
+                for value in frame["channel_no"].to_numpy(copy=False)
+            }
+        )
+    )
+    return date, code, channels
 
 
 def _combined_config_hash(placebo: PlaceboConfig, link: LinkScoringConfig) -> str:
@@ -1439,9 +1482,9 @@ def _atomic_write_arrow_table(
     table: pa.Table,
     path: Path,
 ) -> tuple[float, float]:
-    finalize_started = time_module.perf_counter()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    finalize_seconds = time_module.perf_counter() - finalize_started
+    if not path.parent.is_dir():
+        raise FileNotFoundError(f"placebo component parent is not prepared: {path.parent}")
+    finalize_seconds = 0.0
     write_started = time_module.perf_counter()
     pq.write_table(table, path, compression="snappy")
     write_seconds = time_module.perf_counter() - write_started

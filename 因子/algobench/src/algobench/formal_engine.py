@@ -82,6 +82,7 @@ SHARED_ARTIFACT_PHASES = (
     "pair_parquet_write",
     "pair_replacement_id_collect",
     "market_impacts_build",
+    "placebo_identity_build",
     "placebo_build",
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
@@ -719,12 +720,20 @@ def build_shared_artifacts(
             time.perf_counter() - started
         )
         started = time.perf_counter()
+        identity_before = phase_seconds["placebo_identity_build"]
         value = build_placebo_sufficient(
             graph.get(Artifact.LIFECYCLE),
             graph.get(Artifact.PRESTATE),
             observed_replacement_ids=replacement_order_ids,
+            telemetry=phase_seconds,
         )
-        phase_seconds["placebo_build"] = time.perf_counter() - started
+        identity_seconds = (
+            phase_seconds["placebo_identity_build"] - identity_before
+        )
+        phase_seconds["placebo_build"] = max(
+            0.0,
+            time.perf_counter() - started - identity_seconds,
+        )
         return value
 
     graph = ArtifactGraph(

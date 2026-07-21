@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 import numpy as np
 import pandas as pd
@@ -182,7 +183,8 @@ def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
         "placebo_order_write",
         "placebo_manifest_write",
         "placebo_data_finalize",
-        "placebo_identity_build",
+        "placebo_component_close",
+        "placebo_control",
         "placebo_post_write_cleanup",
         "placebo_generation_prepare",
         "placebo_commit_generation_begin_seconds",
@@ -215,6 +217,45 @@ def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
     )
     pd.testing.assert_frame_equal(restored.orders, expected_orders)
     assert restored.fingerprint == artifact.fingerprint
+    assert (restored.date, restored.code, restored.channel_nos) == (
+        artifact.date,
+        artifact.code,
+        artifact.channel_nos,
+    )
+
+
+def test_writer_uses_precomputed_identity_without_concat_or_dedup(
+    tmp_path,
+    monkeypatch,
+):
+    artifact = _artifact(count=1_000, channels=(7, 8))
+
+    def reject(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("writer must not rescan identity rows")
+
+    monkeypatch.setattr(pd, "concat", reject)
+    monkeypatch.setattr(pd.DataFrame, "drop_duplicates", reject)
+    telemetry: dict[str, float] = {}
+    started = time.perf_counter()
+    write_placebo_sufficient(artifact, tmp_path, telemetry=telemetry)
+    wall = time.perf_counter() - started
+    exclusive = (
+        "placebo_generation_prepare",
+        "placebo_anchor_encode",
+        "placebo_anchor_write",
+        "placebo_order_encode",
+        "placebo_order_write",
+        "placebo_data_finalize",
+        "placebo_component_close",
+        "placebo_manifest_write",
+        "placebo_post_write_cleanup",
+        "placebo_control",
+    )
+    residual = max(0.0, wall - sum(telemetry[name] for name in exclusive))
+
+    assert "placebo_identity_build" not in telemetry
+    assert residual <= wall * 0.02
 
 
 def test_placebo_generation_failure_keeps_previous_commit_visible(
