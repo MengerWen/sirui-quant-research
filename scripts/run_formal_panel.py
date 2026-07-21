@@ -37,6 +37,7 @@ from algobench.formal_panel import (  # noqa: E402
 from algobench.formal_day_buckets import (  # noqa: E402
     DEFAULT_DERIVED_BUCKET_COUNT,
 )
+from algobench.formal_event_replay import EVENT_REPLAY_MODES  # noqa: E402
 
 
 def _parse_codes(value: str) -> tuple[str, ...]:
@@ -129,6 +130,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="pair reduction path; store remains the safe default",
     )
     parser.add_argument(
+        "--event-replay-mode",
+        choices=EVENT_REPLAY_MODES,
+        default="legacy",
+        help="prestate/lifecycle replay path; legacy remains the safe default",
+    )
+    parser.add_argument(
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
@@ -161,6 +168,7 @@ def main(argv: list[str] | None = None) -> int:
         output_root=args.output_root,
         train_artifact_mode=args.train_artifact_mode,
         pair_scoring_mode=args.pair_scoring_mode,
+        event_replay_mode=args.event_replay_mode,
         derived_scratch_root=args.derived_scratch_root,
         derived_bucket_count=args.derived_bucket_count,
     )

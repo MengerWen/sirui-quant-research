@@ -1,0 +1,170 @@
+"""Shared prestate/lifecycle replay with an exact legacy shadow gate."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from types import MappingProxyType
+import time
+from typing import Mapping
+
+import pandas as pd
+
+from .event_prestate import build_event_prestate
+from .event_windows import EventWindows
+from .formal_lifecycle import (
+    begin_formal_lifecycle_replay,
+    build_formal_lifecycle,
+)
+
+
+EVENT_REPLAY_MODES = ("legacy", "shadow", "fused")
+
+
+@dataclass(frozen=True)
+class FormalEventReplayResult:
+    event_prestate: pd.DataFrame
+    lifecycle: pd.DataFrame
+    phase_seconds: Mapping[str, float]
+
+
+def build_formal_event_replay(
+    windows: EventWindows,
+    *,
+    mode: str = "legacy",
+    top_n: int = 5,
+    trade_lookback_ms: int = 1000,
+) -> FormalEventReplayResult:
+    """Build both schemas, optionally comparing fused output to legacy."""
+
+    selected = str(mode)
+    if selected not in EVENT_REPLAY_MODES:
+        raise ValueError(
+            f"event replay mode must be one of {EVENT_REPLAY_MODES}, got {mode!r}"
+        )
+    if selected == "legacy":
+        return _build_legacy(
+            windows,
+            top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms,
+        )
+    if selected == "fused":
+        return _build_fused(
+            windows,
+            top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms,
+        )
+
+    legacy_started = time.perf_counter()
+    legacy = _build_legacy(
+        windows,
+        top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms,
+    )
+    legacy_seconds = time.perf_counter() - legacy_started
+    fused_started = time.perf_counter()
+    fused = _build_fused(
+        windows,
+        top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms,
+    )
+    fused_seconds = time.perf_counter() - fused_started
+    _assert_exact("event_prestate", legacy.event_prestate, fused.event_prestate)
+    _assert_exact("lifecycle", legacy.lifecycle, fused.lifecycle)
+    return FormalEventReplayResult(
+        event_prestate=fused.event_prestate,
+        lifecycle=fused.lifecycle,
+        phase_seconds=MappingProxyType(
+            {
+                **dict(fused.phase_seconds),
+                "event_replay_shadow_legacy": float(legacy_seconds),
+                "event_replay_shadow_fused": float(fused_seconds),
+            }
+        ),
+    )
+
+
+def _build_legacy(
+    windows: EventWindows,
+    *,
+    top_n: int,
+    trade_lookback_ms: int,
+) -> FormalEventReplayResult:
+    started = time.perf_counter()
+    prestate = build_event_prestate(
+        windows,
+        top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms,
+    )
+    prestate_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+    lifecycle_seconds = time.perf_counter() - started
+    return FormalEventReplayResult(
+        event_prestate=prestate,
+        lifecycle=lifecycle,
+        phase_seconds=MappingProxyType(
+            {
+                "event_prestate_build": float(prestate_seconds),
+                "lifecycle_build": float(lifecycle_seconds),
+                "event_replay_total": float(
+                    prestate_seconds + lifecycle_seconds
+                ),
+            }
+        ),
+    )
+
+
+def _build_fused(
+    windows: EventWindows,
+    *,
+    top_n: int,
+    trade_lookback_ms: int,
+) -> FormalEventReplayResult:
+    if windows.context_events.empty and windows.evidence_events.empty:
+        return _build_legacy(
+            windows,
+            top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms,
+        )
+    started = time.perf_counter()
+    lifecycle_replay = begin_formal_lifecycle_replay(windows)
+    prestate = build_event_prestate(
+        windows,
+        top_n=top_n,
+        trade_lookback_ms=trade_lookback_ms,
+        lifecycle_replay=lifecycle_replay,
+    )
+    lifecycle = lifecycle_replay.finish()
+    total_seconds = time.perf_counter() - started
+    lifecycle_seconds = float(lifecycle_replay.elapsed_seconds)
+    return FormalEventReplayResult(
+        event_prestate=prestate,
+        lifecycle=lifecycle,
+        phase_seconds=MappingProxyType(
+            {
+                "event_prestate_build": float(
+                    max(total_seconds - lifecycle_seconds, 0.0)
+                ),
+                "lifecycle_build": lifecycle_seconds,
+                "event_replay_total": float(total_seconds),
+            }
+        ),
+    )
+
+
+def _assert_exact(name: str, expected: pd.DataFrame, actual: pd.DataFrame) -> None:
+    try:
+        pd.testing.assert_frame_equal(
+            expected,
+            actual,
+            check_exact=True,
+            check_dtype=True,
+            check_like=False,
+        )
+    except AssertionError as exc:
+        raise RuntimeError(f"{name} fused replay differs from legacy: {exc}") from exc
+    if expected.attrs != actual.attrs:
+        raise RuntimeError(
+            f"{name} fused replay attrs differ from legacy: "
+            f"expected={expected.attrs!r} actual={actual.attrs!r}"
+        )

@@ -584,6 +584,11 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
     assert EngineConfig(train_artifact_mode="full").config_hash != EngineConfig(
         train_artifact_mode="sufficient"
     ).config_hash
+    assert EngineConfig(event_replay_mode="legacy").config_hash != EngineConfig(
+        event_replay_mode="fused"
+    ).config_hash
+    with pytest.raises(ValueError, match="event_replay_mode"):
+        EngineConfig(event_replay_mode="invalid")
     for result in results.values():
         if result.pair_candidates is not None:
             result.pair_candidates.close(remove_owned_staging=True)

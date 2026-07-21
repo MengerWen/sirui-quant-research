@@ -24,6 +24,11 @@ import yaml
 
 from .event_prestate import build_event_prestate
 from .event_windows import canonicalize_event_block, split_event_windows
+from .formal_event_replay import (
+    EVENT_REPLAY_MODES,
+    FormalEventReplayResult,
+    build_formal_event_replay,
+)
 from .formal_artifact_graph import (
     ALL_ARTIFACTS,
     Artifact,
@@ -101,6 +106,9 @@ SHARED_ARTIFACT_PHASES = (
     "event_window_prepare",
     "event_prestate_build",
     "lifecycle_build",
+    "event_replay_total",
+    "event_replay_shadow_legacy",
+    "event_replay_shadow_fused",
     "pair_prepare",
     "pair_parquet_write",
     *PAIR_STREAM_TELEMETRY_PHASES,
@@ -500,6 +508,7 @@ class EngineConfig:
     price_tick_scale: float = 10000.0
     prestate_top_n: int = 5
     trade_lookback_ms: int = 1000
+    event_replay_mode: str = "legacy"
     kernel_floor: float = 0.01
     pair_candidate_window_seconds: float = 300.0
     pair_candidate_window_events: int = 100_000
@@ -521,6 +530,13 @@ class EngineConfig:
             raise ValueError("kernel_floor must be inside (0, 1)")
         object.__setattr__(self, "prestate_top_n", int(self.prestate_top_n))
         object.__setattr__(self, "trade_lookback_ms", int(self.trade_lookback_ms))
+        event_replay_mode = str(self.event_replay_mode).strip().lower()
+        if event_replay_mode not in EVENT_REPLAY_MODES:
+            raise ValueError(
+                "event_replay_mode must be one of: "
+                + ", ".join(EVENT_REPLAY_MODES)
+            )
+        object.__setattr__(self, "event_replay_mode", event_replay_mode)
         object.__setattr__(self, "kernel_floor", floor)
         object.__setattr__(
             self,
@@ -563,6 +579,7 @@ class EngineConfig:
             "price_tick_scale": self.price_tick_scale,
             "prestate_top_n": self.prestate_top_n,
             "trade_lookback_ms": self.trade_lookback_ms,
+            "event_replay_mode": self.event_replay_mode,
             "kernel_floor": self.kernel_floor,
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
@@ -703,6 +720,7 @@ def build_shared_artifacts(
     *,
     prestate_top_n: int = 5,
     trade_lookback_ms: int = 1000,
+    event_replay_mode: str = "legacy",
     pair_candidate_window_seconds: float = 300.0,
     pair_candidate_window_events: int = 100_000,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
@@ -728,8 +746,23 @@ def build_shared_artifacts(
         raise ValueError("shared artifacts require lifecycle identity")
 
     identity: dict[str, str] = {}
+    replay_result: FormalEventReplayResult | None = None
+
+    def shared_replay() -> FormalEventReplayResult:
+        nonlocal replay_result
+        if replay_result is None:
+            replay_result = build_formal_event_replay(
+                windows,
+                mode=event_replay_mode,
+                top_n=prestate_top_n,
+                trade_lookback_ms=trade_lookback_ms,
+            )
+            phase_seconds.update(replay_result.phase_seconds)
+        return replay_result
 
     def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
+        if event_replay_mode != "legacy":
+            return shared_replay().event_prestate
         started = time.perf_counter()
         value = build_event_prestate(
             windows,
@@ -740,11 +773,15 @@ def build_shared_artifacts(
         return value
 
     def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
-        started = time.perf_counter()
-        value = build_formal_lifecycle(
-            windows, event_prestate=graph.get(Artifact.PRESTATE)
-        )
-        phase_seconds["lifecycle_build"] = time.perf_counter() - started
+        if event_replay_mode != "legacy":
+            graph.get(Artifact.PRESTATE)
+            value = shared_replay().lifecycle
+        else:
+            started = time.perf_counter()
+            value = build_formal_lifecycle(
+                windows, event_prestate=graph.get(Artifact.PRESTATE)
+            )
+            phase_seconds["lifecycle_build"] = time.perf_counter() - started
         if value.empty:
             raise NoEvidenceOrders("formal stock-day has no evidence-window order")
         codes = value["code"].astype(str).unique().tolist()
@@ -1085,6 +1122,7 @@ class FormalFactorEngine:
                 events,
                 prestate_top_n=self.config.prestate_top_n,
                 trade_lookback_ms=self.config.trade_lookback_ms,
+                event_replay_mode=self.config.event_replay_mode,
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
                 historical_baselines=historical_baselines,

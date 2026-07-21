@@ -80,6 +80,39 @@ def test_bucket_count_and_sink_contract_are_part_of_day_fingerprint():
         "version": "universe-v1",
         "fingerprint": "universe-hash",
     }
+
+
+def test_event_replay_mode_is_part_of_day_fingerprint():
+    identity = {"version": "universe-v1", "fingerprint": "universe-hash"}
+    legacy_engine = _FakeEngine()
+    legacy_engine.config = SimpleNamespace(
+        config_hash="engine-config", event_replay_mode="legacy"
+    )
+    fused_engine = _FakeEngine()
+    fused_engine.config = SimpleNamespace(
+        config_hash="engine-config", event_replay_mode="fused"
+    )
+
+    legacy = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=legacy_engine,
+        formal_columns=FORMAL_COLUMNS,
+    )
+    fused = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=fused_engine,
+        formal_columns=FORMAL_COLUMNS,
+    )
+
+    assert legacy["event_replay_mode"] == "legacy"
+    assert fused["event_replay_mode"] == "fused"
+    assert legacy["fingerprint"] != fused["fingerprint"]
     base = _day_fingerprint(
         date=DAY1,
         phase="train",

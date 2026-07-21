@@ -401,6 +401,7 @@ def build_event_prestate(
     *,
     top_n: int = 5,
     trade_lookback_ms: int = 1000,
+    lifecycle_replay: object | None = None,
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
@@ -414,6 +415,10 @@ def build_event_prestate(
         raise ValueError("top_n must be positive")
     if int(trade_lookback_ms) <= 0:
         raise ValueError("trade_lookback_ms must be positive")
+    if lifecycle_replay is not None and not callable(
+        getattr(lifecycle_replay, "consume", None)
+    ):
+        raise TypeError("lifecycle_replay must expose consume(row, submit_pre=...)")
 
     context = windows.context_events
     evidence = windows.evidence_events
@@ -466,6 +471,7 @@ def build_event_prestate(
     for event in events.itertuples(index=False):
         event_ts = pd.Timestamp(event.ts)
         is_evidence = str(event.formal_view) == "evidence"
+        lifecycle_submit_pre: dict[str, object] | None = None
 
         if is_evidence:
             cutoff = event_ts - lookback
@@ -492,36 +498,41 @@ def build_event_prestate(
                     action=action,
                     common=common,
                 )
-                rows.append(
-                    {
-                        "date": day.date().isoformat(),
-                        "code": code,
-                        "channel_no": channel_no,
-                        "seq": int(event.seq),
-                        "ts": event_ts,
-                        "event_pos": int(event.event_pos),
-                        "etype": str(event.etype),
-                        "event_leg": action.leg,
-                        "action_order_id": action.order_id,
-                        "action_side": action.side,
-                        "ord_type": action.ord_type,
-                        "price_tick": action.price_tick,
-                        "qty": int(event.qty),
-                        **common,
-                        **_side_relative_prestate(book, action, common),
-                        "qty_ahead_pre": fifo.qty_ahead(action, common),
-                        "last_trade_side_pre": last_trade_side,
-                        "last_trade_direction_pre": last_trade_direction,
-                        "last_trade_qty_pre": last_trade_qty,
-                        "recent_trade_count_pre": recent_trade_count,
-                        "recent_trade_qty_pre": recent_trade_qty,
-                        "trade_intensity_pre": (
-                            recent_trade_qty / lookback_seconds
-                        ),
-                        "ref_complete_pre": action.ref_complete,
-                        **eligibility,
-                    }
-                )
+                prestate_row = {
+                    "date": day.date().isoformat(),
+                    "code": code,
+                    "channel_no": channel_no,
+                    "seq": int(event.seq),
+                    "ts": event_ts,
+                    "event_pos": int(event.event_pos),
+                    "etype": str(event.etype),
+                    "event_leg": action.leg,
+                    "action_order_id": action.order_id,
+                    "action_side": action.side,
+                    "ord_type": action.ord_type,
+                    "price_tick": action.price_tick,
+                    "qty": int(event.qty),
+                    **common,
+                    **_side_relative_prestate(book, action, common),
+                    "qty_ahead_pre": fifo.qty_ahead(action, common),
+                    "last_trade_side_pre": last_trade_side,
+                    "last_trade_direction_pre": last_trade_direction,
+                    "last_trade_qty_pre": last_trade_qty,
+                    "recent_trade_count_pre": recent_trade_count,
+                    "recent_trade_qty_pre": recent_trade_qty,
+                    "trade_intensity_pre": recent_trade_qty / lookback_seconds,
+                    "ref_complete_pre": action.ref_complete,
+                    **eligibility,
+                }
+                rows.append(prestate_row)
+                if action.leg == "order":
+                    lifecycle_submit_pre = prestate_row
+
+        if lifecycle_replay is not None:
+            lifecycle_replay.consume(
+                event,
+                submit_pre=lifecycle_submit_pre,
+            )
 
         event_kind = str(event.etype)
         if event_kind == "order":

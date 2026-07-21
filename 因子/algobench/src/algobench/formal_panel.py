@@ -39,6 +39,7 @@ from .formal_engine import (
     PreregisterCatalog,
     SHARED_ARTIFACT_PHASES,
 )
+from .formal_event_replay import EVENT_REPLAY_MODES
 from .formal_day_buckets import (
     DEFAULT_DERIVED_BUCKET_COUNT,
     day_bucket_committed,
@@ -598,6 +599,7 @@ class FormalPanelConsumer:
     emit_progress: bool = False
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
+    event_replay_mode: str = "legacy"
     derived_scratch_root: Path | None = None
     derived_run_id: str = ""
 
@@ -616,6 +618,13 @@ class FormalPanelConsumer:
                 + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", scoring_mode)
+        replay_mode = str(self.event_replay_mode).strip().lower()
+        if replay_mode not in EVENT_REPLAY_MODES:
+            raise ValueError(
+                "event_replay_mode must be one of: "
+                + ", ".join(EVENT_REPLAY_MODES)
+            )
+        object.__setattr__(self, "event_replay_mode", replay_mode)
         durable = persisted_artifacts(self.phase)
         if Artifact.PAIRS in durable or Artifact.PLACEBO in durable:
             if self.derived_scratch_root is None:
@@ -672,6 +681,7 @@ class FormalPanelConsumer:
             self.phase,
             self.train_artifact_mode,
             self.pair_scoring_mode,
+            self.event_replay_mode,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
@@ -928,6 +938,7 @@ def _cached_engine(
     phase: str,
     train_artifact_mode: str,
     pair_scoring_mode: str = "store",
+    event_replay_mode: str = "legacy",
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -942,6 +953,7 @@ def _cached_engine(
             phase=phase,
             train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
+            event_replay_mode=event_replay_mode,
         ),
     )
 
@@ -1035,6 +1047,7 @@ def run_formal_panel(
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
+    event_replay_mode: str = "legacy",
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
 ) -> FormalPanelRun:
@@ -1058,12 +1071,18 @@ def run_formal_panel(
         raise ValueError(
             "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
         )
+    replay_mode = str(event_replay_mode).strip().lower()
+    if replay_mode not in EVENT_REPLAY_MODES:
+        raise ValueError(
+            "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
+        )
     current_engine = engine or FormalFactorEngine.from_defaults(
         config=EngineConfig(
             output_root=root,
             phase=phase,
             train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
+            event_replay_mode=replay_mode,
         )
     )
     engine_planner = getattr(current_engine, "pair_execution_plan", None)
@@ -1266,6 +1285,7 @@ def run_formal_panel(
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
+                event_replay_mode=replay_mode,
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_id,
             ),
@@ -2440,6 +2460,9 @@ def _day_fingerprint(
         "universe_version": universe_identity["version"],
         "universe_fingerprint": universe_identity["fingerprint"],
         "engine_config_hash": engine.config.config_hash,
+        "event_replay_mode": str(
+            getattr(engine.config, "event_replay_mode", "legacy")
+        ),
         "train_artifact_mode": str(train_artifact_mode),
         "train_artifact_schema": artifact_schema,
         "train_artifact_approval_status": approval_status,

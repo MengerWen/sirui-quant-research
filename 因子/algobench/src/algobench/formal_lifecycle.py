@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import time
 from typing import Mapping
 
 import pandas as pd
@@ -103,6 +104,226 @@ class _Ledger:
             self.anomaly_reasons.append(reason)
 
 
+class FormalLifecycleReplay:
+    """Incremental lifecycle ledger consumed by the shared event replay."""
+
+    def __init__(
+        self,
+        *,
+        day: pd.Timestamp,
+        code: str,
+        channel_no: int,
+        pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
+    ) -> None:
+        self.day = pd.Timestamp(day)
+        self.code = str(code)
+        self.channel_no = int(channel_no)
+        self.observation_end = self.day + EVIDENCE_END
+        self.external_pre_state = pre_state_by_submit_seq or {}
+        self.ledgers: dict[int, _Ledger] = {}
+        self.target_ids: set[int] = set()
+        self.orphan_anomalies: list[str] = []
+        self.elapsed_seconds = 0.0
+        self._finished = False
+
+    def consume(
+        self,
+        row: object,
+        *,
+        submit_pre: Mapping[str, object] | None = None,
+    ) -> None:
+        if self._finished:
+            raise RuntimeError("formal lifecycle replay is already finished")
+        started = time.perf_counter()
+        try:
+            self._consume(row, submit_pre=submit_pre or {})
+        finally:
+            self.elapsed_seconds += time.perf_counter() - started
+
+    def _consume(
+        self,
+        row: object,
+        *,
+        submit_pre: Mapping[str, object],
+    ) -> None:
+        event_kind = str(row.etype)
+        event_pos = int(row.event_pos)
+        event_seq = int(row.seq)
+        event_ts = pd.Timestamp(row.ts)
+
+        if event_kind == "order":
+            order_id = int(row.order_id)
+            pre_best_bid = _optional_int(submit_pre.get("best_bid_tick_pre"))
+            pre_best_ask = _optional_int(submit_pre.get("best_ask_tick_pre"))
+            supplied = self.external_pre_state.get(event_seq, {})
+            if "best_bid_tick" in supplied:
+                pre_best_bid = _optional_int(supplied.get("best_bid_tick"))
+            if "best_ask_tick" in supplied:
+                pre_best_ask = _optional_int(supplied.get("best_ask_tick"))
+            duplicate = order_id in self.ledgers
+            ledger = _Ledger(
+                date=self.day.date().isoformat(),
+                code=self.code,
+                channel_no=self.channel_no,
+                order_id=order_id,
+                submit_seq=event_seq,
+                submit_ts=event_ts,
+                side=str(row.side),
+                ord_type=str(row.ord_type),
+                submit_price_tick=int(row.price_tick),
+                submit_qty=int(row.qty),
+                submit_event_pos=event_pos,
+                pre_best_bid_tick=pre_best_bid,
+                pre_best_ask_tick=pre_best_ask,
+                amount_reference_price_tick_pre=_optional_int(
+                    submit_pre.get("amount_reference_price_tick_pre")
+                ),
+                amount_reference_reason_pre=str(
+                    submit_pre.get("amount_reference_reason_pre", "not_evidence_order")
+                ),
+                count_eligible_pre=_optional_bool(
+                    submit_pre.get("count_eligible_pre")
+                ),
+                qty_eligible_pre=_optional_bool(submit_pre.get("qty_eligible_pre")),
+                amount_eligible_pre=_optional_bool(
+                    submit_pre.get("amount_eligible_pre")
+                ),
+            )
+            if duplicate:
+                ledger.add_anomaly(
+                    f"duplicate_order_id:order_id={order_id}:seq={event_seq}"
+                )
+            if order_id <= 0:
+                ledger.add_anomaly(
+                    f"invalid_order_id:order_id={order_id}:seq={event_seq}"
+                )
+            if ledger.submit_qty <= 0:
+                ledger.add_anomaly(f"nonpositive_submit_qty:seq={event_seq}")
+            self.ledgers[order_id] = ledger
+            if str(row.formal_view) == "evidence":
+                self.target_ids.add(order_id)
+            return
+
+        if event_kind == "trade":
+            bid_id = int(row.bid_id)
+            ask_id = int(row.ask_id)
+            missing_refs: list[tuple[str, int]] = []
+            if bid_id not in self.ledgers:
+                missing_refs.append(("bid_id", bid_id))
+            if ask_id not in self.ledgers:
+                missing_refs.append(("ask_id", ask_id))
+            aggressor = _classify_formal_aggressor(
+                row=row,
+                ledgers=self.ledgers,
+                missing_refs=missing_refs,
+            )
+            vendor_aggressor_side = _optional_vendor_side(
+                getattr(row, "vendor_aggressor_side_raw", None)
+            )
+            vendor_agreement = _vendor_agrees_formal(
+                vendor_aggressor_side,
+                aggressor,
+            )
+            for role, order_id, counterparty_id in (
+                ("bid", bid_id, ask_id),
+                ("ask", ask_id, bid_id),
+            ):
+                ledger = self.ledgers.get(order_id)
+                if ledger is None:
+                    continue
+                if missing_refs:
+                    ledger.ref_complete = False
+                    for ref_name, ref_value in missing_refs:
+                        ledger.add_anomaly(
+                            "missing_order_ref:trade:"
+                            f"{ref_name}={ref_value}:seq={event_seq}"
+                        )
+                before, after = _reduce_ledger(
+                    ledger,
+                    qty=int(row.qty),
+                    event_kind="trade",
+                    seq=event_seq,
+                )
+                ledger.traded_qty += int(row.qty)
+                ledger.trade_events.append(
+                    {
+                        "seq": event_seq,
+                        "ts": event_ts,
+                        "qty": int(row.qty),
+                        "price_tick": int(row.price_tick),
+                        "side_role": role,
+                        "counterparty_order_id": counterparty_id,
+                        "remaining_before": before,
+                        "remaining_after": after,
+                        **aggressor,
+                        "vendor_aggressor_side_raw": vendor_aggressor_side,
+                        "vendor_agrees_formal": vendor_agreement,
+                    }
+                )
+                _record_child(ledger, event_pos, event_seq, event_ts, "trade")
+            if missing_refs and not any(
+                order_id in self.ledgers for order_id in (bid_id, ask_id)
+            ):
+                self.orphan_anomalies.extend(
+                    f"missing_order_ref:trade:{name}={value}:seq={event_seq}"
+                    for name, value in missing_refs
+                )
+            return
+
+        if event_kind == "cancel":
+            order_id = int(row.order_id)
+            ledger = self.ledgers.get(order_id)
+            if ledger is None:
+                self.orphan_anomalies.append(
+                    f"missing_order_ref:cancel:order_id={order_id}:seq={event_seq}"
+                )
+                return
+            vendor_cancel_side = _optional_vendor_side(
+                getattr(row, "vendor_cancel_side_raw", None)
+            )
+            if (
+                vendor_cancel_side in {"B", "S"}
+                and ledger.side in {"B", "S"}
+                and vendor_cancel_side != ledger.side
+            ):
+                ledger.add_anomaly(
+                    "cross_side_mismatch:cancel:"
+                    f"vendor_side={vendor_cancel_side}:"
+                    f"order_side={ledger.side}:seq={event_seq}"
+                )
+            before, after = _reduce_ledger(
+                ledger,
+                qty=int(row.qty),
+                event_kind="cancel",
+                seq=event_seq,
+            )
+            ledger.cancelled_qty += int(row.qty)
+            ledger.cancel_events.append(
+                {
+                    "seq": event_seq,
+                    "ts": event_ts,
+                    "qty": int(row.qty),
+                    "remaining_before": before,
+                    "remaining_after": after,
+                    "vendor_cancel_side_raw": vendor_cancel_side,
+                }
+            )
+            _record_child(ledger, event_pos, event_seq, event_ts, "cancel")
+            return
+
+        raise ValueError(f"unknown event type: {event_kind!r}")
+
+    def finish(self) -> pd.DataFrame:
+        if self._finished:
+            raise RuntimeError("formal lifecycle replay is already finished")
+        started = time.perf_counter()
+        self._finished = True
+        try:
+            return _materialize_replay(self)
+        finally:
+            self.elapsed_seconds += time.perf_counter() - started
+
+
 def build_formal_lifecycle(
     windows: EventWindows,
     *,
@@ -150,203 +371,83 @@ def build_formal_lifecycle(
         ].itertuples(index=False)
     }
 
+    events = _formal_lifecycle_events(windows)
+    replay = begin_formal_lifecycle_replay(
+        windows,
+        pre_state_by_submit_seq=pre_state_by_submit_seq,
+        _events=events,
+    )
+    for row in events.itertuples(index=False):
+        key = (int(row.seq), int(row.order_id)) if str(row.etype) == "order" else None
+        replay.consume(
+            row,
+            submit_pre=order_prestate.get(key, {}) if key is not None else None,
+        )
+    return replay.finish()
+
+
+def begin_formal_lifecycle_replay(
+    windows: EventWindows,
+    *,
+    pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
+    _events: pd.DataFrame | None = None,
+) -> FormalLifecycleReplay:
+    """Create the lifecycle ledger used by fused and legacy replay paths."""
+
+    events = _formal_lifecycle_events(windows) if _events is None else _events
+    day, code, channel_no = _validate_stock_day(events)
+    _validate_view_boundaries(events, day)
+    if events.duplicated(["channel_no", "seq"]).any():
+        raise ValueError(
+            "formal lifecycle requires unique seq within the stock-day channel"
+        )
+    return FormalLifecycleReplay(
+        day=day,
+        code=code,
+        channel_no=channel_no,
+        pre_state_by_submit_seq=pre_state_by_submit_seq,
+    )
+
+
+def _formal_lifecycle_events(windows: EventWindows) -> pd.DataFrame:
     if windows.canonical_block is not None:
-        events = windows.canonical_block.frame.iloc[
+        return windows.canonical_block.frame.iloc[
             windows.canonical_block.replay_positions
         ]
-    else:
-        context = context.copy()
-        evidence = evidence.copy()
-        context["formal_view"] = "context"
-        evidence["formal_view"] = "evidence"
-        replay_input = pd.concat([context, evidence], ignore_index=True)
-        ensure_reuse_paths()
-        from lowlat.events import standardize_events
+    context = windows.context_events.copy()
+    evidence = windows.evidence_events.copy()
+    context["formal_view"] = "context"
+    evidence["formal_view"] = "evidence"
+    replay_input = pd.concat([context, evidence], ignore_index=True)
+    ensure_reuse_paths()
+    from lowlat.events import standardize_events
 
-        events = standardize_events(
-            replay_input,
-            passthrough_vendor_side=True,
-        )
-    day, code, channel_no = _validate_stock_day(events)
-    observation_end = day + EVIDENCE_END
-    _validate_view_boundaries(events, day)
+    return standardize_events(
+        replay_input,
+        passthrough_vendor_side=True,
+    )
 
-    if events.duplicated(["channel_no", "seq"]).any():
-        raise ValueError("formal lifecycle requires unique seq within the stock-day channel")
 
-    ledgers: dict[int, _Ledger] = {}
-    target_ids: set[int] = set()
-    orphan_anomalies: list[str] = []
-    external_pre_state = pre_state_by_submit_seq or {}
-
-    for row in events.itertuples(index=False):
-        event_kind = str(row.etype)
-        event_pos = int(row.event_pos)
-        event_seq = int(row.seq)
-        event_ts = pd.Timestamp(row.ts)
-
-        if event_kind == "order":
-            order_id = int(row.order_id)
-            side = str(row.side)
-            submit_pre = order_prestate.get((event_seq, order_id), {})
-            pre_best_bid = _optional_int(submit_pre.get("best_bid_tick_pre"))
-            pre_best_ask = _optional_int(submit_pre.get("best_ask_tick_pre"))
-            supplied = external_pre_state.get(event_seq, {})
-            if "best_bid_tick" in supplied:
-                pre_best_bid = _optional_int(supplied.get("best_bid_tick"))
-            if "best_ask_tick" in supplied:
-                pre_best_ask = _optional_int(supplied.get("best_ask_tick"))
-
-            duplicate = order_id in ledgers
-            ledger = _Ledger(
-                date=day.date().isoformat(),
-                code=code,
-                channel_no=channel_no,
-                order_id=order_id,
-                submit_seq=event_seq,
-                submit_ts=event_ts,
-                side=side,
-                ord_type=str(row.ord_type),
-                submit_price_tick=int(row.price_tick),
-                submit_qty=int(row.qty),
-                submit_event_pos=event_pos,
-                pre_best_bid_tick=pre_best_bid,
-                pre_best_ask_tick=pre_best_ask,
-                amount_reference_price_tick_pre=_optional_int(
-                    submit_pre.get("amount_reference_price_tick_pre")
-                ),
-                amount_reference_reason_pre=str(
-                    submit_pre.get("amount_reference_reason_pre", "not_evidence_order")
-                ),
-                count_eligible_pre=_optional_bool(submit_pre.get("count_eligible_pre")),
-                qty_eligible_pre=_optional_bool(submit_pre.get("qty_eligible_pre")),
-                amount_eligible_pre=_optional_bool(submit_pre.get("amount_eligible_pre")),
-            )
-            if duplicate:
-                ledger.add_anomaly(f"duplicate_order_id:order_id={order_id}:seq={event_seq}")
-            if order_id <= 0:
-                ledger.add_anomaly(f"invalid_order_id:order_id={order_id}:seq={event_seq}")
-            if ledger.submit_qty <= 0:
-                ledger.add_anomaly(f"nonpositive_submit_qty:seq={event_seq}")
-            ledgers[order_id] = ledger
-            if str(row.formal_view) == "evidence":
-                target_ids.add(order_id)
-            continue
-
-        if event_kind == "trade":
-            bid_id = int(row.bid_id)
-            ask_id = int(row.ask_id)
-            missing_refs: list[tuple[str, int]] = []
-            if bid_id not in ledgers:
-                missing_refs.append(("bid_id", bid_id))
-            if ask_id not in ledgers:
-                missing_refs.append(("ask_id", ask_id))
-            aggressor = _classify_formal_aggressor(
-                row=row,
-                ledgers=ledgers,
-                missing_refs=missing_refs,
-            )
-            vendor_aggressor_side = _optional_vendor_side(
-                getattr(row, "vendor_aggressor_side_raw", None)
-            )
-            vendor_agreement = _vendor_agrees_formal(
-                vendor_aggressor_side,
-                aggressor,
-            )
-            for role, order_id, counterparty_id in (
-                ("bid", bid_id, ask_id),
-                ("ask", ask_id, bid_id),
-            ):
-                ledger = ledgers.get(order_id)
-                if ledger is None:
-                    continue
-                if missing_refs:
-                    ledger.ref_complete = False
-                    for ref_name, ref_value in missing_refs:
-                        ledger.add_anomaly(
-                            f"missing_order_ref:trade:{ref_name}={ref_value}:seq={event_seq}"
-                        )
-                before, after = _reduce_ledger(
-                    ledger,
-                    qty=int(row.qty),
-                    event_kind="trade",
-                    seq=event_seq,
-                )
-                ledger.traded_qty += int(row.qty)
-                ledger.trade_events.append(
-                    {
-                        "seq": event_seq,
-                        "ts": event_ts,
-                        "qty": int(row.qty),
-                        "price_tick": int(row.price_tick),
-                        "side_role": role,
-                        "counterparty_order_id": counterparty_id,
-                        "remaining_before": before,
-                        "remaining_after": after,
-                        **aggressor,
-                        "vendor_aggressor_side_raw": vendor_aggressor_side,
-                        "vendor_agrees_formal": vendor_agreement,
-                    }
-                )
-                _record_child(ledger, event_pos, event_seq, event_ts, "trade")
-            if missing_refs and not any(order_id in ledgers for order_id in (bid_id, ask_id)):
-                orphan_anomalies.extend(
-                    f"missing_order_ref:trade:{name}={value}:seq={event_seq}"
-                    for name, value in missing_refs
-                )
-            continue
-
-        if event_kind == "cancel":
-            order_id = int(row.order_id)
-            ledger = ledgers.get(order_id)
-            if ledger is None:
-                orphan_anomalies.append(
-                    f"missing_order_ref:cancel:order_id={order_id}:seq={event_seq}"
-                )
-            else:
-                vendor_cancel_side = _optional_vendor_side(
-                    getattr(row, "vendor_cancel_side_raw", None)
-                )
-                if (
-                    vendor_cancel_side in {"B", "S"}
-                    and ledger.side in {"B", "S"}
-                    and vendor_cancel_side != ledger.side
-                ):
-                    ledger.add_anomaly(
-                        "cross_side_mismatch:cancel:"
-                        f"vendor_side={vendor_cancel_side}:"
-                        f"order_side={ledger.side}:seq={event_seq}"
-                    )
-                before, after = _reduce_ledger(
-                    ledger,
-                    qty=int(row.qty),
-                    event_kind="cancel",
-                    seq=event_seq,
-                )
-                ledger.cancelled_qty += int(row.qty)
-                ledger.cancel_events.append(
-                    {
-                        "seq": event_seq,
-                        "ts": event_ts,
-                        "qty": int(row.qty),
-                        "remaining_before": before,
-                        "remaining_after": after,
-                        "vendor_cancel_side_raw": vendor_cancel_side,
-                    }
-                )
-                _record_child(ledger, event_pos, event_seq, event_ts, "cancel")
-
+def _materialize_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
     rows = [
-        _materialize(ledgers[order_id], observation_end)
-        for order_id in target_ids
-        if order_id in ledgers
+        _materialize(replay.ledgers[order_id], replay.observation_end)
+        for order_id in replay.target_ids
+        if order_id in replay.ledgers
     ]
     if not rows:
         result = _empty_formal_lifecycle()
     else:
         result = pd.DataFrame(rows, columns=FORMAL_LIFECYCLE_COLUMNS)
-        result = result.sort_values("submit_seq", kind="mergesort").reset_index(drop=True)
-        for column in ("first_trade_seq", "last_trade_seq", "first_cancel_seq", "last_cancel_seq", "terminal_seq"):
+        result = result.sort_values("submit_seq", kind="mergesort").reset_index(
+            drop=True
+        )
+        for column in (
+            "first_trade_seq",
+            "last_trade_seq",
+            "first_cancel_seq",
+            "last_cancel_seq",
+            "terminal_seq",
+        ):
             result[column] = pd.array(result[column], dtype="Int64")
         result["amount_reference_price_tick_pre"] = pd.array(
             result["amount_reference_price_tick_pre"], dtype="Int64"
@@ -362,7 +463,9 @@ def build_formal_lifecycle(
             result[column] = result[column].astype(bool)
     result.attrs["lifecycle_schema_version"] = FORMAL_LIFECYCLE_SCHEMA_VERSION
     result.attrs["window"] = "win_0930_1030"
-    result.attrs["orphan_event_anomalies"] = tuple(dict.fromkeys(orphan_anomalies))
+    result.attrs["orphan_event_anomalies"] = tuple(
+        dict.fromkeys(replay.orphan_anomalies)
+    )
     return result
 
 
