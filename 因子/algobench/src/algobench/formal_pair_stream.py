@@ -8,7 +8,6 @@ consume the same immutable accepted batches.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
-import hashlib
 import math
 from pathlib import Path
 import time
@@ -28,56 +27,21 @@ class PairCandidateSink(Protocol):
 
     def consume(self, batch: pa.RecordBatch) -> None: ...
 
-    def finish(
-        self,
-        *,
-        stats: pairing.PairCandidateBuildStats,
-        summary: PairCandidateStreamSummary,
-    ) -> object: ...
+    def finish(self, *, stats: pairing.PairCandidateBuildStats) -> object: ...
 
     def abort(self, exc: BaseException) -> None: ...
 
 
 @dataclass(frozen=True)
-class PairCandidateStreamSummary:
+class PairCandidateStreamResult:
     stats: pairing.PairCandidateBuildStats
-    replacement_order_ids: np.ndarray
-    logical_fingerprint: str
-
-    def __post_init__(self) -> None:
-        replacement_order_ids = np.asarray(
-            self.replacement_order_ids,
-            dtype=np.int64,
-        ).copy()
-        replacement_order_ids.setflags(write=False)
-        object.__setattr__(self, "replacement_order_ids", replacement_order_ids)
-
-    def retained_bytes(self) -> int:
-        return int(
-            self.replacement_order_ids.nbytes
-            + len(self.logical_fingerprint.encode("utf-8"))
-        )
-
-
-@dataclass(frozen=True)
-class PairCandidateStreamOutcome:
-    summary: PairCandidateStreamSummary
     sink_results: tuple[object, ...]
-    store: pairing.PairCandidateStore | None
-
-    @property
-    def stats(self) -> pairing.PairCandidateBuildStats:
-        return self.summary.stats
-
-
-# Kept as a source-compatible import during the stream rollout.  New code
-# should use the outcome name because a persisted store is deliberately
-# optional.
-PairCandidateStreamResult = PairCandidateStreamOutcome
 
 
 class _PairSinkDispatcher:
     def __init__(self, sinks: Sequence[PairCandidateSink]) -> None:
+        if not sinks:
+            raise ValueError("at least one pair candidate sink is required")
         self._sinks = tuple(sinks)
         self._started: list[PairCandidateSink] = []
 
@@ -95,7 +59,9 @@ class _PairSinkDispatcher:
         for sink in self._started:
             sink.consume(batch.slice(0, batch.num_rows))
 
-    def finish(self, *, summary: PairCandidateStreamSummary) -> tuple[object, ...]:
+    def finish(
+        self, *, stats: pairing.PairCandidateBuildStats
+    ) -> tuple[object, ...]:
         results: list[object | None] = [None] * len(self._started)
         # Complete purely in-memory reducers before any sink that publishes a
         # visible artifact.  Therefore a reducer finish failure cannot expose
@@ -107,10 +73,7 @@ class _PairSinkDispatcher:
             ),
         )
         for index in order:
-            results[index] = self._started[index].finish(
-                stats=summary.stats,
-                summary=summary,
-            )
+            results[index] = self._started[index].finish(stats=stats)
         return tuple(results)
 
     def abort(self, exc: BaseException) -> None:
@@ -144,6 +107,7 @@ class ParquetPairCandidateSink:
         self._temporary: Path | None = None
         self._writer: pq.ParquetWriter | None = None
         self._metadata: dict[str, object] = {}
+        self._replacement_order_ids: set[int] = set()
         self._writer_open_seconds = 0.0
         self._parquet_write_seconds = 0.0
         self._published = False
@@ -181,12 +145,12 @@ class ParquetPairCandidateSink:
             row_group_size=self._batch_config.parquet_row_group_rows,
         )
         self._parquet_write_seconds += time.perf_counter() - started
-    def finish(
-        self,
-        *,
-        stats: pairing.PairCandidateBuildStats,
-        summary: PairCandidateStreamSummary,
-    ) -> object:
+        replacement = batch.column(
+            batch.schema.get_field_index("replacement_order_id")
+        ).to_numpy(zero_copy_only=False)
+        self._replacement_order_ids.update(int(value) for value in replacement)
+
+    def finish(self, *, stats: pairing.PairCandidateBuildStats) -> object:
         if self._writer is None or self._temporary is None:
             raise RuntimeError("pair parquet sink is not active")
         with_writer = replace(
@@ -228,14 +192,6 @@ class ParquetPairCandidateSink:
             and target.parent.parent.name == "generations"
             else None
         )
-        receipt = pairing._close_pair_candidate_component(
-            target,
-            stats=final_stats,
-            date=str(self._metadata["date"]),
-            code=str(self._metadata["code"]),
-            logical_fingerprint=summary.logical_fingerprint,
-            telemetry=self._build_target.artifact_commit_telemetry,
-        )
         return pairing.PairCandidateStore(
             path=target,
             stats=final_stats,
@@ -243,7 +199,9 @@ class ParquetPairCandidateSink:
             date=str(self._metadata["date"]),
             code=str(self._metadata["code"]),
             batch_size=self._batch_config.max_pairs_per_batch,
-            _replacement_order_ids=summary.replacement_order_ids,
+            _replacement_order_ids=np.asarray(
+                sorted(self._replacement_order_ids), dtype=np.int64
+            ),
             _owns_path=True,
             _artifact_root=(
                 generation_root.parent.parent
@@ -253,8 +211,6 @@ class ParquetPairCandidateSink:
             _generation_id=(
                 generation_root.name if generation_root is not None else None
             ),
-            _logical_fingerprint=summary.logical_fingerprint,
-            _closed_component=receipt,
         )
 
     def abort(self, exc: BaseException) -> None:
@@ -264,15 +220,6 @@ class ParquetPairCandidateSink:
             self._writer = None
         if self._temporary is not None and not self._published:
             self._temporary.unlink(missing_ok=True)
-
-    def retained_bytes(self) -> int:
-        # Accepted Arrow batches are never retained by this sink.  Parquet's
-        # native writer buffers are intentionally outside the Python ownership
-        # contract reported here.
-        return sum(
-            len(str(key).encode("utf-8")) + len(str(value).encode("utf-8"))
-            for key, value in self._metadata.items()
-        )
 
 
 def produce_pair_candidate_stream(
@@ -286,7 +233,7 @@ def produce_pair_candidate_stream(
     batch_config: pairing.PairCandidateBatchConfig = pairing.PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
-) -> PairCandidateStreamOutcome:
+) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
     started = time.perf_counter()
@@ -344,12 +291,6 @@ def produce_pair_candidate_stream(
     enumeration_basic_rejected_count = 0
     enumeration_segment_rejected_count = 0
     enumeration_missing_segment_rejected_count = 0
-    observed_replacement = np.zeros(len(orders), dtype=np.bool_)
-    replacement_id_collect_seconds = 0.0
-    fingerprint_digest = hashlib.sha256()
-    fingerprint_digest.update(
-        f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8")
-    )
 
     def collect_enumeration_audit(audit: pairing._PairEnumerationAudit) -> None:
         nonlocal enumeration_raw_pair_count
@@ -419,22 +360,6 @@ def produce_pair_candidate_stream(
                         raise ValueError(
                             "pair candidate construction produced duplicate edge keys"
                         )
-                collect_started = time.perf_counter()
-                observed_replacement[
-                    candidate.accepted_replacement_positions
-                ] = True
-                replacement_id_collect_seconds += (
-                    time.perf_counter() - collect_started
-                )
-                pairing.update_pair_candidate_v2_fingerprint_digest(
-                    fingerprint_digest,
-                    batch,
-                    metadata={
-                        "schema_version": str(metadata["schema_version"]),
-                        "date": str(metadata["date"]),
-                        "code": str(metadata["code"]),
-                    },
-                )
                 dispatcher.consume(batch)
                 candidate_row_count += batch.num_rows
                 batch_count += 1
@@ -442,7 +367,6 @@ def produce_pair_candidate_stream(
                 arrow_bytes += int(batch.nbytes)
                 replace_first_live_count += candidate.replace_first_live_count
                 replace_first_traded_count += candidate.replace_first_traded_count
-                del batch, candidate
         basic_rejected_count += enumeration_basic_rejected_count
         segment_rejected_count += enumeration_segment_rejected_count
         missing_segment_rejected_count += enumeration_missing_segment_rejected_count
@@ -471,19 +395,8 @@ def produce_pair_candidate_stream(
             replace_first_traded_count=replace_first_traded_count,
             segment_rejected_count=segment_rejected_count,
             missing_segment_rejected_count=missing_segment_rejected_count,
-            replacement_id_collect_seconds=replacement_id_collect_seconds,
         )
-        summary = PairCandidateStreamSummary(
-            stats=stats,
-            replacement_order_ids=np.sort(
-                orders.order_id[observed_replacement]
-            ).astype(np.int64, copy=False),
-            logical_fingerprint=(
-                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:"
-                f"{fingerprint_digest.hexdigest()}"
-            ),
-        )
-        results = dispatcher.finish(summary=summary)
+        results = dispatcher.finish(stats=stats)
         result_stats = next(
             (
                 result.stats
@@ -492,21 +405,7 @@ def produce_pair_candidate_stream(
             ),
             stats,
         )
-        if result_stats is not stats:
-            summary = replace(summary, stats=result_stats)
-        store = next(
-            (
-                result
-                for result in results
-                if isinstance(result, pairing.PairCandidateStore)
-            ),
-            None,
-        )
-        return PairCandidateStreamOutcome(
-            summary=summary,
-            sink_results=results,
-            store=store,
-        )
+        return PairCandidateStreamResult(stats=result_stats, sink_results=results)
     except BaseException as exc:
         dispatcher.abort(exc)
         raise

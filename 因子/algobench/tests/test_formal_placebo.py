@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import time
 
 import numpy as np
 import pandas as pd
@@ -163,10 +162,6 @@ LINK = LinkScoringConfig(
 
 def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
     artifact = _artifact()
-    assert artifact.retained_bytes() >= (
-        artifact.anchors.memory_usage(index=True, deep=True).sum()
-        + artifact.orders.memory_usage(index=True, deep=True).sum()
-    )
     first = calibrate_nonrandom_repost(artifact, _edges(artifact), placebo=CONFIG, link=LINK)
     second = calibrate_nonrandom_repost(artifact, _edges(artifact), placebo=CONFIG, link=LINK)
 
@@ -187,30 +182,6 @@ def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
         "placebo_order_write",
         "placebo_manifest_write",
         "placebo_data_finalize",
-        "placebo_component_close",
-        "placebo_control",
-        "placebo_post_write_cleanup",
-        "placebo_generation_prepare",
-        "placebo_commit_generation_begin_seconds",
-        "placebo_commit_component_path_prepare_seconds",
-        "placebo_commit_parent_prepare_seconds",
-        "placebo_commit_component_stat_seconds",
-        "placebo_commit_manifest_json_encode_seconds",
-        "placebo_commit_manifest_temp_write_seconds",
-        "placebo_commit_manifest_publish_seconds",
-        "placebo_commit_committed_marker_write_seconds",
-        "placebo_commit_resolve_after_commit_seconds",
-        "placebo_commit_footer_validation_seconds",
-        "placebo_manifest_commit_generation_begin_seconds",
-        "placebo_manifest_commit_component_path_prepare_seconds",
-        "placebo_manifest_commit_parent_prepare_seconds",
-        "placebo_manifest_commit_component_stat_seconds",
-        "placebo_manifest_commit_manifest_json_encode_seconds",
-        "placebo_manifest_commit_manifest_temp_write_seconds",
-        "placebo_manifest_commit_manifest_publish_seconds",
-        "placebo_manifest_commit_committed_marker_write_seconds",
-        "placebo_manifest_commit_resolve_after_commit_seconds",
-        "placebo_manifest_commit_footer_validation_seconds",
     }
     assert all(value >= 0.0 for value in write_telemetry.values())
     restored = read_placebo_sufficient(tmp_path)
@@ -221,45 +192,6 @@ def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
     )
     pd.testing.assert_frame_equal(restored.orders, expected_orders)
     assert restored.fingerprint == artifact.fingerprint
-    assert (restored.date, restored.code, restored.channel_nos) == (
-        artifact.date,
-        artifact.code,
-        artifact.channel_nos,
-    )
-
-
-def test_writer_uses_precomputed_identity_without_concat_or_dedup(
-    tmp_path,
-    monkeypatch,
-):
-    artifact = _artifact(count=1_000, channels=(7, 8))
-
-    def reject(*args, **kwargs):
-        del args, kwargs
-        raise AssertionError("writer must not rescan identity rows")
-
-    monkeypatch.setattr(pd, "concat", reject)
-    monkeypatch.setattr(pd.DataFrame, "drop_duplicates", reject)
-    telemetry: dict[str, float] = {}
-    started = time.perf_counter()
-    write_placebo_sufficient(artifact, tmp_path, telemetry=telemetry)
-    wall = time.perf_counter() - started
-    exclusive = (
-        "placebo_generation_prepare",
-        "placebo_anchor_encode",
-        "placebo_anchor_write",
-        "placebo_order_encode",
-        "placebo_order_write",
-        "placebo_data_finalize",
-        "placebo_component_close",
-        "placebo_manifest_write",
-        "placebo_post_write_cleanup",
-        "placebo_control",
-    )
-    residual = max(0.0, wall - sum(telemetry[name] for name in exclusive))
-
-    assert "placebo_identity_build" not in telemetry
-    assert residual <= wall * 0.02
 
 
 def test_placebo_generation_failure_keeps_previous_commit_visible(

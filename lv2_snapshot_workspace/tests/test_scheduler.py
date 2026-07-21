@@ -34,9 +34,6 @@ class _Consumer:
             raise RuntimeError(f"synthetic {self.name} failure")
         return ConsumerOutput(
             artifact_paths=(f"/derived/{self.name}/{item.date}/{item.code}.parquet",),
-            pending_artifacts=(
-                {"date": item.date, "code": item.code, "state": "pending"},
-            ),
             payload={"private_payload": item.code},
         )
 
@@ -491,6 +488,3 @@ def test_default_process_pool_executes_picklable_consumer() -> None:
     assert len(result.tasks) == 1
     assert result.tasks[0].status == "done"
     assert result.tasks[0].payload == {"private_payload": "000001"}
-    assert result.tasks[0].pending_artifacts == (
-        {"date": "2024-01-02", "code": "000001", "state": "pending"},
-    )

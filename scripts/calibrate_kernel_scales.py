@@ -892,6 +892,9 @@ def _prepare_one_file(
 ) -> pd.DataFrame:
     local_best = update_calibration_selection(candidates, accumulators)
     real = local_best.loc[:, REAL_COLUMNS]
+    if append_real and not real.empty:
+        assert accumulators.real_parts is not None
+        accumulators.real_parts.append(real)
     if append_real:
         return real
     return local_best.loc[
@@ -927,9 +930,9 @@ def _finalize_prepared(
         raise ValueError("candidate table has no rows in the fixed training period")
     if accumulated.training_rows_after_qty == 0:
         raise ValueError("training candidates have no positive pair quantities")
-    if accumulated.local_best is None or accumulated.local_best.empty:
+    if not accumulated.real_parts:
         raise ValueError("training candidates contain no structural local pairs")
-    real = accumulated.local_best.loc[:, REAL_COLUMNS].copy()
+    real = pd.concat(accumulated.real_parts, ignore_index=True)
     real = real.sort_values(
         ["date", "code", "side", "cancel_order_id", "cancel_seq"],
         kind="mergesort",

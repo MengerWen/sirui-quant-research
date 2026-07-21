@@ -2089,8 +2089,9 @@ def _collect_local_best_pair_edges(
         if found:
             return cached.copy(deep=False)
     streamed: pd.DataFrame | None = None
-    reduction_result = artifacts.pair_reduction_result
-    scoring_mode = artifacts.pair_scoring_mode
+    source = artifacts.pair_candidates
+    reduction_result = getattr(source, "_pair_reduction_result", None)
+    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
     if isinstance(reduction_result, PairReductionResult):
         if transform_logic is not None:
             identity = pair_transform_identity(transform_logic, params)
@@ -2109,11 +2110,11 @@ def _collect_local_best_pair_edges(
             value = None
         if value is not None:
             streamed = value.copy(deep=False)
-            if scoring_mode in {"shadow", "stream"}:
+            if scoring_mode == "stream":
                 if workspace is not None:
                     workspace.store("matching", cache_key, streamed.copy(deep=True))
                 return streamed
-    if scoring_mode in {"shadow", "stream"}:
+    if scoring_mode == "stream":
         raise RuntimeError(
             "stream pair scoring requires an online reduction for every scorer"
         )
@@ -2560,11 +2561,7 @@ def _connected_link_evidence(
 def _best_pair_score_by_order(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> dict[int, float]:
-    if artifacts.pair_summary is not None:
-        empty = artifacts.pair_summary.stats.candidate_row_count == 0
-    else:
-        empty = artifacts.pair_candidates is None or artifacts.pair_candidates.empty
-    if empty:
+    if artifacts.pair_candidates.empty:
         return {}
     matched = _collect_local_best_pair_edges(
         artifacts, params, include_price=True
@@ -2796,8 +2793,9 @@ def _bounded_grouped_pair_edges(
     """Keep only the exact deterministic top-k rows required by each group."""
 
     streamed: Mapping[tuple[int, ...], pd.DataFrame] | None = None
-    reduction_result = artifacts.pair_reduction_result
-    scoring_mode = artifacts.pair_scoring_mode
+    source = artifacts.pair_candidates
+    reduction_result = getattr(source, "_pair_reduction_result", None)
+    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
     if isinstance(reduction_result, PairReductionResult):
         spec = GroupReductionSpec(
             signature=PairScoreSignature.from_parameters(params),
@@ -2807,7 +2805,7 @@ def _bounded_grouped_pair_edges(
             streamed = reduction_result.split_groups.get(spec)
         elif group_columns == ("replacement_order_id",):
             streamed = reduction_result.merge_groups.get(spec)
-        if streamed is not None and scoring_mode in {"shadow", "stream"}:
+        if streamed is not None and scoring_mode == "stream":
             return {key: value.copy(deep=False) for key, value in streamed.items()}
     groups: dict[tuple[int, ...], pd.DataFrame] = {}
     for batch in _iter_scored_pair_edges(
@@ -2832,6 +2830,20 @@ def _bounded_grouped_pair_edges(
                 .head(params.group_max_orders)
                 .reset_index(drop=True)
             )
+    if streamed is not None and scoring_mode == "shadow":
+        if set(groups) != set(streamed):
+            raise ValueError("pair group stream shadow key mismatch")
+        for key in groups:
+            try:
+                pd.testing.assert_frame_equal(
+                    groups[key].reset_index(drop=True),
+                    streamed[key].reset_index(drop=True),
+                    check_exact=True,
+                )
+            except AssertionError as exc:
+                raise ValueError(
+                    f"pair group stream shadow mismatch for {key}"
+                ) from exc
     return groups
 
 
@@ -2864,15 +2876,16 @@ def _burst_evidence(
     streamed: tuple[
         tuple[tuple[int, ...], float, pd.Timestamp, str], ...
     ] | None = None
-    reduction_result = artifacts.pair_reduction_result
-    scoring_mode = artifacts.pair_scoring_mode
+    source = artifacts.pair_candidates
+    reduction_result = getattr(source, "_pair_reduction_result", None)
+    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
     if isinstance(reduction_result, PairReductionResult):
         spec = BurstReductionSpec(
             signature=PairScoreSignature.from_parameters(params),
             c_group=params.c_group,
         )
         streamed = reduction_result.burst_evidence.get(spec)
-        if streamed is not None and scoring_mode in {"shadow", "stream"}:
+        if streamed is not None and scoring_mode == "stream":
             return list(streamed)
     parent: dict[tuple[object, ...], tuple[object, ...]] = {}
 

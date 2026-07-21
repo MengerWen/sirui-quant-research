@@ -10,13 +10,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.formal_artifact_commit import (
-    COMMIT_SCHEMA_VERSION,
-    close_artifact_component,
-)
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
-    FormalPanelConsumer,
     _day_fingerprint,
     _universe_identity,
     assert_szse_codes,
@@ -24,7 +19,6 @@ from algobench.formal_panel import (
     run_formal_panel,
 )
 from algobench.paths import (
-    formal_day_artifact_manifest_path,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
     formal_panel_shard_path,
@@ -62,46 +56,12 @@ def test_train_artifact_mode_is_fail_closed_in_day_fingerprint():
         train_artifact_mode="shadow",
         pair_scoring_mode="shadow",
     )
-    approved = _day_fingerprint(
-        date=DAY1,
-        phase="train",
-        expected_codes=("000001",),
-        universe_identity=identity,
-        engine=_FakeEngine(),
-        formal_columns=FORMAL_COLUMNS,
-        train_artifact_mode="sufficient",
-        train_artifact_approval_id="gate-c-20260721-owner",
-        pair_scoring_mode="stream",
-    )
 
     assert full["fingerprint"] != shadow["fingerprint"]
     assert full["train_artifact_config_hash"] != shadow["train_artifact_config_hash"]
     assert full["train_artifact_approval_status"] == "safe_default_full"
     assert full["pair_scoring_mode"] == "store"
     assert shadow["pair_scoring_mode"] == "shadow"
-    assert shadow["train_artifact_approval_status"] == (
-        "explicit_nondefault_pending_default_approval"
-    )
-    assert approved["train_artifact_approval_status"] == (
-        "explicit_nondefault_approved"
-    )
-    assert approved["train_artifact_approval_id"] == "gate-c-20260721-owner"
-    assert approved["train_artifact_config_hash"] != shadow[
-        "train_artifact_config_hash"
-    ]
-
-
-def test_worker_failure_injection_is_explicit_and_prepublication(tmp_path: Path):
-    consumer = FormalPanelConsumer(
-        cfg=_FakeConfig(output_root=tmp_path),
-        output_root=tmp_path,
-        inject_worker_failure_code="000001",
-    )
-
-    with pytest.raises(RuntimeError, match="intentional worker failure injection"):
-        consumer(SimpleNamespace(code="000001", date=DAY1))
-
-    assert not any(tmp_path.rglob("manifest.json"))
 
 
 @dataclass(frozen=True)
@@ -141,11 +101,6 @@ class _FakeEngine:
                 ),
             ),
             pair_candidates=pd.DataFrame(),
-            pair_summary=SimpleNamespace(
-                logical_fingerprint=f"empty:pair_candidates:{code}"
-            ),
-            pair_sink_results=(),
-            pair_reduction_result=None,
             placebo_sufficient=SimpleNamespace(),
         )
 
@@ -169,11 +124,6 @@ class _FakeScheduler:
         from snapshot.query_plan import QueryTelemetry
 
         type(self).calls.append(tuple(plans))
-        formal_consumer = dict(self.consumers)[FORMAL_PANEL_CONSUMER_NAME]
-        generations = {
-            generation.date: generation
-            for generation in formal_consumer.day_artifact_generations
-        }
         tasks = []
         dates = []
         for plan in plans:
@@ -220,45 +170,6 @@ class _FakeScheduler:
             )
             for code in plan.codes or ():
                 if code in type(self).no_data_codes:
-                    generation = generations[plan.date]
-                    pending = []
-                    for artifact, path in (
-                        ("pair_candidates", generation.pair_path(code)),
-                        ("placebo_anchors", generation.placebo_anchor_path(code)),
-                        ("placebo_orders", generation.placebo_order_path(code)),
-                    ):
-                        is_scratch = artifact != "pair_candidates"
-                        if is_scratch:
-                            pd.DataFrame(
-                                {
-                                    "date": pd.Series(dtype="string"),
-                                    "code": pd.Series(dtype="string"),
-                                    "value": pd.Series(dtype="int64"),
-                                }
-                            ).to_parquet(path, index=False)
-                        else:
-                            path.write_bytes(f"{artifact}:{code}".encode("ascii"))
-                        receipt = close_artifact_component(
-                            path,
-                            name=artifact,
-                            relative_path=path.relative_to(
-                                generation.scratch_root
-                                if is_scratch
-                                else generation.generation_root
-                            ).as_posix(),
-                            row_count=0,
-                            logical_fingerprint=f"empty:{artifact}:{code}",
-                            schema_version="test_component_v1",
-                            footer_validator=lambda source: None,
-                        )
-                        pending.append(
-                            generation.pending(
-                                artifact=artifact,
-                                code=code,
-                                receipt=receipt,
-                                is_scratch=is_scratch,
-                            )
-                        )
                     tasks.append(
                         SimpleNamespace(
                             consumer=FORMAL_PANEL_CONSUMER_NAME,
@@ -268,7 +179,6 @@ class _FakeScheduler:
                             input_rows=0,
                             elapsed_seconds=0.0,
                             error="no rows for the explicit stock-day scope",
-                            pending_artifacts=tuple(pending),
                             payload=None,
                         )
                     )
@@ -285,41 +195,6 @@ class _FakeScheduler:
                     "diag__f01__coverage_count": 1.0,
                 }
                 row.pop(type(self).drop_column, None)
-                generation = generations[plan.date]
-                pending = []
-                for artifact, path in (
-                    ("pair_candidates", generation.pair_path(code)),
-                    ("placebo_anchors", generation.placebo_anchor_path(code)),
-                    ("placebo_orders", generation.placebo_order_path(code)),
-                ):
-                    is_scratch = artifact != "pair_candidates"
-                    if is_scratch:
-                        pd.DataFrame(
-                            {"date": [plan.date], "code": [code], "value": [1]}
-                        ).to_parquet(path, index=False)
-                    else:
-                        path.write_bytes(f"{artifact}:{code}".encode("ascii"))
-                    receipt = close_artifact_component(
-                        path,
-                        name=artifact,
-                        relative_path=path.relative_to(
-                            generation.scratch_root
-                            if is_scratch
-                            else generation.generation_root
-                        ).as_posix(),
-                        row_count=1,
-                        logical_fingerprint=f"fp:{artifact}:{code}",
-                        schema_version="test_component_v1",
-                        footer_validator=lambda source: None,
-                    )
-                    pending.append(
-                        generation.pending(
-                            artifact=artifact,
-                            code=code,
-                            receipt=receipt,
-                            is_scratch=is_scratch,
-                        )
-                    )
                 tasks.append(
                     SimpleNamespace(
                         consumer=FORMAL_PANEL_CONSUMER_NAME,
@@ -329,7 +204,6 @@ class _FakeScheduler:
                         input_rows=30,
                         elapsed_seconds=0.2,
                         error="",
-                        pending_artifacts=tuple(pending),
                         payload={
                             "row": pd.DataFrame([row]),
                             "factor_telemetry": (),
@@ -355,12 +229,6 @@ class _FakeScheduler:
                             "pair_candidate_replace_first_live_count": 2,
                             "pair_candidate_replace_first_traded_count": 1,
                             "pair_candidate_batch_row_bound": 10,
-                            "pair_candidate_fingerprint": (
-                                f"fp:pair_candidates:{code}"
-                            ),
-                            "p1_artifact_equivalence_pass": True,
-                            "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
-                            "pending_artifacts": tuple(pending),
                         },
                     )
                 )
@@ -487,15 +355,6 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             FORMAL_COLUMNS
         )
         telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
-        day_artifact_manifest = json.loads(
-            formal_day_artifact_manifest_path(tmp_path, day).read_text(
-                encoding="utf-8"
-            )
-        )
-        assert day_artifact_manifest["metadata"]["date"] == day
-        assert day_artifact_manifest["metadata"]["expected_code_count"] == 2
-        assert len(day_artifact_manifest["components"]) == 6
-        assert day_artifact_manifest["metadata"]["contains_raw_l2_rows"] is False
         assert telemetry["universe"]["version"] == "doris_l1_instruments_szse_cs_pit_v2"
         assert telemetry["universe"]["code_count"] == 2
         assert telemetry["formal_columns"] == list(FORMAL_COLUMNS)
@@ -537,21 +396,7 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "placebo_order_write",
             "placebo_manifest_write",
             "placebo_data_finalize",
-            "pair_replacement_id_collect",
-            "pair_commit_component_stat_seconds",
-            "pair_commit_manifest_publish_seconds",
-            "pair_commit_resolve_after_commit_seconds",
-            "pair_commit_footer_validation_seconds",
-            "placebo_identity_build",
-            "placebo_generation_prepare",
-            "placebo_post_write_cleanup",
-            "placebo_manifest_commit_component_stat_seconds",
-            "placebo_manifest_commit_manifest_publish_seconds",
-            "pair_external_finalize_residual_ratio",
-            "placebo_manifest_write_residual_ratio",
-            "placebo_write_residual_ratio",
         } <= telemetry["stock_day_phase_timing_seconds"].keys()
-        assert telemetry["exclusive_phase_residual_top_20"] == []
         assert {
             "day_preflight",
             "day_universe_prepare",

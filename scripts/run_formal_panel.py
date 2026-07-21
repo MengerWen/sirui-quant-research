@@ -102,26 +102,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="training pair artifact contract; full remains the safe default",
     )
     parser.add_argument(
-        "--train-artifact-approval-id",
-        default="",
-        help="recorded approval identifier for an explicitly selected non-default mode",
-    )
-    parser.add_argument(
         "--pair-scoring-mode",
         choices=PAIR_SCORING_MODES,
         default="store",
         help="pair reduction path; store remains the safe default",
-    )
-    parser.add_argument(
-        "--artifact-bucket-count",
-        type=int,
-        default=64,
-        help="stable daily sufficient-artifact bucket count",
-    )
-    parser.add_argument(
-        "--inject-worker-failure-code",
-        default="",
-        help="acceptance-test-only stock code whose worker must fail before publication",
     )
     parser.add_argument(
         "--codes",
@@ -155,10 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         codes=args.codes,
         output_root=args.output_root,
         train_artifact_mode=args.train_artifact_mode,
-        train_artifact_approval_id=args.train_artifact_approval_id,
         pair_scoring_mode=args.pair_scoring_mode,
-        artifact_bucket_count=args.artifact_bucket_count,
-        inject_worker_failure_code=args.inject_worker_failure_code,
     )
     print(
         "formal-panel "

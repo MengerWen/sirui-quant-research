@@ -117,7 +117,7 @@ def _store(tmp_path, *, replacements: int, include_groups: bool = True):
             ]
         )
     plan = PairReductionPlan.from_parameter_specs(specs)
-    sink = PairReducerSink(plan, audit_stream=True)
+    sink = PairReducerSink(plan)
     store = build_pair_candidate_store(
         lifecycle,
         prestate,
@@ -148,7 +148,6 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
         tmp_path, replacements=5, include_groups=True
     )
     assert sink.result is not None
-    assert sink.result.stream_fingerprint == store._logical_fingerprint
     signature = PairScoreSignature.from_parameters(PARAMS)
     frames = list(
         iter_scored_pair_frames(

@@ -2,87 +2,28 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass
 import json
 import os
-from pathlib import Path, PurePosixPath, PureWindowsPath
-import time
-from typing import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Mapping, Sequence
 from uuid import uuid4
 
 
-COMMIT_SCHEMA_VERSION_V1 = "formal_artifact_commit_v1"
-COMMIT_SCHEMA_VERSION = "formal_artifact_commit_v2"
-SUPPORTED_COMMIT_SCHEMA_VERSIONS = frozenset(
-    {COMMIT_SCHEMA_VERSION_V1, COMMIT_SCHEMA_VERSION}
-)
+COMMIT_SCHEMA_VERSION = "formal_artifact_commit_v1"
 _COMMITTED_MARKER = ".committed"
 
 
-@dataclass
-class ArtifactCommitTelemetry:
-    generation_begin_seconds: float = 0.0
-    component_path_prepare_seconds: float = 0.0
-    parent_prepare_seconds: float = 0.0
-    component_stat_seconds: float = 0.0
-    manifest_json_encode_seconds: float = 0.0
-    manifest_temp_write_seconds: float = 0.0
-    manifest_publish_seconds: float = 0.0
-    committed_marker_write_seconds: float = 0.0
-    resolve_after_commit_seconds: float = 0.0
-    footer_validation_seconds: float = 0.0
-
-    def record(self, phase: str, seconds: float) -> None:
-        if phase not in ARTIFACT_COMMIT_PHASE_FIELDS:
-            raise KeyError(f"unknown artifact commit phase: {phase}")
-        setattr(
-            self,
-            phase,
-            float(getattr(self, phase)) + max(0.0, float(seconds)),
-        )
-
-
-ARTIFACT_COMMIT_PHASE_FIELDS = tuple(
-    value.name for value in fields(ArtifactCommitTelemetry)
-)
-
-
-def _record_seconds(
-    telemetry: ArtifactCommitTelemetry | None,
-    phase: str,
-    seconds: float,
-) -> None:
-    if telemetry is not None:
-        telemetry.record(phase, seconds)
-
-
-def _relative_path(value: str, *, label: str) -> PurePosixPath:
-    text = str(value)
-    path = PurePosixPath(text)
-    windows = PureWindowsPath(text)
-    raw_parts = text.split("/")
-    if path.is_absolute() or windows.is_absolute() or windows.drive:
+def _relative_path(value: str, *, label: str) -> Path:
+    path = Path(str(value))
+    if path.is_absolute() or path.drive:
         raise ValueError(f"{label} must be a relative path")
-    if (
-        "\\" in text
-        or not path.parts
-        or any(part in {"", ".", ".."} for part in raw_parts)
-    ):
+    if not path.parts or any(part in {"", ".", ".."} for part in path.parts):
         raise ValueError(f"{label} may not escape the artifact root")
     return path
 
 
-def validate_artifact_relative_path(
-    value: str,
-    *,
-    label: str = "artifact relative path",
-) -> PurePosixPath:
-    """Public lexical validation shared by worker-safe artifact descriptors."""
-
-    return _relative_path(value, label=label)
-
-
-def _under(root: Path, relative: PurePosixPath, *, label: str) -> Path:
+def _under(root: Path, relative: Path, *, label: str) -> Path:
     resolved_root = root.resolve()
     resolved = (root / relative).resolve()
     try:
@@ -92,64 +33,28 @@ def _under(root: Path, relative: PurePosixPath, *, label: str) -> Path:
     return resolved
 
 
-def _atomic_write_json(
-    path: Path,
-    payload: Mapping[str, object],
-    *,
-    telemetry: ArtifactCommitTelemetry | None = None,
-    clock: Callable[[], float] = time.perf_counter,
-) -> Path:
-    started = clock()
+def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    _record_seconds(
-        telemetry,
-        "parent_prepare_seconds",
-        clock() - started,
-    )
     temporary = path.with_name(f".{path.name}.{uuid4().hex[:8]}.tmp")
-    encode_started = clock()
-    encoded = (
-        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
-        + "\n"
-    )
-    _record_seconds(
-        telemetry,
-        "manifest_json_encode_seconds",
-        clock() - encode_started,
-    )
     try:
-        write_started = clock()
-        try:
-            temporary.write_text(encoded, encoding="utf-8")
-        finally:
-            _record_seconds(
-                telemetry,
-                "manifest_temp_write_seconds",
-                clock() - write_started,
-            )
-        publish_started = clock()
-        try:
-            os.replace(temporary, path)
-        finally:
-            _record_seconds(
-                telemetry,
-                "manifest_publish_seconds",
-                clock() - publish_started,
-            )
+        temporary.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+            + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
     return path
 
 
 @dataclass(frozen=True)
-class ClosedArtifactComponent:
+class ArtifactComponent:
     name: str
     relative_path: str
     row_count: int
     byte_size: int
     logical_fingerprint: str | None = None
-    schema_version: str = ""
-    footer_validated: bool = False
 
     def __post_init__(self) -> None:
         if not self.name or Path(self.name).name != self.name:
@@ -159,58 +64,6 @@ class ClosedArtifactComponent:
             value = getattr(self, field_name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"component {field_name} must be a non-negative integer")
-        if not str(self.schema_version).strip():
-            raise ValueError("component schema_version must be non-empty")
-        if not isinstance(self.footer_validated, bool):
-            raise TypeError("component footer_validated must be boolean")
-
-
-# Kept as a source-compatible name for downstream readers and type imports.
-ArtifactComponent = ClosedArtifactComponent
-
-
-def close_artifact_component(
-    path: str | Path,
-    *,
-    name: str,
-    relative_path: str,
-    row_count: int,
-    logical_fingerprint: str | None,
-    schema_version: str,
-    footer_validator: Callable[[Path], None],
-    telemetry: ArtifactCommitTelemetry | None = None,
-    clock: Callable[[], float] = time.perf_counter,
-) -> ClosedArtifactComponent:
-    """Validate a closed writer once and return the receipt trusted by commit."""
-
-    source = Path(path)
-    footer_started = clock()
-    try:
-        footer_validator(source)
-    finally:
-        _record_seconds(
-            telemetry,
-            "footer_validation_seconds",
-            clock() - footer_started,
-        )
-    stat_started = clock()
-    try:
-        byte_size = int(source.stat().st_size)
-    finally:
-        _record_seconds(
-            telemetry,
-            "component_stat_seconds",
-            clock() - stat_started,
-        )
-    return ClosedArtifactComponent(
-        name=name,
-        relative_path=relative_path,
-        row_count=row_count,
-        byte_size=byte_size,
-        logical_fingerprint=logical_fingerprint,
-        schema_version=schema_version,
-        footer_validated=True,
-    )
 
 
 @dataclass
@@ -218,33 +71,18 @@ class ArtifactGeneration:
     artifact_root: Path
     generation_id: str
     generation_root: Path
-    telemetry: ArtifactCommitTelemetry | None = None
-    clock: Callable[[], float] = field(
-        default=time.perf_counter,
-        repr=False,
-        compare=False,
-    )
 
     def component_path(self, name: str) -> Path:
-        started = self.clock()
         relative = _relative_path(name, label="component path")
-        path = self.generation_root.joinpath(*relative.parts)
-        _record_seconds(
-            self.telemetry,
-            "component_path_prepare_seconds",
-            self.clock() - started,
-        )
-        if not path.parent.is_dir():
-            raise FileNotFoundError(
-                f"component parent must be prepared before writing: {path.parent}"
-            )
+        path = _under(self.generation_root, relative, label="component path")
+        path.parent.mkdir(parents=True, exist_ok=True)
         return path
 
     def commit(
         self,
         *,
         artifact_schema_version: str,
-        components: Sequence[ClosedArtifactComponent],
+        components: Sequence[ArtifactComponent],
         metadata: Mapping[str, object],
     ) -> Path:
         if not str(artifact_schema_version).strip():
@@ -255,13 +93,8 @@ class ArtifactGeneration:
         paths: set[str] = set()
         component_rows: list[dict[str, object]] = []
         for component in components:
-            prepare_started = self.clock()
-            if not isinstance(component, ClosedArtifactComponent):
-                raise TypeError("components must contain ClosedArtifactComponent values")
-            if not component.footer_validated:
-                raise ValueError(
-                    f"component footer was not validated: {component.name}"
-                )
+            if not isinstance(component, ArtifactComponent):
+                raise TypeError("components must contain ArtifactComponent values")
             if component.name in names:
                 raise ValueError(f"duplicate component name: {component.name}")
             if component.relative_path in paths:
@@ -270,15 +103,22 @@ class ArtifactGeneration:
                 )
             names.add(component.name)
             paths.add(component.relative_path)
-            _relative_path(
-                component.relative_path,
+            path = _under(
+                self.generation_root,
+                _relative_path(
+                    component.relative_path,
+                    label="component relative_path",
+                ),
                 label="component relative_path",
             )
-            _record_seconds(
-                self.telemetry,
-                "component_path_prepare_seconds",
-                self.clock() - prepare_started,
-            )
+            if not path.is_file():
+                raise FileNotFoundError(path)
+            actual_size = int(path.stat().st_size)
+            if actual_size != component.byte_size:
+                raise ValueError(
+                    f"component byte size mismatch for {component.name}: "
+                    f"expected {component.byte_size}, found {actual_size}"
+                )
             component_rows.append(asdict(component))
         payload: dict[str, object] = {
             "commit_schema_version": COMMIT_SCHEMA_VERSION,
@@ -287,45 +127,30 @@ class ArtifactGeneration:
             "components": component_rows,
             "metadata": dict(metadata),
         }
-        manifest = _atomic_write_json(
-            self.artifact_root / "manifest.json",
-            payload,
-            telemetry=self.telemetry,
-            clock=self.clock,
-        )
+        manifest = _atomic_write_json(self.artifact_root / "manifest.json", payload)
+        try:
+            (self.generation_root / _COMMITTED_MARKER).write_text(
+                self.generation_id + "\n",
+                encoding="utf-8",
+            )
+        except OSError:
+            # Visibility is defined only by the canonical manifest.  The marker
+            # is advisory for orphan listing and must not invalidate a commit.
+            pass
         return manifest
 
 
-def begin_artifact_generation(
-    root: str | Path,
-    *,
-    telemetry: ArtifactCommitTelemetry | None = None,
-    clock: Callable[[], float] = time.perf_counter,
-) -> ArtifactGeneration:
-    started = clock()
+def begin_artifact_generation(root: str | Path) -> ArtifactGeneration:
     artifact_root = Path(root).expanduser().resolve()
     generations = artifact_root / "generations"
+    generations.mkdir(parents=True, exist_ok=True)
     generation_id = uuid4().hex[:12]
     generation_root = generations / generation_id
-    _record_seconds(
-        telemetry,
-        "generation_begin_seconds",
-        clock() - started,
-    )
-    parent_started = clock()
-    generations.mkdir(parents=True, exist_ok=True)
     generation_root.mkdir()
-    _record_seconds(
-        telemetry,
-        "parent_prepare_seconds",
-        clock() - parent_started,
-    )
     return ArtifactGeneration(
         artifact_root=artifact_root,
         generation_id=generation_id,
         generation_root=generation_root,
-        telemetry=telemetry,
-        clock=clock,
     )
 
 
@@ -368,7 +193,7 @@ def resolve_artifact_components(
         return resolved
 
     payload = _read_manifest(source)
-    if payload.get("commit_schema_version") not in SUPPORTED_COMMIT_SCHEMA_VERSIONS:
+    if payload.get("commit_schema_version") != COMMIT_SCHEMA_VERSION:
         raise ValueError("unsupported artifact commit schema")
     artifact_schema = payload.get("artifact_schema_version")
     if not isinstance(artifact_schema, str) or not artifact_schema:
@@ -435,7 +260,7 @@ def list_uncommitted_generations(root: str | Path) -> tuple[Path, ...]:
     current_id: str | None = None
     try:
         payload = _read_manifest(artifact_root)
-        if payload.get("commit_schema_version") in SUPPORTED_COMMIT_SCHEMA_VERSIONS:
+        if payload.get("commit_schema_version") == COMMIT_SCHEMA_VERSION:
             value = payload.get("generation_id")
             current_id = value if isinstance(value, str) else None
     except (FileNotFoundError, ValueError):

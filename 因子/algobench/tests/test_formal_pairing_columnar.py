@@ -9,7 +9,6 @@ import pytest
 
 import algobench.formal_pairing as pairing
 from algobench.formal_artifact_commit import (
-    ArtifactCommitTelemetry,
     begin_artifact_generation,
     resolve_artifact_components,
 )
@@ -448,11 +447,7 @@ def test_generation_pair_store_publishes_without_component_rename(
         ]
     )
     artifact_root = tmp_path / "pair-artifact"
-    commit_telemetry = ArtifactCommitTelemetry()
-    generation = begin_artifact_generation(
-        artifact_root,
-        telemetry=commit_telemetry,
-    )
+    generation = begin_artifact_generation(artifact_root)
     component = generation.component_path("components.parquet")
     real_replace = Path.replace
 
@@ -468,17 +463,12 @@ def test_generation_pair_store_publishes_without_component_rename(
         staging_path=pairing.PairCandidateBuildTarget(
             path=component,
             is_uncommitted_unique_component=True,
-            artifact_commit_telemetry=commit_telemetry,
         ),
     )
     with pytest.raises(FileNotFoundError):
         resolve_artifact_components(artifact_root)
 
-    manifest = pairing.write_pair_candidates(
-        store,
-        artifact_root,
-        artifact_commit_telemetry=commit_telemetry,
-    )
+    manifest = pairing.write_pair_candidates(store, artifact_root)
     restored = pairing.read_pair_candidate_store(artifact_root)
     try:
         assert manifest == artifact_root / "manifest.json"
@@ -486,10 +476,6 @@ def test_generation_pair_store_publishes_without_component_rename(
         assert pairing.pair_candidate_fingerprint(restored) == pairing.pair_candidate_fingerprint(
             store
         )
-        assert commit_telemetry.component_stat_seconds > 0.0
-        assert commit_telemetry.manifest_publish_seconds > 0.0
-        assert commit_telemetry.resolve_after_commit_seconds == 0.0
-        assert commit_telemetry.footer_validation_seconds > 0.0
         store.close(remove_owned_staging=True)
         assert component.is_file()
     finally:

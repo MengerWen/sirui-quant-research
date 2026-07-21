@@ -42,17 +42,10 @@ from .formal_lifecycle import build_formal_lifecycle
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
-    PairCandidateBatchConfig,
     PairCandidateBuildTarget,
     PairCandidateStore,
-    build_pair_candidate_stream,
+    build_pair_candidate_store,
     write_pair_candidates,
-)
-from .formal_pair_stream import (
-    PairCandidateSink,
-    PairCandidateStreamOutcome,
-    PairCandidateStreamSummary,
-    ParquetPairCandidateSink,
 )
 from .formal_placebo import (
     PlaceboSufficientArtifact,
@@ -89,19 +82,9 @@ SHARED_ARTIFACT_PHASES = (
     "pair_parquet_write",
     "pair_replacement_id_collect",
     "market_impacts_build",
-    "placebo_identity_build",
     "placebo_build",
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
-PAIR_MODE_COMBINATIONS = frozenset(
-    {
-        ("full", "store"),
-        ("shadow", "shadow"),
-        ("sufficient", "store"),
-        ("sufficient", "stream"),
-        ("full", "stream"),
-    }
-)
 AGGREGATIONS = ("count", "qty", "amount")
 AGGREGATION_SHARE_FIELDS = {
     "count": "share_count",
@@ -116,78 +99,6 @@ class NoEvidenceOrders(ValueError):
 
 class HistoricalBaselineBlocked(ValueError):
     """Raised when a historical scorer cannot resolve its required baseline."""
-
-
-def pair_sinks_for_mode(
-    *,
-    train_artifact_mode: str,
-    pair_scoring_mode: str,
-    reduction_plan: object | None,
-    parquet_target: str | Path | PairCandidateBuildTarget | None = None,
-    batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
-) -> tuple[PairCandidateSink, ...]:
-    """Return the single fail-closed sink mapping for a formal run mode."""
-
-    artifact_mode = str(train_artifact_mode).strip().lower()
-    scoring_mode = str(pair_scoring_mode).strip().lower()
-    combination = (artifact_mode, scoring_mode)
-    if combination not in PAIR_MODE_COMBINATIONS:
-        raise ValueError(
-            "unsupported train artifact/pair scoring mode combination: "
-            f"{artifact_mode}/{scoring_mode}"
-        )
-
-    signatures = tuple(getattr(reduction_plan, "signatures", ()))
-    if combination == ("sufficient", "store") and signatures:
-        raise ValueError(
-            "sufficient/store is allowed only when no pair scorer is active"
-        )
-    needs_parquet = combination in {
-        ("full", "store"),
-        ("shadow", "shadow"),
-        ("full", "stream"),
-    }
-    needs_calibration = combination in {
-        ("shadow", "shadow"),
-        ("sufficient", "store"),
-        ("sufficient", "stream"),
-    }
-    needs_reducer = combination in {
-        ("shadow", "shadow"),
-        ("sufficient", "stream"),
-        ("full", "stream"),
-    }
-    if needs_parquet and parquet_target is None:
-        raise ValueError(f"{artifact_mode}/{scoring_mode} requires a Parquet target")
-    if needs_reducer and not signatures:
-        raise ValueError(
-            f"{artifact_mode}/{scoring_mode} requires a non-empty pair reduction plan"
-        )
-
-    sinks: list[PairCandidateSink] = []
-    if needs_parquet:
-        sinks.append(
-            ParquetPairCandidateSink(
-                target=parquet_target,
-                batch_config=batch_config,
-            )
-        )
-    if needs_calibration:
-        from .formal_calibration_sufficient import CalibrationSufficientSink
-
-        sinks.append(
-            CalibrationSufficientSink(audit_stream=combination == ("shadow", "shadow"))
-        )
-    if needs_reducer:
-        from .formal_pair_reducers import PairReducerSink
-
-        sinks.append(
-            PairReducerSink(
-                reduction_plan,
-                audit_stream=combination == ("shadow", "shadow"),
-            )
-        )
-    return tuple(sinks)
 
 
 @dataclass(frozen=True)
@@ -349,10 +260,6 @@ class SharedArtifacts:
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
     pair_candidates: PairCandidateStore | None
-    pair_summary: PairCandidateStreamSummary | None = None
-    pair_sink_results: tuple[object, ...] = ()
-    pair_reduction_result: object | None = None
-    pair_scoring_mode: str = "store"
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     placebo_sufficient: PlaceboSufficientArtifact | None = None
     historical_baselines: Mapping[str, pd.DataFrame] = field(
@@ -571,10 +478,7 @@ class EngineConfig:
     pair_candidate_window_seconds: float = 300.0
     pair_candidate_window_events: int = 100_000
     phase: str = "all"
-    train_artifact_mode: str = "full"
-    train_artifact_approval_id: str = ""
     pair_scoring_mode: str = "store"
-    artifact_bucket_count: int = 64
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
 
     def __post_init__(self) -> None:
@@ -604,32 +508,12 @@ class EngineConfig:
         if phase not in {"all", "train", "score"}:
             raise ValueError("phase must be one of: all, train, score")
         object.__setattr__(self, "phase", phase)
-        train_artifact_mode = str(self.train_artifact_mode).strip().lower()
-        if train_artifact_mode not in {"full", "shadow", "sufficient"}:
-            raise ValueError(
-                "train_artifact_mode must be one of: full, shadow, sufficient"
-            )
-        object.__setattr__(self, "train_artifact_mode", train_artifact_mode)
-        object.__setattr__(
-            self,
-            "train_artifact_approval_id",
-            str(self.train_artifact_approval_id).strip(),
-        )
         pair_scoring_mode = str(self.pair_scoring_mode).strip().lower()
         if pair_scoring_mode not in {"store", "shadow", "stream"}:
             raise ValueError(
                 "pair_scoring_mode must be one of: store, shadow, stream"
             )
         object.__setattr__(self, "pair_scoring_mode", pair_scoring_mode)
-        if (train_artifact_mode, pair_scoring_mode) not in PAIR_MODE_COMBINATIONS:
-            raise ValueError(
-                "unsupported train artifact/pair scoring mode combination: "
-                f"{train_artifact_mode}/{pair_scoring_mode}"
-            )
-        bucket_count = int(self.artifact_bucket_count)
-        if bucket_count <= 0 or float(bucket_count) != float(self.artifact_bucket_count):
-            raise ValueError("artifact_bucket_count must be a positive integer")
-        object.__setattr__(self, "artifact_bucket_count", bucket_count)
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -643,10 +527,7 @@ class EngineConfig:
             "kernel_floor": self.kernel_floor,
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
-            "train_artifact_mode": self.train_artifact_mode,
-            "train_artifact_approval_id": self.train_artifact_approval_id,
             "pair_scoring_mode": self.pair_scoring_mode,
-            "artifact_bucket_count": self.artifact_bucket_count,
         }
         return _mapping_hash(payload)
 
@@ -670,14 +551,10 @@ class FormalStockDayResult:
     formal_columns: tuple[str, ...]
     pair_candidates: PairCandidateStore | None
     placebo_sufficient: PlaceboSufficientArtifact | None
-    pair_summary: PairCandidateStreamSummary | None = None
-    pair_sink_results: tuple[object, ...] = ()
-    pair_reduction_result: object | None = None
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
     cache_counts: Mapping[str, int] = field(default_factory=dict)
     retained_bytes_by_cache: Mapping[str, int] = field(default_factory=dict)
-    retained_bytes_by_artifact: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
 
 
@@ -699,8 +576,6 @@ def build_shared_artifacts(
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     pair_candidate_sinks: Sequence[object] = (),
-    persist_pair_candidates: bool = True,
-    pair_scoring_mode: str = "store",
     required_artifacts: Iterable[Artifact | str] | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
@@ -754,7 +629,7 @@ def build_shared_artifacts(
         result.index = pd.Index(result.index.astype("int64"), name="order_id")
         return result
 
-    def build_pairs(graph: ArtifactGraph) -> PairCandidateStreamOutcome:
+    def build_pairs(graph: ArtifactGraph) -> PairCandidateStore:
         lifecycle = graph.get(Artifact.LIFECYCLE)
         event_prestate = graph.get(Artifact.PRESTATE)
         from .formal_pair_reducers import PairReducerSink
@@ -805,11 +680,10 @@ def build_shared_artifacts(
                 / "components.parquet"
             )
         )
-        value = build_pair_candidate_stream(
+        value = build_pair_candidate_store(
             lifecycle,
             event_prestate,
             staging_path=staging_path,
-            persist_parquet=persist_pair_candidates,
             source_events=windows.evidence_events,
             max_wall_seconds=pair_candidate_window_seconds,
             max_event_count=pair_candidate_window_events,
@@ -817,7 +691,7 @@ def build_shared_artifacts(
             code=identity["code"],
             additional_sinks=pair_candidate_sinks,
         )
-        stats = value.summary.stats
+        stats = value.stats
         phase_seconds.update(
             {
                 "pair_prepare": float(stats.prepare_seconds),
@@ -838,27 +712,19 @@ def build_shared_artifacts(
         return value
 
     def build_placebo(graph: ArtifactGraph) -> PlaceboSufficientArtifact:
-        pair_outcome = graph.get(Artifact.PAIRS)
+        pair_candidates = graph.get(Artifact.PAIRS)
         started = time.perf_counter()
-        pair_summary = pair_outcome.summary
+        replacement_order_ids = pair_candidates.replacement_order_ids()
         phase_seconds["pair_replacement_id_collect"] = (
             time.perf_counter() - started
         )
         started = time.perf_counter()
-        identity_before = phase_seconds["placebo_identity_build"]
         value = build_placebo_sufficient(
             graph.get(Artifact.LIFECYCLE),
             graph.get(Artifact.PRESTATE),
-            observed_replacement_ids=pair_summary,
-            telemetry=phase_seconds,
+            observed_replacement_ids=replacement_order_ids,
         )
-        identity_seconds = (
-            phase_seconds["placebo_identity_build"] - identity_before
-        )
-        phase_seconds["placebo_build"] = max(
-            0.0,
-            time.perf_counter() - started - identity_seconds,
-        )
+        phase_seconds["placebo_build"] = time.perf_counter() - started
         return value
 
     graph = ArtifactGraph(
@@ -874,30 +740,13 @@ def build_shared_artifacts(
     graph.build(selected)
     lifecycle = graph.get(Artifact.LIFECYCLE)
     event_prestate = graph.get(Artifact.PRESTATE)
-    pair_outcome = graph.peek(Artifact.PAIRS)
-    reduction_result = next(
-        (
-            value
-            for value in (
-                pair_outcome.sink_results if pair_outcome is not None else ()
-            )
-            if type(value).__name__ == "PairReductionResult"
-        ),
-        None,
-    )
     return SharedArtifacts(
         code=identity["code"],
         date=identity["date"],
         lifecycle=lifecycle,
         event_prestate=event_prestate,
         order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
-        pair_candidates=(pair_outcome.store if pair_outcome is not None else None),
-        pair_summary=(pair_outcome.summary if pair_outcome is not None else None),
-        pair_sink_results=(
-            pair_outcome.sink_results if pair_outcome is not None else ()
-        ),
-        pair_reduction_result=reduction_result,
-        pair_scoring_mode=pair_scoring_mode,
+        pair_candidates=graph.peek(Artifact.PAIRS),
         market_impacts=graph.peek(Artifact.IMPACTS, pd.DataFrame()),
         placebo_sufficient=graph.peek(Artifact.PLACEBO),
         historical_baselines=MappingProxyType(
@@ -980,29 +829,33 @@ class FormalFactorEngine:
             for specification in self.specifications
             if pre_artifact_skip_reasons[specification.specification_id] is None
         )
-        from .formal_pair_reducers import PairReducerSink, PairReductionPlan
+        reduction_sink = None
+        if self.config.pair_scoring_mode != "store":
+            from .formal_pair_reducers import PairReducerSink, PairReductionPlan
 
-        reduction_parameters: list[tuple[str, ScoreParameters]] = []
-        for specification in active_specifications:
-            registration = self.scorer_registry[specification.base_logic]
-            if Artifact.PAIRS not in registration.artifacts:
-                continue
-            reduction_parameters.append(
-                (
-                    specification.base_logic,
-                    ScoreParameters.from_mapping(
-                        specification.parameters,
-                        registered_scale=specification.scale,
-                        registered_sequence=specification.sequence,
-                        registered_matching=specification.matching,
-                        registered_calibration=specification.calibration,
-                        registered_logic=specification.logic,
-                    ),
+            reduction_parameters: list[tuple[str, ScoreParameters]] = []
+            for specification in active_specifications:
+                registration = self.scorer_registry[specification.base_logic]
+                if Artifact.PAIRS not in registration.artifacts:
+                    continue
+                reduction_parameters.append(
+                    (
+                        specification.base_logic,
+                        ScoreParameters.from_mapping(
+                            specification.parameters,
+                            registered_scale=specification.scale,
+                            registered_sequence=specification.sequence,
+                            registered_matching=specification.matching,
+                            registered_calibration=specification.calibration,
+                            registered_logic=specification.logic,
+                        ),
+                    )
                 )
+            reduction_plan = PairReductionPlan.from_parameter_specs(
+                reduction_parameters
             )
-        reduction_plan = PairReductionPlan.from_parameter_specs(
-            reduction_parameters
-        )
+            if reduction_plan.signatures:
+                reduction_sink = PairReducerSink(reduction_plan)
         required = set(persisted_artifacts(self.config.phase))
         if active_specifications:
             required.add(Artifact.LIFECYCLE)
@@ -1020,34 +873,9 @@ class FormalFactorEngine:
                 skip_reasons=pre_artifact_skip_reasons,
                 phase_seconds=phase_seconds,
             )
-        selected = dependency_closure(required)
-        resolved_pair_target = (
-            pair_candidate_staging_path
-            if pair_candidate_staging_path is not None
-            else _unique_pair_staging_path(
-                self.config.output_root
-                / ".pair-candidate-staging"
-                / "components.parquet"
-            )
-        )
-        mapped_pair_sinks = (
-            pair_sinks_for_mode(
-                train_artifact_mode=self.config.train_artifact_mode,
-                pair_scoring_mode=self.config.pair_scoring_mode,
-                reduction_plan=(reduction_plan if reduction_plan.signatures else None),
-                parquet_target=resolved_pair_target,
-            )
-            if Artifact.PAIRS in selected
-            else ()
-        )
-        combined_pair_sinks = (*mapped_pair_sinks, *pair_candidate_sinks)
-        reduction_sink = next(
-            (
-                sink
-                for sink in combined_pair_sinks
-                if isinstance(sink, PairReducerSink)
-            ),
-            None,
+        combined_pair_sinks = (
+            *pair_candidate_sinks,
+            *((reduction_sink,) if reduction_sink is not None else ()),
         )
         shared_started = time.perf_counter()
         try:
@@ -1059,10 +887,16 @@ class FormalFactorEngine:
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
                 historical_baselines=historical_baselines,
                 required_artifacts=required,
-                pair_candidate_staging_path=resolved_pair_target,
+                pair_candidate_staging_path=(
+                    pair_candidate_staging_path
+                    if pair_candidate_staging_path is not None
+                    else _unique_pair_staging_path(
+                        self.config.output_root
+                        / ".pair-candidate-staging"
+                        / "components.parquet"
+                    )
+                ),
                 pair_candidate_sinks=combined_pair_sinks,
-                persist_pair_candidates=False,
-                pair_scoring_mode=self.config.pair_scoring_mode,
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (
@@ -1073,30 +907,16 @@ class FormalFactorEngine:
                 resolved_code,
                 resolved_date,
                 pair_candidate_staging_path=pair_candidate_staging_path,
-                pair_candidate_sinks=pair_candidate_sinks,
+                pair_candidate_sinks=combined_pair_sinks,
                 phase_seconds=phase_seconds,
             )
         phase_seconds["shared_artifact_build_total"] = (
             time.perf_counter() - shared_started
         )
-        if self.config.pair_scoring_mode == "shadow":
-            if artifacts.pair_summary is None:
-                raise ValueError("shadow pair run is missing its stream summary")
-            audited = tuple(
-                value
-                for value in artifacts.pair_sink_results
-                if hasattr(value, "stream_fingerprint")
+        if artifacts.pair_candidates is not None:
+            artifacts.pair_candidates._pair_scoring_mode = (
+                self.config.pair_scoring_mode
             )
-            if len(audited) < 2:
-                raise ValueError(
-                    "shadow pair run requires calibration and reducer audits"
-                )
-            for value in audited:
-                if (
-                    value.stream_fingerprint
-                    != artifacts.pair_summary.logical_fingerprint
-                ):
-                    raise ValueError("shadow pair sink fingerprint mismatch")
         phase_seconds.update(
             {
                 name: float(value)
@@ -1316,36 +1136,6 @@ class FormalFactorEngine:
         scorer_phase_seconds = dict(workspace.phase_seconds)
         cache_counts = dict(workspace.cache_counts)
         retained_bytes = dict(workspace.retained_bytes_by_cache())
-        calibration_result = next(
-            (
-                value
-                for value in artifacts.pair_sink_results
-                if type(value).__name__ == "CalibrationSufficientResult"
-            ),
-            None,
-        )
-        retained_artifacts = {
-            "pair_stream_summary_bytes": (
-                artifacts.pair_summary.retained_bytes()
-                if artifacts.pair_summary is not None
-                else 0
-            ),
-            "calibration_sink_bytes": (
-                calibration_result.retained_bytes()
-                if calibration_result is not None
-                else 0
-            ),
-            "pair_reducer_bytes": (
-                artifacts.pair_reduction_result.retained_bytes()
-                if artifacts.pair_reduction_result is not None
-                else 0
-            ),
-            "placebo_artifact_bytes": (
-                artifacts.placebo_sufficient.retained_bytes()
-                if artifacts.placebo_sufficient is not None
-                else 0
-            ),
-        }
         pair_reduction_counts = (
             dict(reduction_sink.plan.telemetry_counts)
             if reduction_sink is not None
@@ -1362,14 +1152,10 @@ class FormalFactorEngine:
             formal_columns=formal_columns,
             pair_candidates=artifacts.pair_candidates,
             placebo_sufficient=artifacts.placebo_sufficient,
-            pair_summary=artifacts.pair_summary,
-            pair_sink_results=artifacts.pair_sink_results,
-            pair_reduction_result=artifacts.pair_reduction_result,
             phase_seconds=MappingProxyType(dict(phase_seconds)),
             scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
             cache_counts=MappingProxyType(cache_counts),
             retained_bytes_by_cache=MappingProxyType(retained_bytes),
-            retained_bytes_by_artifact=MappingProxyType(retained_artifacts),
             pair_reduction_counts=MappingProxyType(pair_reduction_counts),
         )
 
@@ -1494,47 +1280,8 @@ class FormalFactorEngine:
         diagnostics = tuple(column for column in row if column.startswith("diag__"))
         output = pd.DataFrame([row], columns=[*identity, *self.formal_columns, *diagnostics])
         persist = dependency_closure(persisted_artifacts(self.config.phase))
-        empty_outcome = None
-        if Artifact.PAIRS in persist:
-            from .formal_pair_reducers import PairReductionPlan
-
-            reduction_plan = PairReductionPlan.from_parameter_specs(
-                (
-                    specification.base_logic,
-                    ScoreParameters.from_mapping(
-                        specification.parameters,
-                        registered_scale=specification.scale,
-                        registered_sequence=specification.sequence,
-                        registered_matching=specification.matching,
-                        registered_calibration=specification.calibration,
-                        registered_logic=specification.logic,
-                    ),
-                )
-                for specification in self.specifications
-                if Artifact.PAIRS
-                in self.scorer_registry[specification.base_logic].artifacts
-            )
-            resolved_target = (
-                pair_candidate_staging_path
-                if pair_candidate_staging_path is not None
-                else _unique_pair_staging_path(
-                    self.config.output_root
-                    / ".pair-candidate-staging"
-                    / "components.parquet"
-                )
-            )
-            sinks = (
-                *pair_sinks_for_mode(
-                    train_artifact_mode=self.config.train_artifact_mode,
-                    pair_scoring_mode=self.config.pair_scoring_mode,
-                    reduction_plan=(
-                        reduction_plan if reduction_plan.signatures else None
-                    ),
-                    parquet_target=resolved_target,
-                ),
-                *pair_candidate_sinks,
-            )
-            empty_outcome = build_pair_candidate_stream(
+        empty_pairs = (
+            build_pair_candidate_store(
                 pd.DataFrame(
                     columns=[
                         "date", "code", "channel_no", "order_id", "submit_seq",
@@ -1545,41 +1292,31 @@ class FormalFactorEngine:
                 pd.DataFrame(
                     columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
                 ),
-                staging_path=resolved_target,
-                persist_parquet=False,
+                staging_path=(
+                    pair_candidate_staging_path
+                    if pair_candidate_staging_path is not None
+                    else _unique_pair_staging_path(
+                        self.config.output_root
+                        / ".pair-candidate-staging"
+                        / "components.parquet"
+                    )
+                ),
                 date=date,
                 code=code,
-                additional_sinks=sinks,
+                additional_sinks=pair_candidate_sinks,
             )
+            if Artifact.PAIRS in persist
+            else None
+        )
         return FormalStockDayResult(
             row=output,
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
-            pair_candidates=(
-                empty_outcome.store if empty_outcome is not None else None
-            ),
+            pair_candidates=empty_pairs,
             placebo_sufficient=(
                 empty_placebo_sufficient()
                 if Artifact.PLACEBO in persist
                 else None
-            ),
-            pair_summary=(
-                empty_outcome.summary if empty_outcome is not None else None
-            ),
-            pair_sink_results=(
-                empty_outcome.sink_results if empty_outcome is not None else ()
-            ),
-            pair_reduction_result=next(
-                (
-                    value
-                    for value in (
-                        empty_outcome.sink_results
-                        if empty_outcome is not None
-                        else ()
-                    )
-                    if type(value).__name__ == "PairReductionResult"
-                ),
-                None,
             ),
             phase_seconds=MappingProxyType(dict(phase_seconds or {})),
         )

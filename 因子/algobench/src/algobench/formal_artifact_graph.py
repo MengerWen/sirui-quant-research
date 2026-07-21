@@ -17,11 +17,6 @@ class Artifact(str, Enum):
     PLACEBO = "placebo"
 
 
-# ``Artifact.PAIRS`` resolves to the stream outcome, not necessarily a
-# persisted pair store.  Dependencies that need only counts, replacement IDs,
-# funnel counters, or the logical hash must consume its summary.
-
-
 DEPENDENCIES: Mapping[Artifact, frozenset[Artifact]] = MappingProxyType(
     {
         Artifact.PRESTATE: frozenset(),

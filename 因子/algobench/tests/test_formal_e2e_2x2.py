@@ -5,7 +5,6 @@ from dataclasses import asdict, dataclass
 import importlib.util
 import json
 from pathlib import Path
-import shutil
 import sys
 from types import SimpleNamespace
 
@@ -17,10 +16,6 @@ import pytest
 import yaml
 
 from algobench.event_windows import split_event_windows
-from algobench.formal_artifact_commit import (
-    COMMIT_SCHEMA_VERSION,
-    close_artifact_component,
-)
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_engine import (
     EngineConfig,
@@ -35,15 +30,13 @@ from algobench.formal_labels import (
     assemble_formal9_labels,
     extract_d1_1030_close_raw,
 )
+from algobench.formal_pairing import write_pair_candidates
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
     _pair_candidate_telemetry,
     run_formal_panel,
 )
-from algobench.formal_placebo import (
-    PlaceboConfig,
-    write_placebo_sufficient_components,
-)
+from algobench.formal_placebo import PlaceboConfig, write_placebo_sufficient
 from algobench.formal_scorers import build_formal_scorer_registry
 from algobench.formal_stage2 import (
     NONRANDOM_PROCESSOR_ID,
@@ -61,6 +54,8 @@ from algobench.paths import (
     formal_label_shard_path,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
+    formal_pair_candidate_path,
+    formal_placebo_sufficient_root,
     formal_stage2_root,
 )
 
@@ -210,18 +205,11 @@ class _SyntheticScheduler:
     def __init__(self, settings, **kwargs):
         self.settings = settings
         self.telemetry_sink = kwargs["telemetry_sink"]
-        self.formal_consumer = None
 
-    def register(self, name, consumer):
-        if name == FORMAL_PANEL_CONSUMER_NAME:
-            self.formal_consumer = consumer
+    def register(self, _name, _consumer):
+        return None
 
     def run(self, plans, *, manifest_path=None):
-        assert self.formal_consumer is not None
-        generations = {
-            value.date: value
-            for value in self.formal_consumer.day_artifact_generations
-        }
         tasks = []
         dates = []
         for plan in plans:
@@ -259,55 +247,12 @@ class _SyntheticScheduler:
             for code in plan.codes:
                 events = type(self).events[(plan.date, code)]
                 result = type(self).engine.run_stock_day(events, code=code, date=plan.date)
-                generation = generations[plan.date]
-                pair_path = generation.pair_path(code)
-                shutil.copyfile(result.pair_candidates.path, pair_path)
-                pair_receipt = close_artifact_component(
-                    pair_path,
-                    name="pair_candidates",
-                    relative_path=pair_path.relative_to(
-                        generation.generation_root
-                    ).as_posix(),
-                    row_count=result.pair_candidates.stats.candidate_row_count,
-                    logical_fingerprint=result.pair_summary.logical_fingerprint,
-                    schema_version="pair_candidates_v2",
-                    footer_validator=lambda path: pq.ParquetFile(path),
+                pair_path = formal_pair_candidate_path(type(self).output_root, code, plan.date)
+                write_pair_candidates(result.pair_candidates, pair_path)
+                placebo_paths = write_placebo_sufficient(
+                    result.placebo_sufficient,
+                    formal_placebo_sufficient_root(type(self).output_root, code, plan.date),
                 )
-                anchors_path = generation.placebo_anchor_path(code)
-                orders_path = generation.placebo_order_path(code)
-                anchors_receipt, orders_receipt, _ = (
-                    write_placebo_sufficient_components(
-                        result.placebo_sufficient,
-                        anchors_path=anchors_path,
-                        orders_path=orders_path,
-                        anchors_relative_path=anchors_path.relative_to(
-                            generation.scratch_root
-                        ).as_posix(),
-                        orders_relative_path=orders_path.relative_to(
-                            generation.scratch_root
-                        ).as_posix(),
-                    )
-                )
-                pending = (
-                    generation.pending(
-                        artifact="pair_candidates",
-                        code=code,
-                        receipt=pair_receipt,
-                    ),
-                    generation.pending(
-                        artifact="placebo_anchors",
-                        code=code,
-                        receipt=anchors_receipt,
-                        is_scratch=True,
-                    ),
-                    generation.pending(
-                        artifact="placebo_orders",
-                        code=code,
-                        receipt=orders_receipt,
-                        is_scratch=True,
-                    ),
-                )
-                result.pair_candidates.close()
                 tasks.append(
                     SimpleNamespace(
                         consumer=FORMAL_PANEL_CONSUMER_NAME,
@@ -317,7 +262,6 @@ class _SyntheticScheduler:
                         input_rows=len(events),
                         elapsed_seconds=0.01,
                         error="",
-                        pending_artifacts=pending,
                         payload={
                             "row": result.row,
                             "factor_telemetry": tuple(asdict(item) for item in result.telemetry),
@@ -328,16 +272,8 @@ class _SyntheticScheduler:
                             },
                             "event_seconds": 0.001,
                             "factor_seconds": 0.009,
-                            "pair_candidate_fingerprint": (
-                                result.pair_summary.logical_fingerprint
-                            ),
-                            "p1_artifact_equivalence_pass": (
-                                pair_receipt.logical_fingerprint
-                                == result.pair_summary.logical_fingerprint
-                            ),
                             **_pair_candidate_telemetry(result.pair_candidates),
-                            "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
-                            "pending_artifacts": pending,
+                            "artifact_paths": (str(pair_path), *(str(path) for path in placebo_paths)),
                         },
                     )
                 )

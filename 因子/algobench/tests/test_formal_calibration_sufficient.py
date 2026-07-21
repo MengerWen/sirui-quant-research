@@ -22,7 +22,6 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBatchConfig,
     build_pair_candidate_store,
-    pair_candidate_fingerprint,
 )
 
 
@@ -102,29 +101,6 @@ def test_tie_break_and_candidate_hash_are_batch_boundary_invariant():
     state = CalibrationSelectionState.create()
     chosen = update_calibration_selection(frame, state)
     assert int(chosen.loc[chosen["cancel_order_id"].eq(1), "replacement_order_id"].iloc[0]) == 6
-
-
-def test_calibration_retained_bytes_are_bounded_by_cancel_anchors_not_edges():
-    def reduce_edges(count: int) -> CalibrationSufficientResult:
-        state = CalibrationSelectionState.create()
-        rows = pd.DataFrame(
-            [
-                _candidate(
-                    replacement_order_id=1000 + number,
-                    replacement_submit_seq=1000 + number,
-                    wall=0.001 + number / 1_000_000,
-                )
-                for number in range(count)
-            ]
-        )
-        update_calibration_selection(rows, state)
-        return finish_calibration_selection(state)
-
-    small = reduce_edges(4)
-    large = reduce_edges(400)
-
-    assert small.rows.num_rows == large.rows.num_rows == 1
-    assert small.retained_bytes() == large.retained_bytes()
 
 
 def test_training_and_positive_quantity_filters_and_forbidden_columns():
@@ -214,7 +190,7 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
     prestate = pd.DataFrame(
         [{"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0}]
     )
-    sink = CalibrationSufficientSink(audit_stream=True)
+    sink = CalibrationSufficientSink()
     store = build_pair_candidate_store(
         lifecycle,
         prestate,
@@ -227,11 +203,9 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
         additional_sinks=(sink,),
     )
     assert isinstance(sink.result, CalibrationSufficientResult)
-    assert sink.result.stream_fingerprint == pair_candidate_fingerprint(store)
     replay = calibration_sufficient_from_store(store, batch_size=3)
 
     assert sink.result.candidate_hash == replay.candidate_hash
-    assert sink.retained_bytes() == sink.result.retained_bytes()
     assert sink.result.training_rows_after_qty == replay.training_rows_after_qty
     assert_frame_equal(
         sink.result.rows.to_pandas(), replay.rows.to_pandas(), check_exact=True

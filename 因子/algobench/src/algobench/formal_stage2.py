@@ -39,13 +39,10 @@ from .formal_placebo import (
     PlaceboConfig,
     PlaceboSufficientArtifact,
     calibrate_nonrandom_repost,
-    read_day_placebo_sufficient,
     read_placebo_sufficient,
 )
-from .formal_day_artifacts import resolve_day_artifact_paths
 from .formal_primitives import sat
 from .paths import (
-    formal_day_artifact_root,
     formal_pair_candidate_path,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
@@ -557,8 +554,10 @@ def _iter_nonrandom_inputs(
     day: str,
 ) -> Iterable[tuple[str, PlaceboSufficientArtifact, PairCandidateStore]]:
     for code in codes:
-        sufficient = _read_placebo_input(root, code, day)
-        pairs = read_pair_candidate_store(_pair_candidate_input_path(root, code, day))
+        sufficient = read_placebo_sufficient(
+            formal_placebo_sufficient_root(root, code, day)
+        )
+        pairs = read_pair_candidate_store(formal_pair_candidate_path(root, code, day))
         try:
             yield code, sufficient, pairs
         finally:
@@ -573,7 +572,7 @@ def _pair_candidate_input_contract(
     versions: set[str] = set()
     for code in codes:
         store = read_pair_candidate_store(
-            _pair_candidate_input_path(root, code, day)
+            formal_pair_candidate_path(root, code, day)
         )
         try:
             versions.add(store.schema_version)
@@ -592,31 +591,6 @@ def _pair_candidate_input_contract(
             "pair_candidate_fingerprint_version": "legacy_full_frame_v1",
         }
     raise ValueError(f"Stage 2 candidate inputs mix schema versions: {versions}")
-
-
-def _pair_candidate_input_path(root: Path, code: str, day: str) -> Path:
-    day_root = formal_day_artifact_root(root, day)
-    if (day_root / "manifest.json").is_file():
-        current = resolve_day_artifact_paths(day_root).get(
-            ("pair_candidates", str(code).zfill(6))
-        )
-        if current is None:
-            raise FileNotFoundError(
-                f"committed day artifact has no full pair store for {day} {code}"
-            )
-        return current
-    return formal_pair_candidate_path(root, code, day)
-
-
-def _read_placebo_input(
-    root: Path, code: str, day: str
-) -> PlaceboSufficientArtifact:
-    day_root = formal_day_artifact_root(root, day)
-    if (day_root / "manifest.json").is_file():
-        return read_day_placebo_sufficient(day_root, date=day, code=code)
-    return read_placebo_sufficient(
-        formal_placebo_sufficient_root(root, code, day)
-    )
 
 
 def validate_completed_raw_panel(

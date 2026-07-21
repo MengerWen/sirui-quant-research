@@ -24,10 +24,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .formal_artifact_commit import (
-    ArtifactCommitTelemetry,
+    ArtifactComponent,
     ArtifactGeneration,
-    ClosedArtifactComponent,
-    close_artifact_component,
     resolve_artifact_components,
 )
 
@@ -191,7 +189,6 @@ _STATS_METADATA_KEYS = (
     "writer_open_seconds",
     "writer_close_seconds",
     "internal_finalize_seconds",
-    "replacement_id_collect_seconds",
     *_AUDIT_METADATA_KEYS,
 )
 _PAIR_METADATA_PREFIX = "algobench.pair_candidates."
@@ -214,7 +211,6 @@ class PairCandidateBatchConfig:
 class PairCandidateBuildTarget:
     path: Path
     is_uncommitted_unique_component: bool
-    artifact_commit_telemetry: ArtifactCommitTelemetry | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "path", Path(self.path))
@@ -246,7 +242,6 @@ class PairCandidateBuildStats:
     replace_first_traded_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
-    replacement_id_collect_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         for field in fields(self):
@@ -289,7 +284,6 @@ class PairCandidateStore:
     _logical_fingerprint: str | None = None
     _pair_reduction_result: object | None = None
     _pair_scoring_mode: str = "store"
-    _closed_component: ClosedArtifactComponent | None = None
 
     def __post_init__(self) -> None:
         self.path = Path(self.path)
@@ -300,16 +294,7 @@ class PairCandidateStore:
             raise ValueError(f"unsupported pair candidate schema: {self.schema_version!r}")
         if self.batch_size <= 0:
             raise ValueError("batch_size must be positive")
-        if self._closed_component is None:
-            _validate_pair_candidate_store(self)
-        else:
-            receipt = self._closed_component
-            if receipt.schema_version != self.schema_version:
-                raise ValueError("closed pair component schema version mismatch")
-            if receipt.row_count != self.stats.candidate_row_count:
-                raise ValueError("closed pair component row count mismatch")
-            if not receipt.footer_validated:
-                raise ValueError("closed pair component footer was not validated")
+        _validate_pair_candidate_store(self)
 
     @property
     def empty(self) -> bool:
@@ -1998,43 +1983,6 @@ def build_pair_candidate_store(
 ) -> PairCandidateStore:
     """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
 
-    outcome = build_pair_candidate_stream(
-        lifecycle,
-        event_prestate,
-        staging_path=staging_path,
-        persist_parquet=True,
-        source_events=source_events,
-        max_wall_seconds=max_wall_seconds,
-        max_event_count=max_event_count,
-        batch_config=batch_config,
-        date=date,
-        code=code,
-        additional_sinks=additional_sinks,
-    )
-    if outcome.store is None:
-        raise TypeError("ParquetPairCandidateSink did not return a pair store")
-    for sink_result in outcome.sink_results:
-        if type(sink_result).__name__ == "PairReductionResult":
-            outcome.store._pair_reduction_result = sink_result
-    return outcome.store
-
-
-def build_pair_candidate_stream(
-    lifecycle: pd.DataFrame,
-    event_prestate: pd.DataFrame,
-    *,
-    staging_path: Path | PairCandidateBuildTarget | None = None,
-    persist_parquet: bool,
-    source_events: pd.DataFrame | None = None,
-    max_wall_seconds: float = 300.0,
-    max_event_count: int = 100_000,
-    batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
-    date: str | None = None,
-    code: str | None = None,
-    additional_sinks: Sequence[object] = (),
-):
-    """Enumerate once with an optional Parquet persistence consumer."""
-
     # Imported lazily to keep the public pairing types available to the stream
     # module while it orchestrates the existing enumeration primitives.
     from .formal_pair_stream import (
@@ -2042,21 +1990,16 @@ def build_pair_candidate_stream(
         produce_pair_candidate_stream,
     )
 
-    if persist_parquet and staging_path is None:
-        raise ValueError("staging_path is required when persisting pair Parquet")
-    sinks: tuple[object, ...] = tuple(additional_sinks)
-    if persist_parquet:
-        sinks = (
+    outcome = produce_pair_candidate_stream(
+        lifecycle,
+        event_prestate,
+        sinks=(
             ParquetPairCandidateSink(
                 target=staging_path,
                 batch_config=batch_config,
             ),
-            *sinks,
-        )
-    return produce_pair_candidate_stream(
-        lifecycle,
-        event_prestate,
-        sinks=sinks,
+            *additional_sinks,
+        ),
         source_events=source_events,
         max_wall_seconds=max_wall_seconds,
         max_event_count=max_event_count,
@@ -2064,6 +2007,14 @@ def build_pair_candidate_stream(
         date=date,
         code=code,
     )
+    store = outcome.sink_results[0]
+    if not isinstance(store, PairCandidateStore):
+        raise TypeError("ParquetPairCandidateSink did not return a pair store")
+    for sink_result in outcome.sink_results[1:]:
+        if type(sink_result).__name__ == "PairReductionResult":
+            store._pair_reduction_result = sink_result
+    return store
+
     # The implementation below is retained temporarily as a frozen audit
     # reference during the stream-shadow rollout.  It is unreachable from the
     # public wrapper and must not be used by new consumers.
@@ -2313,14 +2264,6 @@ def build_pair_candidate_stream(
             and target.parent.parent.name == "generations"
             else None
         )
-        receipt = _close_pair_candidate_component(
-            target,
-            stats=stats,
-            date=artifact_date,
-            code=artifact_code,
-            logical_fingerprint=None,
-            telemetry=build_target.artifact_commit_telemetry,
-        )
         return PairCandidateStore(
             path=target,
             stats=stats,
@@ -2340,7 +2283,6 @@ def build_pair_candidate_stream(
             _generation_id=(
                 generation_root.name if generation_root is not None else None
             ),
-            _closed_component=receipt,
         )
     except BaseException:
         if writer is not None:
@@ -2353,37 +2295,22 @@ def build_pair_candidate_stream(
 def write_pair_candidates(
     frame: pd.DataFrame | PairCandidateStore,
     path: str | Path,
-    *,
-    artifact_commit_telemetry: ArtifactCommitTelemetry | None = None,
 ) -> Path:
     """Atomically persist a v1 compatibility frame or finalize a v2 store."""
 
     target = Path(path)
-    parent_started = time.perf_counter()
     target.parent.mkdir(parents=True, exist_ok=True)
-    if artifact_commit_telemetry is not None:
-        artifact_commit_telemetry.record(
-            "parent_prepare_seconds",
-            time.perf_counter() - parent_started,
-        )
     if isinstance(frame, PairCandidateStore):
         frame._ensure_open()
         if frame.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError("only pair_candidates_v2 stores may be finalized")
         if frame._artifact_root is not None:
-            prepare_started = time.perf_counter()
             artifact_root = frame._artifact_root.resolve()
             accepted_targets = {
                 artifact_root,
                 (artifact_root / "manifest.json").resolve(),
             }
-            resolved_target = target.resolve()
-            if artifact_commit_telemetry is not None:
-                artifact_commit_telemetry.record(
-                    "component_path_prepare_seconds",
-                    time.perf_counter() - prepare_started,
-                )
-            if resolved_target not in accepted_targets:
+            if target.resolve() not in accepted_targets:
                 raise ValueError(
                     "generation-backed pair store must be committed to its artifact root"
                 )
@@ -2393,11 +2320,14 @@ def write_pair_candidates(
                 artifact_root=artifact_root,
                 generation_id=frame._generation_id,
                 generation_root=frame.path.parent,
-                telemetry=artifact_commit_telemetry,
             )
-            component = frame._closed_component
-            if component is None:
-                raise ValueError("generation-backed pair store is missing close receipt")
+            component = ArtifactComponent(
+                name="components",
+                relative_path=frame.path.name,
+                row_count=int(frame.stats.candidate_row_count),
+                byte_size=int(frame.path.stat().st_size),
+                logical_fingerprint=frame._logical_fingerprint,
+            )
             manifest = generation.commit(
                 artifact_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
                 components=[component],
@@ -2411,14 +2341,20 @@ def write_pair_candidates(
                     },
                 },
             )
+            resolved = resolve_artifact_components(
+                artifact_root,
+                expected_artifact_schema=PAIR_CANDIDATE_SCHEMA_VERSION,
+            )
+            if resolved.get("components") != frame.path.resolve():
+                raise ValueError("committed pair component did not resolve exactly")
             frame._owns_path = False
+            _validate_pair_candidate_store(frame)
             return manifest
         if frame.path.resolve() != target.resolve():
             frame.path.replace(target)
             frame.path = target
         frame._owns_path = False
-        if frame._closed_component is None:
-            _validate_pair_candidate_store(frame)
+        _validate_pair_candidate_store(frame)
         return target
 
     if set(PAIR_CANDIDATE_COLUMNS_V1) == set(frame.columns):
@@ -2557,9 +2493,6 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         internal_finalize_seconds=_metadata_float(
             metadata, "internal_finalize_seconds"
         ),
-        replacement_id_collect_seconds=_metadata_float(
-            metadata, "replacement_id_collect_seconds"
-        ),
         replace_first_live_count=_metadata_int(
             metadata, "replace_first_live_count"
         ),
@@ -2635,35 +2568,6 @@ def pair_candidate_fingerprint(
             .tobytes()
         )
     return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:{digest.hexdigest()}"
-
-
-def update_pair_candidate_v2_fingerprint_digest(
-    digest: object,
-    batch: pa.RecordBatch,
-    *,
-    metadata: Mapping[str, str],
-) -> None:
-    """Append one physical v2 batch to the canonical logical digest."""
-
-    derived = derive_pair_candidate_columns(
-        batch,
-        columns=PAIR_CANDIDATE_DERIVED_COLUMNS,
-    )
-    canonical = _project_v2_record_batch(
-        batch,
-        requested=PAIR_CANDIDATE_CANONICAL_COLUMNS,
-        derived=derived,
-        metadata=metadata,
-    )
-    frame = _normalise_canonical_frame(
-        canonical.to_pandas(),
-        columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
-    )
-    digest.update(
-        pd.util.hash_pandas_object(frame, index=False)
-        .to_numpy(dtype="<u8")
-        .tobytes()
-    )
 
 
 def update_pair_candidate_fingerprint(
@@ -3185,76 +3089,34 @@ def _partition_value(path: Path, key: str) -> str | None:
 
 
 def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
-    _validate_pair_candidate_file(
-        store.path,
-        schema_version=store.schema_version,
-        date=store.date,
-        code=store.code,
-        row_count=store.stats.candidate_row_count,
-    )
-
-
-def _validate_pair_candidate_file(
-    path: Path,
-    *,
-    schema_version: str,
-    date: str,
-    code: str,
-    row_count: int,
-) -> None:
-    parquet = pq.ParquetFile(path)
+    if not store.path.is_file():
+        raise FileNotFoundError(store.path)
+    parquet = pq.ParquetFile(store.path)
     names = tuple(parquet.schema_arrow.names)
     expected = (
         PAIR_CANDIDATE_BASE_COLUMNS
-        if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
         else PAIR_CANDIDATE_COLUMNS_V1
     )
     if names != expected:
         raise ValueError(
             f"pair candidate schema mismatch; expected={expected} actual={names}"
         )
-    if int(parquet.metadata.num_rows) != row_count:
+    if int(parquet.metadata.num_rows) != store.stats.candidate_row_count:
         raise ValueError("pair candidate stats row count does not match Parquet metadata")
-    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+    if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
         metadata = _decoded_parquet_metadata(parquet)
-        if metadata.get("schema_version") != schema_version:
+        if metadata.get("schema_version") != store.schema_version:
             raise ValueError("pair candidate metadata schema version mismatch")
-        if metadata.get("date", "") != date or metadata.get("code", "") != code:
+        if metadata.get("date", "") != store.date or metadata.get("code", "") != store.code:
             raise ValueError("pair candidate file metadata date/code mismatch")
-        for key, value in (("date", date), ("code", code)):
-            partition = _partition_value(path, key)
+        for key, value in (("date", store.date), ("code", store.code)):
+            partition = _partition_value(store.path, key)
             if partition is not None and partition != value:
                 raise ValueError(
                     f"pair candidate {key} partition {partition!r} "
                     f"does not match metadata {value!r}"
                 )
-
-
-def _close_pair_candidate_component(
-    path: Path,
-    *,
-    stats: PairCandidateBuildStats,
-    date: str,
-    code: str,
-    logical_fingerprint: str | None,
-    telemetry: ArtifactCommitTelemetry | None,
-) -> ClosedArtifactComponent:
-    return close_artifact_component(
-        path,
-        name="components",
-        relative_path=path.name,
-        row_count=int(stats.candidate_row_count),
-        logical_fingerprint=logical_fingerprint,
-        schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
-        footer_validator=lambda source: _validate_pair_candidate_file(
-            source,
-            schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
-            date=date,
-            code=code,
-            row_count=stats.candidate_row_count,
-        ),
-        telemetry=telemetry,
-    )
 
 
 def _normalise_pair_candidates(frame: pd.DataFrame) -> pd.DataFrame:

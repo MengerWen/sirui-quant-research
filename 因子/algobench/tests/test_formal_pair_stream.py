@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import fields
-import gc
 from pathlib import Path
 from typing import Mapping
-import weakref
 
 import pandas as pd
 from pandas.testing import assert_frame_equal
@@ -20,7 +18,6 @@ from algobench.formal_pairing import (
     PairCandidateBatchConfig,
     PairCandidateBuildStats,
     build_pair_candidate_store,
-    pair_candidate_fingerprint,
 )
 
 
@@ -104,8 +101,7 @@ class _RecordingSink(PairCandidateSink):
     def consume(self, batch: pa.RecordBatch) -> None:
         self.batches.append(batch)
 
-    def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
-        del summary
+    def finish(self, *, stats: PairCandidateBuildStats) -> object:
         self.finished = True
         return stats.candidate_row_count
 
@@ -122,25 +118,9 @@ class _FailingSink(_RecordingSink):
 
 
 class _FinishFailingSink(_RecordingSink):
-    def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
-        del stats, summary
+    def finish(self, *, stats: PairCandidateBuildStats) -> object:
+        del stats
         raise RuntimeError("finish failed")
-
-
-class _RejectPythonReplacementCollection:
-    def update(self, values) -> None:
-        del values
-        raise AssertionError("replacement IDs must not be collected row by row in a sink")
-
-
-class _WeakBatchSink(_RecordingSink):
-    def __init__(self) -> None:
-        super().__init__()
-        self.batches = []
-        self.references = []
-
-    def consume(self, batch: pa.RecordBatch) -> None:
-        self.references.append(weakref.ref(batch))
 
 
 def test_sinks_observe_same_bounded_immutable_batches_in_order():
@@ -233,38 +213,6 @@ def test_zero_row_stream_finishes_every_sink():
     assert first.batches == second.batches == []
 
 
-def test_summary_only_stream_does_not_require_a_business_sink():
-    lifecycle, prestate = _inputs()
-
-    result = produce_pair_candidate_stream(lifecycle, prestate, sinks=())
-
-    assert result.store is None
-    assert result.sink_results == ()
-    assert result.summary.stats.candidate_row_count == 7
-    assert result.summary.replacement_order_ids.tolist() == list(range(2, 9))
-    assert result.summary.retained_bytes() <= (
-        result.summary.stats.order_count * 8
-        + len(result.summary.logical_fingerprint.encode("utf-8"))
-    )
-
-
-def test_no_parquet_stream_releases_every_arrow_batch_reference():
-    lifecycle, prestate = _inputs(replacements=20)
-    sink = _WeakBatchSink()
-
-    result = produce_pair_candidate_stream(
-        lifecycle,
-        prestate,
-        sinks=(sink,),
-        batch_config=PairCandidateBatchConfig(max_pairs_per_batch=2),
-    )
-    gc.collect()
-
-    assert result.store is None
-    assert sink.references
-    assert all(reference() is None for reference in sink.references)
-
-
 def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):
     lifecycle, prestate = _inputs()
     config = PairCandidateBatchConfig(
@@ -296,7 +244,6 @@ def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):
         pa.Table.from_batches(list(direct.iter_record_batches())).to_pandas(),
         check_exact=True,
     )
-    assert streamed.stats.replacement_id_collect_seconds >= 0.0
     assert_frame_equal(
         pa.Table.from_batches(list(streamed.iter_record_batches())).to_pandas(),
         pa.Table.from_batches(list(direct.iter_record_batches())).to_pandas(),
@@ -308,33 +255,3 @@ def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):
             assert getattr(streamed.stats, field.name) == getattr(direct.stats, field.name)
     assert streamed.date == direct.date == DAY
     assert streamed.code == direct.code == "000001"
-
-
-def test_producer_collects_replacement_ids_once_without_sink_row_iteration(tmp_path):
-    lifecycle, prestate = _inputs(replacements=7)
-    config = PairCandidateBatchConfig(
-        cancel_batch_size=1,
-        max_pairs_per_batch=2,
-        parquet_row_group_rows=2,
-    )
-    parquet = ParquetPairCandidateSink(
-        target=tmp_path / "pairs.parquet",
-        batch_config=config,
-    )
-    # This is the legacy per-batch Python set path.  Keeping the tripwire on
-    # the sink makes the test fail if it is ever reintroduced.
-    parquet._replacement_order_ids = _RejectPythonReplacementCollection()  # type: ignore[attr-defined]
-
-    result = produce_pair_candidate_stream(
-        lifecycle,
-        prestate,
-        sinks=(parquet,),
-        batch_config=config,
-    )
-    store = result.sink_results[0]
-
-    expected = list(range(2, 9))
-    assert result.summary.replacement_order_ids.tolist() == expected
-    assert store.replacement_order_ids().tolist() == expected
-    assert result.summary.logical_fingerprint == store._logical_fingerprint
-    assert result.summary.logical_fingerprint == pair_candidate_fingerprint(store)

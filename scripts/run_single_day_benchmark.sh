@@ -39,14 +39,8 @@ BENCHMARK_BASELINE_REVISION="${BENCHMARK_BASELINE_REVISION:-0f96bd77649760e0342e
 BENCHMARK_MEMORY_MAX="${BENCHMARK_MEMORY_MAX:-100G}"
 BENCHMARK_SAMPLE_SECONDS="${BENCHMARK_SAMPLE_SECONDS:-5}"
 BENCHMARK_WATCHDOG_SECONDS="${BENCHMARK_WATCHDOG_SECONDS:-7200}"
-BENCHMARK_TRAIN_ARTIFACT_MODE="${BENCHMARK_TRAIN_ARTIFACT_MODE:-full}"
-BENCHMARK_TRAIN_ARTIFACT_APPROVAL_ID="${BENCHMARK_TRAIN_ARTIFACT_APPROVAL_ID:-}"
-BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"
-BENCHMARK_COMMIT_LAYOUT="${BENCHMARK_COMMIT_LAYOUT:-day-v2}"
 python - "$BENCHMARK_DATE" "$BENCHMARK_MEMORY_MAX" \
-  "$BENCHMARK_SAMPLE_SECONDS" "$BENCHMARK_WATCHDOG_SECONDS" \
-  "$BENCHMARK_TRAIN_ARTIFACT_MODE" "$BENCHMARK_PAIR_SCORING_MODE" \
-  "$BENCHMARK_COMMIT_LAYOUT" <<'PY'
+  "$BENCHMARK_SAMPLE_SECONDS" "$BENCHMARK_WATCHDOG_SECONDS" <<'PY'
 from datetime import date
 import re
 import sys
@@ -60,14 +54,6 @@ for label, raw in (
 ):
     if float(raw) <= 0:
         raise ValueError(f"{label} must be positive")
-combination = (sys.argv[5], sys.argv[6], sys.argv[7])
-allowed = {
-    ("full", "store", "day-v2"),
-    ("shadow", "shadow", "day-v2"),
-    ("sufficient", "stream", "compacted-day-v2"),
-}
-if combination not in allowed:
-    raise ValueError(f"unsupported final benchmark configuration: {combination}")
 PY
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -133,9 +119,6 @@ if python scripts/run_guarded.py \
       --parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \
       --materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \
       --worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \
-      --train-artifact-mode "$BENCHMARK_TRAIN_ARTIFACT_MODE" \
-      --train-artifact-approval-id "$BENCHMARK_TRAIN_ARTIFACT_APPROVAL_ID" \
-      --pair-scoring-mode "$BENCHMARK_PAIR_SCORING_MODE" \
       --stock-day-progress \
       --output-root "$OUTPUT_ROOT"; then
   GUARD_RETURNCODE=0
@@ -157,8 +140,7 @@ python scripts/single_day_benchmark.py summarize \
   --formal-log "$FORMAL_LOG" \
   --scheduler-manifest "$SCHEDULER_MANIFEST" \
   --result-json "$RESULT_JSON" \
-  --summary-md "$SUMMARY_MD" \
-  --commit-layout "$BENCHMARK_COMMIT_LAYOUT"
+  --summary-md "$SUMMARY_MD"
 
 if test -s "$GUARD_POINTER"; then
   GUARD_MANIFEST="$(cat "$GUARD_POINTER")"

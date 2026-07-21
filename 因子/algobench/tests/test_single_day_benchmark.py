@@ -17,11 +17,6 @@ BASELINE_FIXTURE = (
     / "fixtures"
     / "formal_perf_baseline_20200102.json"
 )
-GENERATION_BASELINE_FIXTURE = (
-    Path(__file__).resolve().parent
-    / "fixtures"
-    / "formal_perf_generation_full_20200102.json"
-)
 
 
 def test_formal_performance_baseline_fixture_contract() -> None:
@@ -113,119 +108,6 @@ def test_compare_to_baseline_explains_zero_denominator() -> None:
         "ratio": None,
         "ratio_unavailable_reason": "baseline_is_zero",
     }
-
-
-def test_formal_generation_performance_baseline_fixture_contract() -> None:
-    baseline = json.loads(
-        GENERATION_BASELINE_FIXTURE.read_text(encoding="utf-8")
-    )
-
-    assert baseline["schema_version"] == "formal_perf_generation_baseline_v1"
-    assert baseline["revision"] == (
-        "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
-    )
-    assert baseline["date"] == "2020-01-02"
-    assert baseline["stock_days"] == 2_196
-    assert {
-        "wall_seconds",
-        "peak_memory_gib",
-        "output_gib",
-        "output_files",
-        "accepted_pair_rows",
-        "phase_worker_seconds",
-        "derived",
-    } <= baseline.keys()
-    assert set(baseline["phase_worker_seconds"]) == {
-        "pair_writer_open",
-        "pair_batch_write",
-        "pair_writer_close",
-        "pair_internal_finalize",
-        "pair_external_finalize",
-        "placebo_anchor_encode",
-        "placebo_anchor_write",
-        "placebo_order_encode",
-        "placebo_order_write",
-        "placebo_manifest_write",
-        "placebo_write",
-    }
-    assert baseline["derived"] == {
-        "placebo_unattributed_seconds": 1761.173,
-        "added_files": 6588,
-    }
-
-
-def test_compare_generation_baseline_reports_control_and_data_write_gates() -> None:
-    module = _load_module()
-    baseline = json.loads(
-        GENERATION_BASELINE_FIXTURE.read_text(encoding="utf-8")
-    )
-    current = {
-        **baseline,
-        "revision": "f" * 40,
-        "wall_seconds": 1_000.0,
-        "peak_memory_gib": 20.0,
-        "output_gib": 4.0,
-        "output_files": 6_600,
-        "phase_worker_seconds": {
-            **baseline["phase_worker_seconds"],
-            "pair_writer_open": 10.0,
-            "pair_batch_write": 4_000.0,
-            "pair_writer_close": 30.0,
-            "pair_internal_finalize": 0.0,
-            "pair_external_finalize": 100.0,
-            "placebo_anchor_write": 700.0,
-            "placebo_order_write": 1_000.0,
-            "placebo_manifest_write": 100.0,
-        },
-    }
-
-    comparison = module.compare_generation_baseline(current, baseline)
-
-    assert comparison["baseline_schema_version"] == (
-        "formal_perf_generation_baseline_v1"
-    )
-    assert comparison["metrics"]["output_files"] == {
-        "baseline": 15_378.0,
-        "current": 6_600.0,
-        "delta": -8_778.0,
-        "ratio": pytest.approx(6_600 / 15_378),
-    }
-    assert comparison["phase_worker_seconds"]["pair_writer_open"][
-        "current"
-    ] == 10.0
-    control = comparison["control_plane_worker_seconds"]
-    assert control["baseline"] == pytest.approx(
-        95.65716934128432
-        + 303.15229784866096
-        + 0.0
-        + 1810.4363245866261
-        + 1493.0409570967895
-    )
-    assert control["current"] == 240.0
-    data_write = comparison["data_write_worker_seconds"]
-    assert data_write["baseline"] == pytest.approx(
-        4209.946154387784 + 743.4216629421571 + 1065.250803499599
-    )
-    assert data_write["current"] == 5_700.0
-    assert comparison["gates"] == {
-        "accepted_pair_rows_equal": True,
-        "control_plane_worker_seconds_reduction_at_least_80_percent": True,
-        "output_files_at_most_6700": True,
-        "output_gib_not_above_baseline": True,
-        "peak_memory_gib_not_above_baseline": True,
-        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": True,
-    }
-
-
-def test_exclusive_phase_residual_is_non_negative_and_rejects_invalid_values() -> None:
-    module = _load_module()
-
-    assert module.exclusive_phase_residual(10.0, {"first": 3.0, "second": 2.0}) == 5.0
-    assert module.exclusive_phase_residual(5.0, {"rounding": 5.0 + 1e-12}) == 0.0
-    with pytest.raises(ValueError, match="total_seconds"):
-        module.exclusive_phase_residual(-1.0, {})
-    with pytest.raises(ValueError, match="subphase"):
-        module.exclusive_phase_residual(1.0, {"bad": -0.1})
 
 
 def _load_module():
@@ -375,7 +257,6 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "train_artifact_mode": "full",
             "train_artifact_schema": "pair_candidates_v2",
             "train_artifact_approval_status": "safe_default_full",
-            "train_artifact_approval_id": "",
             "pair_scoring_mode": "store",
             "artifact_commit_schema": "formal_artifact_commit_v1",
             "expected_codes": 2_196,
@@ -393,12 +274,6 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "pair_candidate_max_stock_arrow_bytes": 987_654,
             "pair_candidate_max_output_batch_rows": 249_999,
             "pair_candidate_batch_bound_respected": True,
-            "pair_candidate_fingerprint": "candidate-fingerprint",
-            "p1_artifact_equivalence_pass": True,
-            "p2_calibration_equivalence_pass": True,
-            "p3_reducer_equivalence_pass": True,
-            "orphan_visibility_audit_pass": True,
-            "raw_l2_artifact_audit_pass": True,
             "pair_candidate_segment_rejected_count": 321,
             "pair_candidate_missing_segment_rejected_count": 12,
             "pair_candidate_replace_first_live_count": 88,
@@ -434,7 +309,6 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 },
                 **{
                     phase: {
-                        "count": 2_196,
                         "sum": 1.0,
                         "mean": 0.5,
                         "p50": 0.5,
@@ -455,48 +329,9 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                         "placebo_order_write",
                         "placebo_manifest_write",
                         "placebo_data_finalize",
-                        "pair_replacement_id_collect",
-                        "pair_commit_generation_begin_seconds",
-                        "pair_commit_component_path_prepare_seconds",
-                        "pair_commit_parent_prepare_seconds",
-                        "pair_commit_component_stat_seconds",
-                        "pair_commit_manifest_json_encode_seconds",
-                        "pair_commit_manifest_temp_write_seconds",
-                        "pair_commit_manifest_publish_seconds",
-                        "pair_commit_committed_marker_write_seconds",
-                        "pair_commit_resolve_after_commit_seconds",
-                        "pair_commit_footer_validation_seconds",
-                        "placebo_identity_build",
-                        "placebo_generation_prepare",
-                        "placebo_post_write_cleanup",
-                        "placebo_commit_generation_begin_seconds",
-                        "placebo_commit_component_path_prepare_seconds",
-                        "placebo_commit_parent_prepare_seconds",
-                        "placebo_commit_component_stat_seconds",
-                        "placebo_commit_manifest_json_encode_seconds",
-                        "placebo_commit_manifest_temp_write_seconds",
-                        "placebo_commit_manifest_publish_seconds",
-                        "placebo_commit_committed_marker_write_seconds",
-                        "placebo_commit_resolve_after_commit_seconds",
-                        "placebo_commit_footer_validation_seconds",
-                        "placebo_manifest_commit_generation_begin_seconds",
-                        "placebo_manifest_commit_component_path_prepare_seconds",
-                        "placebo_manifest_commit_parent_prepare_seconds",
-                        "placebo_manifest_commit_component_stat_seconds",
-                        "placebo_manifest_commit_manifest_json_encode_seconds",
-                        "placebo_manifest_commit_manifest_temp_write_seconds",
-                        "placebo_manifest_commit_manifest_publish_seconds",
-                        "placebo_manifest_commit_committed_marker_write_seconds",
-                        "placebo_manifest_commit_resolve_after_commit_seconds",
-                        "placebo_manifest_commit_footer_validation_seconds",
-                        "pair_external_finalize_residual_ratio",
-                        "placebo_manifest_write_residual_ratio",
-                        "placebo_write_residual_ratio",
                     )
                 },
             },
-            "exclusive_phase_residual_top_20": [],
-            "telemetry_overhead_ratio": 1.01,
             "scheduler_phase_timing_seconds": {
                 "queue_wait": {
                     "sum": 4.0,
@@ -513,10 +348,6 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 "pair_score_cache_miss": 2,
             },
             "cache_retained_bytes": {"matching": 2048, "pair_score": 0},
-            "artifact_retained_bytes": {
-                "pair_stream_summary_bytes": 128,
-                "compaction_buffer_bytes": 0,
-            },
             "top_cache_retained_stocks": [
                 {"code": "000001", "total_bytes": 2048}
             ],
@@ -611,15 +442,10 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             ],
             "resource_usage": {
                 "memory_peak_bytes": 80 * 1024**3,
-                "memory_swap_peak_bytes": 0,
-                "memory_events_delta": {"oom": 0, "oom_kill": 0},
                 "cpu_usage_seconds": 14_400,
                 "average_cpu_cores": 4,
-                "cpu_throttled_seconds": 0.0,
                 "io_read_bytes": 100,
                 "io_write_bytes": 200,
-                "io_read_operations": 3,
-                "io_write_operations": 4,
             },
         },
     )
@@ -662,7 +488,6 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
         scheduler_manifest=scheduler_manifest,
         result_json=run / "single_day_benchmark_result.json",
         summary_md=run / "SUMMARY.md",
-        commit_layout="day-v2",
     )
 
 
@@ -673,33 +498,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert module._summarize(args) == 0
 
     report = json.loads(args.result_json.read_text(encoding="utf-8"))
-    assert report["schema_version"] == 2
     assert report["status"] == "PASS"
-    assert report["final_release_gate"]["status"] == "FAIL"
-    assert report["final_release_gate"]["evidence_complete"] is True
-    assert report["artifact_comparison_summary"][
-        "candidate_fingerprint"
-    ] == "candidate-fingerprint"
-    assert report["artifact_comparison_summary"][
-        "orphan_visibility_audit_pass"
-    ] is True
-    assert report["artifact_comparison_summary"][
-        "raw_l2_artifact_audit_pass"
-    ] is True
-    assert report["execution_observability"]["artifact_retained_bytes"] == {
-        "pair_stream_summary_bytes": 128,
-        "compaction_buffer_bytes": 0,
-    }
-    assert set(report["performance_comparisons"]) == {
-        "original_baseline",
-        "generation_baseline",
-    }
-    assert report["performance_comparisons"]["original_baseline"][
-        "baseline_revision"
-    ] == "72ff7d27d0878f8259937241e430bf202e717084"
-    assert report["performance_comparisons"]["generation_baseline"][
-        "baseline_revision"
-    ] == "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
     assert report["baseline_revision"] == (
         "0f96bd77649760e0342e39482f830a0b57d08179"
     )
@@ -717,14 +516,6 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["artifact_comparison_summary"]["panel"]["sha256"]
     assert all(report["validations"].values())
     assert report["validations"]["telemetry_phase_contract"] is True
-    assert report["telemetry_completeness"]["status"] == "PASS"
-    assert report["telemetry_completeness"]["expected_phase_count"] == 2_196
-    assert report["telemetry_completeness"]["residual_top_20"] == []
-    assert report["telemetry_completeness"]["gates"] == {
-        "all_phase_counts_equal_expected": True,
-        "exclusive_residual_ratio_at_most_2_percent": True,
-        "telemetry_overhead_ratio_at_most_1_02": True,
-    }
     assert report["resource_usage"]["memory_peak_bytes"] == 90 * 1024**3
     assert report["resource_usage"]["memory_limit_utilization"] == 0.9
     assert (
@@ -753,9 +544,6 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     }
     assert execution["top_slow_stocks"][0]["code"] == "000001"
     summary = args.summary_md.read_text(encoding="utf-8")
-    assert "Original performance baseline" in summary
-    assert "Generation failure baseline" in summary
-    assert "Telemetry completeness gate: PASS" in summary
     assert "free server memory" in summary
     assert "not forecasts" in summary
     assert "Pair candidate rows: 1,234,567" in summary
@@ -764,7 +552,6 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
         "2,000,000 / 1,400,000 / 1,234,567"
     ) in summary
     assert "Batch bound respected: PASS" in summary
-    assert "Final release gate: **FAIL**" in summary
     assert (
         "Compute queue depth / peak in-flight / peak busy workers: "
         "32 / 32 / 16"
@@ -829,11 +616,6 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert '--parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \\\n' in script
     assert '--materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \\\n' in script
     assert '--worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \\\n' in script
-    assert 'BENCHMARK_TRAIN_ARTIFACT_MODE="${BENCHMARK_TRAIN_ARTIFACT_MODE:-full}"' in script
-    assert 'BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"' in script
-    assert 'BENCHMARK_COMMIT_LAYOUT="${BENCHMARK_COMMIT_LAYOUT:-day-v2}"' in script
-    assert '--train-artifact-approval-id "$BENCHMARK_TRAIN_ARTIFACT_APPROVAL_ID" \\\n' in script
-    assert '--commit-layout "$BENCHMARK_COMMIT_LAYOUT"' in script
     assert "--resume" not in script
     assert "scripts/single_day_benchmark.py monitor" in script
     assert "scripts/single_day_benchmark.py summarize" in script
@@ -841,119 +623,3 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert "BENCHMARK_ALLOW_DIRTY" in script
     assert "hist_baselines" not in script
     assert "df " not in script
-
-
-def _matrix_report(
-    mode: str,
-    scoring: str,
-    layout: str,
-    *,
-    wall_seconds: float,
-) -> dict[str, object]:
-    is_shadow = mode == "shadow"
-    is_sufficient = mode == "sufficient"
-    return {
-        "schema_version": 2,
-        "status": "PASS",
-        "date": "2020-01-02",
-        "revision": "a" * 40,
-        "benchmark_date": "2020-01-02",
-        "universe_hash": "universe-hash",
-        "config_hash": f"config-{mode}-{scoring}-{layout}",
-        "registry_hash": "registry-hash",
-        "scorer_registry_hash": "scorer-registry-hash",
-        "baseline_revision": "b" * 40,
-        "train_artifact_mode": mode,
-        "train_artifact_approval_status": (
-            "explicit_nondefault_approved"
-            if is_sufficient
-            else "explicit_nondefault_pending_default_approval"
-            if is_shadow
-            else "safe_default_full"
-        ),
-        "train_artifact_approval_id": (
-            "gate-c-approved-20260721" if is_sufficient else ""
-        ),
-        "pair_scoring_mode": scoring,
-        "commit_layout": layout,
-        "wall_seconds": wall_seconds,
-        "resource_usage": {
-            "memory_peak_bytes": 10 * 1024**3,
-            "memory_swap_peak_bytes": 0,
-            "memory_events_delta": {"oom": 0, "oom_kill": 0},
-            "cpu_throttled_seconds": 0.0,
-        },
-        "outputs": {"total": {"files": 100, "bytes": 0.25 * 1024**3}},
-        "execution_observability": {
-            "artifact_retained_bytes": {"pair_stream_summary_bytes": 256}
-        },
-        "artifact_comparison_summary": {
-            "candidate_fingerprint": "same-candidate-fingerprint",
-            "orphan_visibility_audit_pass": True,
-            "raw_l2_artifact_audit_pass": True,
-        },
-        "final_release_gate": {
-            "equivalence": {
-                "p1_artifact_equivalence": not is_sufficient,
-                "p2_calibration_equivalence": is_shadow,
-                "p3_reducer_equivalence": is_shadow,
-            }
-        },
-    }
-
-
-def test_aggregate_benchmark_matrix_keeps_raw_repeats_and_applies_gate_d(
-    tmp_path: Path,
-) -> None:
-    module = _load_module()
-    paths = []
-    configurations = (
-        ("full", "store", "day-v2"),
-        ("shadow", "shadow", "day-v2"),
-        ("sufficient", "stream", "compacted-day-v2"),
-    )
-    for mode, scoring, layout in configurations:
-        for repeat, wall in enumerate((600.0, 700.0, 800.0), start=1):
-            path = tmp_path / f"{mode}-{repeat}.json"
-            _write_json(
-                path,
-                _matrix_report(
-                    mode,
-                    scoring,
-                    layout,
-                    wall_seconds=wall,
-                ),
-            )
-            paths.append(path)
-
-    payload = module.aggregate_benchmark_matrix(paths)
-
-    assert payload["status"] == "PASS"
-    assert all(payload["equivalence"].values())
-    assert all(payload["gates"].values())
-    sufficient = payload["configurations"][
-        "sufficient/stream/compacted-day-v2"
-    ]
-    assert len(sufficient["raw_repeats"]) == 3
-    assert sufficient["median"]["wall_seconds"] == 700.0
-
-    output_json = tmp_path / "matrix.json"
-    output_md = tmp_path / "matrix.md"
-    args = argparse.Namespace(
-        result=paths,
-        output_json=output_json,
-        output_md=output_md,
-    )
-    assert module._aggregate(args) == 0
-    assert "Status: **PASS**" in output_md.read_text(encoding="utf-8")
-
-
-def test_aggregate_benchmark_matrix_rejects_missing_repeat(
-    tmp_path: Path,
-) -> None:
-    module = _load_module()
-    path = tmp_path / "only-one.json"
-    _write_json(path, _matrix_report("full", "store", "day-v2", wall_seconds=1.0))
-
-    with pytest.raises(ValueError, match="three repeats"):
-        module.aggregate_benchmark_matrix((path,))

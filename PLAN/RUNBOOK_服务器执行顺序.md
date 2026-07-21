@@ -25,16 +25,6 @@
 - 本地合成等价性不替代正式服务器闸门。任务 12 未获得“仍须持久化全部已接受边”的相关人员要求，任务 13/14 也没有满足进入条件的新性能报告，因此三项均记录为“未触发”，不得擅自实施。
 - 每次服务器报告必须归档 revision、dirty 状态、完整命令、universe/config hash、artifact/scoring/storage/commit schema、cache retained bytes、shadow 对比和冻结基线对比。发布状态以 `PLAN/formal-streaming-rollout-checklist.md` 为准。
 
-### 2026-07-21 零全量落盘 Gate D/E 执行顺序
-
-1. pull 本实施 revision，确认 `git status --short` 为空，先运行两组完整非 slow 测试。
-2. 五股 Gate B/C 通过后，对完整 `2020-01-02` 依次运行 `full/store/day-v2`、`shadow/shadow/day-v2`、获得并记录相关人员批准 ID，再运行 `sufficient/stream/compacted-day-v2`。每种模式恰好三次且每次新建 output root。
-3. 用 `scripts/single_day_benchmark.py aggregate` 合并 9 份 raw JSON；只有 JSON 和 Markdown 的 Gate D 均为 PASS 才允许四日。
-4. 四日先传 `--inject-worker-failure-code <eligible-code>`，命令必须失败且不得发布该日 manifest；然后在同一 output root 去掉注入、加 `--resume`，必须仅补齐未完成日。
-5. 四日 PASS 后才运行 20 日，输出活动量分布、单日 bytes/files 的 p95 与 728 日投影。任何闸门失败立即停止，不得改 worker 数、提高内存或删除失败 generation 来规避。
-
-当前状态是 `PENDING_SERVER`。本地测试、理论投影或单次最佳结果都不得写成 Gate D/E PASS。具体命令和证据文件见 `PLAN/单日真实性能测量_服务器执行说明.md`。
-
 通用资源门：panel、labels 与 pilot 固定使用 `extract pool=4 / compute=8 / Arrow parser threads=8`，运行期间不得改变这三项参数。`extract_workers=4` 是 executor pool 配置，不等于允许四个完整交易日驻留；`materialized_day_limit=1` 是独立硬门。scheduler manifest 必须记录 `materialized_day_limit=1`、`max_materialized_days_observed<=1` 和 `max_compute_tasks_in_flight_observed<=8`。当前日所有 compute future 排空、`RawDaySlice` 引用清除并释放 permit 后，下一完整日才可物化。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。guard 必须区分 `cgroup_oom`、`memory_max_guard_cleanup`、`no_progress_watchdog` 和普通命令非零退出；OOM 后自动清空整个 scope 并发布 manifest，不依赖人工 `systemctl stop`，也不使用 `ps --pgroup`。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
 ---
