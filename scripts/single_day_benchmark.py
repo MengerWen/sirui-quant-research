@@ -37,6 +37,130 @@ IO_KEYS = (
     "dbytes",
     "dios",
 )
+BASELINE_METRICS = (
+    "wall_seconds",
+    "peak_memory_gib",
+    "average_cores",
+    "output_gib",
+    "accepted_pair_rows",
+)
+BASELINE_WRITE_PHASES = (
+    "pair_parquet_write",
+    "pair_finalize_write",
+    "placebo_write",
+)
+
+
+def _numeric_value(
+    values: Mapping[str, object],
+    key: str,
+    *,
+    source: str,
+) -> float:
+    value = values.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{source}.{key} must be numeric")
+    return float(value)
+
+
+def _comparison_values(current: float, baseline: float) -> dict[str, object]:
+    comparison: dict[str, object] = {
+        "baseline": baseline,
+        "current": current,
+        "delta": current - baseline,
+    }
+    if baseline == 0:
+        comparison.update(
+            {
+                "ratio": None,
+                "ratio_unavailable_reason": "baseline_is_zero",
+            }
+        )
+    else:
+        comparison["ratio"] = current / baseline
+    return comparison
+
+
+def compare_to_baseline(
+    current: Mapping[str, object],
+    baseline: Mapping[str, object],
+) -> dict[str, object]:
+    """Return absolute values, deltas, ratios, and independent perf gates."""
+
+    current_revision = str(current.get("revision", ""))
+    baseline_revision = str(baseline.get("revision", ""))
+    if not current_revision:
+        raise ValueError("current.revision must be non-empty")
+    if not baseline_revision:
+        raise ValueError("baseline.revision must be non-empty")
+
+    metrics = {
+        name: _comparison_values(
+            _numeric_value(current, name, source="current"),
+            _numeric_value(baseline, name, source="baseline"),
+        )
+        for name in BASELINE_METRICS
+    }
+
+    current_phases = current.get("phase_worker_seconds")
+    baseline_phases = baseline.get("phase_worker_seconds")
+    if not isinstance(current_phases, Mapping):
+        raise ValueError("current.phase_worker_seconds must be a mapping")
+    if not isinstance(baseline_phases, Mapping):
+        raise ValueError("baseline.phase_worker_seconds must be a mapping")
+    phase_worker_seconds = {
+        name: _comparison_values(
+            _numeric_value(current_phases, name, source="current phases"),
+            _numeric_value(baseline_phases, name, source="baseline phases"),
+        )
+        for name in baseline_phases
+    }
+
+    current_write_seconds = sum(
+        _numeric_value(current_phases, name, source="current phases")
+        for name in BASELINE_WRITE_PHASES
+    )
+    baseline_write_seconds = sum(
+        _numeric_value(baseline_phases, name, source="baseline phases")
+        for name in BASELINE_WRITE_PHASES
+    )
+    write_worker_seconds = _comparison_values(
+        current_write_seconds,
+        baseline_write_seconds,
+    )
+
+    current_wall = _numeric_value(current, "wall_seconds", source="current")
+    baseline_wall = _numeric_value(
+        baseline,
+        "wall_seconds",
+        source="baseline",
+    )
+    gates = {
+        "write_worker_seconds_reduction_at_least_40_percent": (
+            baseline_write_seconds > 0
+            and current_write_seconds <= baseline_write_seconds * 0.60
+        ),
+        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": (
+            current_wall <= 1200.0
+            or (baseline_wall > 0 and current_wall <= baseline_wall * 0.75)
+        ),
+        "output_gib_not_above_baseline": (
+            _numeric_value(current, "output_gib", source="current")
+            <= _numeric_value(baseline, "output_gib", source="baseline")
+        ),
+        "peak_memory_gib_at_most_24": (
+            _numeric_value(current, "peak_memory_gib", source="current")
+            <= 24.0
+        ),
+    }
+    return {
+        "baseline_revision": baseline_revision,
+        "current_revision": current_revision,
+        "metrics": metrics,
+        "phase_worker_seconds": phase_worker_seconds,
+        "write_worker_seconds": write_worker_seconds,
+        "gates": gates,
+    }
 
 
 def _utc_now() -> str:

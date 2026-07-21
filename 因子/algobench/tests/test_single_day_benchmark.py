@@ -12,6 +12,102 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "single_day_benchmark.py"
 RUNNER = REPO_ROOT / "scripts" / "run_single_day_benchmark.sh"
+BASELINE_FIXTURE = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "formal_perf_baseline_20200102.json"
+)
+
+
+def test_formal_performance_baseline_fixture_contract() -> None:
+    baseline = json.loads(BASELINE_FIXTURE.read_text(encoding="utf-8"))
+
+    assert baseline["schema_version"] == "formal_perf_baseline_v1"
+    assert baseline["revision"] == (
+        "72ff7d27d0878f8259937241e430bf202e717084"
+    )
+    assert baseline["date"] == "2020-01-02"
+    assert baseline["universe_hash"]
+    assert baseline["config_hash"]
+    assert {
+        "wall_seconds",
+        "peak_memory_gib",
+        "average_cores",
+        "output_gib",
+        "accepted_pair_rows",
+    } <= baseline.keys()
+    assert set(baseline["phase_worker_seconds"]) == {
+        "pair_parquet_write",
+        "pair_finalize_write",
+        "placebo_write",
+        "worker_total",
+    }
+
+
+def test_compare_to_baseline_reports_named_deltas_ratios_and_gates() -> None:
+    module = _load_module()
+    baseline = json.loads(BASELINE_FIXTURE.read_text(encoding="utf-8"))
+    current = {
+        **baseline,
+        "revision": "f" * 40,
+        "wall_seconds": 1100.0,
+        "peak_memory_gib": 23.0,
+        "average_cores": 0.0,
+        "output_gib": 4.0,
+        "accepted_pair_rows": 660181415,
+        "phase_worker_seconds": {
+            "worker_total": 9000.0,
+            "placebo_write": 2500.0,
+            "pair_finalize_write": 500.0,
+            "pair_parquet_write": 3000.0,
+        },
+    }
+    baseline_snapshot = json.loads(json.dumps(baseline))
+    current_snapshot = json.loads(json.dumps(current))
+
+    comparison = module.compare_to_baseline(current, baseline)
+
+    assert comparison["baseline_revision"] == baseline["revision"]
+    assert comparison["current_revision"] == current["revision"]
+    wall = comparison["metrics"]["wall_seconds"]
+    assert wall == {
+        "baseline": 1559.0,
+        "current": 1100.0,
+        "delta": -459.0,
+        "ratio": pytest.approx(1100.0 / 1559.0),
+    }
+    assert comparison["phase_worker_seconds"]["placebo_write"] == {
+        "baseline": 5306.629,
+        "current": 2500.0,
+        "delta": pytest.approx(-2806.629),
+        "ratio": pytest.approx(2500.0 / 5306.629),
+    }
+    assert comparison["gates"] == {
+        "write_worker_seconds_reduction_at_least_40_percent": True,
+        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": True,
+        "output_gib_not_above_baseline": True,
+        "peak_memory_gib_at_most_24": True,
+    }
+    assert "validations" not in comparison
+    assert baseline == baseline_snapshot
+    assert current == current_snapshot
+
+
+def test_compare_to_baseline_explains_zero_denominator() -> None:
+    module = _load_module()
+    baseline = json.loads(BASELINE_FIXTURE.read_text(encoding="utf-8"))
+    baseline["average_cores"] = 0.0
+    current = {**baseline, "revision": "e" * 40, "average_cores": 1.0}
+
+    comparison = module.compare_to_baseline(current, baseline)
+
+    assert comparison["metrics"]["average_cores"] == {
+        "baseline": 0.0,
+        "current": 1.0,
+        "delta": 1.0,
+        "ratio": None,
+        "ratio_unavailable_reason": "baseline_is_zero",
+    }
 
 
 def _load_module():

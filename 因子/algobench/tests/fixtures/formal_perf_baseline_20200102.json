@@ -1,0 +1,18 @@
+{
+  "schema_version": "formal_perf_baseline_v1",
+  "revision": "72ff7d27d0878f8259937241e430bf202e717084",
+  "date": "2020-01-02",
+  "universe_hash": "c8349a5b6128a9c86022e1ed60e7dc78cd3f936859638081313ae4588496ccaf",
+  "config_hash": "aa1a4c0340eb5cb8b6ca2365766b581993f2adcea43ca418e79f9d5c62936fa0",
+  "wall_seconds": 1559.0,
+  "peak_memory_gib": 21.40,
+  "average_cores": 2.1110882015348214,
+  "output_gib": 4.504,
+  "accepted_pair_rows": 660181415,
+  "phase_worker_seconds": {
+    "pair_parquet_write": 3957.178,
+    "pair_finalize_write": 1328.828,
+    "placebo_write": 5306.629,
+    "worker_total": 16174.445
+  }
+}
