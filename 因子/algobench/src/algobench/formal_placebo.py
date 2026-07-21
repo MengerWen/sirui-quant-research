@@ -18,10 +18,13 @@ import math
 import os
 from pathlib import Path
 import re
-from typing import Mapping
+import time as time_module
+from typing import Mapping, MutableMapping
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 
 PLACEBO_SUFFICIENT_SCHEMA_VERSION = "placebo_sufficient_v1"
@@ -433,7 +436,10 @@ def sufficient_fingerprint(anchors: pd.DataFrame, orders: pd.DataFrame) -> str:
 
 
 def write_placebo_sufficient(
-    artifact: PlaceboSufficientArtifact, root: str | Path
+    artifact: PlaceboSufficientArtifact,
+    root: str | Path,
+    *,
+    telemetry: MutableMapping[str, float] | None = None,
 ) -> tuple[Path, Path, Path]:
     if not isinstance(artifact, PlaceboSufficientArtifact):
         raise TypeError("artifact must be PlaceboSufficientArtifact")
@@ -441,9 +447,38 @@ def write_placebo_sufficient(
     anchors_path = target / "anchors.parquet"
     orders_path = target / "orders.parquet"
     manifest_path = target / "manifest.json"
-    _atomic_write_parquet(artifact.anchors, anchors_path)
-    _atomic_write_parquet(artifact.orders, orders_path)
+    anchor_encode_started = time_module.perf_counter()
+    anchors_table = pa.Table.from_pandas(artifact.anchors, preserve_index=False)
+    _record_seconds(
+        telemetry,
+        "placebo_anchor_encode",
+        time_module.perf_counter() - anchor_encode_started,
+    )
+    anchor_write_seconds, anchor_finalize_seconds = _atomic_write_arrow_table(
+        anchors_table,
+        anchors_path,
+    )
+    _record_seconds(telemetry, "placebo_anchor_write", anchor_write_seconds)
+
+    order_encode_started = time_module.perf_counter()
+    orders_table = pa.Table.from_pandas(artifact.orders, preserve_index=False)
+    _record_seconds(
+        telemetry,
+        "placebo_order_encode",
+        time_module.perf_counter() - order_encode_started,
+    )
+    order_write_seconds, order_finalize_seconds = _atomic_write_arrow_table(
+        orders_table,
+        orders_path,
+    )
+    _record_seconds(telemetry, "placebo_order_write", order_write_seconds)
+    _record_seconds(
+        telemetry,
+        "placebo_data_finalize",
+        anchor_finalize_seconds + order_finalize_seconds,
+    )
     identity = _artifact_identity(artifact)
+    manifest_started = time_module.perf_counter()
     _atomic_write_json(
         {
             "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
@@ -459,6 +494,11 @@ def write_placebo_sufficient(
             "state_intensity_bucket_seconds": STATE_INTENSITY_BUCKET_SECONDS,
         },
         manifest_path,
+    )
+    _record_seconds(
+        telemetry,
+        "placebo_manifest_write",
+        time_module.perf_counter() - manifest_started,
     )
     return anchors_path, orders_path, manifest_path
 
@@ -1183,11 +1223,31 @@ def _non_negative(value: object, name: str) -> float:
     return number
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
+def _record_seconds(
+    telemetry: MutableMapping[str, float] | None,
+    phase: str,
+    seconds: float,
+) -> None:
+    if telemetry is not None:
+        telemetry[phase] = float(telemetry.get(phase, 0.0)) + max(
+            0.0,
+            float(seconds),
+        )
+
+
+def _atomic_write_arrow_table(
+    table: pa.Table,
+    path: Path,
+) -> tuple[float, float]:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
-    frame.to_parquet(temporary, index=False)
+    write_started = time_module.perf_counter()
+    pq.write_table(table, temporary, compression="snappy")
+    write_seconds = time_module.perf_counter() - write_started
+    finalize_started = time_module.perf_counter()
     os.replace(temporary, path)
+    finalize_seconds = time_module.perf_counter() - finalize_started
+    return write_seconds, finalize_seconds
 
 
 def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:

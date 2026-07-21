@@ -408,6 +408,14 @@ def test_columnar_builder_matches_reference_across_multiple_output_batches(tmp_p
     assert store.stats.max_raw_pair_count <= 3
     assert store.stats.max_output_batch_rows <= 3
     assert store.stats.arrow_bytes > 0
+    for value in (
+        store.stats.writer_open_seconds,
+        store.stats.arrow_encode_seconds,
+        store.stats.parquet_write_seconds,
+        store.stats.writer_close_seconds,
+        store.stats.internal_finalize_seconds,
+    ):
+        assert value >= 0.0
     assert_frame_equal(
         actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
         expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],

@@ -301,7 +301,31 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                     "p90": 19.0,
                     "p95": 19.5,
                     "max": 20.0,
-                }
+                },
+                **{
+                    phase: {
+                        "sum": 1.0,
+                        "mean": 0.5,
+                        "p50": 0.5,
+                        "p90": 0.9,
+                        "p95": 0.95,
+                        "max": 1.0,
+                    }
+                    for phase in (
+                        "pair_writer_open",
+                        "pair_batch_encode",
+                        "pair_batch_write",
+                        "pair_writer_close",
+                        "pair_internal_finalize",
+                        "pair_external_finalize",
+                        "placebo_anchor_encode",
+                        "placebo_anchor_write",
+                        "placebo_order_encode",
+                        "placebo_order_write",
+                        "placebo_manifest_write",
+                        "placebo_data_finalize",
+                    )
+                },
             },
             "scheduler_phase_timing_seconds": {
                 "queue_wait": {
@@ -334,6 +358,11 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 "daily_extraction": 100.0,
                 "daily_compute": 3000.0,
                 "shard_write": 30.0,
+                "day_preflight": 1.0,
+                "day_universe_prepare": 2.0,
+                "day_result_validation": 3.0,
+                "day_manifest_finalize": 4.0,
+                "day_cleanup": 0.5,
             },
         },
     )
@@ -472,6 +501,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     ]
     assert report["artifact_comparison_summary"]["panel"]["sha256"]
     assert all(report["validations"].values())
+    assert report["validations"]["telemetry_phase_contract"] is True
     assert report["resource_usage"]["memory_peak_bytes"] == 90 * 1024**3
     assert report["resource_usage"]["memory_limit_utilization"] == 0.9
     assert (

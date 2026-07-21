@@ -350,6 +350,37 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         assert telemetry["pair_candidate_segment_rejected_count"] == 6
         assert telemetry["pair_candidate_missing_segment_rejected_count"] == 2
         assert len(telemetry["pair_candidate_top_20_heavy_stocks"]) == 2
+        assert {
+            "pair_writer_open",
+            "pair_batch_encode",
+            "pair_batch_write",
+            "pair_writer_close",
+            "pair_internal_finalize",
+            "pair_external_finalize",
+            "placebo_anchor_encode",
+            "placebo_anchor_write",
+            "placebo_order_encode",
+            "placebo_order_write",
+            "placebo_manifest_write",
+            "placebo_data_finalize",
+        } <= telemetry["stock_day_phase_timing_seconds"].keys()
+        assert {
+            "day_preflight",
+            "day_universe_prepare",
+            "day_result_validation",
+            "day_manifest_finalize",
+            "day_cleanup",
+        } <= telemetry["timing_seconds"].keys()
+        assert all(
+            float(telemetry["timing_seconds"][phase]) >= 0.0
+            for phase in (
+                "day_preflight",
+                "day_universe_prepare",
+                "day_result_validation",
+                "day_manifest_finalize",
+                "day_cleanup",
+            )
+        )
         worker_timing = telemetry["stock_day_phase_timing_seconds"][
             "worker_total"
         ]

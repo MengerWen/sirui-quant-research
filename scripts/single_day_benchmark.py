@@ -49,6 +49,27 @@ BASELINE_WRITE_PHASES = (
     "pair_finalize_write",
     "placebo_write",
 )
+FORMAL_WRITE_SUBPHASES = (
+    "pair_writer_open",
+    "pair_batch_encode",
+    "pair_batch_write",
+    "pair_writer_close",
+    "pair_internal_finalize",
+    "pair_external_finalize",
+    "placebo_anchor_encode",
+    "placebo_anchor_write",
+    "placebo_order_encode",
+    "placebo_order_write",
+    "placebo_manifest_write",
+    "placebo_data_finalize",
+)
+FORMAL_DAY_PHASES = (
+    "day_preflight",
+    "day_universe_prepare",
+    "day_result_validation",
+    "day_manifest_finalize",
+    "day_cleanup",
+)
 
 
 def _numeric_value(
@@ -1018,6 +1039,25 @@ def _summarize(args: argparse.Namespace) -> int:
         day_telemetry is not None
         and day_telemetry.get("pair_candidate_batch_bound_respected") is True
     )
+    stock_day_phases = (
+        dict(day_telemetry.get("stock_day_phase_timing_seconds", {}))
+        if day_telemetry is not None
+        else {}
+    )
+    daily_phases = (
+        dict(day_telemetry.get("timing_seconds", {}))
+        if day_telemetry is not None
+        else {}
+    )
+    telemetry_phase_contract_ok = (
+        set(FORMAL_WRITE_SUBPHASES).issubset(stock_day_phases)
+        and set(FORMAL_DAY_PHASES).issubset(daily_phases)
+        and all(
+            float(dict(stock_day_phases[phase]).get("sum", -1.0)) >= 0.0
+            for phase in FORMAL_WRITE_SUBPHASES
+        )
+        and all(float(daily_phases[phase]) >= 0.0 for phase in FORMAL_DAY_PHASES)
+    )
     monitored_command = (
         [str(value) for value in metrics.get("command", ())]
         if metrics is not None
@@ -1042,6 +1082,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "formal_summary": formal_summary_ok,
         "isolated_no_resume": isolated_no_resume_ok,
         "pair_candidate_batch_bound": pair_batch_bound_ok,
+        "telemetry_phase_contract": telemetry_phase_contract_ok,
     }
     status = "PASS" if all(validations.values()) else "FAIL"
 

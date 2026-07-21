@@ -171,7 +171,17 @@ def test_placebo_fixed_seed_is_bit_reproducible_and_versioned(tmp_path):
     counts = json.loads(first.results.iloc[0]["mechanism_valid_counts_json"])
     assert set(counts) == set(PLACEBO_MECHANISMS)
 
-    write_placebo_sufficient(artifact, tmp_path)
+    write_telemetry: dict[str, float] = {}
+    write_placebo_sufficient(artifact, tmp_path, telemetry=write_telemetry)
+    assert set(write_telemetry) == {
+        "placebo_anchor_encode",
+        "placebo_anchor_write",
+        "placebo_order_encode",
+        "placebo_order_write",
+        "placebo_manifest_write",
+        "placebo_data_finalize",
+    }
+    assert all(value >= 0.0 for value in write_telemetry.values())
     restored = read_placebo_sufficient(tmp_path)
     pd.testing.assert_frame_equal(restored.anchors, artifact.anchors)
     expected_orders = artifact.orders.copy()

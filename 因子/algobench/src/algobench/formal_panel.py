@@ -93,6 +93,18 @@ _STOCK_DAY_PHASE_FIELDS = (
     "baseline_validation",
     "scorer_total",
     "aggregation_total",
+    "pair_writer_open",
+    "pair_batch_encode",
+    "pair_batch_write",
+    "pair_writer_close",
+    "pair_internal_finalize",
+    "pair_external_finalize",
+    "placebo_anchor_encode",
+    "placebo_anchor_write",
+    "placebo_order_encode",
+    "placebo_order_write",
+    "placebo_manifest_write",
+    "placebo_data_finalize",
     "pair_finalize_write",
     "placebo_write",
     "worker_total",
@@ -437,14 +449,28 @@ class FormalPanelConsumer:
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
             artifact_paths.append(str(pair_path))
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
+        pair_stats = getattr(result.pair_candidates, "stats", None)
         placebo_root = formal_placebo_sufficient_root(
             self.output_root, item.code, item.date
         )
         placebo_write_seconds = 0.0
+        placebo_write_telemetry = {
+            phase: 0.0
+            for phase in (
+                "placebo_anchor_encode",
+                "placebo_anchor_write",
+                "placebo_order_encode",
+                "placebo_order_write",
+                "placebo_manifest_write",
+                "placebo_data_finalize",
+            )
+        }
         if result.placebo_sufficient is not None:
             placebo_started = time.perf_counter()
             placebo_paths = write_placebo_sufficient(
-                result.placebo_sufficient, placebo_root
+                result.placebo_sufficient,
+                placebo_root,
+                telemetry=placebo_write_telemetry,
             )
             placebo_write_seconds = time.perf_counter() - placebo_started
             artifact_paths.extend(str(path) for path in placebo_paths)
@@ -465,6 +491,26 @@ class FormalPanelConsumer:
             "aggregation_total": float(
                 engine_phases.get("aggregation_total", 0.0)
             ),
+            "pair_writer_open": float(
+                getattr(pair_stats, "writer_open_seconds", 0.0)
+            ),
+            "pair_batch_encode": float(
+                getattr(pair_stats, "arrow_encode_seconds", 0.0)
+            ),
+            "pair_batch_write": float(
+                getattr(pair_stats, "parquet_write_seconds", 0.0)
+            ),
+            "pair_writer_close": float(
+                getattr(pair_stats, "writer_close_seconds", 0.0)
+            ),
+            "pair_internal_finalize": float(
+                getattr(pair_stats, "internal_finalize_seconds", 0.0)
+            ),
+            "pair_external_finalize": float(pair_finalize_seconds),
+            **{
+                phase: float(seconds)
+                for phase, seconds in placebo_write_telemetry.items()
+            },
             "pair_finalize_write": float(pair_finalize_seconds),
             "placebo_write": float(placebo_write_seconds),
         }
@@ -624,6 +670,7 @@ def run_formal_panel(
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
+    preflight_started = time.perf_counter()
     start_day, end_day = resolve_phase_bounds(start, end, phase)
     worker_count = int(workers)
     if worker_count <= 0:
@@ -666,7 +713,9 @@ def run_formal_panel(
         )
     if not requested_dates:
         raise ValueError("formal panel range contains no accepted L1 trading dates")
+    day_preflight_seconds = time.perf_counter() - preflight_started
 
+    universe_prepare_started = time.perf_counter()
     universe = universe_loader(cfg, requested_dates).copy()
     required_universe = {"code", "date"}
     missing_universe = sorted(required_universe.difference(universe.columns))
@@ -743,6 +792,14 @@ def run_formal_panel(
             "availability": availability,
             "availability_manifest": availability_manifest,
         }
+    day_universe_prepare_seconds = (
+        time.perf_counter() - universe_prepare_started
+    )
+    telemetry_day_count = max(1, len(requested_dates))
+    day_preflight_per_day = day_preflight_seconds / telemetry_day_count
+    day_universe_prepare_per_day = (
+        day_universe_prepare_seconds / telemetry_day_count
+    )
 
     scheduler_run = None
     query_telemetry: dict[str, list[object]] = defaultdict(list)
@@ -811,6 +868,7 @@ def run_formal_panel(
         else {}
     )
     for day, context in contexts.items():
+        day_result_validation_started = time.perf_counter()
         date_record = date_records.get(day)
         if date_record is None or date_record.status == "failed":
             failed.append(day)
@@ -1011,6 +1069,10 @@ def run_formal_panel(
             expected_date=day,
             formal_columns=formal_columns,
         )
+        day_result_validation_seconds = (
+            time.perf_counter() - day_result_validation_started
+        )
+        day_manifest_finalize_started = time.perf_counter()
         write_started = time.perf_counter()
         _atomic_write_parquet(panel, context["shard"])
         availability = _availability_frame(day, available_codes)
@@ -1041,6 +1103,11 @@ def run_formal_panel(
             availability_manifest, context["availability_manifest"]
         )
         write_seconds = time.perf_counter() - write_started
+        output_rows = int(len(panel))
+        day_cleanup_started = time.perf_counter()
+        rows.clear()
+        del panel
+        day_cleanup_seconds = time.perf_counter() - day_cleanup_started
         manifest = {
             **context["fingerprint"],
             "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
@@ -1052,7 +1119,7 @@ def run_formal_panel(
             "available_codes_hash": _codes_hash(available_codes),
             "no_evidence_codes": list(no_evidence_codes),
             "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
-            "output_rows": int(len(panel)),
+            "output_rows": output_rows,
             "formal_columns": list(formal_columns),
             "universe": context["universe"],
             "provider": L2_PROVIDER,
@@ -1149,9 +1216,19 @@ def run_formal_panel(
                 ),
                 "factor_sum": float(sum(stock_seconds)),
                 "shard_write": float(write_seconds),
+                "day_preflight": float(day_preflight_per_day),
+                "day_universe_prepare": float(day_universe_prepare_per_day),
+                "day_result_validation": float(
+                    day_result_validation_seconds
+                ),
+                "day_manifest_finalize": 0.0,
+                "day_cleanup": float(day_cleanup_seconds),
             },
             "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
         }
+        manifest["timing_seconds"]["day_manifest_finalize"] = float(
+            time.perf_counter() - day_manifest_finalize_started
+        )
         _atomic_write_json(manifest, context["telemetry"])
         processed.append(day)
         shard_paths.append(context["shard"])

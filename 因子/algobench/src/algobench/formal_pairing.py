@@ -7,7 +7,7 @@ economic scales and weights are applied later by formal scorers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 import hashlib
 import math
 import os
@@ -180,6 +180,9 @@ _STATS_METADATA_KEYS = (
     "overlap_lookup_seconds",
     "arrow_encode_seconds",
     "parquet_write_seconds",
+    "writer_open_seconds",
+    "writer_close_seconds",
+    "internal_finalize_seconds",
     *_AUDIT_METADATA_KEYS,
 )
 _PAIR_METADATA_PREFIX = "algobench.pair_candidates."
@@ -217,6 +220,9 @@ class PairCandidateBuildStats:
     overlap_lookup_seconds: float
     arrow_encode_seconds: float
     parquet_write_seconds: float
+    writer_open_seconds: float
+    writer_close_seconds: float
+    internal_finalize_seconds: float
     replace_first_live_count: int
     replace_first_traded_count: int
     segment_rejected_count: int
@@ -1999,6 +2005,9 @@ def build_pair_candidate_store(
     overlap_lookup_seconds = 0.0
     arrow_encode_seconds = 0.0
     parquet_write_seconds = 0.0
+    writer_open_seconds = 0.0
+    writer_close_seconds = 0.0
+    internal_finalize_seconds = 0.0
     observed_replacement = np.zeros(len(orders), dtype=np.bool_)
     enumeration_raw_pair_count = 0
     enumeration_basic_rejected_count = 0
@@ -2019,11 +2028,13 @@ def build_pair_candidate_store(
 
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
+        writer_open_started = time.perf_counter()
         writer = pq.ParquetWriter(
             temporary,
             writer_schema,
             compression="zstd",
         )
+        writer_open_seconds = time.perf_counter() - writer_open_started
         if not segment_lookup.suspended:
             wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
             windows = iter(
@@ -2130,11 +2141,15 @@ def build_pair_candidate_store(
             overlap_lookup_seconds=overlap_lookup_seconds,
             arrow_encode_seconds=arrow_encode_seconds,
             parquet_write_seconds=parquet_write_seconds,
+            writer_open_seconds=writer_open_seconds,
+            writer_close_seconds=0.0,
+            internal_finalize_seconds=0.0,
             replace_first_live_count=replace_first_live_count,
             replace_first_traded_count=replace_first_traded_count,
             segment_rejected_count=segment_rejected_count,
             missing_segment_rejected_count=missing_segment_rejected_count,
         )
+        writer_close_started = time.perf_counter()
         writer.add_key_value_metadata(
             _pair_metadata_bytes(
                 {
@@ -2147,8 +2162,18 @@ def build_pair_candidate_store(
             )
         )
         writer.close()
+        writer_close_seconds = time.perf_counter() - writer_close_started
         writer = None
+        internal_finalize_started = time.perf_counter()
         temporary.replace(target)
+        internal_finalize_seconds = (
+            time.perf_counter() - internal_finalize_started
+        )
+        stats = replace(
+            stats,
+            writer_close_seconds=writer_close_seconds,
+            internal_finalize_seconds=internal_finalize_seconds,
+        )
         return PairCandidateStore(
             path=target,
             stats=stats,
@@ -2297,6 +2322,15 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         ),
         parquet_write_seconds=_metadata_float(
             metadata, "parquet_write_seconds"
+        ),
+        writer_open_seconds=_metadata_float(
+            metadata, "writer_open_seconds"
+        ),
+        writer_close_seconds=_metadata_float(
+            metadata, "writer_close_seconds"
+        ),
+        internal_finalize_seconds=_metadata_float(
+            metadata, "internal_finalize_seconds"
         ),
         replace_first_live_count=_metadata_int(
             metadata, "replace_first_live_count"
@@ -2841,6 +2875,9 @@ def _write_v2_frame(
         "overlap_lookup_seconds": 0.0,
         "arrow_encode_seconds": 0.0,
         "parquet_write_seconds": 0.0,
+        "writer_open_seconds": 0.0,
+        "writer_close_seconds": 0.0,
+        "internal_finalize_seconds": 0.0,
         **{key: 0 for key in _AUDIT_METADATA_KEYS},
     }
     table = table.replace_schema_metadata(_pair_metadata_bytes(metadata_values))
