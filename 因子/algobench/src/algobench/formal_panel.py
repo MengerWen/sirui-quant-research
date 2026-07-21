@@ -17,12 +17,12 @@ from pathlib import Path
 import threading
 import time
 from typing import Callable, Mapping, Sequence
-from uuid import uuid4
 
 import pandas as pd
 import pyarrow.parquet as pq
 
 from .config import BenchConfig
+from .formal_artifact_commit import begin_artifact_generation
 from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -33,6 +33,7 @@ from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    PairCandidateBuildTarget,
     PairCandidateStore,
     write_pair_candidates,
 )
@@ -44,7 +45,7 @@ from .paths import (
     DEFAULT_OUTPUT_ROOT,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
-    formal_pair_candidate_path,
+    formal_pair_candidate_root,
     formal_placebo_sufficient_root,
     formal_panel_root,
     formal_panel_shard_path,
@@ -428,26 +429,28 @@ class FormalPanelConsumer:
             code=item.code,
         )
         baseline_lookup_seconds = time.perf_counter() - baseline_started
-        pair_path = formal_pair_candidate_path(
+        pair_root = formal_pair_candidate_root(
             self.output_root, item.code, item.date
         )
-        pair_staging = pair_path.with_name(
-            f".pair-{uuid4().hex[:12]}.parquet"
+        pair_generation = begin_artifact_generation(pair_root)
+        pair_target = PairCandidateBuildTarget(
+            path=pair_generation.component_path("components.parquet"),
+            is_uncommitted_unique_component=True,
         )
         result = engine.run_stock_day(
             events,
             code=item.code,
             date=item.date,
             historical_baselines=historical_baselines,
-            pair_candidate_staging_path=pair_staging,
+            pair_candidate_staging_path=pair_target,
         )
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
         if result.pair_candidates is not None:
             pair_finalize_started = time.perf_counter()
-            write_pair_candidates(result.pair_candidates, pair_path)
+            pair_manifest = write_pair_candidates(result.pair_candidates, pair_root)
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
-            artifact_paths.append(str(pair_path))
+            artifact_paths.append(str(pair_manifest))
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         pair_stats = getattr(result.pair_candidates, "stats", None)
         placebo_root = formal_placebo_sufficient_root(
@@ -989,17 +992,21 @@ def run_formal_panel(
                     if str(value.get("reason", "")) == "pending_calibration":
                         pending_calibration_count += 1
             elif task.status == "skipped_no_data":
-                pair_path = formal_pair_candidate_path(root, code, day)
+                pair_root = formal_pair_candidate_root(root, code, day)
+                pair_generation = begin_artifact_generation(pair_root)
                 empty = current_engine.empty_stock_day_result(
                     code=code,
                     date=day,
-                    pair_candidate_staging_path=pair_path.with_name(
-                        f".pair-{uuid4().hex[:12]}.parquet"
+                    pair_candidate_staging_path=PairCandidateBuildTarget(
+                        path=pair_generation.component_path(
+                            "components.parquet"
+                        ),
+                        is_uncommitted_unique_component=True,
                     ),
                 )
                 row = empty.row.copy()
                 if empty.pair_candidates is not None:
-                    write_pair_candidates(empty.pair_candidates, pair_path)
+                    write_pair_candidates(empty.pair_candidates, pair_root)
                 if empty.placebo_sufficient is not None:
                     write_placebo_sufficient(
                         empty.placebo_sufficient,

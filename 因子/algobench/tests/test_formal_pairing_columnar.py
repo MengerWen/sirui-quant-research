@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
 import pytest
 
 import algobench.formal_pairing as pairing
+from algobench.formal_artifact_commit import (
+    begin_artifact_generation,
+    resolve_artifact_components,
+)
 from algobench.formal_pairing import build_pair_candidates
 
 from _formal_pairing_reference import (
@@ -430,6 +436,50 @@ def test_columnar_builder_matches_reference_across_multiple_output_batches(tmp_p
     )
 
 
+def test_generation_pair_store_publishes_without_component_rename(
+    tmp_path,
+    monkeypatch,
+):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 10, 1_000, qty=100, cancels=[_cancel(100, 10_000, 100, 0)]),
+            _order(2, 101, 10_100, qty=100),
+        ]
+    )
+    artifact_root = tmp_path / "pair-artifact"
+    generation = begin_artifact_generation(artifact_root)
+    component = generation.component_path("components.parquet")
+    real_replace = Path.replace
+
+    def reject_component_replace(source, target):
+        if Path(source).resolve() == component.resolve():
+            raise AssertionError("generation component must not be renamed")
+        return real_replace(source, target)
+
+    monkeypatch.setattr(Path, "replace", reject_component_replace)
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        staging_path=pairing.PairCandidateBuildTarget(
+            path=component,
+            is_uncommitted_unique_component=True,
+        ),
+    )
+    with pytest.raises(FileNotFoundError):
+        resolve_artifact_components(artifact_root)
+
+    manifest = pairing.write_pair_candidates(store, artifact_root)
+    restored = pairing.read_pair_candidate_store(artifact_root)
+    try:
+        assert manifest == artifact_root / "manifest.json"
+        assert restored.stats.candidate_row_count == store.stats.candidate_row_count
+        assert pairing.pair_candidate_fingerprint(restored) == pairing.pair_candidate_fingerprint(
+            store
+        )
+        store.close(remove_owned_staging=True)
+        assert component.is_file()
+    finally:
+        restored.close(remove_owned_staging=False)
 def test_columnar_builder_records_segment_and_replace_first_audit_counts(tmp_path):
     lifecycle = pd.DataFrame(
         [

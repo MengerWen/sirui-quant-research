@@ -23,6 +23,12 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from .formal_artifact_commit import (
+    ArtifactComponent,
+    ArtifactGeneration,
+    resolve_artifact_components,
+)
+
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v2"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V2 = "pair_candidate_fingerprint_v2"
@@ -202,6 +208,15 @@ class PairCandidateBatchConfig:
 
 
 @dataclass(frozen=True)
+class PairCandidateBuildTarget:
+    path: Path
+    is_uncommitted_unique_component: bool
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "path", Path(self.path))
+
+
+@dataclass(frozen=True)
 class PairCandidateBuildStats:
     order_count: int
     valid_cancel_count: int
@@ -264,6 +279,9 @@ class PairCandidateStore:
     _replacement_order_ids: np.ndarray | None = None
     _owns_path: bool = False
     _closed: bool = False
+    _artifact_root: Path | None = None
+    _generation_id: str | None = None
+    _logical_fingerprint: str | None = None
 
     def __post_init__(self) -> None:
         self.path = Path(self.path)
@@ -1940,7 +1958,7 @@ def build_pair_candidate_store(
     lifecycle: pd.DataFrame,
     event_prestate: pd.DataFrame,
     *,
-    staging_path: Path,
+    staging_path: Path | PairCandidateBuildTarget,
     source_events: pd.DataFrame | None = None,
     max_wall_seconds: float = 300.0,
     max_event_count: int = 100_000,
@@ -1975,9 +1993,21 @@ def build_pair_candidate_store(
         cancels.cancel_seq,
         orders.order_id[cancels.cancel_old_position],
     )
-    target = Path(staging_path)
+    build_target = (
+        staging_path
+        if isinstance(staging_path, PairCandidateBuildTarget)
+        else PairCandidateBuildTarget(
+            path=Path(staging_path),
+            is_uncommitted_unique_component=False,
+        )
+    )
+    target = build_target.path
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = _unique_staging_path(target)
+    temporary = (
+        target
+        if build_target.is_uncommitted_unique_component
+        else _unique_staging_path(target)
+    )
 
     metadata_seed = {
         "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -2164,15 +2194,24 @@ def build_pair_candidate_store(
         writer.close()
         writer_close_seconds = time.perf_counter() - writer_close_started
         writer = None
-        internal_finalize_started = time.perf_counter()
-        temporary.replace(target)
-        internal_finalize_seconds = (
-            time.perf_counter() - internal_finalize_started
-        )
+        if build_target.is_uncommitted_unique_component:
+            internal_finalize_seconds = 0.0
+        else:
+            internal_finalize_started = time.perf_counter()
+            temporary.replace(target)
+            internal_finalize_seconds = (
+                time.perf_counter() - internal_finalize_started
+            )
         stats = replace(
             stats,
             writer_close_seconds=writer_close_seconds,
             internal_finalize_seconds=internal_finalize_seconds,
+        )
+        generation_root = (
+            target.parent
+            if build_target.is_uncommitted_unique_component
+            and target.parent.parent.name == "generations"
+            else None
         )
         return PairCandidateStore(
             path=target,
@@ -2185,11 +2224,20 @@ def build_pair_candidate_store(
                 orders.order_id[observed_replacement]
             ).astype(np.int64, copy=False),
             _owns_path=True,
+            _artifact_root=(
+                generation_root.parent.parent
+                if generation_root is not None
+                else None
+            ),
+            _generation_id=(
+                generation_root.name if generation_root is not None else None
+            ),
         )
     except BaseException:
         if writer is not None:
             writer.close()
-        temporary.unlink(missing_ok=True)
+        if not build_target.is_uncommitted_unique_component:
+            temporary.unlink(missing_ok=True)
         raise
 
 
@@ -2205,6 +2253,52 @@ def write_pair_candidates(
         frame._ensure_open()
         if frame.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError("only pair_candidates_v2 stores may be finalized")
+        if frame._artifact_root is not None:
+            artifact_root = frame._artifact_root.resolve()
+            accepted_targets = {
+                artifact_root,
+                (artifact_root / "manifest.json").resolve(),
+            }
+            if target.resolve() not in accepted_targets:
+                raise ValueError(
+                    "generation-backed pair store must be committed to its artifact root"
+                )
+            if frame._generation_id is None:
+                raise ValueError("generation-backed pair store is missing generation_id")
+            generation = ArtifactGeneration(
+                artifact_root=artifact_root,
+                generation_id=frame._generation_id,
+                generation_root=frame.path.parent,
+            )
+            component = ArtifactComponent(
+                name="components",
+                relative_path=frame.path.name,
+                row_count=int(frame.stats.candidate_row_count),
+                byte_size=int(frame.path.stat().st_size),
+                logical_fingerprint=frame._logical_fingerprint,
+            )
+            manifest = generation.commit(
+                artifact_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
+                components=[component],
+                metadata={
+                    "date": frame.date,
+                    "code": frame.code,
+                    "batch_size": int(frame.batch_size),
+                    "stats": {
+                        field.name: getattr(frame.stats, field.name)
+                        for field in fields(PairCandidateBuildStats)
+                    },
+                },
+            )
+            resolved = resolve_artifact_components(
+                artifact_root,
+                expected_artifact_schema=PAIR_CANDIDATE_SCHEMA_VERSION,
+            )
+            if resolved.get("components") != frame.path.resolve():
+                raise ValueError("committed pair component did not resolve exactly")
+            frame._owns_path = False
+            _validate_pair_candidate_store(frame)
+            return manifest
         if frame.path.resolve() != target.resolve():
             frame.path.replace(target)
             frame.path = target
@@ -2246,7 +2340,23 @@ def write_pair_candidates(
 def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
     """Open a v1 or v2 Parquet artifact as a bounded canonical store."""
 
-    source = Path(path)
+    requested = Path(path)
+    artifact_root: Path | None = None
+    generation_id: str | None = None
+    if requested.is_dir() or requested.name == "manifest.json":
+        artifact_root = (
+            requested.parent if requested.name == "manifest.json" else requested
+        ).resolve()
+        components = resolve_artifact_components(
+            artifact_root,
+            expected_artifact_schema=PAIR_CANDIDATE_SCHEMA_VERSION,
+        )
+        source = components.get("components")
+        if source is None:
+            raise ValueError("pair artifact manifest is missing components")
+        generation_id = source.parent.name
+    else:
+        source = requested
     if not source.is_file():
         raise FileNotFoundError(source)
     parquet = pq.ParquetFile(source)
@@ -2348,6 +2458,8 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         date=date,
         code=code,
         batch_size=250_000,
+        _artifact_root=artifact_root,
+        _generation_id=generation_id,
     )
 
 

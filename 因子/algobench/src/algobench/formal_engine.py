@@ -42,6 +42,7 @@ from .formal_lifecycle import build_formal_lifecycle
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
+    PairCandidateBuildTarget,
     PairCandidateStore,
     build_pair_candidate_store,
     write_pair_candidates,
@@ -563,7 +564,7 @@ def build_shared_artifacts(
     pair_candidate_window_seconds: float = 300.0,
     pair_candidate_window_events: int = 100_000,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
-    pair_candidate_staging_path: str | Path | None = None,
+    pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     required_artifacts: Iterable[Artifact | str] | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
@@ -621,7 +622,7 @@ def build_shared_artifacts(
         lifecycle = graph.get(Artifact.LIFECYCLE)
         event_prestate = graph.get(Artifact.PRESTATE)
         staging_path = (
-            Path(pair_candidate_staging_path)
+            pair_candidate_staging_path
             if pair_candidate_staging_path is not None
             else _unique_pair_staging_path(
                 DEFAULT_OUTPUT_ROOT
@@ -753,7 +754,7 @@ class FormalFactorEngine:
         code: str | None = None,
         date: str | None = None,
         historical_baselines: Mapping[str, pd.DataFrame] | None = None,
-        pair_candidate_staging_path: str | Path | None = None,
+        pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     ) -> FormalStockDayResult:
         phase_seconds = {
             **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
@@ -804,7 +805,7 @@ class FormalFactorEngine:
                 historical_baselines=historical_baselines,
                 required_artifacts=required,
                 pair_candidate_staging_path=(
-                    Path(pair_candidate_staging_path)
+                    pair_candidate_staging_path
                     if pair_candidate_staging_path is not None
                     else _unique_pair_staging_path(
                         self.config.output_root
@@ -1133,7 +1134,7 @@ class FormalFactorEngine:
         code: str,
         date: str,
         *,
-        pair_candidate_staging_path: str | Path | None = None,
+        pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
         phase_seconds: Mapping[str, float] | None = None,
     ) -> FormalStockDayResult:
         row: dict[str, object] = {
@@ -1190,7 +1191,7 @@ class FormalFactorEngine:
                     columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
                 ),
                 staging_path=(
-                    Path(pair_candidate_staging_path)
+                    pair_candidate_staging_path
                     if pair_candidate_staging_path is not None
                     else _unique_pair_staging_path(
                         self.config.output_root
@@ -1222,7 +1223,7 @@ class FormalFactorEngine:
         *,
         code: str,
         date: str,
-        pair_candidate_staging_path: str | Path | None = None,
+        pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     ) -> FormalStockDayResult:
         """Return the schema-complete row used for an explicit no-data task."""
 
