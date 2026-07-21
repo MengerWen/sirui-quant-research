@@ -246,6 +246,8 @@ class _SyntheticScheduler:
                         first_row_seconds=0.0,
                         elapsed_seconds=0.0,
                         peak_rss_bytes=0,
+                        data_time_upper_bound=plan.data_time_upper_bound,
+                        table_parallelism=plan.table_parallelism,
                     )
                 )
             for code in plan.codes:

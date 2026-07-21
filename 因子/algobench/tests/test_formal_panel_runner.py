@@ -444,6 +444,8 @@ class _FakeScheduler:
                         first_row_seconds=0.01,
                         elapsed_seconds=0.1,
                         peak_rss_bytes=1024,
+                        data_time_upper_bound=plan.data_time_upper_bound,
+                        table_parallelism=plan.table_parallelism,
                     )
                 )
             date_record = SimpleNamespace(
@@ -654,6 +656,11 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         (DAY2, ("000001", "300001")),
     ]
     assert all(plan.tables == ("order", "trade", "cancel") for plan in plans)
+    assert all(plan.table_parallelism == 3 for plan in plans)
+    assert [plan.data_time_upper_bound for plan in plans] == [
+        f"{DAY1} 10:30:00",
+        f"{DAY2} 10:30:00",
+    ]
     for day in (DAY1, DAY2):
         shard = formal_panel_shard_path(tmp_path, day)
         telemetry_path = formal_panel_telemetry_path(tmp_path, day)
@@ -675,6 +682,8 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "trade": 1,
         }
         assert telemetry["l2_query_count"] == 3
+        assert telemetry["l2_data_time_upper_bound"] == f"{day} 10:30:00"
+        assert telemetry["l2_table_parallelism"] == 3
         assert telemetry["l2_replay_count"] == 0
         assert telemetry["pair_candidate_rows"] == 24
         assert telemetry["pair_candidate_raw_pair_count"] == 64

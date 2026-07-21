@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 
 import pandas as pd
 import pytest
@@ -22,6 +24,31 @@ def test_query_plan_is_one_day_and_never_contains_physical_batches() -> None:
     assert [spec.table for spec in plan.specs()] == ["order", "trade", "cancel"]
     assert all(spec.date == "2024-01-02" for spec in plan.specs())
     assert all(spec.codes == plan.codes for spec in plan.specs())
+
+
+def test_query_plan_propagates_cutoff_and_bounded_table_parallelism() -> None:
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001"],
+        data_time_upper_bound="2024-01-02 10:30:00",
+        table_parallelism=3,
+    )
+
+    assert plan.table_parallelism == 3
+    assert all(
+        spec.data_time_upper_bound == "2024-01-02 10:30:00"
+        for spec in plan.specs()
+    )
+
+
+@pytest.mark.parametrize("parallelism", [0, 4, True, 1.5])
+def test_query_plan_rejects_invalid_table_parallelism(parallelism) -> None:
+    with pytest.raises((TypeError, ValueError)):
+        QueryPlan.create(
+            "2024-01-02",
+            ["000001"],
+            table_parallelism=parallelism,
+        )
 
 
 def test_full_market_plan_has_three_specs_without_code_predicates() -> None:
@@ -106,6 +133,89 @@ def test_load_raw_day_calls_each_table_once_and_partitions_in_memory(monkeypatch
     assert [item.rows for item in telemetry] == [1, 1, 1]
 
 
+def test_parallel_table_load_is_bounded_and_emits_deterministic_telemetry(
+    monkeypatch,
+) -> None:
+    barrier = threading.Barrier(3)
+    lock = threading.Lock()
+    active = 0
+    maximum = 0
+
+    def fake_load(spec, **kwargs):
+        nonlocal active, maximum
+        with lock:
+            active += 1
+            maximum = max(maximum, active)
+        barrier.wait(timeout=2)
+        time.sleep(0.01)
+        with lock:
+            active -= 1
+        return {}, QueryTelemetry(
+            date=spec.date,
+            table=spec.table,
+            code_count=0,
+            rows=0,
+            bytes_read=0,
+            first_row_seconds=0.0,
+            elapsed_seconds=0.01,
+            peak_rss_bytes=0,
+            planned_tables=kwargs["planned_tables"],
+            data_time_upper_bound=spec.data_time_upper_bound,
+            table_parallelism=kwargs["table_parallelism"],
+        )
+
+    monkeypatch.setattr(query_plan_module, "_load_table", fake_load)
+    telemetry: list[QueryTelemetry] = []
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001"],
+        data_time_upper_bound="2024-01-02 10:30:00",
+        table_parallelism=3,
+    )
+    load_raw_day(plan, telemetry_sink=telemetry.append)
+
+    assert maximum == 3
+    assert [row.table for row in telemetry] == ["order", "trade", "cancel"]
+    assert all(row.table_parallelism == 3 for row in telemetry)
+    assert all(
+        row.data_time_upper_bound == "2024-01-02 10:30:00"
+        for row in telemetry
+    )
+
+
+def test_parallel_table_failure_is_fail_closed_without_telemetry(
+    monkeypatch,
+) -> None:
+    def fake_load(spec, **kwargs):
+        del kwargs
+        if spec.table == "trade":
+            raise RuntimeError("synthetic parallel query failure")
+        time.sleep(0.02)
+        return {}, QueryTelemetry(
+            date=spec.date,
+            table=spec.table,
+            code_count=0,
+            rows=0,
+            bytes_read=0,
+            first_row_seconds=0.0,
+            elapsed_seconds=0.0,
+            peak_rss_bytes=0,
+        )
+
+    monkeypatch.setattr(query_plan_module, "_load_table", fake_load)
+    telemetry: list[QueryTelemetry] = []
+    with pytest.raises(RuntimeError, match="synthetic parallel query failure"):
+        load_raw_day(
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001"],
+                table_parallelism=3,
+            ),
+            telemetry_sink=telemetry.append,
+        )
+    assert telemetry == []
+
+
 def test_retry_discards_partial_table_and_reuses_identical_spec(monkeypatch) -> None:
     calls: list[tuple[str, str, tuple[str, ...] | None]] = []
     attempts = {"order": 0}
@@ -165,6 +275,8 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "first_row_seconds": 0.1,
         "peak_rss_bytes": 789,
         "planned_tables": [],
+        "data_time_upper_bound": None,
+        "table_parallelism": 1,
         "rows": 123,
         "table": "order",
     }

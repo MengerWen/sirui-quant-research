@@ -95,6 +95,8 @@ UNIVERSE_VERSION = "doris_l1_instruments_szse_cs_pit_v2"
 L2_TABLES = ("order", "trade", "cancel")
 L2_PROVIDER = "Apache Doris"
 L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
+FORMAL_L2_DATA_TIME_CUTOFF = "10:30:00"
+FORMAL_L2_TABLE_PARALLELISM = 3
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
@@ -1261,7 +1263,14 @@ def run_formal_panel(
                 query_telemetry[str(getattr(row, "date"))].append(row)
 
         plans = [
-            QueryPlan.create(day, context["expected_codes"])
+            QueryPlan.create(
+                day,
+                context["expected_codes"],
+                data_time_upper_bound=(
+                    f"{day} {FORMAL_L2_DATA_TIME_CUTOFF}"
+                ),
+                table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+            )
             for day, context in contexts.items()
         ]
         settings = settings_factory(
@@ -1669,6 +1678,10 @@ def run_formal_panel(
             "table_rows": l2_audit["table_rows"],
             "l2_queries_per_table": l2_audit["l2_queries_per_table"],
             "l2_query_count": l2_audit["l2_query_count"],
+            "l2_data_time_upper_bound": l2_audit[
+                "l2_data_time_upper_bound"
+            ],
+            "l2_table_parallelism": l2_audit["l2_table_parallelism"],
             "l2_replay_count": 0,
             "parquet_sha256": availability_sha256,
             "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
@@ -1702,6 +1715,10 @@ def run_formal_panel(
             "l2_query_status": "success",
             "l2_queries_per_table": l2_audit["l2_queries_per_table"],
             "l2_query_count": l2_audit["l2_query_count"],
+            "l2_data_time_upper_bound": l2_audit[
+                "l2_data_time_upper_bound"
+            ],
+            "l2_table_parallelism": l2_audit["l2_table_parallelism"],
             "l2_replay_count": 0,
             "table_rows": l2_audit["table_rows"],
             "availability_schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
@@ -2183,6 +2200,10 @@ def _finalize_formal_day(
         "table_rows": l2_audit["table_rows"],
         "l2_queries_per_table": l2_audit["l2_queries_per_table"],
         "l2_query_count": l2_audit["l2_query_count"],
+        "l2_data_time_upper_bound": l2_audit[
+            "l2_data_time_upper_bound"
+        ],
+        "l2_table_parallelism": l2_audit["l2_table_parallelism"],
         "l2_replay_count": 0,
         "parquet_sha256": availability_sha256,
         "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
@@ -2216,6 +2237,10 @@ def _finalize_formal_day(
         "l2_query_status": "success",
         "l2_queries_per_table": l2_audit["l2_queries_per_table"],
         "l2_query_count": l2_audit["l2_query_count"],
+        "l2_data_time_upper_bound": l2_audit[
+            "l2_data_time_upper_bound"
+        ],
+        "l2_table_parallelism": l2_audit["l2_table_parallelism"],
         "l2_replay_count": 0,
         "table_rows": l2_audit["table_rows"],
         "availability_schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
@@ -2468,6 +2493,10 @@ def _day_fingerprint(
         "train_artifact_approval_status": approval_status,
         "train_artifact_config_hash": artifact_config_hash,
         "pair_scoring_mode": str(pair_scoring_mode),
+        "l2_data_time_upper_bound": (
+            f"{date} {FORMAL_L2_DATA_TIME_CUTOFF}"
+        ),
+        "l2_table_parallelism": FORMAL_L2_TABLE_PARALLELISM,
         "derived_bucket_count": bucket_count,
         "pair_sink_contract": sink_contract,
         "registry_hash": engine.catalog.registry_hash,
@@ -2532,11 +2561,27 @@ def _validate_l2_query_audit(
             raise ValueError(f"L2 row telemetry mismatch for {day} {table}")
         if int(getattr(record, "code_count", -1)) != len(table_codes[table]):
             raise ValueError(f"L2 code telemetry mismatch for {day} {table}")
+        expected_upper_bound = f"{day} {FORMAL_L2_DATA_TIME_CUTOFF}"
+        if getattr(record, "data_time_upper_bound", None) != expected_upper_bound:
+            raise ValueError(
+                f"L2 data_time upper bound mismatch for {day} {table}"
+            )
+        if (
+            int(getattr(record, "table_parallelism", 0))
+            != FORMAL_L2_TABLE_PARALLELISM
+        ):
+            raise ValueError(
+                f"L2 table parallelism mismatch for {day} {table}"
+            )
 
     return {
         "table_rows": complete_table_rows,
         "l2_queries_per_table": queries_per_table,
         "l2_query_count": sum(queries_per_table.values()),
+        "l2_data_time_upper_bound": (
+            f"{day} {FORMAL_L2_DATA_TIME_CUTOFF}"
+        ),
+        "l2_table_parallelism": FORMAL_L2_TABLE_PARALLELISM,
         "l2_replay_count": 0,
     }
 

@@ -148,6 +148,27 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
     assert "ProcessPoolExecutor" in source
 
 
+def test_scheduler_rejects_table_parser_parallelism_above_cpu_quota() -> None:
+    scheduler = DailyScheduler(
+        _settings(parser_threads_per_stream=4),
+        loader=lambda plan, **_kwargs: _raw_day(plan),
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("budget", _Consumer("budget"))
+
+    with pytest.raises(ValueError, match="table_parallelism.*CPU quota"):
+        scheduler.run(
+            [
+                QueryPlan.create(
+                    "2024-01-02",
+                    ["000001"],
+                    table_parallelism=3,
+                )
+            ]
+        )
+
+
 def test_one_daily_load_feeds_multiple_consumers_and_queries_each_table_once(monkeypatch) -> None:
     query_calls: list[tuple[str, str, tuple[str, ...] | None, int]] = []
 

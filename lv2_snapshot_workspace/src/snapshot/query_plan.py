@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
@@ -21,6 +22,7 @@ from .io import (
     make_query_spec,
     process_peak_rss_bytes,
     validate_codes,
+    validate_data_time_upper_bound,
     validate_date,
 )
 from .paths import DEFAULT_OUTPUT_ROOT
@@ -32,6 +34,8 @@ class QueryPlan:
     date: str
     codes: tuple[str, ...] | None
     tables: tuple[TableName, ...] = tuple(TABLE_COLUMNS)
+    data_time_upper_bound: str | None = None
+    table_parallelism: int = 1
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
@@ -47,6 +51,17 @@ class QueryPlan:
             "tables",
             tuple(dict.fromkeys(self.tables)),
         )
+        object.__setattr__(
+            self,
+            "data_time_upper_bound",
+            validate_data_time_upper_bound(self.date, self.data_time_upper_bound),
+        )
+        if isinstance(self.table_parallelism, bool) or not isinstance(
+            self.table_parallelism, int
+        ):
+            raise TypeError("table_parallelism must be an integer")
+        if not 1 <= self.table_parallelism <= 3:
+            raise ValueError("table_parallelism must be between 1 and 3")
 
     @classmethod
     def create(
@@ -55,16 +70,26 @@ class QueryPlan:
         codes: Sequence[str] | None,
         *,
         tables: Sequence[TableName] | None = None,
+        data_time_upper_bound: str | None = None,
+        table_parallelism: int = 1,
     ) -> "QueryPlan":
         return cls(
             date=date,
             codes=None if codes is None else tuple(codes),
             tables=tuple(TABLE_COLUMNS) if tables is None else tuple(tables),
+            data_time_upper_bound=data_time_upper_bound,
+            table_parallelism=table_parallelism,
         )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:
         return tuple(
-            make_query_spec(self.date, table, self.codes) for table in self.tables
+            make_query_spec(
+                self.date,
+                table,
+                self.codes,
+                data_time_upper_bound=self.data_time_upper_bound,
+            )
+            for table in self.tables
         )
 
 
@@ -79,6 +104,8 @@ class QueryTelemetry:
     elapsed_seconds: float
     peak_rss_bytes: int
     planned_tables: tuple[str, ...] = ()
+    data_time_upper_bound: str | None = None
+    table_parallelism: int = 1
 
 
 @dataclass
@@ -134,20 +161,88 @@ def load_raw_day(
     tables: dict[TableName, dict[str, pd.DataFrame]] = {
         table: {} for table in TABLE_COLUMNS
     }
-    for spec in plan.specs():
-        table_frames, telemetry = _load_table(
-            spec,
+    specs = plan.specs()
+    if plan.table_parallelism == 1 or len(specs) == 1:
+        loaded = [
+            _load_table(
+                spec,
+                backend=backend,
+                popen_factory=popen_factory,
+                arrow_threads=arrow_threads,
+                retries=retries,
+                peak_rss_reader=peak_rss_reader,
+                planned_tables=plan.tables,
+                table_parallelism=plan.table_parallelism,
+            )
+            for spec in specs
+        ]
+    else:
+        loaded = _load_tables_parallel(
+            specs,
+            max_workers=min(plan.table_parallelism, len(specs)),
             backend=backend,
             popen_factory=popen_factory,
             arrow_threads=arrow_threads,
             retries=retries,
             peak_rss_reader=peak_rss_reader,
             planned_tables=plan.tables,
+            table_parallelism=plan.table_parallelism,
         )
+    for spec, (table_frames, telemetry) in zip(specs, loaded, strict=True):
         tables[spec.table] = table_frames
         if telemetry_sink is not None:
             telemetry_sink(telemetry)
     return RawDaySlice(plan=plan, table_frames=tables)
+
+
+def _load_tables_parallel(
+    specs: tuple[DorisQuerySpec, ...],
+    *,
+    max_workers: int,
+    backend: ParserBackend,
+    popen_factory: PopenFactory | None,
+    arrow_threads: int | None,
+    retries: int,
+    peak_rss_reader: Callable[[], int],
+    planned_tables: tuple[TableName, ...],
+    table_parallelism: int,
+) -> list[tuple[dict[str, pd.DataFrame], QueryTelemetry]]:
+    executor = ThreadPoolExecutor(
+        max_workers=max_workers,
+        thread_name_prefix="doris-table",
+    )
+    futures: dict[
+        Future[tuple[dict[str, pd.DataFrame], QueryTelemetry]], int
+    ] = {}
+    try:
+        for index, spec in enumerate(specs):
+            futures[
+                executor.submit(
+                    _load_table,
+                    spec,
+                    backend=backend,
+                    popen_factory=popen_factory,
+                    arrow_threads=arrow_threads,
+                    retries=retries,
+                    peak_rss_reader=peak_rss_reader,
+                    planned_tables=planned_tables,
+                    table_parallelism=table_parallelism,
+                )
+            ] = index
+        results: list[
+            tuple[dict[str, pd.DataFrame], QueryTelemetry] | None
+        ] = [None] * len(specs)
+        for future in as_completed(futures):
+            results[futures[future]] = future.result()
+    except BaseException:
+        for future in futures:
+            future.cancel()
+        executor.shutdown(wait=True, cancel_futures=True)
+        raise
+    executor.shutdown(wait=True)
+    if any(result is None for result in results):
+        raise RuntimeError("parallel Doris extraction lost a table result")
+    return [result for result in results if result is not None]
 
 
 def _load_table(
@@ -159,6 +254,7 @@ def _load_table(
     retries: int,
     peak_rss_reader: Callable[[], int],
     planned_tables: tuple[TableName, ...],
+    table_parallelism: int = 1,
 ) -> tuple[dict[str, pd.DataFrame], QueryTelemetry]:
     last_error: BaseException | None = None
     for attempt in range(retries + 1):
@@ -185,6 +281,8 @@ def _load_table(
                 elapsed_seconds=metrics.elapsed_seconds,
                 peak_rss_bytes=metrics.peak_rss_bytes,
                 planned_tables=planned_tables,
+                data_time_upper_bound=spec.data_time_upper_bound,
+                table_parallelism=table_parallelism,
             )
         except BaseException as exc:  # noqa: BLE001 - retry must preserve scope.
             last_error = exc

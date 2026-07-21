@@ -8,7 +8,7 @@ at ordered ``code`` boundaries, and this module exposes no disk writer.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date as date_type
+from datetime import date as date_type, datetime
 import io
 import re
 import subprocess
@@ -65,6 +65,9 @@ TABLE_COLUMNS: dict[TableName, tuple[str, ...]] = {
 _SAFE_OPTION_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 _CODE_RE = re.compile(r"^[0-9]{6}$")
 _EXACT_DATE_RE = re.compile(r"\bdate\s*=\s*'(\d{4}-\d{2}-\d{2})'", re.IGNORECASE)
+_DATA_TIME_UPPER_BOUND_RE = re.compile(
+    r"\bdata_time\s*<\s*'([^']+)'", re.IGNORECASE
+)
 _FORBIDDEN_DATE_RE = re.compile(
     r"\bdate\s*(?:<|>|BETWEEN\b|IN\s*\()", re.IGNORECASE
 )
@@ -100,6 +103,26 @@ def validate_date(value: str) -> str:
         raise ValueError(f"date must be a real YYYY-MM-DD date, got {value!r}") from exc
     if parsed.isoformat() != text:
         raise ValueError(f"date must be canonical YYYY-MM-DD, got {value!r}")
+    return text
+
+
+def validate_data_time_upper_bound(date: str, value: str | None) -> str | None:
+    """Validate an optional same-day, second-resolution exclusive bound."""
+
+    day = validate_date(date)
+    if value is None:
+        return None
+    text = str(value)
+    try:
+        parsed = datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
+    except ValueError as exc:
+        raise ValueError(
+            "data_time_upper_bound must be YYYY-MM-DD HH:MM:SS"
+        ) from exc
+    if parsed.strftime("%Y-%m-%d %H:%M:%S") != text:
+        raise ValueError("data_time_upper_bound must be canonical to seconds")
+    if parsed.date().isoformat() != day:
+        raise ValueError("data_time_upper_bound must fall on the query date")
     return text
 
 
@@ -147,6 +170,7 @@ class DorisQuerySpec:
     table: TableName
     codes: tuple[str, ...] | None
     columns: tuple[str, ...]
+    data_time_upper_bound: str | None = None
 
     def __post_init__(self) -> None:
         table = validate_table(self.table)
@@ -155,6 +179,11 @@ class DorisQuerySpec:
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
         object.__setattr__(self, "columns", validate_columns(table, self.columns))
+        object.__setattr__(
+            self,
+            "data_time_upper_bound",
+            validate_data_time_upper_bound(self.date, self.data_time_upper_bound),
+        )
 
 
 def make_query_spec(
@@ -163,6 +192,7 @@ def make_query_spec(
     codes: Sequence[str] | None,
     *,
     columns: Sequence[str] | None = None,
+    data_time_upper_bound: str | None = None,
 ) -> DorisQuerySpec:
     table_name = validate_table(table)
     return DorisQuerySpec(
@@ -170,6 +200,7 @@ def make_query_spec(
         table=table_name,
         codes=None if codes is None else tuple(codes),
         columns=tuple(TABLE_COLUMNS[table_name] if columns is None else columns),
+        data_time_upper_bound=data_time_upper_bound,
     )
 
 
@@ -180,6 +211,8 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
         raise TypeError("build_select_sql requires a DorisQuerySpec")
     table_sql = "`order`" if spec.table == "order" else spec.table
     clauses = [f"date = '{spec.date}'"]
+    if spec.data_time_upper_bound is not None:
+        clauses.append(f"data_time < '{spec.data_time_upper_bound}'")
     if spec.codes is not None:
         if len(spec.codes) == 1:
             clauses.append(f"code = '{spec.codes[0]}'")
@@ -205,6 +238,14 @@ def _validate_generated_select(spec: DorisQuerySpec, sql: str) -> None:
     dates = _EXACT_DATE_RE.findall(statement)
     if dates != [spec.date] or _FORBIDDEN_DATE_RE.search(statement):
         raise ValueError("Doris gateway requires exactly one exact date predicate")
+    upper_bounds = _DATA_TIME_UPPER_BOUND_RE.findall(statement)
+    expected_bounds = (
+        []
+        if spec.data_time_upper_bound is None
+        else [spec.data_time_upper_bound]
+    )
+    if upper_bounds != expected_bounds:
+        raise ValueError("Doris gateway generated an unexpected data_time bound")
     if spec.table == "order" and "FROM `order`" not in statement:
         raise ValueError("the reserved order table must be backticked")
     if spec.codes is None and re.search(r"\bcode\s*(?:=|IN\s*\()", statement, re.IGNORECASE):

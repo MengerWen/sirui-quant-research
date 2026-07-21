@@ -131,6 +131,41 @@ def test_full_market_order_sql_is_one_exact_day_and_backticked() -> None:
     assert "ORDER BY code, channel_no, seq" in sql
 
 
+def test_same_day_data_time_upper_bound_keeps_preopen_and_excludes_cutoff() -> None:
+    spec = make_query_spec(
+        "2024-01-02",
+        "order",
+        None,
+        data_time_upper_bound="2024-01-02 10:30:00",
+    )
+    sql = build_select_sql(spec)
+
+    assert sql.count("data_time < '2024-01-02 10:30:00'") == 1
+    assert "data_time >=" not in sql
+    assert "09:30" not in sql
+
+
+@pytest.mark.parametrize(
+    "upper_bound",
+    [
+        "2024-01-03 10:30:00",
+        "2024-01-02T10:30:00",
+        "2024-01-02 10:30",
+        "2024-01-02 10:30:00' OR 1=1 --",
+    ],
+)
+def test_data_time_upper_bound_is_same_day_canonical_and_injection_safe(
+    upper_bound: str,
+) -> None:
+    with pytest.raises(ValueError):
+        make_query_spec(
+            "2024-01-02",
+            "trade",
+            None,
+            data_time_upper_bound=upper_bound,
+        )
+
+
 def test_single_stock_and_complete_universe_have_one_query_shape() -> None:
     single = build_select_sql(make_query_spec("2024-01-02", "trade", ["000001"]))
     universe = build_select_sql(

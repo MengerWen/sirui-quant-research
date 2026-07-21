@@ -453,6 +453,21 @@ class DailyScheduler:
                 result.write_manifest(manifest_path)
             return result
 
+        maximum_table_parallelism = max(
+            plan.table_parallelism for plan in plan_list
+        )
+        extraction_parser_budget = (
+            maximum_table_parallelism
+            * self.settings.parser_threads_per_stream
+        )
+        if extraction_parser_budget > self.settings.quota.cpu_cores:
+            raise ValueError(
+                "table_parallelism * parser_threads_per_stream exceeds "
+                f"the CPU quota: {maximum_table_parallelism} * "
+                f"{self.settings.parser_threads_per_stream} > "
+                f"{self.settings.quota.cpu_cores}"
+            )
+
         date_order = {plan.date: index for index, plan in enumerate(plan_list)}
         date_records: list[DateRecord] = []
         task_records: list[TaskRecord] = []
