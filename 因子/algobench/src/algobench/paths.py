@@ -346,6 +346,20 @@ def formal_day_artifact_manifest_path(output_root: str | Path, date: str) -> Pat
     return formal_day_artifact_root(output_root, date) / "manifest.json"
 
 
+def formal_day_artifact_scratch_root(
+    output_root: str | Path,
+    date: str,
+    generation_id: str,
+) -> Path:
+    """Explicit derived-only scratch root for one uncommitted day run."""
+
+    return (
+        formal_day_artifact_root(output_root, date)
+        / ".derived-scratch"
+        / str(generation_id)
+    )
+
+
 def formal_placebo_sufficient_root(
     output_root: str | Path, code: str, date: str
 ) -> Path:

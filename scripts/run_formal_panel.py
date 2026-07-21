@@ -108,6 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="pair reduction path; store remains the safe default",
     )
     parser.add_argument(
+        "--artifact-bucket-count",
+        type=int,
+        default=64,
+        help="stable daily sufficient-artifact bucket count",
+    )
+    parser.add_argument(
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
@@ -140,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         output_root=args.output_root,
         train_artifact_mode=args.train_artifact_mode,
         pair_scoring_mode=args.pair_scoring_mode,
+        artifact_bucket_count=args.artifact_bucket_count,
     )
     print(
         "formal-panel "

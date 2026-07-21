@@ -187,12 +187,24 @@ class _FakeScheduler:
                         ("placebo_anchors", generation.placebo_anchor_path(code)),
                         ("placebo_orders", generation.placebo_order_path(code)),
                     ):
-                        path.write_bytes(f"{artifact}:{code}".encode("ascii"))
+                        is_scratch = artifact != "pair_candidates"
+                        if is_scratch:
+                            pd.DataFrame(
+                                {
+                                    "date": pd.Series(dtype="string"),
+                                    "code": pd.Series(dtype="string"),
+                                    "value": pd.Series(dtype="int64"),
+                                }
+                            ).to_parquet(path, index=False)
+                        else:
+                            path.write_bytes(f"{artifact}:{code}".encode("ascii"))
                         receipt = close_artifact_component(
                             path,
                             name=artifact,
                             relative_path=path.relative_to(
-                                generation.generation_root
+                                generation.scratch_root
+                                if is_scratch
+                                else generation.generation_root
                             ).as_posix(),
                             row_count=0,
                             logical_fingerprint=f"empty:{artifact}:{code}",
@@ -204,6 +216,7 @@ class _FakeScheduler:
                                 artifact=artifact,
                                 code=code,
                                 receipt=receipt,
+                                is_scratch=is_scratch,
                             )
                         )
                     tasks.append(
@@ -239,12 +252,20 @@ class _FakeScheduler:
                     ("placebo_anchors", generation.placebo_anchor_path(code)),
                     ("placebo_orders", generation.placebo_order_path(code)),
                 ):
-                    path.write_bytes(f"{artifact}:{code}".encode("ascii"))
+                    is_scratch = artifact != "pair_candidates"
+                    if is_scratch:
+                        pd.DataFrame(
+                            {"date": [plan.date], "code": [code], "value": [1]}
+                        ).to_parquet(path, index=False)
+                    else:
+                        path.write_bytes(f"{artifact}:{code}".encode("ascii"))
                     receipt = close_artifact_component(
                         path,
                         name=artifact,
                         relative_path=path.relative_to(
-                            generation.generation_root
+                            generation.scratch_root
+                            if is_scratch
+                            else generation.generation_root
                         ).as_posix(),
                         row_count=1,
                         logical_fingerprint=f"fp:{artifact}:{code}",
@@ -256,6 +277,7 @@ class _FakeScheduler:
                             artifact=artifact,
                             code=code,
                             receipt=receipt,
+                            is_scratch=is_scratch,
                         )
                     )
                 tasks.append(

@@ -573,6 +573,7 @@ class EngineConfig:
     phase: str = "all"
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
+    artifact_bucket_count: int = 64
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
 
     def __post_init__(self) -> None:
@@ -619,6 +620,10 @@ class EngineConfig:
                 "unsupported train artifact/pair scoring mode combination: "
                 f"{train_artifact_mode}/{pair_scoring_mode}"
             )
+        bucket_count = int(self.artifact_bucket_count)
+        if bucket_count <= 0 or float(bucket_count) != float(self.artifact_bucket_count):
+            raise ValueError("artifact_bucket_count must be a positive integer")
+        object.__setattr__(self, "artifact_bucket_count", bucket_count)
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -634,6 +639,7 @@ class EngineConfig:
             "pair_candidate_window_events": self.pair_candidate_window_events,
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
+            "artifact_bucket_count": self.artifact_bucket_count,
         }
         return _mapping_hash(payload)
 

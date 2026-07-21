@@ -25,6 +25,11 @@ from .formal_artifact_commit import (
 DAY_ARTIFACT_SCHEMA_VERSION = "formal_day_artifacts_v2"
 _COMPONENT_DIRECTORIES = (
     "pairs",
+    "compacted/calibration_sufficient",
+    "compacted/placebo_anchors",
+    "compacted/placebo_orders",
+)
+_SCRATCH_DIRECTORIES = (
     "calibration",
     "placebo/anchors",
     "placebo/orders",
@@ -61,7 +66,7 @@ def expected_codes_hash(codes: Sequence[str]) -> str:
 class PendingArtifactDescriptor:
     artifact: str
     date: str
-    code: str
+    code: str | None
     generation_id: str
     relative_path: str
     row_count: int
@@ -70,12 +75,31 @@ class PendingArtifactDescriptor:
     contains_raw_l2_rows: bool = False
     schema_version: str = ""
     footer_validated: bool = True
+    is_scratch: bool = False
+    bucket: int | None = None
+    codes: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not str(self.artifact).strip():
             raise ValueError("pending artifact name must be non-empty")
         object.__setattr__(self, "date", _normalise_date(self.date))
-        object.__setattr__(self, "code", _normalise_code(self.code))
+        if self.code is None:
+            if self.bucket is None:
+                raise ValueError("bucket descriptor requires a bucket number")
+        else:
+            object.__setattr__(self, "code", _normalise_code(self.code))
+        if self.bucket is not None:
+            if isinstance(self.bucket, bool) or int(self.bucket) < 0:
+                raise ValueError("pending bucket must be a non-negative integer")
+            object.__setattr__(self, "bucket", int(self.bucket))
+        canonical_codes = tuple(_normalise_code(code) for code in self.codes)
+        if len(canonical_codes) != len(set(canonical_codes)):
+            raise ValueError("pending bucket codes must be unique")
+        object.__setattr__(self, "codes", canonical_codes)
+        if self.code is None and not canonical_codes:
+            raise ValueError("bucket descriptor must cover at least one code")
+        if self.code is not None and canonical_codes:
+            raise ValueError("stock descriptor may not also declare bucket codes")
         generation = validate_artifact_relative_path(
             self.generation_id,
             label="pending generation_id",
@@ -94,6 +118,8 @@ class PendingArtifactDescriptor:
             raise ValueError("pending schema_version must be non-empty")
         if not isinstance(self.footer_validated, bool):
             raise TypeError("pending footer_validated must be boolean")
+        if not isinstance(self.is_scratch, bool):
+            raise TypeError("pending is_scratch must be boolean")
 
 
 @dataclass(frozen=True)
@@ -102,6 +128,7 @@ class DayArtifactGeneration:
     generation_id: str
     generation_root: Path
     artifact_root: Path
+    scratch_root: Path
     telemetry: ArtifactCommitTelemetry | None = None
 
     def __post_init__(self) -> None:
@@ -114,6 +141,7 @@ class DayArtifactGeneration:
             raise ValueError("day generation_id must be one path segment")
         object.__setattr__(self, "generation_root", Path(self.generation_root))
         object.__setattr__(self, "artifact_root", Path(self.artifact_root))
+        object.__setattr__(self, "scratch_root", Path(self.scratch_root))
 
     def _path(self, relative_path: str) -> Path:
         relative = validate_artifact_relative_path(relative_path)
@@ -126,13 +154,26 @@ class DayArtifactGeneration:
         return self._path(f"pairs/code={_normalise_code(code)}.parquet")
 
     def calibration_path(self, code: str) -> Path:
-        return self._path(f"calibration/code={_normalise_code(code)}.parquet")
+        return self._scratch_path(f"calibration/code={_normalise_code(code)}.parquet")
 
     def placebo_anchor_path(self, code: str) -> Path:
-        return self._path(f"placebo/anchors/code={_normalise_code(code)}.parquet")
+        return self._scratch_path(
+            f"placebo/anchors/code={_normalise_code(code)}.parquet"
+        )
 
     def placebo_order_path(self, code: str) -> Path:
-        return self._path(f"placebo/orders/code={_normalise_code(code)}.parquet")
+        return self._scratch_path(
+            f"placebo/orders/code={_normalise_code(code)}.parquet"
+        )
+
+    def _scratch_path(self, relative_path: str) -> Path:
+        relative = validate_artifact_relative_path(relative_path)
+        path = self.scratch_root.joinpath(*relative.parts)
+        if not path.parent.is_dir():
+            raise FileNotFoundError(
+                f"day scratch component parent is not prepared: {path.parent}"
+            )
+        return path
 
     def pending(
         self,
@@ -140,6 +181,7 @@ class DayArtifactGeneration:
         artifact: str,
         code: str,
         receipt: ClosedArtifactComponent,
+        is_scratch: bool = False,
     ) -> PendingArtifactDescriptor:
         return PendingArtifactDescriptor(
             artifact=artifact,
@@ -153,6 +195,7 @@ class DayArtifactGeneration:
             contains_raw_l2_rows=False,
             schema_version=receipt.schema_version,
             footer_validated=receipt.footer_validated,
+            is_scratch=is_scratch,
         )
 
 
@@ -168,11 +211,18 @@ def begin_day_artifact_generation(
             parents=True,
             exist_ok=False,
         )
+    scratch_root = generation.artifact_root / ".derived-scratch" / generation.generation_id
+    for relative in _SCRATCH_DIRECTORIES:
+        scratch_root.joinpath(*relative.split("/")).mkdir(
+            parents=True,
+            exist_ok=False,
+        )
     return DayArtifactGeneration(
         date=date,
         generation_id=generation.generation_id,
         generation_root=generation.generation_root,
         artifact_root=generation.artifact_root,
+        scratch_root=scratch_root,
         telemetry=telemetry,
     )
 
@@ -203,7 +253,12 @@ def commit_day_artifacts(
     ordered = tuple(
         sorted(
             descriptors,
-            key=lambda value: (value.artifact, value.code, value.relative_path),
+            key=lambda value: (
+                value.artifact,
+                value.code or "",
+                -1 if value.bucket is None else value.bucket,
+                value.relative_path,
+            ),
         )
     )
     actual_keys: set[tuple[str, str]] = set()
@@ -219,7 +274,14 @@ def commit_day_artifacts(
             raise ValueError("formal day artifacts may not contain raw L2 rows")
         if not descriptor.footer_validated:
             raise ValueError("pending artifact footer was not validated")
-        key = (descriptor.artifact, descriptor.code)
+        if descriptor.is_scratch:
+            raise ValueError("scratch descriptor must be compacted before commit")
+        key = (
+            descriptor.artifact,
+            descriptor.code
+            if descriptor.code is not None
+            else f"bucket={descriptor.bucket}",
+        )
         if key in actual_keys:
             raise ValueError(f"duplicate pending artifact: {key}")
         actual_keys.add(key)
@@ -238,7 +300,11 @@ def commit_day_artifacts(
             )
         closed.append(
             ClosedArtifactComponent(
-                name=f"{descriptor.artifact}__{descriptor.code}",
+                name=(
+                    f"{descriptor.artifact}__{descriptor.code}"
+                    if descriptor.code is not None
+                    else f"{descriptor.artifact}__bucket_{descriptor.bucket:02d}"
+                ),
                 relative_path=descriptor.relative_path,
                 row_count=descriptor.row_count,
                 byte_size=descriptor.byte_size,
@@ -247,11 +313,29 @@ def commit_day_artifacts(
                 footer_validated=True,
             )
         )
-    expected_keys = {(artifact, code) for artifact in artifacts for code in codes}
-    if actual_keys != expected_keys:
-        missing = sorted(expected_keys.difference(actual_keys))
-        extra = sorted(actual_keys.difference(expected_keys))
-        raise ValueError(f"day descriptor coverage mismatch; missing={missing} extra={extra}")
+    for artifact in artifacts:
+        members = tuple(value for value in ordered if value.artifact == artifact)
+        if not members:
+            raise ValueError(f"day descriptor coverage mismatch; missing={artifact}")
+        stock_codes = {value.code for value in members if value.code is not None}
+        bucket_codes = [
+            code for value in members if value.code is None for code in value.codes
+        ]
+        if stock_codes and bucket_codes:
+            raise ValueError(f"mixed stock and bucket descriptors for {artifact}")
+        covered = stock_codes if stock_codes else set(bucket_codes)
+        if len(bucket_codes) != len(set(bucket_codes)) or covered != set(codes):
+            missing = sorted(set(codes).difference(covered))
+            extra = sorted(covered.difference(codes))
+            raise ValueError(
+                f"day descriptor coverage mismatch for {artifact}; "
+                f"missing={missing} extra={extra}"
+            )
+    unexpected_artifacts = sorted(
+        {value.artifact for value in ordered}.difference(artifacts)
+    )
+    if unexpected_artifacts:
+        raise ValueError(f"day descriptor coverage extra={unexpected_artifacts}")
 
     generation_commit = ArtifactGeneration(
         artifact_root=generation.artifact_root,
@@ -326,9 +410,17 @@ def resolve_day_artifact_paths(
     result: dict[tuple[str, str], Path] = {}
     for row in metadata["pending_artifacts"]:
         descriptor = PendingArtifactDescriptor(**row)
-        name = f"{descriptor.artifact}__{descriptor.code}"
+        name = (
+            f"{descriptor.artifact}__{descriptor.code}"
+            if descriptor.code is not None
+            else f"{descriptor.artifact}__bucket_{descriptor.bucket:02d}"
+        )
         path = resolved.get(name)
         if path is None:
             raise ValueError(f"day manifest is missing component {name}")
-        result[(descriptor.artifact, descriptor.code)] = path
+        if descriptor.code is not None:
+            result[(descriptor.artifact, descriptor.code)] = path
+        else:
+            for code in descriptor.codes:
+                result[(descriptor.artifact, code)] = path
     return result

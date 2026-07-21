@@ -30,6 +30,10 @@ from .formal_artifact_commit import (
     begin_artifact_generation,
 )
 from .formal_artifact_graph import Artifact, persisted_artifacts
+from .formal_artifact_compaction import (
+    DEFAULT_ARTIFACT_BUCKET_COUNT,
+    DailyArtifactCompactor,
+)
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
     CalibrationSufficientResult,
@@ -510,6 +514,7 @@ class FormalPanelConsumer:
     emit_progress: bool = False
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
+    artifact_bucket_count: int = DEFAULT_ARTIFACT_BUCKET_COUNT
     day_artifact_generations: tuple[DayArtifactGeneration, ...] = ()
 
     def __post_init__(self) -> None:
@@ -532,6 +537,10 @@ class FormalPanelConsumer:
                 "unsupported train artifact/pair scoring mode combination: "
                 f"{mode}/{scoring_mode}"
             )
+        bucket_count = int(self.artifact_bucket_count)
+        if bucket_count <= 0:
+            raise ValueError("artifact_bucket_count must be positive")
+        object.__setattr__(self, "artifact_bucket_count", bucket_count)
         dates = [generation.date for generation in self.day_artifact_generations]
         if len(dates) != len(set(dates)):
             raise ValueError("day artifact generations must have unique dates")
@@ -588,6 +597,7 @@ class FormalPanelConsumer:
             self.phase,
             self.train_artifact_mode,
             self.pair_scoring_mode,
+            self.artifact_bucket_count,
         )
         baseline_started = time.perf_counter()
         historical_baselines = load_hist_baseline_bundle(
@@ -688,7 +698,7 @@ class FormalPanelConsumer:
                     calibration_path,
                     calibration_result,
                     relative_path=calibration_path.relative_to(
-                        day_generation.generation_root
+                        day_generation.scratch_root
                     ).as_posix(),
                 )
                 pending_artifacts.append(
@@ -696,6 +706,7 @@ class FormalPanelConsumer:
                         artifact="calibration_sufficient",
                         code=item.code,
                         receipt=receipt,
+                        is_scratch=True,
                     )
                 )
             else:
@@ -757,10 +768,10 @@ class FormalPanelConsumer:
                         anchors_path=anchors_path,
                         orders_path=orders_path,
                         anchors_relative_path=anchors_path.relative_to(
-                            day_generation.generation_root
+                            day_generation.scratch_root
                         ).as_posix(),
                         orders_relative_path=orders_path.relative_to(
-                            day_generation.generation_root
+                            day_generation.scratch_root
                         ).as_posix(),
                         telemetry=placebo_write_telemetry,
                     )
@@ -771,11 +782,13 @@ class FormalPanelConsumer:
                             artifact="placebo_anchors",
                             code=item.code,
                             receipt=anchors_receipt,
+                            is_scratch=True,
                         ),
                         day_generation.pending(
                             artifact="placebo_orders",
                             code=item.code,
                             receipt=orders_receipt,
+                            is_scratch=True,
                         ),
                     )
                 )
@@ -1001,6 +1014,7 @@ def _cached_engine(
     phase: str,
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
+    artifact_bucket_count: int = DEFAULT_ARTIFACT_BUCKET_COUNT,
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -1015,6 +1029,7 @@ def _cached_engine(
             phase=phase,
             train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
+            artifact_bucket_count=artifact_bucket_count,
         ),
     )
 
@@ -1108,6 +1123,7 @@ def run_formal_panel(
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
+    artifact_bucket_count: int = DEFAULT_ARTIFACT_BUCKET_COUNT,
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -1129,6 +1145,9 @@ def run_formal_panel(
         raise ValueError(
             "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
         )
+    bucket_count = int(artifact_bucket_count)
+    if bucket_count <= 0:
+        raise ValueError("artifact_bucket_count must be positive")
 
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
@@ -1191,6 +1210,7 @@ def run_formal_panel(
             phase=phase,
             train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
+            artifact_bucket_count=bucket_count,
         )
     )
     formal_columns = tuple(current_engine.formal_columns)
@@ -1309,6 +1329,7 @@ def run_formal_panel(
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
+                artifact_bucket_count=bucket_count,
                 day_artifact_generations=tuple(
                     context["day_artifact_generation"]
                     for context in contexts.values()
@@ -1569,7 +1590,7 @@ def run_formal_panel(
                         calibration_path,
                         empty_calibration_result,
                         relative_path=calibration_path.relative_to(
-                            day_generation.generation_root
+                            day_generation.scratch_root
                         ).as_posix(),
                     )
                     pending_artifacts.append(
@@ -1577,6 +1598,7 @@ def run_formal_panel(
                             artifact="calibration_sufficient",
                             code=code,
                             receipt=receipt,
+                            is_scratch=True,
                         )
                     )
                 if (
@@ -1592,10 +1614,10 @@ def run_formal_panel(
                             anchors_path=anchors_path,
                             orders_path=orders_path,
                             anchors_relative_path=anchors_path.relative_to(
-                                day_generation.generation_root
+                                day_generation.scratch_root
                             ).as_posix(),
                             orders_relative_path=orders_path.relative_to(
-                                day_generation.generation_root
+                                day_generation.scratch_root
                             ).as_posix(),
                         )
                     )
@@ -1605,18 +1627,24 @@ def run_formal_panel(
                                 artifact="placebo_anchors",
                                 code=code,
                                 receipt=anchors_receipt,
+                                is_scratch=True,
                             ),
                             day_generation.pending(
                                 artifact="placebo_orders",
                                 code=code,
                                 receipt=orders_receipt,
+                                is_scratch=True,
                             ),
                         )
                     )
                 pair_candidate_stocks.append(
                     {
                         "code": code,
-                        **_pair_candidate_telemetry(empty.pair_candidates),
+                        **_pair_candidate_telemetry(
+                            empty.pair_candidates
+                            if empty.pair_candidates is not None
+                            else getattr(empty, "pair_summary", None)
+                        ),
                     }
                 )
                 if hasattr(empty.pair_candidates, "close"):
@@ -1689,9 +1717,23 @@ def run_formal_panel(
             phase=phase,
             train_artifact_mode=artifact_mode,
         )
+        compactor = DailyArtifactCompactor(
+            day_generation,
+            bucket_count=bucket_count,
+        )
+        committed_descriptors = [
+            descriptor
+            for descriptor in pending_artifacts
+            if not descriptor.is_scratch
+        ]
+        for descriptor in pending_artifacts:
+            if descriptor.is_scratch:
+                compactor.add(descriptor)
+        compactor.finish()
+        committed_descriptors.extend(compactor.pending_descriptors)
         day_artifact_manifest = commit_day_artifacts(
             day_generation,
-            pending_artifacts,
+            committed_descriptors,
             expected_codes=context["expected_codes"],
             expected_artifacts=expected_day_artifacts,
             metadata={
@@ -1714,8 +1756,10 @@ def run_formal_panel(
                     "train_artifact_approval_status"
                 ],
                 "formal_day_fingerprint": context["fingerprint"]["fingerprint"],
+                "artifact_bucket_count": bucket_count,
             },
         )
+        compactor.cleanup_scratch()
         day_result_validation_seconds = (
             time.perf_counter() - day_result_validation_started
         )
@@ -1906,6 +1950,7 @@ def run_formal_panel(
                     else "FAIL"
                 ),
             },
+            "compaction_buffer_bytes": compactor.retained_bytes(),
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
                 if hasattr(scheduler_run.settings, "quota")
