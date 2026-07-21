@@ -414,6 +414,54 @@ def read_calibration_sufficient(
 ) -> tuple[CalibrationSufficientResult, Mapping[str, object]]:
     requested = Path(artifact_root)
     root = requested.parent if requested.name == "manifest.json" else requested
+    if not (root / "manifest.json").is_file():
+        from .formal_day_buckets import (
+            read_day_bucket_table,
+            stock_root_identity,
+        )
+        from .formal_derived_fragments import CALIBRATION_KIND
+
+        output_root, day, code = stock_root_identity(
+            root,
+            artifact_directory="calibration_pair_sufficient",
+        )
+        table, entry = read_day_bucket_table(
+            output_root,
+            kind=CALIBRATION_KIND,
+            date=day,
+            code=code,
+        )
+        entry_metadata = entry.get("metadata")
+        if not isinstance(entry_metadata, dict):
+            raise ValueError("calibration day-bucket metadata is missing")
+        metadata = {
+            **entry_metadata,
+            "date": day,
+            "code": code,
+            "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "tie_break_version": CALIBRATION_TIE_BREAK_VERSION,
+            "training_interval_version": (
+                CALIBRATION_TRAINING_INTERVAL_VERSION
+            ),
+        }
+        result = CalibrationSufficientResult(
+            rows=table,
+            candidate_hash=str(metadata["candidate_hash"]),
+            training_rows_before_qty=int(
+                metadata["training_rows_before_qty"]
+            ),
+            training_rows_after_qty=int(
+                metadata["training_rows_after_qty"]
+            ),
+            dropped_nontraining_rows=int(
+                metadata["dropped_nontraining_rows"]
+            ),
+        )
+        if table.num_rows > result.training_rows_after_qty:
+            raise ValueError(
+                "calibration sufficient rows exceed accepted training rows"
+            )
+        return result, metadata
     components = resolve_artifact_components(
         root,
         expected_artifact_schema=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,

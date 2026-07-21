@@ -17,6 +17,7 @@ from pathlib import Path
 import threading
 import time
 from typing import Callable, Mapping, Sequence
+from uuid import uuid4
 
 import pandas as pd
 import pyarrow.parquet as pq
@@ -37,6 +38,20 @@ from .formal_engine import (
     FormalFactorEngine,
     PreregisterCatalog,
     SHARED_ARTIFACT_PHASES,
+)
+from .formal_day_buckets import (
+    DEFAULT_DERIVED_BUCKET_COUNT,
+    day_bucket_committed,
+    merge_day_fragments,
+)
+from .formal_derived_fragments import (
+    CALIBRATION_KIND,
+    PLACEBO_ANCHORS_KIND,
+    PLACEBO_ORDERS_KIND,
+    DerivedFragment,
+    validate_derived_scratch_root,
+    write_calibration_fragment,
+    write_placebo_fragments,
 )
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
@@ -582,6 +597,8 @@ class FormalPanelConsumer:
     emit_progress: bool = False
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
+    derived_scratch_root: Path | None = None
+    derived_run_id: str = ""
 
     def __post_init__(self) -> None:
         mode = str(self.train_artifact_mode).strip().lower()
@@ -598,6 +615,19 @@ class FormalPanelConsumer:
                 + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", scoring_mode)
+        durable = persisted_artifacts(self.phase)
+        if Artifact.PAIRS in durable or Artifact.PLACEBO in durable:
+            if self.derived_scratch_root is None:
+                raise ValueError(
+                    "derived_scratch_root is required for formal derived fragments"
+                )
+            scratch = validate_derived_scratch_root(
+                self.derived_scratch_root,
+                output_root=self.output_root,
+            )
+            object.__setattr__(self, "derived_scratch_root", scratch)
+            if not str(self.derived_run_id).strip():
+                raise ValueError("derived_run_id is required")
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
@@ -710,21 +740,20 @@ class FormalPanelConsumer:
                     calibration_result,
                     calibration_sufficient_from_store(result.pair_candidates),
                 )
-            calibration_root = formal_calibration_pair_sufficient_root(
-                self.output_root, item.code, item.date
-            )
-            calibration_manifest = write_calibration_sufficient(
-                begin_artifact_generation(calibration_root),
-                calibration_result,
+            calibration_fragment = write_calibration_fragment(
+                self.derived_scratch_root,
+                run_id=self.derived_run_id,
                 date=item.date,
                 code=item.code,
+                result=calibration_result,
             )
-            artifact_paths.append(str(calibration_manifest))
+        else:
+            calibration_fragment = None
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         pair_stats = getattr(result.pair_candidates, "stats", None)
-        placebo_root = formal_placebo_sufficient_root(
-            self.output_root, item.code, item.date
-        )
+        derived_fragments: list[DerivedFragment] = []
+        if calibration_fragment is not None:
+            derived_fragments.append(calibration_fragment)
         placebo_write_seconds = 0.0
         placebo_write_telemetry = {
             phase: 0.0
@@ -739,13 +768,15 @@ class FormalPanelConsumer:
         }
         if result.placebo_sufficient is not None and Artifact.PLACEBO in durable:
             placebo_started = time.perf_counter()
-            placebo_paths = write_placebo_sufficient(
-                result.placebo_sufficient,
-                placebo_root,
-                telemetry=placebo_write_telemetry,
+            placebo_fragments = write_placebo_fragments(
+                self.derived_scratch_root,
+                run_id=self.derived_run_id,
+                date=item.date,
+                code=item.code,
+                artifact=result.placebo_sufficient,
             )
             placebo_write_seconds = time.perf_counter() - placebo_started
-            artifact_paths.extend(str(path) for path in placebo_paths)
+            derived_fragments.extend(placebo_fragments)
         if result.pair_candidates is not None:
             result.pair_candidates.close(
                 remove_owned_staging=(
@@ -836,6 +867,9 @@ class FormalPanelConsumer:
                 "cache_counts": dict(getattr(result, "cache_counts", {})),
                 "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
                 "durable_artifact_manifests": tuple(artifact_paths),
+                "derived_fragments": tuple(
+                    fragment.as_payload() for fragment in derived_fragments
+                ),
                 "train_artifact_mode": self.train_artifact_mode,
                 "train_artifact_schema": (
                     CALIBRATION_SUFFICIENT_SCHEMA_VERSION
@@ -997,6 +1031,8 @@ def run_formal_panel(
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
+    derived_scratch_root: str | Path | None = None,
+    derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -1018,7 +1054,6 @@ def run_formal_panel(
         raise ValueError(
             "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
         )
-
     current_engine = engine or FormalFactorEngine.from_defaults(
         config=EngineConfig(
             output_root=root,
@@ -1042,6 +1077,22 @@ def run_formal_panel(
             has_active_pair_specs=False,
         )
     preflight_pair_execution.require_valid()
+    bucket_count = int(derived_bucket_count)
+    if bucket_count <= 0:
+        raise ValueError("derived_bucket_count must be positive")
+    configured_scratch = derived_scratch_root or os.environ.get(
+        "SIRUI_DERIVED_SCRATCH_ROOT"
+    )
+    if configured_scratch is None or not str(configured_scratch).strip():
+        raise ValueError(
+            "derived scratch is required: pass --derived-scratch-root or set "
+            "SIRUI_DERIVED_SCRATCH_ROOT"
+        )
+    scratch_root = validate_derived_scratch_root(
+        configured_scratch,
+        output_root=root,
+    )
+    derived_run_id = f"formal-{uuid4().hex}"
 
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
@@ -1130,6 +1181,7 @@ def run_formal_panel(
             formal_columns=formal_columns,
             train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
+            derived_bucket_count=bucket_count,
         )
         shard = formal_panel_shard_path(root, day)
         telemetry = formal_panel_telemetry_path(root, day)
@@ -1210,6 +1262,8 @@ def run_formal_panel(
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
+                derived_scratch_root=scratch_root,
+                derived_run_id=derived_run_id,
             ),
         )
         for name, consumer in extra_consumers:
@@ -1238,6 +1292,9 @@ def run_formal_panel(
                 scheduler_settings=settings,
                 day_preflight_seconds=day_preflight_per_day,
                 day_universe_prepare_seconds=day_universe_prepare_per_day,
+                derived_scratch_root=scratch_root,
+                derived_bucket_count=bucket_count,
+                derived_run_id=derived_run_id,
             )
             callback_elapsed = time.perf_counter() - callback_started
             manifest["timing_seconds"]["day_callback"] = float(
@@ -1766,6 +1823,9 @@ def _finalize_formal_day(
     scheduler_settings: object,
     day_preflight_seconds: float,
     day_universe_prepare_seconds: float,
+    derived_scratch_root: Path,
+    derived_bucket_count: int,
+    derived_run_id: str,
 ) -> dict[str, object]:
     """Validate, publish, and release one completed scheduler day."""
 
@@ -1800,6 +1860,7 @@ def _finalize_formal_day(
     pending_calibration_count = 0
     pair_candidate_stocks: list[dict[str, object]] = []
     artifact_commit_contract_complete = True
+    derived_fragments: list[DerivedFragment] = []
 
     for code in expected_codes:
         task = task_records.get(code)
@@ -1910,6 +1971,10 @@ def _finalize_formal_day(
             pair_candidate_stocks.append(
                 _pair_candidate_payload_for_day(payload, code=code)
             )
+            derived_fragments.extend(
+                DerivedFragment.from_payload(value)
+                for value in payload.get("derived_fragments", ())
+            )
             for value in payload.get("factor_telemetry", ()):
                 factor_counts[str(value.get("specification_id", ""))][
                     str(value.get("status", "unknown"))
@@ -1955,23 +2020,27 @@ def _finalize_formal_day(
                 empty_calibration_sink is not None
                 and empty_calibration_sink.result is not None
             ):
-                write_calibration_sufficient(
-                    begin_artifact_generation(
-                        formal_calibration_pair_sufficient_root(
-                            root, code, day
-                        )
-                    ),
-                    empty_calibration_sink.result,
-                    date=day,
-                    code=code,
+                derived_fragments.append(
+                    write_calibration_fragment(
+                        derived_scratch_root,
+                        run_id=derived_run_id,
+                        result=empty_calibration_sink.result,
+                        date=day,
+                        code=code,
+                    )
                 )
             if (
                 empty.placebo_sufficient is not None
                 and Artifact.PLACEBO in durable
             ):
-                write_placebo_sufficient(
-                    empty.placebo_sufficient,
-                    formal_placebo_sufficient_root(root, code, day),
+                derived_fragments.extend(
+                    write_placebo_fragments(
+                        derived_scratch_root,
+                        run_id=derived_run_id,
+                        artifact=empty.placebo_sufficient,
+                        date=day,
+                        code=code,
+                    )
                 )
             pair_candidate_stocks.append(
                 {
@@ -2027,6 +2096,15 @@ def _finalize_formal_day(
         table_rows=table_rows,
         table_codes=table_codes,
     )
+    day_bucket_started = time.perf_counter()
+    day_bucket_commit = merge_day_fragments(
+        derived_fragments,
+        output_root=root,
+        scratch_root=derived_scratch_root,
+        date=day,
+        bucket_count=derived_bucket_count,
+    )
+    day_bucket_seconds = time.perf_counter() - day_bucket_started
     panel = pd.concat(rows, ignore_index=True)
     panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
         drop=True
@@ -2183,6 +2261,21 @@ def _finalize_formal_day(
             getattr(date_record, "max_busy_workers_observed", 0)
         ),
         "retained_task_payload_bytes": 0,
+        "derived_bucket_count": int(derived_bucket_count),
+        "derived_day_bucket_manifest": str(
+            day_bucket_commit.manifest_path
+        ),
+        "derived_day_bucket_component_count": int(
+            day_bucket_commit.component_count
+        ),
+        "derived_day_bucket_row_count": int(day_bucket_commit.row_count),
+        "derived_scratch_peak_files": int(
+            day_bucket_commit.scratch_fragment_count
+        ),
+        "derived_scratch_peak_bytes": int(
+            day_bucket_commit.scratch_fragment_bytes
+        ),
+        "derived_scratch_orphan_files": 0,
         "pending_calibration_specification_count": (
             pending_calibration_count
         ),
@@ -2206,6 +2299,7 @@ def _finalize_formal_day(
             "day_result_validation": float(day_result_validation_seconds),
             "day_callback": 0.0,
             "day_commit": 0.0,
+            "day_bucket_merge_commit": float(day_bucket_seconds),
             "day_manifest_finalize": 0.0,
             "day_cleanup": float(day_cleanup_seconds),
         },
@@ -2476,6 +2570,9 @@ def _completed_day_matches(
             train_artifact_mode=str(
                 fingerprint.get("train_artifact_mode", "full")
             ),
+            derived_bucket_count=int(
+                fingerprint.get("derived_bucket_count", 0)
+            ),
         )
     return (
         telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
@@ -2554,6 +2651,7 @@ def _durable_artifacts_committed(
     codes: Sequence[str],
     day: str,
     train_artifact_mode: str = "full",
+    derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
 ) -> bool:
     try:
         durable = persisted_artifacts(phase)
@@ -2563,6 +2661,20 @@ def _durable_artifacts_committed(
             pair_scoring_mode="store",
             has_active_pair_specs=False,
         ).require_valid()
+        required_bucket_kinds: list[str] = []
+        if Artifact.PAIRS in durable and execution.create_calibration_sink:
+            required_bucket_kinds.append(CALIBRATION_KIND)
+        if Artifact.PLACEBO in durable:
+            required_bucket_kinds.extend(
+                (PLACEBO_ANCHORS_KIND, PLACEBO_ORDERS_KIND)
+            )
+        bucket_layout = bool(required_bucket_kinds) and day_bucket_committed(
+            output_root,
+            date=day,
+            codes=codes,
+            required_kinds=required_bucket_kinds,
+            bucket_count=derived_bucket_count,
+        )
         for code in codes:
             if (
                 Artifact.PAIRS in durable
@@ -2581,6 +2693,7 @@ def _durable_artifacts_committed(
             if (
                 Artifact.PAIRS in durable
                 and execution.create_calibration_sink
+                and not bucket_layout
             ):
                 calibration_root = formal_calibration_pair_sufficient_root(
                     output_root, code, day
@@ -2599,7 +2712,7 @@ def _durable_artifacts_committed(
                     or str(metadata.get("code")) != code
                 ):
                     return False
-            if Artifact.PLACEBO in durable:
+            if Artifact.PLACEBO in durable and not bucket_layout:
                 placebo_root = formal_placebo_sufficient_root(
                     output_root,
                     code,

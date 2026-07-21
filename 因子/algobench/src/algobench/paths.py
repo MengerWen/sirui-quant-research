@@ -363,6 +363,18 @@ def formal_calibration_pair_sufficient_root(
     )
 
 
+def formal_derived_day_bucket_root(
+    output_root: str | Path, date: str
+) -> Path:
+    return (
+        Path(output_root)
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_1030"
+        / f"date={date}"
+    )
+
+
 def formal_stage2_root(output_root: str | Path, processor_id: str) -> Path:
     value = str(processor_id).strip()
     if value not in {"nonrandom_placebo_v1", "idiosyncratic_active_v1"}:

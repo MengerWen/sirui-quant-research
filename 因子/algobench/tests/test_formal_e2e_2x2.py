@@ -211,21 +211,23 @@ class _SyntheticScheduler:
     def register(self, _name, _consumer):
         return None
 
-    def run(self, plans, *, manifest_path=None):
+    def run(self, plans, *, manifest_path=None, on_day_complete=None):
         tasks = []
         dates = []
         for plan in plans:
             from snapshot.query_plan import QueryTelemetry
 
-            dates.append(
-                SimpleNamespace(
-                    date=plan.date,
-                    status="done",
-                    code_count=len(plan.codes),
-                    elapsed_seconds=0.01,
-                    error="",
-                )
+            date_record = SimpleNamespace(
+                date=plan.date,
+                status="done",
+                code_count=len(plan.codes),
+                elapsed_seconds=0.01,
+                compute_seconds=0.01,
+                max_compute_tasks_in_flight_observed=len(plan.codes),
+                max_busy_workers_observed=len(plan.codes),
             )
+            dates.append(date_record)
+            day_tasks = []
             day_rows = sum(
                 len(type(self).events[(plan.date, code)]) for code in plan.codes
             )
@@ -255,7 +257,7 @@ class _SyntheticScheduler:
                     result.placebo_sufficient,
                     formal_placebo_sufficient_root(type(self).output_root, code, plan.date),
                 )
-                tasks.append(
+                day_tasks.append(
                     SimpleNamespace(
                         consumer=FORMAL_PANEL_CONSUMER_NAME,
                         date=plan.date,
@@ -279,6 +281,11 @@ class _SyntheticScheduler:
                         },
                     )
                 )
+            if on_day_complete is not None:
+                on_day_complete(date_record, tuple(day_tasks))
+                for task in day_tasks:
+                    task.payload = None
+            tasks.extend(day_tasks)
         return SimpleNamespace(settings=self.settings, dates=tuple(dates), tasks=tuple(tasks))
 
 
@@ -462,6 +469,7 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
         scheduler_factory=_SyntheticScheduler,
         settings_factory=_settings_factory,
         engine=engine,
+        derived_scratch_root=tmp_path / "derived-scratch",
     )
     assert panel_run.processed_dates == DAYS and not panel_run.failed_dates
     raw_frames = [pd.read_parquet(formal_panel_shard_path(tmp_path, day)) for day in DAYS]

@@ -1,0 +1,319 @@
+"""Deterministic daily bucket publication for small formal artifacts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+from typing import Iterable, Mapping, Sequence
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
+
+from .formal_artifact_commit import (
+    ArtifactComponent,
+    begin_artifact_generation,
+    resolve_artifact_components,
+)
+from .formal_derived_fragments import (
+    CALIBRATION_KIND,
+    DERIVED_FRAGMENT_KINDS,
+    PLACEBO_ANCHORS_KIND,
+    PLACEBO_ORDERS_KIND,
+    DerivedFragment,
+    remove_owned_fragment,
+    validate_derived_scratch_root,
+)
+from .paths import formal_derived_day_bucket_root
+
+
+DEFAULT_DERIVED_BUCKET_COUNT = 64
+DAY_BUCKET_SCHEMA_VERSION = "formal_derived_day_buckets_v1"
+
+
+@dataclass(frozen=True)
+class DayBucketCommit:
+    date: str
+    manifest_path: Path
+    component_count: int
+    row_count: int
+    bucket_count: int
+    scratch_fragment_count: int
+    scratch_fragment_bytes: int
+
+
+def artifact_bucket(
+    code: str,
+    *,
+    bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
+) -> int:
+    count = int(bucket_count)
+    if count <= 0:
+        raise ValueError("bucket_count must be positive")
+    token = str(code).zfill(6)
+    if len(token) != 6 or not token.isdigit():
+        raise ValueError("artifact bucket code must be a six-digit string")
+    digest = hashlib.sha256(token.encode("ascii")).digest()
+    return int.from_bytes(digest[:8], "big") % count
+
+
+def projected_day_component_count(
+    codes: Iterable[str],
+    *,
+    kinds: Sequence[str] = DERIVED_FRAGMENT_KINDS,
+    bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
+) -> int:
+    selected_kinds = tuple(kinds)
+    if any(kind not in DERIVED_FRAGMENT_KINDS for kind in selected_kinds):
+        raise ValueError("projected day components contain an unsupported kind")
+    occupied = {
+        artifact_bucket(code, bucket_count=bucket_count) for code in codes
+    }
+    return len(occupied) * len(selected_kinds)
+
+
+def formal_day_bucket_root(output_root: str | Path, date: str) -> Path:
+    return formal_derived_day_bucket_root(
+        output_root, pd.Timestamp(date).date().isoformat()
+    )
+
+
+def stock_root_identity(
+    root: str | Path,
+    *,
+    artifact_directory: str,
+) -> tuple[Path, str, str]:
+    """Resolve output/date/code from a legacy per-stock artifact root."""
+
+    source = Path(root).expanduser().resolve()
+    if not source.name.startswith("date=") or not source.parent.name.startswith(
+        "code="
+    ):
+        raise ValueError("artifact root has no code/date stock identity")
+    code = source.parent.name.removeprefix("code=")
+    day = source.name.removeprefix("date=")
+    matches = [
+        index
+        for index, part in enumerate(source.parts)
+        if part == artifact_directory
+    ]
+    if not matches:
+        raise ValueError(
+            f"artifact root is not below {artifact_directory!r}"
+        )
+    output_root = Path(*source.parts[: matches[-1]])
+    return output_root, day, code
+
+
+def merge_day_fragments(
+    fragments: Iterable[DerivedFragment],
+    *,
+    output_root: str | Path,
+    scratch_root: str | Path,
+    date: str,
+    bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
+    fail_after_components: int | None = None,
+) -> DayBucketCommit:
+    day = pd.Timestamp(date).date().isoformat()
+    count = int(bucket_count)
+    if count <= 0:
+        raise ValueError("bucket_count must be positive")
+    scratch = validate_derived_scratch_root(
+        scratch_root, output_root=output_root
+    )
+    ordered = sorted(
+        tuple(fragments), key=lambda item: (item.kind, item.code, item.path)
+    )
+    if any(fragment.date != day for fragment in ordered):
+        raise ValueError("day bucket fragments mix dates")
+    if len({(item.kind, item.code) for item in ordered}) != len(ordered):
+        raise ValueError("day bucket fragments contain duplicate kind/code")
+    for fragment in ordered:
+        if fragment.kind not in DERIVED_FRAGMENT_KINDS:
+            raise ValueError(f"unsupported fragment kind: {fragment.kind!r}")
+        path = Path(fragment.path).resolve()
+        try:
+            path.relative_to((scratch / fragment.run_id).resolve())
+        except ValueError as exc:
+            raise ValueError("fragment path is outside owned scratch") from exc
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+    root = formal_day_bucket_root(output_root, day)
+    generation = begin_artifact_generation(root)
+    components: list[ArtifactComponent] = []
+    entries: dict[str, dict[str, object]] = {
+        kind: {} for kind in DERIVED_FRAGMENT_KINDS
+    }
+    total_rows = 0
+    scratch_fragment_bytes = sum(
+        int(Path(fragment.path).stat().st_size) for fragment in ordered
+    )
+    grouped: dict[tuple[str, int], list[DerivedFragment]] = {}
+    for fragment in ordered:
+        bucket = artifact_bucket(fragment.code, bucket_count=count)
+        grouped.setdefault((fragment.kind, bucket), []).append(fragment)
+        entries[fragment.kind][fragment.code] = {
+            "bucket": bucket,
+            "row_count": int(fragment.row_count),
+            "logical_fingerprint": fragment.logical_fingerprint,
+            "schema_version": fragment.schema_version,
+            "metadata": dict(fragment.metadata or {}),
+        }
+
+    try:
+        for index, ((kind, bucket), values) in enumerate(
+            sorted(grouped.items()), start=1
+        ):
+            if fail_after_components is not None and index > int(
+                fail_after_components
+            ):
+                raise RuntimeError("synthetic day bucket write failure")
+            tables = [pq.ParquetFile(value.path).read() for value in values]
+            expected_rows = sum(value.row_count for value in values)
+            table = (
+                pa.concat_tables(tables, promote_options="default")
+                if tables
+                else pa.table({})
+            )
+            if table.num_rows != expected_rows:
+                raise ValueError(
+                    f"fragment row count mismatch for {kind}/{bucket}"
+                )
+            relative = f"{kind}/bucket={bucket:03d}.parquet"
+            target = generation.component_path(relative)
+            pq.write_table(table, target, compression="zstd")
+            logical_fingerprint = hashlib.sha256(
+                json.dumps(
+                    [
+                        {
+                            "code": value.code,
+                            "fingerprint": value.logical_fingerprint,
+                            "rows": value.row_count,
+                        }
+                        for value in values
+                    ],
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest()
+            components.append(
+                ArtifactComponent(
+                    name=f"{kind}__{bucket:03d}",
+                    relative_path=relative,
+                    row_count=table.num_rows,
+                    byte_size=int(target.stat().st_size),
+                    logical_fingerprint=logical_fingerprint,
+                )
+            )
+            total_rows += table.num_rows
+        manifest = generation.commit(
+            artifact_schema_version=DAY_BUCKET_SCHEMA_VERSION,
+            components=components,
+            metadata={
+                "date": day,
+                "bucket_count": count,
+                "contains_raw_l2_rows": False,
+                "kinds": list(DERIVED_FRAGMENT_KINDS),
+                "source_fragment_count": len(ordered),
+                "source_fragment_bytes": scratch_fragment_bytes,
+                "entries": entries,
+            },
+        )
+    except BaseException:
+        # Preserve the exact owned generation and all fragments for diagnosis.
+        raise
+
+    for fragment in ordered:
+        remove_owned_fragment(fragment, scratch_root=scratch)
+    return DayBucketCommit(
+        date=day,
+        manifest_path=manifest,
+        component_count=len(components),
+        row_count=total_rows,
+        bucket_count=count,
+        scratch_fragment_count=len(ordered),
+        scratch_fragment_bytes=scratch_fragment_bytes,
+    )
+
+
+def read_day_bucket_table(
+    output_root: str | Path,
+    *,
+    kind: str,
+    date: str,
+    code: str,
+) -> tuple[pa.Table, Mapping[str, object]]:
+    if kind not in DERIVED_FRAGMENT_KINDS:
+        raise ValueError(f"unsupported day bucket kind: {kind!r}")
+    day = pd.Timestamp(date).date().isoformat()
+    token = str(code).zfill(6)
+    root = formal_day_bucket_root(output_root, day)
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("artifact_schema_version") != DAY_BUCKET_SCHEMA_VERSION:
+        raise ValueError("unsupported formal day bucket schema")
+    metadata = manifest.get("metadata")
+    if not isinstance(metadata, dict):
+        raise ValueError("formal day bucket metadata is missing")
+    if metadata.get("contains_raw_l2_rows") is not False:
+        raise ValueError("formal day bucket raw-L2 audit failed")
+    entries = metadata.get("entries")
+    if not isinstance(entries, dict):
+        raise ValueError("formal day bucket entries are missing")
+    kind_entries = entries.get(kind)
+    if not isinstance(kind_entries, dict) or token not in kind_entries:
+        raise FileNotFoundError(f"no {kind} rows for {token}/{day}")
+    entry = kind_entries[token]
+    if not isinstance(entry, dict):
+        raise ValueError("formal day bucket entry is invalid")
+    bucket = int(entry["bucket"])
+    components = resolve_artifact_components(
+        root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION
+    )
+    component = components.get(f"{kind}__{bucket:03d}")
+    if component is None:
+        raise ValueError("formal day bucket component is missing")
+    table = pq.ParquetFile(component).read()
+    if "code" not in table.column_names:
+        raise ValueError("formal day bucket component has no code column")
+    table = table.filter(pc.equal(table["code"], token))
+    if table.num_rows != int(entry["row_count"]):
+        raise ValueError("formal day bucket filtered row count mismatch")
+    return table, entry
+
+
+def day_bucket_committed(
+    output_root: str | Path,
+    *,
+    date: str,
+    codes: Sequence[str],
+    required_kinds: Sequence[str],
+    bucket_count: int,
+) -> bool:
+    try:
+        root = formal_day_bucket_root(output_root, date)
+        manifest = json.loads(
+            (root / "manifest.json").read_text(encoding="utf-8")
+        )
+        metadata = manifest["metadata"]
+        if (
+            manifest.get("artifact_schema_version")
+            != DAY_BUCKET_SCHEMA_VERSION
+            or int(metadata.get("bucket_count", -1)) != int(bucket_count)
+            or metadata.get("contains_raw_l2_rows") is not False
+        ):
+            return False
+        entries = metadata["entries"]
+        expected = {str(code).zfill(6) for code in codes}
+        for kind in required_kinds:
+            if set(entries.get(kind, {})) != expected:
+                return False
+        resolve_artifact_components(
+            root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION
+        )
+    except (FileNotFoundError, KeyError, OSError, TypeError, ValueError):
+        return False
+    return True

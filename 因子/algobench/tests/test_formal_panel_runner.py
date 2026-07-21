@@ -22,6 +22,7 @@ from algobench.formal_panel import (
     run_formal_panel,
 )
 from algobench.formal_pair_execution import plan_pair_execution
+from algobench.formal_placebo import empty_placebo_sufficient
 from algobench.paths import (
     formal_calibration_pair_sufficient_root,
     formal_l2_availability_manifest_path,
@@ -152,7 +153,7 @@ class _FakeEngine:
                 ),
             ),
             pair_candidates=pd.DataFrame(),
-            placebo_sufficient=SimpleNamespace(),
+            placebo_sufficient=empty_placebo_sufficient(),
         )
 
 
@@ -274,6 +275,8 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
         phase="all",
         train_artifact_mode="sufficient",
         pair_scoring_mode="stream",
+        derived_scratch_root=tmp_path / "scratch",
+        derived_run_id="test-consumer",
     )
     item = SimpleNamespace(
         date=DAY1,
@@ -295,8 +298,13 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     placebo_root = formal_placebo_sufficient_root(
         tmp_path, "000001", DAY1
     )
-    assert (calibration_root / "manifest.json").exists()
-    assert (placebo_root / "manifest.json").exists()
+    assert not (calibration_root / "manifest.json").exists()
+    assert not (placebo_root / "manifest.json").exists()
+    assert len(output.payload["derived_fragments"]) == 3
+    assert all(
+        Path(value["path"]).is_file()
+        for value in output.payload["derived_fragments"]
+    )
     assert all("pair_candidates" not in path for path in output.artifact_paths)
     assert output.payload["pair_candidate_store_mode"] == "summary"
     assert output.payload["pair_candidate_enumerated"] is True
@@ -339,6 +347,8 @@ def test_consumer_configuration_does_not_capture_run_date_collections(
         phase="train",
         train_artifact_mode="sufficient",
         pair_scoring_mode="stream",
+        derived_scratch_root=tmp_path / "scratch",
+        derived_run_id="test-consumer-shape",
     )
 
     assert not {
@@ -571,6 +581,7 @@ def _run(
         scheduler_factory=_FakeScheduler,
         settings_factory=_settings_factory,
         engine=_FakeEngine(),
+        derived_scratch_root=tmp_path / "derived-scratch",
     )
 
 
@@ -979,6 +990,7 @@ def test_runner_defaults_to_formal_l1_loaders_without_availability(
         scheduler_factory=_FakeScheduler,
         settings_factory=_settings_factory,
         engine=_FakeEngine(),
+        derived_scratch_root=tmp_path / "derived-scratch",
     )
 
     assert result.processed_dates == (day,)

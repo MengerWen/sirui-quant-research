@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from algobench.formal_calibration_sufficient import (
+    REAL_COLUMNS,
+    CalibrationSufficientResult,
+    read_calibration_sufficient,
+)
+from algobench.formal_day_buckets import (
+    DEFAULT_DERIVED_BUCKET_COUNT,
+    artifact_bucket,
+    formal_day_bucket_root,
+    merge_day_fragments,
+    projected_day_component_count,
+    read_day_bucket_table,
+)
+from algobench.formal_derived_fragments import (
+    CALIBRATION_KIND,
+    DERIVED_FRAGMENT_KINDS,
+    write_calibration_fragment,
+    write_placebo_fragments,
+    validate_derived_scratch_root,
+)
+from algobench.formal_placebo import (
+    empty_placebo_sufficient,
+    read_placebo_sufficient,
+)
+from algobench.paths import (
+    formal_calibration_pair_sufficient_root,
+    formal_placebo_sufficient_root,
+)
+
+
+DAY = "2024-01-02"
+
+
+def _calibration(code: str) -> CalibrationSufficientResult:
+    values = {
+        column: (
+            DAY
+            if column == "date"
+            else code
+            if column == "code"
+            else "B"
+            if column == "side"
+            else pd.Timestamp(f"{DAY} 09:31:00")
+            if column == "cancel_ts"
+            else 1.0
+        )
+        for column in REAL_COLUMNS
+    }
+    return CalibrationSufficientResult(
+        rows=pa.Table.from_pandas(pd.DataFrame([values]), preserve_index=False),
+        candidate_hash=f"pair_candidate_fingerprint_v2:{code}",
+        training_rows_before_qty=1,
+        training_rows_after_qty=1,
+        dropped_nontraining_rows=0,
+    )
+
+
+def _fragments(scratch: Path, run_id: str, code: str):
+    calibration = write_calibration_fragment(
+        scratch,
+        run_id=run_id,
+        date=DAY,
+        code=code,
+        result=_calibration(code),
+    )
+    placebo = write_placebo_fragments(
+        scratch,
+        run_id=run_id,
+        date=DAY,
+        code=code,
+        artifact=empty_placebo_sufficient(),
+    )
+    return (calibration, *placebo)
+
+
+def test_bucket_is_stable_and_2196_stock_layout_is_bounded() -> None:
+    codes = [f"{value:06d}" for value in range(1, 2_197)]
+
+    assert artifact_bucket("000001") == artifact_bucket("1")
+    assert projected_day_component_count(codes) <= (
+        len(DERIVED_FRAGMENT_KINDS) * DEFAULT_DERIVED_BUCKET_COUNT
+    )
+
+
+def test_scratch_root_is_explicit_separate_and_never_raw_l2(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="explicitly configured"):
+        validate_derived_scratch_root("")
+    with pytest.raises(ValueError, match="differ from output"):
+        validate_derived_scratch_root(tmp_path, output_root=tmp_path)
+
+    fragment = _fragments(tmp_path / "scratch", "run-a", "000001")[0]
+    metadata = pq.read_metadata(fragment.path).metadata
+    descriptor = json.loads(metadata[b"sirui_derived_fragment"])
+    assert descriptor["contains_raw_l2_rows"] is False
+    assert descriptor["kind"] == CALIBRATION_KIND
+
+
+def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
+    tmp_path: Path,
+) -> None:
+    scratch = tmp_path / "scratch"
+    output = tmp_path / "output"
+    fragments = (
+        *_fragments(scratch, "run-a", "000001"),
+        *_fragments(scratch, "run-a", "000002"),
+    )
+    foreign = scratch / "foreign" / "keep.txt"
+    foreign.parent.mkdir(parents=True)
+    foreign.write_text("keep", encoding="utf-8")
+
+    committed = merge_day_fragments(
+        fragments,
+        output_root=output,
+        scratch_root=scratch,
+        date=DAY,
+        bucket_count=4,
+    )
+
+    assert committed.component_count <= 3 * 4
+    assert committed.manifest_path == formal_day_bucket_root(output, DAY) / (
+        "manifest.json"
+    )
+    assert foreign.read_text(encoding="utf-8") == "keep"
+    assert not any(Path(fragment.path).exists() for fragment in fragments)
+    table, entry = read_day_bucket_table(
+        output,
+        kind=CALIBRATION_KIND,
+        date=DAY,
+        code="000002",
+    )
+    assert table.num_rows == 1
+    assert int(entry["row_count"]) == 1
+    restored_calibration, metadata = read_calibration_sufficient(
+        formal_calibration_pair_sufficient_root(output, "000002", DAY)
+    )
+    assert restored_calibration.rows.num_rows == 1
+    assert metadata["code"] == "000002"
+    restored_placebo = read_placebo_sufficient(
+        formal_placebo_sufficient_root(output, "000002", DAY)
+    )
+    assert restored_placebo.fingerprint == empty_placebo_sufficient().fingerprint
+
+
+def test_bucket_failure_keeps_previous_day_visible_and_failed_fragments(
+    tmp_path: Path,
+) -> None:
+    scratch = tmp_path / "scratch"
+    output = tmp_path / "output"
+    first = _fragments(scratch, "run-a", "000001")
+    merge_day_fragments(
+        first,
+        output_root=output,
+        scratch_root=scratch,
+        date=DAY,
+        bucket_count=4,
+    )
+    before, _ = read_day_bucket_table(
+        output, kind=CALIBRATION_KIND, date=DAY, code="000001"
+    )
+    second = _fragments(scratch, "run-b", "000002")
+
+    with pytest.raises(RuntimeError, match="synthetic day bucket"):
+        merge_day_fragments(
+            second,
+            output_root=output,
+            scratch_root=scratch,
+            date=DAY,
+            bucket_count=4,
+            fail_after_components=0,
+        )
+
+    after, _ = read_day_bucket_table(
+        output, kind=CALIBRATION_KIND, date=DAY, code="000001"
+    )
+    assert before.equals(after)
+    assert all(Path(fragment.path).is_file() for fragment in second)

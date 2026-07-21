@@ -528,6 +528,50 @@ def write_placebo_sufficient(
 
 def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
     source = Path(root)
+    if not (source / "manifest.json").is_file():
+        from .formal_day_buckets import (
+            read_day_bucket_table,
+            stock_root_identity,
+        )
+        from .formal_derived_fragments import (
+            PLACEBO_ANCHORS_KIND,
+            PLACEBO_ORDERS_KIND,
+        )
+
+        output_root, day, code = stock_root_identity(
+            source,
+            artifact_directory="placebo_sufficient",
+        )
+        anchors_table, anchors_entry = read_day_bucket_table(
+            output_root,
+            kind=PLACEBO_ANCHORS_KIND,
+            date=day,
+            code=code,
+        )
+        orders_table, orders_entry = read_day_bucket_table(
+            output_root,
+            kind=PLACEBO_ORDERS_KIND,
+            date=day,
+            code=code,
+        )
+        anchors = _normalise_sufficient_frame(
+            anchors_table.to_pandas(), identity="anchors"
+        )
+        orders = _normalise_sufficient_frame(
+            orders_table.to_pandas(), identity="orders"
+        )
+        fingerprint = sufficient_fingerprint(anchors, orders)
+        recorded = {
+            str(anchors_entry.get("logical_fingerprint", "")),
+            str(orders_entry.get("logical_fingerprint", "")),
+        }
+        if recorded != {fingerprint}:
+            raise ValueError("placebo day-bucket fingerprint mismatch")
+        return PlaceboSufficientArtifact(
+            anchors=anchors,
+            orders=orders,
+            fingerprint=fingerprint,
+        )
     manifest_payload = json.loads(
         (source / "manifest.json").read_text(encoding="utf-8")
     )

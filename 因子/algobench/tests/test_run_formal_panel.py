@@ -168,3 +168,36 @@ def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monk
     ) == 0
     assert captured["train_artifact_mode"] == "shadow"
     assert captured["pair_scoring_mode"] == "shadow"
+
+
+def test_cli_forwards_required_derived_scratch_and_bucket_count(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_panel",
+        lambda cfg, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=(),
+                processed_dates=(),
+                skipped_dates=(),
+                failed_dates=(),
+            )
+        ),
+    )
+
+    scratch = tmp_path / "derived"
+    assert module.main(
+        [
+            "--derived-scratch-root",
+            str(scratch),
+            "--derived-bucket-count",
+            "8",
+        ]
+    ) == 0
+    assert captured["derived_scratch_root"] == scratch
+    assert captured["derived_bucket_count"] == 8

@@ -34,6 +34,9 @@ from algobench.formal_panel import (  # noqa: E402
     assert_szse_codes,
     run_formal_panel,
 )
+from algobench.formal_day_buckets import (  # noqa: E402
+    DEFAULT_DERIVED_BUCKET_COUNT,
+)
 
 
 def _parse_codes(value: str) -> tuple[str, ...]:
@@ -94,6 +97,24 @@ def build_parser() -> argparse.ArgumentParser:
             "canaries"
         ),
     )
+    parser.add_argument(
+        "--derived-scratch-root",
+        type=Path,
+        default=(
+            Path(os.environ["SIRUI_DERIVED_SCRATCH_ROOT"])
+            if os.environ.get("SIRUI_DERIVED_SCRATCH_ROOT")
+            else None
+        ),
+        help=(
+            "required local scratch root for owned calibration/placebo "
+            "fragments; may also be set with SIRUI_DERIVED_SCRATCH_ROOT"
+        ),
+    )
+    parser.add_argument(
+        "--derived-bucket-count",
+        type=int,
+        default=DEFAULT_DERIVED_BUCKET_COUNT,
+    )
     parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
     parser.add_argument(
         "--train-artifact-mode",
@@ -140,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
         output_root=args.output_root,
         train_artifact_mode=args.train_artifact_mode,
         pair_scoring_mode=args.pair_scoring_mode,
+        derived_scratch_root=args.derived_scratch_root,
+        derived_bucket_count=args.derived_bucket_count,
     )
     print(
         "formal-panel "
