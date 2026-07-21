@@ -772,6 +772,48 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
     )
 
 
+def read_day_placebo_sufficient(
+    artifact_root: str | Path,
+    *,
+    date: str,
+    code: str,
+) -> PlaceboSufficientArtifact:
+    """Read one stock from compacted day-level placebo shards."""
+
+    from .formal_artifact_compaction import read_daily_bucket_artifact
+
+    canonical_code = str(code).zfill(6)
+    anchors = _normalise_sufficient_frame(
+        read_daily_bucket_artifact(
+            artifact_root,
+            artifact="placebo_anchors",
+            code=canonical_code,
+        ).to_pandas(),
+        identity="anchors",
+    )
+    orders = _normalise_sufficient_frame(
+        read_daily_bucket_artifact(
+            artifact_root,
+            artifact="placebo_orders",
+            code=canonical_code,
+        ).to_pandas(),
+        identity="orders",
+    )
+    channels = {
+        int(value)
+        for frame in (anchors, orders)
+        for value in frame.get("channel_no", pd.Series(dtype="int64"))
+    }
+    return PlaceboSufficientArtifact(
+        anchors=anchors,
+        orders=orders,
+        fingerprint=sufficient_fingerprint(anchors, orders),
+        date=str(date),
+        code=canonical_code,
+        channel_nos=tuple(sorted(channels)),
+    )
+
+
 def calibrate_nonrandom_repost(
     artifact: PlaceboSufficientArtifact,
     real_edges: pd.DataFrame,

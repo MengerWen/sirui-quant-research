@@ -572,6 +572,7 @@ class EngineConfig:
     pair_candidate_window_events: int = 100_000
     phase: str = "all"
     train_artifact_mode: str = "full"
+    train_artifact_approval_id: str = ""
     pair_scoring_mode: str = "store"
     artifact_bucket_count: int = 64
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
@@ -609,6 +610,11 @@ class EngineConfig:
                 "train_artifact_mode must be one of: full, shadow, sufficient"
             )
         object.__setattr__(self, "train_artifact_mode", train_artifact_mode)
+        object.__setattr__(
+            self,
+            "train_artifact_approval_id",
+            str(self.train_artifact_approval_id).strip(),
+        )
         pair_scoring_mode = str(self.pair_scoring_mode).strip().lower()
         if pair_scoring_mode not in {"store", "shadow", "stream"}:
             raise ValueError(
@@ -638,6 +644,7 @@ class EngineConfig:
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
             "train_artifact_mode": self.train_artifact_mode,
+            "train_artifact_approval_id": self.train_artifact_approval_id,
             "pair_scoring_mode": self.pair_scoring_mode,
             "artifact_bucket_count": self.artifact_bucket_count,
         }

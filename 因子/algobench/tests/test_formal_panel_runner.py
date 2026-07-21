@@ -16,6 +16,7 @@ from algobench.formal_artifact_commit import (
 )
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
+    FormalPanelConsumer,
     _day_fingerprint,
     _universe_identity,
     assert_szse_codes,
@@ -61,12 +62,46 @@ def test_train_artifact_mode_is_fail_closed_in_day_fingerprint():
         train_artifact_mode="shadow",
         pair_scoring_mode="shadow",
     )
+    approved = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=_FakeEngine(),
+        formal_columns=FORMAL_COLUMNS,
+        train_artifact_mode="sufficient",
+        train_artifact_approval_id="gate-c-20260721-owner",
+        pair_scoring_mode="stream",
+    )
 
     assert full["fingerprint"] != shadow["fingerprint"]
     assert full["train_artifact_config_hash"] != shadow["train_artifact_config_hash"]
     assert full["train_artifact_approval_status"] == "safe_default_full"
     assert full["pair_scoring_mode"] == "store"
     assert shadow["pair_scoring_mode"] == "shadow"
+    assert shadow["train_artifact_approval_status"] == (
+        "explicit_nondefault_pending_default_approval"
+    )
+    assert approved["train_artifact_approval_status"] == (
+        "explicit_nondefault_approved"
+    )
+    assert approved["train_artifact_approval_id"] == "gate-c-20260721-owner"
+    assert approved["train_artifact_config_hash"] != shadow[
+        "train_artifact_config_hash"
+    ]
+
+
+def test_worker_failure_injection_is_explicit_and_prepublication(tmp_path: Path):
+    consumer = FormalPanelConsumer(
+        cfg=_FakeConfig(output_root=tmp_path),
+        output_root=tmp_path,
+        inject_worker_failure_code="000001",
+    )
+
+    with pytest.raises(RuntimeError, match="intentional worker failure injection"):
+        consumer(SimpleNamespace(code="000001", date=DAY1))
+
+    assert not any(tmp_path.rglob("manifest.json"))
 
 
 @dataclass(frozen=True)
@@ -106,6 +141,11 @@ class _FakeEngine:
                 ),
             ),
             pair_candidates=pd.DataFrame(),
+            pair_summary=SimpleNamespace(
+                logical_fingerprint=f"empty:pair_candidates:{code}"
+            ),
+            pair_sink_results=(),
+            pair_reduction_result=None,
             placebo_sufficient=SimpleNamespace(),
         )
 
@@ -315,6 +355,10 @@ class _FakeScheduler:
                             "pair_candidate_replace_first_live_count": 2,
                             "pair_candidate_replace_first_traded_count": 1,
                             "pair_candidate_batch_row_bound": 10,
+                            "pair_candidate_fingerprint": (
+                                f"fp:pair_candidates:{code}"
+                            ),
+                            "p1_artifact_equivalence_pass": True,
                             "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
                             "pending_artifacts": tuple(pending),
                         },

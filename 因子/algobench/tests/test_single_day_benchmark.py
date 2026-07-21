@@ -375,6 +375,7 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "train_artifact_mode": "full",
             "train_artifact_schema": "pair_candidates_v2",
             "train_artifact_approval_status": "safe_default_full",
+            "train_artifact_approval_id": "",
             "pair_scoring_mode": "store",
             "artifact_commit_schema": "formal_artifact_commit_v1",
             "expected_codes": 2_196,
@@ -392,6 +393,12 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "pair_candidate_max_stock_arrow_bytes": 987_654,
             "pair_candidate_max_output_batch_rows": 249_999,
             "pair_candidate_batch_bound_respected": True,
+            "pair_candidate_fingerprint": "candidate-fingerprint",
+            "p1_artifact_equivalence_pass": True,
+            "p2_calibration_equivalence_pass": True,
+            "p3_reducer_equivalence_pass": True,
+            "orphan_visibility_audit_pass": True,
+            "raw_l2_artifact_audit_pass": True,
             "pair_candidate_segment_rejected_count": 321,
             "pair_candidate_missing_segment_rejected_count": 12,
             "pair_candidate_replace_first_live_count": 88,
@@ -506,6 +513,10 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 "pair_score_cache_miss": 2,
             },
             "cache_retained_bytes": {"matching": 2048, "pair_score": 0},
+            "artifact_retained_bytes": {
+                "pair_stream_summary_bytes": 128,
+                "compaction_buffer_bytes": 0,
+            },
             "top_cache_retained_stocks": [
                 {"code": "000001", "total_bytes": 2048}
             ],
@@ -600,10 +611,15 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             ],
             "resource_usage": {
                 "memory_peak_bytes": 80 * 1024**3,
+                "memory_swap_peak_bytes": 0,
+                "memory_events_delta": {"oom": 0, "oom_kill": 0},
                 "cpu_usage_seconds": 14_400,
                 "average_cpu_cores": 4,
+                "cpu_throttled_seconds": 0.0,
                 "io_read_bytes": 100,
                 "io_write_bytes": 200,
+                "io_read_operations": 3,
+                "io_write_operations": 4,
             },
         },
     )
@@ -646,6 +662,7 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
         scheduler_manifest=scheduler_manifest,
         result_json=run / "single_day_benchmark_result.json",
         summary_md=run / "SUMMARY.md",
+        commit_layout="day-v2",
     )
 
 
@@ -656,7 +673,23 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert module._summarize(args) == 0
 
     report = json.loads(args.result_json.read_text(encoding="utf-8"))
+    assert report["schema_version"] == 2
     assert report["status"] == "PASS"
+    assert report["final_release_gate"]["status"] == "FAIL"
+    assert report["final_release_gate"]["evidence_complete"] is True
+    assert report["artifact_comparison_summary"][
+        "candidate_fingerprint"
+    ] == "candidate-fingerprint"
+    assert report["artifact_comparison_summary"][
+        "orphan_visibility_audit_pass"
+    ] is True
+    assert report["artifact_comparison_summary"][
+        "raw_l2_artifact_audit_pass"
+    ] is True
+    assert report["execution_observability"]["artifact_retained_bytes"] == {
+        "pair_stream_summary_bytes": 128,
+        "compaction_buffer_bytes": 0,
+    }
     assert set(report["performance_comparisons"]) == {
         "original_baseline",
         "generation_baseline",
@@ -731,6 +764,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
         "2,000,000 / 1,400,000 / 1,234,567"
     ) in summary
     assert "Batch bound respected: PASS" in summary
+    assert "Final release gate: **FAIL**" in summary
     assert (
         "Compute queue depth / peak in-flight / peak busy workers: "
         "32 / 32 / 16"
@@ -795,6 +829,11 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert '--parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \\\n' in script
     assert '--materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \\\n' in script
     assert '--worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \\\n' in script
+    assert 'BENCHMARK_TRAIN_ARTIFACT_MODE="${BENCHMARK_TRAIN_ARTIFACT_MODE:-full}"' in script
+    assert 'BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"' in script
+    assert 'BENCHMARK_COMMIT_LAYOUT="${BENCHMARK_COMMIT_LAYOUT:-day-v2}"' in script
+    assert '--train-artifact-approval-id "$BENCHMARK_TRAIN_ARTIFACT_APPROVAL_ID" \\\n' in script
+    assert '--commit-layout "$BENCHMARK_COMMIT_LAYOUT"' in script
     assert "--resume" not in script
     assert "scripts/single_day_benchmark.py monitor" in script
     assert "scripts/single_day_benchmark.py summarize" in script
@@ -802,3 +841,119 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert "BENCHMARK_ALLOW_DIRTY" in script
     assert "hist_baselines" not in script
     assert "df " not in script
+
+
+def _matrix_report(
+    mode: str,
+    scoring: str,
+    layout: str,
+    *,
+    wall_seconds: float,
+) -> dict[str, object]:
+    is_shadow = mode == "shadow"
+    is_sufficient = mode == "sufficient"
+    return {
+        "schema_version": 2,
+        "status": "PASS",
+        "date": "2020-01-02",
+        "revision": "a" * 40,
+        "benchmark_date": "2020-01-02",
+        "universe_hash": "universe-hash",
+        "config_hash": f"config-{mode}-{scoring}-{layout}",
+        "registry_hash": "registry-hash",
+        "scorer_registry_hash": "scorer-registry-hash",
+        "baseline_revision": "b" * 40,
+        "train_artifact_mode": mode,
+        "train_artifact_approval_status": (
+            "explicit_nondefault_approved"
+            if is_sufficient
+            else "explicit_nondefault_pending_default_approval"
+            if is_shadow
+            else "safe_default_full"
+        ),
+        "train_artifact_approval_id": (
+            "gate-c-approved-20260721" if is_sufficient else ""
+        ),
+        "pair_scoring_mode": scoring,
+        "commit_layout": layout,
+        "wall_seconds": wall_seconds,
+        "resource_usage": {
+            "memory_peak_bytes": 10 * 1024**3,
+            "memory_swap_peak_bytes": 0,
+            "memory_events_delta": {"oom": 0, "oom_kill": 0},
+            "cpu_throttled_seconds": 0.0,
+        },
+        "outputs": {"total": {"files": 100, "bytes": 0.25 * 1024**3}},
+        "execution_observability": {
+            "artifact_retained_bytes": {"pair_stream_summary_bytes": 256}
+        },
+        "artifact_comparison_summary": {
+            "candidate_fingerprint": "same-candidate-fingerprint",
+            "orphan_visibility_audit_pass": True,
+            "raw_l2_artifact_audit_pass": True,
+        },
+        "final_release_gate": {
+            "equivalence": {
+                "p1_artifact_equivalence": not is_sufficient,
+                "p2_calibration_equivalence": is_shadow,
+                "p3_reducer_equivalence": is_shadow,
+            }
+        },
+    }
+
+
+def test_aggregate_benchmark_matrix_keeps_raw_repeats_and_applies_gate_d(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    paths = []
+    configurations = (
+        ("full", "store", "day-v2"),
+        ("shadow", "shadow", "day-v2"),
+        ("sufficient", "stream", "compacted-day-v2"),
+    )
+    for mode, scoring, layout in configurations:
+        for repeat, wall in enumerate((600.0, 700.0, 800.0), start=1):
+            path = tmp_path / f"{mode}-{repeat}.json"
+            _write_json(
+                path,
+                _matrix_report(
+                    mode,
+                    scoring,
+                    layout,
+                    wall_seconds=wall,
+                ),
+            )
+            paths.append(path)
+
+    payload = module.aggregate_benchmark_matrix(paths)
+
+    assert payload["status"] == "PASS"
+    assert all(payload["equivalence"].values())
+    assert all(payload["gates"].values())
+    sufficient = payload["configurations"][
+        "sufficient/stream/compacted-day-v2"
+    ]
+    assert len(sufficient["raw_repeats"]) == 3
+    assert sufficient["median"]["wall_seconds"] == 700.0
+
+    output_json = tmp_path / "matrix.json"
+    output_md = tmp_path / "matrix.md"
+    args = argparse.Namespace(
+        result=paths,
+        output_json=output_json,
+        output_md=output_md,
+    )
+    assert module._aggregate(args) == 0
+    assert "Status: **PASS**" in output_md.read_text(encoding="utf-8")
+
+
+def test_aggregate_benchmark_matrix_rejects_missing_repeat(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    path = tmp_path / "only-one.json"
+    _write_json(path, _matrix_report("full", "store", "day-v2", wall_seconds=1.0))
+
+    with pytest.raises(ValueError, match="three repeats"):
+        module.aggregate_benchmark_matrix((path,))

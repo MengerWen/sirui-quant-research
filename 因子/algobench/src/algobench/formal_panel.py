@@ -47,6 +47,7 @@ from .formal_day_artifacts import (
     begin_day_artifact_generation,
     commit_day_artifacts,
     day_artifact_manifest_matches,
+    resolve_day_artifact_paths,
 )
 from .formal_engine import (
     EngineConfig,
@@ -336,6 +337,25 @@ def _pair_shadow_gate(result: object) -> dict[str, object]:
     return gate
 
 
+def _pair_candidate_fingerprint(result: object) -> str:
+    summary_fingerprint = getattr(
+        getattr(result, "pair_summary", None), "logical_fingerprint", None
+    )
+    if not summary_fingerprint:
+        raise ValueError("pair stream summary is missing its logical fingerprint")
+    return str(summary_fingerprint)
+
+
+def _p1_artifact_equivalence(result: object) -> bool | None:
+    store = getattr(result, "pair_candidates", None)
+    if store is None:
+        return None
+    return bool(
+        getattr(store, "_logical_fingerprint", None)
+        == _pair_candidate_fingerprint(result)
+    )
+
+
 def _pair_candidate_payload_for_day(
     payload: Mapping[str, object],
     *,
@@ -513,8 +533,10 @@ class FormalPanelConsumer:
     phase: str = "all"
     emit_progress: bool = False
     train_artifact_mode: str = "full"
+    train_artifact_approval_id: str = ""
     pair_scoring_mode: str = "store"
     artifact_bucket_count: int = DEFAULT_ARTIFACT_BUCKET_COUNT
+    inject_worker_failure_code: str = ""
     day_artifact_generations: tuple[DayArtifactGeneration, ...] = ()
 
     def __post_init__(self) -> None:
@@ -525,6 +547,11 @@ class FormalPanelConsumer:
                 + ", ".join(TRAIN_ARTIFACT_MODES)
             )
         object.__setattr__(self, "train_artifact_mode", mode)
+        object.__setattr__(
+            self,
+            "train_artifact_approval_id",
+            str(self.train_artifact_approval_id).strip(),
+        )
         scoring_mode = str(self.pair_scoring_mode).strip().lower()
         if scoring_mode not in PAIR_SCORING_MODES:
             raise ValueError(
@@ -541,6 +568,12 @@ class FormalPanelConsumer:
         if bucket_count <= 0:
             raise ValueError("artifact_bucket_count must be positive")
         object.__setattr__(self, "artifact_bucket_count", bucket_count)
+        failure_code = str(self.inject_worker_failure_code).strip()
+        if failure_code:
+            failure_code = assert_szse_codes(
+                (failure_code,), label="injected worker failure code"
+            )[0]
+        object.__setattr__(self, "inject_worker_failure_code", failure_code)
         dates = [generation.date for generation in self.day_artifact_generations]
         if len(dates) != len(set(dates)):
             raise ValueError("day artifact generations must have unique dates")
@@ -557,6 +590,11 @@ class FormalPanelConsumer:
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
+
+        if self.inject_worker_failure_code == str(item.code):
+            raise RuntimeError(
+                f"intentional worker failure injection for {item.date} {item.code}"
+            )
 
         from .data import events_from_tables
 
@@ -596,6 +634,7 @@ class FormalPanelConsumer:
             str(Path(self.frozen_parameters_path).resolve()),
             self.phase,
             self.train_artifact_mode,
+            self.train_artifact_approval_id,
             self.pair_scoring_mode,
             self.artifact_bucket_count,
         )
@@ -722,6 +761,8 @@ class FormalPanelConsumer:
                 artifact_paths.append(str(calibration_manifest))
         pair_control = result.pair_candidates or result.pair_summary
         pair_telemetry = _pair_candidate_telemetry(pair_control)
+        pair_candidate_fingerprint = _pair_candidate_fingerprint(result)
+        p1_artifact_equivalence_pass = _p1_artifact_equivalence(result)
         pair_stats = getattr(pair_control, "stats", None)
         shadow_gate = (
             _pair_shadow_gate(result)
@@ -976,9 +1017,14 @@ class FormalPanelConsumer:
                 "train_artifact_approval_status": (
                     "safe_default_full"
                     if self.train_artifact_mode == "full"
+                    else "explicit_nondefault_approved"
+                    if self.train_artifact_approval_id
                     else "explicit_nondefault_pending_default_approval"
                 ),
+                "train_artifact_approval_id": self.train_artifact_approval_id,
                 "pair_scoring_mode": self.pair_scoring_mode,
+                "pair_candidate_fingerprint": pair_candidate_fingerprint,
+                "p1_artifact_equivalence_pass": p1_artifact_equivalence_pass,
                 "pair_reduction_counts": dict(
                     getattr(result, "pair_reduction_counts", {})
                 ),
@@ -1022,6 +1068,7 @@ def _cached_engine(
     frozen_parameters_path: str,
     phase: str,
     train_artifact_mode: str = "full",
+    train_artifact_approval_id: str = "",
     pair_scoring_mode: str = "store",
     artifact_bucket_count: int = DEFAULT_ARTIFACT_BUCKET_COUNT,
 ) -> FormalFactorEngine:
@@ -1037,6 +1084,7 @@ def _cached_engine(
             output_root=Path(output_root),
             phase=phase,
             train_artifact_mode=train_artifact_mode,
+            train_artifact_approval_id=train_artifact_approval_id,
             pair_scoring_mode=pair_scoring_mode,
             artifact_bucket_count=artifact_bucket_count,
         ),
@@ -1131,8 +1179,10 @@ def run_formal_panel(
     extra_consumers: Sequence[tuple[str, object]] = (),
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
+    train_artifact_approval_id: str | None = None,
     pair_scoring_mode: str = "store",
     artifact_bucket_count: int = DEFAULT_ARTIFACT_BUCKET_COUNT,
+    inject_worker_failure_code: str | None = None,
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -1144,6 +1194,7 @@ def run_formal_panel(
     root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
     durable = persisted_artifacts(phase)
     artifact_mode = str(train_artifact_mode).strip().lower()
+    approval_id = str(train_artifact_approval_id or "").strip()
     if artifact_mode not in TRAIN_ARTIFACT_MODES:
         raise ValueError(
             "train_artifact_mode must be one of: "
@@ -1157,6 +1208,11 @@ def run_formal_panel(
     bucket_count = int(artifact_bucket_count)
     if bucket_count <= 0:
         raise ValueError("artifact_bucket_count must be positive")
+    failure_code = str(inject_worker_failure_code or "").strip()
+    if failure_code:
+        failure_code = assert_szse_codes(
+            (failure_code,), label="injected worker failure code"
+        )[0]
 
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
@@ -1218,6 +1274,7 @@ def run_formal_panel(
             output_root=root,
             phase=phase,
             train_artifact_mode=artifact_mode,
+            train_artifact_approval_id=approval_id,
             pair_scoring_mode=scoring_mode,
             artifact_bucket_count=bucket_count,
         )
@@ -1253,6 +1310,7 @@ def run_formal_panel(
             engine=current_engine,
             formal_columns=formal_columns,
             train_artifact_mode=artifact_mode,
+            train_artifact_approval_id=approval_id,
             pair_scoring_mode=scoring_mode,
         )
         shard = formal_panel_shard_path(root, day)
@@ -1337,8 +1395,10 @@ def run_formal_panel(
                 phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,
+                train_artifact_approval_id=approval_id,
                 pair_scoring_mode=scoring_mode,
                 artifact_bucket_count=bucket_count,
+                inject_worker_failure_code=failure_code,
                 day_artifact_generations=tuple(
                     context["day_artifact_generation"]
                     for context in contexts.values()
@@ -1397,6 +1457,8 @@ def run_formal_panel(
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
         pending_calibration_count = 0
         pair_candidate_stocks: list[dict[str, object]] = []
+        pair_candidate_fingerprints: dict[str, str] = {}
+        p1_artifact_equivalence: list[bool] = []
         pair_shadow_gates: list[dict[str, object]] = []
         pending_artifacts: list[PendingArtifactDescriptor] = []
         artifact_commit_contract_complete = True
@@ -1534,6 +1596,12 @@ def run_formal_panel(
                     pair_candidate_stocks.append(
                         _pair_candidate_payload_for_day(payload, code=code)
                     )
+                    pair_candidate_fingerprints[code] = str(
+                        payload["pair_candidate_fingerprint"]
+                    )
+                    p1_value = payload.get("p1_artifact_equivalence_pass")
+                    if p1_value is not None:
+                        p1_artifact_equivalence.append(bool(p1_value))
                 except (KeyError, TypeError, ValueError) as exc:
                     day_error = (
                         f"invalid pair candidate telemetry for {day} {code}: {exc}"
@@ -1665,6 +1733,12 @@ def run_formal_panel(
                         ),
                     }
                 )
+                pair_candidate_fingerprints[code] = _pair_candidate_fingerprint(
+                    empty
+                )
+                empty_p1 = _p1_artifact_equivalence(empty)
+                if empty_p1 is not None:
+                    p1_artifact_equivalence.append(empty_p1)
                 if hasattr(empty.pair_candidates, "close"):
                     empty.pair_candidates.close(
                         remove_owned_staging=(
@@ -1773,9 +1847,21 @@ def run_formal_panel(
                 "train_artifact_approval_status": context["fingerprint"][
                     "train_artifact_approval_status"
                 ],
+                "train_artifact_approval_id": context["fingerprint"][
+                    "train_artifact_approval_id"
+                ],
                 "formal_day_fingerprint": context["fingerprint"]["fingerprint"],
                 "artifact_bucket_count": bucket_count,
             },
+        )
+        visible_day_artifacts = resolve_day_artifact_paths(
+            day_generation.artifact_root
+        )
+        orphan_visibility_audit_pass = all(
+            path.resolve().is_relative_to(
+                day_generation.generation_root.resolve()
+            )
+            for path in visible_day_artifacts.values()
         )
         compactor.cleanup_scratch()
         day_result_validation_seconds = (
@@ -1971,6 +2057,36 @@ def run_formal_panel(
                     else "FAIL"
                 ),
             },
+            "pair_candidate_fingerprint": hashlib.sha256(
+                json.dumps(
+                    pair_candidate_fingerprints,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest(),
+            "pair_candidate_fingerprints_by_code": dict(
+                sorted(pair_candidate_fingerprints.items())
+            ),
+            "p1_artifact_equivalence_pass": bool(
+                len(p1_artifact_equivalence) == len(context["expected_codes"])
+                and all(p1_artifact_equivalence)
+            ),
+            "p2_calibration_equivalence_pass": bool(
+                scoring_mode == "shadow"
+                and len(pair_shadow_gates) == len(context["expected_codes"])
+                and all(row["p2_pass"] for row in pair_shadow_gates)
+            ),
+            "p3_reducer_equivalence_pass": bool(
+                scoring_mode == "shadow"
+                and len(pair_shadow_gates) == len(context["expected_codes"])
+                and all(row["p3_pass"] for row in pair_shadow_gates)
+            ),
+            "orphan_visibility_audit_pass": orphan_visibility_audit_pass,
+            "raw_l2_artifact_audit_pass": all(
+                not descriptor.contains_raw_l2_rows
+                and "raw_l2" not in descriptor.artifact.lower()
+                for descriptor in committed_descriptors
+            ),
             "compaction_buffer_bytes": compactor.retained_bytes(),
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
@@ -2094,8 +2210,10 @@ def _day_fingerprint(
     engine: FormalFactorEngine,
     formal_columns: Sequence[str],
     train_artifact_mode: str = "full",
+    train_artifact_approval_id: str = "",
     pair_scoring_mode: str = "store",
 ) -> dict[str, object]:
+    approval_id = str(train_artifact_approval_id).strip()
     artifact_schema = (
         PAIR_CANDIDATE_SCHEMA_VERSION
         if train_artifact_mode == "full"
@@ -2104,6 +2222,8 @@ def _day_fingerprint(
     approval_status = (
         "safe_default_full"
         if train_artifact_mode == "full"
+        else "explicit_nondefault_approved"
+        if approval_id
         else "explicit_nondefault_pending_default_approval"
     )
     artifact_config_hash = hashlib.sha256(
@@ -2112,6 +2232,7 @@ def _day_fingerprint(
                 "mode": train_artifact_mode,
                 "schema": artifact_schema,
                 "approval_status": approval_status,
+                "approval_id": approval_id,
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -2127,6 +2248,7 @@ def _day_fingerprint(
         "train_artifact_mode": str(train_artifact_mode),
         "train_artifact_schema": artifact_schema,
         "train_artifact_approval_status": approval_status,
+        "train_artifact_approval_id": approval_id,
         "train_artifact_config_hash": artifact_config_hash,
         "pair_scoring_mode": str(pair_scoring_mode),
         "registry_hash": engine.catalog.registry_hash,
@@ -2286,6 +2408,12 @@ def _completed_day_matches(
                 "pair_scoring_mode": fingerprint.get("pair_scoring_mode", "store"),
                 "train_artifact_config_hash": fingerprint[
                     "train_artifact_config_hash"
+                ],
+                "train_artifact_approval_status": fingerprint[
+                    "train_artifact_approval_status"
+                ],
+                "train_artifact_approval_id": fingerprint[
+                    "train_artifact_approval_id"
                 ],
                 "formal_day_fingerprint": fingerprint["fingerprint"],
             },

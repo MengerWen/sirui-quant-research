@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import statistics
 import subprocess
 import sys
 import time
@@ -26,6 +27,11 @@ FORMAL_SHARED_ARTIFACT_BASELINE_REVISION = (
     "0f96bd77649760e0342e39482f830a0b57d08179"
 )
 FORMAL_HEAVY_STOCK_CODES = ("000725", "300059", "000955")
+FINAL_BENCHMARK_CONFIGS = (
+    ("full", "store", "day-v2"),
+    ("shadow", "shadow", "day-v2"),
+    ("sufficient", "stream", "compacted-day-v2"),
+)
 SIZE_PATTERN = re.compile(r"^([1-9][0-9]*)([KMGT]?)$", re.IGNORECASE)
 FORMAL_SUMMARY_PATTERN = re.compile(
     r"formal-panel dates=1 processed=1 skipped=0 failed=0"
@@ -878,6 +884,10 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     cache_retained_bytes = dict(
         execution.get("cache_retained_bytes", {})
     )
+    artifact_retained_bytes = dict(
+        execution.get("artifact_retained_bytes", {})
+    )
+    final_release_gate = dict(report.get("final_release_gate", {}))
     pair_reduction_counts = dict(
         execution.get("pair_reduction_counts", {})
     )
@@ -908,6 +918,7 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         "# Single-day formal benchmark",
         "",
         f"- Status: **{report.get('status', 'UNKNOWN')}**",
+        f"- Final release gate: **{final_release_gate.get('status', 'NOT_EVALUATED')}**",
         f"- Date: `{report.get('date')}`",
         f"- Revision: `{report.get('revision')}`",
         f"- Baseline revision: `{report.get('baseline_revision')}`",
@@ -1079,6 +1090,16 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         )
     else:
         lines.append("- No retained-byte diagnostics were recorded.")
+    lines.extend(["", "### Artifact retained bytes", ""])
+    if artifact_retained_bytes:
+        for name, value in sorted(artifact_retained_bytes.items()):
+            lines.append(f"- `{name}`: {int(value):,}")
+        lines.append(
+            f"- `compaction_buffer_bytes`: "
+            f"{int(execution.get('compaction_buffer_bytes', 0)):,}"
+        )
+    else:
+        lines.append("- No artifact retained-byte diagnostics were recorded.")
     if pair_reduction_counts:
         lines.extend(["", "### Pair reduction plan", ""])
         for name, value in sorted(pair_reduction_counts.items()):
@@ -1112,6 +1133,9 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         ]
     )
     for name, passed in sorted(validations.items()):
+        lines.append(f"- `{name}`: {'PASS' if passed else 'FAIL'}")
+    lines.extend(["", "## Final release gate D", ""])
+    for name, passed in sorted(dict(final_release_gate.get("gates", {})).items()):
         lines.append(f"- `{name}`: {'PASS' if passed else 'FAIL'}")
     lines.extend(
         [
@@ -1436,6 +1460,7 @@ def _summarize(args: argparse.Namespace) -> int:
             "placebo_sufficient": "placebo_sufficient",
             "performance": "performance",
             "stage2": "stage2",
+            "formal_artifacts": "formal_artifacts",
         }.items()
     }
     output_categories["total"] = tree_stats(args.output_root)
@@ -1593,6 +1618,12 @@ def _summarize(args: argparse.Namespace) -> int:
         "cache_retained_bytes": dict(
             day_values.get("cache_retained_bytes", {})
         ),
+        "artifact_retained_bytes": dict(
+            day_values.get("artifact_retained_bytes", {})
+        ),
+        "compaction_buffer_bytes": int(
+            day_values.get("compaction_buffer_bytes", 0)
+        ),
         "top_cache_retained_stocks": list(
             day_values.get("top_cache_retained_stocks", ())
         ),
@@ -1727,6 +1758,9 @@ def _summarize(args: argparse.Namespace) -> int:
         "train_artifact_approval_status": str(
             day_values.get("train_artifact_approval_status", "")
         ),
+        "train_artifact_approval_id": str(
+            day_values.get("train_artifact_approval_id", "")
+        ),
         "pair_scoring_mode": str(day_values.get("pair_scoring_mode", "")),
         "pair_storage_schema": str(
             day_values.get("pair_candidate_schema_version", "pair_candidates_v2")
@@ -1753,10 +1787,99 @@ def _summarize(args: argparse.Namespace) -> int:
         "placebo_sufficient": _tree_structure_fingerprint(
             args.output_root / "placebo_sufficient"
         ),
+        "formal_artifacts": _tree_structure_fingerprint(
+            args.output_root / "formal_artifacts"
+        ),
+        "candidate_fingerprint": day_values.get(
+            "pair_candidate_fingerprint"
+        ),
+        "orphan_visibility_audit_pass": day_values.get(
+            "orphan_visibility_audit_pass"
+        ),
+        "raw_l2_artifact_audit_pass": day_values.get(
+            "raw_l2_artifact_audit_pass"
+        ),
         "run_fingerprint": day_values.get("fingerprint"),
     }
+    projection_728_bytes = total_output_bytes * 728
+    equivalence = {
+        "p1_artifact_equivalence": bool(
+            day_values.get("p1_artifact_equivalence_pass") is True
+        ),
+        "p2_calibration_equivalence": bool(
+            day_values.get("p2_calibration_equivalence_pass") is True
+        ),
+        "p3_reducer_equivalence": bool(
+            day_values.get("p3_reducer_equivalence_pass") is True
+        ),
+    }
+    swap_peak = resource_usage.get("memory_swap_peak_bytes")
+    memory_events_raw = resource_usage.get("memory_events_delta")
+    memory_events = (
+        dict(memory_events_raw)
+        if isinstance(memory_events_raw, Mapping)
+        else {}
+    )
+    throttled_seconds = resource_usage.get("cpu_throttled_seconds")
+    resource_evidence_complete = bool(
+        isinstance(swap_peak, (int, float))
+        and not isinstance(swap_peak, bool)
+        and {"oom", "oom_kill"}.issubset(memory_events)
+        and isinstance(throttled_seconds, (int, float))
+        and not isinstance(throttled_seconds, bool)
+    )
+    final_gates = {
+        "wall_seconds_at_most_900": wall_seconds <= 900.0,
+        "peak_memory_gib_at_most_18": memory_peak <= 18 * 1024**3,
+        "files_at_most_256_per_day": int(
+            output_categories["total"]["files"]
+        ) <= 256,
+        "bytes_at_most_0_50_gib_per_day": total_output_bytes <= 0.50 * 1024**3,
+        "training_728_projection_at_most_400_gib": (
+            projection_728_bytes <= 400 * 1024**3
+        ),
+        "all_equivalence_pass": all(equivalence.values()),
+        "zero_swap_oom_throttling": (
+            isinstance(swap_peak, (int, float))
+            and not isinstance(swap_peak, bool)
+            and float(swap_peak) == 0.0
+            and int(memory_events.get("oom", 0)) == 0
+            and int(memory_events.get("oom_kill", 0)) == 0
+            and isinstance(throttled_seconds, (int, float))
+            and not isinstance(throttled_seconds, bool)
+            and float(throttled_seconds) == 0.0
+        ),
+        "orphan_visibility_audit": (
+            day_values.get("orphan_visibility_audit_pass") is True
+        ),
+        "raw_l2_not_persisted": (
+            day_values.get("raw_l2_artifact_audit_pass") is True
+        ),
+    }
+    final_evidence_complete = all(
+        key in day_values
+        for key in (
+            "p1_artifact_equivalence_pass",
+            "p2_calibration_equivalence_pass",
+            "p3_reducer_equivalence_pass",
+            "orphan_visibility_audit_pass",
+            "raw_l2_artifact_audit_pass",
+        )
+    ) and resource_evidence_complete
+    final_release_gate = {
+        "status": (
+            "PASS"
+            if final_evidence_complete and all(final_gates.values())
+            else "FAIL"
+            if final_evidence_complete
+            else "PENDING_SERVER"
+        ),
+        "evidence_complete": final_evidence_complete,
+        "equivalence": equivalence,
+        "gates": final_gates,
+    }
     report: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": status,
         "date": args.date,
         "revision": args.revision,
@@ -1769,6 +1892,7 @@ def _summarize(args: argparse.Namespace) -> int:
                 "因子/algobench/tests/_formal_pairing_reference.py"
             ),
         },
+        "commit_layout": str(getattr(args, "commit_layout", "day-v2")),
         "memory_max": args.memory_max,
         "workers": {
             "cpu_quota": resource_configuration.get("cpu_quota"),
@@ -1801,12 +1925,27 @@ def _summarize(args: argparse.Namespace) -> int:
         "execution_observability": execution_observability,
         "telemetry_completeness": telemetry_completeness,
         "performance_comparisons": performance_comparisons,
+        "final_release_gate": final_release_gate,
+        "system_file_operation_counters": {
+            "io_read_operations": int(resource_usage.get("io_read_operations", 0)),
+            "io_write_operations": int(resource_usage.get("io_write_operations", 0)),
+            "io_read_bytes": int(resource_usage.get("io_read_bytes", 0)),
+            "io_write_bytes": int(resource_usage.get("io_write_bytes", 0)),
+            "cpu_user_seconds": float(resource_usage.get("cpu_user_seconds", 0.0)),
+            "cpu_system_seconds": float(
+                resource_usage.get("cpu_system_seconds", 0.0)
+            ),
+            "output_files": int(output_categories["total"]["files"]),
+            "output_directories": int(
+                output_categories["total"]["directories"]
+            ),
+        },
         "outputs": output_categories,
         "naive_linear_projection": {
             "four_days_wall_seconds": wall_seconds * 4,
             "four_days_output_bytes": total_output_bytes * 4,
             "training_728_wall_seconds": wall_seconds * 728,
-            "training_728_output_bytes": total_output_bytes * 728,
+            "training_728_output_bytes": projection_728_bytes,
         },
         "validations": validations,
         "guard": guard,
@@ -1872,6 +2011,281 @@ def _summarize(args: argparse.Namespace) -> int:
     return 0
 
 
+def aggregate_benchmark_matrix(
+    result_paths: Sequence[str | Path],
+) -> dict[str, Any]:
+    """Keep raw repeats and medians for the three release configurations."""
+
+    grouped: dict[tuple[str, str, str], list[dict[str, object]]] = {}
+    for raw_path in result_paths:
+        path = Path(raw_path)
+        report = _read_json_mapping(path)
+        key = (
+            str(report.get("train_artifact_mode", "")),
+            str(report.get("pair_scoring_mode", "")),
+            str(report.get("commit_layout", "")),
+        )
+        grouped.setdefault(key, []).append({**report, "source_result": str(path)})
+    wrong_repeat_counts = {
+        key: len(grouped.get(key, ()))
+        for key in FINAL_BENCHMARK_CONFIGS
+        if len(grouped.get(key, ())) != 3
+    }
+    extra = sorted(set(grouped).difference(FINAL_BENCHMARK_CONFIGS))
+    if wrong_repeat_counts or extra:
+        raise ValueError(
+            f"benchmark matrix requires three repeats per final config; "
+            f"counts={wrong_repeat_counts} extra={extra}"
+        )
+
+    configurations: dict[str, object] = {}
+    all_fingerprints: list[str] = []
+    all_reports: list[dict[str, object]] = []
+    all_execution_pass = True
+    for key in FINAL_BENCHMARK_CONFIGS:
+        repeats = grouped[key]
+        all_reports.extend(repeats)
+        metrics = {
+            "wall_seconds": [float(value["wall_seconds"]) for value in repeats],
+            "peak_memory_bytes": [
+                float(dict(value.get("resource_usage", {})).get("memory_peak_bytes", 0))
+                for value in repeats
+            ],
+            "output_files": [
+                float(dict(dict(value.get("outputs", {})).get("total", {})).get("files", 0))
+                for value in repeats
+            ],
+            "output_bytes": [
+                float(dict(dict(value.get("outputs", {})).get("total", {})).get("bytes", 0))
+                for value in repeats
+            ],
+            "retained_bytes": [
+                float(
+                    sum(
+                        int(item)
+                        for item in dict(
+                            dict(value.get("execution_observability", {})).get(
+                                "artifact_retained_bytes", {}
+                            )
+                        ).values()
+                    )
+                    + int(
+                        dict(value.get("execution_observability", {})).get(
+                            "compaction_buffer_bytes", 0
+                        )
+                    )
+                )
+                for value in repeats
+            ],
+        }
+        fingerprints = [
+            str(
+                dict(value.get("artifact_comparison_summary", {})).get(
+                    "candidate_fingerprint", ""
+                )
+            )
+            for value in repeats
+        ]
+        all_fingerprints.extend(fingerprints)
+        all_execution_pass = all_execution_pass and all(
+            value.get("schema_version") == 2
+            and value.get("status") == "PASS"
+            for value in repeats
+        )
+        name = "/".join(key)
+        configurations[name] = {
+            "train_artifact_mode": key[0],
+            "pair_scoring_mode": key[1],
+            "commit_layout": key[2],
+            "raw_repeats": repeats,
+            "median": {
+                metric: statistics.median(values)
+                for metric, values in metrics.items()
+            },
+            "candidate_fingerprints": fingerprints,
+            "candidate_fingerprint_equal": bool(
+                fingerprints[0] and len(set(fingerprints)) == 1
+            ),
+        }
+    sufficient = dict(configurations["sufficient/stream/compacted-day-v2"])
+    full = dict(configurations["full/store/day-v2"])
+    shadow = dict(configurations["shadow/shadow/day-v2"])
+    medians = dict(sufficient["median"])
+    full_and_shadow = [
+        *list(full["raw_repeats"]),
+        *list(shadow["raw_repeats"]),
+    ]
+    shadow_repeats = list(shadow["raw_repeats"])
+    sufficient_repeats = list(sufficient["raw_repeats"])
+
+    stable_identity_fields = (
+        "date",
+        "revision",
+        "benchmark_date",
+        "universe_hash",
+        "registry_hash",
+        "scorer_registry_hash",
+        "baseline_revision",
+    )
+    benchmark_identity_consistent = all(
+        bool(str(all_reports[0].get(field, "")))
+        and len({str(report.get(field, "")) for report in all_reports}) == 1
+        for field in stable_identity_fields
+    ) and all(
+        len(
+            {
+                str(report.get("config_hash", ""))
+                for report in dict(configuration)["raw_repeats"]
+            }
+        )
+        == 1
+        for configuration in configurations.values()
+    )
+
+    candidate_fingerprint_equal = bool(
+        all_fingerprints[0] and len(set(all_fingerprints)) == 1
+    )
+    p1_pass = candidate_fingerprint_equal and all(
+        dict(report.get("final_release_gate", {}))
+        .get("equivalence", {})
+        .get("p1_artifact_equivalence")
+        is True
+        for report in full_and_shadow
+    )
+    p2_pass = all(
+        dict(report.get("final_release_gate", {}))
+        .get("equivalence", {})
+        .get("p2_calibration_equivalence")
+        is True
+        for report in shadow_repeats
+    )
+    p3_pass = all(
+        dict(report.get("final_release_gate", {}))
+        .get("equivalence", {})
+        .get("p3_reducer_equivalence")
+        is True
+        for report in shadow_repeats
+    )
+    approval_recorded = all(
+        report.get("train_artifact_approval_status")
+        == "explicit_nondefault_approved"
+        and bool(str(report.get("train_artifact_approval_id", "")).strip())
+        for report in sufficient_repeats
+    )
+    def zero_resource_events(report: Mapping[str, object]) -> bool:
+        resource = dict(report.get("resource_usage", {}))
+        events_raw = resource.get("memory_events_delta")
+        if not isinstance(events_raw, Mapping):
+            return False
+        events = dict(events_raw)
+        swap = resource.get("memory_swap_peak_bytes")
+        throttled = resource.get("cpu_throttled_seconds")
+        return bool(
+            isinstance(swap, (int, float))
+            and not isinstance(swap, bool)
+            and float(swap) == 0.0
+            and {"oom", "oom_kill"}.issubset(events)
+            and int(events["oom"]) == 0
+            and int(events["oom_kill"]) == 0
+            and isinstance(throttled, (int, float))
+            and not isinstance(throttled, bool)
+            and float(throttled) == 0.0
+        )
+
+    zero_swap_oom_throttling = all(
+        zero_resource_events(report) for report in all_reports
+    )
+    orphan_visibility_pass = all(
+        dict(report.get("artifact_comparison_summary", {})).get(
+            "orphan_visibility_audit_pass"
+        )
+        is True
+        for report in all_reports
+    )
+    raw_l2_audit_pass = all(
+        dict(report.get("artifact_comparison_summary", {})).get(
+            "raw_l2_artifact_audit_pass"
+        )
+        is True
+        for report in all_reports
+    )
+    equivalence = {
+        "p1_artifact_equivalence": p1_pass,
+        "p2_calibration_equivalence": p2_pass,
+        "p3_reducer_equivalence": p3_pass,
+    }
+    gates = {
+        "three_repeats_each": all(
+            len(dict(value)["raw_repeats"]) == 3
+            for value in configurations.values()
+        ),
+        "all_execution_validations_pass": all_execution_pass,
+        "benchmark_identity_consistent": benchmark_identity_consistent,
+        "candidate_fingerprint_equal": candidate_fingerprint_equal,
+        "all_equivalence_pass": all(equivalence.values()),
+        "nondefault_mode_approval_recorded": approval_recorded,
+        "zero_swap_oom_throttling": zero_swap_oom_throttling,
+        "orphan_visibility_audit": orphan_visibility_pass,
+        "raw_l2_not_persisted": raw_l2_audit_pass,
+        "median_wall_seconds_at_most_900": medians["wall_seconds"] <= 900.0,
+        "median_peak_memory_gib_at_most_18": (
+            medians["peak_memory_bytes"] <= 18 * 1024**3
+        ),
+        "median_files_at_most_256": medians["output_files"] <= 256,
+        "median_bytes_at_most_0_50_gib": (
+            medians["output_bytes"] <= 0.50 * 1024**3
+        ),
+        "median_728_projection_at_most_400_gib": (
+            medians["output_bytes"] * 728 <= 400 * 1024**3
+        ),
+    }
+    return {
+        "schema_version": "formal_release_benchmark_matrix_v1",
+        "required_configurations": [list(value) for value in FINAL_BENCHMARK_CONFIGS],
+        "configurations": configurations,
+        "equivalence": equivalence,
+        "gates": gates,
+        "status": "PASS" if all(gates.values()) else "FAIL",
+    }
+
+
+def _write_matrix_markdown(path: Path, payload: Mapping[str, object]) -> None:
+    lines = [
+        "# Formal release benchmark matrix",
+        "",
+        f"- Status: **{payload['status']}**",
+        "- Server evidence: three raw repeats per configuration; medians are not best runs.",
+        "",
+        "## Configuration medians",
+        "",
+        "| Configuration | Wall (s) | Peak memory (GiB) | Files | Output (GiB) | Retained (GiB) |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for name, raw in dict(payload["configurations"]).items():
+        median = dict(dict(raw)["median"])
+        lines.append(
+            f"| `{name}` | {float(median['wall_seconds']):.3f} | "
+            f"{float(median['peak_memory_bytes']) / 1024**3:.3f} | "
+            f"{int(median['output_files'])} | "
+            f"{float(median['output_bytes']) / 1024**3:.3f} | "
+            f"{float(median['retained_bytes']) / 1024**3:.3f} |"
+        )
+    lines.extend(("", "## Gate D", ""))
+    for name, passed in dict(payload["gates"]).items():
+        lines.append(f"- {name}: {'PASS' if passed else 'FAIL'}")
+    _atomic_write_text(path, "\n".join(lines) + "\n")
+
+
+def _aggregate(args: argparse.Namespace) -> int:
+    payload = aggregate_benchmark_matrix(args.result)
+    _atomic_write_json(args.output_json, payload)
+    _write_matrix_markdown(args.output_md, payload)
+    _emit(f"FORMAL_RELEASE_MATRIX_STATUS={payload['status']}")
+    _emit(f"FORMAL_RELEASE_MATRIX_RESULT={args.output_json.resolve()}")
+    _emit(f"FORMAL_RELEASE_MATRIX_SUMMARY={args.output_md.resolve()}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
@@ -1907,7 +2321,20 @@ def build_parser() -> argparse.ArgumentParser:
     summarize.add_argument("--scheduler-manifest", type=Path, required=True)
     summarize.add_argument("--result-json", type=Path, required=True)
     summarize.add_argument("--summary-md", type=Path, required=True)
+    summarize.add_argument(
+        "--commit-layout",
+        choices=("day-v2", "compacted-day-v2"),
+        default="day-v2",
+    )
     summarize.set_defaults(handler=_summarize)
+    aggregate = subparsers.add_parser(
+        "aggregate",
+        help="aggregate three repeats of each final release configuration",
+    )
+    aggregate.add_argument("--result", type=Path, action="append", required=True)
+    aggregate.add_argument("--output-json", type=Path, required=True)
+    aggregate.add_argument("--output-md", type=Path, required=True)
+    aggregate.set_defaults(handler=_aggregate)
     return parser
 
 
