@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, fields, replace
 import math
 from pathlib import Path
+import re
 import time
 from types import MappingProxyType
 from typing import Mapping, Protocol, Sequence
@@ -20,6 +21,67 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import formal_pairing as pairing
+
+
+PAIR_STREAM_TELEMETRY_PHASES = (
+    "pair_stream_prepare",
+    "pair_window_enumeration",
+    "pair_overlap_lookup",
+    "pair_arrow_encode",
+    "pair_dispatch_total",
+    "pair_dispatch_remainder",
+    "pair_parquet_consume",
+    "pair_summary_consume",
+    "pair_calibration_derive",
+    "pair_calibration_hash",
+    "pair_calibration_reduce",
+    "pair_score_derive",
+    "pair_score_reduce",
+    "pair_sink_finish",
+    "pair_fingerprint",
+)
+PAIR_STREAM_TOP_LEVEL_PHASES = (
+    "pair_stream_prepare",
+    "pair_window_enumeration",
+    "pair_overlap_lookup",
+    "pair_arrow_encode",
+    "pair_dispatch_total",
+    "pair_sink_finish",
+    "pair_fingerprint",
+)
+
+
+@dataclass(frozen=True)
+class PairStreamTelemetry:
+    enabled: bool
+    phase_seconds: Mapping[str, float]
+    sinks: Mapping[str, Mapping[str, int | float]]
+
+    def __post_init__(self) -> None:
+        phases = {
+            name: float(self.phase_seconds.get(name, 0.0))
+            for name in PAIR_STREAM_TELEMETRY_PHASES
+        }
+        for name, value in phases.items():
+            if not math.isfinite(value) or value < 0.0:
+                raise ValueError(
+                    f"pair stream telemetry phase {name} must be finite and non-negative"
+                )
+        sinks = {
+            str(name): MappingProxyType(dict(values))
+            for name, values in self.sinks.items()
+        }
+        object.__setattr__(self, "phase_seconds", MappingProxyType(phases))
+        object.__setattr__(self, "sinks", MappingProxyType(sinks))
+
+    def as_payload(self) -> dict[str, object]:
+        return {
+            "enabled": bool(self.enabled),
+            "phase_seconds": dict(self.phase_seconds),
+            "sinks": {
+                name: dict(values) for name, values in self.sinks.items()
+            },
+        }
 
 
 class PairCandidateSink(Protocol):
@@ -36,14 +98,47 @@ class PairCandidateSink(Protocol):
 class PairCandidateStreamResult:
     stats: pairing.PairCandidateBuildStats
     sink_results: tuple[object, ...]
+    telemetry: PairStreamTelemetry
+
+
+def _sink_kind(sink: PairCandidateSink) -> str:
+    explicit = getattr(sink, "_pair_sink_kind", None)
+    if explicit:
+        return str(explicit)
+    name = type(sink).__name__.lstrip("_")
+    for suffix in ("PairCandidateSink", "Sink"):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() or "unknown"
 
 
 class _PairSinkDispatcher:
-    def __init__(self, sinks: Sequence[PairCandidateSink]) -> None:
+    def __init__(
+        self,
+        sinks: Sequence[PairCandidateSink],
+        *,
+        telemetry_enabled: bool,
+    ) -> None:
         if not sinks:
             raise ValueError("at least one pair candidate sink is required")
         self._sinks = tuple(sinks)
         self._started: list[PairCandidateSink] = []
+        self._telemetry_enabled = bool(telemetry_enabled)
+        self._observations = [
+            {
+                "kind": _sink_kind(sink),
+                "consume_calls": 0,
+                "consume_rows": 0,
+                "consume_seconds": 0.0,
+                "finish_seconds": 0.0,
+            }
+            for sink in self._sinks
+        ]
+        for sink in self._sinks:
+            setter = getattr(sink, "set_telemetry_enabled", None)
+            if callable(setter):
+                setter(self._telemetry_enabled)
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         for sink in self._sinks:
@@ -53,15 +148,37 @@ class _PairSinkDispatcher:
                 metadata=MappingProxyType(dict(metadata)),
             )
 
-    def consume(self, batch: pa.RecordBatch) -> None:
+    def consume(self, batch: pa.RecordBatch) -> float:
         # Arrow arrays are immutable.  A distinct RecordBatch view also keeps
         # sink-local Python object mutation from affecting the next consumer.
-        for sink in self._started:
+        dispatch_started = (
+            time.perf_counter() if self._telemetry_enabled else None
+        )
+        for index, sink in enumerate(self._started):
+            sink_started = (
+                time.perf_counter() if self._telemetry_enabled else None
+            )
             sink.consume(batch.slice(0, batch.num_rows))
+            if sink_started is not None:
+                observation = self._observations[index]
+                observation["consume_calls"] = int(
+                    observation["consume_calls"]
+                ) + 1
+                observation["consume_rows"] = int(
+                    observation["consume_rows"]
+                ) + int(batch.num_rows)
+                observation["consume_seconds"] = float(
+                    observation["consume_seconds"]
+                ) + (time.perf_counter() - sink_started)
+        return (
+            0.0
+            if dispatch_started is None
+            else time.perf_counter() - dispatch_started
+        )
 
     def finish(
         self, *, stats: pairing.PairCandidateBuildStats
-    ) -> tuple[object, ...]:
+    ) -> tuple[tuple[object, ...], float]:
         results: list[object | None] = [None] * len(self._started)
         # Complete purely in-memory reducers before any sink that publishes a
         # visible artifact.  Therefore a reducer finish failure cannot expose
@@ -72,9 +189,60 @@ class _PairSinkDispatcher:
                 getattr(self._started[index], "_publishes_on_finish", False)
             ),
         )
+        finish_started = (
+            time.perf_counter() if self._telemetry_enabled else None
+        )
         for index in order:
+            sink_started = (
+                time.perf_counter() if self._telemetry_enabled else None
+            )
             results[index] = self._started[index].finish(stats=stats)
-        return tuple(results)
+            if sink_started is not None:
+                self._observations[index]["finish_seconds"] = (
+                    time.perf_counter() - sink_started
+                )
+        return (
+            tuple(results),
+            0.0
+            if finish_started is None
+            else time.perf_counter() - finish_started,
+        )
+
+    def telemetry(self) -> Mapping[str, Mapping[str, int | float]]:
+        if not self._telemetry_enabled:
+            return MappingProxyType({})
+        aggregated: dict[str, dict[str, int | float]] = {}
+        for sink, observation in zip(self._started, self._observations):
+            kind = str(observation["kind"])
+            target = aggregated.setdefault(
+                kind,
+                {
+                    "instance_count": 0,
+                    "consume_calls": 0,
+                    "consume_rows": 0,
+                    "consume_seconds": 0.0,
+                    "finish_seconds": 0.0,
+                    "retained_bytes": 0,
+                },
+            )
+            target["instance_count"] = int(target["instance_count"]) + 1
+            for name in ("consume_calls", "consume_rows"):
+                target[name] = int(target[name]) + int(observation[name])
+            for name in ("consume_seconds", "finish_seconds"):
+                target[name] = float(target[name]) + float(observation[name])
+            retained = getattr(sink, "retained_bytes", None)
+            target["retained_bytes"] = int(target["retained_bytes"]) + (
+                max(0, int(retained())) if callable(retained) else 0
+            )
+            phases = getattr(sink, "telemetry_phase_seconds", None)
+            if callable(phases):
+                for name, value in phases().items():
+                    target[str(name)] = float(target.get(str(name), 0.0)) + float(
+                        value
+                    )
+        return MappingProxyType(
+            {name: MappingProxyType(values) for name, values in aggregated.items()}
+        )
 
     def abort(self, exc: BaseException) -> None:
         for sink in reversed(self._started):
@@ -89,6 +257,7 @@ class ParquetPairCandidateSink:
     """Production sink that writes the existing pair_candidates_v2 artifact."""
 
     _publishes_on_finish = True
+    _pair_sink_kind = "parquet"
 
     def __init__(
         self,
@@ -221,6 +390,11 @@ class ParquetPairCandidateSink:
         if self._temporary is not None and not self._published:
             self._temporary.unlink(missing_ok=True)
 
+    def retained_bytes(self) -> int:
+        return int(self._replacement_order_ids.__sizeof__()) + (
+            len(self._replacement_order_ids) * int(0).__sizeof__()
+        )
+
 
 def produce_pair_candidate_stream(
     lifecycle: pd.DataFrame,
@@ -233,6 +407,7 @@ def produce_pair_candidate_stream(
     batch_config: pairing.PairCandidateBatchConfig = pairing.PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
+    telemetry_enabled: bool = True,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -270,8 +445,10 @@ def produce_pair_candidate_stream(
         "date": artifact_date,
         "code": artifact_code,
     }
-    prepare_seconds = time.perf_counter() - started
-    dispatcher = _PairSinkDispatcher(sinks)
+    dispatcher = _PairSinkDispatcher(
+        sinks,
+        telemetry_enabled=telemetry_enabled,
+    )
 
     basic_rejected_count = 0
     overlap_checked_count = 0
@@ -287,6 +464,7 @@ def produce_pair_candidate_stream(
     window_enumeration_seconds = 0.0
     overlap_lookup_seconds = 0.0
     arrow_encode_seconds = 0.0
+    dispatch_seconds = 0.0
     enumeration_raw_pair_count = 0
     enumeration_basic_rejected_count = 0
     enumeration_segment_rejected_count = 0
@@ -305,6 +483,7 @@ def produce_pair_candidate_stream(
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
         dispatcher.begin(schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V2, metadata=metadata)
+        prepare_seconds = time.perf_counter() - started
         if not segment_lookup.suspended:
             wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
             windows = iter(
@@ -360,7 +539,7 @@ def produce_pair_candidate_stream(
                         raise ValueError(
                             "pair candidate construction produced duplicate edge keys"
                         )
-                dispatcher.consume(batch)
+                dispatch_seconds += dispatcher.consume(batch)
                 candidate_row_count += batch.num_rows
                 batch_count += 1
                 max_output_batch_rows = max(max_output_batch_rows, batch.num_rows)
@@ -395,17 +574,97 @@ def produce_pair_candidate_stream(
             replace_first_traded_count=replace_first_traded_count,
             segment_rejected_count=segment_rejected_count,
             missing_segment_rejected_count=missing_segment_rejected_count,
+            dispatch_seconds=dispatch_seconds,
         )
-        results = dispatcher.finish(stats=stats)
+        results, sink_finish_seconds = dispatcher.finish(stats=stats)
+        sink_telemetry = dispatcher.telemetry()
+        phase_seconds = {
+            name: 0.0 for name in PAIR_STREAM_TELEMETRY_PHASES
+        }
+        if telemetry_enabled:
+            phase_seconds.update(
+                {
+                    "pair_stream_prepare": prepare_seconds,
+                    "pair_window_enumeration": window_enumeration_seconds,
+                    "pair_overlap_lookup": overlap_lookup_seconds,
+                    "pair_arrow_encode": arrow_encode_seconds,
+                    "pair_dispatch_total": dispatch_seconds,
+                    "pair_sink_finish": sink_finish_seconds,
+                }
+            )
+            phase_seconds["pair_parquet_consume"] = float(
+                sink_telemetry.get("parquet", {}).get("consume_seconds", 0.0)
+            )
+            phase_seconds["pair_summary_consume"] = float(
+                sink_telemetry.get("summary", {}).get("consume_seconds", 0.0)
+            )
+            for name in (
+                "pair_calibration_derive",
+                "pair_calibration_hash",
+                "pair_calibration_reduce",
+            ):
+                phase_seconds[name] = float(
+                    sink_telemetry.get("calibration", {}).get(name, 0.0)
+                )
+            for name in ("pair_score_derive", "pair_score_reduce"):
+                phase_seconds[name] = float(
+                    sink_telemetry.get("score", {}).get(name, 0.0)
+                )
+            phase_seconds["pair_fingerprint"] = float(
+                sink_telemetry.get("summary", {}).get(
+                    "pair_fingerprint", 0.0
+                )
+            )
+            dispatch_children = sum(
+                phase_seconds[name]
+                for name in (
+                    "pair_parquet_consume",
+                    "pair_summary_consume",
+                    "pair_calibration_derive",
+                    "pair_calibration_hash",
+                    "pair_calibration_reduce",
+                    "pair_score_derive",
+                    "pair_score_reduce",
+                )
+            )
+            phase_seconds["pair_dispatch_remainder"] = max(
+                0.0,
+                dispatch_seconds - dispatch_children,
+            )
+        final_build_seconds = time.perf_counter() - started
+        final_stats = replace(
+            stats,
+            build_seconds=final_build_seconds,
+            sink_finish_seconds=sink_finish_seconds,
+        )
+        telemetry = PairStreamTelemetry(
+            enabled=telemetry_enabled,
+            phase_seconds=phase_seconds,
+            sinks=sink_telemetry,
+        )
         result_stats = next(
             (
                 result.stats
                 for result in results
                 if isinstance(result, pairing.PairCandidateStore)
             ),
-            stats,
+            final_stats,
         )
-        return PairCandidateStreamResult(stats=result_stats, sink_results=results)
+        result_stats = replace(
+            result_stats,
+            build_seconds=final_build_seconds,
+            dispatch_seconds=dispatch_seconds,
+            sink_finish_seconds=sink_finish_seconds,
+        )
+        for result in results:
+            if isinstance(result, pairing.PairCandidateStore):
+                result.stats = result_stats
+                result._stream_telemetry = telemetry.as_payload()
+        return PairCandidateStreamResult(
+            stats=result_stats,
+            sink_results=results,
+            telemetry=telemetry,
+        )
     except BaseException as exc:
         dispatcher.abort(exc)
         raise

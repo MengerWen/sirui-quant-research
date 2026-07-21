@@ -372,6 +372,22 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                         "max": 1.0,
                     }
                     for phase in (
+                        "pair_stream_prepare",
+                        "pair_window_enumeration",
+                        "pair_overlap_lookup",
+                        "pair_arrow_encode",
+                        "pair_dispatch_total",
+                        "pair_dispatch_remainder",
+                        "pair_parquet_consume",
+                        "pair_summary_consume",
+                        "pair_calibration_derive",
+                        "pair_calibration_hash",
+                        "pair_calibration_reduce",
+                        "pair_score_derive",
+                        "pair_score_reduce",
+                        "pair_sink_finish",
+                        "pair_fingerprint",
+                        "shared_artifact_unattributed",
                         "pair_writer_open",
                         "pair_batch_encode",
                         "pair_batch_write",
@@ -410,6 +426,16 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 "pair_reduction_signature_count": 0,
                 "pair_reduction_group_count": 0,
                 "pair_reduction_burst_count": 0,
+            },
+            "pair_sink_telemetry": {
+                "parquet": {
+                    "instance_count": 2,
+                    "consume_calls": 42,
+                    "consume_rows": 1_234_567,
+                    "consume_seconds": 1.0,
+                    "finish_seconds": 0.2,
+                    "retained_bytes": 0,
+                }
             },
             "top_slow_stocks": [
                 {
@@ -611,6 +637,9 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert execution["max_compute_tasks_in_flight_observed"] == 32
     assert execution["max_busy_workers_observed"] == 16
     assert execution["cache_counts"]["pair_score_cache_hit"] == 11
+    assert execution["pair_sink_telemetry"]["parquet"][
+        "instance_count"
+    ] == 2
     assert execution["specification_counts"] == {
         "pending_calibration": 5,
         "computed": 100,

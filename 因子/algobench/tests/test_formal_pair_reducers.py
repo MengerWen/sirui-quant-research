@@ -190,6 +190,13 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
     assert list(sink.result.burst_evidence[burst_spec]) == _burst_evidence(
         artifacts, PARAMS
     )
+    phase_seconds = sink.telemetry_phase_seconds()
+    assert set(phase_seconds) == {
+        "pair_score_derive",
+        "pair_score_reduce",
+    }
+    assert all(value >= 0.0 for value in phase_seconds.values())
+    assert sink.retained_bytes() > 0
 
 
 def test_local_reducer_retained_bytes_do_not_grow_with_edges_for_fixed_anchor(tmp_path):

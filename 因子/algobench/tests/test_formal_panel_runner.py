@@ -229,6 +229,17 @@ class _FakeScheduler:
                             "pair_candidate_replace_first_live_count": 2,
                             "pair_candidate_replace_first_traded_count": 1,
                             "pair_candidate_batch_row_bound": 10,
+                            "pair_stream_telemetry_enabled": True,
+                            "pair_sink_telemetry": {
+                                "parquet": {
+                                    "instance_count": 1,
+                                    "consume_calls": 2,
+                                    "consume_rows": 12,
+                                    "consume_seconds": 0.01,
+                                    "finish_seconds": 0.002,
+                                    "retained_bytes": 128,
+                                }
+                            },
                         },
                     )
                 )
@@ -397,7 +408,32 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "placebo_order_write",
             "placebo_manifest_write",
             "placebo_data_finalize",
+            "pair_stream_prepare",
+            "pair_window_enumeration",
+            "pair_overlap_lookup",
+            "pair_arrow_encode",
+            "pair_dispatch_total",
+            "pair_dispatch_remainder",
+            "pair_parquet_consume",
+            "pair_summary_consume",
+            "pair_calibration_derive",
+            "pair_calibration_hash",
+            "pair_calibration_reduce",
+            "pair_score_derive",
+            "pair_score_reduce",
+            "pair_sink_finish",
+            "pair_fingerprint",
+            "shared_artifact_unattributed",
         } <= telemetry["stock_day_phase_timing_seconds"].keys()
+        assert telemetry["pair_sink_telemetry"]["parquet"] == {
+            "instance_count": 2,
+            "consume_calls": 4,
+            "consume_rows": 24,
+            "consume_seconds": pytest.approx(0.02),
+            "finish_seconds": pytest.approx(0.004),
+            "retained_bytes": 256,
+        }
+        assert telemetry["parquet_sink_instance_count"] == 2
         assert {
             "day_preflight",
             "day_universe_prepare",

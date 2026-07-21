@@ -86,6 +86,24 @@ FORMAL_WRITE_SUBPHASES = (
     "placebo_manifest_write",
     "placebo_data_finalize",
 )
+FORMAL_PAIR_TELEMETRY_PHASES = (
+    "pair_stream_prepare",
+    "pair_window_enumeration",
+    "pair_overlap_lookup",
+    "pair_arrow_encode",
+    "pair_dispatch_total",
+    "pair_dispatch_remainder",
+    "pair_parquet_consume",
+    "pair_summary_consume",
+    "pair_calibration_derive",
+    "pair_calibration_hash",
+    "pair_calibration_reduce",
+    "pair_score_derive",
+    "pair_score_reduce",
+    "pair_sink_finish",
+    "pair_fingerprint",
+    "shared_artifact_unattributed",
+)
 FORMAL_DAY_PHASES = (
     "day_preflight",
     "day_universe_prepare",
@@ -722,6 +740,9 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     pair_reduction_counts = dict(
         execution.get("pair_reduction_counts", {})
     )
+    pair_sink_telemetry = dict(
+        execution.get("pair_sink_telemetry", {})
+    )
     top_cache_retained_stocks = list(
         execution.get("top_cache_retained_stocks", ())
     )
@@ -883,6 +904,24 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             f"{int(specification_counts.get('pending_calibration', 0)):,} / "
             f"{int(specification_counts.get('computed', 0)):,} / "
             f"{int(specification_counts.get('skipped', 0)):,}"
+        ),
+        "",
+        "### Pair sink telemetry",
+        "",
+        "| Sink | Instances | Consume calls | Consume rows | Consume seconds | Finish seconds | Retained bytes |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        *(
+            [
+                f"| `{name}` | {int(dict(values).get('instance_count', 0)):,} | "
+                f"{int(dict(values).get('consume_calls', 0)):,} | "
+                f"{int(dict(values).get('consume_rows', 0)):,} | "
+                f"{float(dict(values).get('consume_seconds', 0.0)):.3f} | "
+                f"{float(dict(values).get('finish_seconds', 0.0)):.3f} | "
+                f"{int(dict(values).get('retained_bytes', 0)):,} |"
+                for name, values in sorted(pair_sink_telemetry.items())
+            ]
+            if pair_sink_telemetry
+            else ["| _none_ | 0 | 0 | 0 | 0.000 | 0.000 | 0 |"]
         ),
         "",
         "### Stock-day phase distributions (seconds)",
@@ -1183,11 +1222,13 @@ def _summarize(args: argparse.Namespace) -> int:
         else {}
     )
     telemetry_phase_contract_ok = (
-        set(FORMAL_WRITE_SUBPHASES).issubset(stock_day_phases)
+        set((*FORMAL_WRITE_SUBPHASES, *FORMAL_PAIR_TELEMETRY_PHASES)).issubset(
+            stock_day_phases
+        )
         and set(FORMAL_DAY_PHASES).issubset(daily_phases)
         and all(
             float(dict(stock_day_phases[phase]).get("sum", -1.0)) >= 0.0
-            for phase in FORMAL_WRITE_SUBPHASES
+            for phase in (*FORMAL_WRITE_SUBPHASES, *FORMAL_PAIR_TELEMETRY_PHASES)
         )
         and all(float(daily_phases[phase]) >= 0.0 for phase in FORMAL_DAY_PHASES)
     )
@@ -1452,6 +1493,9 @@ def _summarize(args: argparse.Namespace) -> int:
         ),
         "pair_reduction_counts": dict(
             day_values.get("pair_reduction_counts", {})
+        ),
+        "pair_sink_telemetry": dict(
+            day_values.get("pair_sink_telemetry", {})
         ),
         "top_slow_stocks": list(day_values.get("top_slow_stocks", ())),
         "daily_timing_seconds": dict(day_values.get("timing_seconds", {})),

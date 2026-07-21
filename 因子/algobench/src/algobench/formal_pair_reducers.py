@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields, is_dataclass
 import math
+import time
 from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
 
@@ -464,6 +465,8 @@ class _BurstReducer:
 class PairReducerSink:
     """Score each unique signature once and feed all exact bounded reducers."""
 
+    _pair_sink_kind = "score"
+
     def __init__(self, plan: PairReductionPlan) -> None:
         self.plan = plan
         self.locals = {
@@ -485,7 +488,15 @@ class PairReducerSink:
             TransformReductionSpec, Callable[[pd.DataFrame], pd.DataFrame]
         ] = {}
         self._transform_errors: dict[TransformReductionSpec, Exception] = {}
+        self._telemetry_enabled = True
+        self._phase_seconds = {
+            "pair_score_derive": 0.0,
+            "pair_score_reduce": 0.0,
+        }
         self.result: PairReductionResult | None = None
+
+    def set_telemetry_enabled(self, enabled: bool) -> None:
+        self._telemetry_enabled = bool(enabled)
 
     def bind_context(self, artifacts: object) -> None:
         from .formal_scorers import build_pair_stream_transform
@@ -508,10 +519,20 @@ class PairReducerSink:
             self.plan.transform_specs
         ):
             raise RuntimeError("pair transform reducers have no bound artifact context")
+        derive_started = (
+            time.perf_counter() if self._telemetry_enabled else None
+        )
         scored_by_signature = {
             signature: _score_record_batch(batch, signature)
             for signature in self.plan.signatures
         }
+        if derive_started is not None:
+            self._phase_seconds["pair_score_derive"] += (
+                time.perf_counter() - derive_started
+            )
+        reduce_started = (
+            time.perf_counter() if self._telemetry_enabled else None
+        )
         for signature, frame in scored_by_signature.items():
             self.locals[signature].consume_scored(frame)
         for spec, reducer in self.groups.items():
@@ -529,6 +550,10 @@ class PairReducerSink:
                 # A factor-specific blocked condition must not abort production
                 # for unrelated signatures.  The scorer re-raises it later.
                 self._transform_errors[spec] = exc
+        if reduce_started is not None:
+            self._phase_seconds["pair_score_reduce"] += (
+                time.perf_counter() - reduce_started
+            )
 
     def finish(self, *, stats: PairCandidateBuildStats) -> object:
         local = {
@@ -586,6 +611,9 @@ class PairReducerSink:
             for groups in (reducer.split, reducer.merge)
             for frame in groups.values()
         )
+
+    def telemetry_phase_seconds(self) -> Mapping[str, float]:
+        return dict(self._phase_seconds)
 
 
 def _score_record_batch(

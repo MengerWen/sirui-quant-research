@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import fields
+import math
 from pathlib import Path
+import time
 from typing import Mapping
 
 import pandas as pd
@@ -10,6 +12,7 @@ import pyarrow as pa
 import pytest
 
 from algobench.formal_pair_stream import (
+    PAIR_STREAM_TELEMETRY_PHASES,
     PairCandidateSink,
     ParquetPairCandidateSink,
     produce_pair_candidate_stream,
@@ -153,6 +156,82 @@ def test_sinks_observe_same_bounded_immutable_batches_in_order():
     assert first.metadata == second.metadata
     with pytest.raises(TypeError):
         first.metadata["date"] = "mutated"  # type: ignore[index]
+
+    assert set(result.telemetry.phase_seconds) == set(
+        PAIR_STREAM_TELEMETRY_PHASES
+    )
+    assert all(
+        math.isfinite(value) and value >= 0.0
+        for value in result.telemetry.phase_seconds.values()
+    )
+    recording = result.telemetry.sinks["recording"]
+    assert recording["instance_count"] == 2
+    assert recording["consume_calls"] == result.stats.batch_count * 2
+    assert recording["consume_rows"] == result.stats.candidate_row_count * 2
+    assert recording["consume_seconds"] >= 0.0
+    assert recording["finish_seconds"] >= 0.0
+    assert recording["retained_bytes"] == 0
+    assert (
+        result.telemetry.phase_seconds["pair_dispatch_total"]
+        >= result.telemetry.phase_seconds["pair_dispatch_remainder"]
+    )
+
+
+def test_telemetry_toggle_preserves_logical_stream_output():
+    lifecycle, prestate = _inputs()
+    config = PairCandidateBatchConfig(
+        cancel_batch_size=1,
+        max_pairs_per_batch=2,
+        parquet_row_group_rows=2,
+    )
+    enabled_sink = _RecordingSink()
+    started = time.perf_counter()
+    enabled = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(enabled_sink,),
+        batch_config=config,
+        telemetry_enabled=True,
+    )
+    enabled_wall_seconds = time.perf_counter() - started
+    disabled_sink = _RecordingSink()
+    started = time.perf_counter()
+    disabled = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(disabled_sink,),
+        batch_config=config,
+        telemetry_enabled=False,
+    )
+    disabled_wall_seconds = time.perf_counter() - started
+
+    assert pa.Table.from_batches(enabled_sink.batches).equals(
+        pa.Table.from_batches(disabled_sink.batches)
+    )
+    timing = {
+        field.name
+        for field in fields(PairCandidateBuildStats)
+        if field.name.endswith("_seconds")
+    }
+    for field in fields(PairCandidateBuildStats):
+        if field.name not in timing:
+            assert getattr(enabled.stats, field.name) == getattr(
+                disabled.stats, field.name
+            )
+    assert enabled.sink_results == disabled.sink_results
+    assert enabled.telemetry.enabled is True
+    assert disabled.telemetry.enabled is False
+    assert disabled.telemetry.sinks == {}
+    assert all(
+        seconds == 0.0
+        for seconds in disabled.telemetry.phase_seconds.values()
+    )
+    wall_observation = {
+        "enabled_seconds": enabled_wall_seconds,
+        "disabled_seconds": disabled_wall_seconds,
+        "delta_seconds": enabled_wall_seconds - disabled_wall_seconds,
+    }
+    assert all(math.isfinite(value) for value in wall_observation.values())
 
 
 def test_sink_failure_aborts_all_started_sinks_and_does_not_publish(tmp_path):

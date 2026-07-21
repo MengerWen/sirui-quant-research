@@ -47,6 +47,10 @@ from .formal_pairing import (
     build_pair_candidate_store,
     write_pair_candidates,
 )
+from .formal_pair_stream import (
+    PAIR_STREAM_TELEMETRY_PHASES,
+    PAIR_STREAM_TOP_LEVEL_PHASES,
+)
 from .formal_placebo import (
     PlaceboSufficientArtifact,
     build_placebo_sufficient,
@@ -71,18 +75,27 @@ from .paths import (
 
 
 FORMAL_ENGINE_SCHEMA_VERSION = "formal_engine_v1"
+SHARED_ARTIFACT_EXCLUSIVE_PHASES = (
+    "event_window_prepare",
+    "event_prestate_build",
+    "lifecycle_build",
+    *PAIR_STREAM_TOP_LEVEL_PHASES,
+    "pair_replacement_id_collect",
+    "market_impacts_build",
+    "placebo_build",
+    "shared_artifact_unattributed",
+)
 SHARED_ARTIFACT_PHASES = (
     "event_window_prepare",
     "event_prestate_build",
     "lifecycle_build",
     "pair_prepare",
-    "pair_window_enumeration",
-    "pair_overlap_lookup",
-    "pair_arrow_encode",
     "pair_parquet_write",
+    *PAIR_STREAM_TELEMETRY_PHASES,
     "pair_replacement_id_collect",
     "market_impacts_build",
     "placebo_build",
+    "shared_artifact_unattributed",
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
 AGGREGATIONS = ("count", "qty", "amount")
@@ -692,15 +705,16 @@ def build_shared_artifacts(
             additional_sinks=pair_candidate_sinks,
         )
         stats = value.stats
+        stream_telemetry = dict(value.stream_telemetry)
+        stream_phases = dict(stream_telemetry.get("phase_seconds", {}))
         phase_seconds.update(
             {
                 "pair_prepare": float(stats.prepare_seconds),
-                "pair_window_enumeration": float(
-                    stats.window_enumeration_seconds
-                ),
-                "pair_overlap_lookup": float(stats.overlap_lookup_seconds),
-                "pair_arrow_encode": float(stats.arrow_encode_seconds),
                 "pair_parquet_write": float(stats.parquet_write_seconds),
+                **{
+                    name: float(stream_phases.get(name, 0.0))
+                    for name in PAIR_STREAM_TELEMETRY_PHASES
+                },
             }
         )
         return value
@@ -902,6 +916,9 @@ class FormalFactorEngine:
             phase_seconds["shared_artifact_build_total"] = (
                 time.perf_counter() - shared_started
             )
+            phase_seconds["shared_artifact_unattributed"] = phase_seconds[
+                "shared_artifact_build_total"
+            ]
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
             return self._empty_stock_day_result(
                 resolved_code,
@@ -922,6 +939,15 @@ class FormalFactorEngine:
                 name: float(value)
                 for name, value in artifacts.phase_seconds.items()
             }
+        )
+        phase_seconds["shared_artifact_unattributed"] = max(
+            0.0,
+            phase_seconds["shared_artifact_build_total"]
+            - sum(
+                phase_seconds[name]
+                for name in SHARED_ARTIFACT_EXCLUSIVE_PHASES
+                if name != "shared_artifact_unattributed"
+            ),
         )
         baseline_validation_started = time.perf_counter()
         validate_hist_baseline_bundle(

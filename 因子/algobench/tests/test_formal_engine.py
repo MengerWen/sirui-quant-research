@@ -14,6 +14,7 @@ from algobench.formal_engine import (
     PreregisterCatalog,
     ScorerRegistration,
     ScorerRegistry,
+    SHARED_ARTIFACT_EXCLUSIVE_PHASES,
     SHARED_ARTIFACT_PHASES,
     build_shared_artifacts,
     diagnostic_column,
@@ -236,12 +237,14 @@ def test_stock_day_shared_phase_telemetry_is_attributable():
     result = engine.run_stock_day(_synthetic_events())
 
     assert set(SHARED_ARTIFACT_PHASES).issubset(result.phase_seconds)
-    subphase_total = sum(
-        result.phase_seconds[name] for name in SHARED_ARTIFACT_PHASES
+    exclusive_total = sum(
+        result.phase_seconds[name]
+        for name in SHARED_ARTIFACT_EXCLUSIVE_PHASES
     )
-    assert subphase_total <= (
-        result.phase_seconds["shared_artifact_build_total"] + 0.05
+    assert exclusive_total == pytest.approx(
+        result.phase_seconds["shared_artifact_build_total"], abs=0.05
     )
+    assert result.phase_seconds["shared_artifact_unattributed"] >= 0.0
     stats = result.pair_candidates.stats
     assert stats.raw_pair_count == (
         stats.basic_rejected_count

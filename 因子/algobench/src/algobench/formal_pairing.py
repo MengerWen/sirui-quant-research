@@ -242,6 +242,9 @@ class PairCandidateBuildStats:
     replace_first_traded_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
+    dispatch_seconds: float = 0.0
+    sink_finish_seconds: float = 0.0
+    fingerprint_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         for field in fields(self):
@@ -284,6 +287,11 @@ class PairCandidateStore:
     _logical_fingerprint: str | None = None
     _pair_reduction_result: object | None = None
     _pair_scoring_mode: str = "store"
+    _stream_telemetry: Mapping[str, object] = field(default_factory=dict)
+
+    @property
+    def stream_telemetry(self) -> Mapping[str, object]:
+        return MappingProxyType(dict(self._stream_telemetry))
 
     def __post_init__(self) -> None:
         self.path = Path(self.path)

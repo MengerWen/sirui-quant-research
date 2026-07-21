@@ -160,6 +160,7 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
 
     if isinstance(store, PairCandidateStore):
         stats = store.stats
+        stream_telemetry = dict(store.stream_telemetry)
         return {
             "pair_candidate_raw_pair_count": int(stats.raw_pair_count),
             "pair_candidate_basic_rejected_count": int(
@@ -200,6 +201,12 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
                 stats.replace_first_traded_count
             ),
             "pair_candidate_batch_row_bound": int(store.batch_size),
+            "pair_stream_telemetry_enabled": bool(
+                stream_telemetry.get("enabled", False)
+            ),
+            "pair_sink_telemetry": dict(
+                stream_telemetry.get("sinks", {})
+            ),
         }
     # Test doubles and legacy no-data callers may still expose an empty frame.
     if store is None or (isinstance(store, pd.DataFrame) and store.empty):
@@ -227,6 +234,8 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_replace_first_live_count": 0,
             "pair_candidate_replace_first_traded_count": 0,
             "pair_candidate_batch_row_bound": 250_000,
+            "pair_stream_telemetry_enabled": True,
+            "pair_sink_telemetry": {},
         }
     raise TypeError("pair candidate telemetry requires a PairCandidateStore")
 
@@ -271,6 +280,12 @@ def _pair_candidate_payload_for_day(
             "pair_candidate_derived_column_count": int(
                 payload["pair_candidate_derived_column_count"]
             ),
+            "pair_stream_telemetry_enabled": bool(
+                payload.get("pair_stream_telemetry_enabled", False)
+            ),
+            "pair_sink_telemetry": dict(
+                payload.get("pair_sink_telemetry", {})
+            ),
         }
     )
     if projected["pair_candidate_store_mode"] != "parquet":
@@ -286,6 +301,45 @@ def _pair_candidate_payload_for_day(
 def _aggregate_pair_candidate_telemetry(
     stocks: Sequence[Mapping[str, object]],
 ) -> dict[str, object]:
+    sink_telemetry: dict[str, dict[str, int | float]] = {}
+    integer_sink_fields = (
+        "instance_count",
+        "consume_calls",
+        "consume_rows",
+        "retained_bytes",
+    )
+    float_sink_fields = ("consume_seconds", "finish_seconds")
+    for stock in stocks:
+        for raw_kind, raw_metrics in dict(
+            stock.get("pair_sink_telemetry", {})
+        ).items():
+            kind = str(raw_kind)
+            metrics = dict(raw_metrics)
+            target = sink_telemetry.setdefault(kind, {})
+            for name in integer_sink_fields:
+                value = int(metrics.get(name, 0))
+                if value < 0:
+                    raise ValueError(
+                        f"pair sink telemetry {kind}.{name} must be non-negative"
+                    )
+                target[name] = int(target.get(name, 0)) + value
+            for name in float_sink_fields:
+                value = float(metrics.get(name, 0.0))
+                if value < 0.0:
+                    raise ValueError(
+                        f"pair sink telemetry {kind}.{name} must be non-negative"
+                    )
+                target[name] = float(target.get(name, 0.0)) + value
+            for name, raw_value in metrics.items():
+                if name in integer_sink_fields or name in float_sink_fields:
+                    continue
+                if str(name).startswith("pair_"):
+                    value = float(raw_value)
+                    if value < 0.0:
+                        raise ValueError(
+                            f"pair sink telemetry {kind}.{name} must be non-negative"
+                        )
+                    target[str(name)] = float(target.get(str(name), 0.0)) + value
     heavy = sorted(
         (
             {
@@ -318,6 +372,14 @@ def _aggregate_pair_candidate_telemetry(
         ),
     )
     return {
+        "pair_stream_telemetry_enabled": all(
+            bool(stock.get("pair_stream_telemetry_enabled", False))
+            for stock in stocks
+        ),
+        "pair_sink_telemetry": sink_telemetry,
+        "parquet_sink_instance_count": int(
+            sink_telemetry.get("parquet", {}).get("instance_count", 0)
+        ),
         "pair_candidate_raw_pair_count": sum(
             int(stock["pair_candidate_raw_pair_count"]) for stock in stocks
         ),

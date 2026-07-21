@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import re
+import time
 from typing import Any, Mapping
 
 import pandas as pd
@@ -139,6 +140,7 @@ def update_calibration_selection(
     state: CalibrationSelectionState,
     *,
     schema_version: str | None = None,
+    telemetry: dict[str, float] | None = None,
 ) -> pd.DataFrame:
     """Update the exact hash/count/local-best state with one ordered batch."""
 
@@ -193,11 +195,17 @@ def update_calibration_selection(
         if state.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
         else tuple(sorted(REQUIRED_COLUMNS))
     )
+    hash_started = time.perf_counter() if telemetry is not None else None
     state.candidate_hasher.update(
         pd.util.hash_pandas_object(
             training.loc[:, list(hash_columns)], index=False
         ).to_numpy().tobytes()
     )
+    if hash_started is not None:
+        telemetry["pair_calibration_hash"] = float(
+            telemetry.get("pair_calibration_hash", 0.0)
+        ) + (time.perf_counter() - hash_started)
+    reduce_started = time.perf_counter() if telemetry is not None else None
     batch_best = (
         training.sort_values(list(TIE_COLUMNS), kind="mergesort")
         .drop_duplicates(list(IDENTITY_COLUMNS), keep="first")
@@ -205,6 +213,10 @@ def update_calibration_selection(
         .reset_index(drop=True)
     )
     state.local_best = merge_structural_local_best(state.local_best, batch_best)
+    if reduce_started is not None:
+        telemetry["pair_calibration_reduce"] = float(
+            telemetry.get("pair_calibration_reduce", 0.0)
+        ) + (time.perf_counter() - reduce_started)
     return batch_best
 
 
@@ -248,11 +260,22 @@ def finish_calibration_selection(
 class CalibrationSufficientSink(PairCandidateSink):
     """Keep at most one exact structural edge per cancellation anchor."""
 
+    _pair_sink_kind = "calibration"
+
     def __init__(self) -> None:
         self._state = CalibrationSelectionState.create()
         self._metadata: dict[str, object] = {}
         self._begun = False
+        self._telemetry_enabled = True
+        self._phase_seconds = {
+            "pair_calibration_derive": 0.0,
+            "pair_calibration_hash": 0.0,
+            "pair_calibration_reduce": 0.0,
+        }
         self.result: CalibrationSufficientResult | None = None
+
+    def set_telemetry_enabled(self, enabled: bool) -> None:
+        self._telemetry_enabled = bool(enabled)
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         if self._begun:
@@ -270,6 +293,9 @@ class CalibrationSufficientSink(PairCandidateSink):
     def consume(self, batch: pa.RecordBatch) -> None:
         if not self._begun:
             raise RuntimeError("calibration sufficient sink is not active")
+        derive_started = (
+            time.perf_counter() if self._telemetry_enabled else None
+        )
         derived = derive_pair_candidate_columns(
             batch, columns=CALIBRATION_DERIVED_COLUMNS
         )
@@ -289,10 +315,15 @@ class CalibrationSufficientSink(PairCandidateSink):
         frame["schema_version"] = str(
             self._metadata.get("schema_version", PAIR_CANDIDATE_SCHEMA_VERSION)
         )
+        if derive_started is not None:
+            self._phase_seconds["pair_calibration_derive"] += (
+                time.perf_counter() - derive_started
+            )
         update_calibration_selection(
             frame,
             self._state,
             schema_version=str(frame["schema_version"].iloc[0]) if len(frame) else None,
+            telemetry=(self._phase_seconds if self._telemetry_enabled else None),
         )
 
     def finish(self, *, stats: PairCandidateBuildStats) -> object:
@@ -305,6 +336,19 @@ class CalibrationSufficientSink(PairCandidateSink):
     def abort(self, exc: BaseException) -> None:
         del exc
         self.result = None
+
+    def telemetry_phase_seconds(self) -> Mapping[str, float]:
+        return dict(self._phase_seconds)
+
+    def retained_bytes(self) -> int:
+        retained = 0
+        if self._state.local_best is not None:
+            retained += int(
+                self._state.local_best.memory_usage(index=True, deep=True).sum()
+            )
+        if self.result is not None:
+            retained += int(self.result.rows.nbytes)
+        return retained
 
 
 def calibration_sufficient_from_store(

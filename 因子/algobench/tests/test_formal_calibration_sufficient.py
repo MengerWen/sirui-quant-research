@@ -210,6 +210,25 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
     assert_frame_equal(
         sink.result.rows.to_pandas(), replay.rows.to_pandas(), check_exact=True
     )
+    phase_seconds = sink.telemetry_phase_seconds()
+    assert set(phase_seconds) == {
+        "pair_calibration_derive",
+        "pair_calibration_hash",
+        "pair_calibration_reduce",
+    }
+    assert all(value >= 0.0 for value in phase_seconds.values())
+    assert sink.retained_bytes() > 0
+    stream_telemetry = dict(store.stream_telemetry)
+    assert stream_telemetry["enabled"] is True
+    sink_metrics = dict(stream_telemetry["sinks"])
+    assert set(sink_metrics) == {"calibration", "parquet"}
+    for metrics in sink_metrics.values():
+        assert metrics["instance_count"] == 1
+        assert metrics["consume_calls"] == store.stats.batch_count
+        assert metrics["consume_rows"] == store.stats.accepted_pair_count
+        assert metrics["consume_seconds"] >= 0.0
+        assert metrics["finish_seconds"] >= 0.0
+        assert metrics["retained_bytes"] >= 0
 
 
 def test_sufficient_generation_round_trip_is_manifest_gated(tmp_path):
