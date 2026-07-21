@@ -29,6 +29,7 @@ from algobench.formal_panel import (  # noqa: E402
     PHASE_BOUNDS,
     RESEARCH_END,
     RESEARCH_START,
+    TRAIN_ARTIFACT_MODES,
     assert_szse_codes,
     run_formal_panel,
 )
@@ -94,6 +95,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--phase", choices=tuple(PHASE_BOUNDS), default="all")
     parser.add_argument(
+        "--train-artifact-mode",
+        choices=TRAIN_ARTIFACT_MODES,
+        default="full",
+        help="training pair artifact contract; full remains the safe default",
+    )
+    parser.add_argument(
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
@@ -124,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         phase=args.phase,
         codes=args.codes,
         output_root=args.output_root,
+        train_artifact_mode=args.train_artifact_mode,
     )
     print(
         "formal-panel "

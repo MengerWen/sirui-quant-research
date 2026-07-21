@@ -16,11 +16,10 @@ import json
 import math
 import os
 from pathlib import Path
-import re
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
-from typing import Any, Sequence
+from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -34,16 +33,27 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_pairing import (  # noqa: E402
-    PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     read_pair_candidate_store,
     read_pair_candidates,
 )
+from algobench.formal_calibration_sufficient import (  # noqa: E402
+    CALIBRATION_BASE_COLUMNS,
+    CALIBRATION_DERIVED_COLUMNS,
+    REAL_COLUMNS,
+    REQUIRED_COLUMNS,
+    TRAIN_END,
+    TRAIN_START,
+    CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    CalibrationSelectionState as _PreparationAccumulator,
+    merge_structural_local_best,
+    set_calibration_schema,
+    update_calibration_selection,
+    read_calibration_sufficient,
+)
 from algobench.paths import DEFAULT_OUTPUT_ROOT  # noqa: E402
 
 
-TRAIN_START = "2020-01-02"
-TRAIN_END = "2022-12-31"
 DEFAULT_SEED = 20260716
 PAIR_CANDIDATE_BATCH_SIZE = 250_000
 CALIBRATION_DIAGNOSTIC_ROWS = 100_000
@@ -62,48 +72,6 @@ FROZEN_PARAMETER_SET_IDS = (
     "params_set20",
     "params_set21",
     "params_set58_pairing",
-)
-CALIBRATION_BASE_COLUMNS = (
-    "date",
-    "code",
-    "side",
-    "cancel_order_id",
-    "cancel_seq",
-    "cancel_ts",
-    "replacement_order_id",
-    "replacement_submit_seq",
-    "replacement_submit_ts",
-    "cancel_event_qty",
-    "replacement_submit_qty",
-    "cancel_spread_ticks_pre",
-)
-CALIBRATION_DERIVED_COLUMNS = (
-    "abs_delta_t_seconds",
-    "abs_delta_event_count",
-    "abs_log_qty_ratio_cancelled",
-    "abs_price_diff_ticks",
-    "price_distance_spread_units",
-)
-REQUIRED_COLUMNS = set(
-    (*CALIBRATION_BASE_COLUMNS, *CALIBRATION_DERIVED_COLUMNS)
-)
-REAL_COLUMNS = (
-    "date",
-    "code",
-    "side",
-    "cancel_order_id",
-    "cancel_seq",
-    "cancel_event_qty",
-    "replacement_submit_qty",
-    "abs_delta_t_seconds",
-    "abs_delta_event_count",
-    "abs_log_qty_ratio_cancelled",
-    "price_distance_spread_units",
-    "cancel_spread_ticks_pre",
-    "cancel_ts",
-)
-_FORBIDDEN_COLUMN = re.compile(
-    r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))", re.IGNORECASE
 )
 
 
@@ -137,16 +105,6 @@ class _PreparedCalibration:
 
 
 @dataclass
-class _PreparationAccumulator:
-    real_parts: list[pd.DataFrame]
-    candidate_hasher: Any
-    training_rows_before_qty: int = 0
-    training_rows_after_qty: int = 0
-    dropped_nontraining_rows: int = 0
-    schema_version: str | None = None
-
-
-@dataclass
 class _ExternalPreparation:
     accumulated: _PreparationAccumulator
     connection: sqlite3.Connection
@@ -170,6 +128,10 @@ def calibrate_from_candidate_root(
     seed: int = DEFAULT_SEED,
 ) -> CalibrationResult:
     """Estimate frozen scales while retaining at most one source file at a time."""
+
+    sufficient = _prepare_sufficient_root(root, seed=seed)
+    if sufficient is not None:
+        return _calibration_result_from_prepared(sufficient, seed=seed)
 
     with TemporaryDirectory(prefix="algobench-calibration-") as directory:
         external = _prepare_candidate_root_external(
@@ -262,6 +224,18 @@ def write_calibration_outputs_from_root(
 ) -> CalibrationResult:
     """Stream candidate files and atomically write all calibration artifacts."""
 
+    sufficient = _prepare_sufficient_root(root, seed=seed)
+    if sufficient is not None:
+        result = _calibration_result_from_prepared(sufficient, seed=seed)
+        _write_calibration_artifacts(
+            sufficient,
+            result,
+            yaml_path=Path(yaml_path),
+            report_path=Path(report_path),
+            plot_path=Path(plot_path),
+        )
+        return result
+
     with TemporaryDirectory(prefix="algobench-calibration-") as directory:
         external = _prepare_candidate_root_external(
             root,
@@ -317,6 +291,9 @@ def load_candidate_root(root: str | Path) -> pd.DataFrame:
     """
 
     source = Path(root)
+    sufficient = _prepare_sufficient_root(source, seed=DEFAULT_SEED)
+    if sufficient is not None:
+        return sufficient.real_pairs.copy()
     paths = sorted(source.rglob("components.parquet"))
     if not paths:
         raise FileNotFoundError(f"no pair candidate artifacts below {source}")
@@ -324,6 +301,74 @@ def load_candidate_root(root: str | Path) -> pd.DataFrame:
     for path in paths:
         frames.append(read_pair_candidates(path))
     return pd.concat(frames, ignore_index=True)
+
+
+def _prepare_sufficient_root(
+    root: str | Path,
+    *,
+    seed: int,
+) -> _PreparedCalibration | None:
+    source = Path(root)
+    manifests: list[Path] = []
+    direct = source if source.name == "manifest.json" else source / "manifest.json"
+    candidates = [direct] if direct.exists() else sorted(source.rglob("manifest.json"))
+    for manifest in candidates:
+        try:
+            payload = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        if payload.get("artifact_schema_version") == CALIBRATION_SUFFICIENT_SCHEMA_VERSION:
+            manifests.append(manifest)
+    if not manifests:
+        return None
+    rows: list[pd.DataFrame] = []
+    hashes: list[str] = []
+    training_rows = 0
+    dropped_rows = 0
+    for manifest in manifests:
+        result, _ = read_calibration_sufficient(manifest)
+        frame = result.rows.to_pandas()
+        missing = sorted(set(REAL_COLUMNS) - set(frame.columns))
+        if missing:
+            raise KeyError(
+                f"calibration sufficient rows are missing columns: {missing}"
+            )
+        rows.append(frame.loc[:, REAL_COLUMNS])
+        hashes.append(result.candidate_hash)
+        training_rows += result.training_rows_after_qty
+        dropped_rows += result.dropped_nontraining_rows
+    real = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=REAL_COLUMNS)
+    real = real.sort_values(
+        ["date", "code", "side", "cancel_order_id", "cancel_seq"],
+        kind="mergesort",
+    ).reset_index(drop=True)
+    if real.empty:
+        raise ValueError("training candidates contain no structural local pairs")
+    rng = np.random.default_rng(int(seed))
+    permuted = pd.Series(index=real.index, dtype="float64")
+    for _, indices in real.groupby(["date", "code", "side"], sort=True).groups.items():
+        positions = np.asarray(list(indices), dtype="int64")
+        values = real.loc[
+            positions, "replacement_submit_qty"
+        ].to_numpy(dtype="float64")
+        permuted_values = values[rng.permutation(len(values))]
+        cancelled = real.loc[positions, "cancel_event_qty"].to_numpy(dtype="float64")
+        permuted.loc[positions] = np.abs(
+            np.log((permuted_values + 1e-12) / (cancelled + 1e-12))
+        )
+    candidate_hash = (
+        hashes[0]
+        if len(hashes) == 1
+        else "calibration_sufficient_set_v1:"
+        + hashlib.sha256("\n".join(hashes).encode("utf-8")).hexdigest()
+    )
+    return _PreparedCalibration(
+        training_rows=training_rows,
+        real_pairs=real,
+        permuted_abs_log_qty=permuted.astype("float64"),
+        candidate_hash=candidate_hash,
+        dropped_nontraining_rows=dropped_rows,
+    )
 
 
 def _prepare_candidates(candidates: pd.DataFrame, *, seed: int) -> _PreparedCalibration:
@@ -802,10 +847,7 @@ def _sqlite_quantity_separation_scale(
 def _accumulator_candidate_hash(
     accumulated: _PreparationAccumulator,
 ) -> str:
-    digest = accumulated.candidate_hasher.hexdigest()
-    if accumulated.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
-        return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:{digest}"
-    return digest
+    return accumulated.candidate_hash
 
 
 def _external_diagnostic_sample(
@@ -839,7 +881,7 @@ def _external_diagnostic_sample(
 
 
 def _new_accumulator() -> _PreparationAccumulator:
-    return _PreparationAccumulator(real_parts=[], candidate_hasher=hashlib.sha256())
+    return _PreparationAccumulator.create()
 
 
 def _prepare_one_file(
@@ -848,76 +890,10 @@ def _prepare_one_file(
     accumulators: _PreparationAccumulator,
     append_real: bool = True,
 ) -> pd.DataFrame:
-    forbidden = sorted(
-        column for column in candidates.columns if _FORBIDDEN_COLUMN.search(str(column))
-    )
-    if forbidden:
-        raise ValueError(f"forbidden label/return/target/IC columns: {forbidden}")
-    missing = sorted(REQUIRED_COLUMNS - set(candidates.columns))
-    if missing:
-        raise KeyError(f"candidate table is missing calibration columns: {missing}")
-    versions = (
-        candidates["schema_version"].dropna().astype(str).unique().tolist()
-        if "schema_version" in candidates
-        else []
-    )
-    if len(versions) > 1:
-        raise ValueError(f"candidate table mixes schema versions: {versions}")
-    if versions:
-        _set_accumulator_schema(accumulators, versions[0])
-    elif accumulators.schema_version is None:
-        _set_accumulator_schema(accumulators, "pair_candidates_v1")
-    work = candidates.copy()
-    dates = pd.to_datetime(work["date"], errors="coerce")
-    if dates.isna().any():
-        raise ValueError("candidate table contains invalid dates")
-    train_mask = dates.between(pd.Timestamp(TRAIN_START), pd.Timestamp(TRAIN_END))
-    accumulators.dropped_nontraining_rows += int((~train_mask).sum())
-    training = work.loc[train_mask].copy()
-    accumulators.training_rows_before_qty += int(len(training))
-    if training.empty:
-        return training.loc[:, REAL_COLUMNS]
-    for column in (
-        "abs_delta_t_seconds",
-        "abs_delta_event_count",
-        "cancel_event_qty",
-        "replacement_submit_qty",
-        "abs_log_qty_ratio_cancelled",
-        "abs_price_diff_ticks",
-        "price_distance_spread_units",
-        "cancel_spread_ticks_pre",
-    ):
-        training[column] = pd.to_numeric(training[column], errors="coerce")
-    invalid_qty = training["cancel_event_qty"].le(0) | training[
-        "replacement_submit_qty"
-    ].le(0)
-    training = training.loc[~invalid_qty].copy()
-    accumulators.training_rows_after_qty += int(len(training))
-    if training.empty:
-        return training.loc[:, REAL_COLUMNS]
-    columns = (
-        tuple(sorted(REQUIRED_COLUMNS))
-        if accumulators.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION
-        else (*CALIBRATION_BASE_COLUMNS, *CALIBRATION_DERIVED_COLUMNS)
-    )
-    payload = (
-        pd.util.hash_pandas_object(
-            training.loc[:, list(columns)],
-            index=False,
-        ).to_numpy().tobytes()
-    )
-    accumulators.candidate_hasher.update(payload)
-    local_best = training.sort_values(
-        [
-            "abs_delta_t_seconds",
-            "abs_delta_event_count",
-            "replacement_submit_seq",
-            "replacement_order_id",
-        ],
-        kind="mergesort",
-    ).drop_duplicates(["date", "code", "cancel_order_id", "cancel_seq"], keep="first")
+    local_best = update_calibration_selection(candidates, accumulators)
     real = local_best.loc[:, REAL_COLUMNS]
     if append_real and not real.empty:
+        assert accumulators.real_parts is not None
         accumulators.real_parts.append(real)
     if append_real:
         return real
@@ -935,45 +911,14 @@ def _set_accumulator_schema(
     accumulated: _PreparationAccumulator,
     schema_version: str,
 ) -> None:
-    value = str(schema_version)
-    if accumulated.schema_version is None:
-        accumulated.schema_version = value
-        if value == PAIR_CANDIDATE_SCHEMA_VERSION:
-            accumulated.candidate_hasher.update(
-                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8")
-            )
-    elif accumulated.schema_version != value:
-        raise ValueError(
-            "calibration candidate files mix schema versions: "
-            f"{accumulated.schema_version!r} and {value!r}"
-        )
+    set_calibration_schema(accumulated, schema_version)
 
 
 def _merge_structural_local_best(
     current: pd.DataFrame | None,
     batch: pd.DataFrame,
 ) -> pd.DataFrame:
-    if current is None or current.empty:
-        return batch.copy()
-    if batch.empty:
-        return current
-    return (
-        pd.concat([current, batch], ignore_index=True)
-        .sort_values(
-            [
-                "abs_delta_t_seconds",
-                "abs_delta_event_count",
-                "replacement_submit_seq",
-                "replacement_order_id",
-            ],
-            kind="mergesort",
-        )
-        .drop_duplicates(
-            ["date", "code", "cancel_order_id", "cancel_seq"],
-            keep="first",
-        )
-        .reset_index(drop=True)
-    )
+    return merge_structural_local_best(current, batch)
 
 
 def _finalize_prepared(

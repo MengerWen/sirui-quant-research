@@ -12,6 +12,7 @@ import pytest
 
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
+    _day_fingerprint,
     _universe_identity,
     assert_szse_codes,
     assert_szse_extracted_frame,
@@ -29,6 +30,35 @@ DAY1 = "2024-01-02"
 DAY2 = "2024-01-03"
 FORMAL_COLUMNS = ("formal_a__score_v1__count", "formal_a__score_v1__qty")
 SETTINGS_CALLS: list[dict[str, object]] = []
+
+
+def test_train_artifact_mode_is_fail_closed_in_day_fingerprint():
+    identity = {
+        "version": "universe-v1",
+        "fingerprint": "universe-hash",
+    }
+    full = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=_FakeEngine(),
+        formal_columns=FORMAL_COLUMNS,
+        train_artifact_mode="full",
+    )
+    shadow = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=_FakeEngine(),
+        formal_columns=FORMAL_COLUMNS,
+        train_artifact_mode="shadow",
+    )
+
+    assert full["fingerprint"] != shadow["fingerprint"]
+    assert full["train_artifact_config_hash"] != shadow["train_artifact_config_hash"]
+    assert full["train_artifact_approval_status"] == "safe_default_full"
 
 
 @dataclass(frozen=True)

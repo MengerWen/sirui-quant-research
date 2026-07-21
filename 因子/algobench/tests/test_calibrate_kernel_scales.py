@@ -10,6 +10,13 @@ import pandas as pd
 import pytest
 import yaml
 
+from algobench.formal_artifact_commit import begin_artifact_generation
+from algobench.formal_calibration_sufficient import (
+    CalibrationSelectionState,
+    finish_calibration_selection,
+    update_calibration_selection,
+    write_calibration_sufficient,
+)
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
@@ -404,6 +411,27 @@ def test_calibration_rejects_any_label_return_or_ic_column():
 
     with pytest.raises(ValueError, match="forbidden label/return"):
         calibration.calibrate_from_candidates(candidates)
+
+
+def test_calibrator_reads_committed_sufficient_artifact_without_rehashing_rows(tmp_path):
+    candidates = _candidates()
+    expected = calibration.calibrate_from_candidates(candidates, seed=7)
+    state = CalibrationSelectionState.create()
+    update_calibration_selection(candidates, state)
+    sufficient = finish_calibration_selection(state)
+    root = tmp_path / "sufficient"
+    write_calibration_sufficient(
+        begin_artifact_generation(root),
+        sufficient,
+        date="2021-01-04",
+        code="000001",
+        source_pair_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION_V1,
+    )
+
+    actual = calibration.calibrate_from_candidate_root(root, seed=7)
+
+    assert actual == expected
+    assert actual.candidate_hash == sufficient.candidate_hash
 
 
 def test_writes_frozen_overlay_markdown_and_distribution_plot(tmp_path):

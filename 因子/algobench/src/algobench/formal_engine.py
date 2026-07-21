@@ -565,6 +565,7 @@ def build_shared_artifacts(
     pair_candidate_window_events: int = 100_000,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
+    pair_candidate_sinks: Sequence[object] = (),
     required_artifacts: Iterable[Artifact | str] | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
@@ -639,6 +640,7 @@ def build_shared_artifacts(
             max_event_count=pair_candidate_window_events,
             date=identity["date"],
             code=identity["code"],
+            additional_sinks=pair_candidate_sinks,
         )
         stats = value.stats
         phase_seconds.update(
@@ -755,6 +757,7 @@ class FormalFactorEngine:
         date: str | None = None,
         historical_baselines: Mapping[str, pd.DataFrame] | None = None,
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
+        pair_candidate_sinks: Sequence[object] = (),
     ) -> FormalStockDayResult:
         phase_seconds = {
             **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
@@ -813,6 +816,7 @@ class FormalFactorEngine:
                         / "components.parquet"
                     )
                 ),
+                pair_candidate_sinks=pair_candidate_sinks,
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (
@@ -823,6 +827,7 @@ class FormalFactorEngine:
                 resolved_code,
                 resolved_date,
                 pair_candidate_staging_path=pair_candidate_staging_path,
+                pair_candidate_sinks=pair_candidate_sinks,
                 phase_seconds=phase_seconds,
             )
         phase_seconds["shared_artifact_build_total"] = (
@@ -1135,6 +1140,7 @@ class FormalFactorEngine:
         date: str,
         *,
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
+        pair_candidate_sinks: Sequence[object] = (),
         phase_seconds: Mapping[str, float] | None = None,
     ) -> FormalStockDayResult:
         row: dict[str, object] = {
@@ -1201,6 +1207,7 @@ class FormalFactorEngine:
                 ),
                 date=date,
                 code=code,
+                additional_sinks=pair_candidate_sinks,
             )
             if Artifact.PAIRS in persist
             else None
@@ -1224,6 +1231,7 @@ class FormalFactorEngine:
         code: str,
         date: str,
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
+        pair_candidate_sinks: Sequence[object] = (),
     ) -> FormalStockDayResult:
         """Return the schema-complete row used for an explicit no-data task."""
 
@@ -1233,6 +1241,7 @@ class FormalFactorEngine:
             resolved_code,
             resolved_date,
             pair_candidate_staging_path=pair_candidate_staging_path,
+            pair_candidate_sinks=pair_candidate_sinks,
         )
 
     def run_day(

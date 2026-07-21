@@ -1977,6 +1977,7 @@ def build_pair_candidate_store(
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
+    additional_sinks: Sequence[object] = (),
 ) -> PairCandidateStore:
     """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
 
@@ -1995,6 +1996,7 @@ def build_pair_candidate_store(
                 target=staging_path,
                 batch_config=batch_config,
             ),
+            *additional_sinks,
         ),
         source_events=source_events,
         max_wall_seconds=max_wall_seconds,

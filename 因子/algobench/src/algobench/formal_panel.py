@@ -24,6 +24,14 @@ import pyarrow.parquet as pq
 from .config import BenchConfig
 from .formal_artifact_commit import COMMIT_SCHEMA_VERSION, begin_artifact_generation
 from .formal_artifact_graph import Artifact, persisted_artifacts
+from .formal_calibration_sufficient import (
+    CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    CalibrationSufficientResult,
+    CalibrationSufficientSink,
+    calibration_sufficient_from_store,
+    read_calibration_sufficient,
+    write_calibration_sufficient,
+)
 from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -47,6 +55,7 @@ from .paths import (
     DEFAULT_OUTPUT_ROOT,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
+    formal_calibration_pair_sufficient_root,
     formal_pair_candidate_root,
     formal_placebo_sufficient_root,
     formal_panel_root,
@@ -64,6 +73,7 @@ L2_PROVIDER = "Apache Doris"
 L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
+TRAIN_ARTIFACT_MODES = ("full", "shadow", "sufficient")
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
     "all": (RESEARCH_START, RESEARCH_END),
     "train": ("2020-01-02", "2022-12-31"),
@@ -396,6 +406,16 @@ class FormalPanelConsumer:
     frozen_parameters_path: Path = DEFAULT_FORMAL_PARAMS_FROZEN
     phase: str = "all"
     emit_progress: bool = False
+    train_artifact_mode: str = "full"
+
+    def __post_init__(self) -> None:
+        mode = str(self.train_artifact_mode).strip().lower()
+        if mode not in TRAIN_ARTIFACT_MODES:
+            raise ValueError(
+                "train_artifact_mode must be one of: "
+                + ", ".join(TRAIN_ARTIFACT_MODES)
+            )
+        object.__setattr__(self, "train_artifact_mode", mode)
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
@@ -453,20 +473,57 @@ class FormalPanelConsumer:
             path=pair_generation.component_path("components.parquet"),
             is_uncommitted_unique_component=True,
         )
+        calibration_sink = (
+            CalibrationSufficientSink()
+            if self.phase in {"train", "all"}
+            and self.train_artifact_mode in {"shadow", "sufficient"}
+            else None
+        )
         result = engine.run_stock_day(
             events,
             code=item.code,
             date=item.date,
             historical_baselines=historical_baselines,
             pair_candidate_staging_path=pair_target,
+            pair_candidate_sinks=(
+                (calibration_sink,) if calibration_sink is not None else ()
+            ),
         )
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
-        if result.pair_candidates is not None and Artifact.PAIRS in durable:
+        persist_full_pairs = self.train_artifact_mode in {"full", "shadow"}
+        if (
+            result.pair_candidates is not None
+            and Artifact.PAIRS in durable
+            and persist_full_pairs
+        ):
             pair_finalize_started = time.perf_counter()
             pair_manifest = write_pair_candidates(result.pair_candidates, pair_root)
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
             artifact_paths.append(str(pair_manifest))
+        calibration_result = (
+            calibration_sink.result if calibration_sink is not None else None
+        )
+        if calibration_result is not None:
+            if result.pair_candidates is None:
+                raise ValueError(
+                    "calibration sufficient sink completed without a pair store"
+                )
+            if self.train_artifact_mode == "shadow":
+                _assert_calibration_sufficient_equivalent(
+                    calibration_result,
+                    calibration_sufficient_from_store(result.pair_candidates),
+                )
+            calibration_root = formal_calibration_pair_sufficient_root(
+                self.output_root, item.code, item.date
+            )
+            calibration_manifest = write_calibration_sufficient(
+                begin_artifact_generation(calibration_root),
+                calibration_result,
+                date=item.date,
+                code=item.code,
+            )
+            artifact_paths.append(str(calibration_manifest))
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         pair_stats = getattr(result.pair_candidates, "stats", None)
         placebo_root = formal_placebo_sufficient_root(
@@ -495,7 +552,9 @@ class FormalPanelConsumer:
             artifact_paths.extend(str(path) for path in placebo_paths)
         if result.pair_candidates is not None:
             result.pair_candidates.close(
-                remove_owned_staging=Artifact.PAIRS not in durable
+                remove_owned_staging=(
+                    Artifact.PAIRS not in durable or not persist_full_pairs
+                )
             )
         else:
             _discard_empty_generation(pair_generation.generation_root)
@@ -581,8 +640,41 @@ class FormalPanelConsumer:
                 "cache_counts": dict(getattr(result, "cache_counts", {})),
                 "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
                 "durable_artifact_manifests": tuple(artifact_paths),
+                "train_artifact_mode": self.train_artifact_mode,
+                "train_artifact_schema": (
+                    CALIBRATION_SUFFICIENT_SCHEMA_VERSION
+                    if calibration_result is not None
+                    else PAIR_CANDIDATE_SCHEMA_VERSION
+                ),
+                "train_artifact_approval_status": (
+                    "safe_default_full"
+                    if self.train_artifact_mode == "full"
+                    else "explicit_nondefault_pending_default_approval"
+                ),
                 **pair_telemetry,
             },
+        )
+
+
+def _assert_calibration_sufficient_equivalent(
+    streamed: CalibrationSufficientResult,
+    replayed: CalibrationSufficientResult,
+) -> None:
+    scalar_fields = (
+        "candidate_hash",
+        "training_rows_before_qty",
+        "training_rows_after_qty",
+        "dropped_nontraining_rows",
+    )
+    mismatched = [
+        name
+        for name in scalar_fields
+        if getattr(streamed, name) != getattr(replayed, name)
+    ]
+    if mismatched or not streamed.rows.equals(replayed.rows):
+        raise ValueError(
+            "calibration sufficient shadow mismatch: "
+            + ", ".join(mismatched or ("rows",))
         )
 
 
@@ -692,6 +784,7 @@ def run_formal_panel(
     engine: FormalFactorEngine | None = None,
     extra_consumers: Sequence[tuple[str, object]] = (),
     emit_stock_day_progress: bool = False,
+    train_artifact_mode: str = "full",
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -702,6 +795,12 @@ def run_formal_panel(
         raise ValueError("workers must be positive")
     root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
     durable = persisted_artifacts(phase)
+    artifact_mode = str(train_artifact_mode).strip().lower()
+    if artifact_mode not in TRAIN_ARTIFACT_MODES:
+        raise ValueError(
+            "train_artifact_mode must be one of: "
+            + ", ".join(TRAIN_ARTIFACT_MODES)
+        )
 
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
@@ -791,6 +890,7 @@ def run_formal_panel(
             universe_identity=universe_identity,
             engine=current_engine,
             formal_columns=formal_columns,
+            train_artifact_mode=artifact_mode,
         )
         shard = formal_panel_shard_path(root, day)
         telemetry = formal_panel_telemetry_path(root, day)
@@ -868,6 +968,7 @@ def run_formal_panel(
                 output_root=root,
                 phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
+                train_artifact_mode=artifact_mode,
             ),
         )
         for name, consumer in extra_consumers:
@@ -1023,7 +1124,13 @@ def run_formal_panel(
             elif task.status == "skipped_no_data":
                 pair_root = formal_pair_candidate_root(root, code, day)
                 pair_generation = begin_artifact_generation(pair_root)
-                empty = current_engine.empty_stock_day_result(
+                empty_calibration_sink = (
+                    CalibrationSufficientSink()
+                    if phase in {"train", "all"}
+                    and artifact_mode in {"shadow", "sufficient"}
+                    else None
+                )
+                empty_kwargs: dict[str, object] = dict(
                     code=code,
                     date=day,
                     pair_candidate_staging_path=PairCandidateBuildTarget(
@@ -1033,9 +1140,32 @@ def run_formal_panel(
                         is_uncommitted_unique_component=True,
                     ),
                 )
+                if empty_calibration_sink is not None:
+                    empty_kwargs["pair_candidate_sinks"] = (
+                        empty_calibration_sink,
+                    )
+                empty = current_engine.empty_stock_day_result(**empty_kwargs)
                 row = empty.row.copy()
-                if empty.pair_candidates is not None and Artifact.PAIRS in durable:
+                if (
+                    empty.pair_candidates is not None
+                    and Artifact.PAIRS in durable
+                    and artifact_mode in {"full", "shadow"}
+                ):
                     write_pair_candidates(empty.pair_candidates, pair_root)
+                if (
+                    empty_calibration_sink is not None
+                    and empty_calibration_sink.result is not None
+                ):
+                    write_calibration_sufficient(
+                        begin_artifact_generation(
+                            formal_calibration_pair_sufficient_root(
+                                root, code, day
+                            )
+                        ),
+                        empty_calibration_sink.result,
+                        date=day,
+                        code=code,
+                    )
                 if (
                     empty.placebo_sufficient is not None
                     and Artifact.PLACEBO in durable
@@ -1052,7 +1182,10 @@ def run_formal_panel(
                 )
                 if hasattr(empty.pair_candidates, "close"):
                     empty.pair_candidates.close(
-                        remove_owned_staging=Artifact.PAIRS not in durable
+                        remove_owned_staging=(
+                            Artifact.PAIRS not in durable
+                            or artifact_mode == "sufficient"
+                        )
                     )
                 else:
                     _discard_empty_generation(pair_generation.generation_root)
@@ -1336,7 +1469,29 @@ def _day_fingerprint(
     universe_identity: Mapping[str, object],
     engine: FormalFactorEngine,
     formal_columns: Sequence[str],
+    train_artifact_mode: str = "full",
 ) -> dict[str, object]:
+    artifact_schema = (
+        PAIR_CANDIDATE_SCHEMA_VERSION
+        if train_artifact_mode == "full"
+        else CALIBRATION_SUFFICIENT_SCHEMA_VERSION
+    )
+    approval_status = (
+        "safe_default_full"
+        if train_artifact_mode == "full"
+        else "explicit_nondefault_pending_default_approval"
+    )
+    artifact_config_hash = hashlib.sha256(
+        json.dumps(
+            {
+                "mode": train_artifact_mode,
+                "schema": artifact_schema,
+                "approval_status": approval_status,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
     payload = {
         "date": date,
         "phase": phase,
@@ -1344,6 +1499,10 @@ def _day_fingerprint(
         "universe_version": universe_identity["version"],
         "universe_fingerprint": universe_identity["fingerprint"],
         "engine_config_hash": engine.config.config_hash,
+        "train_artifact_mode": str(train_artifact_mode),
+        "train_artifact_schema": artifact_schema,
+        "train_artifact_approval_status": approval_status,
+        "train_artifact_config_hash": artifact_config_hash,
         "registry_hash": engine.catalog.registry_hash,
         "scorer_registry_hash": engine.scorer_registry.registry_hash,
         "formal_columns_hash": hashlib.sha256(
@@ -1490,6 +1649,9 @@ def _completed_day_matches(
             phase=str(telemetry.get("phase", "")),
             codes=expected,
             day=str(fingerprint["date"]),
+            train_artifact_mode=str(
+                fingerprint.get("train_artifact_mode", "full")
+            ),
         )
     return (
         telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
@@ -1567,11 +1729,15 @@ def _durable_artifacts_committed(
     phase: str,
     codes: Sequence[str],
     day: str,
+    train_artifact_mode: str = "full",
 ) -> bool:
     try:
         durable = persisted_artifacts(phase)
         for code in codes:
-            if Artifact.PAIRS in durable:
+            if (
+                Artifact.PAIRS in durable
+                and train_artifact_mode in {"full", "shadow"}
+            ):
                 pair_root = formal_pair_candidate_root(output_root, code, day)
                 pair_manifest = _read_json(pair_root / "manifest.json")
                 if pair_manifest.get("commit_schema_version") != COMMIT_SCHEMA_VERSION:
@@ -1582,6 +1748,27 @@ def _durable_artifacts_committed(
                         return False
                 finally:
                     store.close(remove_owned_staging=False)
+            if (
+                Artifact.PAIRS in durable
+                and train_artifact_mode in {"shadow", "sufficient"}
+            ):
+                calibration_root = formal_calibration_pair_sufficient_root(
+                    output_root, code, day
+                )
+                calibration_manifest = _read_json(
+                    calibration_root / "manifest.json"
+                )
+                if (
+                    calibration_manifest.get("commit_schema_version")
+                    != COMMIT_SCHEMA_VERSION
+                ):
+                    return False
+                _, metadata = read_calibration_sufficient(calibration_root)
+                if (
+                    str(metadata.get("date")) != day
+                    or str(metadata.get("code")) != code
+                ):
+                    return False
             if Artifact.PLACEBO in durable:
                 placebo_root = formal_placebo_sufficient_root(
                     output_root,

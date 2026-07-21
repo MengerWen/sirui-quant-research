@@ -346,6 +346,19 @@ def formal_placebo_sufficient_root(
     )
 
 
+def formal_calibration_pair_sufficient_root(
+    output_root: str | Path, code: str, date: str
+) -> Path:
+    return (
+        Path(output_root)
+        / "calibration_pair_sufficient"
+        / "calibration_pair_sufficient_v1"
+        / "win_0930_1030"
+        / f"code={code}"
+        / f"date={date}"
+    )
+
+
 def formal_stage2_root(output_root: str | Path, processor_id: str) -> Path:
     value = str(processor_id).strip()
     if value not in {"nonrandom_placebo_v1", "idiosyncratic_active_v1"}:

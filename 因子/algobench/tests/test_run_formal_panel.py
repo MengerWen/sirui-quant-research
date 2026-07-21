@@ -141,3 +141,20 @@ def test_cli_rejects_non_szse_canary_codes():
 
     with pytest.raises(SystemExit):
         module.build_parser().parse_args(["--codes", "600000"])
+
+
+def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monkeypatch):
+    module = _load_module()
+    assert module.build_parser().parse_args([]).train_artifact_mode == "full"
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+
+    def fake_run_formal_panel(cfg, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            dates=(), processed_dates=(), skipped_dates=(), failed_dates=()
+        )
+
+    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+    assert module.main(["--train-artifact-mode", "shadow"]) == 0
+    assert captured["train_artifact_mode"] == "shadow"
