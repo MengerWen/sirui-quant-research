@@ -79,6 +79,7 @@ from .paths import (
     DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
     formal_pair_candidate_path,
+    formal_pair_candidate_staging_root,
     formal_placebo_sufficient_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
@@ -629,8 +630,7 @@ def _produce_pair_candidate_source(
             pair_candidate_staging_path
             if pair_candidate_staging_path is not None
             else _unique_pair_staging_path(
-                DEFAULT_OUTPUT_ROOT
-                / ".pair-candidate-staging"
+                formal_pair_candidate_staging_root(DEFAULT_OUTPUT_ROOT)
                 / "components.parquet"
             )
         )
@@ -1088,8 +1088,9 @@ class FormalFactorEngine:
                         pair_candidate_staging_path
                         if pair_candidate_staging_path is not None
                         else _unique_pair_staging_path(
-                            self.config.output_root
-                            / ".pair-candidate-staging"
+                            formal_pair_candidate_staging_root(
+                                self.config.output_root
+                            )
                             / "components.parquet"
                         )
                     )

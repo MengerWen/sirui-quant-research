@@ -12,7 +12,10 @@ import pytest
 
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
+    FormalPanelConsumer,
+    _aggregate_pair_candidate_telemetry,
     _day_fingerprint,
+    _pair_candidate_payload_for_day,
     _universe_identity,
     assert_szse_codes,
     assert_szse_extracted_frame,
@@ -20,10 +23,14 @@ from algobench.formal_panel import (
 )
 from algobench.formal_pair_execution import plan_pair_execution
 from algobench.paths import (
+    formal_calibration_pair_sufficient_root,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
+    formal_pair_candidate_root,
+    formal_pair_candidate_staging_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
+    formal_placebo_sufficient_root,
 )
 
 
@@ -63,6 +70,49 @@ def test_train_artifact_mode_is_fail_closed_in_day_fingerprint():
     assert full["train_artifact_approval_status"] == "safe_default_full"
     assert full["pair_scoring_mode"] == "store"
     assert shadow["pair_scoring_mode"] == "shadow"
+    assert shadow["pair_sink_contract"]["create_parquet_sink"] is True
+    assert shadow["pair_sink_contract"]["create_calibration_sink"] is True
+
+
+def test_bucket_count_and_sink_contract_are_part_of_day_fingerprint():
+    identity = {
+        "version": "universe-v1",
+        "fingerprint": "universe-hash",
+    }
+    base = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=_FakeEngine(),
+        formal_columns=FORMAL_COLUMNS,
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        derived_bucket_count=0,
+    )
+    bucketed = _day_fingerprint(
+        date=DAY1,
+        phase="train",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=_FakeEngine(),
+        formal_columns=FORMAL_COLUMNS,
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        derived_bucket_count=64,
+    )
+
+    assert base["fingerprint"] != bucketed["fingerprint"]
+    assert bucketed["derived_bucket_count"] == 64
+    assert bucketed["pair_sink_contract"] == {
+        "version": "pair_sink_contract_v1",
+        "create_parquet_sink": False,
+        "create_calibration_sink": True,
+        "create_reducer_sink": False,
+        "persist_full_pairs": False,
+        "require_exact_shadow_compare": False,
+        "failure_reason": None,
+    }
 
 
 @dataclass(frozen=True)
@@ -146,6 +196,128 @@ def test_invalid_pair_plan_fails_before_date_or_universe_load(tmp_path):
         )
 
     assert calls == []
+
+
+def test_consumer_sufficient_stream_creates_no_pair_generation(
+    tmp_path, monkeypatch
+):
+    import algobench.data as data_module
+
+    events = pd.DataFrame(
+        [
+            {
+                "channel_no": 2014,
+                "seq": 1,
+                "ts": pd.Timestamp(f"{DAY1} 09:29:59.990"),
+                "etype": "order",
+                "code": "000001",
+                "side": "S",
+                "price_tick": 101,
+                "qty": 500,
+                "order_id": 901,
+                "bid_id": 0,
+                "ask_id": 0,
+                "ord_type": "L",
+            },
+            {
+                "channel_no": 2014,
+                "seq": 10,
+                "ts": pd.Timestamp(f"{DAY1} 09:30:01.000"),
+                "etype": "order",
+                "code": "000001",
+                "side": "B",
+                "price_tick": 100,
+                "qty": 100,
+                "order_id": 1,
+                "bid_id": 0,
+                "ask_id": 0,
+                "ord_type": "L",
+            },
+            {
+                "channel_no": 2014,
+                "seq": 11,
+                "ts": pd.Timestamp(f"{DAY1} 09:30:01.010"),
+                "etype": "cancel",
+                "code": "000001",
+                "side": "",
+                "price_tick": 0,
+                "qty": 100,
+                "order_id": 1,
+                "bid_id": 0,
+                "ask_id": 0,
+                "ord_type": "",
+            },
+            {
+                "channel_no": 2014,
+                "seq": 12,
+                "ts": pd.Timestamp(f"{DAY1} 09:30:01.020"),
+                "etype": "order",
+                "code": "000001",
+                "side": "B",
+                "price_tick": 100,
+                "qty": 100,
+                "order_id": 2,
+                "bid_id": 0,
+                "ask_id": 0,
+                "ord_type": "L",
+            },
+        ]
+    )
+    monkeypatch.setattr(
+        data_module,
+        "events_from_tables",
+        lambda *args, **kwargs: events.copy(),
+    )
+    consumer = FormalPanelConsumer(
+        cfg=SimpleNamespace(),
+        output_root=tmp_path,
+        phase="all",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+    )
+    item = SimpleNamespace(
+        date=DAY1,
+        code="000001",
+        order=pd.DataFrame(columns=["code"]),
+        trade=pd.DataFrame(columns=["code"]),
+        cancel=pd.DataFrame(columns=["code"]),
+    )
+
+    output = consumer(item)
+
+    assert not formal_pair_candidate_root(tmp_path, "000001", DAY1).exists()
+    assert not formal_pair_candidate_staging_root(tmp_path).exists()
+    assert not list(tmp_path.rglob("pair_candidates/**/components.parquet"))
+    assert not list(tmp_path.rglob("pair_candidates/**/manifest.json"))
+    calibration_root = formal_calibration_pair_sufficient_root(
+        tmp_path, "000001", DAY1
+    )
+    placebo_root = formal_placebo_sufficient_root(
+        tmp_path, "000001", DAY1
+    )
+    assert (calibration_root / "manifest.json").exists()
+    assert (placebo_root / "manifest.json").exists()
+    assert all("pair_candidates" not in path for path in output.artifact_paths)
+    assert output.payload["pair_candidate_store_mode"] == "summary"
+    assert output.payload["pair_candidate_enumerated"] is True
+    assert output.payload["pair_candidate_materialized"] is False
+    assert output.payload["pair_candidate_logical_fingerprint"]
+    assert output.payload["pair_sink_telemetry"]["summary"][
+        "instance_count"
+    ] == 1
+    assert "parquet" not in output.payload["pair_sink_telemetry"]
+    projected = _pair_candidate_payload_for_day(
+        output.payload,
+        code="000001",
+    )
+    aggregated = _aggregate_pair_candidate_telemetry((projected,))
+    assert aggregated["pair_candidate_store_mode"] == "summary"
+    assert aggregated["pair_candidate_enumerated_stock_count"] == 1
+    assert aggregated["pair_candidate_materialized_stock_count"] == 0
+    assert aggregated["parquet_sink_instance_count"] == 0
+    assert aggregated["pair_candidate_logical_fingerprints"] == {
+        "000001": output.payload["pair_candidate_logical_fingerprint"]
+    }
 
 
 class _FakeScheduler:

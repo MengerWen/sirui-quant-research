@@ -325,6 +325,10 @@ def formal_pair_candidate_root(
     return formal_pair_candidate_path(output_root, code, date).parent
 
 
+def formal_pair_candidate_staging_root(output_root: str | Path) -> Path:
+    return Path(output_root) / ".pair-candidate-staging"
+
+
 def formal_artifact_manifest_path(artifact_root: str | Path) -> Path:
     return Path(artifact_root) / "manifest.json"
 

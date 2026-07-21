@@ -74,6 +74,7 @@ from .paths import (
 FORMAL_PANEL_CONSUMER_NAME = "formal_panel_win0930_1030"
 FORMAL_PANEL_RUNNER_SCHEMA_VERSION = "formal_panel_runner_v2"
 FORMAL_L2_AVAILABILITY_SCHEMA_VERSION = "formal_l2_availability_v1"
+PAIR_SINK_CONTRACT_VERSION = "pair_sink_contract_v1"
 UNIVERSE_VERSION = "doris_l1_instruments_szse_cs_pit_v2"
 L2_TABLES = ("order", "trade", "cancel")
 L2_PROVIDER = "Apache Doris"
@@ -166,6 +167,11 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     if isinstance(store, (PairCandidateStore, ReducedPairCandidateSource)):
         stats = store.stats
         stream_telemetry = dict(store.stream_telemetry)
+        logical_fingerprint = (
+            getattr(store, "_logical_fingerprint", None)
+            if isinstance(store, PairCandidateStore)
+            else store.logical_fingerprint
+        )
         return {
             "pair_candidate_raw_pair_count": int(stats.raw_pair_count),
             "pair_candidate_basic_rejected_count": int(
@@ -185,6 +191,13 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
                 stats.max_output_batch_rows
             ),
             "pair_candidate_build_seconds": float(stats.build_seconds),
+            "pair_candidate_enumerated": True,
+            "pair_candidate_materialized": isinstance(
+                store, PairCandidateStore
+            ),
+            "pair_candidate_logical_fingerprint": (
+                str(logical_fingerprint) if logical_fingerprint else ""
+            ),
             "pair_candidate_store_mode": (
                 "parquet"
                 if isinstance(store, PairCandidateStore)
@@ -230,6 +243,9 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_max_raw_pairs": 0,
             "pair_candidate_max_output_batch_rows": 0,
             "pair_candidate_build_seconds": 0.0,
+            "pair_candidate_enumerated": False,
+            "pair_candidate_materialized": False,
+            "pair_candidate_logical_fingerprint": "",
             "pair_candidate_store_mode": "parquet",
             "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
             "pair_candidate_persisted_column_count": len(
@@ -289,6 +305,18 @@ def _pair_candidate_payload_for_day(
             "pair_candidate_derived_column_count": int(
                 payload["pair_candidate_derived_column_count"]
             ),
+            "pair_candidate_enumerated": bool(
+                payload.get("pair_candidate_enumerated", True)
+            ),
+            "pair_candidate_materialized": bool(
+                payload.get(
+                    "pair_candidate_materialized",
+                    str(payload["pair_candidate_store_mode"]) == "parquet",
+                )
+            ),
+            "pair_candidate_logical_fingerprint": str(
+                payload.get("pair_candidate_logical_fingerprint", "")
+            ),
             "pair_stream_telemetry_enabled": bool(
                 payload.get("pair_stream_telemetry_enabled", False)
             ),
@@ -297,8 +325,14 @@ def _pair_candidate_payload_for_day(
             ),
         }
     )
-    if projected["pair_candidate_store_mode"] != "parquet":
-        raise ValueError("pair_candidate_store_mode must be parquet")
+    if projected["pair_candidate_store_mode"] not in {"parquet", "summary"}:
+        raise ValueError(
+            "pair_candidate_store_mode must be parquet or summary"
+        )
+    if projected["pair_candidate_materialized"] != (
+        projected["pair_candidate_store_mode"] == "parquet"
+    ):
+        raise ValueError("pair candidate materialization contradicts store mode")
     if (
         projected["pair_candidate_schema_version"]
         != PAIR_CANDIDATE_SCHEMA_VERSION
@@ -380,6 +414,14 @@ def _aggregate_pair_candidate_telemetry(
             str(value["code"]),
         ),
     )
+    store_modes = sorted(
+        {str(stock["pair_candidate_store_mode"]) for stock in stocks}
+    )
+    logical_fingerprints = {
+        str(stock["code"]): str(stock["pair_candidate_logical_fingerprint"])
+        for stock in stocks
+        if str(stock.get("pair_candidate_logical_fingerprint", ""))
+    }
     return {
         "pair_stream_telemetry_enabled": all(
             bool(stock.get("pair_stream_telemetry_enabled", False))
@@ -389,6 +431,22 @@ def _aggregate_pair_candidate_telemetry(
         "parquet_sink_instance_count": int(
             sink_telemetry.get("parquet", {}).get("instance_count", 0)
         ),
+        "pair_candidate_enumerated_stock_count": sum(
+            bool(stock.get("pair_candidate_enumerated", False))
+            for stock in stocks
+        ),
+        "pair_candidate_materialized_stock_count": sum(
+            bool(stock.get("pair_candidate_materialized", False))
+            for stock in stocks
+        ),
+        "pair_candidate_logical_fingerprints": logical_fingerprints,
+        "pair_candidate_logical_fingerprints_hash": hashlib.sha256(
+            json.dumps(
+                logical_fingerprints,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest(),
         "pair_candidate_raw_pair_count": sum(
             int(stock["pair_candidate_raw_pair_count"]) for stock in stocks
         ),
@@ -435,7 +493,9 @@ def _aggregate_pair_candidate_telemetry(
         "pair_candidate_build_seconds": sum(
             float(stock["pair_candidate_build_seconds"]) for stock in stocks
         ),
-        "pair_candidate_store_mode": "parquet",
+        "pair_candidate_store_mode": (
+            store_modes[0] if len(store_modes) == 1 else "mixed"
+        ),
         "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
         "pair_candidate_persisted_column_count": len(
             PAIR_CANDIDATE_BASE_COLUMNS
@@ -548,14 +608,18 @@ class FormalPanelConsumer:
             code=item.code,
         )
         baseline_lookup_seconds = time.perf_counter() - baseline_started
-        pair_root = formal_pair_candidate_root(
-            self.output_root, item.code, item.date
-        )
-        pair_generation = begin_artifact_generation(pair_root)
-        pair_target = PairCandidateBuildTarget(
-            path=pair_generation.component_path("components.parquet"),
-            is_uncommitted_unique_component=True,
-        )
+        pair_root: Path | None = None
+        pair_generation = None
+        pair_target: PairCandidateBuildTarget | None = None
+        if pair_execution.create_parquet_sink:
+            pair_root = formal_pair_candidate_root(
+                self.output_root, item.code, item.date
+            )
+            pair_generation = begin_artifact_generation(pair_root)
+            pair_target = PairCandidateBuildTarget(
+                path=pair_generation.component_path("components.parquet"),
+                is_uncommitted_unique_component=True,
+            )
         calibration_sink = (
             CalibrationSufficientSink()
             if pair_execution.create_calibration_sink
@@ -575,10 +639,14 @@ class FormalPanelConsumer:
         pair_finalize_seconds = 0.0
         persist_full_pairs = pair_execution.persist_full_pairs
         if (
-            result.pair_candidates is not None
+            isinstance(result.pair_candidates, PairCandidateStore)
             and Artifact.PAIRS in durable
             and persist_full_pairs
         ):
+            if pair_root is None:
+                raise RuntimeError(
+                    "materialized pair source is missing its artifact root"
+                )
             pair_finalize_started = time.perf_counter()
             pair_manifest = write_pair_candidates(result.pair_candidates, pair_root)
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
@@ -589,9 +657,13 @@ class FormalPanelConsumer:
         if calibration_result is not None:
             if result.pair_candidates is None:
                 raise ValueError(
-                    "calibration sufficient sink completed without a pair store"
+                    "calibration sufficient sink completed without a pair source"
                 )
             if self.train_artifact_mode == "shadow":
+                if not isinstance(result.pair_candidates, PairCandidateStore):
+                    raise RuntimeError(
+                        "shadow calibration requires its materialized reference"
+                    )
                 _assert_calibration_sufficient_equivalent(
                     calibration_result,
                     calibration_sufficient_from_store(result.pair_candidates),
@@ -638,7 +710,7 @@ class FormalPanelConsumer:
                     Artifact.PAIRS not in durable or not persist_full_pairs
                 )
             )
-        else:
+        elif pair_generation is not None:
             _discard_empty_generation(pair_generation.generation_root)
         engine_phases = dict(getattr(result, "phase_seconds", {}))
         stock_day_phases = {
@@ -1269,8 +1341,18 @@ def run_formal_panel(
                     if str(value.get("reason", "")) == "pending_calibration":
                         pending_calibration_count += 1
             elif task.status == "skipped_no_data":
-                pair_root = formal_pair_candidate_root(root, code, day)
-                pair_generation = begin_artifact_generation(pair_root)
+                pair_root: Path | None = None
+                pair_generation = None
+                pair_target: PairCandidateBuildTarget | None = None
+                if preflight_pair_execution.create_parquet_sink:
+                    pair_root = formal_pair_candidate_root(root, code, day)
+                    pair_generation = begin_artifact_generation(pair_root)
+                    pair_target = PairCandidateBuildTarget(
+                        path=pair_generation.component_path(
+                            "components.parquet"
+                        ),
+                        is_uncommitted_unique_component=True,
+                    )
                 empty_calibration_sink = (
                     CalibrationSufficientSink()
                     if preflight_pair_execution.create_calibration_sink
@@ -1279,13 +1361,9 @@ def run_formal_panel(
                 empty_kwargs: dict[str, object] = dict(
                     code=code,
                     date=day,
-                    pair_candidate_staging_path=PairCandidateBuildTarget(
-                        path=pair_generation.component_path(
-                            "components.parquet"
-                        ),
-                        is_uncommitted_unique_component=True,
-                    ),
                 )
+                if pair_target is not None:
+                    empty_kwargs["pair_candidate_staging_path"] = pair_target
                 if empty_calibration_sink is not None:
                     empty_kwargs["pair_candidate_sinks"] = (
                         empty_calibration_sink,
@@ -1293,10 +1371,14 @@ def run_formal_panel(
                 empty = current_engine.empty_stock_day_result(**empty_kwargs)
                 row = empty.row.copy()
                 if (
-                    empty.pair_candidates is not None
+                    isinstance(empty.pair_candidates, PairCandidateStore)
                     and Artifact.PAIRS in durable
                     and preflight_pair_execution.persist_full_pairs
                 ):
+                    if pair_root is None:
+                        raise RuntimeError(
+                            "empty materialized source is missing artifact root"
+                        )
                     write_pair_candidates(empty.pair_candidates, pair_root)
                 if (
                     empty_calibration_sink is not None
@@ -1333,7 +1415,7 @@ def run_formal_panel(
                             or not preflight_pair_execution.persist_full_pairs
                         )
                     )
-                else:
+                elif pair_generation is not None:
                     _discard_empty_generation(pair_generation.generation_root)
                 no_evidence_codes.append(code)
                 stock_seconds.append(0.0)
@@ -1631,23 +1713,51 @@ def _day_fingerprint(
     formal_columns: Sequence[str],
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
+    derived_bucket_count: int = 0,
 ) -> dict[str, object]:
-    artifact_schema = (
-        PAIR_CANDIDATE_SCHEMA_VERSION
-        if train_artifact_mode == "full"
-        else CALIBRATION_SUFFICIENT_SCHEMA_VERSION
-    )
+    bucket_count = int(derived_bucket_count)
+    if bucket_count < 0:
+        raise ValueError("derived_bucket_count must be non-negative")
+    artifact_schema = {
+        "full": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "shadow": (
+            f"{PAIR_CANDIDATE_SCHEMA_VERSION}+"
+            f"{CALIBRATION_SUFFICIENT_SCHEMA_VERSION}"
+        ),
+        "sufficient": CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    }[str(train_artifact_mode)]
     approval_status = (
         "safe_default_full"
         if train_artifact_mode == "full"
         else "explicit_nondefault_pending_default_approval"
     )
+    planner = getattr(engine, "pair_execution_plan", None)
+    execution = (
+        planner(
+            phase=phase,
+            train_artifact_mode=train_artifact_mode,
+            pair_scoring_mode=pair_scoring_mode,
+        )
+        if callable(planner)
+        else plan_pair_execution(
+            phase=phase,
+            train_artifact_mode=train_artifact_mode,
+            pair_scoring_mode=pair_scoring_mode,
+            has_active_pair_specs=False,
+        )
+    ).require_valid()
+    sink_contract = {
+        "version": PAIR_SINK_CONTRACT_VERSION,
+        **asdict(execution),
+    }
     artifact_config_hash = hashlib.sha256(
         json.dumps(
             {
                 "mode": train_artifact_mode,
                 "schema": artifact_schema,
                 "approval_status": approval_status,
+                "derived_bucket_count": bucket_count,
+                "pair_sink_contract": sink_contract,
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -1665,6 +1775,8 @@ def _day_fingerprint(
         "train_artifact_approval_status": approval_status,
         "train_artifact_config_hash": artifact_config_hash,
         "pair_scoring_mode": str(pair_scoring_mode),
+        "derived_bucket_count": bucket_count,
+        "pair_sink_contract": sink_contract,
         "registry_hash": engine.catalog.registry_hash,
         "scorer_registry_hash": engine.scorer_registry.registry_hash,
         "formal_columns_hash": hashlib.sha256(
