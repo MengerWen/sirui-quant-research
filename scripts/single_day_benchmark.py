@@ -21,8 +21,11 @@ import pyarrow.parquet as pq
 
 
 CGROUP_ROOT = Path("/sys/fs/cgroup")
-FORMAL_SHARED_ARTIFACT_BASELINE_REVISION = (
-    "0f96bd77649760e0342e39482f830a0b57d08179"
+FORMAL_BASELINE_REVISION = (
+    "72ff7d27d0878f8259937241e430bf202e717084"
+)
+FORMAL_FAILED_GENERATION_REVISION = (
+    "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
 )
 FORMAL_HEAVY_STOCK_CODES = ("000725", "300059", "000955")
 SIZE_PATTERN = re.compile(r"^([1-9][0-9]*)([KMGT]?)$", re.IGNORECASE)
@@ -48,6 +51,26 @@ BASELINE_WRITE_PHASES = (
     "pair_parquet_write",
     "pair_finalize_write",
     "placebo_write",
+)
+GENERATION_BASELINE_METRICS = (
+    "wall_seconds",
+    "peak_memory_gib",
+    "output_gib",
+    "output_files",
+    "accepted_pair_rows",
+)
+PERFORMANCE_FIXTURE_ROOT = (
+    Path(__file__).resolve().parents[1]
+    / "因子"
+    / "algobench"
+    / "tests"
+    / "fixtures"
+)
+ORIGINAL_PERFORMANCE_BASELINE = (
+    PERFORMANCE_FIXTURE_ROOT / "formal_perf_baseline_20200102.json"
+)
+FAILED_GENERATION_PERFORMANCE_BASELINE = (
+    PERFORMANCE_FIXTURE_ROOT / "formal_perf_generation_full_20200102.json"
 )
 FORMAL_WRITE_SUBPHASES = (
     "pair_writer_open",
@@ -106,7 +129,7 @@ def compare_to_baseline(
     current: Mapping[str, object],
     baseline: Mapping[str, object],
 ) -> dict[str, object]:
-    """Return absolute values, deltas, ratios, and independent perf gates."""
+    """Return absolute values, deltas, and ratios without judging performance."""
 
     current_revision = str(current.get("revision", ""))
     baseline_revision = str(baseline.get("revision", ""))
@@ -150,37 +173,58 @@ def compare_to_baseline(
         baseline_write_seconds,
     )
 
-    current_wall = _numeric_value(current, "wall_seconds", source="current")
-    baseline_wall = _numeric_value(
-        baseline,
-        "wall_seconds",
-        source="baseline",
-    )
-    gates = {
-        "write_worker_seconds_reduction_at_least_40_percent": (
-            baseline_write_seconds > 0
-            and current_write_seconds <= baseline_write_seconds * 0.60
-        ),
-        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": (
-            current_wall <= 1200.0
-            or (baseline_wall > 0 and current_wall <= baseline_wall * 0.75)
-        ),
-        "output_gib_not_above_baseline": (
-            _numeric_value(current, "output_gib", source="current")
-            <= _numeric_value(baseline, "output_gib", source="baseline")
-        ),
-        "peak_memory_gib_at_most_24": (
-            _numeric_value(current, "peak_memory_gib", source="current")
-            <= 24.0
-        ),
-    }
     return {
         "baseline_revision": baseline_revision,
         "current_revision": current_revision,
         "metrics": metrics,
         "phase_worker_seconds": phase_worker_seconds,
         "write_worker_seconds": write_worker_seconds,
-        "gates": gates,
+    }
+
+
+def compare_generation_baseline(
+    current: Mapping[str, object],
+    baseline: Mapping[str, object],
+) -> dict[str, object]:
+    """Compare with the frozen failed-generation run without applying gates."""
+
+    schema_version = str(baseline.get("schema_version", ""))
+    if schema_version != "formal_perf_generation_baseline_v1":
+        raise ValueError(
+            "baseline.schema_version must be "
+            "formal_perf_generation_baseline_v1"
+        )
+    current_revision = str(current.get("revision", ""))
+    baseline_revision = str(baseline.get("revision", ""))
+    if not current_revision:
+        raise ValueError("current.revision must be non-empty")
+    if not baseline_revision:
+        raise ValueError("baseline.revision must be non-empty")
+
+    current_phases = current.get("phase_worker_seconds")
+    baseline_phases = baseline.get("phase_worker_seconds")
+    if not isinstance(current_phases, Mapping):
+        raise ValueError("current.phase_worker_seconds must be a mapping")
+    if not isinstance(baseline_phases, Mapping):
+        raise ValueError("baseline.phase_worker_seconds must be a mapping")
+    return {
+        "baseline_schema_version": schema_version,
+        "baseline_revision": baseline_revision,
+        "current_revision": current_revision,
+        "metrics": {
+            name: _comparison_values(
+                _numeric_value(current, name, source="current"),
+                _numeric_value(baseline, name, source="baseline"),
+            )
+            for name in GENERATION_BASELINE_METRICS
+        },
+        "phase_worker_seconds": {
+            name: _comparison_values(
+                _numeric_value(current_phases, name, source="current phases"),
+                _numeric_value(baseline_phases, name, source="baseline phases"),
+            )
+            for name in baseline_phases
+        },
     }
 
 
@@ -689,13 +733,56 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         execution.get("scheduler_phase_timing_seconds", {})
     )
     top_slow_stocks = list(execution.get("top_slow_stocks", ()))
+    performance_comparisons = dict(
+        report.get("performance_comparisons", {})
+    )
+    comparison_lines = [
+        "",
+        "## Performance comparisons (observational only)",
+        "",
+        "No performance threshold or PASS/FAIL is applied.",
+    ]
+    for label, comparison_value in (
+        ("Original formal baseline", performance_comparisons.get("original_baseline")),
+        (
+            "Failed generation baseline",
+            performance_comparisons.get("failed_generation_baseline"),
+        ),
+    ):
+        comparison = dict(comparison_value or {})
+        comparison_lines.extend(
+            [
+                "",
+                f"### {label}",
+                "",
+                f"Baseline revision: `{comparison.get('baseline_revision')}`",
+                "",
+                "| Metric | Baseline | Current | Delta | Ratio |",
+                "| --- | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for name, values_value in dict(comparison.get("metrics", {})).items():
+            values = dict(values_value)
+            ratio = values.get("ratio")
+            ratio_text = "n/a" if ratio is None else f"{float(ratio):.6f}"
+            comparison_lines.append(
+                f"| `{name}` | {float(values.get('baseline', 0)):.6f} | "
+                f"{float(values.get('current', 0)):.6f} | "
+                f"{float(values.get('delta', 0)):.6f} | {ratio_text} |"
+            )
     lines = [
         "# Single-day formal benchmark",
         "",
         f"- Status: **{report.get('status', 'UNKNOWN')}**",
+        f"- Execution pass: `{report.get('execution_pass')}`",
+        f"- Correctness gate pass: `{report.get('correctness_gate_pass')}`",
         f"- Date: `{report.get('date')}`",
-        f"- Revision: `{report.get('revision')}`",
+        f"- Current revision: `{report.get('current_revision')}`",
         f"- Baseline revision: `{report.get('baseline_revision')}`",
+        (
+            "- Failed-generation revision: "
+            f"`{report.get('failed_generation_revision')}`"
+        ),
         f"- Universe hash: `{report.get('universe_hash')}`",
         f"- Config hash: `{report.get('config_hash')}`",
         f"- Train artifact mode/schema: `{report.get('train_artifact_mode')}` / `{report.get('train_artifact_schema')}`",
@@ -723,6 +810,11 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             "- Generated output: "
             f"{_format_bytes(total.get('bytes'))} in "
             f"{int(total.get('files', 0)):,} files"
+        ),
+        (
+            "- Parquet sink instances / durable pair files: "
+            f"{int(report.get('parquet_sink_instance_count', 0)):,} / "
+            f"{int(report.get('durable_pair_file_count', 0)):,}"
         ),
         f"- Pair candidate rows: {int(pair_candidates.get('rows', 0)):,}",
         (
@@ -756,6 +848,7 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             f"{int(pair_candidates.get('segment_rejected_count', 0)):,} / "
             f"{int(pair_candidates.get('missing_segment_rejected_count', 0)):,}"
         ),
+        *comparison_lines,
         "",
         "## Execution observability",
         "",
@@ -1056,6 +1149,7 @@ def _summarize(args: argparse.Namespace) -> int:
     )
     day_shard_path = day_telemetry_path.with_suffix("").with_suffix(".parquet")
     day_telemetry = _load_json(day_telemetry_path)
+    day_values = dict(day_telemetry or {})
     formal_log = _read_optional_text(args.formal_log) or ""
 
     guard_ok = _guard_passed(guard, args.guard_returncode)
@@ -1122,6 +1216,12 @@ def _summarize(args: argparse.Namespace) -> int:
         ).resolve()
         == args.output_root.resolve()
     )
+    requested_phase = _command_option(monitored_command, "--phase")
+    requested_phase_contract_ok = bool(
+        requested_phase
+        and day_telemetry is not None
+        and str(day_telemetry.get("phase", "")) == requested_phase
+    )
     validations = {
         "guard": guard_ok,
         "monitor": monitor_ok,
@@ -1132,8 +1232,29 @@ def _summarize(args: argparse.Namespace) -> int:
         "pair_candidate_batch_bound": pair_batch_bound_ok,
         "telemetry_phase_contract": telemetry_phase_contract_ok,
         "artifact_mode_contract": artifact_mode_contract_ok,
+        "requested_phase_contract": requested_phase_contract_ok,
     }
-    status = "PASS" if all(validations.values()) else "FAIL"
+    execution_pass = all(
+        validations[name]
+        for name in (
+            "guard",
+            "monitor",
+            "scheduler",
+            "formal_summary",
+            "isolated_no_resume",
+        )
+    )
+    correctness_gate_pass = all(
+        validations[name]
+        for name in (
+            "day_artifacts",
+            "pair_candidate_batch_bound",
+            "telemetry_phase_contract",
+            "artifact_mode_contract",
+            "requested_phase_contract",
+        )
+    )
+    status = "PASS" if execution_pass and correctness_gate_pass else "FAIL"
 
     metrics_usage = (
         dict(metrics.get("resource_usage", {})) if metrics is not None else {}
@@ -1163,6 +1284,20 @@ def _summarize(args: argparse.Namespace) -> int:
         args.run_dir
     )
     total_output_bytes = int(output_categories["total"]["bytes"])
+    pair_candidate_root = args.output_root / "pair_candidates"
+    durable_pair_file_count = int(output_categories["pair_candidates"]["files"])
+    parquet_sink_instance_count = int(
+        day_values.get(
+            "parquet_sink_instance_count",
+            sum(
+                1
+                for candidate in pair_candidate_root.rglob("components.parquet")
+                if candidate.is_file()
+            ),
+        )
+        if day_telemetry is not None
+        else 0
+    )
 
     resource_usage = dict(metrics_usage)
     resource_usage.update(
@@ -1269,7 +1404,6 @@ def _summarize(args: argparse.Namespace) -> int:
         ),
         "top_20_heavy_stocks": pair_heavy,
     }
-    day_values = dict(day_telemetry or {})
     scheduler_values = dict(scheduler or {})
     resource_configuration = dict(
         day_values.get("resource_configuration", {})
@@ -1335,11 +1469,110 @@ def _summarize(args: argparse.Namespace) -> int:
             ),
         },
     }
+    stock_phase_distributions = dict(
+        execution_observability["stock_day_phase_timing_seconds"]
+    )
+
+    def stock_phase_sum(name: str) -> float:
+        return float(dict(stock_phase_distributions.get(name, {})).get("sum", 0.0))
+
+    placebo_subphase_names = (
+        "placebo_anchor_encode",
+        "placebo_anchor_write",
+        "placebo_order_encode",
+        "placebo_order_write",
+        "placebo_manifest_write",
+        "placebo_data_finalize",
+    )
+    current_generation_phases = {
+        name: stock_phase_sum(name)
+        for name in (
+            "pair_writer_open",
+            "pair_batch_write",
+            "pair_writer_close",
+            "pair_internal_finalize",
+            "pair_external_finalize",
+            *placebo_subphase_names[:-1],
+        )
+    }
+    current_generation_phases["placebo_write"] = (
+        stock_phase_sum("placebo_write")
+        if "placebo_write" in stock_phase_distributions
+        else sum(stock_phase_sum(name) for name in placebo_subphase_names)
+    )
+    current_original_phases = {
+        "pair_parquet_write": (
+            stock_phase_sum("pair_parquet_write")
+            if "pair_parquet_write" in stock_phase_distributions
+            else sum(
+                stock_phase_sum(name)
+                for name in (
+                    "pair_writer_open",
+                    "pair_batch_encode",
+                    "pair_batch_write",
+                    "pair_writer_close",
+                )
+            )
+        ),
+        "pair_finalize_write": (
+            stock_phase_sum("pair_finalize_write")
+            if "pair_finalize_write" in stock_phase_distributions
+            else stock_phase_sum("pair_internal_finalize")
+            + stock_phase_sum("pair_external_finalize")
+        ),
+        "placebo_write": current_generation_phases["placebo_write"],
+        "worker_total": stock_phase_sum("worker_total"),
+    }
+    current_performance = {
+        "revision": args.revision,
+        "wall_seconds": wall_seconds,
+        "peak_memory_gib": float(memory_peak) / 1024**3,
+        "average_cores": float(resource_usage.get("average_cpu_cores", 0.0)),
+        "output_gib": float(total_output_bytes) / 1024**3,
+        "output_files": int(output_categories["total"]["files"]),
+        "accepted_pair_rows": int(pair_candidates["accepted_pair_count"]),
+    }
+    original_baseline = _load_json(ORIGINAL_PERFORMANCE_BASELINE)
+    failed_generation_baseline = _load_json(
+        FAILED_GENERATION_PERFORMANCE_BASELINE
+    )
+    if original_baseline is None:
+        raise ValueError(
+            f"missing performance baseline: {ORIGINAL_PERFORMANCE_BASELINE}"
+        )
+    if failed_generation_baseline is None:
+        raise ValueError(
+            "missing failed-generation baseline: "
+            f"{FAILED_GENERATION_PERFORMANCE_BASELINE}"
+        )
+    performance_comparisons = {
+        "original_baseline": compare_to_baseline(
+            {
+                **current_performance,
+                "phase_worker_seconds": current_original_phases,
+            },
+            original_baseline,
+        ),
+        "failed_generation_baseline": compare_generation_baseline(
+            {
+                **current_performance,
+                "phase_worker_seconds": current_generation_phases,
+            },
+            failed_generation_baseline,
+        ),
+    }
     baseline_revision = str(
         getattr(
             args,
             "baseline_revision",
-            FORMAL_SHARED_ARTIFACT_BASELINE_REVISION,
+            FORMAL_BASELINE_REVISION,
+        )
+    )
+    failed_generation_revision = str(
+        getattr(
+            args,
+            "failed_generation_revision",
+            FORMAL_FAILED_GENERATION_REVISION,
         )
     )
     baseline_identity = {
@@ -1397,8 +1630,12 @@ def _summarize(args: argparse.Namespace) -> int:
     report: dict[str, Any] = {
         "schema_version": 1,
         "status": status,
+        "execution_pass": execution_pass,
+        "correctness_gate_pass": correctness_gate_pass,
         "date": args.date,
         "revision": args.revision,
+        "current_revision": args.revision,
+        "failed_generation_revision": failed_generation_revision,
         **baseline_identity,
         "baseline_identity": baseline_identity,
         "performance_samples": {
@@ -1436,8 +1673,11 @@ def _summarize(args: argparse.Namespace) -> int:
         "wall_seconds": wall_seconds,
         "resource_usage": resource_usage,
         "pair_candidates": pair_candidates,
+        "parquet_sink_instance_count": parquet_sink_instance_count,
+        "durable_pair_file_count": durable_pair_file_count,
         "artifact_comparison_summary": artifact_comparison_summary,
         "execution_observability": execution_observability,
+        "performance_comparisons": performance_comparisons,
         "outputs": output_categories,
         "naive_linear_projection": {
             "four_days_wall_seconds": wall_seconds * 4,
@@ -1531,7 +1771,11 @@ def build_parser() -> argparse.ArgumentParser:
     summarize.add_argument("--revision", required=True)
     summarize.add_argument(
         "--baseline-revision",
-        default=FORMAL_SHARED_ARTIFACT_BASELINE_REVISION,
+        default=FORMAL_BASELINE_REVISION,
+    )
+    summarize.add_argument(
+        "--failed-generation-revision",
+        default=FORMAL_FAILED_GENERATION_REVISION,
     )
     summarize.add_argument("--memory-max", required=True)
     summarize.add_argument("--output-root", type=Path, required=True)

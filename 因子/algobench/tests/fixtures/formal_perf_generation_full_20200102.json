@@ -1,0 +1,28 @@
+{
+  "schema_version": "formal_perf_generation_baseline_v1",
+  "revision": "7878bea1a7beedad57cea15b4b88ab8dedb4266f",
+  "date": "2020-01-02",
+  "stock_days": 2196,
+  "wall_seconds": 1455.2,
+  "peak_memory_gib": 21.09,
+  "output_gib": 4.5089,
+  "output_files": 15378,
+  "accepted_pair_rows": 660181415,
+  "phase_worker_seconds": {
+    "pair_writer_open": 95.65716934128432,
+    "pair_batch_write": 4209.946154387784,
+    "pair_writer_close": 303.15229784866096,
+    "pair_internal_finalize": 0.0,
+    "pair_external_finalize": 1810.4363245866261,
+    "placebo_anchor_encode": 3.6639934099512175,
+    "placebo_anchor_write": 743.4216629421571,
+    "placebo_order_encode": 6.601758039265405,
+    "placebo_order_write": 1065.250803499599,
+    "placebo_manifest_write": 1493.0409570967895,
+    "placebo_write": 5073.152
+  },
+  "derived": {
+    "placebo_unattributed_seconds": 1761.173,
+    "added_files": 6588
+  }
+}

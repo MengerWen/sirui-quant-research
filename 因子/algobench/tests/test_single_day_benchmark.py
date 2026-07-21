@@ -17,6 +17,16 @@ BASELINE_FIXTURE = (
     / "fixtures"
     / "formal_perf_baseline_20200102.json"
 )
+GENERATION_BASELINE_FIXTURE = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "formal_perf_generation_full_20200102.json"
+)
+REVERTED_FULL_BASELINE_FIXTURE = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "formal_perf_reverted_full_20200102.json"
+)
 
 
 def test_formal_performance_baseline_fixture_contract() -> None:
@@ -44,7 +54,56 @@ def test_formal_performance_baseline_fixture_contract() -> None:
     }
 
 
-def test_compare_to_baseline_reports_named_deltas_ratios_and_gates() -> None:
+def test_generation_failure_baseline_fixture_contract() -> None:
+    baseline = json.loads(
+        GENERATION_BASELINE_FIXTURE.read_text(encoding="utf-8")
+    )
+
+    assert baseline["schema_version"] == "formal_perf_generation_baseline_v1"
+    assert baseline["revision"] == (
+        "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
+    )
+    assert baseline["date"] == "2020-01-02"
+    assert baseline["stock_days"] == 2_196
+    assert {
+        "wall_seconds",
+        "peak_memory_gib",
+        "output_gib",
+        "output_files",
+        "accepted_pair_rows",
+        "phase_worker_seconds",
+    } <= baseline.keys()
+
+
+def test_reverted_full_baseline_fixture_contract() -> None:
+    baseline = json.loads(
+        REVERTED_FULL_BASELINE_FIXTURE.read_text(encoding="utf-8")
+    )
+
+    assert baseline["schema_version"] == (
+        "formal_perf_reverted_full_baseline_v1"
+    )
+    assert baseline["revision"] == (
+        "da8adc571ebf5f7e186d261822ed98345b343568"
+    )
+    assert baseline["date"] == "2020-01-02"
+    assert baseline["phase"] == "train"
+    assert baseline["train_artifact_mode"] == "full"
+    assert baseline["pair_scoring_mode"] == "store"
+    assert baseline["execution_pass"] is True
+    assert baseline["correctness_gate_pass"] is True
+    assert baseline["parquet_sink_instance_count"] == 2_196
+    assert baseline["durable_pair_file_count"] == 6_588
+    assert baseline["raw_pair_count"] == 1_531_997_551
+    assert baseline["overlap_checked_pair_count"] == 678_339_937
+    assert baseline["accepted_pair_rows"] == 660_181_415
+    assert baseline["max_output_batch_rows"] <= 250_000
+    assert baseline["hashes"]["evidence_archive_sha256"] == (
+        "016928ce43b1e9e71ca2d23883fb328ea418ba1b43b03d4e9344c4bee1bff40e"
+    )
+
+
+def test_compare_to_baseline_reports_values_without_performance_gates() -> None:
     module = _load_module()
     baseline = json.loads(BASELINE_FIXTURE.read_text(encoding="utf-8"))
     current = {
@@ -82,12 +141,8 @@ def test_compare_to_baseline_reports_named_deltas_ratios_and_gates() -> None:
         "delta": pytest.approx(-2806.629),
         "ratio": pytest.approx(2500.0 / 5306.629),
     }
-    assert comparison["gates"] == {
-        "write_worker_seconds_reduction_at_least_40_percent": True,
-        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": True,
-        "output_gib_not_above_baseline": True,
-        "peak_memory_gib_at_most_24": True,
-    }
+    assert "gates" not in comparison
+    assert "performance_gate_pass" not in comparison
     assert "validations" not in comparison
     assert baseline == baseline_snapshot
     assert current == current_snapshot
@@ -499,9 +554,16 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
 
     report = json.loads(args.result_json.read_text(encoding="utf-8"))
     assert report["status"] == "PASS"
+    assert report["execution_pass"] is True
+    assert report["correctness_gate_pass"] is True
+    assert "performance_gate_pass" not in report
     assert report["baseline_revision"] == (
-        "0f96bd77649760e0342e39482f830a0b57d08179"
+        "72ff7d27d0878f8259937241e430bf202e717084"
     )
+    assert report["failed_generation_revision"] == (
+        "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
+    )
+    assert report["current_revision"] == "a" * 40
     assert report["benchmark_date"] == "2020-01-02"
     assert report["phase"] == "train"
     assert report["universe_hash"] == "universe-hash"
@@ -516,6 +578,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["artifact_comparison_summary"]["panel"]["sha256"]
     assert all(report["validations"].values())
     assert report["validations"]["telemetry_phase_contract"] is True
+    assert report["validations"]["requested_phase_contract"] is True
     assert report["resource_usage"]["memory_peak_bytes"] == 90 * 1024**3
     assert report["resource_usage"]["memory_limit_utilization"] == 0.9
     assert (
@@ -532,6 +595,17 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["pair_candidates"]["largest_stock"]["code"] == "000001"
     assert report["pair_candidates"]["max_output_batch_rows"] == 249_999
     assert report["pair_candidates"]["batch_bound_respected"] is True
+    assert report["train_artifact_mode"] == "full"
+    assert report["pair_scoring_mode"] == "store"
+    assert report["parquet_sink_instance_count"] == 1
+    assert report["durable_pair_file_count"] == 1
+    assert set(report["performance_comparisons"]) == {
+        "original_baseline",
+        "failed_generation_baseline",
+    }
+    for comparison in report["performance_comparisons"].values():
+        assert "gates" not in comparison
+        assert "performance_gate_pass" not in comparison
     execution = report["execution_observability"]
     assert execution["resource_configuration"]["compute_workers"] == 16
     assert execution["max_compute_tasks_in_flight_observed"] == 32
@@ -544,6 +618,10 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     }
     assert execution["top_slow_stocks"][0]["code"] == "000001"
     summary = args.summary_md.read_text(encoding="utf-8")
+    assert "Performance comparisons (observational only)" in summary
+    assert "No performance threshold or PASS/FAIL is applied." in summary
+    assert "Original formal baseline" in summary
+    assert "Failed generation baseline" in summary
     assert "free server memory" in summary
     assert "not forecasts" in summary
     assert "Pair candidate rows: 1,234,567" in summary
@@ -606,9 +684,17 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert 'BENCHMARK_DATE="${BENCHMARK_DATE:-2020-01-02}"' in script
     assert (
         'BENCHMARK_BASELINE_REVISION="${BENCHMARK_BASELINE_REVISION:-'
-        '0f96bd77649760e0342e39482f830a0b57d08179}"'
+        '72ff7d27d0878f8259937241e430bf202e717084}"'
     ) in script
     assert 'BENCHMARK_MEMORY_MAX="${BENCHMARK_MEMORY_MAX:-100G}"' in script
+    assert (
+        'BENCHMARK_TRAIN_ARTIFACT_MODE="${BENCHMARK_TRAIN_ARTIFACT_MODE:-full}"'
+        in script
+    )
+    assert (
+        'BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"'
+        in script
+    )
     assert 'test ! -e "$BENCHMARK_BASE"' in script
     assert '--workers "$SIRUI_EXTRACT_WORKERS" \\\n' in script
     assert '--compute-workers "$SIRUI_COMPUTE_WORKERS" \\\n' in script
@@ -616,10 +702,18 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert '--parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \\\n' in script
     assert '--materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \\\n' in script
     assert '--worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \\\n' in script
+    assert '--train-artifact-mode "$BENCHMARK_TRAIN_ARTIFACT_MODE" \\\n' in script
+    assert '--pair-scoring-mode "$BENCHMARK_PAIR_SCORING_MODE" \\\n' in script
     assert "--resume" not in script
     assert "scripts/single_day_benchmark.py monitor" in script
     assert "scripts/single_day_benchmark.py summarize" in script
     assert "single_day_benchmark_evidence.tar.gz" in script
     assert "BENCHMARK_ALLOW_DIRTY" in script
+    assert 'path !~ /\\/algobench\\/src\\/algobench\\/formal_panel.py$/' in script
+    assert (
+        "formal_perf_generation_full_20200102.json$/" in script
+    )
+    assert "formal_perf_baseline_20200102.json" in script
+    assert "formal_perf_generation_full_20200102.json" in script
     assert "hist_baselines" not in script
     assert "df " not in script

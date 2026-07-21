@@ -355,6 +355,7 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             FORMAL_COLUMNS
         )
         telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+        assert telemetry["phase"] == "all"
         assert telemetry["universe"]["version"] == "doris_l1_instruments_szse_cs_pit_v2"
         assert telemetry["universe"]["code_count"] == 2
         assert telemetry["formal_columns"] == list(FORMAL_COLUMNS)

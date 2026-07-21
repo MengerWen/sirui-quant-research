@@ -1125,10 +1125,10 @@ def run_formal_panel(
                         payload.get("pair_candidate_accepted_pair_count", 0)
                     ),
                 }
-                for phase in _STOCK_DAY_PHASE_FIELDS:
-                    value = float(payload_phases.get(phase, 0.0))
-                    stock_phase_values[phase].append(value)
-                    phase_row[phase] = value
+                for phase_name in _STOCK_DAY_PHASE_FIELDS:
+                    value = float(payload_phases.get(phase_name, 0.0))
+                    stock_phase_values[phase_name].append(value)
+                    phase_row[phase_name] = value
                 stock_phase_rows.append(phase_row)
                 for name, value in payload.get("cache_counts", {}).items():
                     cache_counts[str(name)] += int(value)
@@ -1155,11 +1155,11 @@ def run_formal_panel(
                 ).items():
                     scorer_phase_totals[str(name)] += float(value)
                 scheduler_phase_row: dict[str, object] = {"code": code}
-                for phase in _SCHEDULER_PHASE_FIELDS:
-                    value = getattr(task, phase, None)
+                for phase_name in _SCHEDULER_PHASE_FIELDS:
+                    value = getattr(task, phase_name, None)
                     if value is not None:
-                        scheduler_phase_values[phase].append(float(value))
-                        scheduler_phase_row[phase] = float(value)
+                        scheduler_phase_values[phase_name].append(float(value))
+                        scheduler_phase_row[phase_name] = float(value)
                 scheduler_phase_rows.append(scheduler_phase_row)
                 try:
                     pair_candidate_stocks.append(
@@ -1258,8 +1258,8 @@ def run_formal_panel(
                         **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0),
                     }
                 )
-                for phase in _STOCK_DAY_PHASE_FIELDS:
-                    stock_phase_values[phase].append(0.0)
+                for phase_name in _STOCK_DAY_PHASE_FIELDS:
+                    stock_phase_values[phase_name].append(0.0)
                 for value in empty.telemetry:
                     factor_counts[value.specification_id][value.status] += 1
             else:

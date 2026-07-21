@@ -18,10 +18,10 @@ case "$BENCHMARK_ALLOW_DIRTY" in
       | awk '
           {
             path=substr($0,4)
-            if (
-              path != "scripts/run_single_day_benchmark.sh"
-              && path != "scripts/single_day_benchmark.py"
-            ) {
+            if (path != "scripts/run_single_day_benchmark.sh" &&
+                path != "scripts/single_day_benchmark.py" &&
+                path !~ /\/algobench\/tests\/fixtures\/formal_perf_generation_full_20200102.json$/ &&
+                path !~ /\/algobench\/src\/algobench\/formal_panel.py$/) {
               print
               bad=1
             }
@@ -35,7 +35,10 @@ test "$SIRUI_DB_NAME" = l2
 test "$SIRUI_L1_DB_NAME" = l1
 
 BENCHMARK_DATE="${BENCHMARK_DATE:-2020-01-02}"
-BENCHMARK_BASELINE_REVISION="${BENCHMARK_BASELINE_REVISION:-0f96bd77649760e0342e39482f830a0b57d08179}"
+BENCHMARK_BASELINE_REVISION="${BENCHMARK_BASELINE_REVISION:-72ff7d27d0878f8259937241e430bf202e717084}"
+BENCHMARK_FAILED_GENERATION_REVISION="${BENCHMARK_FAILED_GENERATION_REVISION:-7878bea1a7beedad57cea15b4b88ab8dedb4266f}"
+BENCHMARK_TRAIN_ARTIFACT_MODE="${BENCHMARK_TRAIN_ARTIFACT_MODE:-full}"
+BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"
 BENCHMARK_MEMORY_MAX="${BENCHMARK_MEMORY_MAX:-100G}"
 BENCHMARK_SAMPLE_SECONDS="${BENCHMARK_SAMPLE_SECONDS:-5}"
 BENCHMARK_WATCHDOG_SECONDS="${BENCHMARK_WATCHDOG_SECONDS:-7200}"
@@ -55,6 +58,14 @@ for label, raw in (
     if float(raw) <= 0:
         raise ValueError(f"{label} must be positive")
 PY
+case "$BENCHMARK_TRAIN_ARTIFACT_MODE" in
+  full|shadow|sufficient) ;;
+  *) echo "BENCHMARK_TRAIN_ARTIFACT_MODE must be full, shadow, or sufficient" >&2; exit 2 ;;
+esac
+case "$BENCHMARK_PAIR_SCORING_MODE" in
+  store|shadow|stream) ;;
+  *) echo "BENCHMARK_PAIR_SCORING_MODE must be store, shadow, or stream" >&2; exit 2 ;;
+esac
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SHORT_REVISION="$(git rev-parse --short HEAD)"
@@ -81,7 +92,10 @@ sha256sum \
   scripts/run_formal_panel.py \
   scripts/run_guarded.py \
   scripts/server-env.sh \
+  因子/algobench/src/algobench/formal_panel.py \
   因子/algobench/configs/attention_ic_1d3d.yaml \
+  因子/algobench/tests/fixtures/formal_perf_baseline_20200102.json \
+  因子/algobench/tests/fixtures/formal_perf_generation_full_20200102.json \
   > "$RUN_DIR/input_files.sha256"
 
 GUARD_POINTER="$RUN_DIR/guard.manifest_path"
@@ -119,6 +133,8 @@ if python scripts/run_guarded.py \
       --parser-threads "$SIRUI_PARSER_THREADS_PER_STREAM" \
       --materialized-day-limit "$SIRUI_MATERIALIZED_DAY_LIMIT" \
       --worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \
+      --train-artifact-mode "$BENCHMARK_TRAIN_ARTIFACT_MODE" \
+      --pair-scoring-mode "$BENCHMARK_PAIR_SCORING_MODE" \
       --stock-day-progress \
       --output-root "$OUTPUT_ROOT"; then
   GUARD_RETURNCODE=0
@@ -130,6 +146,7 @@ python scripts/single_day_benchmark.py summarize \
   --date "$BENCHMARK_DATE" \
   --revision "$REVISION" \
   --baseline-revision "$BENCHMARK_BASELINE_REVISION" \
+  --failed-generation-revision "$BENCHMARK_FAILED_GENERATION_REVISION" \
   --memory-max "$BENCHMARK_MEMORY_MAX" \
   --output-root "$OUTPUT_ROOT" \
   --run-dir "$RUN_DIR" \
