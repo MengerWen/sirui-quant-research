@@ -17,6 +17,11 @@ BASELINE_FIXTURE = (
     / "fixtures"
     / "formal_perf_baseline_20200102.json"
 )
+GENERATION_BASELINE_FIXTURE = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "formal_perf_generation_full_20200102.json"
+)
 
 
 def test_formal_performance_baseline_fixture_contract() -> None:
@@ -107,6 +112,108 @@ def test_compare_to_baseline_explains_zero_denominator() -> None:
         "delta": 1.0,
         "ratio": None,
         "ratio_unavailable_reason": "baseline_is_zero",
+    }
+
+
+def test_formal_generation_performance_baseline_fixture_contract() -> None:
+    baseline = json.loads(
+        GENERATION_BASELINE_FIXTURE.read_text(encoding="utf-8")
+    )
+
+    assert baseline["schema_version"] == "formal_perf_generation_baseline_v1"
+    assert baseline["revision"] == (
+        "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
+    )
+    assert baseline["date"] == "2020-01-02"
+    assert baseline["stock_days"] == 2_196
+    assert {
+        "wall_seconds",
+        "peak_memory_gib",
+        "output_gib",
+        "output_files",
+        "accepted_pair_rows",
+        "phase_worker_seconds",
+        "derived",
+    } <= baseline.keys()
+    assert set(baseline["phase_worker_seconds"]) == {
+        "pair_writer_open",
+        "pair_batch_write",
+        "pair_writer_close",
+        "pair_internal_finalize",
+        "pair_external_finalize",
+        "placebo_anchor_encode",
+        "placebo_anchor_write",
+        "placebo_order_encode",
+        "placebo_order_write",
+        "placebo_manifest_write",
+        "placebo_write",
+    }
+    assert baseline["derived"] == {
+        "placebo_unattributed_seconds": 1761.173,
+        "added_files": 6588,
+    }
+
+
+def test_compare_generation_baseline_reports_control_and_data_write_gates() -> None:
+    module = _load_module()
+    baseline = json.loads(
+        GENERATION_BASELINE_FIXTURE.read_text(encoding="utf-8")
+    )
+    current = {
+        **baseline,
+        "revision": "f" * 40,
+        "wall_seconds": 1_000.0,
+        "peak_memory_gib": 20.0,
+        "output_gib": 4.0,
+        "output_files": 6_600,
+        "phase_worker_seconds": {
+            **baseline["phase_worker_seconds"],
+            "pair_writer_open": 10.0,
+            "pair_batch_write": 4_000.0,
+            "pair_writer_close": 30.0,
+            "pair_internal_finalize": 0.0,
+            "pair_external_finalize": 100.0,
+            "placebo_anchor_write": 700.0,
+            "placebo_order_write": 1_000.0,
+            "placebo_manifest_write": 100.0,
+        },
+    }
+
+    comparison = module.compare_generation_baseline(current, baseline)
+
+    assert comparison["baseline_schema_version"] == (
+        "formal_perf_generation_baseline_v1"
+    )
+    assert comparison["metrics"]["output_files"] == {
+        "baseline": 15_378.0,
+        "current": 6_600.0,
+        "delta": -8_778.0,
+        "ratio": pytest.approx(6_600 / 15_378),
+    }
+    assert comparison["phase_worker_seconds"]["pair_writer_open"][
+        "current"
+    ] == 10.0
+    control = comparison["control_plane_worker_seconds"]
+    assert control["baseline"] == pytest.approx(
+        95.65716934128432
+        + 303.15229784866096
+        + 0.0
+        + 1810.4363245866261
+        + 1493.0409570967895
+    )
+    assert control["current"] == 240.0
+    data_write = comparison["data_write_worker_seconds"]
+    assert data_write["baseline"] == pytest.approx(
+        4209.946154387784 + 743.4216629421571 + 1065.250803499599
+    )
+    assert data_write["current"] == 5_700.0
+    assert comparison["gates"] == {
+        "accepted_pair_rows_equal": True,
+        "control_plane_worker_seconds_reduction_at_least_80_percent": True,
+        "output_files_at_most_6700": True,
+        "output_gib_not_above_baseline": True,
+        "peak_memory_gib_not_above_baseline": True,
+        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": True,
     }
 
 
@@ -499,6 +606,16 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
 
     report = json.loads(args.result_json.read_text(encoding="utf-8"))
     assert report["status"] == "PASS"
+    assert set(report["performance_comparisons"]) == {
+        "original_baseline",
+        "generation_baseline",
+    }
+    assert report["performance_comparisons"]["original_baseline"][
+        "baseline_revision"
+    ] == "72ff7d27d0878f8259937241e430bf202e717084"
+    assert report["performance_comparisons"]["generation_baseline"][
+        "baseline_revision"
+    ] == "7878bea1a7beedad57cea15b4b88ab8dedb4266f"
     assert report["baseline_revision"] == (
         "0f96bd77649760e0342e39482f830a0b57d08179"
     )
@@ -544,6 +661,8 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     }
     assert execution["top_slow_stocks"][0]["code"] == "000001"
     summary = args.summary_md.read_text(encoding="utf-8")
+    assert "Original performance baseline" in summary
+    assert "Generation failure baseline" in summary
     assert "free server memory" in summary
     assert "not forecasts" in summary
     assert "Pair candidate rows: 1,234,567" in summary

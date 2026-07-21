@@ -49,6 +49,38 @@ BASELINE_WRITE_PHASES = (
     "pair_finalize_write",
     "placebo_write",
 )
+GENERATION_BASELINE_METRICS = (
+    "wall_seconds",
+    "peak_memory_gib",
+    "output_gib",
+    "output_files",
+    "accepted_pair_rows",
+)
+GENERATION_CONTROL_PLANE_PHASES = (
+    "pair_writer_open",
+    "pair_writer_close",
+    "pair_internal_finalize",
+    "pair_external_finalize",
+    "placebo_manifest_write",
+)
+GENERATION_DATA_WRITE_PHASES = (
+    "pair_batch_write",
+    "placebo_anchor_write",
+    "placebo_order_write",
+)
+PERFORMANCE_FIXTURE_ROOT = (
+    Path(__file__).resolve().parents[1]
+    / "因子"
+    / "algobench"
+    / "tests"
+    / "fixtures"
+)
+ORIGINAL_PERFORMANCE_BASELINE = (
+    PERFORMANCE_FIXTURE_ROOT / "formal_perf_baseline_20200102.json"
+)
+GENERATION_PERFORMANCE_BASELINE = (
+    PERFORMANCE_FIXTURE_ROOT / "formal_perf_generation_full_20200102.json"
+)
 FORMAL_WRITE_SUBPHASES = (
     "pair_writer_open",
     "pair_batch_encode",
@@ -184,6 +216,121 @@ def compare_to_baseline(
     }
 
 
+def compare_generation_baseline(
+    current: Mapping[str, object],
+    baseline: Mapping[str, object],
+) -> dict[str, object]:
+    """Compare a run with the frozen generation/control-plane failure."""
+
+    schema_version = str(baseline.get("schema_version", ""))
+    if schema_version != "formal_perf_generation_baseline_v1":
+        raise ValueError(
+            "baseline.schema_version must be "
+            "formal_perf_generation_baseline_v1"
+        )
+    current_revision = str(current.get("revision", ""))
+    baseline_revision = str(baseline.get("revision", ""))
+    if not current_revision:
+        raise ValueError("current.revision must be non-empty")
+    if not baseline_revision:
+        raise ValueError("baseline.revision must be non-empty")
+
+    metrics = {
+        name: _comparison_values(
+            _numeric_value(current, name, source="current"),
+            _numeric_value(baseline, name, source="baseline"),
+        )
+        for name in GENERATION_BASELINE_METRICS
+    }
+    current_phases = current.get("phase_worker_seconds")
+    baseline_phases = baseline.get("phase_worker_seconds")
+    if not isinstance(current_phases, Mapping):
+        raise ValueError("current.phase_worker_seconds must be a mapping")
+    if not isinstance(baseline_phases, Mapping):
+        raise ValueError("baseline.phase_worker_seconds must be a mapping")
+    phase_worker_seconds = {
+        name: _comparison_values(
+            _numeric_value(current_phases, name, source="current phases"),
+            _numeric_value(baseline_phases, name, source="baseline phases"),
+        )
+        for name in baseline_phases
+    }
+
+    def phase_total(phases: Sequence[str], *, source: str) -> float:
+        values = current_phases if source == "current" else baseline_phases
+        return sum(
+            _numeric_value(values, name, source=f"{source} phases")
+            for name in phases
+        )
+
+    current_control = phase_total(
+        GENERATION_CONTROL_PLANE_PHASES,
+        source="current",
+    )
+    baseline_control = phase_total(
+        GENERATION_CONTROL_PLANE_PHASES,
+        source="baseline",
+    )
+    control_plane_worker_seconds = _comparison_values(
+        current_control,
+        baseline_control,
+    )
+    data_write_worker_seconds = _comparison_values(
+        phase_total(GENERATION_DATA_WRITE_PHASES, source="current"),
+        phase_total(GENERATION_DATA_WRITE_PHASES, source="baseline"),
+    )
+    current_wall = _numeric_value(current, "wall_seconds", source="current")
+    baseline_wall = _numeric_value(
+        baseline,
+        "wall_seconds",
+        source="baseline",
+    )
+    gates = {
+        "accepted_pair_rows_equal": (
+            _numeric_value(current, "accepted_pair_rows", source="current")
+            == _numeric_value(
+                baseline,
+                "accepted_pair_rows",
+                source="baseline",
+            )
+        ),
+        "control_plane_worker_seconds_reduction_at_least_80_percent": (
+            baseline_control > 0.0
+            and current_control <= baseline_control * 0.20
+        ),
+        "output_files_at_most_6700": (
+            _numeric_value(current, "output_files", source="current")
+            <= 6_700.0
+        ),
+        "output_gib_not_above_baseline": (
+            _numeric_value(current, "output_gib", source="current")
+            <= _numeric_value(baseline, "output_gib", source="baseline")
+        ),
+        "peak_memory_gib_not_above_baseline": (
+            _numeric_value(current, "peak_memory_gib", source="current")
+            <= _numeric_value(
+                baseline,
+                "peak_memory_gib",
+                source="baseline",
+            )
+        ),
+        "wall_seconds_at_most_1200_or_reduction_at_least_25_percent": (
+            current_wall <= 1_200.0
+            or (baseline_wall > 0.0 and current_wall <= baseline_wall * 0.75)
+        ),
+    }
+    return {
+        "baseline_schema_version": schema_version,
+        "baseline_revision": baseline_revision,
+        "current_revision": current_revision,
+        "metrics": metrics,
+        "phase_worker_seconds": phase_worker_seconds,
+        "control_plane_worker_seconds": control_plane_worker_seconds,
+        "data_write_worker_seconds": data_write_worker_seconds,
+        "gates": gates,
+    }
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -213,6 +360,13 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
         path,
         json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
     )
+
+
+def _read_json_mapping(path: Path) -> dict[str, object]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return payload
 
 
 def _read_optional_text(path: Path) -> str | None:
@@ -689,6 +843,15 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         execution.get("scheduler_phase_timing_seconds", {})
     )
     top_slow_stocks = list(execution.get("top_slow_stocks", ()))
+    performance_comparisons = dict(
+        report.get("performance_comparisons", {})
+    )
+    original_comparison = dict(
+        performance_comparisons.get("original_baseline", {})
+    )
+    generation_comparison = dict(
+        performance_comparisons.get("generation_baseline", {})
+    )
     lines = [
         "# Single-day formal benchmark",
         "",
@@ -696,6 +859,14 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         f"- Date: `{report.get('date')}`",
         f"- Revision: `{report.get('revision')}`",
         f"- Baseline revision: `{report.get('baseline_revision')}`",
+        (
+            "- Original performance baseline: `"
+            f"{original_comparison.get('baseline_revision')}`"
+        ),
+        (
+            "- Generation failure baseline: `"
+            f"{generation_comparison.get('baseline_revision')}`"
+        ),
         f"- Universe hash: `{report.get('universe_hash')}`",
         f"- Config hash: `{report.get('config_hash')}`",
         f"- Train artifact mode/schema: `{report.get('train_artifact_mode')}` / `{report.get('train_artifact_schema')}`",
@@ -1335,6 +1506,87 @@ def _summarize(args: argparse.Namespace) -> int:
             ),
         },
     }
+    stock_phase_distributions = dict(
+        execution_observability["stock_day_phase_timing_seconds"]
+    )
+
+    def stock_phase_sum(name: str) -> float:
+        values = stock_phase_distributions.get(name, {})
+        return float(dict(values).get("sum", 0.0))
+
+    placebo_subphase_names = tuple(
+        phase for phase in FORMAL_WRITE_SUBPHASES if phase.startswith("placebo_")
+    )
+    current_generation_phases = {
+        phase: stock_phase_sum(phase)
+        for phase in (
+            "pair_writer_open",
+            "pair_batch_write",
+            "pair_writer_close",
+            "pair_internal_finalize",
+            "pair_external_finalize",
+            "placebo_anchor_encode",
+            "placebo_anchor_write",
+            "placebo_order_encode",
+            "placebo_order_write",
+            "placebo_manifest_write",
+        )
+    }
+    current_generation_phases["placebo_write"] = (
+        stock_phase_sum("placebo_write")
+        if "placebo_write" in stock_phase_distributions
+        else sum(stock_phase_sum(name) for name in placebo_subphase_names)
+    )
+    current_original_phases = {
+        "pair_parquet_write": (
+            stock_phase_sum("pair_parquet_write")
+            if "pair_parquet_write" in stock_phase_distributions
+            else sum(
+                stock_phase_sum(name)
+                for name in (
+                    "pair_writer_open",
+                    "pair_batch_encode",
+                    "pair_batch_write",
+                    "pair_writer_close",
+                )
+            )
+        ),
+        "pair_finalize_write": (
+            stock_phase_sum("pair_finalize_write")
+            if "pair_finalize_write" in stock_phase_distributions
+            else stock_phase_sum("pair_internal_finalize")
+            + stock_phase_sum("pair_external_finalize")
+        ),
+        "placebo_write": current_generation_phases["placebo_write"],
+        "worker_total": stock_phase_sum("worker_total"),
+    }
+    current_performance = {
+        "revision": args.revision,
+        "wall_seconds": wall_seconds,
+        "peak_memory_gib": float(memory_peak) / 1024**3,
+        "average_cores": float(resource_usage.get("average_cpu_cores", 0.0)),
+        "output_gib": float(total_output_bytes) / 1024**3,
+        "output_files": int(output_categories["total"]["files"]),
+        "accepted_pair_rows": int(pair_candidates["accepted_pair_count"]),
+    }
+    original_baseline = _read_json_mapping(ORIGINAL_PERFORMANCE_BASELINE)
+    generation_baseline = _read_json_mapping(GENERATION_PERFORMANCE_BASELINE)
+    performance_comparisons = {
+        "original_baseline": compare_to_baseline(
+            {
+                **current_performance,
+                "phase_worker_seconds": current_original_phases,
+            },
+            original_baseline,
+        ),
+        "generation_baseline": compare_generation_baseline(
+            {
+                **current_performance,
+                "phase_worker_seconds": current_generation_phases,
+            },
+            generation_baseline,
+        ),
+    }
     baseline_revision = str(
         getattr(
             args,
@@ -1438,6 +1690,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "pair_candidates": pair_candidates,
         "artifact_comparison_summary": artifact_comparison_summary,
         "execution_observability": execution_observability,
+        "performance_comparisons": performance_comparisons,
         "outputs": output_categories,
         "naive_linear_projection": {
             "four_days_wall_seconds": wall_seconds * 4,

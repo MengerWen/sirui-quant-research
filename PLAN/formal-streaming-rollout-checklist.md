@@ -13,6 +13,7 @@
 | 范围 | revision | 本地结论 |
 | --- | --- | --- |
 | 冻结基线与连续执行规则 | `e7ec862`, `7421c6d` | 完成 |
+| generation 失败基线与双基线报告 | 本实施任务 1 | 已冻结 `7878bea` 的 15,378 文件失败口径；报告分别输出旧基线与 generation 基线 gate |
 | 写盘 telemetry/基准 | `dc8ea71`, `25a2d03` | 完成 |
 | generation commit 与阶段持久化 | `d35da88`–`295d5eb` | 完成 |
 | 有界评分 cache 与 pair stream | `1264641`, `70e47a9`, `ca2f79e` | 完成；多 sink finish 失败先于发布 |
