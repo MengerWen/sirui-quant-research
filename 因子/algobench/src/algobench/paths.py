@@ -317,6 +317,14 @@ def formal_pair_candidate_path(output_root: str | Path, code: str, date: str) ->
     )
 
 
+def formal_artifact_manifest_path(artifact_root: str | Path) -> Path:
+    return Path(artifact_root) / "manifest.json"
+
+
+def formal_artifact_generations_root(artifact_root: str | Path) -> Path:
+    return Path(artifact_root) / "generations"
+
+
 def formal_placebo_sufficient_root(
     output_root: str | Path, code: str, date: str
 ) -> Path:
