@@ -4,7 +4,7 @@
 
 ## 当前结论
 
-代码实施已完成到任务 11，并保留 `full / store / v2` 安全回滚路径。任务 12–14 是有进入条件的任务；当前没有相关人员强制全量边审计的决定，也没有任务 5–11 后的正式服务器 profile 或提取占比证据，因此均判定为“未触发”，不是发布 PASS。
+任务 1–11 和任务 15 已完成，并保留 `full / store / v2` 安全回滚路径。任务 12–14 是有进入条件的任务；当前没有相关人员强制全量边审计的决定，也没有任务 5–11 后的正式服务器 profile 或提取占比证据，因此均判定为“未触发”，不是发布 PASS。
 
 本地 shadow 只证明合成/reference 等价，不能替代 `000725`、`300803`、`002503`、`300773`、冻结基线 p50 股票、完整 `2020-01-02`、四日和 20 日服务器闸门。默认值不得在这些证据和相关人员批准前切换。
 
@@ -17,7 +17,7 @@
 | generation commit 与阶段持久化 | `d35da88`–`295d5eb` | 完成 |
 | 有界评分 cache 与 pair stream | `1264641`, `70e47a9`, `ca2f79e` | 完成；多 sink finish 失败先于发布 |
 | 校准充分统计 | `b86f542` | 合成 shadow PASS；正式 P2 待执行 |
-| 在线评分 reducer | `5639a6d` | 64-spec 合成 store/shadow/stream PASS；正式 P3 待执行 |
+| 在线评分 reducer | `5639a6d`, `4d4a334` | 64-spec 合成 store/shadow/stream PASS；含 13 类变换签名的在线归约，stream 不回读 pair Parquet；正式 P3 待执行 |
 
 ## 发布硬门
 
@@ -36,13 +36,14 @@
 
 ## 本地完整验证记录
 
-- 实施 revision：`5639a6d8e9c3ff8db3d110fe0ddf6df7b2fa079c`（任务 15 文档/benchmark 修改提交前）。
+- 实施 revision：`4d4a334` 及其前置任务提交（本检查表证据更新提交前）。
 - `full/store` engine config hash：`8dbb8f7c9c8defc44e725d8dc88c738ba70dfe7dcc43aeb3e46d4eabd3b6896d`。
 - `full/shadow` engine config hash：`4a8d73b1ec351d80c78e74e4b19eafce006735fdf5040818cde60179bed1b1f9`。
 - `python -m pytest lv2_snapshot_workspace/tests -m "not slow" --basetemp .pytest_tmp/lv2_full -q`：`70 passed in 9.16s`。
-- `python -m pytest 因子/algobench/tests -m "not slow" -q`：`496 passed, 7 skipped, 1 deselected in 102.79s`。
-- 合计：`566 passed, 7 skipped, 1 slow deselected`。
+- `python -m pytest 因子/algobench/tests -m "not slow" -q`：`498 passed, 7 skipped, 1 deselected in 103.53s`。
+- 合计：`568 passed, 7 skipped, 1 slow deselected`。
 - 多 sink 延迟发布跟进后，pair stream/calibration/reducer 定向回归：`14 passed in 2.05s`。
+- 变换签名在线归约定向验证：store/shadow/stream 逐位等价，并在 monkeypatch 禁用 `PairCandidateStore.iter_record_batches` 时验证 stream 全流程仍通过；完整 algobench 回归已覆盖该用例。
 
 PLAN 原始的双目录单命令在默认 pytest 导入模式下会因两个目录均存在 `test_server_paths.py` 而收集冲突；`--import-mode=importlib` 又与 algobench 测试的同级 helper 导入不兼容。因此按目录独立执行了完全相同的非 slow 范围。lv2 首次独立执行还遇到系统 `%TEMP%/pytest-of-19927` 权限错误，改用仓库内显式 `--basetemp` 后全部通过。这些是收集/临时目录问题，不记为业务测试 PASS 前的失败断言。
 
