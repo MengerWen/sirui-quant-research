@@ -2,16 +2,54 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, fields
 import json
 import os
 from pathlib import Path
-from typing import Mapping, Sequence
+import time
+from typing import Callable, Mapping, Sequence
 from uuid import uuid4
 
 
 COMMIT_SCHEMA_VERSION = "formal_artifact_commit_v1"
 _COMMITTED_MARKER = ".committed"
+
+
+@dataclass
+class ArtifactCommitTelemetry:
+    generation_begin_seconds: float = 0.0
+    component_path_prepare_seconds: float = 0.0
+    parent_prepare_seconds: float = 0.0
+    component_stat_seconds: float = 0.0
+    manifest_json_encode_seconds: float = 0.0
+    manifest_temp_write_seconds: float = 0.0
+    manifest_publish_seconds: float = 0.0
+    committed_marker_write_seconds: float = 0.0
+    resolve_after_commit_seconds: float = 0.0
+    footer_validation_seconds: float = 0.0
+
+    def record(self, phase: str, seconds: float) -> None:
+        if phase not in ARTIFACT_COMMIT_PHASE_FIELDS:
+            raise KeyError(f"unknown artifact commit phase: {phase}")
+        setattr(
+            self,
+            phase,
+            float(getattr(self, phase)) + max(0.0, float(seconds)),
+        )
+
+
+ARTIFACT_COMMIT_PHASE_FIELDS = tuple(
+    value.name for value in fields(ArtifactCommitTelemetry)
+)
+
+
+def _record_seconds(
+    telemetry: ArtifactCommitTelemetry | None,
+    phase: str,
+    seconds: float,
+) -> None:
+    if telemetry is not None:
+        telemetry.record(phase, seconds)
 
 
 def _relative_path(value: str, *, label: str) -> Path:
@@ -33,16 +71,50 @@ def _under(root: Path, relative: Path, *, label: str) -> Path:
     return resolved
 
 
-def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> Path:
+def _atomic_write_json(
+    path: Path,
+    payload: Mapping[str, object],
+    *,
+    telemetry: ArtifactCommitTelemetry | None = None,
+    clock: Callable[[], float] = time.perf_counter,
+) -> Path:
+    started = clock()
     path.parent.mkdir(parents=True, exist_ok=True)
+    _record_seconds(
+        telemetry,
+        "parent_prepare_seconds",
+        clock() - started,
+    )
     temporary = path.with_name(f".{path.name}.{uuid4().hex[:8]}.tmp")
+    encode_started = clock()
+    encoded = (
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+        + "\n"
+    )
+    _record_seconds(
+        telemetry,
+        "manifest_json_encode_seconds",
+        clock() - encode_started,
+    )
     try:
-        temporary.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
-            + "\n",
-            encoding="utf-8",
-        )
-        os.replace(temporary, path)
+        write_started = clock()
+        try:
+            temporary.write_text(encoded, encoding="utf-8")
+        finally:
+            _record_seconds(
+                telemetry,
+                "manifest_temp_write_seconds",
+                clock() - write_started,
+            )
+        publish_started = clock()
+        try:
+            os.replace(temporary, path)
+        finally:
+            _record_seconds(
+                telemetry,
+                "manifest_publish_seconds",
+                clock() - publish_started,
+            )
     finally:
         temporary.unlink(missing_ok=True)
     return path
@@ -71,11 +143,29 @@ class ArtifactGeneration:
     artifact_root: Path
     generation_id: str
     generation_root: Path
+    telemetry: ArtifactCommitTelemetry | None = None
+    clock: Callable[[], float] = field(
+        default=time.perf_counter,
+        repr=False,
+        compare=False,
+    )
 
     def component_path(self, name: str) -> Path:
+        started = self.clock()
         relative = _relative_path(name, label="component path")
         path = _under(self.generation_root, relative, label="component path")
+        _record_seconds(
+            self.telemetry,
+            "component_path_prepare_seconds",
+            self.clock() - started,
+        )
+        parent_started = self.clock()
         path.parent.mkdir(parents=True, exist_ok=True)
+        _record_seconds(
+            self.telemetry,
+            "parent_prepare_seconds",
+            self.clock() - parent_started,
+        )
         return path
 
     def commit(
@@ -93,6 +183,7 @@ class ArtifactGeneration:
         paths: set[str] = set()
         component_rows: list[dict[str, object]] = []
         for component in components:
+            prepare_started = self.clock()
             if not isinstance(component, ArtifactComponent):
                 raise TypeError("components must contain ArtifactComponent values")
             if component.name in names:
@@ -111,9 +202,22 @@ class ArtifactGeneration:
                 ),
                 label="component relative_path",
             )
-            if not path.is_file():
-                raise FileNotFoundError(path)
-            actual_size = int(path.stat().st_size)
+            _record_seconds(
+                self.telemetry,
+                "component_path_prepare_seconds",
+                self.clock() - prepare_started,
+            )
+            stat_started = self.clock()
+            try:
+                if not path.is_file():
+                    raise FileNotFoundError(path)
+                actual_size = int(path.stat().st_size)
+            finally:
+                _record_seconds(
+                    self.telemetry,
+                    "component_stat_seconds",
+                    self.clock() - stat_started,
+                )
             if actual_size != component.byte_size:
                 raise ValueError(
                     f"component byte size mismatch for {component.name}: "
@@ -127,7 +231,13 @@ class ArtifactGeneration:
             "components": component_rows,
             "metadata": dict(metadata),
         }
-        manifest = _atomic_write_json(self.artifact_root / "manifest.json", payload)
+        manifest = _atomic_write_json(
+            self.artifact_root / "manifest.json",
+            payload,
+            telemetry=self.telemetry,
+            clock=self.clock,
+        )
+        marker_started = self.clock()
         try:
             (self.generation_root / _COMMITTED_MARKER).write_text(
                 self.generation_id + "\n",
@@ -137,20 +247,45 @@ class ArtifactGeneration:
             # Visibility is defined only by the canonical manifest.  The marker
             # is advisory for orphan listing and must not invalidate a commit.
             pass
+        finally:
+            _record_seconds(
+                self.telemetry,
+                "committed_marker_write_seconds",
+                self.clock() - marker_started,
+            )
         return manifest
 
 
-def begin_artifact_generation(root: str | Path) -> ArtifactGeneration:
+def begin_artifact_generation(
+    root: str | Path,
+    *,
+    telemetry: ArtifactCommitTelemetry | None = None,
+    clock: Callable[[], float] = time.perf_counter,
+) -> ArtifactGeneration:
+    started = clock()
     artifact_root = Path(root).expanduser().resolve()
     generations = artifact_root / "generations"
-    generations.mkdir(parents=True, exist_ok=True)
     generation_id = uuid4().hex[:12]
     generation_root = generations / generation_id
+    _record_seconds(
+        telemetry,
+        "generation_begin_seconds",
+        clock() - started,
+    )
+    parent_started = clock()
+    generations.mkdir(parents=True, exist_ok=True)
     generation_root.mkdir()
+    _record_seconds(
+        telemetry,
+        "parent_prepare_seconds",
+        clock() - parent_started,
+    )
     return ArtifactGeneration(
         artifact_root=artifact_root,
         generation_id=generation_id,
         generation_root=generation_root,
+        telemetry=telemetry,
+        clock=clock,
     )
 
 

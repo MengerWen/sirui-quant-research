@@ -110,6 +110,7 @@ class ParquetPairCandidateSink:
         self._replacement_order_ids: set[int] = set()
         self._writer_open_seconds = 0.0
         self._parquet_write_seconds = 0.0
+        self._replacement_id_collect_seconds = 0.0
         self._published = False
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
@@ -148,7 +149,11 @@ class ParquetPairCandidateSink:
         replacement = batch.column(
             batch.schema.get_field_index("replacement_order_id")
         ).to_numpy(zero_copy_only=False)
+        collect_started = time.perf_counter()
         self._replacement_order_ids.update(int(value) for value in replacement)
+        self._replacement_id_collect_seconds += (
+            time.perf_counter() - collect_started
+        )
 
     def finish(self, *, stats: pairing.PairCandidateBuildStats) -> object:
         if self._writer is None or self._temporary is None:
@@ -157,6 +162,9 @@ class ParquetPairCandidateSink:
             stats,
             parquet_write_seconds=self._parquet_write_seconds,
             writer_open_seconds=self._writer_open_seconds,
+            replacement_id_collect_seconds=(
+                self._replacement_id_collect_seconds
+            ),
         )
         close_started = time.perf_counter()
         self._writer.add_key_value_metadata(

@@ -26,8 +26,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .formal_artifact_commit import (
+    ARTIFACT_COMMIT_PHASE_FIELDS,
     COMMIT_SCHEMA_VERSION,
     ArtifactComponent,
+    ArtifactCommitTelemetry,
     begin_artifact_generation,
     resolve_artifact_components,
 )
@@ -446,13 +448,28 @@ def write_placebo_sufficient(
     root: str | Path,
     *,
     telemetry: MutableMapping[str, float] | None = None,
+    artifact_commit_telemetry: ArtifactCommitTelemetry | None = None,
 ) -> tuple[Path, Path, Path]:
     if not isinstance(artifact, PlaceboSufficientArtifact):
         raise TypeError("artifact must be PlaceboSufficientArtifact")
     target = Path(root)
-    generation = begin_artifact_generation(target)
+    commit_telemetry = (
+        artifact_commit_telemetry or ArtifactCommitTelemetry()
+    )
+    generation = begin_artifact_generation(
+        target,
+        telemetry=commit_telemetry,
+    )
     anchors_path = generation.component_path("anchors.parquet")
     orders_path = generation.component_path("orders.parquet")
+    _record_seconds(
+        telemetry,
+        "placebo_generation_prepare",
+        sum(
+            float(getattr(commit_telemetry, phase))
+            for phase in ARTIFACT_COMMIT_PHASE_FIELDS
+        ),
+    )
     anchor_encode_started = time_module.perf_counter()
     anchors_table = pa.Table.from_pandas(artifact.anchors, preserve_index=False)
     _record_seconds(
@@ -483,7 +500,13 @@ def write_placebo_sufficient(
         "placebo_data_finalize",
         anchor_finalize_seconds + order_finalize_seconds,
     )
+    identity_started = time_module.perf_counter()
     identity = _artifact_identity(artifact)
+    _record_seconds(
+        telemetry,
+        "placebo_identity_build",
+        time_module.perf_counter() - identity_started,
+    )
     manifest_metadata = {
         "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
         "fingerprint": artifact.fingerprint,
@@ -497,7 +520,18 @@ def write_placebo_sufficient(
         "state_time_bucket_seconds": STATE_TIME_BUCKET_SECONDS,
         "state_intensity_bucket_seconds": STATE_INTENSITY_BUCKET_SECONDS,
     }
+    commit_before_manifest = {
+        phase: float(getattr(commit_telemetry, phase))
+        for phase in ARTIFACT_COMMIT_PHASE_FIELDS
+    }
     manifest_started = time_module.perf_counter()
+    stat_started = time_module.perf_counter()
+    anchors_size = int(anchors_path.stat().st_size)
+    orders_size = int(orders_path.stat().st_size)
+    commit_telemetry.record(
+        "component_stat_seconds",
+        time_module.perf_counter() - stat_started,
+    )
     manifest_path = generation.commit(
         artifact_schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
         components=[
@@ -505,14 +539,14 @@ def write_placebo_sufficient(
                 name="anchors",
                 relative_path=anchors_path.name,
                 row_count=int(len(artifact.anchors)),
-                byte_size=int(anchors_path.stat().st_size),
+                byte_size=anchors_size,
                 logical_fingerprint=artifact.fingerprint,
             ),
             ArtifactComponent(
                 name="orders",
                 relative_path=orders_path.name,
                 row_count=int(len(artifact.orders)),
-                byte_size=int(orders_path.stat().st_size),
+                byte_size=orders_size,
                 logical_fingerprint=artifact.fingerprint,
             ),
         ],
@@ -523,6 +557,27 @@ def write_placebo_sufficient(
         "placebo_manifest_write",
         time_module.perf_counter() - manifest_started,
     )
+    for phase in ARTIFACT_COMMIT_PHASE_FIELDS:
+        _record_seconds(
+            telemetry,
+            f"placebo_manifest_commit_{phase}",
+            float(getattr(commit_telemetry, phase))
+            - commit_before_manifest[phase],
+        )
+    cleanup_started = time_module.perf_counter()
+    del anchors_table
+    del orders_table
+    _record_seconds(
+        telemetry,
+        "placebo_post_write_cleanup",
+        time_module.perf_counter() - cleanup_started,
+    )
+    for phase in ARTIFACT_COMMIT_PHASE_FIELDS:
+        _record_seconds(
+            telemetry,
+            f"placebo_commit_{phase}",
+            float(getattr(commit_telemetry, phase)),
+        )
     return anchors_path, orders_path, manifest_path
 
 
@@ -1280,8 +1335,10 @@ def _atomic_write_arrow_table(
     table: pa.Table,
     path: Path,
 ) -> tuple[float, float]:
+    finalize_started = time_module.perf_counter()
     path.parent.mkdir(parents=True, exist_ok=True)
+    finalize_seconds = time_module.perf_counter() - finalize_started
     write_started = time_module.perf_counter()
     pq.write_table(table, path, compression="snappy")
     write_seconds = time_module.perf_counter() - write_started
-    return write_seconds, 0.0
+    return write_seconds, finalize_seconds

@@ -2,16 +2,32 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import asdict, fields
 from pathlib import Path
 
 import pytest
 
+import algobench.formal_artifact_commit as formal_commit
+
 from algobench.formal_artifact_commit import (
+    ARTIFACT_COMMIT_PHASE_FIELDS,
     ArtifactComponent,
+    ArtifactCommitTelemetry,
     begin_artifact_generation,
     list_uncommitted_generations,
     resolve_artifact_components,
 )
+
+
+class _ManualClock:
+    def __init__(self) -> None:
+        self.value = 0.0
+
+    def __call__(self) -> float:
+        return self.value
+
+    def advance(self, seconds: float = 1.0) -> None:
+        self.value += seconds
 
 
 def _component(generation, name: str = "data.parquet") -> ArtifactComponent:
@@ -43,6 +59,100 @@ def test_generation_is_invisible_until_small_manifest_commit(tmp_path: Path) -> 
         tmp_path,
         expected_artifact_schema="test_artifact_v1",
     ) == {"data": generation.generation_root / "data.parquet"}
+
+
+def test_commit_telemetry_locates_exclusive_io_and_closes_outer_residual(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    assert tuple(field.name for field in fields(ArtifactCommitTelemetry)) == (
+        "generation_begin_seconds",
+        "component_path_prepare_seconds",
+        "parent_prepare_seconds",
+        "component_stat_seconds",
+        "manifest_json_encode_seconds",
+        "manifest_temp_write_seconds",
+        "manifest_publish_seconds",
+        "committed_marker_write_seconds",
+        "resolve_after_commit_seconds",
+        "footer_validation_seconds",
+    )
+    assert ARTIFACT_COMMIT_PHASE_FIELDS == tuple(
+        field.name for field in fields(ArtifactCommitTelemetry)
+    )
+    clock = _ManualClock()
+    telemetry = ArtifactCommitTelemetry()
+    real_resolve = Path.resolve
+    real_mkdir = Path.mkdir
+    real_stat = Path.stat
+    real_write_text = Path.write_text
+    real_replace = os.replace
+    real_dumps = json.dumps
+
+    def delayed_resolve(path, *args, **kwargs):
+        clock.advance()
+        return real_resolve(path, *args, **kwargs)
+
+    def delayed_mkdir(path, *args, **kwargs):
+        clock.advance()
+        return real_mkdir(path, *args, **kwargs)
+
+    def delayed_stat(path, *args, **kwargs):
+        clock.advance()
+        return real_stat(path, *args, **kwargs)
+
+    def delayed_write_text(path, *args, **kwargs):
+        clock.advance()
+        return real_write_text(path, *args, **kwargs)
+
+    def delayed_replace(source, target):
+        clock.advance()
+        return real_replace(source, target)
+
+    def delayed_dumps(*args, **kwargs):
+        clock.advance()
+        return real_dumps(*args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", delayed_resolve)
+    monkeypatch.setattr(Path, "mkdir", delayed_mkdir)
+    monkeypatch.setattr(Path, "stat", delayed_stat)
+    monkeypatch.setattr(Path, "write_text", delayed_write_text)
+    monkeypatch.setattr(os, "replace", delayed_replace)
+    monkeypatch.setattr(formal_commit.json, "dumps", delayed_dumps)
+
+    generation = begin_artifact_generation(
+        tmp_path,
+        telemetry=telemetry,
+        clock=clock,
+    )
+    component = _component(generation)
+    before = asdict(telemetry)
+    started = clock()
+    generation.commit(
+        artifact_schema_version="test_artifact_v1",
+        components=[component],
+        metadata={"date": "2024-01-02"},
+    )
+    outer_seconds = clock() - started
+    deltas = {
+        name: float(getattr(telemetry, name)) - float(before[name])
+        for name in ARTIFACT_COMMIT_PHASE_FIELDS
+    }
+
+    assert telemetry.generation_begin_seconds > 0.0
+    assert telemetry.parent_prepare_seconds > 0.0
+    for name in (
+        "component_path_prepare_seconds",
+        "component_stat_seconds",
+        "manifest_json_encode_seconds",
+        "manifest_temp_write_seconds",
+        "manifest_publish_seconds",
+        "committed_marker_write_seconds",
+    ):
+        assert deltas[name] > 0.0
+    assert deltas["resolve_after_commit_seconds"] == 0.0
+    assert deltas["footer_validation_seconds"] == 0.0
+    assert outer_seconds - sum(deltas.values()) == pytest.approx(0.0)
 
 
 def test_failed_new_commit_preserves_previous_generation_visibility(

@@ -25,6 +25,7 @@ import pyarrow.parquet as pq
 
 from .formal_artifact_commit import (
     ArtifactComponent,
+    ArtifactCommitTelemetry,
     ArtifactGeneration,
     resolve_artifact_components,
 )
@@ -189,6 +190,7 @@ _STATS_METADATA_KEYS = (
     "writer_open_seconds",
     "writer_close_seconds",
     "internal_finalize_seconds",
+    "replacement_id_collect_seconds",
     *_AUDIT_METADATA_KEYS,
 )
 _PAIR_METADATA_PREFIX = "algobench.pair_candidates."
@@ -242,6 +244,7 @@ class PairCandidateBuildStats:
     replace_first_traded_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
+    replacement_id_collect_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         for field in fields(self):
@@ -2295,22 +2298,37 @@ def build_pair_candidate_store(
 def write_pair_candidates(
     frame: pd.DataFrame | PairCandidateStore,
     path: str | Path,
+    *,
+    artifact_commit_telemetry: ArtifactCommitTelemetry | None = None,
 ) -> Path:
     """Atomically persist a v1 compatibility frame or finalize a v2 store."""
 
     target = Path(path)
+    parent_started = time.perf_counter()
     target.parent.mkdir(parents=True, exist_ok=True)
+    if artifact_commit_telemetry is not None:
+        artifact_commit_telemetry.record(
+            "parent_prepare_seconds",
+            time.perf_counter() - parent_started,
+        )
     if isinstance(frame, PairCandidateStore):
         frame._ensure_open()
         if frame.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError("only pair_candidates_v2 stores may be finalized")
         if frame._artifact_root is not None:
+            prepare_started = time.perf_counter()
             artifact_root = frame._artifact_root.resolve()
             accepted_targets = {
                 artifact_root,
                 (artifact_root / "manifest.json").resolve(),
             }
-            if target.resolve() not in accepted_targets:
+            resolved_target = target.resolve()
+            if artifact_commit_telemetry is not None:
+                artifact_commit_telemetry.record(
+                    "component_path_prepare_seconds",
+                    time.perf_counter() - prepare_started,
+                )
+            if resolved_target not in accepted_targets:
                 raise ValueError(
                     "generation-backed pair store must be committed to its artifact root"
                 )
@@ -2320,12 +2338,20 @@ def write_pair_candidates(
                 artifact_root=artifact_root,
                 generation_id=frame._generation_id,
                 generation_root=frame.path.parent,
+                telemetry=artifact_commit_telemetry,
             )
+            stat_started = time.perf_counter()
+            byte_size = int(frame.path.stat().st_size)
+            if artifact_commit_telemetry is not None:
+                artifact_commit_telemetry.record(
+                    "component_stat_seconds",
+                    time.perf_counter() - stat_started,
+                )
             component = ArtifactComponent(
                 name="components",
                 relative_path=frame.path.name,
                 row_count=int(frame.stats.candidate_row_count),
-                byte_size=int(frame.path.stat().st_size),
+                byte_size=byte_size,
                 logical_fingerprint=frame._logical_fingerprint,
             )
             manifest = generation.commit(
@@ -2341,14 +2367,31 @@ def write_pair_candidates(
                     },
                 },
             )
-            resolved = resolve_artifact_components(
-                artifact_root,
-                expected_artifact_schema=PAIR_CANDIDATE_SCHEMA_VERSION,
-            )
-            if resolved.get("components") != frame.path.resolve():
+            resolve_started = time.perf_counter()
+            try:
+                resolved = resolve_artifact_components(
+                    artifact_root,
+                    expected_artifact_schema=PAIR_CANDIDATE_SCHEMA_VERSION,
+                )
+                resolved_frame_path = frame.path.resolve()
+            finally:
+                if artifact_commit_telemetry is not None:
+                    artifact_commit_telemetry.record(
+                        "resolve_after_commit_seconds",
+                        time.perf_counter() - resolve_started,
+                    )
+            if resolved.get("components") != resolved_frame_path:
                 raise ValueError("committed pair component did not resolve exactly")
             frame._owns_path = False
-            _validate_pair_candidate_store(frame)
+            validation_started = time.perf_counter()
+            try:
+                _validate_pair_candidate_store(frame)
+            finally:
+                if artifact_commit_telemetry is not None:
+                    artifact_commit_telemetry.record(
+                        "footer_validation_seconds",
+                        time.perf_counter() - validation_started,
+                    )
             return manifest
         if frame.path.resolve() != target.resolve():
             frame.path.replace(target)
@@ -2492,6 +2535,9 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         ),
         internal_finalize_seconds=_metadata_float(
             metadata, "internal_finalize_seconds"
+        ),
+        replacement_id_collect_seconds=_metadata_float(
+            metadata, "replacement_id_collect_seconds"
         ),
         replace_first_live_count=_metadata_int(
             metadata, "replace_first_live_count"

@@ -7,6 +7,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -95,6 +96,34 @@ FORMAL_WRITE_SUBPHASES = (
     "placebo_manifest_write",
     "placebo_data_finalize",
 )
+ARTIFACT_COMMIT_SUBPHASES = (
+    "generation_begin_seconds",
+    "component_path_prepare_seconds",
+    "parent_prepare_seconds",
+    "component_stat_seconds",
+    "manifest_json_encode_seconds",
+    "manifest_temp_write_seconds",
+    "manifest_publish_seconds",
+    "committed_marker_write_seconds",
+    "resolve_after_commit_seconds",
+    "footer_validation_seconds",
+)
+FORMAL_TELEMETRY_PHASES = (
+    *FORMAL_WRITE_SUBPHASES,
+    "pair_replacement_id_collect",
+    *(f"pair_commit_{phase}" for phase in ARTIFACT_COMMIT_SUBPHASES),
+    "placebo_identity_build",
+    "placebo_generation_prepare",
+    "placebo_post_write_cleanup",
+    *(f"placebo_commit_{phase}" for phase in ARTIFACT_COMMIT_SUBPHASES),
+    *(
+        f"placebo_manifest_commit_{phase}"
+        for phase in ARTIFACT_COMMIT_SUBPHASES
+    ),
+    "pair_external_finalize_residual_ratio",
+    "placebo_manifest_write_residual_ratio",
+    "placebo_write_residual_ratio",
+)
 FORMAL_DAY_PHASES = (
     "day_preflight",
     "day_universe_prepare",
@@ -132,6 +161,26 @@ def _comparison_values(current: float, baseline: float) -> dict[str, object]:
     else:
         comparison["ratio"] = current / baseline
     return comparison
+
+
+def exclusive_phase_residual(
+    total_seconds: float,
+    exclusive_subphases: Mapping[str, float],
+) -> float:
+    """Return unassigned time after subtracting non-overlapping subphases."""
+
+    total = float(total_seconds)
+    if not math.isfinite(total) or total < 0.0:
+        raise ValueError("total_seconds must be finite and non-negative")
+    subtotal = 0.0
+    for name, value in exclusive_subphases.items():
+        seconds = float(value)
+        if not math.isfinite(seconds) or seconds < 0.0:
+            raise ValueError(
+                f"subphase {name!r} must be finite and non-negative"
+            )
+        subtotal += seconds
+    return max(0.0, total - subtotal)
 
 
 def compare_to_baseline(
@@ -852,6 +901,9 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     generation_comparison = dict(
         performance_comparisons.get("generation_baseline", {})
     )
+    telemetry_completeness = dict(
+        report.get("telemetry_completeness", {})
+    )
     lines = [
         "# Single-day formal benchmark",
         "",
@@ -866,6 +918,10 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         (
             "- Generation failure baseline: `"
             f"{generation_comparison.get('baseline_revision')}`"
+        ),
+        (
+            "- Telemetry completeness gate: "
+            f"{telemetry_completeness.get('status', 'NOT_EVALUATED')}"
         ),
         f"- Universe hash: `{report.get('universe_hash')}`",
         f"- Config hash: `{report.get('config_hash')}`",
@@ -1260,14 +1316,67 @@ def _summarize(args: argparse.Namespace) -> int:
         else {}
     )
     telemetry_phase_contract_ok = (
-        set(FORMAL_WRITE_SUBPHASES).issubset(stock_day_phases)
+        set(FORMAL_TELEMETRY_PHASES).issubset(stock_day_phases)
         and set(FORMAL_DAY_PHASES).issubset(daily_phases)
         and all(
             float(dict(stock_day_phases[phase]).get("sum", -1.0)) >= 0.0
-            for phase in FORMAL_WRITE_SUBPHASES
+            for phase in FORMAL_TELEMETRY_PHASES
         )
         and all(float(daily_phases[phase]) >= 0.0 for phase in FORMAL_DAY_PHASES)
     )
+    expected_codes_value = (
+        day_telemetry.get("expected_codes", 0)
+        if day_telemetry is not None
+        else 0
+    )
+    expected_phase_count = (
+        len(expected_codes_value)
+        if isinstance(expected_codes_value, Sequence)
+        and not isinstance(expected_codes_value, (str, bytes))
+        else int(expected_codes_value)
+    )
+    phase_counts = {
+        phase: int(dict(stock_day_phases.get(phase, {})).get("count", -1))
+        for phase in FORMAL_TELEMETRY_PHASES
+    }
+    residual_top_20 = list(
+        day_telemetry.get("exclusive_phase_residual_top_20", ())
+        if day_telemetry is not None
+        else ()
+    )
+    telemetry_overhead_ratio_raw = (
+        day_telemetry.get("telemetry_overhead_ratio")
+        if day_telemetry is not None
+        else None
+    )
+    telemetry_overhead_ratio = (
+        float(telemetry_overhead_ratio_raw)
+        if isinstance(telemetry_overhead_ratio_raw, (int, float))
+        and not isinstance(telemetry_overhead_ratio_raw, bool)
+        else None
+    )
+    telemetry_gates = {
+        "all_phase_counts_equal_expected": (
+            expected_phase_count > 0
+            and all(
+                count == expected_phase_count for count in phase_counts.values()
+            )
+        ),
+        "exclusive_residual_ratio_at_most_2_percent": not residual_top_20,
+        "telemetry_overhead_ratio_at_most_1_02": (
+            telemetry_overhead_ratio is not None
+            and telemetry_overhead_ratio <= 1.02
+        ),
+    }
+    telemetry_completeness = {
+        "status": "PASS" if all(telemetry_gates.values()) else "FAIL",
+        "expected_phase_count": expected_phase_count,
+        "phase_counts": phase_counts,
+        "telemetry_overhead_ratio": telemetry_overhead_ratio,
+        "residual_threshold_ratio": 0.02,
+        "residual_top_20": residual_top_20,
+        "gates": telemetry_gates,
+    }
     artifact_mode_contract_ok = bool(
         day_telemetry is not None
         and day_telemetry.get("train_artifact_mode")
@@ -1690,6 +1799,7 @@ def _summarize(args: argparse.Namespace) -> int:
         "pair_candidates": pair_candidates,
         "artifact_comparison_summary": artifact_comparison_summary,
         "execution_observability": execution_observability,
+        "telemetry_completeness": telemetry_completeness,
         "performance_comparisons": performance_comparisons,
         "outputs": output_categories,
         "naive_linear_projection": {

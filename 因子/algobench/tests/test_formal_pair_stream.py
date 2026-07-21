@@ -244,6 +244,7 @@ def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):
         pa.Table.from_batches(list(direct.iter_record_batches())).to_pandas(),
         check_exact=True,
     )
+    assert streamed.stats.replacement_id_collect_seconds >= 0.0
     assert_frame_equal(
         pa.Table.from_batches(list(streamed.iter_record_batches())).to_pandas(),
         pa.Table.from_batches(list(direct.iter_record_batches())).to_pandas(),

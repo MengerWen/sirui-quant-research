@@ -22,7 +22,12 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from .config import BenchConfig
-from .formal_artifact_commit import COMMIT_SCHEMA_VERSION, begin_artifact_generation
+from .formal_artifact_commit import (
+    ARTIFACT_COMMIT_PHASE_FIELDS,
+    COMMIT_SCHEMA_VERSION,
+    ArtifactCommitTelemetry,
+    begin_artifact_generation,
+)
 from .formal_artifact_graph import Artifact, persisted_artifacts
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
@@ -113,12 +118,28 @@ _STOCK_DAY_PHASE_FIELDS = (
     "pair_writer_close",
     "pair_internal_finalize",
     "pair_external_finalize",
+    "pair_replacement_id_collect",
+    *(f"pair_commit_{phase}" for phase in ARTIFACT_COMMIT_PHASE_FIELDS),
     "placebo_anchor_encode",
     "placebo_anchor_write",
     "placebo_order_encode",
     "placebo_order_write",
     "placebo_manifest_write",
     "placebo_data_finalize",
+    "placebo_identity_build",
+    "placebo_generation_prepare",
+    "placebo_post_write_cleanup",
+    *(f"placebo_commit_{phase}" for phase in ARTIFACT_COMMIT_PHASE_FIELDS),
+    *(
+        f"placebo_manifest_commit_{phase}"
+        for phase in ARTIFACT_COMMIT_PHASE_FIELDS
+    ),
+    "pair_external_finalize_residual",
+    "pair_external_finalize_residual_ratio",
+    "placebo_manifest_write_residual",
+    "placebo_manifest_write_residual_ratio",
+    "placebo_write_residual",
+    "placebo_write_residual_ratio",
     "pair_finalize_write",
     "placebo_write",
     "worker_total",
@@ -478,7 +499,11 @@ class FormalPanelConsumer:
         pair_root = formal_pair_candidate_root(
             self.output_root, item.code, item.date
         )
-        pair_generation = begin_artifact_generation(pair_root)
+        pair_commit_telemetry = ArtifactCommitTelemetry()
+        pair_generation = begin_artifact_generation(
+            pair_root,
+            telemetry=pair_commit_telemetry,
+        )
         pair_target = PairCandidateBuildTarget(
             path=pair_generation.component_path("components.parquet"),
             is_uncommitted_unique_component=True,
@@ -501,6 +526,9 @@ class FormalPanelConsumer:
         )
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
+        pair_commit_phase_seconds = {
+            phase: 0.0 for phase in ARTIFACT_COMMIT_PHASE_FIELDS
+        }
         persist_full_pairs = self.train_artifact_mode in {"full", "shadow"}
         if (
             result.pair_candidates is not None
@@ -508,8 +536,18 @@ class FormalPanelConsumer:
             and persist_full_pairs
         ):
             pair_finalize_started = time.perf_counter()
-            pair_manifest = write_pair_candidates(result.pair_candidates, pair_root)
+            commit_before = asdict(pair_commit_telemetry)
+            pair_manifest = write_pair_candidates(
+                result.pair_candidates,
+                pair_root,
+                artifact_commit_telemetry=pair_commit_telemetry,
+            )
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
+            pair_commit_phase_seconds = {
+                phase: float(getattr(pair_commit_telemetry, phase))
+                - float(commit_before[phase])
+                for phase in ARTIFACT_COMMIT_PHASE_FIELDS
+            }
             artifact_paths.append(str(pair_manifest))
         calibration_result = (
             calibration_sink.result if calibration_sink is not None else None
@@ -549,6 +587,17 @@ class FormalPanelConsumer:
                 "placebo_order_write",
                 "placebo_manifest_write",
                 "placebo_data_finalize",
+                "placebo_identity_build",
+                "placebo_generation_prepare",
+                "placebo_post_write_cleanup",
+                *(
+                    f"placebo_commit_{name}"
+                    for name in ARTIFACT_COMMIT_PHASE_FIELDS
+                ),
+                *(
+                    f"placebo_manifest_commit_{name}"
+                    for name in ARTIFACT_COMMIT_PHASE_FIELDS
+                ),
             )
         }
         if result.placebo_sufficient is not None and Artifact.PLACEBO in durable:
@@ -569,6 +618,46 @@ class FormalPanelConsumer:
         else:
             _discard_empty_generation(pair_generation.generation_root)
         engine_phases = dict(getattr(result, "phase_seconds", {}))
+        pair_finalize_residual = max(
+            0.0,
+            float(pair_finalize_seconds)
+            - sum(pair_commit_phase_seconds.values()),
+        )
+        placebo_manifest_subtotal = sum(
+            float(
+                placebo_write_telemetry.get(
+                    f"placebo_manifest_commit_{phase}",
+                    0.0,
+                )
+            )
+            for phase in ARTIFACT_COMMIT_PHASE_FIELDS
+        )
+        placebo_manifest_seconds = float(
+            placebo_write_telemetry.get("placebo_manifest_write", 0.0)
+        )
+        placebo_manifest_residual = max(
+            0.0,
+            placebo_manifest_seconds - placebo_manifest_subtotal,
+        )
+        placebo_top_level_phases = (
+            "placebo_generation_prepare",
+            "placebo_anchor_encode",
+            "placebo_anchor_write",
+            "placebo_order_encode",
+            "placebo_order_write",
+            "placebo_data_finalize",
+            "placebo_identity_build",
+            "placebo_manifest_write",
+            "placebo_post_write_cleanup",
+        )
+        placebo_write_residual = max(
+            0.0,
+            float(placebo_write_seconds)
+            - sum(
+                float(placebo_write_telemetry.get(phase, 0.0))
+                for phase in placebo_top_level_phases
+            ),
+        )
         stock_day_phases = {
             "input_validation": float(input_validation_seconds),
             "event_conversion": float(event_seconds),
@@ -599,12 +688,37 @@ class FormalPanelConsumer:
                 getattr(pair_stats, "internal_finalize_seconds", 0.0)
             ),
             "pair_external_finalize": float(pair_finalize_seconds),
+            "pair_replacement_id_collect": float(
+                getattr(pair_stats, "replacement_id_collect_seconds", 0.0)
+            ),
+            **{
+                f"pair_commit_{phase}": float(seconds)
+                for phase, seconds in pair_commit_phase_seconds.items()
+            },
             **{
                 phase: float(seconds)
                 for phase, seconds in placebo_write_telemetry.items()
             },
             "pair_finalize_write": float(pair_finalize_seconds),
             "placebo_write": float(placebo_write_seconds),
+            "pair_external_finalize_residual": pair_finalize_residual,
+            "pair_external_finalize_residual_ratio": (
+                pair_finalize_residual / pair_finalize_seconds
+                if pair_finalize_seconds > 0.0
+                else 0.0
+            ),
+            "placebo_manifest_write_residual": placebo_manifest_residual,
+            "placebo_manifest_write_residual_ratio": (
+                placebo_manifest_residual / placebo_manifest_seconds
+                if placebo_manifest_seconds > 0.0
+                else 0.0
+            ),
+            "placebo_write_residual": placebo_write_residual,
+            "placebo_write_residual_ratio": (
+                placebo_write_residual / placebo_write_seconds
+                if placebo_write_seconds > 0.0
+                else 0.0
+            ),
         }
         stock_day_phases.update(
             {
@@ -1399,6 +1513,48 @@ def run_formal_panel(
                 key=lambda value: (
                     -float(value["worker_total"]),
                     str(value["code"]),
+                ),
+            )[:20],
+            "exclusive_phase_residual_top_20": sorted(
+                (
+                    {
+                        "code": str(row["code"]),
+                        "pair_external_finalize_residual_seconds": float(
+                            row["pair_external_finalize_residual"]
+                        ),
+                        "pair_external_finalize_residual_ratio": float(
+                            row["pair_external_finalize_residual_ratio"]
+                        ),
+                        "placebo_manifest_write_residual_seconds": float(
+                            row["placebo_manifest_write_residual"]
+                        ),
+                        "placebo_manifest_write_residual_ratio": float(
+                            row["placebo_manifest_write_residual_ratio"]
+                        ),
+                        "placebo_write_residual_seconds": float(
+                            row["placebo_write_residual"]
+                        ),
+                        "placebo_write_residual_ratio": float(
+                            row["placebo_write_residual_ratio"]
+                        ),
+                    }
+                    for row in stock_phase_rows
+                    if max(
+                        float(row["pair_external_finalize_residual_ratio"]),
+                        float(row["placebo_manifest_write_residual_ratio"]),
+                        float(row["placebo_write_residual_ratio"]),
+                    )
+                    > 0.02
+                ),
+                key=lambda row: (
+                    -max(
+                        float(
+                            row["pair_external_finalize_residual_ratio"]
+                        ),
+                        float(row["placebo_manifest_write_residual_ratio"]),
+                        float(row["placebo_write_residual_ratio"]),
+                    ),
+                    str(row["code"]),
                 ),
             )[:20],
             "scorer_phase_seconds": dict(sorted(scorer_phase_totals.items())),

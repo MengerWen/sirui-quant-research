@@ -396,7 +396,21 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "placebo_order_write",
             "placebo_manifest_write",
             "placebo_data_finalize",
+            "pair_replacement_id_collect",
+            "pair_commit_component_stat_seconds",
+            "pair_commit_manifest_publish_seconds",
+            "pair_commit_resolve_after_commit_seconds",
+            "pair_commit_footer_validation_seconds",
+            "placebo_identity_build",
+            "placebo_generation_prepare",
+            "placebo_post_write_cleanup",
+            "placebo_manifest_commit_component_stat_seconds",
+            "placebo_manifest_commit_manifest_publish_seconds",
+            "pair_external_finalize_residual_ratio",
+            "placebo_manifest_write_residual_ratio",
+            "placebo_write_residual_ratio",
         } <= telemetry["stock_day_phase_timing_seconds"].keys()
+        assert telemetry["exclusive_phase_residual_top_20"] == []
         assert {
             "day_preflight",
             "day_universe_prepare",

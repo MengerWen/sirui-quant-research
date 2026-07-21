@@ -217,6 +217,17 @@ def test_compare_generation_baseline_reports_control_and_data_write_gates() -> N
     }
 
 
+def test_exclusive_phase_residual_is_non_negative_and_rejects_invalid_values() -> None:
+    module = _load_module()
+
+    assert module.exclusive_phase_residual(10.0, {"first": 3.0, "second": 2.0}) == 5.0
+    assert module.exclusive_phase_residual(5.0, {"rounding": 5.0 + 1e-12}) == 0.0
+    with pytest.raises(ValueError, match="total_seconds"):
+        module.exclusive_phase_residual(-1.0, {})
+    with pytest.raises(ValueError, match="subphase"):
+        module.exclusive_phase_residual(1.0, {"bad": -0.1})
+
+
 def _load_module():
     spec = importlib.util.spec_from_file_location(
         "single_day_benchmark",
@@ -416,6 +427,7 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 },
                 **{
                     phase: {
+                        "count": 2_196,
                         "sum": 1.0,
                         "mean": 0.5,
                         "p50": 0.5,
@@ -436,9 +448,48 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                         "placebo_order_write",
                         "placebo_manifest_write",
                         "placebo_data_finalize",
+                        "pair_replacement_id_collect",
+                        "pair_commit_generation_begin_seconds",
+                        "pair_commit_component_path_prepare_seconds",
+                        "pair_commit_parent_prepare_seconds",
+                        "pair_commit_component_stat_seconds",
+                        "pair_commit_manifest_json_encode_seconds",
+                        "pair_commit_manifest_temp_write_seconds",
+                        "pair_commit_manifest_publish_seconds",
+                        "pair_commit_committed_marker_write_seconds",
+                        "pair_commit_resolve_after_commit_seconds",
+                        "pair_commit_footer_validation_seconds",
+                        "placebo_identity_build",
+                        "placebo_generation_prepare",
+                        "placebo_post_write_cleanup",
+                        "placebo_commit_generation_begin_seconds",
+                        "placebo_commit_component_path_prepare_seconds",
+                        "placebo_commit_parent_prepare_seconds",
+                        "placebo_commit_component_stat_seconds",
+                        "placebo_commit_manifest_json_encode_seconds",
+                        "placebo_commit_manifest_temp_write_seconds",
+                        "placebo_commit_manifest_publish_seconds",
+                        "placebo_commit_committed_marker_write_seconds",
+                        "placebo_commit_resolve_after_commit_seconds",
+                        "placebo_commit_footer_validation_seconds",
+                        "placebo_manifest_commit_generation_begin_seconds",
+                        "placebo_manifest_commit_component_path_prepare_seconds",
+                        "placebo_manifest_commit_parent_prepare_seconds",
+                        "placebo_manifest_commit_component_stat_seconds",
+                        "placebo_manifest_commit_manifest_json_encode_seconds",
+                        "placebo_manifest_commit_manifest_temp_write_seconds",
+                        "placebo_manifest_commit_manifest_publish_seconds",
+                        "placebo_manifest_commit_committed_marker_write_seconds",
+                        "placebo_manifest_commit_resolve_after_commit_seconds",
+                        "placebo_manifest_commit_footer_validation_seconds",
+                        "pair_external_finalize_residual_ratio",
+                        "placebo_manifest_write_residual_ratio",
+                        "placebo_write_residual_ratio",
                     )
                 },
             },
+            "exclusive_phase_residual_top_20": [],
+            "telemetry_overhead_ratio": 1.01,
             "scheduler_phase_timing_seconds": {
                 "queue_wait": {
                     "sum": 4.0,
@@ -633,6 +684,14 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["artifact_comparison_summary"]["panel"]["sha256"]
     assert all(report["validations"].values())
     assert report["validations"]["telemetry_phase_contract"] is True
+    assert report["telemetry_completeness"]["status"] == "PASS"
+    assert report["telemetry_completeness"]["expected_phase_count"] == 2_196
+    assert report["telemetry_completeness"]["residual_top_20"] == []
+    assert report["telemetry_completeness"]["gates"] == {
+        "all_phase_counts_equal_expected": True,
+        "exclusive_residual_ratio_at_most_2_percent": True,
+        "telemetry_overhead_ratio_at_most_1_02": True,
+    }
     assert report["resource_usage"]["memory_peak_bytes"] == 90 * 1024**3
     assert report["resource_usage"]["memory_limit_utilization"] == 0.9
     assert (
@@ -663,6 +722,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     summary = args.summary_md.read_text(encoding="utf-8")
     assert "Original performance baseline" in summary
     assert "Generation failure baseline" in summary
+    assert "Telemetry completeness gate: PASS" in summary
     assert "free server memory" in summary
     assert "not forecasts" in summary
     assert "Pair candidate rows: 1,234,567" in summary
