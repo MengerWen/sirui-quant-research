@@ -72,6 +72,9 @@ ORIGINAL_PERFORMANCE_BASELINE = (
 FAILED_GENERATION_PERFORMANCE_BASELINE = (
     PERFORMANCE_FIXTURE_ROOT / "formal_perf_generation_full_20200102.json"
 )
+REVERTED_FULL_PERFORMANCE_BASELINE = (
+    PERFORMANCE_FIXTURE_ROOT / "formal_perf_reverted_full_20200102.json"
+)
 FORMAL_WRITE_SUBPHASES = (
     "pair_writer_open",
     "pair_batch_encode",
@@ -521,6 +524,22 @@ def _load_first_jsonl(path: Path) -> dict[str, Any] | None:
     return payload if isinstance(payload, dict) else None
 
 
+def _load_jsonl_rows(path: Path) -> list[dict[str, Any]]:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    rows: list[dict[str, Any]] = []
+    for line in lines:
+        try:
+            payload = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(payload, dict):
+            rows.append(payload)
+    return rows
+
+
 def _sha256(path: Path) -> str | None:
     if not path.is_file():
         return None
@@ -732,6 +751,8 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
     execution = dict(report.get("execution_observability", {}))
     resources = dict(execution.get("resource_configuration", {}))
     day_timing = dict(execution.get("daily_timing_seconds", {}))
+    l2_query = dict(execution.get("l2_query", {}))
+    derived_scratch = dict(execution.get("derived_scratch", {}))
     specification_counts = dict(execution.get("specification_counts", {}))
     cache_counts = dict(execution.get("cache_counts", {}))
     cache_retained_bytes = dict(
@@ -768,6 +789,10 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         (
             "Failed generation baseline",
             performance_comparisons.get("failed_generation_baseline"),
+        ),
+        (
+            "Implementation-start reverted full baseline",
+            performance_comparisons.get("reverted_full_baseline"),
         ),
     ):
         comparison = dict(comparison_value or {})
@@ -809,6 +834,7 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         f"- Train artifact mode/schema: `{report.get('train_artifact_mode')}` / `{report.get('train_artifact_schema')}`",
         f"- Train artifact approval: `{report.get('train_artifact_approval_status')}`",
         f"- Pair scoring/storage mode: `{report.get('pair_scoring_mode')}` / `{report.get('pair_storage_schema')}`",
+        f"- Event replay mode: `{report.get('event_replay_mode')}`",
         f"- Artifact commit schema: `{report.get('artifact_commit_schema')}`",
         f"- Wall time: {_format_duration(report.get('wall_seconds'))}",
         (
@@ -827,6 +853,11 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
         ),
         f"- Cgroup read bytes: {_format_bytes(usage.get('io_read_bytes'))}",
         f"- Cgroup write bytes: {_format_bytes(usage.get('io_write_bytes'))}",
+        (
+            "- Peak swap / CPU throttled: "
+            f"{_format_bytes(usage.get('memory_swap_peak_bytes'))} / "
+            f"{float(usage.get('cpu_throttled_seconds', 0)):.3f}s"
+        ),
         (
             "- Generated output: "
             f"{_format_bytes(total.get('bytes'))} in "
@@ -909,10 +940,28 @@ def _write_summary_markdown(path: Path, report: Mapping[str, Any]) -> None:
             f"{execution.get('max_materialized_days_observed')}"
         ),
         (
-            "- Daily extraction / compute / shard write: "
+            "- Daily extraction / compute / shard write / commit: "
             f"{_format_duration(day_timing.get('daily_extraction'))} / "
             f"{_format_duration(day_timing.get('daily_compute'))} / "
-            f"{_format_duration(day_timing.get('shard_write'))}"
+            f"{_format_duration(day_timing.get('shard_write'))} / "
+            f"{_format_duration(day_timing.get('day_commit'))}"
+        ),
+        (
+            "- Derived scratch peak / orphan files: "
+            f"{_format_bytes(derived_scratch.get('peak_bytes'))} in "
+            f"{int(derived_scratch.get('peak_files', 0)):,} files / "
+            f"{int(derived_scratch.get('orphan_files', 0)):,}"
+        ),
+        (
+            "- L2 upper bound / table parallelism: "
+            f"`{l2_query.get('data_time_upper_bound')}` / "
+            f"{l2_query.get('table_parallelism')}"
+        ),
+        (
+            "- L2 rows / bytes / query critical path: "
+            f"{int(l2_query.get('total_rows', 0)):,} / "
+            f"{_format_bytes(l2_query.get('total_bytes_read'))} / "
+            f"{_format_duration(l2_query.get('critical_path_seconds'))}"
         ),
         (
             "- Specifications pending calibration / computed / skipped: "
@@ -1204,6 +1253,54 @@ def _summarize(args: argparse.Namespace) -> int:
     day_shard_path = day_telemetry_path.with_suffix("").with_suffix(".parquet")
     day_telemetry = _load_json(day_telemetry_path)
     day_values = dict(day_telemetry or {})
+    query_telemetry_path = (
+        args.output_root / "performance" / "query_telemetry.jsonl"
+    )
+    query_rows = [
+        row
+        for row in _load_jsonl_rows(query_telemetry_path)
+        if str(row.get("date", "")) == args.date
+    ]
+    query_by_table = {
+        str(row.get("table", "")): row for row in query_rows
+    }
+    query_parallelism = int(
+        day_values.get("l2_table_parallelism", 0) or 0
+    )
+    query_observability = {
+        "data_time_upper_bound": day_values.get(
+            "l2_data_time_upper_bound"
+        ),
+        "table_parallelism": query_parallelism,
+        "query_count": len(query_rows),
+        "total_rows": sum(int(row.get("rows", 0)) for row in query_rows),
+        "total_bytes_read": sum(
+            int(row.get("bytes_read", 0)) for row in query_rows
+        ),
+        "critical_path_seconds": (
+            max(
+                (float(row.get("elapsed_seconds", 0.0)) for row in query_rows),
+                default=0.0,
+            )
+            if query_parallelism > 1
+            else sum(
+                float(row.get("elapsed_seconds", 0.0)) for row in query_rows
+            )
+        ),
+        "tables": {
+            table: {
+                key: row.get(key)
+                for key in (
+                    "rows",
+                    "bytes_read",
+                    "first_row_seconds",
+                    "elapsed_seconds",
+                    "peak_rss_bytes",
+                )
+            }
+            for table, row in sorted(query_by_table.items())
+        },
+    }
     formal_log = _read_optional_text(args.formal_log) or ""
 
     guard_ok = _guard_passed(guard, args.guard_returncode)
@@ -1326,6 +1423,19 @@ def _summarize(args: argparse.Namespace) -> int:
         and day_telemetry is not None
         and str(day_telemetry.get("phase", "")) == requested_phase
     )
+    l2_query_plan_contract_ok = bool(
+        set(query_by_table) == {"order", "trade", "cancel"}
+        and len(query_rows) == 3
+        and day_values.get("l2_data_time_upper_bound")
+        == f"{args.date} 10:30:00"
+        and query_parallelism == 3
+        and all(
+            row.get("data_time_upper_bound")
+            == day_values.get("l2_data_time_upper_bound")
+            and int(row.get("table_parallelism", 0)) == query_parallelism
+            for row in query_rows
+        )
+    )
     validations = {
         "guard": guard_ok,
         "monitor": monitor_ok,
@@ -1340,6 +1450,7 @@ def _summarize(args: argparse.Namespace) -> int:
             zero_pair_persistence_contract_ok
         ),
         "requested_phase_contract": requested_phase_contract_ok,
+        "l2_query_plan_contract": l2_query_plan_contract_ok,
     }
     execution_pass = all(
         validations[name]
@@ -1360,6 +1471,7 @@ def _summarize(args: argparse.Namespace) -> int:
             "artifact_mode_contract",
             "zero_pair_persistence_contract",
             "requested_phase_contract",
+            "l2_query_plan_contract",
         )
     )
     status = "PASS" if execution_pass and correctness_gate_pass else "FAIL"
@@ -1557,6 +1669,7 @@ def _summarize(args: argparse.Namespace) -> int:
         resource_configuration.setdefault(name, scheduler_values.get(name))
     execution_observability = {
         "resource_configuration": resource_configuration,
+        "l2_query": query_observability,
         "max_materialized_days_observed": scheduler_values.get(
             "max_materialized_days_observed"
         ),
@@ -1592,6 +1705,17 @@ def _summarize(args: argparse.Namespace) -> int:
         ),
         "top_slow_stocks": list(day_values.get("top_slow_stocks", ())),
         "daily_timing_seconds": dict(day_values.get("timing_seconds", {})),
+        "derived_scratch": {
+            "peak_bytes": int(
+                day_values.get("derived_scratch_peak_bytes", 0)
+            ),
+            "peak_files": int(
+                day_values.get("derived_scratch_peak_files", 0)
+            ),
+            "orphan_files": int(
+                day_values.get("derived_scratch_orphan_files", 0)
+            ),
+        },
         "specification_counts": {
             "pending_calibration": int(
                 day_values.get(
@@ -1673,6 +1797,7 @@ def _summarize(args: argparse.Namespace) -> int:
     failed_generation_baseline = _load_json(
         FAILED_GENERATION_PERFORMANCE_BASELINE
     )
+    reverted_full_baseline = _load_json(REVERTED_FULL_PERFORMANCE_BASELINE)
     if original_baseline is None:
         raise ValueError(
             f"missing performance baseline: {ORIGINAL_PERFORMANCE_BASELINE}"
@@ -1682,6 +1807,48 @@ def _summarize(args: argparse.Namespace) -> int:
             "missing failed-generation baseline: "
             f"{FAILED_GENERATION_PERFORMANCE_BASELINE}"
         )
+    if reverted_full_baseline is None:
+        raise ValueError(
+            "missing reverted-full baseline: "
+            f"{REVERTED_FULL_PERFORMANCE_BASELINE}"
+        )
+    reverted_phase_names = dict(
+        reverted_full_baseline.get("phase_worker_seconds", {})
+    )
+    reverted_comparison_phases = dict(reverted_phase_names)
+    reverted_comparison_phases["pair_parquet_write"] = sum(
+        float(reverted_phase_names.get(name, 0.0))
+        for name in (
+            "pair_writer_open",
+            "pair_batch_encode",
+            "pair_batch_write",
+            "pair_writer_close",
+        )
+    )
+    reverted_comparison_phases["pair_finalize_write"] = sum(
+        float(reverted_phase_names.get(name, 0.0))
+        for name in (
+            "pair_internal_finalize",
+            "pair_external_finalize",
+        )
+    )
+    reverted_comparison_baseline = {
+        **reverted_full_baseline,
+        "phase_worker_seconds": reverted_comparison_phases,
+    }
+    current_reverted_phases = {
+        **current_original_phases,
+        **{
+            name: stock_phase_sum(name)
+            for name in reverted_comparison_phases
+        },
+        "pair_parquet_write": current_original_phases[
+            "pair_parquet_write"
+        ],
+        "pair_finalize_write": current_original_phases[
+            "pair_finalize_write"
+        ],
+    }
     performance_comparisons = {
         "original_baseline": compare_to_baseline(
             {
@@ -1696,6 +1863,13 @@ def _summarize(args: argparse.Namespace) -> int:
                 "phase_worker_seconds": current_generation_phases,
             },
             failed_generation_baseline,
+        ),
+        "reverted_full_baseline": compare_to_baseline(
+            {
+                **current_performance,
+                "phase_worker_seconds": current_reverted_phases,
+            },
+            reverted_comparison_baseline,
         ),
     }
     baseline_revision = str(
@@ -1737,6 +1911,7 @@ def _summarize(args: argparse.Namespace) -> int:
             day_values.get("train_artifact_approval_status", "")
         ),
         "pair_scoring_mode": str(day_values.get("pair_scoring_mode", "")),
+        "event_replay_mode": str(day_values.get("event_replay_mode", "")),
         "pair_storage_schema": str(
             day_values.get("pair_candidate_schema_version", "pair_candidates_v2")
         ),
@@ -1835,6 +2010,7 @@ def _summarize(args: argparse.Namespace) -> int:
             "scheduler_manifest": str(args.scheduler_manifest),
             "day_shard": str(day_shard_path),
             "day_telemetry": str(day_telemetry_path),
+            "query_telemetry": str(query_telemetry_path),
             "formal_log": str(args.formal_log),
             "metrics": str(args.metrics_json),
         },
@@ -1846,6 +2022,7 @@ def _summarize(args: argparse.Namespace) -> int:
             ),
             "scheduler_manifest_sha256": _sha256(args.scheduler_manifest),
             "day_telemetry_sha256": _sha256(day_telemetry_path),
+            "query_telemetry_sha256": _sha256(query_telemetry_path),
             "formal_log_sha256": _sha256(args.formal_log),
             "metrics_sha256": _sha256(args.metrics_json),
         },

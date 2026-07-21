@@ -39,6 +39,7 @@ BENCHMARK_BASELINE_REVISION="${BENCHMARK_BASELINE_REVISION:-72ff7d27d0878f825993
 BENCHMARK_FAILED_GENERATION_REVISION="${BENCHMARK_FAILED_GENERATION_REVISION:-7878bea1a7beedad57cea15b4b88ab8dedb4266f}"
 BENCHMARK_TRAIN_ARTIFACT_MODE="${BENCHMARK_TRAIN_ARTIFACT_MODE:-full}"
 BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"
+BENCHMARK_EVENT_REPLAY_MODE="${BENCHMARK_EVENT_REPLAY_MODE:-legacy}"
 BENCHMARK_MEMORY_MAX="${BENCHMARK_MEMORY_MAX:-100G}"
 BENCHMARK_SAMPLE_SECONDS="${BENCHMARK_SAMPLE_SECONDS:-5}"
 BENCHMARK_WATCHDOG_SECONDS="${BENCHMARK_WATCHDOG_SECONDS:-7200}"
@@ -66,6 +67,10 @@ case "$BENCHMARK_PAIR_SCORING_MODE" in
   store|shadow|stream) ;;
   *) echo "BENCHMARK_PAIR_SCORING_MODE must be store, shadow, or stream" >&2; exit 2 ;;
 esac
+case "$BENCHMARK_EVENT_REPLAY_MODE" in
+  legacy|shadow|fused) ;;
+  *) echo "BENCHMARK_EVENT_REPLAY_MODE must be legacy, shadow, or fused" >&2; exit 2 ;;
+esac
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SHORT_REVISION="$(git rev-parse --short HEAD)"
@@ -87,7 +92,7 @@ printf '%s\n' "$REVISION" > "$RUN_DIR/revision.txt"
 git -c core.quotepath=false status --short --branch \
   > "$RUN_DIR/git_status.txt"
 sha256sum \
-  scripts/run_single_day_benchmark.sh \
+  "$0" \
   scripts/single_day_benchmark.py \
   scripts/run_formal_panel.py \
   scripts/run_guarded.py \
@@ -96,6 +101,7 @@ sha256sum \
   因子/algobench/configs/attention_ic_1d3d.yaml \
   因子/algobench/tests/fixtures/formal_perf_baseline_20200102.json \
   因子/algobench/tests/fixtures/formal_perf_generation_full_20200102.json \
+  因子/algobench/tests/fixtures/formal_perf_reverted_full_20200102.json \
   > "$RUN_DIR/input_files.sha256"
 
 GUARD_POINTER="$RUN_DIR/guard.manifest_path"
@@ -135,6 +141,7 @@ if python scripts/run_guarded.py \
       --worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \
       --train-artifact-mode "$BENCHMARK_TRAIN_ARTIFACT_MODE" \
       --pair-scoring-mode "$BENCHMARK_PAIR_SCORING_MODE" \
+      --event-replay-mode "$BENCHMARK_EVENT_REPLAY_MODE" \
       --stock-day-progress \
       --output-root "$OUTPUT_ROOT"; then
   GUARD_RETURNCODE=0

@@ -313,6 +313,12 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
             "train_artifact_schema": "pair_candidates_v2",
             "train_artifact_approval_status": "safe_default_full",
             "pair_scoring_mode": "store",
+            "event_replay_mode": "legacy",
+            "l2_data_time_upper_bound": f"{day} 10:30:00",
+            "l2_table_parallelism": 3,
+            "derived_scratch_peak_bytes": 4096,
+            "derived_scratch_peak_files": 3,
+            "derived_scratch_orphan_files": 0,
             "artifact_commit_schema": "formal_artifact_commit_v1",
             "expected_codes": 2_196,
             "pair_candidate_raw_pair_count": 2_000_000,
@@ -471,6 +477,32 @@ def _summary_args(tmp_path: Path) -> argparse.Namespace:
                 "day_cleanup": 0.5,
             },
         },
+    )
+    performance = output / "performance"
+    performance.mkdir(parents=True)
+    (performance / "query_telemetry.jsonl").write_text(
+        "".join(
+            json.dumps(
+                {
+                    "date": day,
+                    "table": table,
+                    "rows": rows,
+                    "bytes_read": rows * 10,
+                    "first_row_seconds": 0.1,
+                    "elapsed_seconds": elapsed,
+                    "peak_rss_bytes": 1024,
+                    "data_time_upper_bound": f"{day} 10:30:00",
+                    "table_parallelism": 3,
+                }
+            )
+            + "\n"
+            for table, rows, elapsed in (
+                ("order", 100, 8.0),
+                ("trade", 80, 6.0),
+                ("cancel", 20, 2.0),
+            )
+        ),
+        encoding="utf-8",
     )
     scheduler_manifest = scheduler / f"scheduler_{day}_{day}.jsonl"
     scheduler_manifest.write_text(
@@ -643,6 +675,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert report["pair_candidates"]["batch_bound_respected"] is True
     assert report["train_artifact_mode"] == "full"
     assert report["pair_scoring_mode"] == "store"
+    assert report["event_replay_mode"] == "legacy"
     assert report["parquet_sink_instance_count"] == 1
     assert report["durable_pair_file_count"] == 1
     assert report["pair_staging_file_count"] == 0
@@ -650,6 +683,7 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert set(report["performance_comparisons"]) == {
         "original_baseline",
         "failed_generation_baseline",
+        "reverted_full_baseline",
     }
     for comparison in report["performance_comparisons"].values():
         assert "gates" not in comparison
@@ -667,9 +701,46 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
         "computed": 100,
         "skipped": 7,
     }
+    assert execution["l2_query"] == {
+        "data_time_upper_bound": "2020-01-02 10:30:00",
+        "table_parallelism": 3,
+        "query_count": 3,
+        "total_rows": 200,
+        "total_bytes_read": 2000,
+        "critical_path_seconds": 8.0,
+        "tables": {
+            "cancel": {
+                "rows": 20,
+                "bytes_read": 200,
+                "first_row_seconds": 0.1,
+                "elapsed_seconds": 2.0,
+                "peak_rss_bytes": 1024,
+            },
+            "order": {
+                "rows": 100,
+                "bytes_read": 1000,
+                "first_row_seconds": 0.1,
+                "elapsed_seconds": 8.0,
+                "peak_rss_bytes": 1024,
+            },
+            "trade": {
+                "rows": 80,
+                "bytes_read": 800,
+                "first_row_seconds": 0.1,
+                "elapsed_seconds": 6.0,
+                "peak_rss_bytes": 1024,
+            },
+        },
+    }
+    assert execution["derived_scratch"] == {
+        "peak_bytes": 4096,
+        "peak_files": 3,
+        "orphan_files": 0,
+    }
     assert execution["top_slow_stocks"][0]["code"] == "000001"
     summary = args.summary_md.read_text(encoding="utf-8")
     assert "Performance comparisons (observational only)" in summary
+    assert "Implementation-start reverted full baseline" in summary
     assert "No performance threshold or PASS/FAIL is applied." in summary
     assert "Original formal baseline" in summary
     assert "Failed generation baseline" in summary
@@ -688,6 +759,12 @@ def test_summarize_builds_pass_report_and_projection(tmp_path: Path) -> None:
     assert "`pair_score`: 3.500" in summary
     assert "`pair_score_cache_hit`: 11" in summary
     assert "`000001`: total=20.000s" in summary
+    assert "L2 upper bound / table parallelism" in summary
+    assert "Derived scratch peak / orphan files: 4.00 KiB in 3 files / 0" in summary
+    assert (
+        "L2 rows / bytes / query critical path: 200 / 1.95 KiB / 0m 08.0s"
+        in summary
+    )
 
 
 def test_sufficient_stream_requires_zero_pair_and_staging_files(
@@ -793,6 +870,10 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
         'BENCHMARK_PAIR_SCORING_MODE="${BENCHMARK_PAIR_SCORING_MODE:-store}"'
         in script
     )
+    assert (
+        'BENCHMARK_EVENT_REPLAY_MODE="${BENCHMARK_EVENT_REPLAY_MODE:-legacy}"'
+        in script
+    )
     assert 'test ! -e "$BENCHMARK_BASE"' in script
     assert '--workers "$SIRUI_EXTRACT_WORKERS" \\\n' in script
     assert '--compute-workers "$SIRUI_COMPUTE_WORKERS" \\\n' in script
@@ -802,6 +883,7 @@ def test_server_runner_is_isolated_fixed_and_non_resuming() -> None:
     assert '--worker-internal-threads "$SIRUI_WORKER_INTERNAL_THREADS" \\\n' in script
     assert '--train-artifact-mode "$BENCHMARK_TRAIN_ARTIFACT_MODE" \\\n' in script
     assert '--pair-scoring-mode "$BENCHMARK_PAIR_SCORING_MODE" \\\n' in script
+    assert '--event-replay-mode "$BENCHMARK_EVENT_REPLAY_MODE" \\\n' in script
     assert "--resume" not in script
     assert "scripts/single_day_benchmark.py monitor" in script
     assert "scripts/single_day_benchmark.py summarize" in script

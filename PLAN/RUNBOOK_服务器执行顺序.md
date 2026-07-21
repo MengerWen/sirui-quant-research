@@ -2,7 +2,7 @@
 
 本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。第 8 步以后按**人工启动块**计数：每个编号中的 bash block 整块复制执行，以尽量少的人工启动完成尽量多的可还原工作；块内仍保留有依赖顺序的原子命令和 fail-closed 校验，不用后台并发掩盖失败。业务代码不得依赖示例服务器路径。每个新 shell 先把 `SIRUI_REPO_ROOT` 指向实际 checkout，`cd` 到仓库根后再 `source scripts/server-env.sh`；不得在 `因子/algobench` 等子目录直接使用相对 `source`。
 
-## 当前证据边界（2026-07-19）
+## 当前证据边界（2026-07-22）
 
 > **当前正式状态：STEP7A blocked by real 100 GiB OOM；7B 禁止启动。**
 
@@ -40,12 +40,61 @@
   artifact/scoring/storage/commit schema、cache retained bytes、shadow 对比和冻结
   基线对比。发布状态以 rollout checklist 为准。
 
+### 2026-07-22 Task 14 三模式单日实测（覆盖后续“待测”描述）
+
+- revision `0c3ca6efa0f3102e121dc17972b991cfce09fa59` 已在三个独立新根完成
+  `full/store/legacy`、`shadow/shadow/shadow`、`sufficient/stream/fused` 的完整
+  `2020-01-02` 单日运行；wall 为 `1154.305 / 1361.677 / 829.836s`，scope peak
+  为 `18,452,070,400 / 23,530,426,368 / 17,522,593,792 B`。
+- 三轮均为 2,196 股、CPU quota 16、extract 2、compute 16、queue 32、parser 4、
+  table parallelism 3、MemoryMax 100G；swap/throttle/OOM/max/watchdog 均为 0。
+- 三模式 panel 除 `config_hash` 外的 1,221 个业务列逐值相同，pair funnel/facts、
+  calibration、placebo 与 L2 query identity 精确相同。正式模式只有 200 个输出文件，
+  pair/staging root 均不存在，Parquet sink、materialized stock、durable pair file
+  均为 0。
+- 精确比较留在
+  `/home/wenjie/hdd-store/scratch/sirui/task14-final/three_mode_comparison.json`；三个
+  不可变运行根、完整 absolute/delta/ratio、sink 和剩余热点见
+  `PLAN/formal-streaming-rollout-checklist.md`。
+- 三组组合同时改变 artifact、pair scoring 和 event replay，只是观察性比较，不是
+  逐变量因果 A/B，也没有性能 PASS/FAIL。正式参数仍缺失，完整日 active scorer 门
+  和默认值切换仍须人工决定。
+
 ### DEFERRED：本阶段不执行多日服务器测试
 
 只有用户审阅单日三模式结果并明确授权后，才可运行本 RUNBOOK 中任何四日、五日、
 20 日或 728 日命令。旧章节保留的是未来正式流程和历史事故证据，不构成本轮执行
 授权。当前允许的服务器范围只有独立新 output root 的单日和明确列出的五股单日
 canary。
+
+零全量落盘修复后的单日与未来多日运行还必须遵守以下边界：
+
+- 每个交易日的三条 L2 SQL 都固定使用同日 exclusive upper bound
+  `<date> 10:30:00`，不得只在客户端读取完整日后裁剪；query telemetry 必须恰有
+  order/trade/cancel 三条，并记录 upper bound、table parallelism、rows、bytes、
+  first-row、elapsed 和 peak RSS；
+- 单日内 order/trade/cancel 最多三路并行。启动前验证
+  `table_parallelism × parser_threads <= CPU quota`，否则 fail-closed；
+- 多日 scheduler 只允许下一日提取与当前日计算重叠。当前日完成 callback、原子发布
+  日 manifest、释放重 payload 和 materialized-day permit 后，才允许继续推进；
+- scheduler 只保留受 `compute_queue_depth` 限制的在途 task 和受
+  `materialized_day_limit` 限制的日切片；callback 返回后丢弃已完成日的 task result，
+  因此父进程 payload 上界由这两个限制决定，不随请求的总日期数线性增长；
+- `sufficient/stream` 不创建 pair root、staging 或全量 pair Parquet；日级 calibration、
+  placebo 与 summary 只通过固定 hash bucket 写入 scratch，再由父进程原子发布；
+- 每日 bucket 先写 run-owned fragment，再写不可变 generation，最后原子更新日 manifest
+  指针。未完成 generation 没有 canonical 指针，所以读者不可见；resume 只认已发布且
+  identity/hash 校验通过的日 manifest，不把存在 fragment 当作完成；
+- scratch 只允许放可重建的受控派生工件和审计覆盖层。正式 output、冻结参数、失败
+  guard manifest 与 acceptance chain 不得搬入 scratch，也不得自动清理历史证据。
+  失败时保留该 run-owned fragment 供诊断；只有日提交成功后才能清理该运行精确拥有的
+  fragment，清理前必须确认解析后的路径仍位于本次 scratch 子树，禁止通配符、跨运行
+  清理或删除 scratch/output 根。
+
+未来经用户授权的多日运行必须采用两遍语义：第一遍按日生成训练充分统计并提交，完成
+全局校准和人工参数批准后，第二遍按日正式评分；允许重新枚举候选边，但两遍均不得
+重新落盘全量 pair。任一日失败时该日 manifest 不发布，已成功日保持可读，resume
+只从首个未提交日继续。以上是代码/运行契约，不构成本轮真实多日执行授权。
 
 通用资源门：panel、labels 与 pilot 固定使用 `extract pool=4 / compute=8 / Arrow parser threads=8`，运行期间不得改变这三项参数。`extract_workers=4` 是 executor pool 配置，不等于允许四个完整交易日驻留；`materialized_day_limit=1` 是独立硬门。scheduler manifest 必须记录 `materialized_day_limit=1`、`max_materialized_days_observed<=1` 和 `max_compute_tasks_in_flight_observed<=8`。当前日所有 compute future 排空、`RawDaySlice` 引用清除并释放 permit 后，下一完整日才可物化。第 1–5 步不以本地 scratch 挂载为前置条件：它们使用现有可写的 `$HOME/hdd-store`，缺少的默认目录可直接创建；不探测、不尝试写入未授权的受管挂载。从第 6 步 smoke 开始检查 `$SIRUI_OUTPUT_ROOT` 与 `$SIRUI_SCRATCH_ROOT` 可写；`s3fs df` 的虚拟 `64P` 不是容量证据。第 6 步起所有 `df/du` 只作非阻断 advisory，不设剩余 GiB 下限；实际 `ENOSPC` 或其他写盘失败由命令非零退出和 `set -Eeuo pipefail` 自然停止，且不得写成功 marker/CHAIN。内存峰值与父 slice `memory.high` 只记录、不作为验收失败条件；`run_guarded`、`MemoryMax=100G`、OOM/非零退出检查、guard manifest 与数据完整性检查仍是硬门。guard 必须区分 `cgroup_oom`、`memory_max_guard_cleanup`、`no_progress_watchdog` 和普通命令非零退出；OOM 后自动清空整个 scope 并发布 manifest，不依赖人工 `systemctl stop`，也不使用 `ps --pgroup`。长任务启用 7200 秒无进展 watchdog；日志、query telemetry、stock-day progress 或指定文件树持续两小时均无变化时终止当前命令。L2 始终只经 `lv2_snapshot_workspace/src/snapshot/io.py` 和 `DailyScheduler`，一日一表一条整日 SQL，不做小时切片、不落原始 L2 行。
 
