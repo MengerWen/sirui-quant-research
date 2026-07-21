@@ -215,6 +215,7 @@ class CodeDayInput:
 @dataclass(frozen=True)
 class ConsumerOutput:
     artifact_paths: tuple[str, ...] = ()
+    pending_artifacts: tuple[Any, ...] = ()
     payload: Any = field(default=None, repr=False, compare=False)
 
 
@@ -242,6 +243,11 @@ class TaskRecord:
     elapsed_seconds: float
     peak_rss_bytes: int
     artifact_paths: tuple[str, ...]
+    pending_artifacts: tuple[Any, ...] = field(
+        default=(),
+        repr=False,
+        compare=False,
+    )
     parent_prepare_and_submit: float | None = None
     queue_wait: float | None = None
     worker_execution: float | None = None
@@ -754,6 +760,7 @@ def _run_code_consumers(
                     elapsed_seconds=time.perf_counter() - started,
                     peak_rss_bytes=process_peak_rss_bytes(),
                     artifact_paths=tuple(str(path) for path in output.artifact_paths),
+                    pending_artifacts=tuple(output.pending_artifacts),
                     payload=output.payload,
                 )
             )

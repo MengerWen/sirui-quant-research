@@ -13,7 +13,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .formal_artifact_commit import (
+    ArtifactCommitTelemetry,
     ArtifactGeneration,
+    ClosedArtifactComponent,
     close_artifact_component,
     resolve_artifact_components,
 )
@@ -340,15 +342,10 @@ def write_calibration_sufficient(
     source_pair_schema_version: str = PAIR_CANDIDATE_SCHEMA_VERSION,
 ) -> Path:
     component = generation.component_path("local_best.parquet")
-    pq.write_table(result.rows, component, compression="zstd")
-    artifact_component = close_artifact_component(
+    artifact_component = write_calibration_sufficient_component(
         component,
-        name="local_best",
+        result,
         relative_path=component.name,
-        row_count=result.rows.num_rows,
-        logical_fingerprint=result.candidate_hash,
-        schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
-        footer_validator=lambda path: pq.ParquetFile(path),
         telemetry=generation.telemetry,
     )
     return generation.commit(
@@ -365,6 +362,27 @@ def write_calibration_sufficient(
             "tie_break_version": CALIBRATION_TIE_BREAK_VERSION,
             "training_interval_version": CALIBRATION_TRAINING_INTERVAL_VERSION,
         },
+    )
+
+
+def write_calibration_sufficient_component(
+    component: str | Path,
+    result: CalibrationSufficientResult,
+    *,
+    relative_path: str,
+    telemetry: ArtifactCommitTelemetry | None = None,
+) -> ClosedArtifactComponent:
+    component = Path(component)
+    pq.write_table(result.rows, component, compression="zstd")
+    return close_artifact_component(
+        component,
+        name="local_best",
+        relative_path=relative_path,
+        row_count=result.rows.num_rows,
+        logical_fingerprint=result.candidate_hash,
+        schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+        footer_validator=lambda path: pq.ParquetFile(path),
+        telemetry=telemetry,
     )
 
 

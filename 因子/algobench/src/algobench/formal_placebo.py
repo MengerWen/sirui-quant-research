@@ -29,6 +29,7 @@ from .formal_artifact_commit import (
     ARTIFACT_COMMIT_PHASE_FIELDS,
     SUPPORTED_COMMIT_SCHEMA_VERSIONS,
     ArtifactCommitTelemetry,
+    ClosedArtifactComponent,
     begin_artifact_generation,
     close_artifact_component,
     resolve_artifact_components,
@@ -584,6 +585,101 @@ def write_placebo_sufficient(
             float(getattr(commit_telemetry, phase)),
         )
     return anchors_path, orders_path, manifest_path
+
+
+def write_placebo_sufficient_components(
+    artifact: PlaceboSufficientArtifact,
+    *,
+    anchors_path: str | Path,
+    orders_path: str | Path,
+    anchors_relative_path: str,
+    orders_relative_path: str,
+    telemetry: MutableMapping[str, float] | None = None,
+    artifact_commit_telemetry: ArtifactCommitTelemetry | None = None,
+) -> tuple[
+    ClosedArtifactComponent,
+    ClosedArtifactComponent,
+    tuple[str, str, tuple[int, ...]],
+]:
+    """Close worker-owned placebo components without publishing a manifest."""
+
+    if not isinstance(artifact, PlaceboSufficientArtifact):
+        raise TypeError("artifact must be PlaceboSufficientArtifact")
+    anchors_path = Path(anchors_path)
+    orders_path = Path(orders_path)
+    commit_telemetry = artifact_commit_telemetry or ArtifactCommitTelemetry()
+    anchor_encode_started = time_module.perf_counter()
+    anchors_table = pa.Table.from_pandas(artifact.anchors, preserve_index=False)
+    _record_seconds(
+        telemetry,
+        "placebo_anchor_encode",
+        time_module.perf_counter() - anchor_encode_started,
+    )
+    anchor_write_seconds, anchor_finalize_seconds = _atomic_write_arrow_table(
+        anchors_table,
+        anchors_path,
+    )
+    _record_seconds(telemetry, "placebo_anchor_write", anchor_write_seconds)
+    order_encode_started = time_module.perf_counter()
+    orders_table = pa.Table.from_pandas(artifact.orders, preserve_index=False)
+    _record_seconds(
+        telemetry,
+        "placebo_order_encode",
+        time_module.perf_counter() - order_encode_started,
+    )
+    order_write_seconds, order_finalize_seconds = _atomic_write_arrow_table(
+        orders_table,
+        orders_path,
+    )
+    _record_seconds(telemetry, "placebo_order_write", order_write_seconds)
+    _record_seconds(
+        telemetry,
+        "placebo_data_finalize",
+        anchor_finalize_seconds + order_finalize_seconds,
+    )
+    identity_started = time_module.perf_counter()
+    identity = _artifact_identity(artifact)
+    _record_seconds(
+        telemetry,
+        "placebo_identity_build",
+        time_module.perf_counter() - identity_started,
+    )
+
+    def validate_rows(expected_rows: int):
+        def validate(path: Path) -> None:
+            if int(pq.ParquetFile(path).metadata.num_rows) != expected_rows:
+                raise ValueError("placebo Parquet row count mismatch")
+
+        return validate
+
+    anchors_receipt = close_artifact_component(
+        anchors_path,
+        name="anchors",
+        relative_path=anchors_relative_path,
+        row_count=int(len(artifact.anchors)),
+        logical_fingerprint=artifact.fingerprint,
+        schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        footer_validator=validate_rows(len(artifact.anchors)),
+        telemetry=commit_telemetry,
+    )
+    orders_receipt = close_artifact_component(
+        orders_path,
+        name="orders",
+        relative_path=orders_relative_path,
+        row_count=int(len(artifact.orders)),
+        logical_fingerprint=artifact.fingerprint,
+        schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+        footer_validator=validate_rows(len(artifact.orders)),
+        telemetry=commit_telemetry,
+    )
+    cleanup_started = time_module.perf_counter()
+    del anchors_table, orders_table
+    _record_seconds(
+        telemetry,
+        "placebo_post_write_cleanup",
+        time_module.perf_counter() - cleanup_started,
+    )
+    return anchors_receipt, orders_receipt, identity
 
 
 def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:

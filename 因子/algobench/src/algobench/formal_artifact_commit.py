@@ -72,6 +72,16 @@ def _relative_path(value: str, *, label: str) -> PurePosixPath:
     return path
 
 
+def validate_artifact_relative_path(
+    value: str,
+    *,
+    label: str = "artifact relative path",
+) -> PurePosixPath:
+    """Public lexical validation shared by worker-safe artifact descriptors."""
+
+    return _relative_path(value, label=label)
+
+
 def _under(root: Path, relative: PurePosixPath, *, label: str) -> Path:
     resolved_root = root.resolve()
     resolved = (root / relative).resolve()

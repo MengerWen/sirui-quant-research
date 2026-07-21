@@ -10,6 +10,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from algobench.formal_artifact_commit import (
+    COMMIT_SCHEMA_VERSION,
+    close_artifact_component,
+)
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
     _day_fingerprint,
@@ -19,6 +23,7 @@ from algobench.formal_panel import (
     run_formal_panel,
 )
 from algobench.paths import (
+    formal_day_artifact_manifest_path,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
     formal_panel_shard_path,
@@ -124,6 +129,11 @@ class _FakeScheduler:
         from snapshot.query_plan import QueryTelemetry
 
         type(self).calls.append(tuple(plans))
+        formal_consumer = dict(self.consumers)[FORMAL_PANEL_CONSUMER_NAME]
+        generations = {
+            generation.date: generation
+            for generation in formal_consumer.day_artifact_generations
+        }
         tasks = []
         dates = []
         for plan in plans:
@@ -170,6 +180,32 @@ class _FakeScheduler:
             )
             for code in plan.codes or ():
                 if code in type(self).no_data_codes:
+                    generation = generations[plan.date]
+                    pending = []
+                    for artifact, path in (
+                        ("pair_candidates", generation.pair_path(code)),
+                        ("placebo_anchors", generation.placebo_anchor_path(code)),
+                        ("placebo_orders", generation.placebo_order_path(code)),
+                    ):
+                        path.write_bytes(f"{artifact}:{code}".encode("ascii"))
+                        receipt = close_artifact_component(
+                            path,
+                            name=artifact,
+                            relative_path=path.relative_to(
+                                generation.generation_root
+                            ).as_posix(),
+                            row_count=0,
+                            logical_fingerprint=f"empty:{artifact}:{code}",
+                            schema_version="test_component_v1",
+                            footer_validator=lambda source: None,
+                        )
+                        pending.append(
+                            generation.pending(
+                                artifact=artifact,
+                                code=code,
+                                receipt=receipt,
+                            )
+                        )
                     tasks.append(
                         SimpleNamespace(
                             consumer=FORMAL_PANEL_CONSUMER_NAME,
@@ -179,6 +215,7 @@ class _FakeScheduler:
                             input_rows=0,
                             elapsed_seconds=0.0,
                             error="no rows for the explicit stock-day scope",
+                            pending_artifacts=tuple(pending),
                             payload=None,
                         )
                     )
@@ -195,6 +232,32 @@ class _FakeScheduler:
                     "diag__f01__coverage_count": 1.0,
                 }
                 row.pop(type(self).drop_column, None)
+                generation = generations[plan.date]
+                pending = []
+                for artifact, path in (
+                    ("pair_candidates", generation.pair_path(code)),
+                    ("placebo_anchors", generation.placebo_anchor_path(code)),
+                    ("placebo_orders", generation.placebo_order_path(code)),
+                ):
+                    path.write_bytes(f"{artifact}:{code}".encode("ascii"))
+                    receipt = close_artifact_component(
+                        path,
+                        name=artifact,
+                        relative_path=path.relative_to(
+                            generation.generation_root
+                        ).as_posix(),
+                        row_count=1,
+                        logical_fingerprint=f"fp:{artifact}:{code}",
+                        schema_version="test_component_v1",
+                        footer_validator=lambda source: None,
+                    )
+                    pending.append(
+                        generation.pending(
+                            artifact=artifact,
+                            code=code,
+                            receipt=receipt,
+                        )
+                    )
                 tasks.append(
                     SimpleNamespace(
                         consumer=FORMAL_PANEL_CONSUMER_NAME,
@@ -204,6 +267,7 @@ class _FakeScheduler:
                         input_rows=30,
                         elapsed_seconds=0.2,
                         error="",
+                        pending_artifacts=tuple(pending),
                         payload={
                             "row": pd.DataFrame([row]),
                             "factor_telemetry": (),
@@ -229,6 +293,8 @@ class _FakeScheduler:
                             "pair_candidate_replace_first_live_count": 2,
                             "pair_candidate_replace_first_traded_count": 1,
                             "pair_candidate_batch_row_bound": 10,
+                            "artifact_commit_schema": COMMIT_SCHEMA_VERSION,
+                            "pending_artifacts": tuple(pending),
                         },
                     )
                 )
@@ -355,6 +421,15 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             FORMAL_COLUMNS
         )
         telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+        day_artifact_manifest = json.loads(
+            formal_day_artifact_manifest_path(tmp_path, day).read_text(
+                encoding="utf-8"
+            )
+        )
+        assert day_artifact_manifest["metadata"]["date"] == day
+        assert day_artifact_manifest["metadata"]["expected_code_count"] == 2
+        assert len(day_artifact_manifest["components"]) == 6
+        assert day_artifact_manifest["metadata"]["contains_raw_l2_rows"] is False
         assert telemetry["universe"]["version"] == "doris_l1_instruments_szse_cs_pit_v2"
         assert telemetry["universe"]["code_count"] == 2
         assert telemetry["formal_columns"] == list(FORMAL_COLUMNS)
