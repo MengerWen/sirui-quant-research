@@ -238,8 +238,8 @@ class LocalBestPairReducer:
     def consume_scored(self, frame: pd.DataFrame) -> None:
         self._current = reduce_local_best(self._current, frame)
 
-    def finish(self, *, stats: PairCandidateBuildStats) -> object:
-        del stats
+    def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
+        del stats, summary
         self.result = (
             self._current.reset_index(drop=True)
             if self._current is not None
@@ -530,7 +530,8 @@ class PairReducerSink:
                 # for unrelated signatures.  The scorer re-raises it later.
                 self._transform_errors[spec] = exc
 
-    def finish(self, *, stats: PairCandidateBuildStats) -> object:
+    def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
+        del summary
         local = {
             signature: reducer.finish(stats=stats)
             for signature, reducer in self.locals.items()

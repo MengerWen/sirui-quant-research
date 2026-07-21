@@ -2616,6 +2616,35 @@ def pair_candidate_fingerprint(
     return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:{digest.hexdigest()}"
 
 
+def update_pair_candidate_v2_fingerprint_digest(
+    digest: object,
+    batch: pa.RecordBatch,
+    *,
+    metadata: Mapping[str, str],
+) -> None:
+    """Append one physical v2 batch to the canonical logical digest."""
+
+    derived = derive_pair_candidate_columns(
+        batch,
+        columns=PAIR_CANDIDATE_DERIVED_COLUMNS,
+    )
+    canonical = _project_v2_record_batch(
+        batch,
+        requested=PAIR_CANDIDATE_CANONICAL_COLUMNS,
+        derived=derived,
+        metadata=metadata,
+    )
+    frame = _normalise_canonical_frame(
+        canonical.to_pandas(),
+        columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
+    )
+    digest.update(
+        pd.util.hash_pandas_object(frame, index=False)
+        .to_numpy(dtype="<u8")
+        .tobytes()
+    )
+
+
 def update_pair_candidate_fingerprint(
     digest: object,
     source: str | Path | PairCandidateStore | pd.DataFrame,

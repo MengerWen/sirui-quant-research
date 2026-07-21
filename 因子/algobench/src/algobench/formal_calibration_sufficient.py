@@ -295,8 +295,8 @@ class CalibrationSufficientSink(PairCandidateSink):
             schema_version=str(frame["schema_version"].iloc[0]) if len(frame) else None,
         )
 
-    def finish(self, *, stats: PairCandidateBuildStats) -> object:
-        del stats
+    def finish(self, *, stats: PairCandidateBuildStats, summary=None) -> object:
+        del stats, summary
         if not self._begun:
             raise RuntimeError("calibration sufficient sink is not active")
         self.result = finish_calibration_selection(self._state)
