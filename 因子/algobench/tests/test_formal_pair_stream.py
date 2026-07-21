@@ -221,6 +221,17 @@ def test_zero_row_stream_finishes_every_sink():
     assert first.batches == second.batches == []
 
 
+def test_summary_only_stream_does_not_require_a_business_sink():
+    lifecycle, prestate = _inputs()
+
+    result = produce_pair_candidate_stream(lifecycle, prestate, sinks=())
+
+    assert result.store is None
+    assert result.sink_results == ()
+    assert result.summary.stats.candidate_row_count == 7
+    assert result.summary.replacement_order_ids.tolist() == list(range(2, 9))
+
+
 def test_parquet_wrapper_preserves_rows_metadata_and_audit_funnel(tmp_path):
     lifecycle, prestate = _inputs()
     config = PairCandidateBatchConfig(

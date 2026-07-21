@@ -1998,6 +1998,43 @@ def build_pair_candidate_store(
 ) -> PairCandidateStore:
     """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
 
+    outcome = build_pair_candidate_stream(
+        lifecycle,
+        event_prestate,
+        staging_path=staging_path,
+        persist_parquet=True,
+        source_events=source_events,
+        max_wall_seconds=max_wall_seconds,
+        max_event_count=max_event_count,
+        batch_config=batch_config,
+        date=date,
+        code=code,
+        additional_sinks=additional_sinks,
+    )
+    if outcome.store is None:
+        raise TypeError("ParquetPairCandidateSink did not return a pair store")
+    for sink_result in outcome.sink_results:
+        if type(sink_result).__name__ == "PairReductionResult":
+            outcome.store._pair_reduction_result = sink_result
+    return outcome.store
+
+
+def build_pair_candidate_stream(
+    lifecycle: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    *,
+    staging_path: Path | PairCandidateBuildTarget | None = None,
+    persist_parquet: bool,
+    source_events: pd.DataFrame | None = None,
+    max_wall_seconds: float = 300.0,
+    max_event_count: int = 100_000,
+    batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
+    date: str | None = None,
+    code: str | None = None,
+    additional_sinks: Sequence[object] = (),
+):
+    """Enumerate once with an optional Parquet persistence consumer."""
+
     # Imported lazily to keep the public pairing types available to the stream
     # module while it orchestrates the existing enumeration primitives.
     from .formal_pair_stream import (
@@ -2005,16 +2042,21 @@ def build_pair_candidate_store(
         produce_pair_candidate_stream,
     )
 
-    outcome = produce_pair_candidate_stream(
-        lifecycle,
-        event_prestate,
-        sinks=(
+    if persist_parquet and staging_path is None:
+        raise ValueError("staging_path is required when persisting pair Parquet")
+    sinks: tuple[object, ...] = tuple(additional_sinks)
+    if persist_parquet:
+        sinks = (
             ParquetPairCandidateSink(
                 target=staging_path,
                 batch_config=batch_config,
             ),
-            *additional_sinks,
-        ),
+            *sinks,
+        )
+    return produce_pair_candidate_stream(
+        lifecycle,
+        event_prestate,
+        sinks=sinks,
         source_events=source_events,
         max_wall_seconds=max_wall_seconds,
         max_event_count=max_event_count,
@@ -2022,14 +2064,6 @@ def build_pair_candidate_store(
         date=date,
         code=code,
     )
-    store = outcome.sink_results[0]
-    if not isinstance(store, PairCandidateStore):
-        raise TypeError("ParquetPairCandidateSink did not return a pair store")
-    for sink_result in outcome.sink_results[1:]:
-        if type(sink_result).__name__ == "PairReductionResult":
-            store._pair_reduction_result = sink_result
-    return store
-
     # The implementation below is retained temporarily as a frozen audit
     # reference during the stream-shadow rollout.  It is unreachable from the
     # public wrapper and must not be used by new consumers.

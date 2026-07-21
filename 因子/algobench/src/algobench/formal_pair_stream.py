@@ -54,19 +54,24 @@ class PairCandidateStreamSummary:
 
 
 @dataclass(frozen=True)
-class PairCandidateStreamResult:
+class PairCandidateStreamOutcome:
     summary: PairCandidateStreamSummary
     sink_results: tuple[object, ...]
+    store: pairing.PairCandidateStore | None
 
     @property
     def stats(self) -> pairing.PairCandidateBuildStats:
         return self.summary.stats
 
 
+# Kept as a source-compatible import during the stream rollout.  New code
+# should use the outcome name because a persisted store is deliberately
+# optional.
+PairCandidateStreamResult = PairCandidateStreamOutcome
+
+
 class _PairSinkDispatcher:
     def __init__(self, sinks: Sequence[PairCandidateSink]) -> None:
-        if not sinks:
-            raise ValueError("at least one pair candidate sink is required")
         self._sinks = tuple(sinks)
         self._started: list[PairCandidateSink] = []
 
@@ -266,7 +271,7 @@ def produce_pair_candidate_stream(
     batch_config: pairing.PairCandidateBatchConfig = pairing.PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
-) -> PairCandidateStreamResult:
+) -> PairCandidateStreamOutcome:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
     started = time.perf_counter()
@@ -473,7 +478,19 @@ def produce_pair_candidate_stream(
         )
         if result_stats is not stats:
             summary = replace(summary, stats=result_stats)
-        return PairCandidateStreamResult(summary=summary, sink_results=results)
+        store = next(
+            (
+                result
+                for result in results
+                if isinstance(result, pairing.PairCandidateStore)
+            ),
+            None,
+        )
+        return PairCandidateStreamOutcome(
+            summary=summary,
+            sink_results=results,
+            store=store,
+        )
     except BaseException as exc:
         dispatcher.abort(exc)
         raise

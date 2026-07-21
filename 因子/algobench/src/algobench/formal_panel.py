@@ -33,7 +33,6 @@ from .formal_artifact_graph import Artifact, persisted_artifacts
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
     CalibrationSufficientResult,
-    CalibrationSufficientSink,
     calibration_sufficient_from_store,
     read_calibration_sufficient,
     write_calibration_sufficient,
@@ -49,6 +48,7 @@ from .formal_day_artifacts import (
 from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
+    PAIR_MODE_COMBINATIONS,
     PreregisterCatalog,
     SHARED_ARTIFACT_PHASES,
 )
@@ -61,6 +61,7 @@ from .formal_pairing import (
     read_pair_candidate_store,
     write_pair_candidates,
 )
+from .formal_pair_stream import PairCandidateStreamSummary
 from .formal_placebo import (
     read_placebo_sufficient,
     write_placebo_sufficient,
@@ -214,8 +215,9 @@ class FormalPanelRun:
 def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     """Project builder counters into the stable stock-day payload contract."""
 
-    if isinstance(store, PairCandidateStore):
+    if isinstance(store, (PairCandidateStore, PairCandidateStreamSummary)):
         stats = store.stats
+        persisted = isinstance(store, PairCandidateStore)
         return {
             "pair_candidate_raw_pair_count": int(stats.raw_pair_count),
             "pair_candidate_basic_rejected_count": int(
@@ -235,13 +237,13 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
                 stats.max_output_batch_rows
             ),
             "pair_candidate_build_seconds": float(stats.build_seconds),
-            "pair_candidate_store_mode": "parquet",
-            "pair_candidate_schema_version": store.schema_version,
-            "pair_candidate_persisted_column_count": len(
-                PAIR_CANDIDATE_BASE_COLUMNS
+            "pair_candidate_store_mode": "parquet" if persisted else "stream",
+            "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "pair_candidate_persisted_column_count": (
+                len(PAIR_CANDIDATE_BASE_COLUMNS) if persisted else 0
             ),
-            "pair_candidate_derived_column_count": len(
-                PAIR_CANDIDATE_DERIVED_COLUMNS
+            "pair_candidate_derived_column_count": (
+                len(PAIR_CANDIDATE_DERIVED_COLUMNS) if persisted else 0
             ),
             "pair_candidate_segment_rejected_count": int(
                 stats.segment_rejected_count
@@ -255,7 +257,9 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_replace_first_traded_count": int(
                 stats.replace_first_traded_count
             ),
-            "pair_candidate_batch_row_bound": int(store.batch_size),
+            "pair_candidate_batch_row_bound": int(
+                store.batch_size if persisted else 250_000
+            ),
         }
     # Test doubles and legacy no-data callers may still expose an empty frame.
     if store is None or (isinstance(store, pd.DataFrame) and store.empty):
@@ -284,7 +288,9 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_replace_first_traded_count": 0,
             "pair_candidate_batch_row_bound": 250_000,
         }
-    raise TypeError("pair candidate telemetry requires a PairCandidateStore")
+    raise TypeError(
+        "pair candidate telemetry requires a store or stream summary"
+    )
 
 
 def _pair_candidate_payload_for_day(
@@ -329,8 +335,8 @@ def _pair_candidate_payload_for_day(
             ),
         }
     )
-    if projected["pair_candidate_store_mode"] != "parquet":
-        raise ValueError("pair_candidate_store_mode must be parquet")
+    if projected["pair_candidate_store_mode"] not in {"parquet", "stream"}:
+        raise ValueError("pair_candidate_store_mode must be parquet or stream")
     if (
         projected["pair_candidate_schema_version"]
         != PAIR_CANDIDATE_SCHEMA_VERSION
@@ -482,6 +488,11 @@ class FormalPanelConsumer:
                 + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", scoring_mode)
+        if (mode, scoring_mode) not in PAIR_MODE_COMBINATIONS:
+            raise ValueError(
+                "unsupported train artifact/pair scoring mode combination: "
+                f"{mode}/{scoring_mode}"
+            )
         dates = [generation.date for generation in self.day_artifact_generations]
         if len(dates) != len(set(dates)):
             raise ValueError("day artifact generations must have unique dates")
@@ -536,6 +547,7 @@ class FormalPanelConsumer:
             str(Path(self.preregister_path).resolve()),
             str(Path(self.frozen_parameters_path).resolve()),
             self.phase,
+            self.train_artifact_mode,
             self.pair_scoring_mode,
         )
         baseline_started = time.perf_counter()
@@ -570,21 +582,12 @@ class FormalPanelConsumer:
             is_uncommitted_unique_component=True,
             artifact_commit_telemetry=pair_commit_telemetry,
         )
-        calibration_sink = (
-            CalibrationSufficientSink()
-            if self.phase in {"train", "all"}
-            and self.train_artifact_mode in {"shadow", "sufficient"}
-            else None
-        )
         result = engine.run_stock_day(
             events,
             code=item.code,
             date=item.date,
             historical_baselines=historical_baselines,
             pair_candidate_staging_path=pair_target,
-            pair_candidate_sinks=(
-                (calibration_sink,) if calibration_sink is not None else ()
-            ),
         )
         artifact_paths: list[str] = []
         pending_artifacts: list[PendingArtifactDescriptor] = []
@@ -631,15 +634,18 @@ class FormalPanelConsumer:
                     for phase in ARTIFACT_COMMIT_PHASE_FIELDS
                 }
                 artifact_paths.append(str(pair_manifest))
-        calibration_result = (
-            calibration_sink.result if calibration_sink is not None else None
+        calibration_result = next(
+            (
+                value
+                for value in result.pair_sink_results
+                if isinstance(value, CalibrationSufficientResult)
+            ),
+            None,
         )
         if calibration_result is not None:
-            if result.pair_candidates is None:
-                raise ValueError(
-                    "calibration sufficient sink completed without a pair store"
-                )
             if self.train_artifact_mode == "shadow":
+                if result.pair_candidates is None:
+                    raise ValueError("shadow calibration requires a pair store")
                 _assert_calibration_sufficient_equivalent(
                     calibration_result,
                     calibration_sufficient_from_store(result.pair_candidates),
@@ -671,8 +677,9 @@ class FormalPanelConsumer:
                     code=item.code,
                 )
                 artifact_paths.append(str(calibration_manifest))
-        pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
-        pair_stats = getattr(result.pair_candidates, "stats", None)
+        pair_control = result.pair_candidates or result.pair_summary
+        pair_telemetry = _pair_candidate_telemetry(pair_control)
+        pair_stats = getattr(pair_control, "stats", None)
         placebo_root = (
             formal_placebo_sufficient_root(self.output_root, item.code, item.date)
             if day_generation is None
@@ -954,6 +961,7 @@ def _cached_engine(
     preregister_path: str,
     frozen_parameters_path: str,
     phase: str,
+    train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
@@ -967,6 +975,7 @@ def _cached_engine(
         config=EngineConfig(
             output_root=Path(output_root),
             phase=phase,
+            train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
         ),
     )
@@ -1142,6 +1151,7 @@ def run_formal_panel(
         config=EngineConfig(
             output_root=root,
             phase=phase,
+            train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
         )
     )
@@ -1457,12 +1467,6 @@ def run_formal_panel(
                     if isinstance(value, PendingArtifactDescriptor)
                 )
                 pending_artifacts.extend(prebuilt_pending)
-                empty_calibration_sink = (
-                    CalibrationSufficientSink()
-                    if phase in {"train", "all"}
-                    and artifact_mode in {"shadow", "sufficient"}
-                    else None
-                )
                 empty_kwargs: dict[str, object] = dict(
                     code=code,
                     date=day,
@@ -1471,10 +1475,6 @@ def run_formal_panel(
                         is_uncommitted_unique_component=True,
                     ),
                 )
-                if empty_calibration_sink is not None:
-                    empty_kwargs["pair_candidate_sinks"] = (
-                        empty_calibration_sink,
-                    )
                 empty = current_engine.empty_stock_day_result(**empty_kwargs)
                 row = empty.row.copy()
                 if (
@@ -1500,13 +1500,20 @@ def run_formal_panel(
                     )
                 if (
                     not prebuilt_pending
-                    and empty_calibration_sink is not None
-                    and empty_calibration_sink.result is not None
+                    and any(
+                        isinstance(value, CalibrationSufficientResult)
+                        for value in getattr(empty, "pair_sink_results", ())
+                    )
                 ):
+                    empty_calibration_result = next(
+                        value
+                        for value in empty.pair_sink_results
+                        if isinstance(value, CalibrationSufficientResult)
+                    )
                     calibration_path = day_generation.calibration_path(code)
                     receipt = write_calibration_sufficient_component(
                         calibration_path,
-                        empty_calibration_sink.result,
+                        empty_calibration_result,
                         relative_path=calibration_path.relative_to(
                             day_generation.generation_root
                         ).as_posix(),

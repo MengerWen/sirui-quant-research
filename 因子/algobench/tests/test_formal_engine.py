@@ -17,6 +17,7 @@ from algobench.formal_engine import (
     SHARED_ARTIFACT_PHASES,
     build_shared_artifacts,
     diagnostic_column,
+    pair_sinks_for_mode,
 )
 from algobench.formal_artifact_graph import Artifact, persisted_artifacts
 from algobench.formal_pairing import PairCandidateStore
@@ -352,7 +353,7 @@ def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
 
     calls = {"impacts": 0, "pairs": 0}
     original_impacts = module.build_market_impacts
-    original_pairs = module.build_pair_candidate_store
+    original_pairs = module.build_pair_candidate_stream
 
     def counted_impacts(*args, **kwargs):
         calls["impacts"] += 1
@@ -363,7 +364,7 @@ def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
         return original_pairs(*args, **kwargs)
 
     monkeypatch.setattr(module, "build_market_impacts", counted_impacts)
-    monkeypatch.setattr(module, "build_pair_candidate_store", counted_pairs)
+    monkeypatch.setattr(module, "build_pair_candidate_stream", counted_pairs)
     engine = _single_logic_engine(artifacts=frozenset({Artifact.IMPACTS}))
 
     result = engine.run_stock_day(_synthetic_events())
@@ -377,7 +378,7 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
     import algobench.formal_engine as module
 
     calls = {"impacts": 0, "pairs": 0}
-    original_pairs = module.build_pair_candidate_store
+    original_pairs = module.build_pair_candidate_stream
 
     def forbidden_impacts(*args, **kwargs):
         calls["impacts"] += 1
@@ -388,7 +389,7 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
         return original_pairs(*args, **kwargs)
 
     monkeypatch.setattr(module, "build_market_impacts", forbidden_impacts)
-    monkeypatch.setattr(module, "build_pair_candidate_store", counted_pairs)
+    monkeypatch.setattr(module, "build_pair_candidate_stream", counted_pairs)
     engine = _single_logic_engine(artifacts=frozenset({Artifact.PAIRS}))
 
     result = engine.run_stock_day(_synthetic_events())
@@ -521,12 +522,14 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
     catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
     registry = build_formal_scorer_registry()
     results = {}
+    artifact_modes = {"store": "full", "shadow": "shadow", "stream": "full"}
     for mode in ("store", "shadow", "stream"):
         engine = FormalFactorEngine(
             catalog=catalog,
             scorer_registry=registry,
             config=EngineConfig(
                 output_root=tmp_path / mode,
+                train_artifact_mode=artifact_modes[mode],
                 pair_scoring_mode=mode,
             ),
         )
@@ -583,6 +586,74 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     assert result.pair_reduction_counts["pair_reduction_transform_count"] > 0
     if result.pair_candidates is not None:
         result.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_sufficient_stream_never_writes_or_reopens_full_pairs(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_pair_stream as stream_module
+
+    catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+    registry = build_formal_scorer_registry()
+    reference = FormalFactorEngine(
+        catalog=catalog,
+        scorer_registry=registry,
+        config=EngineConfig(output_root=tmp_path / "reference"),
+    ).run_stock_day(
+        _synthetic_events(),
+        pair_candidate_staging_path=tmp_path / "reference.parquet",
+    )
+    assert reference.pair_summary is not None
+    reference_fingerprint = reference.pair_summary.logical_fingerprint
+    assert reference.pair_candidates is not None
+    reference.pair_candidates.close(remove_owned_staging=True)
+
+    def reject_full_store(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("sufficient/stream touched full pair Parquet")
+
+    monkeypatch.setattr(stream_module.pq, "ParquetWriter", reject_full_store)
+    monkeypatch.setattr(PairCandidateStore, "iter_record_batches", reject_full_store)
+    engine = FormalFactorEngine(
+        catalog=catalog,
+        scorer_registry=registry,
+        config=EngineConfig(
+            output_root=tmp_path / "sufficient-stream",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+        ),
+    )
+    pair_path = tmp_path / "must-not-exist.parquet"
+    result = engine.run_stock_day(
+        _synthetic_events(),
+        pair_candidate_staging_path=pair_path,
+    )
+
+    assert result.pair_candidates is None
+    assert result.pair_summary is not None
+    assert result.pair_summary.stats.parquet_write_seconds == 0.0
+    assert result.pair_summary.logical_fingerprint == reference_fingerprint
+    assert not pair_path.exists()
+    assert result.pair_reduction_result is not None
+    assert any(
+        type(value).__name__ == "CalibrationSufficientResult"
+        for value in result.pair_sink_results
+    )
+
+
+def test_pair_sink_mode_mapping_fails_closed_without_required_plan_or_target():
+    with pytest.raises(ValueError, match="unsupported"):
+        pair_sinks_for_mode(
+            train_artifact_mode="shadow",
+            pair_scoring_mode="store",
+            reduction_plan=None,
+        )
+    with pytest.raises(ValueError, match="Parquet target"):
+        pair_sinks_for_mode(
+            train_artifact_mode="full",
+            pair_scoring_mode="store",
+            reduction_plan=None,
+        )
 
 
 @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])

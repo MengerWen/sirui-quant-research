@@ -287,8 +287,13 @@ def build_placebo_sufficient(
         raise ValueError("placebo order state contains duplicate order_id")
 
     if observed_replacement_ids is not None:
+        replacement_values = getattr(
+            observed_replacement_ids,
+            "replacement_order_ids",
+            observed_replacement_ids,
+        )
         observed_replacements = {
-            int(value) for value in np.asarray(tuple(observed_replacement_ids)).ravel()
+            int(value) for value in np.asarray(tuple(replacement_values)).ravel()
         }
     else:
         observed_replacements = (

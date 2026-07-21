@@ -2089,9 +2089,8 @@ def _collect_local_best_pair_edges(
         if found:
             return cached.copy(deep=False)
     streamed: pd.DataFrame | None = None
-    source = artifacts.pair_candidates
-    reduction_result = getattr(source, "_pair_reduction_result", None)
-    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
+    reduction_result = artifacts.pair_reduction_result
+    scoring_mode = artifacts.pair_scoring_mode
     if isinstance(reduction_result, PairReductionResult):
         if transform_logic is not None:
             identity = pair_transform_identity(transform_logic, params)
@@ -2561,7 +2560,11 @@ def _connected_link_evidence(
 def _best_pair_score_by_order(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> dict[int, float]:
-    if artifacts.pair_candidates.empty:
+    if artifacts.pair_summary is not None:
+        empty = artifacts.pair_summary.stats.candidate_row_count == 0
+    else:
+        empty = artifacts.pair_candidates is None or artifacts.pair_candidates.empty
+    if empty:
         return {}
     matched = _collect_local_best_pair_edges(
         artifacts, params, include_price=True
@@ -2793,9 +2796,8 @@ def _bounded_grouped_pair_edges(
     """Keep only the exact deterministic top-k rows required by each group."""
 
     streamed: Mapping[tuple[int, ...], pd.DataFrame] | None = None
-    source = artifacts.pair_candidates
-    reduction_result = getattr(source, "_pair_reduction_result", None)
-    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
+    reduction_result = artifacts.pair_reduction_result
+    scoring_mode = artifacts.pair_scoring_mode
     if isinstance(reduction_result, PairReductionResult):
         spec = GroupReductionSpec(
             signature=PairScoreSignature.from_parameters(params),
@@ -2876,9 +2878,8 @@ def _burst_evidence(
     streamed: tuple[
         tuple[tuple[int, ...], float, pd.Timestamp, str], ...
     ] | None = None
-    source = artifacts.pair_candidates
-    reduction_result = getattr(source, "_pair_reduction_result", None)
-    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
+    reduction_result = artifacts.pair_reduction_result
+    scoring_mode = artifacts.pair_scoring_mode
     if isinstance(reduction_result, PairReductionResult):
         spec = BurstReductionSpec(
             signature=PairScoreSignature.from_parameters(params),
