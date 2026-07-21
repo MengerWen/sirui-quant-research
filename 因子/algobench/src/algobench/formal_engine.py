@@ -478,6 +478,7 @@ class EngineConfig:
     pair_candidate_window_seconds: float = 300.0
     pair_candidate_window_events: int = 100_000
     phase: str = "all"
+    pair_scoring_mode: str = "store"
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
 
     def __post_init__(self) -> None:
@@ -507,6 +508,12 @@ class EngineConfig:
         if phase not in {"all", "train", "score"}:
             raise ValueError("phase must be one of: all, train, score")
         object.__setattr__(self, "phase", phase)
+        pair_scoring_mode = str(self.pair_scoring_mode).strip().lower()
+        if pair_scoring_mode not in {"store", "shadow", "stream"}:
+            raise ValueError(
+                "pair_scoring_mode must be one of: store, shadow, stream"
+            )
+        object.__setattr__(self, "pair_scoring_mode", pair_scoring_mode)
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -520,6 +527,7 @@ class EngineConfig:
             "kernel_floor": self.kernel_floor,
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
+            "pair_scoring_mode": self.pair_scoring_mode,
         }
         return _mapping_hash(payload)
 
@@ -546,6 +554,8 @@ class FormalStockDayResult:
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
     cache_counts: Mapping[str, int] = field(default_factory=dict)
+    retained_bytes_by_cache: Mapping[str, int] = field(default_factory=dict)
+    pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -780,6 +790,33 @@ class FormalFactorEngine:
             for specification in self.specifications
             if pre_artifact_skip_reasons[specification.specification_id] is None
         )
+        reduction_sink = None
+        if self.config.pair_scoring_mode != "store":
+            from .formal_pair_reducers import PairReducerSink, PairReductionPlan
+
+            reduction_parameters: list[tuple[str, ScoreParameters]] = []
+            for specification in active_specifications:
+                registration = self.scorer_registry[specification.base_logic]
+                if Artifact.PAIRS not in registration.artifacts:
+                    continue
+                reduction_parameters.append(
+                    (
+                        specification.base_logic,
+                        ScoreParameters.from_mapping(
+                            specification.parameters,
+                            registered_scale=specification.scale,
+                            registered_sequence=specification.sequence,
+                            registered_matching=specification.matching,
+                            registered_calibration=specification.calibration,
+                            registered_logic=specification.logic,
+                        ),
+                    )
+                )
+            reduction_plan = PairReductionPlan.from_parameter_specs(
+                reduction_parameters
+            )
+            if reduction_plan.signatures:
+                reduction_sink = PairReducerSink(reduction_plan)
         required = set(persisted_artifacts(self.config.phase))
         if active_specifications:
             required.add(Artifact.LIFECYCLE)
@@ -797,6 +834,10 @@ class FormalFactorEngine:
                 skip_reasons=pre_artifact_skip_reasons,
                 phase_seconds=phase_seconds,
             )
+        combined_pair_sinks = (
+            *pair_candidate_sinks,
+            *((reduction_sink,) if reduction_sink is not None else ()),
+        )
         shared_started = time.perf_counter()
         try:
             artifacts = build_shared_artifacts(
@@ -816,7 +857,7 @@ class FormalFactorEngine:
                         / "components.parquet"
                     )
                 ),
-                pair_candidate_sinks=pair_candidate_sinks,
+                pair_candidate_sinks=combined_pair_sinks,
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (
@@ -827,12 +868,16 @@ class FormalFactorEngine:
                 resolved_code,
                 resolved_date,
                 pair_candidate_staging_path=pair_candidate_staging_path,
-                pair_candidate_sinks=pair_candidate_sinks,
+                pair_candidate_sinks=combined_pair_sinks,
                 phase_seconds=phase_seconds,
             )
         phase_seconds["shared_artifact_build_total"] = (
             time.perf_counter() - shared_started
         )
+        if artifacts.pair_candidates is not None:
+            artifacts.pair_candidates._pair_scoring_mode = (
+                self.config.pair_scoring_mode
+            )
         phase_seconds.update(
             {
                 name: float(value)
@@ -1051,6 +1096,16 @@ class FormalFactorEngine:
         output = pd.DataFrame([row], columns=[*identity, *formal_columns, *diagnostics])
         scorer_phase_seconds = dict(workspace.phase_seconds)
         cache_counts = dict(workspace.cache_counts)
+        retained_bytes = dict(workspace.retained_bytes_by_cache())
+        pair_reduction_counts = (
+            dict(reduction_sink.plan.telemetry_counts)
+            if reduction_sink is not None
+            else {
+                "pair_reduction_signature_count": 0,
+                "pair_reduction_group_count": 0,
+                "pair_reduction_burst_count": 0,
+            }
+        )
         workspace.clear()
         return FormalStockDayResult(
             row=output,
@@ -1061,6 +1116,8 @@ class FormalFactorEngine:
             phase_seconds=MappingProxyType(dict(phase_seconds)),
             scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
             cache_counts=MappingProxyType(cache_counts),
+            retained_bytes_by_cache=MappingProxyType(retained_bytes),
+            pair_reduction_counts=MappingProxyType(pair_reduction_counts),
         )
 
     def _static_skipped_stock_day_result(

@@ -512,6 +512,48 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
     assert scorer_breakdown <= result.phase_seconds["scorer_total"] * 1.01
 
 
+def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
+    catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
+    registry = build_formal_scorer_registry()
+    results = {}
+    for mode in ("store", "shadow", "stream"):
+        engine = FormalFactorEngine(
+            catalog=catalog,
+            scorer_registry=registry,
+            config=EngineConfig(
+                output_root=tmp_path / mode,
+                pair_scoring_mode=mode,
+            ),
+        )
+        results[mode] = engine.run_stock_day(
+            _synthetic_events(),
+            pair_candidate_staging_path=tmp_path / f"pairs-{mode}.parquet",
+        )
+
+    comparable_columns = [
+        column for column in results["store"].row.columns if column != "config_hash"
+    ]
+    for mode in ("shadow", "stream"):
+        pd.testing.assert_frame_equal(
+            results[mode].row.loc[:, comparable_columns],
+            results["store"].row.loc[:, comparable_columns],
+            check_exact=True,
+        )
+        assert results[mode].telemetry == results["store"].telemetry
+        assert results[mode].pair_reduction_counts[
+            "pair_reduction_signature_count"
+        ] > 0
+    assert results["store"].pair_reduction_counts[
+        "pair_reduction_signature_count"
+    ] == 0
+    assert EngineConfig(pair_scoring_mode="store").config_hash != EngineConfig(
+        pair_scoring_mode="stream"
+    ).config_hash
+    for result in results.values():
+        if result.pair_candidates is not None:
+            result.pair_candidates.close(remove_owned_staging=True)
+
+
 @pytest.mark.parametrize("version_date", [DAY, "2024-01-03"])
 def test_engine_rejects_nonprior_historical_baseline_versions(version_date):
     engine = FormalFactorEngine(

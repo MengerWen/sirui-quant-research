@@ -54,11 +54,14 @@ def test_train_artifact_mode_is_fail_closed_in_day_fingerprint():
         engine=_FakeEngine(),
         formal_columns=FORMAL_COLUMNS,
         train_artifact_mode="shadow",
+        pair_scoring_mode="shadow",
     )
 
     assert full["fingerprint"] != shadow["fingerprint"]
     assert full["train_artifact_config_hash"] != shadow["train_artifact_config_hash"]
     assert full["train_artifact_approval_status"] == "safe_default_full"
+    assert full["pair_scoring_mode"] == "store"
+    assert shadow["pair_scoring_mode"] == "shadow"
 
 
 @dataclass(frozen=True)

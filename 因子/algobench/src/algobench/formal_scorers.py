@@ -7,7 +7,7 @@ from bisect import bisect_right
 from dataclasses import replace
 from statistics import NormalDist
 import time
-from typing import Callable
+from typing import Callable, Mapping
 
 import pandas as pd
 
@@ -57,6 +57,12 @@ from .formal_scoring_workspace import (
     matching_cache_key,
     pair_score_key,
     transform_cache_identity,
+)
+from .formal_pair_reducers import (
+    BurstReductionSpec,
+    GroupReductionSpec,
+    PairReductionResult,
+    PairScoreSignature,
 )
 
 
@@ -2301,6 +2307,23 @@ def _collect_local_best_pair_edges(
         found, cached = workspace.lookup("matching", cache_key)
         if found:
             return cached.copy(deep=False)
+    streamed: pd.DataFrame | None = None
+    source = artifacts.pair_candidates
+    reduction_result = getattr(source, "_pair_reduction_result", None)
+    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
+    if transform is None and isinstance(reduction_result, PairReductionResult):
+        signature = PairScoreSignature.from_parameters(
+            params,
+            quantity_component=quantity_component,
+            include_price=include_price,
+        )
+        value = reduction_result.local_best.get(signature)
+        if value is not None:
+            streamed = value.copy(deep=False)
+            if scoring_mode == "stream":
+                if workspace is not None:
+                    workspace.store("matching", cache_key, streamed.copy(deep=True))
+                return streamed
     current: pd.DataFrame | None = None
     for batch in _iter_scored_pair_edges(
         artifacts,
@@ -2336,6 +2359,17 @@ def _collect_local_best_pair_edges(
             time.perf_counter() - finalize_started,
         )
         workspace.store("matching", cache_key, result.copy(deep=True))
+    if streamed is not None and scoring_mode == "shadow":
+        try:
+            pd.testing.assert_frame_equal(
+                result.reset_index(drop=True),
+                streamed.reset_index(drop=True),
+                check_exact=True,
+            )
+        except AssertionError as exc:
+            raise ValueError(
+                "pair local-best stream shadow mismatch"
+            ) from exc
     return result
 
 
@@ -2964,6 +2998,21 @@ def _bounded_grouped_pair_edges(
 ) -> dict[tuple[int, ...], pd.DataFrame]:
     """Keep only the exact deterministic top-k rows required by each group."""
 
+    streamed: Mapping[tuple[int, ...], pd.DataFrame] | None = None
+    source = artifacts.pair_candidates
+    reduction_result = getattr(source, "_pair_reduction_result", None)
+    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
+    if isinstance(reduction_result, PairReductionResult):
+        spec = GroupReductionSpec(
+            signature=PairScoreSignature.from_parameters(params),
+            group_max_orders=params.group_max_orders,
+        )
+        if group_columns == ("cancel_order_id", "cancel_seq"):
+            streamed = reduction_result.split_groups.get(spec)
+        elif group_columns == ("replacement_order_id",):
+            streamed = reduction_result.merge_groups.get(spec)
+        if streamed is not None and scoring_mode == "stream":
+            return {key: value.copy(deep=False) for key, value in streamed.items()}
     groups: dict[tuple[int, ...], pd.DataFrame] = {}
     for batch in _iter_scored_pair_edges(
         artifacts,
@@ -2987,6 +3036,20 @@ def _bounded_grouped_pair_edges(
                 .head(params.group_max_orders)
                 .reset_index(drop=True)
             )
+    if streamed is not None and scoring_mode == "shadow":
+        if set(groups) != set(streamed):
+            raise ValueError("pair group stream shadow key mismatch")
+        for key in groups:
+            try:
+                pd.testing.assert_frame_equal(
+                    groups[key].reset_index(drop=True),
+                    streamed[key].reset_index(drop=True),
+                    check_exact=True,
+                )
+            except AssertionError as exc:
+                raise ValueError(
+                    f"pair group stream shadow mismatch for {key}"
+                ) from exc
     return groups
 
 
@@ -3016,6 +3079,20 @@ def _burst_evidence(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
 ) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    streamed: tuple[
+        tuple[tuple[int, ...], float, pd.Timestamp, str], ...
+    ] | None = None
+    source = artifacts.pair_candidates
+    reduction_result = getattr(source, "_pair_reduction_result", None)
+    scoring_mode = str(getattr(source, "_pair_scoring_mode", "store"))
+    if isinstance(reduction_result, PairReductionResult):
+        spec = BurstReductionSpec(
+            signature=PairScoreSignature.from_parameters(params),
+            c_group=params.c_group,
+        )
+        streamed = reduction_result.burst_evidence.get(spec)
+        if streamed is not None and scoring_mode == "stream":
+            return list(streamed)
     parent: dict[tuple[object, ...], tuple[object, ...]] = {}
 
     def find(node: tuple[object, ...]) -> tuple[object, ...]:
@@ -3048,6 +3125,8 @@ def _burst_evidence(
                 ("r", int(row.replacement_order_id)),
             )
     if not parent:
+        if streamed is not None and scoring_mode == "shadow" and streamed:
+            raise ValueError("pair burst stream shadow mismatch")
         return []
 
     components: dict[tuple[object, ...], dict[str, object]] = {}
@@ -3123,7 +3202,25 @@ def _burst_evidence(
                 f"burst_component:{number}",
             )
         )
+    if streamed is not None and scoring_mode == "shadow":
+        _assert_burst_shadow_equal(evidence, streamed)
     return evidence
+
+
+def _assert_burst_shadow_equal(
+    stored: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
+    streamed: tuple[tuple[tuple[int, ...], float, pd.Timestamp, str], ...],
+) -> None:
+    if len(stored) != len(streamed):
+        raise ValueError("pair burst stream shadow length mismatch")
+    for left, right in zip(stored, streamed):
+        if (
+            left[0] != right[0]
+            or left[2] != right[2]
+            or left[3] != right[3]
+            or not math.isclose(left[1], right[1], rel_tol=1e-14, abs_tol=1e-15)
+        ):
+            raise ValueError("pair burst stream shadow mismatch")
 
 
 def _update_geometric_state(

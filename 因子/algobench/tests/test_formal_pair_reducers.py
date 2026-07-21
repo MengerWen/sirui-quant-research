@@ -1,0 +1,232 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pandas as pd
+from pandas.testing import assert_frame_equal
+
+from algobench.formal_engine import ScoreParameters, SharedArtifacts
+from algobench.formal_pair_reducers import (
+    BurstReductionSpec,
+    GroupReductionSpec,
+    PairReducerSink,
+    PairReductionPlan,
+    PairScoreSignature,
+)
+from algobench.formal_pairing import (
+    PairCandidateBatchConfig,
+    build_pair_candidate_store,
+    iter_scored_pair_frames,
+    reduce_local_best,
+)
+from algobench.formal_scorers import (
+    _bounded_grouped_pair_edges,
+    _burst_evidence,
+)
+from algobench.formal_scoring_workspace import ScoringWorkspace
+
+
+DAY = "2024-01-02"
+PARAMS = ScoreParameters(
+    theta_wall_seconds=1.0,
+    theta_events=20.0,
+    theta_qty=2.0,
+    theta_price=2.0,
+    p=1.0,
+    w_t=1.0,
+    w_q=1.0,
+    w_p=1.0,
+    c_group=2.0,
+    group_max_orders=3,
+    sequence="seq_both",
+    matching="match_local_best",
+)
+
+
+def _ts(milliseconds: int) -> pd.Timestamp:
+    return pd.Timestamp(DAY) + pd.Timedelta(
+        hours=9, minutes=30, milliseconds=milliseconds
+    )
+
+
+def _order(
+    order_id: int,
+    submit_seq: int,
+    submit_ms: int,
+    *,
+    cancels=(),
+) -> dict[str, object]:
+    return {
+        "date": DAY,
+        "code": "000001",
+        "channel_no": 2014,
+        "order_id": order_id,
+        "submit_seq": submit_seq,
+        "submit_ts": _ts(submit_ms),
+        "side": "B",
+        "ord_type": "L",
+        "submit_price_tick": 100.0 + order_id,
+        "submit_qty": 100.0,
+        "trade_events": [],
+        "cancel_events": list(cancels),
+    }
+
+
+def _cancel(seq: int, milliseconds: int) -> dict[str, object]:
+    return {
+        "seq": seq,
+        "ts": _ts(milliseconds),
+        "qty": 100.0,
+        "remaining_before": 100.0,
+        "remaining_after": 0.0,
+    }
+
+
+def _store(tmp_path, *, replacements: int, include_groups: bool = True):
+    lifecycle = pd.DataFrame(
+        [
+            _order(1, 1, 0, cancels=[_cancel(10, 10)]),
+            *(
+                [_order(2, 2, 1, cancels=[_cancel(11, 11)])]
+                if include_groups
+                else []
+            ),
+            *[
+                _order(order_id, 10 + order_id, 10 + order_id)
+                for order_id in range(3, 3 + replacements)
+            ],
+        ]
+    )
+    prestate = pd.DataFrame(
+        [
+            {"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0},
+            *(
+                [{"seq": 11, "event_leg": "cancel", "action_order_id": 2, "spread_ticks_pre": 2.0}]
+                if include_groups
+                else []
+            ),
+        ]
+    )
+    specs = [("soft_repost", PARAMS)]
+    if include_groups:
+        specs.extend(
+            [
+                ("split_reallocation", PARAMS),
+                ("merge_reallocation", PARAMS),
+                ("cancel_repost_burst", PARAMS),
+            ]
+        )
+    plan = PairReductionPlan.from_parameter_specs(specs)
+    sink = PairReducerSink(plan)
+    store = build_pair_candidate_store(
+        lifecycle,
+        prestate,
+        staging_path=tmp_path / f"pairs-{replacements}-{include_groups}.parquet",
+        batch_config=PairCandidateBatchConfig(
+            cancel_batch_size=1,
+            max_pairs_per_batch=2,
+            parquet_row_group_rows=2,
+        ),
+        additional_sinks=(sink,),
+    )
+    return lifecycle, prestate, store, sink
+
+
+def _artifacts(lifecycle, prestate, store):
+    return SharedArtifacts(
+        code="000001",
+        date=DAY,
+        lifecycle=lifecycle,
+        event_prestate=prestate,
+        order_prestate=pd.DataFrame(),
+        pair_candidates=store,
+    )
+
+
+def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp_path):
+    lifecycle, prestate, store, sink = _store(
+        tmp_path, replacements=5, include_groups=True
+    )
+    assert sink.result is not None
+    signature = PairScoreSignature.from_parameters(PARAMS)
+    frames = list(
+        iter_scored_pair_frames(
+            store,
+            sequence=PARAMS.sequence,
+            theta_wall_seconds=PARAMS.theta_wall_seconds,
+            theta_events=PARAMS.theta_events,
+            theta_qty=PARAMS.theta_qty,
+            theta_price=PARAMS.theta_price,
+            p=PARAMS.p,
+            w_t=PARAMS.w_t,
+            w_q=PARAMS.w_q,
+            w_p=PARAMS.w_p,
+            include_price=True,
+        )
+    )
+    expected = None
+    for frame in frames:
+        expected = reduce_local_best(expected, frame)
+    assert_frame_equal(
+        sink.result.local_best[signature].reset_index(drop=True),
+        expected.reset_index(drop=True),
+        check_exact=True,
+    )
+
+    artifacts = _artifacts(lifecycle, prestate, store)
+    group_spec = GroupReductionSpec(signature, PARAMS.group_max_orders)
+    expected_split = _bounded_grouped_pair_edges(
+        artifacts,
+        PARAMS,
+        group_columns=("cancel_order_id", "cancel_seq"),
+        sort_columns=("abs_delta_t_seconds", "abs_delta_event_count", "replacement_submit_seq"),
+        deduplicate_columns=("replacement_order_id",),
+    )
+    for key, frame in expected_split.items():
+        assert_frame_equal(
+            sink.result.split_groups[group_spec][key], frame, check_exact=True
+        )
+    burst_spec = BurstReductionSpec(signature, PARAMS.c_group)
+    assert list(sink.result.burst_evidence[burst_spec]) == _burst_evidence(
+        artifacts, PARAMS
+    )
+
+
+def test_local_reducer_retained_bytes_do_not_grow_with_edges_for_fixed_anchor(tmp_path):
+    _, _, _, small = _store(tmp_path, replacements=4, include_groups=False)
+    _, _, _, large = _store(tmp_path, replacements=40, include_groups=False)
+
+    assert small.result is not None and large.result is not None
+    assert small.result.retained_bytes() == large.result.retained_bytes()
+    assert small.retained_bytes() == large.retained_bytes()
+    assert next(iter(large.result.local_best.values())).shape[0] == 1
+    small_workspace = ScoringWorkspace()
+    large_workspace = ScoringWorkspace()
+    small_workspace.store(
+        "matching", "signature", next(iter(small.result.local_best.values()))
+    )
+    large_workspace.store(
+        "matching", "signature", next(iter(large.result.local_best.values()))
+    )
+    assert (
+        small_workspace.retained_bytes_by_cache()["matching"]
+        == large_workspace.retained_bytes_by_cache()["matching"]
+    )
+
+
+def test_plan_deduplicates_identical_signatures_and_separates_special_parameters():
+    plan = PairReductionPlan.from_parameter_specs(
+        [
+            ("soft_repost", PARAMS),
+            ("soft_repost", PARAMS),
+            ("split_reallocation", PARAMS),
+            ("split_reallocation", replace(PARAMS, group_max_orders=5)),
+            ("cancel_repost_burst", PARAMS),
+            ("cancel_repost_burst", replace(PARAMS, c_group=3.0)),
+        ]
+    )
+
+    assert len(plan.signatures) == 1
+    assert len(plan.group_specs) == 2
+    assert len(plan.burst_specs) == 2
+    assert plan.telemetry_counts["pair_reduction_signature_count"] == 1

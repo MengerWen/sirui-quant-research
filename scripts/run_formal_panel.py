@@ -30,6 +30,7 @@ from algobench.formal_panel import (  # noqa: E402
     RESEARCH_END,
     RESEARCH_START,
     TRAIN_ARTIFACT_MODES,
+    PAIR_SCORING_MODES,
     assert_szse_codes,
     run_formal_panel,
 )
@@ -101,6 +102,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="training pair artifact contract; full remains the safe default",
     )
     parser.add_argument(
+        "--pair-scoring-mode",
+        choices=PAIR_SCORING_MODES,
+        default="store",
+        help="pair reduction path; store remains the safe default",
+    )
+    parser.add_argument(
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
@@ -132,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         codes=args.codes,
         output_root=args.output_root,
         train_artifact_mode=args.train_artifact_mode,
+        pair_scoring_mode=args.pair_scoring_mode,
     )
     print(
         "formal-panel "

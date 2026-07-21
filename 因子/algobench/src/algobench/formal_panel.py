@@ -74,6 +74,7 @@ L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 TRAIN_ARTIFACT_MODES = ("full", "shadow", "sufficient")
+PAIR_SCORING_MODES = ("store", "shadow", "stream")
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
     "all": (RESEARCH_START, RESEARCH_END),
     "train": ("2020-01-02", "2022-12-31"),
@@ -407,6 +408,7 @@ class FormalPanelConsumer:
     phase: str = "all"
     emit_progress: bool = False
     train_artifact_mode: str = "full"
+    pair_scoring_mode: str = "store"
 
     def __post_init__(self) -> None:
         mode = str(self.train_artifact_mode).strip().lower()
@@ -416,6 +418,13 @@ class FormalPanelConsumer:
                 + ", ".join(TRAIN_ARTIFACT_MODES)
             )
         object.__setattr__(self, "train_artifact_mode", mode)
+        scoring_mode = str(self.pair_scoring_mode).strip().lower()
+        if scoring_mode not in PAIR_SCORING_MODES:
+            raise ValueError(
+                "pair_scoring_mode must be one of: "
+                + ", ".join(PAIR_SCORING_MODES)
+            )
+        object.__setattr__(self, "pair_scoring_mode", scoring_mode)
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
@@ -457,6 +466,7 @@ class FormalPanelConsumer:
             str(Path(self.preregister_path).resolve()),
             str(Path(self.frozen_parameters_path).resolve()),
             self.phase,
+            self.pair_scoring_mode,
         )
         baseline_started = time.perf_counter()
         historical_baselines = load_hist_baseline_bundle(
@@ -651,6 +661,13 @@ class FormalPanelConsumer:
                     if self.train_artifact_mode == "full"
                     else "explicit_nondefault_pending_default_approval"
                 ),
+                "pair_scoring_mode": self.pair_scoring_mode,
+                "pair_reduction_counts": dict(
+                    getattr(result, "pair_reduction_counts", {})
+                ),
+                "retained_bytes_by_cache": dict(
+                    getattr(result, "retained_bytes_by_cache", {})
+                ),
                 **pair_telemetry,
             },
         )
@@ -684,6 +701,7 @@ def _cached_engine(
     preregister_path: str,
     frozen_parameters_path: str,
     phase: str,
+    pair_scoring_mode: str = "store",
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -693,7 +711,11 @@ def _cached_engine(
             frozen_parameters_path=frozen_parameters_path,
         ),
         scorer_registry=build_formal_scorer_registry(),
-        config=EngineConfig(output_root=Path(output_root), phase=phase),
+        config=EngineConfig(
+            output_root=Path(output_root),
+            phase=phase,
+            pair_scoring_mode=pair_scoring_mode,
+        ),
     )
 
 
@@ -785,6 +807,7 @@ def run_formal_panel(
     extra_consumers: Sequence[tuple[str, object]] = (),
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
+    pair_scoring_mode: str = "store",
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -800,6 +823,11 @@ def run_formal_panel(
         raise ValueError(
             "train_artifact_mode must be one of: "
             + ", ".join(TRAIN_ARTIFACT_MODES)
+        )
+    scoring_mode = str(pair_scoring_mode).strip().lower()
+    if scoring_mode not in PAIR_SCORING_MODES:
+        raise ValueError(
+            "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
         )
 
     if date_loader is None:
@@ -858,7 +886,11 @@ def run_formal_panel(
         universe = universe[universe["code"].isin(requested_code_filter)].copy()
 
     current_engine = engine or FormalFactorEngine.from_defaults(
-        config=EngineConfig(output_root=root, phase=phase)
+        config=EngineConfig(
+            output_root=root,
+            phase=phase,
+            pair_scoring_mode=scoring_mode,
+        )
     )
     formal_columns = tuple(current_engine.formal_columns)
     if not formal_columns or len(formal_columns) != len(set(formal_columns)):
@@ -891,6 +923,7 @@ def run_formal_panel(
             engine=current_engine,
             formal_columns=formal_columns,
             train_artifact_mode=artifact_mode,
+            pair_scoring_mode=scoring_mode,
         )
         shard = formal_panel_shard_path(root, day)
         telemetry = formal_panel_telemetry_path(root, day)
@@ -969,6 +1002,7 @@ def run_formal_panel(
                 phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,
+                pair_scoring_mode=scoring_mode,
             ),
         )
         for name, consumer in extra_consumers:
@@ -1470,6 +1504,7 @@ def _day_fingerprint(
     engine: FormalFactorEngine,
     formal_columns: Sequence[str],
     train_artifact_mode: str = "full",
+    pair_scoring_mode: str = "store",
 ) -> dict[str, object]:
     artifact_schema = (
         PAIR_CANDIDATE_SCHEMA_VERSION
@@ -1503,6 +1538,7 @@ def _day_fingerprint(
         "train_artifact_schema": artifact_schema,
         "train_artifact_approval_status": approval_status,
         "train_artifact_config_hash": artifact_config_hash,
+        "pair_scoring_mode": str(pair_scoring_mode),
         "registry_hash": engine.catalog.registry_hash,
         "scorer_registry_hash": engine.scorer_registry.registry_hash,
         "formal_columns_hash": hashlib.sha256(

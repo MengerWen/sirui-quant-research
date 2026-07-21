@@ -282,6 +282,8 @@ class PairCandidateStore:
     _artifact_root: Path | None = None
     _generation_id: str | None = None
     _logical_fingerprint: str | None = None
+    _pair_reduction_result: object | None = None
+    _pair_scoring_mode: str = "store"
 
     def __post_init__(self) -> None:
         self.path = Path(self.path)
@@ -2008,6 +2010,9 @@ def build_pair_candidate_store(
     store = outcome.sink_results[0]
     if not isinstance(store, PairCandidateStore):
         raise TypeError("ParquetPairCandidateSink did not return a pair store")
+    for sink_result in outcome.sink_results[1:]:
+        if type(sink_result).__name__ == "PairReductionResult":
+            store._pair_reduction_result = sink_result
     return store
 
     # The implementation below is retained temporarily as a frozen audit

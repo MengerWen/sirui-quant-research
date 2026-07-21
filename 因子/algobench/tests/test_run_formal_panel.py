@@ -145,7 +145,9 @@ def test_cli_rejects_non_szse_canary_codes():
 
 def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monkeypatch):
     module = _load_module()
-    assert module.build_parser().parse_args([]).train_artifact_mode == "full"
+    defaults = module.build_parser().parse_args([])
+    assert defaults.train_artifact_mode == "full"
+    assert defaults.pair_scoring_mode == "store"
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
@@ -156,5 +158,13 @@ def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monk
         )
 
     monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
-    assert module.main(["--train-artifact-mode", "shadow"]) == 0
+    assert module.main(
+        [
+            "--train-artifact-mode",
+            "shadow",
+            "--pair-scoring-mode",
+            "shadow",
+        ]
+    ) == 0
     assert captured["train_artifact_mode"] == "shadow"
+    assert captured["pair_scoring_mode"] == "shadow"
