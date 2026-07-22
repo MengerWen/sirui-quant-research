@@ -221,4 +221,3 @@ def test_comparison_returns_nonzero_for_a_business_value_change(tmp_path: Path):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["correctness_difference_count"] == 1
     assert report["panel_values"]["difference_count"] == 1
-

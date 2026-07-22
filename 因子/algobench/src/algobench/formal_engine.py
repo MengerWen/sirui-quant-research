@@ -310,6 +310,9 @@ class SharedArtifacts:
     factor_window_id: str = "open1h_v1"
     factor_window_token: str = "win_0930_1030"
     factor_window_spec_hash: str = ""
+    factor_window_spec: FactorWindowSpec = field(
+        default_factory=default_factor_window_spec
+    )
 
 
 @dataclass(frozen=True)
@@ -931,6 +934,7 @@ def build_shared_artifacts(
                 factor_window_id=window.window_id,
                 factor_window_token=window.output_token,
                 factor_window_spec_hash=window.spec_hash,
+                factor_window_spec=window,
             )
             for sink in reduction_sinks:
                 sink.bind_context(transform_context)
@@ -1021,6 +1025,7 @@ def build_shared_artifacts(
         factor_window_id=window.window_id,
         factor_window_token=window.output_token,
         factor_window_spec_hash=window.spec_hash,
+        factor_window_spec=window,
     )
 
 

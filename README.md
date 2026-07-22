@@ -109,6 +109,36 @@ python scripts/run_pilot.py \
   --workers 4 --compute-workers 8 --parser-threads 8 --kernel rq
 ```
 
+### 正式双窗口因子评价索引
+
+- 窗口、标签族与评价绑定：`因子/algobench/configs/formal_evaluation_windows_v1.yaml`
+- 2026Q2 研究契约：`因子/algobench/configs/formal_logic_eval_2026q2.yaml`
+- 2026Q2 registry overlay：`PLAN/factor_preregister_2026q2_logic.yaml`
+- formal9 标签配置：`因子/algobench/configs/labels_d1_1030_2026q2.yaml`
+
+```bash
+# 双窗口 panel；重复 --evaluation-id，共享一次每日 L2 抽取
+python scripts/run_formal_panel.py \
+  --evaluation-config 因子/algobench/configs/formal_evaluation_windows_v1.yaml \
+  --evaluation-id interday_open1h_formal9_v1 \
+  --evaluation-id intraday_open3m_vwap0944_0945_v1
+
+# 按冻结 binding 评价全部因子
+python scripts/evaluate_formal_factors.py \
+  --evaluation-config 因子/algobench/configs/formal_evaluation_windows_v1.yaml
+
+# 旧 1 小时产物与参数化产物的正确性比较
+python scripts/compare_formal_window_outputs.py \
+  --legacy-root <LEGACY_ROOT> --candidate-root <CANDIDATE_ROOT> \
+  --date <YYYY-MM-DD> --json-output <REPORT_JSON>
+
+# 2026Q2 连续总入口；服务器执行前先阅读执行记录模板
+bash scripts/run_2026q2_logic_study.sh
+```
+
+服务器运行身份、正确性与资源观察统一记录在
+`PLAN/日内因子表现检验_服务器执行记录模板.md`；本地实现不填报未执行的服务器结果。
+
 smoke 与 full 分别写入 `pilot_win0930_1030_v2/smoke` 和 `.../full`；旧时区错误、
 历史中止和正式输出不得拼接。pilot 不提供股票日级 `--resume`，中断后整组选定日期重跑；
 正式 panel runner 只按完整日 shard resume。

@@ -27,6 +27,7 @@ from .formal_engine import (
     ScorerOutput,
     SharedArtifacts,
 )
+from .formal_evaluation_specs import FactorWindowSpec
 from .historical_baselines import (
     lifetime_cdf_from_histogram,
     response_consistency_bucket,
@@ -1356,7 +1357,10 @@ def score_cost_improving_completed_cycle(
     chain_artifact = _evidence_chain_artifact(artifacts, params)
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
-    all_prints = _causal_trade_prints(artifacts.lifecycle)
+    all_prints = _causal_trade_prints(
+        artifacts.lifecycle,
+        window_spec=artifacts.factor_window_spec,
+    )
     scores: dict[str, float] = {}
     anchors: dict[str, pd.Timestamp] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
@@ -1375,7 +1379,10 @@ def score_cost_improving_completed_cycle(
             first, cancel, all_prints, cancel_ts=cancel_ts, params=params
         )
         executions = _chain_execution_prints(
-            chain.order_ids, lifecycle, after=cancel_ts
+            chain.order_ids,
+            lifecycle,
+            after=cancel_ts,
+            window_spec=artifacts.factor_window_spec,
         )
         if references is None or not executions:
             scores[str(chain.chain_id)] = math.nan
@@ -2266,7 +2273,7 @@ def _chain_artifact(
 def _evidence_chain_artifact(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ChainArtifact:
-    """Build a chain after removing every lifecycle child at/after 10:30."""
+    """Build a chain after removing children outside the evidence window."""
 
     workspace = current_scoring_workspace()
     pair_key = pair_score_key(
@@ -2282,7 +2289,10 @@ def _evidence_chain_artifact(
     key = chain_cache_key(
         matching_key,
         chain_variant="evidence_window",
-        chain_parameter_signature=("build_order_chains_v1",),
+        chain_parameter_signature=(
+            "build_order_chains_v1",
+            artifacts.factor_window_spec.spec_hash,
+        ),
     )
 
     if workspace is not None:
@@ -2304,9 +2314,10 @@ def _build_evidence_chain_artifact(
     workspace = current_scoring_workspace()
     started = time.perf_counter()
     lifecycle = artifacts.lifecycle.copy(deep=True)
+    evidence_end_time = artifacts.factor_window_spec.evidence_end_exclusive
     for index, row in lifecycle.iterrows():
         day = pd.Timestamp(row["submit_ts"]).normalize()
-        end = day + pd.Timedelta(hours=10, minutes=30)
+        end = pd.Timestamp.combine(day.date(), evidence_end_time)
         trades = [
             event
             for event in _event_dicts(row.get("trade_events"))
@@ -2344,8 +2355,9 @@ def _build_evidence_chain_artifact(
         replacement_time = pd.to_datetime(
             edges["replacement_submit_ts"], errors="coerce"
         )
-        within = cancel_time.dt.time.lt(pd.Timestamp("10:30").time()) & replacement_time.dt.time.lt(
-            pd.Timestamp("10:30").time()
+        within = (
+            cancel_time.dt.time.lt(evidence_end_time)
+            & replacement_time.dt.time.lt(evidence_end_time)
         )
         edges = edges.loc[within].copy()
     result = build_order_chains(
@@ -4095,6 +4107,8 @@ def _interval_nonperiodicity(intervals: list[float]) -> float:
 
 def _causal_trade_prints(
     lifecycle: pd.DataFrame,
+    *,
+    window_spec: FactorWindowSpec,
 ) -> list[tuple[pd.Timestamp, float, float]]:
     """Deduplicate lifecycle trade children without inspecting future prices."""
 
@@ -4107,8 +4121,11 @@ def _causal_trade_prints(
             if pd.isna(timestamp_value) or seq_value is None:
                 continue
             timestamp = pd.Timestamp(timestamp_value)
-            end = timestamp.normalize() + pd.Timedelta(hours=10, minutes=30)
-            start = timestamp.normalize() + pd.Timedelta(hours=9, minutes=30)
+            day = timestamp.normalize()
+            start = pd.Timestamp.combine(day.date(), window_spec.evidence_start)
+            end = pd.Timestamp.combine(
+                day.date(), window_spec.evidence_end_exclusive
+            )
             if not start <= timestamp < end:
                 continue
             price = _optional_positive(event.get("price_tick"))
@@ -4185,8 +4202,11 @@ def _chain_execution_prints(
     lifecycle: dict[int, object],
     *,
     after: pd.Timestamp,
+    window_spec: FactorWindowSpec,
 ) -> list[tuple[pd.Timestamp, float, float]]:
-    end = after.normalize() + pd.Timedelta(hours=10, minutes=30)
+    end = pd.Timestamp.combine(
+        after.date(), window_spec.evidence_end_exclusive
+    )
     values: dict[int, tuple[pd.Timestamp, float, float]] = {}
     for order_id in order_ids:
         row = lifecycle.get(int(order_id))

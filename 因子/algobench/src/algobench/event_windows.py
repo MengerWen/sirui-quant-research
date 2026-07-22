@@ -1,9 +1,9 @@
 """Leakage-safe logical views over one in-memory stock-day event slice.
 
 The physical extraction remains a whole-day operation.  This module defines
-the consumer boundary: pre-open rows are context only, the first trading hour
-is the only factor evidence, and rows at or after 10:30 are forbidden input to
-factor builders.
+the consumer boundary: pre-open rows are context only, the configured factor
+window is the only evidence, and rows at or after its exclusive end are
+forbidden input to factor builders.  The compatibility default is 09:30--10:30.
 """
 
 from __future__ import annotations
@@ -130,7 +130,8 @@ def split_event_windows(
 ) -> EventWindows:
     """Partition one stock-day without sorting or changing the source frame.
 
-    Boundaries are evaluated against the calendar date of each timestamp:
+    Boundaries are evaluated against the calendar date of each timestamp and
+    the supplied ``window_spec``.  Under the compatibility default they are
     ``context < 09:30``, ``09:30 <= evidence < 10:30``, and
     ``future_forbidden >= 10:30``.
     """

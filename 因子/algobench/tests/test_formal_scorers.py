@@ -16,6 +16,7 @@ from algobench.formal_engine import (
     SharedArtifacts,
     build_shared_artifacts,
 )
+from algobench.formal_evaluation_specs import default_factor_window_spec
 from algobench.formal_pairing import (
     PairCandidateBatchConfig,
     build_pair_candidate_store,
@@ -42,7 +43,10 @@ from algobench.formal_scorers import (
     score_partial_fill_exit,
     score_subhuman_latency_cancel,
     _bounded_grouped_pair_edges,
+    _build_evidence_chain_artifact,
     _burst_evidence,
+    _causal_trade_prints,
+    _chain_execution_prints,
     _collect_local_best_pair_edges,
 )
 from algobench.formal_scoring_workspace import ScoringWorkspace
@@ -112,6 +116,91 @@ PARAMS_HIST = replace(
     c_x=1.0,
     c_z=1.0,
 )
+
+
+def test_evidence_chain_uses_configured_window_end(monkeypatch):
+    before_end = pd.Timestamp(f"{DAY} 09:32:59.999")
+    at_end = pd.Timestamp(f"{DAY} 09:33:00")
+    lifecycle = pd.DataFrame(
+        [
+            {
+                "submit_ts": pd.Timestamp(f"{DAY} 09:31:00"),
+                "submit_seq": 1,
+                "trade_events": [
+                    {"ts": before_end, "seq": 2, "qty": 10.0},
+                    {"ts": at_end, "seq": 3, "qty": 20.0},
+                ],
+                "cancel_events": [
+                    {"ts": before_end, "seq": 4, "qty": 5.0},
+                    {"ts": at_end, "seq": 5, "qty": 5.0},
+                ],
+            }
+        ]
+    )
+    edges = pd.DataFrame(
+        {
+            "cancel_ts": [before_end, at_end],
+            "replacement_submit_ts": [before_end, at_end],
+        }
+    )
+    captured: dict[str, pd.DataFrame] = {}
+
+    monkeypatch.setattr(
+        "algobench.formal_scorers._collect_local_best_pair_edges",
+        lambda *args, **kwargs: edges,
+    )
+
+    def capture_chain(filtered_lifecycle, event_prestate, filtered_edges, **kwargs):
+        captured["lifecycle"] = filtered_lifecycle
+        captured["edges"] = filtered_edges
+        return object()
+
+    monkeypatch.setattr("algobench.formal_scorers.build_order_chains", capture_chain)
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=lifecycle,
+        event_prestate=pd.DataFrame(),
+        order_prestate=pd.DataFrame(),
+        pair_candidates=None,
+        factor_window_id="open3m_v1",
+        factor_window_token="win_0930_0933",
+        factor_window_spec=default_factor_window_spec("open3m_v1"),
+    )
+
+    _build_evidence_chain_artifact(artifacts, PARAMS)
+
+    filtered = captured["lifecycle"].iloc[0]
+    assert [event["seq"] for event in filtered["trade_events"]] == [2]
+    assert [event["seq"] for event in filtered["cancel_events"]] == [4]
+    assert filtered["traded_qty"] == 10.0
+    assert filtered["terminal_ts"] == before_end
+    assert len(captured["edges"]) == 1
+
+
+def test_cost_cycle_prints_use_configured_window_end():
+    window = default_factor_window_spec("open3m_v1")
+    before_end = pd.Timestamp(f"{DAY} 09:32:59.999")
+    at_end = pd.Timestamp(f"{DAY} 09:33:00")
+    trade_events = [
+        {"ts": before_end, "seq": 2, "price_tick": 100.0, "qty": 10.0},
+        {"ts": at_end, "seq": 3, "price_tick": 101.0, "qty": 20.0},
+    ]
+    lifecycle_frame = pd.DataFrame(
+        [{"channel_no": CHANNEL, "trade_events": trade_events}]
+    )
+
+    assert _causal_trade_prints(lifecycle_frame, window_spec=window) == [
+        (before_end, 100.0, 10.0)
+    ]
+
+    lifecycle_row = next(lifecycle_frame.itertuples(index=False))
+    assert _chain_execution_prints(
+        (1,),
+        {1: lifecycle_row},
+        after=pd.Timestamp(f"{DAY} 09:31:00"),
+        window_spec=window,
+    ) == [(before_end, 100.0, 10.0)]
 
 
 @pytest.mark.parametrize(

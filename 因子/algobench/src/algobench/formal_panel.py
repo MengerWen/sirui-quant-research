@@ -1,4 +1,4 @@
-"""Resumable full-sample orchestration for the formal 09:30--10:30 panel.
+"""Resumable full-sample orchestration for configured formal factor windows.
 
 This module is an orchestration layer only.  It reuses accepted company Doris
 L1 reference caches, the one-plan-per-date snapshot scheduler, and the formal
@@ -111,6 +111,8 @@ UNIVERSE_VERSION = "doris_l1_instruments_szse_cs_pit_v2"
 L2_TABLES = ("order", "trade", "cancel")
 L2_PROVIDER = "Apache Doris"
 L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
+# Compatibility fallback for the legacy single-window audit helper.  Formal
+# single- and multi-window runners derive their query cutoff from window specs.
 FORMAL_L2_DATA_TIME_CUTOFF = "10:30:00"
 FORMAL_L2_TABLE_PARALLELISM = 3
 RESEARCH_START = "2020-01-02"
