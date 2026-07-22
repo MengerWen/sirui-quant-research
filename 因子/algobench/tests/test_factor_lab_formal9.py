@@ -81,6 +81,44 @@ def test_formal9_loader_and_evaluate_expand_every_result_table(lab_tmp: Path) ->
         assert f"{label}_bps" in result["bins"]
     assert np.allclose(result["summary"]["mean_ic"], 1.0)
 
+    manifest = {
+        "business_revision": "a" * 40,
+        "revision": "a" * 40,
+        "factor_window_id": "open1h_v1",
+        "label_family_id": "formal9_d1_1030_v1",
+        "factor_window_spec_hash": "window-hash",
+        "label_spec_hash": "label-hash",
+        "evaluation_config_hash": "config-hash",
+        "registry_hash": "registry-hash",
+        "date_count": 3,
+        "result_bundles": {
+            "record": {"formal_column": "formal-column"}
+        },
+    }
+    bundle = lab.FormalResultBundle(
+        output_root=lab_tmp / "formal-run",
+        evaluation_id="interday_open1h_formal9_v1",
+        record_id="record",
+        manifest_sha256="b" * 64,
+        availability_state="evaluated",
+        manifest=manifest,
+        tables={name: frame.reset_index() for name, frame in result.items()},
+    )
+    lab.validate_formal_result_bundle(
+        bundle,
+        expected_revision="a" * 40,
+        expected_window_id="open1h_v1",
+        expected_label_family_id="formal9_d1_1030_v1",
+        expected_formal_column="formal-column",
+    )
+    identity = lab.formal_result_bundle_identity(bundle)
+    assert identity["evaluation_id"] == "interday_open1h_formal9_v1"
+    assert identity["factor_window_spec_hash"] == "window-hash"
+    figures = lab.plot_formal_result_bundle(bundle, title_prefix="interday")
+    assert set(figures) == {"daily_rank_ic", "weekly_rank_ic", "groups", "bins"}
+    for figure in figures.values():
+        lab.plt.close(figure)
+
 
 def test_formal9_all_nan_factor_returns_complete_auditable_tables(
     lab_tmp: Path,

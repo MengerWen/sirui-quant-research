@@ -6,6 +6,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.paths import intraday_label_root
@@ -82,6 +83,30 @@ def test_intraday_family_metadata_loader_and_single_label_evaluation(tmp_path):
     assert result["availability"].index.tolist() == [return_column]
     assert lab._label_lag(return_column, metadata.nw_lags) == 1
     assert lab._label_parts(return_column) == ("label", 1)
+
+    bundle = lab.FormalResultBundle(
+        output_root=tmp_path,
+        evaluation_id="intraday_open3m_vwap0944_0945_v1",
+        record_id="record",
+        manifest_sha256="b" * 64,
+        availability_state="evaluated",
+        manifest={
+            "business_revision": "a" * 40,
+            "revision": "a" * 40,
+            "factor_window_id": "open3m_v1",
+            "label_family_id": FAMILY_ID,
+            "result_bundles": {"record": {"formal_column": "intraday-column"}},
+        },
+        tables={name: frame.reset_index() for name, frame in result.items()},
+    )
+    with pytest.raises(ValueError, match="factor column mismatch"):
+        lab.validate_formal_result_bundle(
+            bundle,
+            expected_revision="a" * 40,
+            expected_window_id="open3m_v1",
+            expected_label_family_id=FAMILY_ID,
+            expected_formal_column="wrong-column",
+        )
 
 
 def test_intraday_all_nan_factor_keeps_single_label_bundle_schema(tmp_path):

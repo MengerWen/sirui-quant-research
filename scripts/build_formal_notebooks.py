@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Generate or execute one formal9 notebook per active preregistered column."""
+"""Generate or atomically publish one dual-binding Notebook per active record."""
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
 import os
 from pathlib import Path
+import platform
 import sys
 import time
 from typing import Mapping, Sequence
@@ -24,12 +28,31 @@ if str(SRC) not in sys.path:
 from algobench.formal_preregister_loader import (  # noqa: E402
     apply_study_exclusions,
     load_preregister_document,
+    select_study_registry,
 )
+from algobench.formal_naming import render_formal_column_for_window  # noqa: E402
 
 
 ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
 MAX_NOTEBOOK_RELATIVE_PATH_CHARS = 180
 MAX_NOTEBOOK_ALIAS_CHARS = 64
+NOTEBOOK_EXECUTION_MANIFEST = "NOTEBOOK_EXECUTION_MANIFEST.json"
+FROZEN_BINDINGS = (
+    {
+        "evaluation_id": "interday_open1h_formal9_v1",
+        "label_family_id": "formal9_d1_1030_v1",
+        "window_id": "open1h_v1",
+        "window_token": "win_0930_1030",
+        "section": "interday",
+    },
+    {
+        "evaluation_id": "intraday_open3m_vwap0944_0945_v1",
+        "label_family_id": "intraday_vwap_0944_0945_from_0933_v1",
+        "window_id": "open3m_v1",
+        "window_token": "win_0930_0933",
+        "section": "intraday",
+    },
+)
 
 
 @dataclass(frozen=True)
@@ -56,10 +79,13 @@ class NotebookRecord:
 
 @dataclass(frozen=True)
 class NotebookBuildResult:
+    expected: int
     generated: int
     executed: int
     paths: tuple[Path, ...]
     failed: tuple[tuple[str, str], ...]
+    excluded_record_ids: tuple[str, ...] = ()
+    manifest_path: Path | None = None
 
 
 def _normalise_layer_dir(value: object) -> str:
@@ -179,7 +205,16 @@ def build_notebook(
     *,
     kernel_name: str = "rq",
 ) -> nbf.NotebookNode:
-    column = repr(record.formal_column)
+    bindings = [
+        {
+            **binding,
+            "formal_column": render_formal_column_for_window(
+                record.formal_column,
+                str(binding["window_token"]),
+            ),
+        }
+        for binding in FROZEN_BINDINGS
+    ]
     nb = nbf.v4.new_notebook()
     nb.metadata["kernelspec"] = {
         "name": kernel_name,
@@ -205,6 +240,8 @@ def build_notebook(
         "validation_period": record.validation_period,
         "holdout_period": record.holdout_period,
         "execution_identity": record.execution_identity,
+        "evaluations": bindings,
+        "template_state": "unexecuted",
     }
     quadrant = ""
     if record.base_factor_id == "f53":
@@ -233,41 +270,91 @@ def build_notebook(
             f"holdout `{record.holdout_period}`  \n"
             f"执行身份：`{record.execution_identity}`  \n"
             f"预注册来源：{record.formula_source}\n\n"
-            "评价固定使用九个正式标签（含 VWAP）；重跑会读取最新正式日 shard。"
+            "本页固定展示同一因子身份的隔日 open1h/formal9 与日内 "
+            "open3m/VWAP 两条评价链。统计仅作客观呈现，不自动修改 registry status。"
             f"{quadrant}"
         ),
         nbf.v4.new_code_cell(
+            "import json\n"
+            "import os\n"
             "import sys\n"
             "from pathlib import Path\n"
+            "import pandas as pd\n"
+            "from IPython.display import display\n\n"
             "for _p in [Path.cwd(), *Path.cwd().parents]:\n"
             "    if (_p / 'factor_lab.py').exists():\n"
             "        sys.path.insert(0, str(_p)); break\n"
             "    if (_p / 'research' / 'factor_lab.py').exists():\n"
             "        sys.path.insert(0, str(_p / 'research')); break\n"
             "import factor_lab as fl\n\n"
-            f"panel = fl.load_formal_panel(columns=['code', 'date', {column}])\n"
-            f"if {column} not in panel.columns:\n"
-            f"    raise RuntimeError('formal column is not produced yet: ' + {column})\n"
-            "fac = panel[['code', 'date']].copy()\n"
-            f"fac['value'] = panel[{column}]\n"
-            "if fac['value'].notna().sum() == 0:\n"
-            "    raise RuntimeError('formal column has no valid values; stage-2/parameter prerequisite is not complete')\n"
-            f"res = fl.evaluate(fac, name={column}, labels=\"formal9\")\n"
-            "res['summary'].round(4)"
+            "_root_value = os.environ.get('SIRUI_FORMAL_OUTPUT_ROOT')\n"
+            "_revision = os.environ.get('SIRUI_EXPECTED_REVISION')\n"
+            "_hash_value = os.environ.get('SIRUI_EVALUATION_MANIFEST_HASHES')\n"
+            "if not _root_value or not _revision or not _hash_value:\n"
+            "    raise RuntimeError('formal output root, revision, and evaluation manifest hashes are required')\n"
+            "_output_root = Path(_root_value).expanduser()\n"
+            "if not _output_root.is_absolute():\n"
+            "    raise RuntimeError('SIRUI_FORMAL_OUTPUT_ROOT must be absolute')\n"
+            "_manifest_hashes = json.loads(_hash_value)\n"
+            f"_bindings = {bindings!r}\n"
+            "if set(_manifest_hashes) != {item['evaluation_id'] for item in _bindings}:\n"
+            "    raise RuntimeError('evaluation manifest hash inventory mismatch')\n"
+            "bundles = {}\n"
+            "for _binding in _bindings:\n"
+            "    _bundle = fl.load_formal_result_bundle(\n"
+            "        output_root=_output_root,\n"
+            "        evaluation_id=_binding['evaluation_id'],\n"
+            f"        record_id={record.record_id!r},\n"
+            "        manifest_sha256=_manifest_hashes[_binding['evaluation_id']],\n"
+            "    )\n"
+            "    fl.validate_formal_result_bundle(\n"
+            "        _bundle, expected_revision=_revision,\n"
+            "        expected_window_id=_binding['window_id'],\n"
+            "        expected_label_family_id=_binding['label_family_id'],\n"
+            "        expected_formal_column=_binding['formal_column'],\n"
+            "    )\n"
+            "    bundles[_binding['section']] = _bundle\n"
+            "run_identity = pd.DataFrame([\n"
+            "    fl.formal_result_bundle_identity(bundle)\n"
+            "    for bundle in bundles.values()\n"
+            "])\n"
+            "display(run_identity)"
         ),
         nbf.v4.new_code_cell(
-            "res['weekly'].pivot(index='iso_week', columns='label', "
-            "values='mean_ic').round(4)"
+            "for _section in ('interday', 'intraday'):\n"
+            "    _bundle = bundles[_section]\n"
+            "    print(f'## {_section}: summary')\n"
+            "    display(_bundle.tables['summary'].round(6))\n"
+            "    print(f'## {_section}: stock-day / label availability')\n"
+            "    display(_bundle.tables['availability'].round(6))\n"
+            "    print(f'## {_section}: zero / unique / tie diagnostics')\n"
+            "    display(_bundle.tables['diagnostics'].round(6))"
         ),
         nbf.v4.new_code_cell(
-            "res['groups'].filter(regex="
-            "'avg_size|factor_mean|ret_d[234]_(open|close|vwap).*_bps').round(2)"
+            "for _section in ('interday', 'intraday'):\n"
+            "    _bundle = bundles[_section]\n"
+            "    print(f'## {_section}: weekly RankIC stability')\n"
+            "    display(_bundle.tables['weekly'].round(6))\n"
+            "    print(f'## {_section}: 40 groups')\n"
+            "    display(_bundle.tables['groups'].round(6))\n"
+            "    print(f'## {_section}: 100-bin head / tail')\n"
+            "    display(pd.concat([\n"
+            "        _bundle.tables['bins'].head(10),\n"
+            "        _bundle.tables['bins'].tail(10),\n"
+            "    ]).round(6))"
         ),
         nbf.v4.new_code_cell(
-            "from IPython.display import display\n"
-            "display(res['diagnostics'].round(4))\n"
-            "display(res['availability'].round(4))\n"
-            "res['bins'].round(2).head(10)"
+            "figures = {}\n"
+            "for _section in ('interday', 'intraday'):\n"
+            "    figures[_section] = fl.plot_formal_result_bundle(\n"
+            "        bundles[_section], title_prefix=_section\n"
+            "    )\n"
+            "figures"
+        ),
+        nbf.v4.new_markdown_cell(
+            "## 人工判断（留空）\n\n"
+            "本区仅供研究者在查看完整客观证据后填写；程序不会依据 IC、t 值、"
+            "coverage 或分组收益自动写入有效/无效结论。"
         ),
     ]
     return nb
@@ -278,6 +365,7 @@ def generate_notebooks(
     registry_path: str | Path,
     repo_root: str | Path,
     output_root: str | Path | None = None,
+    staging_root: str | Path | None = None,
     only_layer: str | None = None,
     execute: bool = False,
     kernel_name: str = "rq",
@@ -285,9 +373,14 @@ def generate_notebooks(
 ) -> NotebookBuildResult:
     repo = Path(repo_root).resolve()
     registry = Path(registry_path).resolve()
-    document = load_preregister_document(registry)
-    if document.get("study_exclusions"):
-        document = apply_study_exclusions(document)
+    source_document = load_preregister_document(registry)
+    excluded_record_ids: tuple[str, ...] = ()
+    if source_document.get("study_exclusions"):
+        selection = select_study_registry(source_document)
+        excluded_record_ids = selection.excluded_record_ids
+        document = apply_study_exclusions(source_document)
+    else:
+        document = source_document
     if not isinstance(document, Mapping):
         raise ValueError("factor preregister must be a YAML mapping")
     layout = document.get("notebook_layout")
@@ -306,14 +399,41 @@ def generate_notebooks(
         for record in records
         if only_layer is None or record.plan_layer == only_layer
     ]
+    if execute and only_layer is not None:
+        raise ValueError("formal Notebook execution cannot publish a partial layer")
+    execution_context = _load_execution_context() if execute else None
+    if execute:
+        if staging_root is None:
+            raise ValueError("executed Notebooks require a caller-specified staging root")
+        staging = Path(staging_root).expanduser().resolve()
+        if staging == root:
+            raise ValueError("Notebook staging and target roots must differ")
+        if staging.exists() and any(staging.iterdir()):
+            raise ValueError("Notebook staging root must be new or empty")
+        staging.mkdir(parents=True, exist_ok=True)
+        write_root = staging
+    else:
+        write_root = root
     paths: list[Path] = []
     failures: list[tuple[str, str]] = []
     executed = 0
     research_root = repo / "因子" / "algobench" / "research"
     for record in selected:
-        path = root / layers[record.plan_layer] / f"{record.short_alias}.ipynb"
+        relative = Path(layers[record.plan_layer]) / f"{record.short_alias}.ipynb"
+        path = write_root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         notebook = build_notebook(record, kernel_name=kernel_name)
+        if execution_context is not None:
+            notebook.metadata["sirui"]["template_state"] = "executing"
+            notebook.metadata["sirui"]["business_revision"] = execution_context[
+                "revision"
+            ]
+            notebook.metadata["sirui"]["formal_output_root"] = execution_context[
+                "output_root"
+            ]
+            notebook.metadata["sirui"]["evaluation_manifest_hashes"] = (
+                execution_context["evaluation_manifest_hashes"]
+            )
         started = time.perf_counter()
         if execute:
             try:
@@ -323,6 +443,8 @@ def generate_notebooks(
                     timeout=int(timeout),
                     resources={"metadata": {"path": str(research_root)}},
                 ).execute()
+                _validate_executed_notebook(notebook)
+                notebook.metadata["sirui"]["template_state"] = "executed"
                 executed += 1
             except Exception as exc:  # keep independent notebooks isolated
                 failures.append((record.short_alias, f"{type(exc).__name__}: {exc}"))
@@ -336,12 +458,167 @@ def generate_notebooks(
             f"({time.perf_counter() - started:.2f}s)",
             flush=True,
         )
+    manifest_path: Path | None = None
+    if execute and failures:
+        return NotebookBuildResult(
+            expected=len(selected),
+            generated=len(paths),
+            executed=executed,
+            paths=tuple(paths),
+            failed=tuple(failures),
+            excluded_record_ids=excluded_record_ids,
+        )
+    if execute:
+        assert execution_context is not None
+        if not len(selected) == len(paths) == executed:
+            raise RuntimeError("Notebook execution counts do not reconcile")
+        published: list[Path] = []
+        notebook_entries: list[dict[str, object]] = []
+        for record, staged_path in zip(selected, paths):
+            relative = staged_path.relative_to(write_root)
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            digest = _sha256_file(staged_path)
+            os.replace(staged_path, target)
+            published.append(target)
+            notebook_entries.append(
+                {
+                    "record_id": record.record_id,
+                    "formal_column": record.formal_column,
+                    "relative_path": relative.as_posix(),
+                    "sha256": digest,
+                }
+            )
+        paths = published
+        manifest_payload = {
+            "schema_version": "formal-notebook-execution-v1",
+            "status": "complete",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "revision": execution_context["revision"],
+            "output_root": execution_context["output_root"],
+            "notebook_target_root": str(root),
+            "expected": len(selected),
+            "generated": len(paths),
+            "executed": executed,
+            "failed": 0,
+            "excluded": len(excluded_record_ids),
+            "excluded_record_ids": list(excluded_record_ids),
+            "evaluation_manifest_hashes": execution_context[
+                "evaluation_manifest_hashes"
+            ],
+            "formal_study_result": execution_context["formal_study_result"],
+            "kernel_identity": {
+                "requested_name": kernel_name,
+                "python_version": platform.python_version(),
+                "generator_executable": sys.executable,
+            },
+            "notebooks": notebook_entries,
+        }
+        manifest_path = root / NOTEBOOK_EXECUTION_MANIFEST
+        _atomic_write_json(manifest_payload, manifest_path)
     return NotebookBuildResult(
+        expected=len(selected),
         generated=len(paths),
         executed=executed,
         paths=tuple(paths),
         failed=tuple(failures),
+        excluded_record_ids=excluded_record_ids,
+        manifest_path=manifest_path,
     )
+
+
+def _load_execution_context() -> dict[str, object]:
+    output_value = os.environ.get("SIRUI_FORMAL_OUTPUT_ROOT")
+    revision = os.environ.get("SIRUI_EXPECTED_REVISION")
+    hashes_value = os.environ.get("SIRUI_EVALUATION_MANIFEST_HASHES")
+    study_result_value = os.environ.get("SIRUI_FORMAL_STUDY_RESULT_PATH")
+    if not output_value or not revision or not hashes_value or not study_result_value:
+        raise ValueError(
+            "Notebook execution requires formal output root, revision, evaluation "
+            "manifest hashes, and formal study result path"
+        )
+    output_root = Path(output_value).expanduser()
+    if not output_root.is_absolute():
+        raise ValueError("SIRUI_FORMAL_OUTPUT_ROOT must be absolute")
+    output_root = output_root.resolve()
+    parsed_hashes = json.loads(hashes_value)
+    if not isinstance(parsed_hashes, Mapping):
+        raise ValueError("SIRUI_EVALUATION_MANIFEST_HASHES must be a JSON mapping")
+    expected_ids = {str(binding["evaluation_id"]) for binding in FROZEN_BINDINGS}
+    if set(parsed_hashes) != expected_ids:
+        raise ValueError("evaluation manifest hash inventory mismatch")
+    hashes: dict[str, str] = {}
+    for evaluation_id in sorted(expected_ids):
+        expected_hash = str(parsed_hashes[evaluation_id])
+        if len(expected_hash) != 64 or any(
+            character not in "0123456789abcdef" for character in expected_hash
+        ):
+            raise ValueError(f"invalid evaluation manifest hash: {evaluation_id}")
+        path = output_root / "evaluations" / f"evaluation={evaluation_id}" / "manifest.json"
+        actual_hash = _sha256_file(path)
+        if actual_hash != expected_hash:
+            raise ValueError(f"evaluation manifest hash mismatch: {evaluation_id}")
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("evaluation_id") != evaluation_id:
+            raise ValueError(f"evaluation manifest identity mismatch: {evaluation_id}")
+        if payload.get("business_revision") != revision:
+            raise ValueError(f"evaluation manifest revision mismatch: {evaluation_id}")
+        if Path(str(payload.get("output_root", ""))).resolve() != output_root:
+            raise ValueError(f"evaluation manifest output root mismatch: {evaluation_id}")
+        binding = next(
+            item for item in FROZEN_BINDINGS if item["evaluation_id"] == evaluation_id
+        )
+        if payload.get("factor_window_id") != binding["window_id"]:
+            raise ValueError(f"evaluation manifest window mismatch: {evaluation_id}")
+        if payload.get("label_family_id") != binding["label_family_id"]:
+            raise ValueError(f"evaluation manifest label mismatch: {evaluation_id}")
+        hashes[evaluation_id] = actual_hash
+    study_result = Path(study_result_value).expanduser()
+    if not study_result.is_absolute():
+        raise ValueError("SIRUI_FORMAL_STUDY_RESULT_PATH must be absolute")
+    study_result = study_result.resolve()
+    if output_root not in study_result.parents:
+        raise ValueError("formal study result must be under formal output root")
+    study_payload = json.loads(study_result.read_text(encoding="utf-8"))
+    if study_payload.get("revision") != revision:
+        raise ValueError("formal study result revision mismatch")
+    return {
+        "output_root": str(output_root),
+        "revision": revision,
+        "evaluation_manifest_hashes": hashes,
+        "formal_study_result": {
+            "path": str(study_result),
+            "sha256": _sha256_file(study_result),
+        },
+    }
+
+
+def _validate_executed_notebook(notebook: nbf.NotebookNode) -> None:
+    code_cells = [cell for cell in notebook.cells if cell.cell_type == "code"]
+    if not code_cells or any(cell.execution_count is None for cell in code_cells):
+        raise RuntimeError("executed Notebook contains an unexecuted code cell")
+    errors = [
+        output
+        for cell in code_cells
+        for output in cell.outputs
+        if output.get("output_type") == "error"
+    ]
+    if errors:
+        raise RuntimeError("executed Notebook contains an error output")
+
+
+def _sha256_file(path: str | Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -354,6 +631,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--only-layer")
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        default=(
+            Path(os.environ["SIRUI_NOTEBOOK_TARGET_ROOT"])
+            if os.environ.get("SIRUI_NOTEBOOK_TARGET_ROOT")
+            else None
+        ),
+    )
+    parser.add_argument(
+        "--staging-root",
+        type=Path,
+        default=(
+            Path(os.environ["SIRUI_NOTEBOOK_STAGING_ROOT"])
+            if os.environ.get("SIRUI_NOTEBOOK_STAGING_ROOT")
+            else None
+        ),
+    )
     parser.add_argument("--kernel", default=os.environ.get("SIRUI_NOTEBOOK_KERNEL", "rq"))
     parser.add_argument("--timeout", type=int, default=1800)
     return parser
@@ -365,15 +660,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     result = generate_notebooks(
         registry_path=args.registry,
         repo_root=repo,
+        output_root=args.output_root,
+        staging_root=args.staging_root,
         only_layer=args.only_layer,
         execute=args.execute,
         kernel_name=args.kernel,
         timeout=args.timeout,
     )
     print(
-        f"formal-notebooks generated={result.generated} "
+        f"formal-notebooks expected={result.expected} generated={result.generated} "
         f"executed={result.executed} failed={len(result.failed)}"
     )
+    if result.manifest_path is not None:
+        print(result.manifest_path)
     for alias, error in result.failed:
         print(f"FAILED {alias}: {error}", file=sys.stderr)
     return int(bool(result.failed))

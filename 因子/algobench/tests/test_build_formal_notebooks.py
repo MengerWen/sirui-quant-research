@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import sys
 
+import nbformat
 import pytest
 import yaml
+
+from algobench.formal_naming import render_formal_column_for_window
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -24,6 +28,10 @@ def _load_module():
 
 
 def _registry(path: Path) -> Path:
+    source = yaml.safe_load(
+        (REPO_ROOT / "PLAN" / "factor_preregister.yaml").read_text(encoding="utf-8")
+    )
+    formal_columns = [row["formal_column"] for row in source["records"][:4]]
     document = {
         "notebook_layout": {
             "root": "因子/algobench/research/新factors",
@@ -35,7 +43,7 @@ def _registry(path: Path) -> Path:
         "records": [
             {
                 "record_id": "f01_count",
-                "formal_column": "factor_one__score_v1__count",
+                "formal_column": formal_columns[0],
                 "short_alias": "f01_one_c",
                 "plan_layer": "layer1",
                 "formula_source": "PLAN §4 factor 1",
@@ -52,7 +60,7 @@ def _registry(path: Path) -> Path:
             },
             {
                 "record_id": "ctrl_count",
-                "formal_column": "ctrl_one__score_v1__count",
+                "formal_column": formal_columns[1],
                 "short_alias": "c01_one_c",
                 "plan_layer": "ctrl",
                 "formula_source": "PLAN §5 control 1",
@@ -69,7 +77,7 @@ def _registry(path: Path) -> Path:
             },
             {
                 "record_id": "blocked",
-                "formal_column": "blocked__score_v1__count",
+                "formal_column": formal_columns[2],
                 "short_alias": "blocked_c",
                 "plan_layer": "layer1",
                 "formula_source": "PLAN",
@@ -77,7 +85,7 @@ def _registry(path: Path) -> Path:
             },
             {
                 "record_id": "rejected",
-                "formal_column": "rejected__score_v1__count",
+                "formal_column": formal_columns[3],
                 "short_alias": "rejected_c",
                 "plan_layer": "layer1",
                 "formula_source": "PLAN",
@@ -111,17 +119,30 @@ def test_generator_layers_active_records_and_keeps_four_code_cells(tmp_path):
     assert not (output_root / "第一层*单订单生命周期").exists()
     assert not (output_root / "第一层_单订单生命周期" / "blocked_c.ipynb").exists()
     notebook = json.loads(layer.read_text(encoding="utf-8"))
-    assert len(notebook["cells"]) == 5
+    assert len(notebook["cells"]) == 6
     assert [cell["cell_type"] for cell in notebook["cells"]].count("code") == 4
     evaluation = "".join(notebook["cells"][1]["source"])
-    assert (
-        "fl.load_formal_panel(columns=['code', 'date', "
-        "'factor_one__score_v1__count'])"
-    ) in evaluation
-    assert 'labels="formal9"' in evaluation
-    assert "factor_one__score_v1__count" in evaluation
-    assert "stage-2/parameter prerequisite is not complete" in evaluation
-    assert "attention" not in evaluation
+    base_column = yaml.safe_load(registry.read_text(encoding="utf-8"))["records"][0][
+        "formal_column"
+    ]
+    assert "fl.load_formal_result_bundle(" in evaluation
+    assert "fl.load_formal_panel" not in evaluation
+    assert "fl.evaluate(" not in evaluation
+    assert "SIRUI_FORMAL_OUTPUT_ROOT" in evaluation
+    assert "SIRUI_EVALUATION_MANIFEST_HASHES" in evaluation
+    assert "SIRUI_EXPECTED_REVISION" in evaluation
+    assert "interday_open1h_formal9_v1" in evaluation
+    assert "intraday_open3m_vwap0944_0945_v1" in evaluation
+    assert render_formal_column_for_window(base_column, "win_0930_1030") in evaluation
+    assert render_formal_column_for_window(base_column, "win_0930_0933") in evaluation
+    assert [item["label_family_id"] for item in notebook["metadata"]["sirui"]["evaluations"]] == [
+        "formal9_d1_1030_v1",
+        "intraday_vwap_0944_0945_from_0933_v1",
+    ]
+    for cell in notebook["cells"]:
+        if cell["cell_type"] == "code":
+            assert cell["execution_count"] is None
+            assert cell["outputs"] == []
     title = "".join(notebook["cells"][0]["source"])
     for expected in (
         "基础逻辑",
@@ -137,6 +158,7 @@ def test_generator_layers_active_records_and_keeps_four_code_cells(tmp_path):
         "执行身份",
     ):
         assert expected in title
+    assert "人工判断" in "".join(notebook["cells"][-1]["source"])
 
 
 def test_only_layer_limits_generation(tmp_path):
@@ -159,24 +181,32 @@ def test_only_layer_limits_generation(tmp_path):
 
 def test_f53_notebook_metadata_exposes_raw_idio_quadrants() -> None:
     module = _load_module()
+    source = yaml.safe_load(
+        (REPO_ROOT / "PLAN" / "factor_preregister.yaml").read_text(encoding="utf-8")
+    )
+    f53 = next(
+        row
+        for row in source["records"]
+        if row["base_factor_id"] == "f53" and row["decomposition"] == "decomp_raw"
+    )
     record = module.NotebookRecord(
-        formal_column="idiosyncratic_active__score_v1__count",
+        formal_column=f53["formal_column"],
         short_alias="f53_active_raw_c",
         plan_layer="layer6",
         formula_source="PLAN factor 53",
         base_factor_id="f53",
         decomposition="decomp_raw",
         decomposition_pair_id="f53_raw_idio_count_v1",
-        paired_formal_column="idiosyncratic_active__idio__score_v1__count",
+        paired_formal_column=f53["paired_formal_column"],
     )
     notebook = module.build_notebook(record)
 
     assert notebook.metadata["sirui"]["quadrant_interpretation"] == (
         "raw high/low × idiosyncratic high/low"
     )
-    assert notebook.metadata["sirui"]["paired_formal_column"] == (
-        "idiosyncratic_active__idio__score_v1__count"
-    )
+    assert notebook.metadata["sirui"]["paired_formal_column"] == f53[
+        "paired_formal_column"
+    ]
     assert "Raw × idiosyncratic 四象限" in notebook.cells[0].source
 
 
@@ -207,6 +237,208 @@ def test_full_inventory_dry_run_is_path_safe_and_excludes_blocked(tmp_path) -> N
         "stage2_processor:idiosyncratic_active_v1",
         "stage2_processor:nonrandom_placebo_v1",
     }
+    for path in result.paths:
+        notebook = nbformat.read(path, as_version=4)
+        for cell in notebook.cells:
+            if cell.cell_type == "code":
+                assert cell.execution_count is None
+                assert cell.outputs == []
+
+
+def test_tracked_template_inventory_is_exactly_201_clean_dual_chain_notebooks() -> None:
+    module = _load_module()
+    registry = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
+    document = yaml.safe_load(registry.read_text(encoding="utf-8"))
+    root = REPO_ROOT / document["notebook_layout"]["root"]
+    layers, records = module.load_notebook_registry(registry)
+    expected = {
+        Path(layers[record.plan_layer]) / f"{record.short_alias}.ipynb"
+        for record in records
+    }
+    actual = {path.relative_to(root) for path in root.rglob("*.ipynb")}
+
+    assert len(records) == len(actual) == 201
+    assert actual == expected
+    for relative in sorted(actual):
+        notebook = nbformat.read(root / relative, as_version=4)
+        assert len(notebook.metadata["sirui"]["evaluations"]) == 2
+        assert notebook.metadata["sirui"]["template_state"] == "unexecuted"
+        for cell in notebook.cells:
+            if cell.cell_type == "code":
+                assert cell.execution_count is None
+                assert cell.outputs == []
+
+
+def test_q2_execution_inventory_excludes_only_f48_f49(tmp_path) -> None:
+    module = _load_module()
+    registry = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+
+    result = module.generate_notebooks(
+        registry_path=registry,
+        repo_root=REPO_ROOT,
+        output_root=tmp_path / "q2-notebooks",
+        execute=False,
+    )
+
+    assert result.expected == result.generated == 195
+    assert len(result.excluded_record_ids) == 6
+    assert all(
+        record_id.startswith(("f48_", "f49_"))
+        for record_id in result.excluded_record_ids
+    )
+    published_record_ids = {
+        nbformat.read(path, as_version=4).metadata["sirui"]["record_id"]
+        for path in result.paths
+    }
+    assert published_record_ids.isdisjoint(result.excluded_record_ids)
+
+
+def _set_execution_context(module, tmp_path: Path, monkeypatch) -> tuple[Path, str]:
+    output_root = (tmp_path / "formal-output").resolve()
+    revision = "a" * 40
+    hashes: dict[str, str] = {}
+    for binding in module.FROZEN_BINDINGS:
+        evaluation_id = binding["evaluation_id"]
+        path = (
+            output_root
+            / "evaluations"
+            / f"evaluation={evaluation_id}"
+            / "manifest.json"
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(
+                {
+                    "evaluation_id": evaluation_id,
+                    "business_revision": revision,
+                    "output_root": str(output_root),
+                    "factor_window_id": binding["window_id"],
+                    "label_family_id": binding["label_family_id"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        hashes[evaluation_id] = hashlib.sha256(path.read_bytes()).hexdigest()
+    study_result = output_root / "FORMAL_STUDY_RESULT.json"
+    study_result.write_text(json.dumps({"revision": revision}), encoding="utf-8")
+    monkeypatch.setenv("SIRUI_FORMAL_OUTPUT_ROOT", str(output_root))
+    monkeypatch.setenv("SIRUI_EXPECTED_REVISION", revision)
+    monkeypatch.setenv("SIRUI_EVALUATION_MANIFEST_HASHES", json.dumps(hashes))
+    monkeypatch.setenv("SIRUI_FORMAL_STUDY_RESULT_PATH", str(study_result))
+    return output_root, revision
+
+
+class _SuccessfulNotebookClient:
+    def __init__(self, notebook, **_kwargs):
+        self.notebook = notebook
+
+    def execute(self):
+        execution_count = 0
+        for cell in self.notebook.cells:
+            if cell.cell_type == "code":
+                execution_count += 1
+                cell.execution_count = execution_count
+                cell.outputs = [
+                    nbformat.v4.new_output(
+                        "stream", name="stdout", text=f"cell {execution_count}\n"
+                    )
+                ]
+        return self.notebook
+
+
+def test_execute_stages_then_publishes_complete_manifest(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    formal_output, revision = _set_execution_context(module, tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)
+    target = tmp_path / "published"
+    staging = tmp_path / "staging"
+
+    result = module.generate_notebooks(
+        registry_path=registry,
+        repo_root=REPO_ROOT,
+        output_root=target,
+        staging_root=staging,
+        execute=True,
+    )
+
+    assert result.expected == result.generated == result.executed == 2
+    assert result.failed == ()
+    assert result.manifest_path == target / module.NOTEBOOK_EXECUTION_MANIFEST
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["status"] == "complete"
+    assert manifest["expected"] == manifest["generated"] == manifest["executed"] == 2
+    assert manifest["failed"] == manifest["excluded"] == 0
+    assert manifest["revision"] == revision
+    assert manifest["output_root"] == str(formal_output)
+    assert set(manifest["evaluation_manifest_hashes"]) == {
+        binding["evaluation_id"] for binding in module.FROZEN_BINDINGS
+    }
+    assert len(manifest["notebooks"]) == 2
+    for entry in manifest["notebooks"]:
+        path = target / entry["relative_path"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"]
+        notebook = nbformat.read(path, as_version=4)
+        assert notebook.metadata["sirui"]["template_state"] == "executed"
+
+
+def test_kernel_failure_leaves_target_directory_unchanged(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    _set_execution_context(module, tmp_path, monkeypatch)
+    target = tmp_path / "published"
+    sentinel = target / "sentinel.txt"
+    sentinel.parent.mkdir(parents=True)
+    sentinel.write_text("unchanged", encoding="utf-8")
+
+    class FailingSecondClient(_SuccessfulNotebookClient):
+        calls = 0
+
+        def execute(self):
+            type(self).calls += 1
+            if type(self).calls == 2:
+                raise RuntimeError("synthetic kernel failure")
+            return super().execute()
+
+    monkeypatch.setattr(module, "NotebookClient", FailingSecondClient)
+    result = module.generate_notebooks(
+        registry_path=registry,
+        repo_root=REPO_ROOT,
+        output_root=target,
+        staging_root=tmp_path / "staging",
+        execute=True,
+    )
+
+    assert result.executed == 1
+    assert len(result.failed) == 1
+    assert sentinel.read_text(encoding="utf-8") == "unchanged"
+    assert list(target.rglob("*.ipynb")) == []
+    assert not (target / module.NOTEBOOK_EXECUTION_MANIFEST).exists()
+
+
+def test_execute_fails_closed_without_runtime_identity(tmp_path, monkeypatch) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    for name in (
+        "SIRUI_FORMAL_OUTPUT_ROOT",
+        "SIRUI_EXPECTED_REVISION",
+        "SIRUI_EVALUATION_MANIFEST_HASHES",
+        "SIRUI_FORMAL_STUDY_RESULT_PATH",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    with pytest.raises(ValueError, match="requires formal output root"):
+        module.generate_notebooks(
+            registry_path=registry,
+            repo_root=REPO_ROOT,
+            output_root=tmp_path / "published",
+            staging_root=tmp_path / "staging",
+            execute=True,
+        )
 
 
 def test_notebook_registry_rejects_unsafe_alias_length(tmp_path) -> None:

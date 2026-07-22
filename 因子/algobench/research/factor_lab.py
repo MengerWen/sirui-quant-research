@@ -255,6 +255,157 @@ def _safe_result_identity(value: str, field: str) -> str:
     return text
 
 
+def validate_formal_result_bundle(
+    bundle: FormalResultBundle,
+    *,
+    expected_revision: str,
+    expected_window_id: str,
+    expected_label_family_id: str,
+    expected_formal_column: str,
+) -> None:
+    """Fail closed when a Notebook binding differs from its result manifest."""
+
+    manifest = bundle.manifest
+    revision = str(manifest.get("business_revision", ""))
+    if revision != str(expected_revision):
+        raise ValueError(
+            f"formal result business revision mismatch: {revision} != "
+            f"{expected_revision}"
+        )
+    if manifest.get("revision") != revision:
+        raise ValueError("formal result revision aliases disagree")
+    if manifest.get("factor_window_id") != str(expected_window_id):
+        raise ValueError("formal result factor window mismatch")
+    if manifest.get("label_family_id") != str(expected_label_family_id):
+        raise ValueError("formal result label family mismatch")
+    declarations = manifest.get("result_bundles")
+    if not isinstance(declarations, Mapping):
+        raise ValueError("formal result bundle declarations are unavailable")
+    declaration = declarations.get(bundle.record_id)
+    if not isinstance(declaration, Mapping):
+        raise ValueError("formal result record declaration is unavailable")
+    if declaration.get("formal_column") != str(expected_formal_column):
+        raise ValueError("formal result factor column mismatch")
+
+
+def formal_result_bundle_identity(
+    bundle: FormalResultBundle,
+) -> dict[str, object]:
+    """Return the run and binding identity displayed by formal Notebooks."""
+
+    manifest = bundle.manifest
+    declarations = manifest.get("result_bundles")
+    declaration = (
+        declarations.get(bundle.record_id, {})
+        if isinstance(declarations, Mapping)
+        else {}
+    )
+    return {
+        "run_id": bundle.output_root.name,
+        "output_root": str(bundle.output_root),
+        "business_revision": manifest.get("business_revision"),
+        "evaluation_id": bundle.evaluation_id,
+        "record_id": bundle.record_id,
+        "formal_column": (
+            declaration.get("formal_column")
+            if isinstance(declaration, Mapping)
+            else None
+        ),
+        "availability_state": bundle.availability_state,
+        "factor_window_id": manifest.get("factor_window_id"),
+        "factor_window_spec_hash": manifest.get("factor_window_spec_hash"),
+        "label_family_id": manifest.get("label_family_id"),
+        "label_spec_hash": manifest.get("label_spec_hash"),
+        "evaluation_config_hash": manifest.get("evaluation_config_hash"),
+        "registry_hash": manifest.get("registry_hash"),
+        "date_count": manifest.get("date_count"),
+        "manifest_sha256": bundle.manifest_sha256,
+    }
+
+
+def plot_formal_result_bundle(
+    bundle: FormalResultBundle,
+    *,
+    title_prefix: str = "formal",
+) -> dict[str, plt.Figure]:
+    """Render daily, weekly, group, and 100-bin evidence without decisions."""
+
+    tables = bundle.tables
+    figures: dict[str, plt.Figure] = {}
+
+    daily = tables["daily"].copy()
+    fig, ax = plt.subplots(figsize=(11, 4))
+    if not daily.empty:
+        for label, frame in daily.groupby("label", sort=False):
+            ax.plot(
+                pd.to_datetime(frame["date"]),
+                frame["rank_ic"],
+                lw=1.0,
+                label=str(label),
+            )
+    ax.axhline(0.0, color="#777", lw=0.7)
+    if "label" in daily and daily["label"].nunique():
+        ax.legend(ncol=3, fontsize=7)
+    ax.set_title(f"{title_prefix}: daily Spearman RankIC")
+    figures["daily_rank_ic"] = fig
+
+    weekly = tables["weekly"].copy()
+    fig, ax = plt.subplots(figsize=(11, 4))
+    if not weekly.empty:
+        for label, frame in weekly.groupby("label", sort=False):
+            ax.plot(
+                frame["iso_week"].astype(str),
+                frame["mean_ic"],
+                marker="o",
+                ms=3,
+                lw=1.0,
+                label=str(label),
+            )
+    ax.axhline(0.0, color="#777", lw=0.7)
+    if "label" in weekly and weekly["label"].nunique():
+        ax.legend(ncol=3, fontsize=7)
+    ax.tick_params(axis="x", rotation=45)
+    ax.set_title(f"{title_prefix}: weekly RankIC stability")
+    figures["weekly_rank_ic"] = fig
+
+    groups = tables["groups"].copy()
+    fig, ax = plt.subplots(figsize=(11, 4))
+    group_x = groups.get("group_id", pd.Series(groups.index, index=groups.index))
+    for column in [value for value in groups if str(value).endswith("_bps")]:
+        ax.plot(group_x, groups[column], lw=1.0, label=str(column))
+    ax.axhline(0.0, color="#777", lw=0.7)
+    if any(str(value).endswith("_bps") for value in groups):
+        ax.legend(ncol=3, fontsize=7)
+    if "factor_mean" in groups:
+        factor_ax = ax.twinx()
+        factor_ax.plot(
+            group_x,
+            groups["factor_mean"],
+            color="#111",
+            ls="--",
+            lw=1.0,
+            label="factor_mean",
+        )
+        factor_ax.set_ylabel("factor mean")
+    ax.set_title(f"{title_prefix}: 40-group returns and factor mean")
+    figures["groups"] = fig
+
+    bins = tables["bins"].copy()
+    fig, ax = plt.subplots(figsize=(11, 4))
+    bin_x = bins.get("bin_id", pd.Series(bins.index, index=bins.index))
+    for column in [value for value in bins if str(value).endswith("_bps")]:
+        ax.plot(bin_x, bins[column], lw=1.0, label=str(column))
+    ax.axhline(0.0, color="#777", lw=0.7)
+    if any(str(value).endswith("_bps") for value in bins):
+        ax.legend(ncol=3, fontsize=7)
+    ax.set_title(f"{title_prefix}: 100 equal-width bin monotonicity")
+    figures["bins"] = fig
+    for figure in figures.values():
+        figure.tight_layout()
+    plt.show()
+    return figures
+
+
 def load_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame:
     """Load ok-status rows of all completed daily shards (optionally date-bounded)."""
     files = sorted(glob.glob(str(SHARD_DIR / "date=*.parquet")))
