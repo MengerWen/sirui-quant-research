@@ -304,6 +304,9 @@ class SharedArtifacts:
     phase_seconds: Mapping[str, float] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    factor_window_id: str = "open1h_v1"
+    factor_window_token: str = "win_0930_1030"
+    factor_window_spec_hash: str = ""
 
 
 @dataclass(frozen=True)
@@ -570,10 +573,13 @@ class EngineConfig:
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
+    window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
 
     def __post_init__(self) -> None:
         if not isinstance(self.coverage_thresholds, CoverageThresholds):
             raise TypeError("coverage_thresholds must be CoverageThresholds")
+        if not isinstance(self.window_spec, FactorWindowSpec):
+            raise TypeError("window_spec must be a FactorWindowSpec")
         object.__setattr__(self, "price_tick_scale", _positive(self.price_tick_scale, "price_tick_scale"))
         if int(self.prestate_top_n) <= 0:
             raise ValueError("prestate_top_n must be positive")
@@ -639,6 +645,9 @@ class EngineConfig:
             "pair_candidate_window_events": self.pair_candidate_window_events,
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
+            "factor_window_id": self.window_spec.window_id,
+            "factor_window_token": self.window_spec.output_token,
+            "factor_window_spec_hash": self.window_spec.spec_hash,
         }
         return _mapping_hash(payload)
 
@@ -668,6 +677,9 @@ class FormalStockDayResult:
     retained_bytes_by_cache: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
+    factor_window_id: str = "open1h_v1"
+    factor_window_token: str = "win_0930_1030"
+    factor_window_spec_hash: str = ""
 
 
 @dataclass(frozen=True)
@@ -693,6 +705,7 @@ def _produce_pair_candidate_source(
     max_event_count: int = 100_000,
     date: str,
     code: str,
+    window_token: str | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
@@ -703,7 +716,10 @@ def _produce_pair_candidate_source(
             pair_candidate_staging_path
             if pair_candidate_staging_path is not None
             else _unique_pair_staging_path(
-                formal_pair_candidate_staging_root(DEFAULT_OUTPUT_ROOT)
+                formal_pair_candidate_staging_root(
+                    DEFAULT_OUTPUT_ROOT,
+                    window_token=window_token,
+                )
                 / "components.parquet"
             )
         )
@@ -783,12 +799,16 @@ def build_shared_artifacts(
     pair_execution_plan: PairExecutionPlan | None = None,
     pair_scoring_mode: str = "store",
     required_artifacts: Iterable[Artifact | str] | None = None,
+    window_spec: FactorWindowSpec | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
+    window = window_spec or default_factor_window_spec()
+    if not isinstance(window, FactorWindowSpec):
+        raise TypeError("window_spec must be a FactorWindowSpec")
     phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
     phase_started = time.perf_counter()
-    canonical_events = canonicalize_event_block(events)
+    canonical_events = canonicalize_event_block(events, window_spec=window)
     windows = split_event_windows(canonical_events)
     phase_seconds["event_window_prepare"] = (
         time.perf_counter() - phase_started
@@ -905,6 +925,9 @@ def build_shared_artifacts(
                     }
                 ),
                 phase_seconds=MappingProxyType(dict(phase_seconds)),
+                factor_window_id=window.window_id,
+                factor_window_token=window.output_token,
+                factor_window_spec_hash=window.spec_hash,
             )
             for sink in reduction_sinks:
                 sink.bind_context(transform_context)
@@ -920,6 +943,7 @@ def build_shared_artifacts(
             max_event_count=pair_candidate_window_events,
             date=identity["date"],
             code=identity["code"],
+            window_token=window.output_token,
         )
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
@@ -991,6 +1015,9 @@ def build_shared_artifacts(
             }
         ),
         phase_seconds=MappingProxyType(dict(phase_seconds)),
+        factor_window_id=window.window_id,
+        factor_window_token=window.output_token,
+        factor_window_spec_hash=window.spec_hash,
     )
 
 
@@ -1008,10 +1035,10 @@ class FormalFactorEngine:
             raise TypeError("catalog must be PreregisterCatalog")
         if not isinstance(scorer_registry, ScorerRegistry):
             raise TypeError("scorer_registry must be ScorerRegistry")
-        self.catalog = catalog
-        self.scorer_registry = scorer_registry
         self.config = config or EngineConfig()
-        self.specifications = catalog.supported_specifications(scorer_registry)
+        self.catalog = catalog.for_window(self.config.window_spec)
+        self.scorer_registry = scorer_registry
+        self.specifications = self.catalog.supported_specifications(scorer_registry)
         if not self.specifications:
             raise ValueError("no preregistered specifications match the scorer registry")
 
@@ -1187,7 +1214,8 @@ class FormalFactorEngine:
                         if pair_candidate_staging_path is not None
                         else _unique_pair_staging_path(
                             formal_pair_candidate_staging_root(
-                                self.config.output_root
+                                self.config.output_root,
+                                window_token=self.config.window_spec.output_token,
                             )
                             / "components.parquet"
                         )
@@ -1198,6 +1226,7 @@ class FormalFactorEngine:
                 pair_candidate_sinks=combined_pair_sinks,
                 pair_execution_plan=pair_execution,
                 pair_scoring_mode=self.config.pair_scoring_mode,
+                window_spec=self.config.window_spec,
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (
@@ -1393,6 +1422,7 @@ class FormalFactorEngine:
             observable = factor_observability(
                 horizon_anchors,
                 horizon,
+                window_spec=self.config.window_spec,
             ).to_numpy(dtype=bool)
             aggregation_key = aggregation_cache_key(scores, observable)
             result = workspace.get_or_compute(
@@ -1485,6 +1515,9 @@ class FormalFactorEngine:
             retained_bytes_by_cache=MappingProxyType(retained_bytes),
             pair_reduction_counts=MappingProxyType(pair_reduction_counts),
             pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
+            factor_window_id=self.config.window_spec.window_id,
+            factor_window_token=self.config.window_spec.output_token,
+            factor_window_spec_hash=self.config.window_spec.spec_hash,
         )
 
     def _static_skipped_stock_day_result(
@@ -1556,6 +1589,9 @@ class FormalFactorEngine:
             pair_candidates=None,
             placebo_sufficient=None,
             phase_seconds=MappingProxyType(dict(phase_seconds)),
+            factor_window_id=self.config.window_spec.window_id,
+            factor_window_token=self.config.window_spec.output_token,
+            factor_window_spec_hash=self.config.window_spec.spec_hash,
         )
 
     def _empty_stock_day_result(
@@ -1631,6 +1667,7 @@ class FormalFactorEngine:
                 pair_candidate_sinks=pair_candidate_sinks,
                 date=date,
                 code=code,
+                window_token=self.config.window_spec.output_token,
             )
             if Artifact.PAIRS in persist
             else None
@@ -1646,6 +1683,9 @@ class FormalFactorEngine:
                 else None
             ),
             phase_seconds=MappingProxyType(dict(phase_seconds or {})),
+            factor_window_id=self.config.window_spec.window_id,
+            factor_window_token=self.config.window_spec.output_token,
+            factor_window_spec_hash=self.config.window_spec.spec_hash,
         )
 
     def empty_stock_day_result(
@@ -1681,6 +1721,7 @@ class FormalFactorEngine:
                 self.config.output_root,
                 str(expected_code),
                 day,
+                window_token=self.config.window_spec.output_token,
             )
             result = self.run_stock_day(
                 events,
@@ -1703,7 +1744,10 @@ class FormalFactorEngine:
                 write_placebo_sufficient(
                     result.placebo_sufficient,
                     formal_placebo_sufficient_root(
-                        self.config.output_root, str(expected_code), day
+                        self.config.output_root,
+                        str(expected_code),
+                        day,
+                        window_token=self.config.window_spec.output_token,
                     ),
                 )
             if result.pair_candidates is not None:
@@ -1713,15 +1757,27 @@ class FormalFactorEngine:
 
         panel = pd.concat([item.row for item in results], ignore_index=True)
         panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
-        shard_path = formal_panel_shard_path(self.config.output_root, day)
-        telemetry_path = formal_panel_telemetry_path(self.config.output_root, day)
+        shard_path = formal_panel_shard_path(
+            self.config.output_root,
+            day,
+            window_token=self.config.window_spec.output_token,
+        )
+        telemetry_path = formal_panel_telemetry_path(
+            self.config.output_root,
+            day,
+            window_token=self.config.window_spec.output_token,
+        )
         _atomic_write_parquet(panel, shard_path)
         manifest = {
             "schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
             "date": day,
             "config_hash": self.config.config_hash,
             "registry_hash": self.catalog.registry_hash,
+            "rendered_catalog_hash": self.catalog.rendered_catalog_hash,
             "scorer_registry_hash": self.scorer_registry.registry_hash,
+            "factor_window_id": self.config.window_spec.window_id,
+            "factor_window_token": self.config.window_spec.output_token,
+            "factor_window_spec_hash": self.config.window_spec.spec_hash,
             "output_rows": int(len(panel)),
             "computed_count": sum(item.status == "computed" for item in telemetry),
             "skipped_count": sum(item.status == "skipped" for item in telemetry),

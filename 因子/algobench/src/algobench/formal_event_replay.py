@@ -25,6 +25,9 @@ class FormalEventReplayResult:
     event_prestate: pd.DataFrame
     lifecycle: pd.DataFrame
     phase_seconds: Mapping[str, float]
+    factor_window_id: str = "open1h_v1"
+    factor_window_token: str = "win_0930_1030"
+    factor_window_spec_hash: str = ""
 
 
 def build_formal_event_replay(
@@ -80,6 +83,9 @@ def build_formal_event_replay(
                 "event_replay_shadow_fused": float(fused_seconds),
             }
         ),
+        factor_window_id=windows.window_spec.window_id,
+        factor_window_token=windows.window_spec.output_token,
+        factor_window_spec_hash=windows.window_spec.spec_hash,
     )
 
 
@@ -111,6 +117,9 @@ def _build_legacy(
                 ),
             }
         ),
+        factor_window_id=windows.window_spec.window_id,
+        factor_window_token=windows.window_spec.output_token,
+        factor_window_spec_hash=windows.window_spec.spec_hash,
     )
 
 
@@ -149,6 +158,9 @@ def _build_fused(
                 "event_replay_total": float(total_seconds),
             }
         ),
+        factor_window_id=windows.window_spec.window_id,
+        factor_window_token=windows.window_spec.output_token,
+        factor_window_spec_hash=windows.window_spec.spec_hash,
     )
 
 

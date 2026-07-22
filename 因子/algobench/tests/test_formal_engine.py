@@ -21,7 +21,7 @@ from algobench.formal_engine import (
 )
 from algobench.formal_artifact_graph import Artifact, persisted_artifacts
 from algobench.formal_calibration_sufficient import CalibrationSufficientSink
-from algobench.formal_pairing import PairCandidateStore
+from algobench.formal_pairing import PairCandidateStore, pair_candidate_fingerprint
 from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_placebo import build_placebo_sufficient
@@ -164,6 +164,56 @@ def test_catalog_derives_open3m_columns_by_validated_window_dimension_only():
         for dimension in FORMAL_NAME_DIMENSIONS:
             if dimension != "window":
                 assert getattr(derived_spec, dimension) == getattr(original_spec, dimension)
+
+
+def test_engine_config_and_catalog_identity_include_factor_window() -> None:
+    windows = load_formal_evaluation_specs().factor_windows
+    open1h = EngineConfig(window_spec=windows["open1h_v1"])
+    open3m = EngineConfig(window_spec=windows["open3m_v1"])
+
+    assert open1h.config_hash != open3m.config_hash
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_load_document()),
+        scorer_registry=build_formal_scorer_registry(),
+        config=open3m,
+    )
+    assert engine.catalog.window_spec is windows["open3m_v1"]
+    assert all("__win_0930_0933__" in column for column in engine.formal_columns)
+
+
+def test_open3m_shared_artifacts_ignore_events_at_or_after_0933() -> None:
+    window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    base = _synthetic_events().loc[
+        lambda frame: frame["ts"].lt(pd.Timestamp(f"{DAY} 09:33:00"))
+    ].copy()
+    perturbed = pd.concat(
+        [
+            base,
+            pd.DataFrame(
+                [
+                    _event(100, "09:33:00.000", "cancel", order_id=2, qty=200),
+                    _event(101, "09:44:00.000", "order", order_id=99, qty=999, price_tick=1, side="S", ord_type="L"),
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+
+    first = build_shared_artifacts(base, window_spec=window)
+    second = build_shared_artifacts(perturbed, window_spec=window)
+    try:
+        pd.testing.assert_frame_equal(first.lifecycle, second.lifecycle)
+        pd.testing.assert_frame_equal(first.event_prestate, second.event_prestate)
+        assert pair_candidate_fingerprint(first.pair_candidates) == pair_candidate_fingerprint(
+            second.pair_candidates
+        )
+        assert first.factor_window_token == "win_0930_0933"
+        assert first.lifecycle.attrs["factor_window_spec_hash"] == window.spec_hash
+    finally:
+        if first.pair_candidates is not None:
+            first.pair_candidates.close(remove_owned_staging=True)
+        if second.pair_candidates is not None:
+            second.pair_candidates.close(remove_owned_staging=True)
 
 
 def test_catalog_resolves_only_sets_present_in_valid_frozen_overlay(tmp_path):

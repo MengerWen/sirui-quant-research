@@ -10,6 +10,7 @@ from algobench.formal_event_replay import (
     EVENT_REPLAY_MODES,
     build_formal_event_replay,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_lifecycle import FormalLifecycleReplay
 
 
@@ -155,6 +156,21 @@ def test_replay_modes_preserve_schemas_and_causal_boundaries(mode):
     )
     assert result.event_prestate.attrs["top_n"] == 2
     assert result.phase_seconds["event_replay_total"] >= 0.0
+
+
+def test_event_replay_reports_open3m_window_identity() -> None:
+    window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    windows = split_event_windows(
+        _windows().canonical_block,
+        window_spec=window,
+    )
+
+    result = build_formal_event_replay(windows, mode="fused")
+
+    assert result.factor_window_id == "open3m_v1"
+    assert result.factor_window_token == "win_0930_0933"
+    assert result.factor_window_spec_hash == window.spec_hash
+    assert result.lifecycle.attrs["window"] == "win_0930_0933"
 
 
 def test_fused_consumes_each_context_or_evidence_event_once(monkeypatch):

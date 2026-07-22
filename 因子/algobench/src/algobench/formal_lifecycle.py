@@ -497,7 +497,12 @@ def write_formal_lifecycle(
         raise ValueError("formal lifecycle persistence requires exactly one code and date")
     from .data import write_with_metadata
 
-    path = formal_lifecycle_path(output_root, codes[0], dates[0])
+    path = formal_lifecycle_path(
+        output_root,
+        codes[0],
+        dates[0],
+        window_token=str(lifecycle.attrs.get("window", "win_0930_1030")),
+    )
     return write_with_metadata(lifecycle, path, config_hash=config_hash)
 
 

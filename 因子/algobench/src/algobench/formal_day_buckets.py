@@ -27,7 +27,7 @@ from .formal_derived_fragments import (
     remove_owned_fragment,
     validate_derived_scratch_root,
 )
-from .paths import formal_derived_day_bucket_root
+from .paths import DEFAULT_FORMAL_WINDOW_TOKEN, formal_derived_day_bucket_root
 
 
 DEFAULT_DERIVED_BUCKET_COUNT = 64
@@ -75,9 +75,16 @@ def projected_day_component_count(
     return len(occupied) * len(selected_kinds)
 
 
-def formal_day_bucket_root(output_root: str | Path, date: str) -> Path:
+def formal_day_bucket_root(
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
     return formal_derived_day_bucket_root(
-        output_root, pd.Timestamp(date).date().isoformat()
+        output_root,
+        pd.Timestamp(date).date().isoformat(),
+        window_token=window_token,
     )
 
 
@@ -116,6 +123,7 @@ def merge_day_fragments(
     date: str,
     bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     fail_after_components: int | None = None,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> DayBucketCommit:
     day = pd.Timestamp(date).date().isoformat()
     count = int(bucket_count)
@@ -142,7 +150,11 @@ def merge_day_fragments(
         if not path.is_file():
             raise FileNotFoundError(path)
 
-    root = formal_day_bucket_root(output_root, day)
+    root = formal_day_bucket_root(
+        output_root,
+        day,
+        window_token=window_token,
+    )
     generation = begin_artifact_generation(root)
     components: list[ArtifactComponent] = []
     entries: dict[str, dict[str, object]] = {
@@ -215,6 +227,7 @@ def merge_day_fragments(
             components=components,
             metadata={
                 "date": day,
+                "factor_window_token": window_token,
                 "bucket_count": count,
                 "contains_raw_l2_rows": False,
                 "kinds": list(DERIVED_FRAGMENT_KINDS),
@@ -246,12 +259,17 @@ def read_day_bucket_table(
     kind: str,
     date: str,
     code: str,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> tuple[pa.Table, Mapping[str, object]]:
     if kind not in DERIVED_FRAGMENT_KINDS:
         raise ValueError(f"unsupported day bucket kind: {kind!r}")
     day = pd.Timestamp(date).date().isoformat()
     token = str(code).zfill(6)
-    root = formal_day_bucket_root(output_root, day)
+    root = formal_day_bucket_root(
+        output_root,
+        day,
+        window_token=window_token,
+    )
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("artifact_schema_version") != DAY_BUCKET_SCHEMA_VERSION:
         raise ValueError("unsupported formal day bucket schema")
@@ -260,6 +278,8 @@ def read_day_bucket_table(
         raise ValueError("formal day bucket metadata is missing")
     if metadata.get("contains_raw_l2_rows") is not False:
         raise ValueError("formal day bucket raw-L2 audit failed")
+    if metadata.get("factor_window_token") != window_token:
+        raise ValueError("formal day bucket window identity mismatch")
     entries = metadata.get("entries")
     if not isinstance(entries, dict):
         raise ValueError("formal day bucket entries are missing")
@@ -292,9 +312,14 @@ def day_bucket_committed(
     codes: Sequence[str],
     required_kinds: Sequence[str],
     bucket_count: int,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> bool:
     try:
-        root = formal_day_bucket_root(output_root, date)
+        root = formal_day_bucket_root(
+            output_root,
+            date,
+            window_token=window_token,
+        )
         manifest = json.loads(
             (root / "manifest.json").read_text(encoding="utf-8")
         )
@@ -304,6 +329,7 @@ def day_bucket_committed(
             != DAY_BUCKET_SCHEMA_VERSION
             or int(metadata.get("bucket_count", -1)) != int(bucket_count)
             or metadata.get("contains_raw_l2_rows") is not False
+            or metadata.get("factor_window_token") != window_token
         ):
             return False
         entries = metadata["entries"]

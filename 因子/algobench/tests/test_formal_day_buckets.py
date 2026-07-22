@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import tempfile
 
 import pandas as pd
 import pyarrow as pa
@@ -39,6 +40,13 @@ from algobench.paths import (
 
 
 DAY = "2024-01-02"
+
+
+@pytest.fixture
+def short_tmp_path() -> Path:
+    # PyArrow on Windows still applies MAX_PATH to path strings.
+    with tempfile.TemporaryDirectory(prefix="sirui-day-") as value:
+        yield Path(value)
 
 
 def _calibration(code: str) -> CalibrationSufficientResult:
@@ -92,6 +100,27 @@ def test_bucket_is_stable_and_2196_stock_layout_is_bounded() -> None:
     )
 
 
+def test_day_bucket_root_is_window_isolated(tmp_path: Path) -> None:
+    assert formal_day_bucket_root(tmp_path, DAY) == (
+        tmp_path
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_1030"
+        / f"date={DAY}"
+    )
+    assert formal_day_bucket_root(
+        tmp_path,
+        DAY,
+        window_token="win_0930_0933",
+    ) == (
+        tmp_path
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_0933"
+        / f"date={DAY}"
+    )
+
+
 def test_scratch_root_is_explicit_separate_and_never_raw_l2(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="explicitly configured"):
         validate_derived_scratch_root("")
@@ -106,10 +135,11 @@ def test_scratch_root_is_explicit_separate_and_never_raw_l2(tmp_path: Path) -> N
 
 
 def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
-    tmp_path: Path,
+    short_tmp_path: Path,
 ) -> None:
-    scratch = tmp_path / "scratch"
-    output = tmp_path / "output"
+    short_root = short_tmp_path
+    scratch = short_root / "s"
+    output = short_root / "o"
     fragments = (
         *_fragments(scratch, "run-a", "000001"),
         *_fragments(scratch, "run-a", "000002"),
@@ -152,10 +182,11 @@ def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
 
 
 def test_bucket_failure_keeps_previous_day_visible_and_failed_fragments(
-    tmp_path: Path,
+    short_tmp_path: Path,
 ) -> None:
-    scratch = tmp_path / "scratch"
-    output = tmp_path / "output"
+    short_root = short_tmp_path
+    scratch = short_root / "s"
+    output = short_root / "o"
     first = _fragments(scratch, "run-a", "000001")
     merge_day_fragments(
         first,
