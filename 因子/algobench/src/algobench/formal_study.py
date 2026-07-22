@@ -13,6 +13,8 @@ import pandas as pd
 import yaml
 
 from .formal_evaluation_specs import load_formal_evaluation_specs
+from .formal_parameter_semantics import load_parameter_semantics
+from .formal_preregister_loader import load_preregister_document, select_study_registry
 
 
 STUDY_SCHEMA_VERSION = "formal-logic-eval-study-v1"
@@ -54,6 +56,7 @@ class FormalStudyConfig:
     evaluation_config: Path
     formal_label_config: Path
     registry: Path
+    parameter_semantics: Path
     evaluation_ids: tuple[str, ...]
     resources: Mapping[str, object]
     config_hash: str
@@ -85,7 +88,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         evaluation.train_artifact_mode,
         evaluation.pair_scoring_mode,
         evaluation.event_replay_mode,
-    ) != ("full", "store", "fused"):
+    ) != ("sufficient", "stream", "fused"):
         raise ValueError("formal evaluation execution modes are not frozen")
     if raw.get("price_margin_end") != "2026-07-10":
         raise ValueError("formal study price_margin_end is not frozen")
@@ -100,9 +103,20 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     evaluation_path = _repo_path(raw.get("evaluation_config"), repo_root)
     label_path = _repo_path(raw.get("formal_label_config"), repo_root)
     registry_path = _repo_path(raw.get("registry"), repo_root)
+    parameter_semantics_path = _repo_path(raw.get("parameter_semantics"), repo_root)
     specs = load_formal_evaluation_specs(evaluation_path)
     if tuple(item.evaluation_id for item in specs.evaluations) != EXPECTED_EVALUATIONS:
         raise ValueError("formal evaluation config binding order mismatch")
+    semantics = load_parameter_semantics(parameter_semantics_path)
+    if set(semantics.window_ids) != set(specs.factor_windows):
+        raise ValueError("parameter semantics window identities differ from evaluation config")
+    selection = select_study_registry(load_preregister_document(registry_path))
+    if (
+        selection.expected_base_active_records,
+        selection.expected_excluded_records,
+        selection.expected_study_active_records,
+    ) != (201, 6, 195):
+        raise ValueError("formal Q2 study registry counts are not frozen")
     resources = raw.get("resources")
     if not isinstance(resources, Mapping):
         raise ValueError("formal study resources must be a mapping")
@@ -119,6 +133,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         evaluation_config=evaluation_path,
         formal_label_config=label_path,
         registry=registry_path,
+        parameter_semantics=parameter_semantics_path,
         evaluation_ids=EXPECTED_EVALUATIONS,
         resources=MappingProxyType(dict(resources)),
         config_hash=hashlib.sha256(encoded).hexdigest(),

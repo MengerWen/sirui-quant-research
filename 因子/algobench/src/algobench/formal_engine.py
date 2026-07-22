@@ -48,7 +48,7 @@ from .formal_aggregation import (
 from .formal_lifecycle import build_formal_lifecycle
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .formal_naming import render_formal_column_for_window
-from .formal_preregister_loader import load_preregister_document
+from .formal_preregister_loader import apply_study_exclusions, load_preregister_document
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
@@ -483,6 +483,8 @@ class PreregisterCatalog:
         window_spec: FactorWindowSpec | None = None,
     ) -> "PreregisterCatalog":
         document = load_preregister_document(path)
+        if document.get("study_exclusions"):
+            document = apply_study_exclusions(document)
         if frozen_parameters_path is not None:
             frozen_path = Path(frozen_parameters_path)
             if frozen_path.exists():

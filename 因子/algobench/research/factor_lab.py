@@ -46,7 +46,10 @@ from algobench.formal_evaluation_specs import (
     load_formal_evaluation_specs,
 )
 from algobench.formal_naming import render_formal_column_for_window
-from algobench.formal_preregister_loader import load_preregister_document
+from algobench.formal_preregister_loader import (
+    apply_study_exclusions,
+    load_preregister_document,
+)
 from algobench.paths import (
     DEFAULT_FORMAL_EVALUATION_CONFIG,
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
@@ -313,6 +316,8 @@ def _formal_inventory_columns(
 ) -> tuple[list[str], list[str]]:
     source = Path(preregister_path or FORMAL_PREREGISTER_PATH)
     document = load_preregister_document(source)
+    if document.get("study_exclusions"):
+        document = apply_study_exclusions(document)
     if not isinstance(document, dict) or not isinstance(document.get("records"), list):
         raise ValueError("formal preregister records are unavailable")
     active: list[str] = []

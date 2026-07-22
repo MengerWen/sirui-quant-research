@@ -18,7 +18,11 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
-from algobench.formal_preregister_loader import load_preregister_document  # noqa: E402
+from algobench.formal_preregister_loader import (  # noqa: E402
+    apply_study_exclusions,
+    load_preregister_document,
+    select_study_registry,
+)
 from algobench.formal_study import (  # noqa: E402
     completion_payload,
     load_formal_study,
@@ -50,6 +54,8 @@ def git_revision() -> str:
 def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict[str, object]:
     config = load_formal_study(study_config)
     document = load_preregister_document(config.registry)
+    selection = select_study_registry(document)
+    document = apply_study_exclusions(document)
     records = document.get("records")
     if not isinstance(records, list) or not records:
         raise ValueError("effective Q2 preregister has no factor records")
@@ -73,6 +79,14 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
         "registry_overlay_hash": file_sha256(config.registry),
         "effective_registry_hash": hashlib.sha256(effective_registry).hexdigest(),
         "factor_records": len(records),
+        "base_active_factor_records": len(selection.base_active_records),
+        "study_active_factor_records": len(selection.active_records),
+        "study_excluded_factor_records": len(selection.excluded_records),
+        "study_exclusions": {
+            "base_factor_ids": list(selection.excluded_base_factor_ids),
+            "record_ids": list(selection.excluded_record_ids),
+            "reason": selection.exclusion_reason,
+        },
         "evaluation_ids": list(config.evaluation_ids),
         "l2_gateway": str(L2_GATEWAY),
         "automatic_retain_reject": False,

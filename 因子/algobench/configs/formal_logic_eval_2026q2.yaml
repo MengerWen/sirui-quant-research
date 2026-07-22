@@ -13,14 +13,15 @@ evaluation:
   start: "2026-04-01"
   end: "2026-06-30"
   phase: evaluation
-  train_artifact_mode: full
-  pair_scoring_mode: store
+  train_artifact_mode: sufficient
+  pair_scoring_mode: stream
   event_replay_mode: fused
 
 price_margin_end: "2026-07-10"
 evaluation_config: 因子/algobench/configs/formal_evaluation_windows_v1.yaml
 formal_label_config: 因子/algobench/configs/labels_d1_1030_2026q2.yaml
 registry: PLAN/factor_preregister_2026q2_logic.yaml
+parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_v1.yaml
 evaluation_ids:
   - interday_open1h_formal9_v1
   - intraday_open3m_vwap0944_0945_v1

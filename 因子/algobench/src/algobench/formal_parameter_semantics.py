@@ -1,0 +1,249 @@
+"""Frozen machine-readable parameter semantics for the formal Q2 study."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+from types import MappingProxyType
+from typing import Mapping, Sequence
+
+import yaml
+
+from .formal_preregister_loader import StudyRegistrySelection
+
+
+PARAMETER_SEMANTICS_SCHEMA_VERSION = "formal-parameter-semantics-v1"
+REQUIRED_PARAMETER_FIELDS = frozenset(
+    {
+        "consumers",
+        "formula_sources",
+        "raw_columns",
+        "unit",
+        "calibrator",
+        "window_scope",
+        "fallback",
+    }
+)
+
+
+@dataclass(frozen=True)
+class FormalParameterSemantics:
+    document: Mapping[str, object]
+    source_path: Path
+    config_hash: str
+    calibration_dates: tuple[str, ...]
+    return_labels_read: bool
+    window_ids: tuple[str, ...]
+    activity_thresholds: Mapping[str, object]
+    event_thresholds: Mapping[str, object]
+    response_thresholds: Mapping[str, object]
+    general_fallback_ladder: tuple[Mapping[str, object], ...]
+    response_fallback_ladder: tuple[Mapping[str, object], ...]
+    stable_plateau_quantiles: tuple[float, ...]
+    stable_plateau_fraction: float
+
+    @property
+    def general_fallback_levels(self) -> tuple[int, ...]:
+        return tuple(int(value["level"]) for value in self.general_fallback_ladder)
+
+    @property
+    def response_fallback_levels(self) -> tuple[int, ...]:
+        return tuple(int(value["level"]) for value in self.response_fallback_ladder)
+
+
+def load_parameter_semantics(path: str | Path) -> FormalParameterSemantics:
+    source = Path(path).expanduser().resolve()
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    document = validate_parameter_semantics(raw)
+    calibration = document["calibration"]
+    thresholds = document["thresholds"]
+    ladders = document["fallback_ladders"]
+    plateau = document["stable_plateau"]
+    encoded = json.dumps(
+        document, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return FormalParameterSemantics(
+        document=MappingProxyType(document),
+        source_path=source,
+        config_hash=hashlib.sha256(encoded).hexdigest(),
+        calibration_dates=tuple(str(value) for value in calibration["dates"]),
+        return_labels_read=bool(calibration["return_labels_read"]),
+        window_ids=tuple(sorted(str(value) for value in calibration["windows"])),
+        activity_thresholds=MappingProxyType(dict(thresholds["activity"])),
+        event_thresholds=MappingProxyType(dict(thresholds["event"])),
+        response_thresholds=MappingProxyType(dict(thresholds["response"])),
+        general_fallback_ladder=tuple(
+            MappingProxyType(dict(value)) for value in ladders["general"]
+        ),
+        response_fallback_ladder=tuple(
+            MappingProxyType(dict(value)) for value in ladders["response"]
+        ),
+        stable_plateau_quantiles=tuple(float(value) for value in plateau["quantiles"]),
+        stable_plateau_fraction=float(plateau["minimum_fraction_of_maximum"]),
+    )
+
+
+def validate_parameter_semantics(value: object) -> dict[str, object]:
+    if not isinstance(value, Mapping):
+        raise ValueError("parameter semantics must be a mapping")
+    document = deepcopy(dict(value))
+    if document.get("schema_version") != PARAMETER_SEMANTICS_SCHEMA_VERSION:
+        raise ValueError("unsupported parameter semantics schema_version")
+    calibration = _mapping(document, "calibration")
+    dates = calibration.get("dates")
+    if not isinstance(dates, list) or tuple(str(item) for item in dates) != (
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+    ):
+        raise ValueError("parameter calibration dates are not the frozen five days")
+    if calibration.get("return_labels_read") is not False:
+        raise ValueError("parameter calibration must not read return labels")
+    windows = calibration.get("windows")
+    if not isinstance(windows, Mapping) or set(windows) != {"open1h_v1", "open3m_v1"}:
+        raise ValueError("parameter semantics require exactly the two frozen windows")
+
+    plateau = _mapping(document, "stable_plateau")
+    quantiles = plateau.get("quantiles")
+    expected_quantiles = tuple(round(value / 100, 2) for value in range(10, 91, 5))
+    if not isinstance(quantiles, list) or tuple(float(v) for v in quantiles) != expected_quantiles:
+        raise ValueError("stable plateau quantile grid is not frozen")
+    if float(plateau.get("minimum_fraction_of_maximum", -1.0)) != 0.95:
+        raise ValueError("stable plateau fraction must be 0.95")
+
+    thresholds = _mapping(document, "thresholds")
+    for key in ("activity", "event", "response", "market_scale"):
+        _mapping(thresholds, key)
+    ladders = _mapping(document, "fallback_ladders")
+    general = _ladder(ladders, "general", tuple(range(1, 7)))
+    response = _ladder(ladders, "response", tuple(range(1, 9)))
+    for item in response[:-1]:
+        keys = item.get("keys")
+        if not isinstance(keys, list) or not {
+            "response_kind",
+            "response_direction",
+        }.issubset(str(key) for key in keys):
+            raise ValueError(
+                "response fallback must retain response_kind and response_direction"
+            )
+
+    aliases = _mapping(document, "legacy_aliases")
+    parameters = _mapping(document, "parameters")
+    if not parameters:
+        raise ValueError("parameter inventory must not be empty")
+    for name, declaration in parameters.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("parameter inventory name must be non-empty")
+        if not isinstance(declaration, Mapping):
+            raise ValueError(f"parameter {name} declaration must be a mapping")
+        missing = REQUIRED_PARAMETER_FIELDS.difference(declaration)
+        if missing:
+            raise ValueError(f"parameter {name} is missing fields: {sorted(missing)}")
+        unit = declaration.get("unit")
+        if not isinstance(unit, str) or not unit.strip():
+            raise ValueError(f"parameter {name} must declare exactly one unit")
+        for list_key in ("consumers", "formula_sources", "raw_columns"):
+            items = declaration.get(list_key)
+            if not isinstance(items, list) or not items or any(
+                not isinstance(item, str) or not item.strip() for item in items
+            ):
+                raise ValueError(f"parameter {name}.{list_key} must be a string list")
+        inline_aliases = declaration.get("legacy_aliases", ())
+        if inline_aliases:
+            if not isinstance(inline_aliases, list):
+                raise ValueError(f"parameter {name} legacy alias declaration is invalid")
+            undeclared = [alias for alias in inline_aliases if alias not in aliases]
+            if undeclared:
+                raise ValueError(
+                    f"parameter {name} has undeclared legacy alias: {undeclared}"
+                )
+            incompatible = [
+                alias
+                for alias in inline_aliases
+                if aliases[alias].get("mode") != "explicit_reader_only"
+                or aliases[alias].get("canonical") != name
+            ]
+            if incompatible:
+                raise ValueError(
+                    f"parameter {name} has incompatible legacy alias: {incompatible}"
+                )
+    for alias, declaration in aliases.items():
+        if not isinstance(declaration, Mapping) or declaration.get("mode") not in {
+            "explicit_reader_only",
+            "forbidden_ambiguous",
+        }:
+            raise ValueError(f"legacy alias {alias} requires an explicit mode")
+    return document
+
+
+def validate_resolved_active_parameters(
+    selection: StudyRegistrySelection,
+    *,
+    resolved_parameter_sets: Mapping[str, object],
+) -> None:
+    """Fail closed if any study-active parameter set remains unresolved."""
+
+    for parameter_set_id in selection.active_parameter_set_ids:
+        values = resolved_parameter_sets.get(parameter_set_id)
+        if not isinstance(values, Mapping):
+            raise ValueError(f"missing active parameter set: {parameter_set_id}")
+        if _contains_pending_calibration(values):
+            raise ValueError(
+                f"active parameter set {parameter_set_id} contains pending_calibration"
+            )
+
+
+def reject_forbidden_calibration_columns(
+    columns: Sequence[object],
+    *,
+    forbidden_patterns: Sequence[str] = ("return", "label", "target", "future", "ic"),
+) -> None:
+    forbidden: list[str] = []
+    for column in columns:
+        text = str(column)
+        normalised = text.casefold()
+        if any(pattern.casefold() in normalised for pattern in forbidden_patterns):
+            forbidden.append(text)
+    if forbidden:
+        raise ValueError(
+            "calibration schema contains forbidden return/label/target/future/IC fields: "
+            + ", ".join(sorted(forbidden))
+        )
+
+
+def _mapping(mapping: Mapping[str, object], key: str) -> dict[str, object]:
+    value = mapping.get(key)
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{key} must be a mapping")
+    return dict(value)
+
+
+def _ladder(
+    mapping: Mapping[str, object], key: str, expected_levels: tuple[int, ...]
+) -> list[dict[str, object]]:
+    value = mapping.get(key)
+    if not isinstance(value, list):
+        raise ValueError(f"{key} fallback ladder must be a list")
+    result: list[dict[str, object]] = []
+    for item in value:
+        if not isinstance(item, Mapping):
+            raise ValueError(f"{key} fallback level must be a mapping")
+        result.append(dict(item))
+    if tuple(int(item.get("level", -1)) for item in result) != expected_levels:
+        raise ValueError(f"{key} fallback ladder levels are not frozen")
+    return result
+
+
+def _contains_pending_calibration(value: object) -> bool:
+    if value == "pending_calibration":
+        return True
+    if isinstance(value, Mapping):
+        return any(_contains_pending_calibration(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_contains_pending_calibration(item) for item in value)
+    return False

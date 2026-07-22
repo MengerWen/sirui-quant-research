@@ -14,3 +14,15 @@ study:
   price_margin_end: "2026-07-10"
   automatic_retain_reject: false
   return_labels_read_during_calibration: false
+
+study_exclusions:
+  base_factor_ids: [f48, f49]
+  reason: "user_requested_skip_for_2026q2_formal_run"
+  expected_base_active_records: 201
+  expected_excluded_records: 6
+  expected_study_active_records: 195
+
+formal_calibration:
+  parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_v1.yaml
+  return_labels_read: false
+  window_ids: [open1h_v1, open3m_v1]

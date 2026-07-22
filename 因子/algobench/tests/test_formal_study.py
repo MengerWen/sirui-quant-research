@@ -9,6 +9,7 @@ import pytest
 from algobench.formal_panel import _engine_phase, resolve_phase_bounds
 from algobench.formal_engine import _merge_frozen_parameters
 from algobench.formal_preregister_loader import load_preregister_document
+from algobench.formal_preregister_loader import select_study_registry
 from algobench.formal_study import (
     EXPECTED_EVALUATIONS,
     completion_payload,
@@ -47,7 +48,7 @@ def test_q2_study_contract_is_fully_frozen():
         config.evaluation.train_artifact_mode,
         config.evaluation.pair_scoring_mode,
         config.evaluation.event_replay_mode,
-    ) == ("full", "store", "fused")
+    ) == ("sufficient", "stream", "fused")
     assert dict(config.resources) == {
         "workers": 2,
         "compute_workers": 16,
@@ -77,6 +78,25 @@ def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
     assert effective["base_registry_sha256"] == hashlib.sha256(
         BASE_REGISTRY.read_bytes()
     ).hexdigest()
+
+    selection = select_study_registry(effective)
+    assert len(selection.base_active_records) == 201
+    assert len(selection.active_records) == 195
+    assert len(selection.excluded_records) == 6
+    assert selection.excluded_base_factor_ids == ("f48", "f49")
+    assert selection.excluded_record_ids == (
+        "f48_default_v1_amount",
+        "f48_default_v1_count",
+        "f48_default_v1_qty",
+        "f49_default_v1_amount",
+        "f49_default_v1_count",
+        "f49_default_v1_qty",
+    )
+    assert {row["base_factor_id"] for row in selection.active_records}.isdisjoint(
+        {"f48", "f49"}
+    )
+    assert selection.expected_base_active_records == 201
+    assert selection.expected_study_active_records == 195
 
 
 def test_calibration_and_evaluation_phases_preserve_requested_dates():

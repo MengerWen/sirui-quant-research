@@ -16,6 +16,17 @@ from nbclient import NotebookClient
 import yaml
 
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC = REPO_ROOT / "因子" / "algobench" / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from algobench.formal_preregister_loader import (  # noqa: E402
+    apply_study_exclusions,
+    load_preregister_document,
+)
+
+
 ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
 MAX_NOTEBOOK_RELATIVE_PATH_CHARS = 180
 MAX_NOTEBOOK_ALIAS_CHARS = 64
@@ -78,7 +89,9 @@ def _repo_root() -> Path:
 def load_notebook_registry(
     registry_path: str | Path,
 ) -> tuple[dict[str, str], tuple[NotebookRecord, ...]]:
-    document = yaml.safe_load(Path(registry_path).read_text(encoding="utf-8"))
+    document = load_preregister_document(registry_path)
+    if document.get("study_exclusions"):
+        document = apply_study_exclusions(document)
     if not isinstance(document, Mapping):
         raise ValueError("factor preregister must be a YAML mapping")
     layout = document.get("notebook_layout")
@@ -272,7 +285,9 @@ def generate_notebooks(
 ) -> NotebookBuildResult:
     repo = Path(repo_root).resolve()
     registry = Path(registry_path).resolve()
-    document = yaml.safe_load(registry.read_text(encoding="utf-8"))
+    document = load_preregister_document(registry)
+    if document.get("study_exclusions"):
+        document = apply_study_exclusions(document)
     if not isinstance(document, Mapping):
         raise ValueError("factor preregister must be a YAML mapping")
     layout = document.get("notebook_layout")
