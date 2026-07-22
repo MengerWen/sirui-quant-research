@@ -13,6 +13,7 @@ from algobench.event_prestate import (
     build_event_prestate,
 )
 from algobench.event_windows import split_event_windows
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
 DAY = "2024-01-02"
@@ -73,6 +74,35 @@ def _causal_windows():
 
 def _row(frame: pd.DataFrame, seq: int, leg: str) -> pd.Series:
     return frame.loc[frame["seq"].eq(seq) & frame["event_leg"].eq(leg)].iloc[0]
+
+
+def test_open3m_prestate_excludes_0933_and_later_events() -> None:
+    open3m = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    base = pd.DataFrame(
+        [
+            _event(1, "09:29:59.999", "order", order_id=1, qty=100, price_tick=99, side="B", ord_type="L"),
+            _event(2, "09:30:00.000", "order", order_id=2, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(3, "09:32:59.999", "order", order_id=3, qty=10, price_tick=100, side="B", ord_type="L"),
+        ]
+    )
+    perturbed = pd.concat(
+        [
+            base,
+            pd.DataFrame(
+                [
+                    _event(4, "09:33:00.000", "cancel", order_id=3, qty=10),
+                    _event(5, "09:44:00.000", "order", order_id=5, qty=999, price_tick=1, side="S", ord_type="L"),
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+
+    expected = build_event_prestate(split_event_windows(base, window_spec=open3m))
+    actual = build_event_prestate(split_event_windows(perturbed, window_spec=open3m))
+
+    pd.testing.assert_frame_equal(actual, expected)
+    assert actual.attrs["window"] == "win_0930_0933"
 
 
 def test_incremental_depth_index_matches_orderbook_random_stream():

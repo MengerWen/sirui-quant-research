@@ -16,7 +16,8 @@ from typing import Mapping
 
 import pandas as pd
 
-from .event_windows import EVIDENCE_END, EVIDENCE_START, EventWindows
+from .event_windows import EventWindows
+from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths, formal_lifecycle_path
 
 
@@ -113,12 +114,16 @@ class FormalLifecycleReplay:
         day: pd.Timestamp,
         code: str,
         channel_no: int,
+        window_spec: FactorWindowSpec,
         pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
     ) -> None:
         self.day = pd.Timestamp(day)
         self.code = str(code)
         self.channel_no = int(channel_no)
-        self.observation_end = self.day + EVIDENCE_END
+        self.window_spec = window_spec
+        self.observation_end = self.day + _time_offset(
+            window_spec.evidence_end_exclusive
+        )
         self.external_pre_state = pre_state_by_submit_seq or {}
         self.ledgers: dict[int, _Ledger] = {}
         self.target_ids: set[int] = set()
@@ -341,7 +346,7 @@ def build_formal_lifecycle(
     context = windows.context_events
     evidence = windows.evidence_events
     if context.empty and evidence.empty:
-        return _empty_formal_lifecycle()
+        return _empty_formal_lifecycle(windows.window_spec)
 
     if event_prestate is None:
         from .event_prestate import build_event_prestate
@@ -396,7 +401,7 @@ def begin_formal_lifecycle_replay(
 
     events = _formal_lifecycle_events(windows) if _events is None else _events
     day, code, channel_no = _validate_stock_day(events)
-    _validate_view_boundaries(events, day)
+    _validate_view_boundaries(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError(
             "formal lifecycle requires unique seq within the stock-day channel"
@@ -405,6 +410,7 @@ def begin_formal_lifecycle_replay(
         day=day,
         code=code,
         channel_no=channel_no,
+        window_spec=windows.window_spec,
         pre_state_by_submit_seq=pre_state_by_submit_seq,
     )
 
@@ -430,12 +436,16 @@ def _formal_lifecycle_events(windows: EventWindows) -> pd.DataFrame:
 
 def _materialize_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
     rows = [
-        _materialize(replay.ledgers[order_id], replay.observation_end)
+        _materialize(
+            replay.ledgers[order_id],
+            replay.observation_end,
+            replay.window_spec.evidence_end_exclusive.strftime("%H%M"),
+        )
         for order_id in replay.target_ids
         if order_id in replay.ledgers
     ]
     if not rows:
-        result = _empty_formal_lifecycle()
+        result = _empty_formal_lifecycle(replay.window_spec)
     else:
         result = pd.DataFrame(rows, columns=FORMAL_LIFECYCLE_COLUMNS)
         result = result.sort_values("submit_seq", kind="mergesort").reset_index(
@@ -462,7 +472,9 @@ def _materialize_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
         ):
             result[column] = result[column].astype(bool)
     result.attrs["lifecycle_schema_version"] = FORMAL_LIFECYCLE_SCHEMA_VERSION
-    result.attrs["window"] = "win_0930_1030"
+    result.attrs["window"] = replay.window_spec.output_token
+    result.attrs["factor_window_id"] = replay.window_spec.window_id
+    result.attrs["factor_window_spec_hash"] = replay.window_spec.spec_hash
     result.attrs["orphan_event_anomalies"] = tuple(
         dict.fromkeys(replay.orphan_anomalies)
     )
@@ -502,16 +514,27 @@ def _validate_stock_day(events: pd.DataFrame) -> tuple[pd.Timestamp, str, int]:
     return pd.Timestamp(days.iloc[0]), str(codes.iloc[0]), int(channels.iloc[0])
 
 
-def _validate_view_boundaries(events: pd.DataFrame, day: pd.Timestamp) -> None:
-    start = day + EVIDENCE_START
-    end = day + EVIDENCE_END
+def _validate_view_boundaries(
+    events: pd.DataFrame,
+    day: pd.Timestamp,
+    window_spec: FactorWindowSpec,
+) -> None:
+    start = day + _time_offset(window_spec.evidence_start)
+    end = day + _time_offset(window_spec.evidence_end_exclusive)
     context = events["formal_view"].eq("context")
     evidence = events["formal_view"].eq("evidence")
     if not events.loc[context, "ts"].lt(start).all():
-        raise ValueError("context_events must be strictly before 09:30")
+        raise ValueError(
+            "context_events must be strictly before "
+            f"{window_spec.evidence_start.isoformat()}"
+        )
     evidence_ts = events.loc[evidence, "ts"]
     if not (evidence_ts.ge(start) & evidence_ts.lt(end)).all():
-        raise ValueError("evidence_events must be inside [09:30,10:30)")
+        raise ValueError(
+            "evidence_events must be inside "
+            f"[{window_spec.evidence_start.isoformat()},"
+            f"{window_spec.evidence_end_exclusive.isoformat()})"
+        )
 
 
 def _reduce_ledger(
@@ -623,13 +646,18 @@ def _vendor_agrees_formal(
     return "agree" if vendor_side == formal.get("formal_aggressor_side") else "disagree"
 
 
-def _materialize(ledger: _Ledger, observation_end: pd.Timestamp) -> dict[str, object]:
+def _materialize(
+    ledger: _Ledger,
+    observation_end: pd.Timestamp,
+    observation_end_token: str,
+) -> dict[str, object]:
     live_qty = int(ledger.remaining)
+    observation_reason = f"observation_end_{observation_end_token}"
     if live_qty > 0:
-        end_state = "live_at_1030"
+        end_state = f"live_at_{observation_end_token}"
         terminal_seq: object = pd.NA
         terminal_ts = observation_end
-        terminal_reason = "observation_end_1030"
+        terminal_reason = observation_reason
     else:
         if ledger.cancelled_qty > 0:
             end_state = "partial_cancelled" if ledger.traded_qty > 0 else "unfilled_cancelled"
@@ -640,7 +668,7 @@ def _materialize(ledger: _Ledger, observation_end: pd.Timestamp) -> dict[str, ob
         terminal_reason = (
             f"last_{ledger.last_child_kind}"
             if ledger.last_child_kind is not None
-            else "observation_end_1030"
+            else observation_reason
         )
 
     quantity_equation = ledger.submit_qty == ledger.traded_qty + ledger.cancelled_qty + live_qty
@@ -730,9 +758,20 @@ def _optional_vendor_side(value: object) -> str | None:
     return normalized or None
 
 
-def _empty_formal_lifecycle() -> pd.DataFrame:
+def _empty_formal_lifecycle(window_spec: FactorWindowSpec) -> pd.DataFrame:
     result = pd.DataFrame(columns=FORMAL_LIFECYCLE_COLUMNS)
     result.attrs["lifecycle_schema_version"] = FORMAL_LIFECYCLE_SCHEMA_VERSION
-    result.attrs["window"] = "win_0930_1030"
+    result.attrs["window"] = window_spec.output_token
+    result.attrs["factor_window_id"] = window_spec.window_id
+    result.attrs["factor_window_spec_hash"] = window_spec.spec_hash
     result.attrs["orphan_event_anomalies"] = ()
     return result
+
+
+def _time_offset(value) -> pd.Timedelta:
+    return pd.Timedelta(
+        hours=value.hour,
+        minutes=value.minute,
+        seconds=value.second,
+        microseconds=value.microsecond,
+    )

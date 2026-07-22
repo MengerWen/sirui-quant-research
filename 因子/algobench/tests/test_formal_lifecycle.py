@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 
 from algobench.event_windows import split_event_windows
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_lifecycle import (
     FORMAL_LIFECYCLE_COLUMNS,
     build_formal_lifecycle,
@@ -89,6 +90,28 @@ def _synthetic_windows():
 
 def _by_id(lifecycle: pd.DataFrame, order_id: int) -> pd.Series:
     return lifecycle.loc[lifecycle["order_id"].eq(order_id)].iloc[0]
+
+
+def test_open3m_lifecycle_ends_at_0933_and_ignores_later_children() -> None:
+    open3m = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    events = pd.DataFrame(
+        [
+            _event(1, "09:29:59.999", "order", order_id=900, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(2, "09:32:59.999", "order", order_id=3, qty=50, price_tick=100, side="B", ord_type="L"),
+            _event(3, "09:33:00.000", "cancel", order_id=3, qty=50),
+            _event(4, "09:44:00.000", "order", order_id=4, qty=1, price_tick=1, side="B", ord_type="L"),
+        ]
+    )
+
+    lifecycle = build_formal_lifecycle(split_event_windows(events, window_spec=open3m))
+
+    assert lifecycle["order_id"].tolist() == [3]
+    row = lifecycle.iloc[0]
+    assert row["live_qty"] == 50
+    assert row["end_state"] == "live_at_0933"
+    assert row["terminal_reason"] == "observation_end_0933"
+    assert row["terminal_ts"] == pd.Timestamp(f"{DAY} 09:33:00")
+    assert lifecycle.attrs["window"] == "win_0930_0933"
 
 
 def test_formal_lifecycle_emits_only_evidence_orders_and_required_schema():

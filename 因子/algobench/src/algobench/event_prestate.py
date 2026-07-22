@@ -8,7 +8,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .event_windows import EVIDENCE_END, EVIDENCE_START, EventWindows
+from .event_windows import EventWindows
+from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths
 
 
@@ -423,7 +424,11 @@ def build_event_prestate(
     context = windows.context_events
     evidence = windows.evidence_events
     if context.empty and evidence.empty:
-        return _empty_event_prestate(top_n=top_n, trade_lookback_ms=trade_lookback_ms)
+        return _empty_event_prestate(
+            top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms,
+            window_spec=windows.window_spec,
+        )
     if windows.canonical_block is not None:
         events = windows.canonical_block.frame.iloc[
             windows.canonical_block.replay_positions
@@ -442,7 +447,7 @@ def build_event_prestate(
     ensure_reuse_paths()
     from snapshot.orderbook import BUY, SELL, OrderBook, normalize_ord_type, normalize_side
     day, code, channel_no = _validate_stock_day(events)
-    _validate_views(events, day)
+    _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError("event pre-state requires unique seq within the stock-day channel")
 
@@ -614,7 +619,11 @@ def build_event_prestate(
 
     result = pd.DataFrame(rows, columns=EVENT_PRESTATE_COLUMNS)
     if result.empty:
-        return _empty_event_prestate(top_n=top_n, trade_lookback_ms=trade_lookback_ms)
+        return _empty_event_prestate(
+            top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms,
+            window_spec=windows.window_spec,
+        )
     for column in (
         "best_bid_tick_pre",
         "best_ask_tick_pre",
@@ -632,7 +641,9 @@ def build_event_prestate(
     ):
         result[column] = pd.array(result[column], dtype="boolean")
     result.attrs["event_prestate_schema_version"] = "event_prestate_v1"
-    result.attrs["window"] = "win_0930_1030"
+    result.attrs["window"] = windows.window_spec.output_token
+    result.attrs["factor_window_id"] = windows.window_spec.window_id
+    result.attrs["factor_window_spec_hash"] = windows.window_spec.spec_hash
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
@@ -652,16 +663,27 @@ def _validate_stock_day(events: pd.DataFrame) -> tuple[pd.Timestamp, str, int]:
     return pd.Timestamp(days.iloc[0]), str(codes.iloc[0]), int(channels.iloc[0])
 
 
-def _validate_views(events: pd.DataFrame, day: pd.Timestamp) -> None:
-    start = day + EVIDENCE_START
-    end = day + EVIDENCE_END
+def _validate_views(
+    events: pd.DataFrame,
+    day: pd.Timestamp,
+    window_spec: FactorWindowSpec,
+) -> None:
+    start = day + _time_offset(window_spec.evidence_start)
+    end = day + _time_offset(window_spec.evidence_end_exclusive)
     context = events["formal_view"].eq("context")
     evidence = events["formal_view"].eq("evidence")
     if not events.loc[context, "ts"].lt(start).all():
-        raise ValueError("context_events must be strictly before 09:30")
+        raise ValueError(
+            "context_events must be strictly before "
+            f"{window_spec.evidence_start.isoformat()}"
+        )
     evidence_ts = events.loc[evidence, "ts"]
     if not (evidence_ts.ge(start) & evidence_ts.lt(end)).all():
-        raise ValueError("evidence_events must be inside [09:30,10:30)")
+        raise ValueError(
+            "evidence_events must be inside "
+            f"[{window_spec.evidence_start.isoformat()},"
+            f"{window_spec.evidence_end_exclusive.isoformat()})"
+        )
     context_seq = events.loc[context, "seq"]
     evidence_seq = events.loc[evidence, "seq"]
     if len(context_seq) and len(evidence_seq) and int(context_seq.max()) >= int(evidence_seq.min()):
@@ -914,11 +936,27 @@ def _book_best_or_none(book: object, side: str) -> int | None:
     return int(value) if value is not None else None
 
 
-def _empty_event_prestate(*, top_n: int, trade_lookback_ms: int) -> pd.DataFrame:
+def _empty_event_prestate(
+    *,
+    top_n: int,
+    trade_lookback_ms: int,
+    window_spec: FactorWindowSpec,
+) -> pd.DataFrame:
     result = pd.DataFrame(columns=EVENT_PRESTATE_COLUMNS)
     result.attrs["event_prestate_schema_version"] = "event_prestate_v1"
-    result.attrs["window"] = "win_0930_1030"
+    result.attrs["window"] = window_spec.output_token
+    result.attrs["factor_window_id"] = window_spec.window_id
+    result.attrs["factor_window_spec_hash"] = window_spec.spec_hash
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
     return result
+
+
+def _time_offset(value) -> pd.Timedelta:
+    return pd.Timedelta(
+        hours=value.hour,
+        minutes=value.minute,
+        seconds=value.second,
+        microseconds=value.microsecond,
+    )

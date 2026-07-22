@@ -25,6 +25,7 @@ from algobench.formal_primitives import (
     time_kernels,
     wall_time_distance,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
 def test_sat_matches_plan_equation_and_validates_domain():
@@ -87,6 +88,32 @@ def test_time_kernels_are_zero_across_window_day_or_halt_boundaries(
     assert math.isinf(kernels.wall_seconds)
     assert math.isinf(kernels.event_count)
     assert kernels.wall == kernels.event == kernels.hybrid == 0.0
+
+
+def test_open3m_time_kernels_reject_0933_and_later_events() -> None:
+    window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    inside = time_kernels(
+        pd.Timestamp("2024-01-02 09:32:58"),
+        pd.Timestamp("2024-01-02 09:32:59.999"),
+        1,
+        2,
+        theta_wall_seconds=1.0,
+        theta_events=1.0,
+        window_spec=window,
+    )
+    outside = time_kernels(
+        pd.Timestamp("2024-01-02 09:32:59.999"),
+        pd.Timestamp("2024-01-02 09:33:00"),
+        2,
+        3,
+        theta_wall_seconds=1.0,
+        theta_events=1.0,
+        window_spec=window,
+    )
+
+    assert inside.within_boundary
+    assert not outside.within_boundary
+    assert outside.wall == outside.event == outside.hybrid == 0.0
 
 
 def test_historical_activity_rate_produces_delta_tau_and_activity_kernel():

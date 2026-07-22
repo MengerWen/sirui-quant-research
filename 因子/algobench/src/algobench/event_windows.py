@@ -13,12 +13,15 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .paths import ensure_reuse_paths
 
 
+_DEFAULT_WINDOW_SPEC = default_factor_window_spec()
+# Compatibility constants for older callers. Runtime logic uses the spec.
 EVIDENCE_START = pd.Timedelta(hours=9, minutes=30)
 EVIDENCE_END = pd.Timedelta(hours=10, minutes=30)
-FORMAL_WINDOW_VERSION = "open1h_v1"
+FORMAL_WINDOW_VERSION = _DEFAULT_WINDOW_SPEC.window_id
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,7 @@ class CanonicalEventBlock:
     context_positions: np.ndarray
     evidence_positions: np.ndarray
     future_positions: np.ndarray
+    window_spec: FactorWindowSpec = _DEFAULT_WINDOW_SPEC
 
     def __post_init__(self) -> None:
         if not isinstance(self.frame, pd.DataFrame):
@@ -74,6 +78,7 @@ class EventWindows:
     evidence_events: pd.DataFrame
     future_forbidden: pd.DataFrame
     canonical_block: CanonicalEventBlock | None = None
+    window_spec: FactorWindowSpec = _DEFAULT_WINDOW_SPEC
 
     @property
     def row_counts(self) -> dict[str, int]:
@@ -88,9 +93,11 @@ def canonicalize_event_block(
     events: pd.DataFrame,
     *,
     timestamp_column: str = "ts",
+    window_spec: FactorWindowSpec | None = None,
 ) -> CanonicalEventBlock:
     """Normalize types and stable order exactly once for a stock-day."""
 
+    spec = _window_spec(window_spec)
     ensure_reuse_paths()
     from lowlat.events import standardize_events
 
@@ -101,6 +108,7 @@ def canonicalize_event_block(
     context, evidence, future = _window_position_arrays(
         frame,
         timestamp_column=timestamp_column,
+        window_spec=spec,
     )
     frame["formal_view"] = "future_forbidden"
     frame.loc[context, "formal_view"] = "context"
@@ -110,6 +118,7 @@ def canonicalize_event_block(
         context_positions=context,
         evidence_positions=evidence,
         future_positions=future,
+        window_spec=spec,
     )
 
 
@@ -117,6 +126,7 @@ def split_event_windows(
     events: pd.DataFrame | CanonicalEventBlock,
     *,
     timestamp_column: str = "ts",
+    window_spec: FactorWindowSpec | None = None,
 ) -> EventWindows:
     """Partition one stock-day without sorting or changing the source frame.
 
@@ -126,26 +136,47 @@ def split_event_windows(
     """
 
     if isinstance(events, CanonicalEventBlock):
-        block = events
+        spec = events.window_spec if window_spec is None else _window_spec(window_spec)
+        block = (
+            events
+            if spec.spec_hash == events.window_spec.spec_hash
+            else _retarget_canonical_block(
+                events,
+                timestamp_column=timestamp_column,
+                window_spec=spec,
+            )
+        )
         return EventWindows(
             context_events=block.frame.iloc[block.context_positions],
             evidence_events=block.frame.iloc[block.evidence_positions],
             future_forbidden=block.frame.iloc[block.future_positions],
             canonical_block=block,
+            window_spec=spec,
         )
+    spec = _window_spec(window_spec)
     if timestamp_column not in events.columns:
         raise ValueError(f"events missing required timestamp column: {timestamp_column}")
     if events.empty:
         empty = events.copy()
-        return EventWindows(empty.copy(), empty.copy(), empty.copy())
+        return EventWindows(
+            empty.copy(),
+            empty.copy(),
+            empty.copy(),
+            window_spec=spec,
+        )
 
     context_positions, evidence_positions, future_positions = (
-        _window_position_arrays(events, timestamp_column=timestamp_column)
+        _window_position_arrays(
+            events,
+            timestamp_column=timestamp_column,
+            window_spec=spec,
+        )
     )
     return EventWindows(
         context_events=events.iloc[context_positions].copy(),
         evidence_events=events.iloc[evidence_positions].copy(),
         future_forbidden=events.iloc[future_positions].copy(),
+        window_spec=spec,
     )
 
 
@@ -153,6 +184,7 @@ def _window_position_arrays(
     events: pd.DataFrame,
     *,
     timestamp_column: str,
+    window_spec: FactorWindowSpec,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if timestamp_column not in events.columns:
         raise ValueError(
@@ -172,8 +204,8 @@ def _window_position_arrays(
     if day.nunique(dropna=False) != 1:
         raise ValueError("event window splitting requires exactly one stock-day")
 
-    start = day + EVIDENCE_START
-    end = day + EVIDENCE_END
+    start = day + _time_offset(window_spec.evidence_start)
+    end = day + _time_offset(window_spec.evidence_end_exclusive)
     context_mask = timestamps.lt(start)
     evidence_mask = timestamps.ge(start) & timestamps.lt(end)
     future_mask = timestamps.ge(end)
@@ -195,4 +227,45 @@ def _window_position_arrays(
         np.flatnonzero(future_mask.to_numpy()).astype(
             np.int64, copy=False
         ),
+    )
+
+
+def _retarget_canonical_block(
+    block: CanonicalEventBlock,
+    *,
+    timestamp_column: str,
+    window_spec: FactorWindowSpec,
+) -> CanonicalEventBlock:
+    context, evidence, future = _window_position_arrays(
+        block.frame,
+        timestamp_column=timestamp_column,
+        window_spec=window_spec,
+    )
+    frame = block.frame.copy()
+    frame["formal_view"] = "future_forbidden"
+    frame.loc[context, "formal_view"] = "context"
+    frame.loc[evidence, "formal_view"] = "evidence"
+    return CanonicalEventBlock(
+        frame=frame,
+        context_positions=context,
+        evidence_positions=evidence,
+        future_positions=future,
+        window_spec=window_spec,
+    )
+
+
+def _window_spec(value: FactorWindowSpec | None) -> FactorWindowSpec:
+    if value is None:
+        return _DEFAULT_WINDOW_SPEC
+    if not isinstance(value, FactorWindowSpec):
+        raise TypeError("window_spec must be a FactorWindowSpec")
+    return value
+
+
+def _time_offset(value) -> pd.Timedelta:
+    return pd.Timedelta(
+        hours=value.hour,
+        minutes=value.minute,
+        seconds=value.second,
+        microseconds=value.microsecond,
     )

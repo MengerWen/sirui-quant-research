@@ -7,6 +7,7 @@ from algobench.event_windows import (
     canonicalize_event_block,
     split_event_windows,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
 BOUNDARY_TIMES = (
@@ -65,7 +66,8 @@ def test_canonical_event_block_stably_sorts_once_and_exposes_positions():
                     BOUNDARY_TIMES[1],
                     BOUNDARY_TIMES[0],
                     BOUNDARY_TIMES[2],
-                ]
+                ],
+                format="mixed",
             ),
             "etype": ["order"] * 4,
             "code": ["000001"] * 4,
@@ -91,3 +93,50 @@ def test_canonical_event_block_stably_sorts_once_and_exposes_positions():
     assert views.context_events["seq"].tolist() == [1]
     assert views.evidence_events["seq"].tolist() == [2, 3]
     assert views.future_forbidden["seq"].tolist() == [4]
+
+
+def test_open3m_window_uses_exact_0933_boundary_and_can_repartition_block():
+    specs = load_formal_evaluation_specs()
+    open1h = specs.factor_windows["open1h_v1"]
+    open3m = specs.factor_windows["open3m_v1"]
+    events = pd.DataFrame(
+        {
+            "seq": list(range(1, 10)),
+            "ts": pd.to_datetime(
+                [
+                    "2024-01-02 09:29:59.999",
+                    "2024-01-02 09:30:00",
+                    "2024-01-02 09:32:59.999",
+                    "2024-01-02 09:33:00",
+                    "2024-01-02 09:44:00",
+                    "2024-01-02 09:44:59.999",
+                    "2024-01-02 09:45:00",
+                    "2024-01-02 10:29:59.999",
+                    "2024-01-02 10:30:00",
+                ],
+                format="mixed",
+            ),
+            "etype": ["order"] * 9,
+            "channel_no": [2014] * 9,
+            "code": ["000001"] * 9,
+            "side": ["B"] * 9,
+            "price_tick": [100] * 9,
+            "qty": [10] * 9,
+            "order_id": list(range(1, 10)),
+            "bid_id": [0] * 9,
+            "ask_id": [0] * 9,
+            "ord_type": ["L"] * 9,
+        }
+    )
+
+    direct = split_event_windows(events, window_spec=open3m)
+    assert direct.window_spec is open3m
+    assert direct.context_events["seq"].tolist() == [1]
+    assert direct.evidence_events["seq"].tolist() == [2, 3]
+    assert direct.future_forbidden["seq"].tolist() == [4, 5, 6, 7, 8, 9]
+
+    # A standardized allocation may be repartitioned without re-reading raw input.
+    block = canonicalize_event_block(events, window_spec=open1h)
+    repartitioned = split_event_windows(block, window_spec=open3m)
+    assert repartitioned.evidence_events["seq"].tolist() == [2, 3]
+    assert repartitioned.canonical_block.window_spec is open3m

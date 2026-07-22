@@ -10,9 +10,12 @@ from typing import Hashable, Iterable
 
 import pandas as pd
 
+from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
+
 
 EVIDENCE_START = time(9, 30)
 EVIDENCE_END = time(10, 30)
+_DEFAULT_WINDOW_SPEC = default_factor_window_spec()
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,7 @@ def same_hard_boundary(
     *,
     segment_id_start: Hashable | None = None,
     segment_id_end: Hashable | None = None,
+    window_spec: FactorWindowSpec | None = None,
 ) -> bool:
     """Whether two events may be connected inside one formal trading segment."""
 
@@ -91,7 +95,11 @@ def same_hard_boundary(
         return False
     if start_ts.normalize() != end_ts.normalize():
         return False
-    if not (_inside_evidence_window(start_ts) and _inside_evidence_window(end_ts)):
+    window = _factor_window_spec(window_spec)
+    if not (
+        _inside_evidence_window(start_ts, window)
+        and _inside_evidence_window(end_ts, window)
+    ):
         return False
     if (segment_id_start is None) != (segment_id_end is None):
         return False
@@ -106,6 +114,7 @@ def wall_time_distance(
     *,
     segment_id_start: Hashable | None = None,
     segment_id_end: Hashable | None = None,
+    window_spec: FactorWindowSpec | None = None,
 ) -> float:
     """Absolute wall-clock seconds, or infinity across a hard boundary."""
 
@@ -114,6 +123,7 @@ def wall_time_distance(
         end,
         segment_id_start=segment_id_start,
         segment_id_end=segment_id_end,
+        window_spec=window_spec,
     ):
         return math.inf
     return abs((pd.Timestamp(end) - pd.Timestamp(start)).total_seconds())
@@ -136,6 +146,7 @@ def activity_time_distance(
     historical_activity_rate: Real | Iterable[ActivityRateBucket],
     segment_id_start: Hashable | None = None,
     segment_id_end: Hashable | None = None,
+    window_spec: FactorWindowSpec | None = None,
 ) -> float:
     """Return PLAN ``Delta tau = integral lambda(u) du`` over prior-day rates."""
 
@@ -144,6 +155,7 @@ def activity_time_distance(
         end,
         segment_id_start=segment_id_start,
         segment_id_end=segment_id_end,
+        window_spec=window_spec,
     ):
         return math.inf
     start_ts = pd.Timestamp(start)
@@ -218,6 +230,7 @@ def time_kernels(
     segment_id_start: Hashable | None = None,
     segment_id_end: Hashable | None = None,
     historical_activity_rate: object | None = None,
+    window_spec: FactorWindowSpec | None = None,
 ) -> TimeKernels:
     """Return wall/event/activity kernels without using current-day rates."""
     within = same_hard_boundary(
@@ -225,12 +238,14 @@ def time_kernels(
         end,
         segment_id_start=segment_id_start,
         segment_id_end=segment_id_end,
+        window_spec=window_spec,
     )
     wall_distance = wall_time_distance(
         start,
         end,
         segment_id_start=segment_id_start,
         segment_id_end=segment_id_end,
+        window_spec=window_spec,
     )
     event_distance = event_time_distance(seq_start, seq_end, same_boundary=within)
     activity_distance = (
@@ -240,6 +255,7 @@ def time_kernels(
             historical_activity_rate=historical_activity_rate,
             segment_id_start=segment_id_start,
             segment_id_end=segment_id_end,
+            window_spec=window_spec,
         )
         if historical_activity_rate is not None
         else math.nan
@@ -445,9 +461,24 @@ def link_score_minus_price(
     )
 
 
-def _inside_evidence_window(value: pd.Timestamp) -> bool:
+def _inside_evidence_window(
+    value: pd.Timestamp,
+    window_spec: FactorWindowSpec,
+) -> bool:
     wall_time = value.time()
-    return EVIDENCE_START <= wall_time < EVIDENCE_END
+    return (
+        window_spec.evidence_start
+        <= wall_time
+        < window_spec.evidence_end_exclusive
+    )
+
+
+def _factor_window_spec(value: FactorWindowSpec | None) -> FactorWindowSpec:
+    if value is None:
+        return _DEFAULT_WINDOW_SPEC
+    if not isinstance(value, FactorWindowSpec):
+        raise TypeError("window_spec must be a FactorWindowSpec")
+    return value
 
 
 def _kernel_power(value: float, weight: float) -> float:

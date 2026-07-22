@@ -12,9 +12,12 @@ from typing import Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
+
 
 EVIDENCE_START = time(9, 30)
 EVIDENCE_END = time(10, 30)
+_DEFAULT_WINDOW_SPEC = default_factor_window_spec()
 DEFAULT_KERNEL_FLOOR = 0.01
 _LOGIC_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
@@ -382,11 +385,17 @@ def build_horizon_registry(specs: Iterable[HorizonSpec]) -> Mapping[str, Horizon
     return MappingProxyType(registry)
 
 
-def factor_observability(anchors: pd.Series, spec: HorizonSpec) -> pd.Series:
+def factor_observability(
+    anchors: pd.Series,
+    spec: HorizonSpec,
+    *,
+    window_spec: FactorWindowSpec | None = None,
+) -> pd.Series:
     """Return factor-specific right-censoring flags without future-event reads."""
 
     if not isinstance(spec, HorizonSpec):
         raise TypeError("spec must be HorizonSpec")
+    window = _factor_window_spec(window_spec)
     timestamps = pd.to_datetime(anchors, errors="coerce")
     horizon = pd.Timedelta(seconds=spec.horizon_seconds)
 
@@ -395,9 +404,11 @@ def factor_observability(anchors: pd.Series, spec: HorizonSpec) -> pd.Series:
             return False
         anchor = pd.Timestamp(anchor)
         wall_time = anchor.time()
-        if not EVIDENCE_START <= wall_time < EVIDENCE_END:
+        if not window.evidence_start <= wall_time < window.evidence_end_exclusive:
             return False
-        observation_end = anchor.normalize() + pd.Timedelta(hours=10, minutes=30)
+        observation_end = anchor.normalize() + _time_offset(
+            window.evidence_end_exclusive
+        )
         return bool(anchor + horizon <= observation_end)
 
     values = [observable(value) for value in timestamps]
@@ -408,12 +419,38 @@ def factor_observability(anchors: pd.Series, spec: HorizonSpec) -> pd.Series:
     )
 
 
-def with_factor_observability(frame: pd.DataFrame, spec: HorizonSpec) -> pd.DataFrame:
+def with_factor_observability(
+    frame: pd.DataFrame,
+    spec: HorizonSpec,
+    *,
+    window_spec: FactorWindowSpec | None = None,
+) -> pd.DataFrame:
     if spec.anchor_column not in frame.columns:
         raise KeyError(f"anchor column not found: {spec.anchor_column}")
     result = frame.copy()
-    result[spec.observable_column] = factor_observability(result[spec.anchor_column], spec)
+    result[spec.observable_column] = factor_observability(
+        result[spec.anchor_column],
+        spec,
+        window_spec=window_spec,
+    )
     return result
+
+
+def _factor_window_spec(value: FactorWindowSpec | None) -> FactorWindowSpec:
+    if value is None:
+        return _DEFAULT_WINDOW_SPEC
+    if not isinstance(value, FactorWindowSpec):
+        raise TypeError("window_spec must be a FactorWindowSpec")
+    return value
+
+
+def _time_offset(value: time) -> pd.Timedelta:
+    return pd.Timedelta(
+        hours=value.hour,
+        minutes=value.minute,
+        seconds=value.second,
+        microseconds=value.microsecond,
+    )
 
 
 def _score_series(scores: Mapping[int, float] | pd.Series) -> pd.Series:

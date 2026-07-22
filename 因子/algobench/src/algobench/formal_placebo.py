@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import asdict, dataclass
-from datetime import time
 import hashlib
 import json
 import math
@@ -41,8 +40,6 @@ PLACEBO_MECHANISMS = (
     "sample_non_cancel_order",
     "randomize_cancel_replacement_relation",
 )
-EVIDENCE_START = time(9, 30)
-EVIDENCE_END = time(10, 30)
 STATE_TIME_BUCKET_SECONDS = 300
 STATE_INTENSITY_BUCKET_SECONDS = 60
 _FORBIDDEN_COLUMN = re.compile(

@@ -17,6 +17,7 @@ from algobench.formal_aggregation import (
     kernel_horizon_seconds,
     with_factor_observability,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
 def test_direct_pair_and_chain_evidence_fall_back_by_order_max():
@@ -185,3 +186,27 @@ def test_horizon_registry_is_explicit_and_rejects_duplicate_factor_logic():
     assert registry["soft_link"].anchor_column == "cancel_ts"
     with pytest.raises(ValueError, match="duplicate"):
         build_horizon_registry([first, first])
+
+
+def test_open3m_factor_observability_stops_exactly_at_0933() -> None:
+    window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    spec = HorizonSpec(
+        logic="soft_open3m",
+        anchor_column="submit_ts",
+        theta_wall_seconds=1.0,
+    )
+    end = pd.Timestamp("2024-01-02 09:33:00")
+    exact_anchor = end - pd.Timedelta(seconds=spec.horizon_seconds)
+    anchors = pd.Series(
+        [
+            exact_anchor,
+            exact_anchor + pd.Timedelta(microseconds=1),
+            end,
+        ]
+    )
+
+    assert factor_observability(anchors, spec, window_spec=window).tolist() == [
+        True,
+        False,
+        False,
+    ]
