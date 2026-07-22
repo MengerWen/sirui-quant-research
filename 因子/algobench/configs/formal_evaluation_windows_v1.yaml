@@ -1,0 +1,51 @@
+schema_version: formal-evaluation-windows-v1
+
+factor_windows:
+  open1h_v1:
+    market: mkt_szse
+    output_token: win_0930_1030
+    evidence_start: "09:30:00"
+    evidence_end_exclusive: "10:30:00"
+    preopen_context: book_initialization_only
+
+  open3m_v1:
+    market: mkt_szse
+    output_token: win_0930_0933
+    evidence_start: "09:30:00"
+    evidence_end_exclusive: "09:33:00"
+    preopen_context: book_initialization_only
+
+label_families:
+  formal9_d1_1030_v1:
+    schema_version: formal9-d1-1030-v1
+    factor_window_id: open1h_v1
+    builder: formal9
+    config: 因子/algobench/configs/labels_d1_1030.yaml
+    nw_lag: {default_by_horizon: [1, 2, 4]}
+
+  intraday_vwap_0944_0945_from_0933_v1:
+    schema_version: intraday-vwap-d1-0933-0944-0945-v1
+    factor_window_id: open3m_v1
+    builder: intraday_trade_vwap
+    anchor:
+      kind: last_valid_trade_strictly_before
+      time: "09:33:00"
+    target:
+      kind: trade_vwap
+      start_inclusive: "09:44:00"
+      end_exclusive: "09:45:00"
+    price_columns:
+      - price_d1_0933_last_raw
+      - price_d1_vwap_0944_0945_raw
+    return_columns:
+      - ret_intraday_vwap_0944_0945_from_d1_0933_last
+    nw_lag:
+      ret_intraday_vwap_0944_0945_from_d1_0933_last: 1
+
+evaluations:
+  - id: interday_open1h_formal9_v1
+    factor_window_id: open1h_v1
+    label_family_id: formal9_d1_1030_v1
+  - id: intraday_open3m_vwap0944_0945_v1
+    factor_window_id: open3m_v1
+    label_family_id: intraday_vwap_0944_0945_from_0933_v1

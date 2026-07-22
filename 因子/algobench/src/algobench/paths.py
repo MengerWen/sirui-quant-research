@@ -26,6 +26,9 @@ DEFAULT_CONFIG = ALGOBENCH_ROOT / "configs" / "default.yaml"
 DEFAULT_FACTOR_REGISTRY = ALGOBENCH_ROOT / "configs" / "factor_registry.yaml"
 DEFAULT_EVALV2_CONFIG = ALGOBENCH_ROOT / "configs" / "evalv2.yaml"
 DEFAULT_FORMAL_LABEL_CONFIG = ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"
+DEFAULT_FORMAL_EVALUATION_CONFIG = (
+    ALGOBENCH_ROOT / "configs" / "formal_evaluation_windows_v1.yaml"
+)
 DEFAULT_FORMAL_FACTOR_PREREGISTER = WORKSPACE_ROOT / "PLAN" / "factor_preregister.yaml"
 DEFAULT_FORMAL_PARAMS_FROZEN = ALGOBENCH_ROOT / "configs" / "params_set01_frozen.yaml"
 DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
