@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -34,6 +35,8 @@ DEFAULT_FORMAL_PARAMS_FROZEN = ALGOBENCH_ROOT / "configs" / "params_set01_frozen
 DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
 DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
 ATTENTION_PERIODS = ("m202507",)
+DEFAULT_FORMAL_WINDOW_TOKEN = "win_0930_1030"
+_FORMAL_WINDOW_TOKEN_RE = re.compile(r"^win_[0-9]{4}_[0-9]{4}$")
 
 
 def resolve_path(value: str | Path, *, base: str | Path = ALGOBENCH_ROOT) -> Path:
@@ -69,12 +72,18 @@ def lifecycle_path(output_root: str | Path, code: str, date: str) -> Path:
     return Path(output_root) / "lifecycle" / f"code={code}" / f"date={date}" / "lifecycle.parquet"
 
 
-def formal_lifecycle_path(output_root: str | Path, code: str, date: str) -> Path:
+def formal_lifecycle_path(
+    output_root: str | Path,
+    code: str,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
     """PLAN §2.3 lifecycle path, isolated from legacy lifecycle artifacts."""
     return (
         Path(output_root)
         / "lifecycle"
-        / "win_0930_1030"
+        / _formal_window_token(window_token)
         / f"code={code}"
         / f"date={date}"
         / "lifecycle.parquet"
@@ -273,47 +282,80 @@ def formal_label_audit_path(output_root: str | Path) -> Path:
     return formal_label_root(output_root) / "audits" / "rqdata_vwap_units.json"
 
 
-def formal_panel_root(output_root: str | Path) -> Path:
-    return Path(output_root) / "panel_win0930_1030"
+def formal_panel_root(
+    output_root: str | Path,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
+    token = _formal_window_token(window_token)
+    return Path(output_root) / f"panel_{token.replace('win_', 'win', 1)}"
 
 
-def formal_panel_shard_path(output_root: str | Path, date: str) -> Path:
-    return formal_panel_root(output_root) / "shards" / f"date={date}.parquet"
+def formal_panel_shard_path(
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
+    return formal_panel_root(output_root, window_token=window_token) / "shards" / f"date={date}.parquet"
 
 
-def formal_panel_telemetry_path(output_root: str | Path, date: str) -> Path:
-    return formal_panel_root(output_root) / "shards" / f"date={date}.telemetry.json"
+def formal_panel_telemetry_path(
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
+    return formal_panel_root(output_root, window_token=window_token) / "shards" / f"date={date}.telemetry.json"
 
 
-def formal_l2_availability_root(output_root: str | Path) -> Path:
+def formal_l2_availability_root(
+    output_root: str | Path,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
     """Small formal-run audit artifacts derived from the already-loaded L2 day."""
 
-    return formal_panel_root(output_root) / "l2_availability"
+    return formal_panel_root(output_root, window_token=window_token) / "l2_availability"
 
 
-def formal_l2_availability_path(output_root: str | Path, date: str) -> Path:
+def formal_l2_availability_path(
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
     return (
-        formal_l2_availability_root(output_root)
+        formal_l2_availability_root(output_root, window_token=window_token)
         / f"date={date}"
         / "availability.parquet"
     )
 
 
 def formal_l2_availability_manifest_path(
-    output_root: str | Path, date: str
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> Path:
     return (
-        formal_l2_availability_root(output_root)
+        formal_l2_availability_root(output_root, window_token=window_token)
         / f"date={date}"
         / "availability.manifest.json"
     )
 
 
-def formal_pair_candidate_path(output_root: str | Path, code: str, date: str) -> Path:
+def formal_pair_candidate_path(
+    output_root: str | Path,
+    code: str,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
     return (
         Path(output_root)
         / "pair_candidates"
-        / "win_0930_1030"
+        / _formal_window_token(window_token)
         / f"code={code}"
         / f"date={date}"
         / "components.parquet"
@@ -324,12 +366,24 @@ def formal_pair_candidate_root(
     output_root: str | Path,
     code: str,
     date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> Path:
-    return formal_pair_candidate_path(output_root, code, date).parent
+    return formal_pair_candidate_path(
+        output_root,
+        code,
+        date,
+        window_token=window_token,
+    ).parent
 
 
-def formal_pair_candidate_staging_root(output_root: str | Path) -> Path:
-    return Path(output_root) / ".pair-candidate-staging"
+def formal_pair_candidate_staging_root(
+    output_root: str | Path,
+    *,
+    window_token: str | None = None,
+) -> Path:
+    root = Path(output_root) / ".pair-candidate-staging"
+    return root if window_token is None else root / _formal_window_token(window_token)
 
 
 def formal_artifact_manifest_path(artifact_root: str | Path) -> Path:
@@ -341,71 +395,123 @@ def formal_artifact_generations_root(artifact_root: str | Path) -> Path:
 
 
 def formal_placebo_sufficient_root(
-    output_root: str | Path, code: str, date: str
+    output_root: str | Path,
+    code: str,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> Path:
     return (
         Path(output_root)
         / "placebo_sufficient"
         / "placebo_sufficient_v1"
-        / "win_0930_1030"
+        / _formal_window_token(window_token)
         / f"code={code}"
         / f"date={date}"
     )
 
 
 def formal_calibration_pair_sufficient_root(
-    output_root: str | Path, code: str, date: str
+    output_root: str | Path,
+    code: str,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> Path:
     return (
         Path(output_root)
         / "calibration_pair_sufficient"
         / "calibration_pair_sufficient_v1"
-        / "win_0930_1030"
+        / _formal_window_token(window_token)
         / f"code={code}"
         / f"date={date}"
     )
 
 
 def formal_derived_day_bucket_root(
-    output_root: str | Path, date: str
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> Path:
     return (
         Path(output_root)
         / "derived_day_buckets"
         / "formal_derived_day_buckets_v1"
-        / "win_0930_1030"
+        / _formal_window_token(window_token)
         / f"date={date}"
     )
 
 
-def formal_stage2_root(output_root: str | Path, processor_id: str) -> Path:
+def formal_stage2_root(
+    output_root: str | Path,
+    processor_id: str,
+    *,
+    window_token: str | None = None,
+) -> Path:
     value = str(processor_id).strip()
     if value not in {"nonrandom_placebo_v1", "idiosyncratic_active_v1"}:
         raise ValueError(f"unsupported formal stage-2 processor: {processor_id!r}")
-    return Path(output_root) / "stage2" / value
+    root = Path(output_root) / "stage2" / value
+    return root if window_token is None else root / _formal_window_token(window_token)
 
 
 def formal_stage2_shard_path(
-    output_root: str | Path, processor_id: str, date: str
+    output_root: str | Path,
+    processor_id: str,
+    date: str,
+    *,
+    window_token: str | None = None,
 ) -> Path:
-    return formal_stage2_root(output_root, processor_id) / "shards" / f"date={date}.parquet"
+    return formal_stage2_root(
+        output_root,
+        processor_id,
+        window_token=window_token,
+    ) / "shards" / f"date={date}.parquet"
 
 
 def formal_stage2_manifest_path(
-    output_root: str | Path, processor_id: str, date: str
+    output_root: str | Path,
+    processor_id: str,
+    date: str,
+    *,
+    window_token: str | None = None,
 ) -> Path:
-    return formal_stage2_root(output_root, processor_id) / "shards" / f"date={date}.manifest.json"
+    return formal_stage2_root(
+        output_root,
+        processor_id,
+        window_token=window_token,
+    ) / "shards" / f"date={date}.manifest.json"
 
 
-def hist_baseline_root(output_root: str | Path) -> Path:
-    return Path(output_root) / "hist_baselines" / "hist_baseline_v1"
+def hist_baseline_root(
+    output_root: str | Path,
+    *,
+    window_token: str | None = None,
+) -> Path:
+    root = Path(output_root) / "hist_baselines" / "hist_baseline_v1"
+    return root if window_token is None else root / _formal_window_token(window_token)
 
 
-def hist_baseline_day_root(output_root: str | Path, date: str) -> Path:
-    return hist_baseline_root(output_root) / f"date={date}"
+def hist_baseline_day_root(
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str | None = None,
+) -> Path:
+    return hist_baseline_root(
+        output_root,
+        window_token=window_token,
+    ) / f"date={date}"
 
 
-def hist_baseline_path(output_root: str | Path, date: str, kind: str) -> Path:
+def hist_baseline_path(
+    output_root: str | Path,
+    date: str,
+    kind: str,
+    *,
+    window_token: str | None = None,
+) -> Path:
     value = str(kind).strip()
     if value not in {
         "activity",
@@ -414,8 +520,35 @@ def hist_baseline_path(output_root: str | Path, date: str, kind: str) -> Path:
         "response_latency",
     }:
         raise ValueError(f"unsupported historical baseline kind: {kind!r}")
-    return hist_baseline_day_root(output_root, date) / f"{value}.parquet"
+    return hist_baseline_day_root(
+        output_root,
+        date,
+        window_token=window_token,
+    ) / f"{value}.parquet"
 
 
-def hist_baseline_manifest_path(output_root: str | Path, date: str) -> Path:
-    return hist_baseline_day_root(output_root, date) / "manifest.json"
+def hist_baseline_manifest_path(
+    output_root: str | Path,
+    date: str,
+    *,
+    window_token: str | None = None,
+) -> Path:
+    return hist_baseline_day_root(
+        output_root,
+        date,
+        window_token=window_token,
+    ) / "manifest.json"
+
+
+def _formal_window_token(value: str) -> str:
+    token = str(value).strip()
+    path = Path(token)
+    if (
+        not _FORMAL_WINDOW_TOKEN_RE.fullmatch(token)
+        or path.is_absolute()
+        or ".." in path.parts
+        or "/" in token
+        or "\\" in token
+    ):
+        raise ValueError(f"invalid window_token: {value!r}")
+    return token

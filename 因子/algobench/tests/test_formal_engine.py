@@ -25,6 +25,8 @@ from algobench.formal_pairing import PairCandidateStore
 from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_placebo import build_placebo_sufficient
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_naming import FORMAL_NAME_DIMENSIONS, parse_formal_column_name
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
 
 
@@ -134,6 +136,34 @@ def test_catalog_groups_yaml_aggregation_families_and_pending_parameters():
     assert all(tuple(spec.formal_columns) == ("count", "qty", "amount") for spec in supported)
     assert all(spec.pending_calibration for spec in supported)
     assert catalog.registry_hash == PreregisterCatalog.from_path(PREREGISTER_PATH).registry_hash
+
+
+def test_catalog_derives_open3m_columns_by_validated_window_dimension_only():
+    base = PreregisterCatalog.from_document(_load_document())
+    window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+
+    rendered = base.for_window(window)
+    base_columns = [
+        column
+        for specification in base.specifications
+        for column in specification.formal_columns.values()
+    ]
+    rendered_columns = [
+        column
+        for specification in rendered.specifications
+        for column in specification.formal_columns.values()
+    ]
+
+    assert rendered.registry_hash == base.registry_hash
+    assert rendered.rendered_catalog_hash != base.rendered_catalog_hash
+    assert len(rendered_columns) == len(set(rendered_columns)) == len(base_columns)
+    for original, derived in zip(base_columns, rendered_columns, strict=True):
+        original_spec = parse_formal_column_name(original)
+        derived_spec = parse_formal_column_name(derived)
+        assert derived_spec.window == "win_0930_0933"
+        for dimension in FORMAL_NAME_DIMENSIONS:
+            if dimension != "window":
+                assert getattr(derived_spec, dimension) == getattr(original_spec, dimension)
 
 
 def test_catalog_resolves_only_sets_present_in_valid_frozen_overlay(tmp_path):

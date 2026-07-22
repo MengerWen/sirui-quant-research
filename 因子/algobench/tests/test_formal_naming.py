@@ -9,6 +9,8 @@ from algobench.formal_naming import (
     FORMAL_NAME_DIMENSIONS,
     FormalColumnSpec,
     make_formal_column_name,
+    parse_formal_column_name,
+    render_formal_column_for_window,
 )
 
 
@@ -107,3 +109,24 @@ def test_generator_rejects_legacy_score_versions_bad_prefixes_and_empty_tokens()
         make_formal_column_name(replace(_plan_example(), matching=""))
     with pytest.raises(ValueError, match="separator"):
         make_formal_column_name(replace(_plan_example(), params="params_bad__hidden"))
+
+
+def test_parser_round_trips_and_window_renderer_changes_only_one_dimension():
+    original_spec = _plan_example()
+    original = make_formal_column_name(original_spec)
+
+    assert parse_formal_column_name(original) == original_spec
+    rendered = render_formal_column_for_window(original, "win_0930_0933")
+    rendered_spec = parse_formal_column_name(rendered)
+
+    assert rendered_spec == replace(original_spec, window="win_0930_0933")
+    for dimension in FORMAL_NAME_DIMENSIONS:
+        if dimension != "window":
+            assert getattr(rendered_spec, dimension) == getattr(original_spec, dimension)
+
+
+def test_parser_rejects_unvalidated_arbitrary_strings():
+    with pytest.raises(ValueError, match="exactly 12"):
+        parse_formal_column_name("soft_repost__win_0930_1030")
+    with pytest.raises(ValueError, match="window"):
+        render_formal_column_for_window(make_formal_column_name(_plan_example()), "bad/window")

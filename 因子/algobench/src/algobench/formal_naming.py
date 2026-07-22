@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 
@@ -83,6 +83,35 @@ def make_formal_column_name(spec: FormalColumnSpec) -> str:
     if spec.decomposition == "decomp_na":
         raise ValueError("raw non-decomposed products must use decomp_raw, not decomp_na")
     return "__".join(parts)
+
+
+def parse_formal_column_name(value: str) -> FormalColumnSpec:
+    """Parse and validate one exact twelve-dimensional formal column name."""
+
+    if not isinstance(value, str):
+        raise TypeError("formal column name must be a string")
+    parts = value.split("__")
+    if len(parts) != len(FORMAL_NAME_DIMENSIONS):
+        raise ValueError("formal column name must contain exactly 12 dimensions")
+    spec = FormalColumnSpec(**dict(zip(FORMAL_NAME_DIMENSIONS, parts, strict=True)))
+    rendered = make_formal_column_name(spec)
+    if rendered != value:
+        raise ValueError("formal column name is not in canonical form")
+    return spec
+
+
+def render_formal_column_for_window(value: str, window_token: str) -> str:
+    """Change only the validated window dimension of a formal column name."""
+
+    spec = parse_formal_column_name(value)
+    rendered = make_formal_column_name(replace(spec, window=str(window_token)))
+    derived = parse_formal_column_name(rendered)
+    for dimension in FORMAL_NAME_DIMENSIONS:
+        if dimension == "window":
+            continue
+        if getattr(derived, dimension) != getattr(spec, dimension):
+            raise RuntimeError(f"formal column derivation changed {dimension}")
+    return rendered
 
 
 def _validate_token(dimension: str, value: str) -> None:

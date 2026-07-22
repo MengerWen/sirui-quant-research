@@ -9,7 +9,7 @@ coverage/activity audit fields use a separate ``diag__`` namespace.
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import json
 import math
@@ -44,6 +44,8 @@ from .formal_aggregation import (
     factor_observability,
 )
 from .formal_lifecycle import build_formal_lifecycle
+from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
+from .formal_naming import render_formal_column_for_window
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
@@ -442,10 +444,26 @@ class PreregisterCatalog:
         *,
         document: Mapping[str, object],
         specifications: Sequence[RegisteredSpecification],
+        registry_hash: str | None = None,
+        window_spec: FactorWindowSpec | None = None,
     ) -> None:
         self._document = document
         self.specifications = tuple(specifications)
-        self.registry_hash = _mapping_hash(document)
+        self.registry_hash = registry_hash or _mapping_hash(document)
+        self.window_spec = window_spec or default_factor_window_spec()
+        if not isinstance(self.window_spec, FactorWindowSpec):
+            raise TypeError("window_spec must be a FactorWindowSpec")
+        self.rendered_catalog_hash = _mapping_hash(
+            {
+                "registry_hash": self.registry_hash,
+                "factor_window_spec_hash": self.window_spec.spec_hash,
+                "formal_columns": [
+                    column
+                    for specification in self.specifications
+                    for column in specification.formal_columns.values()
+                ],
+            }
+        )
 
     @classmethod
     def from_path(
@@ -486,6 +504,42 @@ class PreregisterCatalog:
             for specification_id, members in grouped.items()
         ]
         return cls(document=document, specifications=specifications)
+
+    def for_window(self, window_spec: FactorWindowSpec) -> "PreregisterCatalog":
+        """Return a validated view with only the formal window dimension changed."""
+
+        if not isinstance(window_spec, FactorWindowSpec):
+            raise TypeError("window_spec must be a FactorWindowSpec")
+        rendered = tuple(
+            replace(
+                specification,
+                formal_columns=MappingProxyType(
+                    {
+                        aggregation: render_formal_column_for_window(
+                            column,
+                            window_spec.output_token,
+                        )
+                        for aggregation, column in specification.formal_columns.items()
+                    }
+                ),
+            )
+            for specification in self.specifications
+        )
+        columns = [
+            column
+            for specification in rendered
+            for column in specification.formal_columns.values()
+        ]
+        if len(columns) != len(set(columns)):
+            raise ValueError(
+                f"derived formal columns are not unique for {window_spec.window_id}"
+            )
+        return PreregisterCatalog(
+            document=self._document,
+            specifications=rendered,
+            registry_hash=self.registry_hash,
+            window_spec=window_spec,
+        )
 
     def supported_specifications(
         self, scorer_registry: ScorerRegistry
