@@ -2399,6 +2399,8 @@ def build_pair_candidate_store(
 def write_pair_candidates(
     frame: pd.DataFrame | PairCandidateStore,
     path: str | Path,
+    *,
+    artifact_metadata: Mapping[str, object] | None = None,
 ) -> Path:
     """Atomically persist a v1 compatibility frame or finalize a v2 store."""
 
@@ -2432,10 +2434,12 @@ def write_pair_candidates(
                 byte_size=int(frame.path.stat().st_size),
                 logical_fingerprint=frame._logical_fingerprint,
             )
+            metadata = dict(artifact_metadata or {})
             manifest = generation.commit(
                 artifact_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
                 components=[component],
                 metadata={
+                    **metadata,
                     "date": frame.date,
                     "code": frame.code,
                     "batch_size": int(frame.batch_size),
@@ -2488,6 +2492,7 @@ def write_pair_candidates(
         date=date,
         code=code,
         batch_config=PairCandidateBatchConfig(),
+        artifact_metadata=artifact_metadata,
     )
     return target
 
@@ -3110,6 +3115,7 @@ def _write_v2_frame(
     date: str,
     code: str,
     batch_config: PairCandidateBatchConfig,
+    artifact_metadata: Mapping[str, object] | None = None,
 ) -> None:
     base = _normalise_canonical_frame(
         frame,
@@ -3122,6 +3128,7 @@ def _write_v2_frame(
         safe=True,
     )
     metadata_values: dict[str, object] = {
+        **dict(artifact_metadata or {}),
         "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
         "date": date,
         "code": code,

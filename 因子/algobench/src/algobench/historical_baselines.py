@@ -8,12 +8,14 @@ import heapq
 import json
 import math
 from pathlib import Path
+import re
 from typing import Mapping
 
 import numpy as np
 import pandas as pd
 
 from .paths import hist_baseline_manifest_path, hist_baseline_path
+from .formal_evaluation_specs import FactorWindowSpec
 
 
 HIST_BASELINE_SCHEMA_VERSION = "hist_baseline_v1"
@@ -25,6 +27,10 @@ STOCK_CALIBRATION = "calib_histmed_stock"
 LIQUIDITY_FALLBACK_CALIBRATION = "calib_histmed_liqfallback"
 PLACEBO_CALIBRATION = "calib_placebo"
 BASELINE_KINDS = ("activity", "cancel_intensity", "lifetime", "response_latency")
+_FORBIDDEN_COLUMN = re.compile(
+    r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))",
+    re.IGNORECASE,
+)
 
 # Fixed once for hist_baseline_v1.  The exact conditional median is stored
 # separately; these bins provide a compact monotone CDF approximation.
@@ -462,7 +468,10 @@ def build_hist_baseline_kind(
 
 
 def write_hist_baselines(
-    result: HistoricalBaselineResult, *, output_root: str | Path
+    result: HistoricalBaselineResult,
+    *,
+    output_root: str | Path,
+    window_spec: FactorWindowSpec | None = None,
 ) -> tuple[Path, ...]:
     """Write one immutable baseline partition and manifest per effective date."""
 
@@ -473,6 +482,7 @@ def write_hist_baselines(
             frame,
             kind=kind,
             output_root=output_root,
+            window_spec=window_spec,
         )
         for kind, frame in result.frames().items()
     )
@@ -480,6 +490,7 @@ def write_hist_baselines(
         summaries,
         config=result.config,
         output_root=output_root,
+        window_spec=window_spec,
     )
     paths_by_kind_date = {
         (summary.kind, path.parent.name.split("=", 1)[1]): path
@@ -504,6 +515,7 @@ def write_hist_baseline_kind(
     *,
     kind: str,
     output_root: str | Path,
+    window_spec: FactorWindowSpec | None = None,
 ) -> BaselineKindWriteSummary:
     """Write one kind's partitions without retaining any other kind in memory."""
 
@@ -526,7 +538,19 @@ def write_hist_baseline_kind(
         ].reset_index(drop=True)
         if subset.empty:
             continue
-        path = hist_baseline_path(root, day, kind)
+        if window_spec is not None:
+            _require_window_spec(window_spec)
+            subset["factor_window_id"] = window_spec.window_id
+            subset["factor_window_token"] = window_spec.output_token
+            subset["factor_window_spec_hash"] = window_spec.spec_hash
+        path = hist_baseline_path(
+            root,
+            day,
+            kind,
+            window_token=(
+                window_spec.output_token if window_spec is not None else None
+            ),
+        )
         _atomic_write_parquet(subset, path)
         paths.append(path)
         row_counts[day] = int(len(subset))
@@ -546,6 +570,7 @@ def write_hist_baseline_manifests(
     *,
     config: BaselineBuildConfig,
     output_root: str | Path,
+    window_spec: FactorWindowSpec | None = None,
 ) -> tuple[Path, ...]:
     """Finalize manifests only after all four independent kinds were written."""
 
@@ -581,7 +606,13 @@ def write_hist_baseline_manifests(
                 )
             }
         )
-        manifest_path = hist_baseline_manifest_path(root, day)
+        manifest_path = hist_baseline_manifest_path(
+            root,
+            day,
+            window_token=(
+                window_spec.output_token if window_spec is not None else None
+            ),
+        )
         payload = {
             "schema_version": HIST_BASELINE_SCHEMA_VERSION,
             "effective_date": day,
@@ -593,34 +624,60 @@ def write_hist_baseline_manifests(
             "row_counts": row_counts,
             "config": asdict(config),
         }
+        if window_spec is not None:
+            _require_window_spec(window_spec)
+            payload.update(
+                {
+                    "factor_window_id": window_spec.window_id,
+                    "factor_window_token": window_spec.output_token,
+                    "factor_window_spec_hash": window_spec.spec_hash,
+                }
+            )
         _atomic_write_json(payload, manifest_path)
         written.append(manifest_path)
     return tuple(written)
 
 
 def load_hist_baseline_bundle(
-    output_root: str | Path, *, date: str, code: str
+    output_root: str | Path,
+    *,
+    date: str,
+    code: str,
+    window_spec: FactorWindowSpec | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Load the current stock-day slice without treating missing kinds as zeros."""
 
     day = pd.Timestamp(date).date().isoformat()
     stock = str(code).zfill(6)
     day_bundle = _load_hist_baseline_day(
-        str(Path(output_root).expanduser().resolve()), day
+        str(Path(output_root).expanduser().resolve()),
+        day,
+        window_spec.window_id if window_spec is not None else "",
+        window_spec.output_token if window_spec is not None else "",
+        window_spec.spec_hash if window_spec is not None else "",
     )
     return day_bundle.bundle_for(stock)
 
 
 @lru_cache(maxsize=16)
 def _load_hist_baseline_day(
-    output_root: str, day: str
+    output_root: str,
+    day: str,
+    window_id: str = "",
+    window_token: str = "",
+    window_spec_hash: str = "",
 ) -> _IndexedBaselineDay:
     """Read and index each effective-date parquet once per panel worker."""
 
     bundle: dict[str, pd.DataFrame] = {}
     positions_by_kind_code: dict[str, dict[str, np.ndarray]] = {}
     for kind in BASELINE_KINDS:
-        path = hist_baseline_path(output_root, day, kind)
+        path = hist_baseline_path(
+            output_root,
+            day,
+            kind,
+            window_token=window_token or None,
+        )
         if path.exists():
             frame = pd.read_parquet(path)
             if "code" not in frame.columns:
@@ -628,6 +685,14 @@ def _load_hist_baseline_day(
                     f"historical baseline {kind} missing columns: ['code']"
                 )
             frame["code"] = frame["code"].astype(str).str.zfill(6)
+            if window_token:
+                _validate_window_columns(
+                    frame,
+                    window_id=window_id,
+                    window_token=window_token,
+                    window_spec_hash=window_spec_hash,
+                    label=f"historical baseline {kind}",
+                )
             bundle[kind] = frame
             positions_by_kind_code[kind] = {
                 str(code): np.asarray(positions, dtype=np.intp)
@@ -644,7 +709,11 @@ def _load_hist_baseline_day(
 
 
 def validate_hist_baseline_bundle(
-    bundle: Mapping[str, pd.DataFrame], *, current_date: str, code: str
+    bundle: Mapping[str, pd.DataFrame],
+    *,
+    current_date: str,
+    code: str,
+    window_spec: FactorWindowSpec | None = None,
 ) -> None:
     """Enforce effective-date identity and strict version_date < current_date."""
 
@@ -686,6 +755,14 @@ def validate_hist_baseline_bundle(
         if versions.ge(pd.Timestamp(day)).any():
             raise ValueError(
                 f"historical baseline {kind} requires version_date < current date {day}"
+            )
+        if window_spec is not None:
+            _validate_window_columns(
+                frame,
+                window_id=window_spec.window_id,
+                window_token=window_spec.output_token,
+                window_spec_hash=window_spec.spec_hash,
+                label=f"historical baseline {kind}",
             )
 
 
@@ -990,6 +1067,13 @@ def _prepare_observations(
 ) -> pd.DataFrame:
     if not isinstance(frame, pd.DataFrame):
         raise TypeError(f"{label} observations must be a pandas DataFrame")
+    forbidden = sorted(
+        column for column in frame.columns if _FORBIDDEN_COLUMN.search(str(column))
+    )
+    if forbidden:
+        raise ValueError(
+            f"{label} observations contain forbidden outcome/future columns: {forbidden}"
+        )
     missing = sorted(required - set(frame.columns))
     if missing:
         raise KeyError(f"{label} observations missing columns: {missing}")
@@ -1004,6 +1088,32 @@ def _prepare_observations(
     if work["liquidity_group"].isna().any():
         raise ValueError(f"{label} observations require liquidity_group")
     return work.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
+
+
+def _require_window_spec(window_spec: FactorWindowSpec) -> None:
+    if not isinstance(window_spec, FactorWindowSpec):
+        raise TypeError("window_spec must be a FactorWindowSpec")
+
+
+def _validate_window_columns(
+    frame: pd.DataFrame,
+    *,
+    window_id: str,
+    window_token: str,
+    window_spec_hash: str,
+    label: str,
+) -> None:
+    expected = {
+        "factor_window_id": window_id,
+        "factor_window_token": window_token,
+        "factor_window_spec_hash": window_spec_hash,
+    }
+    missing = sorted(set(expected).difference(frame.columns))
+    if missing:
+        raise ValueError(f"{label} missing window identity columns: {missing}")
+    for column, value in expected.items():
+        if set(frame[column].astype(str)) != {value}:
+            raise ValueError(f"{label} {column} mismatch")
 
 
 def _validate_activity_units(frame: pd.DataFrame) -> None:

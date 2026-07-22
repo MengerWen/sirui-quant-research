@@ -19,6 +19,7 @@ from .formal_artifact_commit import (
     ArtifactGeneration,
     resolve_artifact_components,
 )
+from .formal_evaluation_specs import FactorWindowSpec
 from .formal_pair_stream import PairCandidateSink
 from .formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
@@ -32,9 +33,9 @@ from .formal_pairing import (
 
 CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "calibration_pair_sufficient_v1"
 CALIBRATION_TIE_BREAK_VERSION = "structural_local_best_v1"
-CALIBRATION_TRAINING_INTERVAL_VERSION = "train_20200102_20221231_v1"
-TRAIN_START = "2020-01-02"
-TRAIN_END = "2022-12-31"
+CALIBRATION_TRAINING_INTERVAL_VERSION = "train_20260323_20260327_v1"
+TRAIN_START = "2026-03-23"
+TRAIN_END = "2026-03-27"
 CALIBRATION_BASE_COLUMNS = (
     "date",
     "code",
@@ -499,6 +500,7 @@ def write_calibration_sufficient(
     date: str,
     code: str,
     source_pair_schema_version: str = PAIR_CANDIDATE_SCHEMA_VERSION,
+    artifact_metadata: Mapping[str, object] | None = None,
 ) -> Path:
     component = generation.component_path("local_best.parquet")
     pq.write_table(result.rows, component, compression="zstd")
@@ -513,6 +515,7 @@ def write_calibration_sufficient(
         artifact_schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
         components=(artifact_component,),
         metadata={
+            **dict(artifact_metadata or {}),
             "candidate_hash": result.candidate_hash,
             "source_pair_schema_version": source_pair_schema_version,
             "training_rows_before_qty": result.training_rows_before_qty,
@@ -528,6 +531,8 @@ def write_calibration_sufficient(
 
 def read_calibration_sufficient(
     artifact_root: str | Path,
+    *,
+    window_spec: FactorWindowSpec | None = None,
 ) -> tuple[CalibrationSufficientResult, Mapping[str, object]]:
     requested = Path(artifact_root)
     root = requested.parent if requested.name == "manifest.json" else requested
@@ -535,10 +540,15 @@ def read_calibration_sufficient(
         from .formal_day_buckets import (
             read_day_bucket_table,
             stock_root_identity,
+            stock_root_window_token,
         )
         from .formal_derived_fragments import CALIBRATION_KIND
 
         output_root, day, code = stock_root_identity(
+            root,
+            artifact_directory="calibration_pair_sufficient",
+        )
+        window_token = stock_root_window_token(
             root,
             artifact_directory="calibration_pair_sufficient",
         )
@@ -547,6 +557,7 @@ def read_calibration_sufficient(
             kind=CALIBRATION_KIND,
             date=day,
             code=code,
+            window_token=window_token,
         )
         entry_metadata = entry.get("metadata")
         if not isinstance(entry_metadata, dict):
@@ -561,6 +572,8 @@ def read_calibration_sufficient(
                 CALIBRATION_TRAINING_INTERVAL_VERSION
             ),
         }
+        if window_spec is not None:
+            _validate_window_metadata(metadata, window_spec)
         result = CalibrationSufficientResult(
             rows=table,
             candidate_hash=str(metadata["candidate_hash"]),
@@ -592,6 +605,8 @@ def read_calibration_sufficient(
     metadata = payload.get("metadata")
     if not isinstance(metadata, dict):
         raise ValueError("calibration sufficient manifest metadata is missing")
+    if window_spec is not None:
+        _validate_window_metadata(metadata, window_spec)
     table = pq.read_table(components["local_best"])
     result = CalibrationSufficientResult(
         rows=table,
@@ -624,3 +639,17 @@ def _empty_selected_frame() -> pd.DataFrame:
     return pd.DataFrame(
         columns=[*REAL_COLUMNS, "replacement_submit_seq", "replacement_order_id"]
     )
+
+
+def _validate_window_metadata(
+    metadata: Mapping[str, object],
+    window_spec: FactorWindowSpec,
+) -> None:
+    expected = {
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+        "return_labels_read": False,
+    }
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError("calibration sufficient window identity mismatch")

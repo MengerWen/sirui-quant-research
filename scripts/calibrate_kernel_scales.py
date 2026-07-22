@@ -37,6 +37,7 @@ from algobench.formal_pairing import (  # noqa: E402
     read_pair_candidate_store,
     read_pair_candidates,
 )
+from algobench.formal_artifact_commit import resolve_artifact_components  # noqa: E402
 from algobench.formal_calibration_sufficient import (  # noqa: E402
     CALIBRATION_BASE_COLUMNS,
     CALIBRATION_DERIVED_COLUMNS,
@@ -51,7 +52,18 @@ from algobench.formal_calibration_sufficient import (  # noqa: E402
     update_calibration_selection,
     read_calibration_sufficient,
 )
-from algobench.paths import DEFAULT_OUTPUT_ROOT  # noqa: E402
+from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION  # noqa: E402
+from algobench.formal_derived_fragments import CALIBRATION_KIND  # noqa: E402
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    FactorWindowSpec,
+    load_formal_evaluation_specs,
+)
+from algobench.paths import (  # noqa: E402
+    DEFAULT_FORMAL_EVALUATION_CONFIG,
+    DEFAULT_OUTPUT_ROOT,
+    formal_calibration_pair_sufficient_root,
+    formal_derived_day_bucket_window_root,
+)
 
 
 DEFAULT_SEED = 20260716
@@ -126,10 +138,14 @@ def calibrate_from_candidate_root(
     root: str | Path,
     *,
     seed: int = DEFAULT_SEED,
+    window_spec: FactorWindowSpec | None = None,
 ) -> CalibrationResult:
     """Estimate frozen scales while retaining at most one source file at a time."""
 
-    sufficient = _prepare_sufficient_root(root, seed=seed)
+    _validate_candidate_root_window(root, window_spec)
+    sufficient = _prepare_sufficient_root(
+        root, seed=seed, window_spec=window_spec
+    )
     if sufficient is not None:
         return _calibration_result_from_prepared(sufficient, seed=seed)
 
@@ -199,6 +215,7 @@ def write_calibration_outputs(
     report_path: str | Path,
     plot_path: str | Path,
     seed: int = DEFAULT_SEED,
+    window_spec: FactorWindowSpec | None = None,
 ) -> CalibrationResult:
     """Atomically write the frozen overlay, report, and distribution plot."""
 
@@ -210,6 +227,7 @@ def write_calibration_outputs(
         yaml_path=Path(yaml_path),
         report_path=Path(report_path),
         plot_path=Path(plot_path),
+        window_spec=window_spec,
     )
     return result
 
@@ -221,10 +239,14 @@ def write_calibration_outputs_from_root(
     report_path: str | Path,
     plot_path: str | Path,
     seed: int = DEFAULT_SEED,
+    window_spec: FactorWindowSpec | None = None,
 ) -> CalibrationResult:
     """Stream candidate files and atomically write all calibration artifacts."""
 
-    sufficient = _prepare_sufficient_root(root, seed=seed)
+    _validate_candidate_root_window(root, window_spec)
+    sufficient = _prepare_sufficient_root(
+        root, seed=seed, window_spec=window_spec
+    )
     if sufficient is not None:
         result = _calibration_result_from_prepared(sufficient, seed=seed)
         _write_calibration_artifacts(
@@ -233,6 +255,7 @@ def write_calibration_outputs_from_root(
             yaml_path=Path(yaml_path),
             report_path=Path(report_path),
             plot_path=Path(plot_path),
+            window_spec=window_spec,
         )
         return result
 
@@ -251,6 +274,7 @@ def write_calibration_outputs_from_root(
                 yaml_path=Path(yaml_path),
                 report_path=Path(report_path),
                 plot_path=Path(plot_path),
+                window_spec=window_spec,
             )
             return result
         finally:
@@ -264,6 +288,7 @@ def _write_calibration_artifacts(
     yaml_path: Path,
     report_path: Path,
     plot_path: Path,
+    window_spec: FactorWindowSpec | None = None,
 ) -> None:
     yaml_target = Path(yaml_path)
     report_target = Path(report_path)
@@ -272,7 +297,7 @@ def _write_calibration_artifacts(
     _atomic_write_text(
         yaml_target,
         yaml.safe_dump(
-            _frozen_document(result),
+            _frozen_document(result, window_spec=window_spec),
             allow_unicode=True,
             sort_keys=False,
         ),
@@ -294,7 +319,7 @@ def load_candidate_root(root: str | Path) -> pd.DataFrame:
     sufficient = _prepare_sufficient_root(source, seed=DEFAULT_SEED)
     if sufficient is not None:
         return sufficient.real_pairs.copy()
-    paths = sorted(source.rglob("components.parquet"))
+    paths = _pair_component_paths(source)
     if not paths:
         raise FileNotFoundError(f"no pair candidate artifacts below {source}")
     frames: list[pd.DataFrame] = []
@@ -303,13 +328,67 @@ def load_candidate_root(root: str | Path) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
+def _validate_candidate_root_window(
+    root: str | Path,
+    window_spec: FactorWindowSpec | None,
+) -> None:
+    """Fail closed when an explicitly windowed calibration crosses artifacts."""
+
+    if window_spec is None:
+        return
+    source = Path(root).expanduser().resolve()
+    if source.name != window_spec.output_token:
+        raise ValueError(
+            "candidate root window token mismatch: "
+            f"expected {window_spec.output_token!r}, found {source.name!r}"
+        )
+    manifest_paths: list[Path] = []
+    supported_schemas = {
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+        CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+        DAY_BUCKET_SCHEMA_VERSION,
+    }
+    for manifest_path in sorted(source.rglob("manifest.json")):
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if payload.get("artifact_schema_version") in supported_schemas:
+            manifest_paths.append(manifest_path)
+    if not manifest_paths:
+        raise ValueError(
+            "windowed calibration requires committed input artifact metadata below "
+            f"{source}"
+        )
+    expected = {
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+        "return_labels_read": False,
+    }
+    for manifest_path in manifest_paths:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        metadata = payload.get("metadata")
+        if not isinstance(metadata, dict):
+            raise ValueError(f"calibration input metadata is missing: {manifest_path}")
+        mismatches = {
+            key: (value, metadata.get(key))
+            for key, value in expected.items()
+            if metadata.get(key) != value
+        }
+        if mismatches:
+            raise ValueError(
+                f"calibration input window identity mismatch at {manifest_path}: "
+                f"{mismatches}"
+            )
+
+
 def _prepare_sufficient_root(
     root: str | Path,
     *,
     seed: int,
+    window_spec: FactorWindowSpec | None = None,
 ) -> _PreparedCalibration | None:
     source = Path(root)
     manifests: list[Path] = []
+    day_bucket_entries: list[tuple[Path, str, str]] = []
     direct = source if source.name == "manifest.json" else source / "manifest.json"
     candidates = [direct] if direct.exists() else sorted(source.rglob("manifest.json"))
     for manifest in candidates:
@@ -319,14 +398,59 @@ def _prepare_sufficient_root(
             continue
         if payload.get("artifact_schema_version") == CALIBRATION_SUFFICIENT_SCHEMA_VERSION:
             manifests.append(manifest)
-    if not manifests:
+        elif payload.get("artifact_schema_version") == DAY_BUCKET_SCHEMA_VERSION:
+            metadata = payload.get("metadata")
+            entries = metadata.get("entries") if isinstance(metadata, dict) else None
+            calibration_entries = (
+                entries.get(CALIBRATION_KIND)
+                if isinstance(entries, dict)
+                else None
+            )
+            day = str(metadata.get("date", "")) if isinstance(metadata, dict) else ""
+            if isinstance(calibration_entries, dict):
+                day_bucket_entries.extend(
+                    (manifest, day, str(code).zfill(6))
+                    for code in sorted(calibration_entries)
+                )
+    if not manifests and not day_bucket_entries:
         return None
     rows: list[pd.DataFrame] = []
     hashes: list[str] = []
     training_rows = 0
     dropped_rows = 0
     for manifest in manifests:
-        result, _ = read_calibration_sufficient(manifest)
+        result, _ = read_calibration_sufficient(
+            manifest, window_spec=window_spec
+        )
+        frame = result.rows.to_pandas()
+        missing = sorted(set(REAL_COLUMNS) - set(frame.columns))
+        if missing:
+            raise KeyError(
+                f"calibration sufficient rows are missing columns: {missing}"
+            )
+        rows.append(frame.loc[:, REAL_COLUMNS])
+        hashes.append(result.candidate_hash)
+        training_rows += result.training_rows_after_qty
+        dropped_rows += result.dropped_nontraining_rows
+    for manifest, day, code in day_bucket_entries:
+        metadata = json.loads(manifest.read_text(encoding="utf-8"))["metadata"]
+        token = str(metadata["factor_window_token"])
+        parts = manifest.resolve().parts
+        bucket_index = max(
+            index
+            for index, part in enumerate(parts)
+            if part == "derived_day_buckets"
+        )
+        output_root = Path(*parts[:bucket_index])
+        logical_root = formal_calibration_pair_sufficient_root(
+            output_root,
+            code,
+            day,
+            window_token=token,
+        )
+        result, _ = read_calibration_sufficient(
+            logical_root, window_spec=window_spec
+        )
         frame = result.rows.to_pandas()
         missing = sorted(set(REAL_COLUMNS) - set(frame.columns))
         if missing:
@@ -386,7 +510,7 @@ def _prepare_candidate_root_external(
     """Spool exact structural pairs to SQLite instead of retaining them in RAM."""
 
     source = Path(root)
-    paths = sorted(source.rglob("components.parquet"))
+    paths = _pair_component_paths(source)
     if not paths:
         raise FileNotFoundError(f"no pair candidate artifacts below {source}")
     connection = sqlite3.connect(database_path)
@@ -962,13 +1086,13 @@ def _finalize_prepared(
 def _assert_file_identity(frame: pd.DataFrame, path: Path) -> None:
     if frame.empty:
         return
-    expected_date = path.parent.name.removeprefix("date=")
-    expected_code = path.parent.parent.name.removeprefix("code=")
+    expected_date = _partition_value(path, "date")
+    expected_code = _partition_value(path, "code")
     dates = frame["date"].astype(str).unique().tolist()
     codes = frame["code"].astype(str).unique().tolist()
     if (
-        not path.parent.name.startswith("date=")
-        or not path.parent.parent.name.startswith("code=")
+        expected_date is None
+        or expected_code is None
         or dates != [expected_date]
         or codes != [expected_code]
     ):
@@ -979,11 +1103,11 @@ def _assert_file_identity(frame: pd.DataFrame, path: Path) -> None:
 
 
 def _assert_partition_identity(date: str, code: str, path: Path) -> None:
-    expected_date = path.parent.name.removeprefix("date=")
-    expected_code = path.parent.parent.name.removeprefix("code=")
+    expected_date = _partition_value(path, "date")
+    expected_code = _partition_value(path, "code")
     if (
-        not path.parent.name.startswith("date=")
-        or not path.parent.parent.name.startswith("code=")
+        expected_date is None
+        or expected_code is None
         or str(date) != expected_date
         or str(code).zfill(6) != expected_code
     ):
@@ -991,6 +1115,42 @@ def _assert_partition_identity(date: str, code: str, path: Path) -> None:
             "candidate file identity does not match partition path: "
             f"path={path} dates={[date]} codes={[code]}"
         )
+
+
+def _partition_value(path: Path, key: str) -> str | None:
+    prefix = f"{key}="
+    for parent in path.parents:
+        if parent.name.startswith(prefix):
+            return parent.name.removeprefix(prefix)
+    return None
+
+
+def _pair_component_paths(source: Path) -> list[Path]:
+    committed: list[Path] = []
+    artifact_roots: set[Path] = set()
+    for manifest_path in sorted(source.rglob("manifest.json")):
+        try:
+            payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        if payload.get("artifact_schema_version") != PAIR_CANDIDATE_SCHEMA_VERSION:
+            continue
+        artifact_root = manifest_path.parent.resolve()
+        component = resolve_artifact_components(
+            artifact_root,
+            expected_artifact_schema=PAIR_CANDIDATE_SCHEMA_VERSION,
+        ).get("components")
+        if component is None:
+            raise ValueError(f"pair artifact has no components: {artifact_root}")
+        artifact_roots.add(artifact_root)
+        committed.append(component)
+    legacy = [
+        path
+        for path in sorted(source.rglob("components.parquet"))
+        if path.parent.resolve() not in artifact_roots
+        and not any(root in path.resolve().parents for root in artifact_roots)
+    ]
+    return sorted({*committed, *legacy})
 
 
 def _vmrss_gib() -> float:
@@ -1042,7 +1202,11 @@ def _positive_median(values: pd.Series, *, fallback: float) -> float:
     return max(float(positive.median()), 1e-6)
 
 
-def _frozen_document(result: CalibrationResult) -> dict[str, object]:
+def _frozen_document(
+    result: CalibrationResult,
+    *,
+    window_spec: FactorWindowSpec | None = None,
+) -> dict[str, object]:
     common = {
         "theta_time": result.scale_mid_seconds,
         "theta_wall_seconds": result.scale_mid_seconds,
@@ -1061,24 +1225,33 @@ def _frozen_document(result: CalibrationResult) -> dict[str, object]:
         "group_max_orders": 6,
         "same_level_theta_ticks": 1.0,
     }
+    calibration_metadata = {
+        "train_start": TRAIN_START,
+        "train_end": TRAIN_END,
+        "source": "scale_free_pair_candidate_components",
+        "return_labels_read": False,
+        "seed": result.seed,
+        "candidate_hash": result.candidate_hash,
+        "scale_short_seconds": result.scale_short_seconds,
+        "scale_mid_seconds": result.scale_mid_seconds,
+        "scale_long_seconds": result.scale_long_seconds,
+        "scale_short_events": result.scale_short_events,
+        "scale_mid_events": result.scale_mid_events,
+        "scale_long_events": result.scale_long_events,
+        "frozen_scale": "mid",
+    }
+    if window_spec is not None:
+        calibration_metadata.update(
+            {
+                "factor_window_id": window_spec.window_id,
+                "factor_window_token": window_spec.output_token,
+                "factor_window_spec_hash": window_spec.spec_hash,
+            }
+        )
     return {
         "schema_version": FROZEN_SCHEMA_VERSION,
         "params_version": FROZEN_PARAMS_VERSION,
-        "calibration": {
-            "train_start": TRAIN_START,
-            "train_end": TRAIN_END,
-            "source": "scale_free_pair_candidate_components",
-            "return_labels_read": False,
-            "seed": result.seed,
-            "candidate_hash": result.candidate_hash,
-            "scale_short_seconds": result.scale_short_seconds,
-            "scale_mid_seconds": result.scale_mid_seconds,
-            "scale_long_seconds": result.scale_long_seconds,
-            "scale_short_events": result.scale_short_events,
-            "scale_mid_events": result.scale_mid_events,
-            "scale_long_events": result.scale_long_events,
-            "frozen_scale": "mid",
-        },
+        "calibration": calibration_metadata,
         "parameter_sets": {params_id: dict(common) for params_id in FROZEN_PARAMETER_SET_IDS},
     }
 
@@ -1210,35 +1383,85 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--candidate-root",
-        default=str(DEFAULT_OUTPUT_ROOT / "pair_candidates"),
-        help="root containing win_0930_1030/code=*/date=*/components.parquet",
+        default=None,
+        help="legacy free pair root; cannot be combined with --window-id",
     )
     parser.add_argument(
         "--yaml-output",
-        default=str(ALGOBENCH_ROOT / "configs" / "params_set01_frozen.yaml"),
+        default=None,
     )
     parser.add_argument(
         "--report-output",
-        default=str(ALGOBENCH_ROOT / "reports" / "PARAMS_SET01_CALIBRATION.md"),
+        default=None,
     )
     parser.add_argument(
         "--plot-output",
-        default=str(
-            ALGOBENCH_ROOT
-            / "reports"
-            / "calibration"
-            / "params_set01_frozen_distributions.png"
-        ),
+        default=None,
     )
+    parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
+    parser.add_argument(
+        "--evaluation-config",
+        type=Path,
+        default=DEFAULT_FORMAL_EVALUATION_CONFIG,
+    )
+    parser.add_argument("--window-id", default=None)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     args = parser.parse_args(argv)
     try:
+        window_spec = None
+        if args.window_id is not None:
+            free_paths = {
+                "candidate-root": args.candidate_root,
+                "yaml-output": args.yaml_output,
+                "report-output": args.report_output,
+                "plot-output": args.plot_output,
+            }
+            supplied = sorted(key for key, value in free_paths.items() if value)
+            if supplied:
+                raise ValueError(
+                    "--window-id cannot be combined with free artifact paths: "
+                    + ", ".join(f"--{value}" for value in supplied)
+                )
+            specs = load_formal_evaluation_specs(args.evaluation_config)
+            try:
+                window_spec = specs.factor_windows[str(args.window_id)]
+            except KeyError as exc:
+                raise ValueError(f"unknown --window-id: {args.window_id!r}") from exc
+            calibration_root = (
+                Path(args.output_root)
+                / "calibration"
+                / f"window={window_spec.output_token}"
+            )
+            candidate_root = formal_derived_day_bucket_window_root(
+                args.output_root,
+                window_token=window_spec.output_token,
+            )
+            yaml_output = calibration_root / "params_set01_frozen.yaml"
+            report_output = calibration_root / "PARAMS_SET01_CALIBRATION.md"
+            plot_output = calibration_root / "params_set01_frozen_distributions.png"
+        else:
+            candidate_root = args.candidate_root or (
+                DEFAULT_OUTPUT_ROOT / "pair_candidates"
+            )
+            yaml_output = args.yaml_output or (
+                ALGOBENCH_ROOT / "configs" / "params_set01_frozen.yaml"
+            )
+            report_output = args.report_output or (
+                ALGOBENCH_ROOT / "reports" / "PARAMS_SET01_CALIBRATION.md"
+            )
+            plot_output = args.plot_output or (
+                ALGOBENCH_ROOT
+                / "reports"
+                / "calibration"
+                / "params_set01_frozen_distributions.png"
+            )
         result = write_calibration_outputs_from_root(
-            args.candidate_root,
-            yaml_path=args.yaml_output,
-            report_path=args.report_output,
-            plot_path=args.plot_output,
+            candidate_root,
+            yaml_path=yaml_output,
+            report_path=report_output,
+            plot_path=plot_output,
             seed=args.seed,
+            window_spec=window_spec,
         )
     except (OSError, ValueError, KeyError, yaml.YAMLError) as exc:
         print(f"calibration failed: {exc}", file=sys.stderr)

@@ -252,6 +252,34 @@ def test_catalog_resolves_only_sets_present_in_valid_frozen_overlay(tmp_path):
     assert urgent.pending_calibration
 
 
+def test_catalog_rejects_frozen_theta_from_another_window(tmp_path):
+    specs = load_formal_evaluation_specs()
+    open1h = specs.factor_windows["open1h_v1"]
+    open3m = specs.factor_windows["open3m_v1"]
+    overlay = {
+        "schema_version": "formal_kernel_params_v1",
+        "params_version": "params_set01_frozen",
+        "calibration": {
+            "train_start": "2026-03-23",
+            "train_end": "2026-03-27",
+            "return_labels_read": False,
+            "factor_window_id": open1h.window_id,
+            "factor_window_token": open1h.output_token,
+            "factor_window_spec_hash": open1h.spec_hash,
+        },
+        "parameter_sets": {},
+    }
+    frozen = tmp_path / "params.yaml"
+    frozen.write_text(yaml.safe_dump(overlay), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="frozen parameter window identity mismatch"):
+        PreregisterCatalog.from_path(
+            PREREGISTER_PATH,
+            frozen_parameters_path=frozen,
+            window_spec=open3m,
+        )
+
+
 def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     import algobench.formal_engine as module
     import lowlat.events as lowlat_events

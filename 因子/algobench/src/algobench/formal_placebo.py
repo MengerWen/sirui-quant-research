@@ -30,6 +30,7 @@ from .formal_artifact_commit import (
     begin_artifact_generation,
     resolve_artifact_components,
 )
+from .formal_evaluation_specs import FactorWindowSpec
 
 
 PLACEBO_SUFFICIENT_SCHEMA_VERSION = "placebo_sufficient_v1"
@@ -443,6 +444,7 @@ def write_placebo_sufficient(
     root: str | Path,
     *,
     telemetry: MutableMapping[str, float] | None = None,
+    artifact_metadata: Mapping[str, object] | None = None,
 ) -> tuple[Path, Path, Path]:
     if not isinstance(artifact, PlaceboSufficientArtifact):
         raise TypeError("artifact must be PlaceboSufficientArtifact")
@@ -482,6 +484,7 @@ def write_placebo_sufficient(
     )
     identity = _artifact_identity(artifact)
     manifest_metadata = {
+        **dict(artifact_metadata or {}),
         "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
         "fingerprint": artifact.fingerprint,
         "date": identity[0],
@@ -523,12 +526,17 @@ def write_placebo_sufficient(
     return anchors_path, orders_path, manifest_path
 
 
-def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
+def read_placebo_sufficient(
+    root: str | Path,
+    *,
+    window_spec: FactorWindowSpec | None = None,
+) -> PlaceboSufficientArtifact:
     source = Path(root)
     if not (source / "manifest.json").is_file():
         from .formal_day_buckets import (
             read_day_bucket_table,
             stock_root_identity,
+            stock_root_window_token,
         )
         from .formal_derived_fragments import (
             PLACEBO_ANCHORS_KIND,
@@ -539,17 +547,23 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
             source,
             artifact_directory="placebo_sufficient",
         )
+        window_token = stock_root_window_token(
+            source,
+            artifact_directory="placebo_sufficient",
+        )
         anchors_table, anchors_entry = read_day_bucket_table(
             output_root,
             kind=PLACEBO_ANCHORS_KIND,
             date=day,
             code=code,
+            window_token=window_token,
         )
         orders_table, orders_entry = read_day_bucket_table(
             output_root,
             kind=PLACEBO_ORDERS_KIND,
             date=day,
             code=code,
+            window_token=window_token,
         )
         anchors = _normalise_sufficient_frame(
             anchors_table.to_pandas(), identity="anchors"
@@ -564,6 +578,9 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
         }
         if recorded != {fingerprint}:
             raise ValueError("placebo day-bucket fingerprint mismatch")
+        if window_spec is not None:
+            _validate_window_metadata(anchors_entry.get("metadata"), window_spec)
+            _validate_window_metadata(orders_entry.get("metadata"), window_spec)
         return PlaceboSufficientArtifact(
             anchors=anchors,
             orders=orders,
@@ -578,6 +595,8 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
             expected_artifact_schema=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
         )
         manifest = manifest_payload.get("metadata")
+        if window_spec is not None:
+            _validate_window_metadata(manifest, window_spec)
         if not isinstance(manifest, dict):
             raise ValueError("placebo commit metadata must be an object")
         anchors_path = components.get("anchors")
@@ -586,6 +605,8 @@ def read_placebo_sufficient(root: str | Path) -> PlaceboSufficientArtifact:
             raise ValueError("placebo commit is missing anchors/orders components")
     else:
         manifest = manifest_payload
+        if window_spec is not None:
+            _validate_window_metadata(manifest, window_spec)
         anchors_path = source / "anchors.parquet"
         orders_path = source / "orders.parquet"
     anchors = _normalise_sufficient_frame(
@@ -1315,6 +1336,22 @@ def _record_seconds(
             0.0,
             float(seconds),
         )
+
+
+def _validate_window_metadata(
+    metadata: object,
+    window_spec: FactorWindowSpec,
+) -> None:
+    if not isinstance(metadata, Mapping):
+        raise ValueError("placebo window metadata is missing")
+    expected = {
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+        "return_labels_read": False,
+    }
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError("placebo window identity mismatch")
 
 
 def _atomic_write_arrow_table(

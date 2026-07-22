@@ -462,11 +462,24 @@ def formal_derived_day_bucket_root(
     window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
 ) -> Path:
     return (
+        formal_derived_day_bucket_window_root(
+            output_root,
+            window_token=window_token,
+        )
+        / f"date={date}"
+    )
+
+
+def formal_derived_day_bucket_window_root(
+    output_root: str | Path,
+    *,
+    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+) -> Path:
+    return (
         Path(output_root)
         / "derived_day_buckets"
         / "formal_derived_day_buckets_v1"
         / _formal_window_token(window_token)
-        / f"date={date}"
     )
 
 

@@ -31,7 +31,7 @@ from algobench.formal_pairing import (
 )
 
 
-DAY = "2021-01-04"
+DAY = "2026-03-24"
 
 
 def _candidate(
@@ -96,7 +96,7 @@ def _columnar_fixture() -> tuple[pd.DataFrame, pa.RecordBatch]:
         _candidate(cancel_order_id=2, cancel_seq=20, replacement_order_id=29, replacement_submit_seq=23),
         _candidate(cancel_order_id=3, cancel_seq=30, replacement_order_id=40, replacement_submit_seq=31, cancel_qty=np.inf),
         _candidate(cancel_order_id=4, cancel_seq=40, replacement_order_id=50, replacement_submit_seq=41, replacement_qty=np.nan),
-        _candidate(cancel_order_id=5, cancel_seq=50, replacement_order_id=60, replacement_submit_seq=51, date="2023-01-03"),
+        _candidate(cancel_order_id=5, cancel_seq=50, replacement_order_id=60, replacement_submit_seq=51, date="2026-04-03"),
     ]
     frame = pd.DataFrame(rows)
     frame["channel_no"] = 2014
@@ -132,7 +132,7 @@ def _columnar_fixture() -> tuple[pd.DataFrame, pa.RecordBatch]:
     canonical["date"] = DAY
     canonical["code"] = "000001"
     canonical["schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
-    canonical.loc[len(canonical) - 1, "date"] = "2023-01-03"
+    canonical.loc[len(canonical) - 1, "date"] = "2026-04-03"
     return canonical, batch
 
 
@@ -174,7 +174,7 @@ def test_columnar_reference_freezes_hash_ties_extremes_and_batch_boundaries():
         for end in boundaries:
             metadata = {
                 "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
-                "date": DAY if end <= 7 else "2023-01-03",
+                "date": DAY if end <= 7 else "2026-04-03",
                 "code": "000001",
             }
             # Keep the non-training row in its own batch, as production does
@@ -201,7 +201,7 @@ def test_columnar_reference_freezes_hash_ties_extremes_and_batch_boundaries():
 
     assert legacy.candidate_hash == (
         "pair_candidate_fingerprint_v2:"
-        "07b653d4989fc00b39ca1a9dda20291daba2fb7e4c4c9eee4e88b7195e2f319b"
+        "5af9dccac59e4f124b3b8ea8935a0d37d5bf7c95a29f696d853dfc1963703f07"
     )
     assert legacy.training_rows_before_qty == 7
     assert legacy.training_rows_after_qty == 6
@@ -225,7 +225,7 @@ def test_training_and_positive_quantity_filters_and_forbidden_columns():
             _candidate(replacement_order_id=3, cancel_qty=0),
             _candidate(replacement_order_id=4, replacement_qty=-1),
             _candidate(replacement_order_id=5, replacement_qty=np.nan),
-            _candidate(replacement_order_id=6, date="2023-01-03"),
+            _candidate(replacement_order_id=6, date="2026-04-03"),
         ]
     )
     state = CalibrationSelectionState.create()

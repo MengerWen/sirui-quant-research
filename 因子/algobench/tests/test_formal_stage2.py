@@ -9,6 +9,7 @@ import algobench.formal_stage2 as stage2
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_chains import CHAIN_COLUMNS, CHAIN_SCHEMA_VERSION, ChainArtifact
 from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
@@ -38,6 +39,7 @@ from algobench.paths import (
     formal_panel_shard_path,
     formal_panel_telemetry_path,
     formal_placebo_sufficient_root,
+    formal_stage2_shard_path,
 )
 
 
@@ -481,3 +483,113 @@ def test_nonrandom_stage2_resume_invalidates_changed_input_fingerprint(
     assert changed_skipped is False
     assert changed_fingerprint != first_fingerprint
     assert reads == {"sufficient": 5, "pairs": 8}
+
+
+def test_nonrandom_stage2_isolated_by_explicit_window(tmp_path) -> None:
+    specs = load_formal_evaluation_specs()
+    open1h = specs.factor_windows["open1h_v1"]
+    open3m = specs.factor_windows["open3m_v1"]
+    raw_path = formal_panel_shard_path(
+        tmp_path, DAY, window_token=open1h.output_token
+    )
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"date": [DAY], "code": ["000001"]}).to_parquet(
+        raw_path, index=False
+    )
+    formal_panel_telemetry_path(
+        tmp_path, DAY, window_token=open1h.output_token
+    ).write_text(
+        json.dumps(
+            {
+                "date": DAY,
+                "expected_codes": ["000001"],
+                "output_rows": 1,
+                "factor_window_id": open1h.window_id,
+                "factor_window_token": open1h.output_token,
+                "factor_window_spec_hash": open1h.spec_hash,
+            }
+        ),
+        encoding="utf-8",
+    )
+    sufficient, pairs = _sufficient()
+    write_placebo_sufficient(
+        sufficient,
+        formal_placebo_sufficient_root(
+            tmp_path, "000001", DAY, window_token=open1h.output_token
+        ),
+        artifact_metadata={
+            "factor_window_id": open1h.window_id,
+            "factor_window_token": open1h.output_token,
+            "factor_window_spec_hash": open1h.spec_hash,
+            "return_labels_read": False,
+        },
+    )
+    compact = pairs.copy()
+    compact["schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
+    compact["sequence_mode"] = "cancel_first"
+    pair_path = formal_pair_candidate_path(
+        tmp_path, "000001", DAY, window_token=open1h.output_token
+    )
+    from algobench.formal_artifact_commit import (
+        ArtifactComponent,
+        begin_artifact_generation,
+    )
+
+    generation = begin_artifact_generation(pair_path.parent)
+    component_path = generation.component_path("components.parquet")
+    write_pair_candidates(
+        compact.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        component_path,
+        artifact_metadata={
+            "factor_window_id": open1h.window_id,
+            "factor_window_token": open1h.output_token,
+            "factor_window_spec_hash": open1h.spec_hash,
+            "return_labels_read": False,
+        },
+    )
+    generation.commit(
+        artifact_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
+        components=[
+            ArtifactComponent(
+                name="components",
+                relative_path="components.parquet",
+                row_count=len(compact),
+                byte_size=component_path.stat().st_size,
+                logical_fingerprint="windowed-stage2-test",
+            )
+        ],
+        metadata={
+            "factor_window_id": open1h.window_id,
+            "factor_window_token": open1h.output_token,
+            "factor_window_spec_hash": open1h.spec_hash,
+            "return_labels_read": False,
+        },
+    )
+    catalog = PreregisterCatalog(
+        document={"test": True},
+        specifications=(
+            _spec("f48_default_v1", "nonrandom_repost", "f48"),
+            _spec("f49_default_v1", "nonrandom_run", "f49"),
+        ),
+        window_spec=open1h,
+    )
+
+    shard, manifest_path, skipped = run_nonrandom_stage2_date(
+        tmp_path,
+        DAY,
+        catalog=catalog,
+        config=CONFIG,
+        resume=False,
+        window_spec=open1h,
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert skipped is False
+    assert shard == formal_stage2_shard_path(
+        tmp_path,
+        "nonrandom_placebo_v1",
+        DAY,
+        window_token=open1h.output_token,
+    )
+    assert manifest["factor_window_spec_hash"] == open1h.spec_hash
+    with __import__("pytest").raises(ValueError, match="window identity mismatch"):
+        stage2._validate_artifact_window(pair_path.parent, open3m)

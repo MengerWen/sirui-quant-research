@@ -45,6 +45,10 @@ from algobench.historical_baselines import (  # noqa: E402
     write_hist_baseline_manifests,
 )
 from algobench.paths import DEFAULT_OUTPUT_ROOT  # noqa: E402
+from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG  # noqa: E402
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    load_formal_evaluation_specs,
+)
 
 
 _FORBIDDEN_COLUMN = re.compile(
@@ -91,7 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--observation-root",
         type=Path,
-        default=DEFAULT_OUTPUT_ROOT / "hist_baselines" / "observations",
+        default=None,
         help=(
             "root containing normalized activity/cancel_intensity/lifetime/"
             "response_latency parquet shards"
@@ -103,6 +107,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_OUTPUT_ROOT,
         help="SIRUI_OUTPUT_ROOT-derived output root",
     )
+    parser.add_argument(
+        "--evaluation-config",
+        type=Path,
+        default=DEFAULT_FORMAL_EVALUATION_CONFIG,
+    )
+    parser.add_argument("--window-id")
     parser.add_argument("--min-stock-activity-days", type=int, default=20)
     parser.add_argument("--min-group-activity-days", type=int, default=100)
     parser.add_argument("--min-stock-condition-observations", type=int, default=50)
@@ -112,6 +122,23 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    window_spec = None
+    if args.window_id:
+        specs = load_formal_evaluation_specs(args.evaluation_config)
+        try:
+            window_spec = specs.factor_windows[args.window_id]
+        except KeyError as exc:
+            raise ValueError(f"unknown window-id: {args.window_id!r}") from exc
+        if args.observation_root is not None:
+            raise ValueError(
+                "--observation-root cannot be combined with --window-id; "
+                "the windowed path is derived from --output-root"
+            )
+    observation_root = args.observation_root
+    if observation_root is None:
+        observation_root = args.output_root / "hist_baselines" / "observations"
+        if window_spec is not None:
+            observation_root = observation_root / window_spec.output_token
     config = BaselineBuildConfig(
         min_stock_activity_days=args.min_stock_activity_days,
         min_group_activity_days=args.min_group_activity_days,
@@ -124,7 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         paths: list[Path] = []
         for kind in BASELINE_KINDS:
             observations = load_observation_kind(
-                args.observation_root,
+                observation_root,
                 kind,
             )
             frame = build_hist_baseline_kind(
@@ -136,6 +163,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 frame,
                 kind=kind,
                 output_root=args.output_root,
+                window_spec=window_spec,
             )
             summaries.append(summary)
             paths.extend(summary.paths)
@@ -146,6 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             tuple(summaries),
             config=config,
             output_root=args.output_root,
+            window_spec=window_spec,
         )
         paths.extend(manifest_paths)
     except (OSError, KeyError, TypeError, ValueError) as exc:

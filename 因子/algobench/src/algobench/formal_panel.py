@@ -751,6 +751,7 @@ class FormalPanelConsumer:
             self.output_root,
             date=item.date,
             code=item.code,
+            window_spec=self.window_spec,
         )
         baseline_lookup_seconds = time.perf_counter() - baseline_started
         pair_root: Path | None = None
@@ -796,7 +797,16 @@ class FormalPanelConsumer:
                     "materialized pair source is missing its artifact root"
                 )
             pair_finalize_started = time.perf_counter()
-            pair_manifest = write_pair_candidates(result.pair_candidates, pair_root)
+            pair_manifest = write_pair_candidates(
+                result.pair_candidates,
+                pair_root,
+                artifact_metadata={
+                    "factor_window_id": self.window_spec.window_id,
+                    "factor_window_token": self.window_spec.output_token,
+                    "factor_window_spec_hash": self.window_spec.spec_hash,
+                    "return_labels_read": False,
+                },
+            )
             pair_finalize_seconds = time.perf_counter() - pair_finalize_started
             artifact_paths.append(str(pair_manifest))
         calibration_result = (
@@ -822,6 +832,12 @@ class FormalPanelConsumer:
                 date=item.date,
                 code=item.code,
                 result=calibration_result,
+                artifact_metadata={
+                    "factor_window_id": self.window_spec.window_id,
+                    "factor_window_token": self.window_spec.output_token,
+                    "factor_window_spec_hash": self.window_spec.spec_hash,
+                    "return_labels_read": False,
+                },
             )
         else:
             calibration_fragment = None
@@ -850,6 +866,12 @@ class FormalPanelConsumer:
                 date=item.date,
                 code=item.code,
                 artifact=result.placebo_sufficient,
+                artifact_metadata={
+                    "factor_window_id": self.window_spec.window_id,
+                    "factor_window_token": self.window_spec.output_token,
+                    "factor_window_spec_hash": self.window_spec.spec_hash,
+                    "return_labels_read": False,
+                },
             )
             placebo_write_seconds = time.perf_counter() - placebo_started
             derived_fragments.extend(placebo_fragments)
@@ -1661,7 +1683,16 @@ def run_formal_panel(
                         raise RuntimeError(
                             "empty materialized source is missing artifact root"
                         )
-                    write_pair_candidates(empty.pair_candidates, pair_root)
+                    write_pair_candidates(
+                        empty.pair_candidates,
+                        pair_root,
+                        artifact_metadata={
+                            "factor_window_id": window_spec.window_id,
+                            "factor_window_token": window_spec.output_token,
+                            "factor_window_spec_hash": window_spec.spec_hash,
+                            "return_labels_read": False,
+                        },
+                    )
                 if (
                     empty_calibration_sink is not None
                     and empty_calibration_sink.result is not None
@@ -1678,6 +1709,12 @@ def run_formal_panel(
                         empty_calibration_sink.result,
                         date=day,
                         code=code,
+                        artifact_metadata={
+                            "factor_window_id": window_spec.window_id,
+                            "factor_window_token": window_spec.output_token,
+                            "factor_window_spec_hash": window_spec.spec_hash,
+                            "return_labels_read": False,
+                        },
                     )
                 if (
                     empty.placebo_sufficient is not None
@@ -1691,6 +1728,12 @@ def run_formal_panel(
                             day,
                             window_token=window_spec.output_token,
                         ),
+                        artifact_metadata={
+                            "factor_window_id": window_spec.window_id,
+                            "factor_window_token": window_spec.output_token,
+                            "factor_window_spec_hash": window_spec.spec_hash,
+                            "return_labels_read": False,
+                        },
                     )
                 pair_candidate_stocks.append(
                     {
@@ -3070,7 +3113,16 @@ def _finalize_formal_day(
                     raise RuntimeError(
                         "empty materialized source is missing artifact root"
                     )
-                write_pair_candidates(empty.pair_candidates, pair_root)
+                write_pair_candidates(
+                    empty.pair_candidates,
+                    pair_root,
+                    artifact_metadata={
+                        "factor_window_id": window_spec.window_id,
+                        "factor_window_token": window_spec.output_token,
+                        "factor_window_spec_hash": window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
+                )
             if (
                 empty_calibration_sink is not None
                 and empty_calibration_sink.result is not None
@@ -3082,6 +3134,12 @@ def _finalize_formal_day(
                         result=empty_calibration_sink.result,
                         date=day,
                         code=code,
+                        artifact_metadata={
+                            "factor_window_id": window_spec.window_id,
+                            "factor_window_token": window_spec.output_token,
+                            "factor_window_spec_hash": window_spec.spec_hash,
+                            "return_labels_read": False,
+                        },
                     )
                 )
             if (
@@ -3095,6 +3153,12 @@ def _finalize_formal_day(
                         artifact=empty.placebo_sufficient,
                         date=day,
                         code=code,
+                        artifact_metadata={
+                            "factor_window_id": window_spec.window_id,
+                            "factor_window_token": window_spec.output_token,
+                            "factor_window_spec_hash": window_spec.spec_hash,
+                            "return_labels_read": False,
+                        },
                     )
                 )
             pair_candidate_stocks.append(
@@ -3160,6 +3224,8 @@ def _finalize_formal_day(
         date=day,
         bucket_count=derived_bucket_count,
         window_token=window_spec.output_token,
+        window_id=window_spec.window_id,
+        window_spec_hash=window_spec.spec_hash,
     )
     day_bucket_seconds = time.perf_counter() - day_bucket_started
     panel = pd.concat(rows, ignore_index=True)

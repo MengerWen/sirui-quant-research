@@ -115,6 +115,28 @@ def stock_root_identity(
     return output_root, day, code
 
 
+def stock_root_window_token(
+    root: str | Path,
+    *,
+    artifact_directory: str,
+) -> str:
+    """Recover the explicit window partition from a logical stock root."""
+
+    source = Path(root).expanduser().resolve()
+    matches = [
+        index
+        for index, part in enumerate(source.parts)
+        if part == artifact_directory
+    ]
+    if not matches:
+        raise ValueError(f"artifact root is not below {artifact_directory!r}")
+    suffix = source.parts[matches[-1] + 1 :]
+    tokens = [part for part in suffix if part.startswith("win_")]
+    if len(tokens) != 1:
+        raise ValueError("artifact root has no unique factor window token")
+    return tokens[0]
+
+
 def merge_day_fragments(
     fragments: Iterable[DerivedFragment],
     *,
@@ -124,6 +146,8 @@ def merge_day_fragments(
     bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     fail_after_components: int | None = None,
     window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+    window_id: str | None = None,
+    window_spec_hash: str | None = None,
 ) -> DayBucketCommit:
     day = pd.Timestamp(date).date().isoformat()
     count = int(bucket_count)
@@ -228,6 +252,17 @@ def merge_day_fragments(
             metadata={
                 "date": day,
                 "factor_window_token": window_token,
+                **(
+                    {"factor_window_id": str(window_id)}
+                    if window_id is not None
+                    else {}
+                ),
+                **(
+                    {"factor_window_spec_hash": str(window_spec_hash)}
+                    if window_spec_hash is not None
+                    else {}
+                ),
+                "return_labels_read": False,
                 "bucket_count": count,
                 "contains_raw_l2_rows": False,
                 "kinds": list(DERIVED_FRAGMENT_KINDS),

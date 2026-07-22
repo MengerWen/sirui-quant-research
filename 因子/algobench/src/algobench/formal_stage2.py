@@ -8,6 +8,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 from types import MappingProxyType
 from typing import Iterable, Mapping
 
@@ -22,6 +23,7 @@ from .formal_aggregation import (
 )
 from .formal_chains import ChainArtifact, build_order_chains
 from .formal_engine import PreregisterCatalog, RegisteredSpecification, ScoreParameters
+from .formal_evaluation_specs import FactorWindowSpec
 from .formal_pairing import (
     PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
     PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -55,6 +57,10 @@ from .paths import (
 NONRANDOM_STAGE2_SCHEMA_VERSION = "nonrandom_placebo_stage2_v1"
 NONRANDOM_RUN_SCHEMA_VERSION = "conditional_nonrandom_run_v1"
 NONRANDOM_PROCESSOR_ID = "nonrandom_placebo_v1"
+_FORBIDDEN_COLUMN = re.compile(
+    r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -473,34 +479,48 @@ def run_nonrandom_stage2_date(
     catalog: PreregisterCatalog,
     config: NonrandomStage2Config,
     resume: bool,
+    window_spec: FactorWindowSpec | None = None,
 ) -> tuple[Path, Path, bool]:
     """Atomically build one daily f48/f49 shard; return ``skipped`` last."""
 
     root = Path(output_root)
     day = str(date)
-    raw_path = formal_panel_shard_path(root, day)
+    _validate_catalog_window(catalog, window_spec)
+    window_token = window_spec.output_token if window_spec is not None else None
+    raw_path = formal_panel_shard_path(
+        root,
+        day,
+        **({"window_token": window_token} if window_token else {}),
+    )
     if not raw_path.exists():
         raise FileNotFoundError(f"raw formal panel shard is required: {raw_path}")
     raw = pd.read_parquet(raw_path)
+    _reject_forbidden_columns(raw, label="raw formal panel")
     required = {"date", "code"}
     if not required.issubset(raw.columns) or raw.duplicated(["date", "code"]).any():
         raise ValueError("raw formal panel shard has invalid stock-day identity")
     raw = raw.loc[raw["date"].astype(str).eq(day)].copy()
-    telemetry_path = validate_completed_raw_panel(root, day, raw)
+    telemetry_path = validate_completed_raw_panel(
+        root, day, raw, window_spec=window_spec
+    )
     repost_spec = _specification(catalog, "f48_default_v1")
     run_spec = _specification(catalog, "f49_default_v1")
     codes = sorted(raw["code"].astype(str).str.zfill(6).unique())
     pair_candidate_contract = _pair_candidate_input_contract(
-        root, codes, day
+        root, codes, day, window_spec=window_spec
     )
     input_fingerprint = _input_fingerprint(
         raw_path,
         telemetry_path,
-        _iter_nonrandom_inputs(root, codes, day),
+        _iter_nonrandom_inputs(root, codes, day, window_spec=window_spec),
         config.config_hash,
     )
-    shard = formal_stage2_shard_path(root, NONRANDOM_PROCESSOR_ID, day)
-    manifest_path = formal_stage2_manifest_path(root, NONRANDOM_PROCESSOR_ID, day)
+    shard = formal_stage2_shard_path(
+        root, NONRANDOM_PROCESSOR_ID, day, window_token=window_token
+    )
+    manifest_path = formal_stage2_manifest_path(
+        root, NONRANDOM_PROCESSOR_ID, day, window_token=window_token
+    )
     if resume and shard.exists() and manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if (
@@ -511,11 +531,17 @@ def run_nonrandom_stage2_date(
             == pair_candidate_contract["pair_candidate_schema_version"]
             and manifest.get("pair_candidate_fingerprint_version")
             == pair_candidate_contract["pair_candidate_fingerprint_version"]
+            and all(
+                manifest.get(key) == value
+                for key, value in _window_manifest_fields(window_spec).items()
+            )
         ):
             return shard, manifest_path, True
     rows: list[pd.DataFrame] = []
     stock_manifests: list[dict[str, object]] = []
-    for code, sufficient, pairs in _iter_nonrandom_inputs(root, codes, day):
+    for code, sufficient, pairs in _iter_nonrandom_inputs(
+        root, codes, day, window_spec=window_spec
+    ):
         row, stock_manifest = build_nonrandom_stock_day(
             sufficient,
             pairs,
@@ -542,6 +568,7 @@ def run_nonrandom_stage2_date(
             "stock_manifests": stock_manifests,
             "l2_replay_count": 0,
             "return_labels_read": False,
+            **_window_manifest_fields(window_spec),
         },
         manifest_path,
     )
@@ -552,12 +579,28 @@ def _iter_nonrandom_inputs(
     root: Path,
     codes: Iterable[str],
     day: str,
+    *,
+    window_spec: FactorWindowSpec | None = None,
 ) -> Iterable[tuple[str, PlaceboSufficientArtifact, PairCandidateStore]]:
+    window_token = window_spec.output_token if window_spec is not None else None
     for code in codes:
         sufficient = read_placebo_sufficient(
-            formal_placebo_sufficient_root(root, code, day)
+            formal_placebo_sufficient_root(
+                root,
+                code,
+                day,
+                **({"window_token": window_token} if window_token else {}),
+            ),
+            **({"window_spec": window_spec} if window_spec is not None else {}),
         )
-        pairs = read_pair_candidate_store(formal_pair_candidate_path(root, code, day))
+        pairs = _read_pair_store(
+            formal_pair_candidate_path(
+                root,
+                code,
+                day,
+                **({"window_token": window_token} if window_token else {}),
+            )
+        )
         try:
             yield code, sufficient, pairs
         finally:
@@ -568,12 +611,21 @@ def _pair_candidate_input_contract(
     root: Path,
     codes: Iterable[str],
     day: str,
+    *,
+    window_spec: FactorWindowSpec | None = None,
 ) -> dict[str, str]:
     versions: set[str] = set()
+    window_token = window_spec.output_token if window_spec is not None else None
     for code in codes:
-        store = read_pair_candidate_store(
-            formal_pair_candidate_path(root, code, day)
+        pair_path = formal_pair_candidate_path(
+            root,
+            code,
+            day,
+            **({"window_token": window_token} if window_token else {}),
         )
+        if window_spec is not None:
+            _validate_artifact_window(pair_path.parent, window_spec)
+        store = _read_pair_store(pair_path)
         try:
             versions.add(store.schema_version)
         finally:
@@ -594,9 +646,22 @@ def _pair_candidate_input_contract(
 
 
 def validate_completed_raw_panel(
-    output_root: str | Path, date: str, raw_panel: pd.DataFrame
+    output_root: str | Path,
+    date: str,
+    raw_panel: pd.DataFrame,
+    *,
+    window_spec: FactorWindowSpec | None = None,
 ) -> Path:
-    telemetry_path = formal_panel_telemetry_path(output_root, str(date))
+    _reject_forbidden_columns(raw_panel, label="raw formal panel")
+    telemetry_path = formal_panel_telemetry_path(
+        output_root,
+        str(date),
+        **(
+            {"window_token": window_spec.output_token}
+            if window_spec is not None
+            else {}
+        ),
+    )
     if not telemetry_path.exists():
         raise FileNotFoundError(
             f"completed raw formal panel telemetry is required: {telemetry_path}"
@@ -609,7 +674,70 @@ def validate_completed_raw_panel(
         or int(telemetry.get("output_rows", -1)) != len(codes)
     ):
         raise ValueError("raw formal panel telemetry does not certify a complete daily shard")
+    if window_spec is not None and any(
+        telemetry.get(key) != value
+        for key, value in _window_manifest_fields(window_spec).items()
+    ):
+        raise ValueError("raw formal panel telemetry window identity mismatch")
     return telemetry_path
+
+
+def _window_manifest_fields(
+    window_spec: FactorWindowSpec | None,
+) -> dict[str, str]:
+    if window_spec is None:
+        return {}
+    if not isinstance(window_spec, FactorWindowSpec):
+        raise TypeError("window_spec must be a FactorWindowSpec")
+    return {
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+    }
+
+
+def _validate_catalog_window(
+    catalog: PreregisterCatalog,
+    window_spec: FactorWindowSpec | None,
+) -> None:
+    if window_spec is not None and catalog.window_spec != window_spec:
+        raise ValueError("stage-2 catalog window_spec mismatch")
+
+
+def _validate_artifact_window(
+    artifact_root: Path,
+    window_spec: FactorWindowSpec,
+) -> None:
+    manifest_path = artifact_root / "manifest.json"
+    if not manifest_path.is_file():
+        raise ValueError(
+            f"windowed stage-2 input is missing artifact manifest: {artifact_root}"
+        )
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    metadata = payload.get("metadata")
+    if not isinstance(metadata, Mapping):
+        raise ValueError("windowed stage-2 artifact metadata is missing")
+    expected = _window_manifest_fields(window_spec)
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError("stage-2 pair artifact window identity mismatch")
+    if metadata.get("return_labels_read") is not False:
+        raise ValueError("stage-2 pair artifact must declare return_labels_read=false")
+
+
+def _read_pair_store(path: Path) -> PairCandidateStore:
+    artifact_root = path.parent
+    source = artifact_root if (artifact_root / "manifest.json").is_file() else path
+    return read_pair_candidate_store(source)
+
+
+def _reject_forbidden_columns(frame: pd.DataFrame, *, label: str) -> None:
+    forbidden = sorted(
+        column for column in frame.columns if _FORBIDDEN_COLUMN.search(str(column))
+    )
+    if forbidden:
+        raise ValueError(
+            f"{label} contains forbidden outcome/future columns: {forbidden}"
+        )
 
 
 def _specification(

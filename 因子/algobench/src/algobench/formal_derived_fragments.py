@@ -112,6 +112,7 @@ def write_calibration_fragment(
     date: str,
     code: str,
     result: CalibrationSufficientResult,
+    artifact_metadata: Mapping[str, object] | None = None,
 ) -> DerivedFragment:
     return write_derived_fragment(
         scratch_root,
@@ -123,6 +124,7 @@ def write_calibration_fragment(
         schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
         logical_fingerprint=result.candidate_hash,
         metadata={
+            **dict(artifact_metadata or {}),
             "candidate_hash": result.candidate_hash,
             "training_rows_before_qty": result.training_rows_before_qty,
             "training_rows_after_qty": result.training_rows_after_qty,
@@ -138,8 +140,13 @@ def write_placebo_fragments(
     date: str,
     code: str,
     artifact: PlaceboSufficientArtifact,
+    artifact_metadata: Mapping[str, object] | None = None,
 ) -> tuple[DerivedFragment, DerivedFragment]:
-    metadata = {"fingerprint": artifact.fingerprint}
+    metadata = {
+        **dict(artifact_metadata or {}),
+        "fingerprint": artifact.fingerprint,
+        "return_labels_read": False,
+    }
     return (
         write_derived_fragment(
             scratch_root,

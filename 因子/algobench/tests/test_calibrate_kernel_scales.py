@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from algobench.formal_artifact_commit import begin_artifact_generation
+from algobench.formal_artifact_commit import ArtifactComponent, begin_artifact_generation
 from algobench.formal_calibration_sufficient import (
     CalibrationSelectionState,
     finish_calibration_selection,
@@ -25,6 +25,10 @@ from algobench.formal_pairing import (
     read_pair_candidates,
     write_pair_candidates,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_day_buckets import merge_day_fragments
+from algobench.formal_derived_fragments import write_calibration_fragment
+from algobench.paths import formal_derived_day_bucket_window_root
 
 
 ALGOBENCH_ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +51,7 @@ calibration = _load_module()
 
 def _golden_candidates() -> pd.DataFrame:
     rows: list[dict[str, object]] = []
-    dates = ("2019-12-31", "2021-06-01", "2022-07-15")
+    dates = ("2026-03-20", "2026-03-24", "2026-03-26")
     codes = ("000001", "000002", "000003")
     for code_index, code in enumerate(codes, start=1):
         for date_index, date in enumerate(dates, start=1):
@@ -59,7 +63,7 @@ def _golden_candidates() -> pd.DataFrame:
                 )
                 distance = float(code_index * (row_index + 1)) + date_index / 10.0
                 cancel_qty = float(100 * code_index + 25 * (row_index + 1))
-                if code == "000002" and date == "2021-06-01" and row_index == 5:
+                if code == "000002" and date == "2026-03-24" and row_index == 5:
                     cancel_qty = 0.0
                 replacement_qty = float(
                     (100 * code_index + 25 * (row_index + 1))
@@ -162,14 +166,66 @@ def _write_v2_candidate_root(root: Path, frame: pd.DataFrame) -> Path:
     return root
 
 
+def _write_windowed_v2_candidate_root(
+    root: Path,
+    frame: pd.DataFrame,
+    window_spec,
+) -> Path:
+    for (code, date), part in frame.groupby(["code", "date"], sort=True):
+        compact = part.copy()
+        compact["schema_version"] = PAIR_CANDIDATE_SCHEMA_VERSION
+        compact["sequence_mode"] = "cancel_first"
+        compact["replacement_submit_seq"] = (
+            compact["cancel_seq"].astype("int64")
+            + compact["abs_delta_event_count"].astype("int64")
+            + 1
+        )
+        artifact_root = root / f"code={code}" / f"date={date}"
+        generation = begin_artifact_generation(artifact_root)
+        component_path = generation.component_path("components.parquet")
+        write_pair_candidates(
+            compact.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)].reset_index(
+                drop=True
+            ),
+            component_path,
+            artifact_metadata={
+                "factor_window_id": window_spec.window_id,
+                "factor_window_token": window_spec.output_token,
+                "factor_window_spec_hash": window_spec.spec_hash,
+                "return_labels_read": False,
+            },
+        )
+        generation.commit(
+            artifact_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
+            components=[
+                ArtifactComponent(
+                    name="components",
+                    relative_path="components.parquet",
+                    row_count=len(compact),
+                    byte_size=component_path.stat().st_size,
+                    logical_fingerprint="test-windowed-pair",
+                )
+            ],
+            metadata={
+                "factor_window_id": window_spec.window_id,
+                "factor_window_token": window_spec.output_token,
+                "factor_window_spec_hash": window_spec.spec_hash,
+                "return_labels_read": False,
+                "date": str(date),
+                "code": str(code),
+            },
+        )
+    return root
+
+
 def _candidates() -> pd.DataFrame:
     rows = []
     quantities = [100.0, 200.0, 300.0, 400.0]
     for index, (distance, qty) in enumerate(zip([1.0, 2.0, 3.0, 4.0], quantities), start=1):
-        cancel_ts = pd.Timestamp(f"2021-06-01 09:3{index}:00")
+        cancel_ts = pd.Timestamp(f"2026-03-24 09:3{index}:00")
         rows.append(
             {
-                "date": "2021-06-01",
+                "date": "2026-03-24",
                 "code": "000001",
                 "side": "B",
                 "cancel_order_id": index,
@@ -206,9 +262,9 @@ def _candidates() -> pd.DataFrame:
     rows.append(
         {
             **rows[0],
-            "date": "2024-01-02",
-            "cancel_ts": pd.Timestamp("2024-01-02 09:31:00"),
-            "replacement_submit_ts": pd.Timestamp("2024-01-02 09:31:01"),
+            "date": "2026-04-02",
+            "cancel_ts": pd.Timestamp("2026-04-02 09:31:00"),
+            "replacement_submit_ts": pd.Timestamp("2026-04-02 09:31:01"),
             "cancel_order_id": 999,
             "cancel_seq": 9990,
             "replacement_order_id": 9991,
@@ -236,7 +292,7 @@ def test_calibration_golden_oracle(tmp_path):
         "theta_bbo_ticks": 2.0,
         "seed": 20260716,
         "candidate_hash": (
-            "6cd476f4727fa83a00b85a031d0feb0790de0ed5589ad9d87d1b346aabd43377"
+            "d43c7ca33244f8f718e9cdd3149112c94e2bdf1a7b212d552e90bfdfe13004c3"
         ),
     }
     dataframe_result = calibration.calibrate_from_candidates(
@@ -290,25 +346,25 @@ def test_v2_multibatch_calibration_matches_v1_except_versioned_hash(
 def test_streaming_mixed_empty_file_results_match_concat(tmp_path, other_kind):
     fixture = _golden_candidates()
     valid = fixture.loc[
-        fixture["code"].eq("000001") & fixture["date"].eq("2021-06-01")
+        fixture["code"].eq("000001") & fixture["date"].eq("2026-03-24")
     ]
     _write_candidate_file(
-        tmp_path, valid, code="000001", date="2021-06-01"
+        tmp_path, valid, code="000001", date="2026-03-24"
     )
     if other_kind == "empty":
         other = fixture.iloc[0:0]
-        other_code, other_date = "000002", "2022-07-15"
+        other_code, other_date = "000002", "2026-03-26"
     elif other_kind == "outside_training":
         other = fixture.loc[
-            fixture["code"].eq("000002") & fixture["date"].eq("2019-12-31")
+            fixture["code"].eq("000002") & fixture["date"].eq("2026-03-20")
         ]
-        other_code, other_date = "000002", "2019-12-31"
+        other_code, other_date = "000002", "2026-03-20"
     else:
         other = fixture.loc[
-            fixture["code"].eq("000002") & fixture["date"].eq("2022-07-15")
+            fixture["code"].eq("000002") & fixture["date"].eq("2026-03-26")
         ].copy()
         other["cancel_event_qty"] = 0.0
-        other_code, other_date = "000002", "2022-07-15"
+        other_code, other_date = "000002", "2026-03-26"
     _write_candidate_file(
         tmp_path, other, code=other_code, date=other_date
     )
@@ -325,14 +381,14 @@ def test_streaming_mixed_empty_file_results_match_concat(tmp_path, other_kind):
 
 def test_streaming_global_empty_error_priority(tmp_path):
     fixture = _golden_candidates()
-    outside = fixture.loc[fixture["date"].eq("2019-12-31")]
+    outside = fixture.loc[fixture["date"].eq("2026-03-20")]
     outside_root = _write_candidate_root(tmp_path / "outside", outside)
     with pytest.raises(
         ValueError, match="candidate table has no rows in the fixed training period"
     ):
         calibration.calibrate_from_candidate_root(outside_root)
 
-    invalid = fixture.loc[fixture["date"].eq("2021-06-01")].copy()
+    invalid = fixture.loc[fixture["date"].eq("2026-03-24")].copy()
     invalid["cancel_event_qty"] = 0.0
     invalid_root = _write_candidate_root(tmp_path / "invalid", invalid)
     with pytest.raises(
@@ -344,7 +400,7 @@ def test_streaming_global_empty_error_priority(tmp_path):
 def test_streaming_rejects_invalid_date_and_partition_identity(tmp_path):
     fixture = _golden_candidates()
     valid = fixture.loc[
-        fixture["code"].eq("000001") & fixture["date"].eq("2021-06-01")
+        fixture["code"].eq("000001") & fixture["date"].eq("2026-03-24")
     ].copy()
     invalid_date = valid.copy()
     invalid_date["date"] = "not-a-date"
@@ -361,7 +417,7 @@ def test_streaming_rejects_invalid_date_and_partition_identity(tmp_path):
         tmp_path / "mismatch",
         valid,
         code="999999",
-        date="2021-06-01",
+        date="2026-03-24",
     )
     with pytest.raises(ValueError, match="identity does not match partition path"):
         calibration.calibrate_from_candidate_root(mismatch_path.parents[2])
@@ -370,16 +426,16 @@ def test_streaming_rejects_invalid_date_and_partition_identity(tmp_path):
 def test_streaming_rejects_cross_file_schema_difference(tmp_path):
     fixture = _golden_candidates()
     first = fixture.loc[
-        fixture["code"].eq("000001") & fixture["date"].eq("2021-06-01")
+        fixture["code"].eq("000001") & fixture["date"].eq("2026-03-24")
     ]
     second = fixture.loc[
-        fixture["code"].eq("000002") & fixture["date"].eq("2021-06-01")
+        fixture["code"].eq("000002") & fixture["date"].eq("2026-03-24")
     ]
-    _write_candidate_file(tmp_path, first, code="000001", date="2021-06-01")
+    _write_candidate_file(tmp_path, first, code="000001", date="2026-03-24")
     malformed = (
         tmp_path
         / "code=000002"
-        / "date=2021-06-01"
+        / "date=2026-03-24"
         / "components.parquet"
     )
     malformed.parent.mkdir(parents=True)
@@ -413,6 +469,56 @@ def test_calibration_rejects_any_label_return_or_ic_column():
         calibration.calibrate_from_candidates(candidates)
 
 
+def test_windowed_calibration_rejects_cross_window_root_and_freezes_identity(
+    tmp_path,
+):
+    specs = load_formal_evaluation_specs()
+    open1h = specs.factor_windows["open1h_v1"]
+    open3m = specs.factor_windows["open3m_v1"]
+    root = _write_windowed_v2_candidate_root(
+        tmp_path / "pair_candidates" / open1h.output_token,
+        _golden_candidates(),
+        open1h,
+    )
+
+    with pytest.raises(ValueError, match="window token mismatch"):
+        calibration.calibrate_from_candidate_root(root, window_spec=open3m)
+
+    yaml_path = tmp_path / "params.yaml"
+    calibration.write_calibration_outputs_from_root(
+        root,
+        yaml_path=yaml_path,
+        report_path=tmp_path / "report.md",
+        plot_path=tmp_path / "plot.png",
+        window_spec=open1h,
+    )
+    metadata = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))["calibration"]
+    assert metadata == {
+        **metadata,
+        "factor_window_id": open1h.window_id,
+        "factor_window_token": open1h.output_token,
+        "factor_window_spec_hash": open1h.spec_hash,
+        "return_labels_read": False,
+    }
+
+
+def test_windowed_calibration_rejects_manifest_hash_mismatch(tmp_path):
+    specs = load_formal_evaluation_specs()
+    open1h = specs.factor_windows["open1h_v1"]
+    root = _write_windowed_v2_candidate_root(
+        tmp_path / "pair_candidates" / open1h.output_token,
+        _golden_candidates(),
+        open1h,
+    )
+    manifest_path = next(root.rglob("manifest.json"))
+    manifest = __import__("json").loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["metadata"]["factor_window_spec_hash"] = "wrong"
+    manifest_path.write_text(__import__("json").dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="window identity mismatch"):
+        calibration.calibrate_from_candidate_root(root, window_spec=open1h)
+
+
 def test_calibrator_reads_committed_sufficient_artifact_without_rehashing_rows(tmp_path):
     candidates = _candidates()
     expected = calibration.calibrate_from_candidates(candidates, seed=7)
@@ -423,7 +529,7 @@ def test_calibrator_reads_committed_sufficient_artifact_without_rehashing_rows(t
     write_calibration_sufficient(
         begin_artifact_generation(root),
         sufficient,
-        date="2021-01-04",
+        date="2026-03-24",
         code="000001",
         source_pair_schema_version=PAIR_CANDIDATE_SCHEMA_VERSION_V1,
     )
@@ -432,6 +538,49 @@ def test_calibrator_reads_committed_sufficient_artifact_without_rehashing_rows(t
 
     assert actual == expected
     assert actual.candidate_hash == sufficient.candidate_hash
+
+
+def test_windowed_calibrator_reads_committed_day_bucket_sufficient(tmp_path):
+    open3m = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    expected = calibration.calibrate_from_candidates(_candidates(), seed=7)
+    state = CalibrationSelectionState.create()
+    update_calibration_selection(_candidates(), state)
+    sufficient = finish_calibration_selection(state)
+    scratch = tmp_path / "scratch"
+    output = tmp_path / "output"
+    fragment = write_calibration_fragment(
+        scratch,
+        run_id="windowed-calibration-test",
+        date="2026-03-24",
+        code="000001",
+        result=sufficient,
+        artifact_metadata={
+            "factor_window_id": open3m.window_id,
+            "factor_window_token": open3m.output_token,
+            "factor_window_spec_hash": open3m.spec_hash,
+            "return_labels_read": False,
+        },
+    )
+    merge_day_fragments(
+        [fragment],
+        output_root=output,
+        scratch_root=scratch,
+        date="2026-03-24",
+        window_token=open3m.output_token,
+        window_id=open3m.window_id,
+        window_spec_hash=open3m.spec_hash,
+    )
+    root = formal_derived_day_bucket_window_root(
+        output, window_token=open3m.output_token
+    )
+
+    actual = calibration.calibrate_from_candidate_root(
+        root,
+        seed=7,
+        window_spec=open3m,
+    )
+
+    assert actual == expected
 
 
 def test_writes_frozen_overlay_markdown_and_distribution_plot(tmp_path):
@@ -449,13 +598,13 @@ def test_writes_frozen_overlay_markdown_and_distribution_plot(tmp_path):
 
     document = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     assert result.real_pair_rows == 4
-    assert document["calibration"]["train_start"] == "2020-01-02"
-    assert document["calibration"]["train_end"] == "2022-12-31"
+    assert document["calibration"]["train_start"] == "2026-03-23"
+    assert document["calibration"]["train_end"] == "2026-03-27"
     assert document["calibration"]["return_labels_read"] is False
     assert "params_set10" in document["parameter_sets"]
     assert "params_set58_pairing" in document["parameter_sets"]
     assert "pending_calibration" not in yaml_path.read_text(encoding="utf-8")
     report = report_path.read_text(encoding="utf-8")
-    assert "2020-01-02 ~ 2022-12-31" in report
+    assert "2026-03-23 ~ 2026-03-27" in report
     assert "未读取任何收益标签" in report
     assert plot_path.exists() and plot_path.stat().st_size > 0

@@ -18,8 +18,10 @@ from algobench.historical_baselines import (
     build_hist_baseline_kind,
     build_hist_baselines,
     load_hist_baseline_bundle,
+    validate_hist_baseline_bundle,
     write_hist_baselines,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
 CONDITION = {
@@ -213,6 +215,59 @@ def test_writes_date_versioned_baseline_artifacts_and_manifest(tmp_path):
     assert manifest["strict_prior_day"] is True
     assert manifest["train_start"] == "2020-01-02"
     assert manifest["schema_version"] == "hist_baseline_v1"
+
+
+def test_windowed_baselines_preserve_strict_prior_and_reject_cross_window(
+    tmp_path,
+):
+    specs = load_formal_evaluation_specs()
+    open3m = specs.factor_windows["open3m_v1"]
+    open1h = specs.factor_windows["open1h_v1"]
+    result = build_hist_baselines(
+        _activity_observations(),
+        _cancel_observations(),
+        _lifetime_observations(),
+        response_observations=_response_observations(),
+        config=_config(),
+    )
+    written = write_hist_baselines(
+        result,
+        output_root=tmp_path,
+        window_spec=open3m,
+    )
+    assert written
+    assert all(open3m.output_token in path.parts for path in written)
+    bundle = load_hist_baseline_bundle(
+        tmp_path,
+        date="2020-01-06",
+        code="000001",
+        window_spec=open3m,
+    )
+    validate_hist_baseline_bundle(
+        bundle,
+        current_date="2020-01-06",
+        code="000001",
+        window_spec=open3m,
+    )
+    for frame in bundle.values():
+        if not frame.empty:
+            assert (
+                pd.to_datetime(frame["version_date"])
+                < pd.to_datetime(frame["effective_date"])
+            ).all()
+    with pytest.raises(ValueError, match="factor_window_id mismatch"):
+        validate_hist_baseline_bundle(
+            bundle,
+            current_date="2020-01-06",
+            code="000001",
+            window_spec=open1h,
+        )
+
+
+def test_baseline_builder_rejects_forbidden_future_column():
+    observations = _activity_observations().assign(future_return=0.01)
+    with pytest.raises(ValueError, match="forbidden outcome/future columns"):
+        build_hist_baseline_kind("activity", observations, config=_config())
 
 
 def test_effective_day_files_build_one_reused_stock_index(tmp_path):

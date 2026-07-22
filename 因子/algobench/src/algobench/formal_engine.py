@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import time
 from types import MappingProxyType
@@ -36,6 +37,7 @@ from .formal_artifact_graph import (
     dependency_closure,
     persisted_artifacts,
 )
+from .formal_artifact_commit import begin_artifact_generation
 from .formal_aggregation import (
     AggregationContext,
     AggregationResult,
@@ -474,6 +476,7 @@ class PreregisterCatalog:
         path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
         *,
         frozen_parameters_path: str | Path | None = DEFAULT_FORMAL_PARAMS_FROZEN,
+        window_spec: FactorWindowSpec | None = None,
     ) -> "PreregisterCatalog":
         registry_path = Path(path)
         with registry_path.open("r", encoding="utf-8") as handle:
@@ -485,8 +488,11 @@ class PreregisterCatalog:
             if frozen_path.exists():
                 with frozen_path.open("r", encoding="utf-8") as handle:
                     frozen_document = yaml.safe_load(handle)
+                if window_spec is not None:
+                    _validate_frozen_window(frozen_document, window_spec)
                 document = _merge_frozen_parameters(document, frozen_document)
-        return cls.from_document(document)
+        catalog = cls.from_document(document)
+        return catalog.for_window(window_spec) if window_spec is not None else catalog
 
     @classmethod
     def from_document(cls, document: Mapping[str, object]) -> "PreregisterCatalog":
@@ -1271,6 +1277,7 @@ class FormalFactorEngine:
             artifacts.historical_baselines,
             current_date=artifacts.date,
             code=artifacts.code,
+            window_spec=self.config.window_spec,
         )
         phase_seconds["baseline_validation"] = (
             time.perf_counter() - baseline_validation_started
@@ -1716,6 +1723,7 @@ class FormalFactorEngine:
         day = pd.Timestamp(date).date().isoformat()
         results: list[FormalStockDayResult] = []
         telemetry: list[FactorTelemetry] = []
+        pair_execution = self.pair_execution_plan().require_valid()
         for expected_code, events in stock_day_events.items():
             pair_path = formal_pair_candidate_path(
                 self.config.output_root,
@@ -1723,11 +1731,25 @@ class FormalFactorEngine:
                 day,
                 window_token=self.config.window_spec.output_token,
             )
+            pair_root = pair_path.parent
+            pair_generation = (
+                begin_artifact_generation(pair_root)
+                if pair_execution.create_parquet_sink
+                else None
+            )
+            pair_target = (
+                PairCandidateBuildTarget(
+                    path=pair_generation.component_path("components.parquet"),
+                    is_uncommitted_unique_component=True,
+                )
+                if pair_generation is not None
+                else _unique_pair_staging_path(pair_path)
+            )
             result = self.run_stock_day(
                 events,
                 code=str(expected_code),
                 date=day,
-                pair_candidate_staging_path=_unique_pair_staging_path(pair_path),
+                pair_candidate_staging_path=pair_target,
             )
             actual = result.row.iloc[0]
             if str(actual["code"]) != str(expected_code):
@@ -1739,7 +1761,19 @@ class FormalFactorEngine:
             results.append(result)
             telemetry.extend(result.telemetry)
             if isinstance(result.pair_candidates, PairCandidateStore):
-                write_pair_candidates(result.pair_candidates, pair_path)
+                write_pair_candidates(
+                    result.pair_candidates,
+                    pair_root if pair_generation is not None else pair_path,
+                    artifact_metadata={
+                        "factor_window_id": self.config.window_spec.window_id,
+                        "factor_window_token": self.config.window_spec.output_token,
+                        "factor_window_spec_hash": self.config.window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
+                )
+                if pair_generation is not None and not pair_path.exists():
+                    pair_path.parent.mkdir(parents=True, exist_ok=True)
+                    os.link(result.pair_candidates.path, pair_path)
             if result.placebo_sufficient is not None:
                 write_placebo_sufficient(
                     result.placebo_sufficient,
@@ -1749,6 +1783,12 @@ class FormalFactorEngine:
                         day,
                         window_token=self.config.window_spec.output_token,
                     ),
+                    artifact_metadata={
+                        "factor_window_id": self.config.window_spec.window_id,
+                        "factor_window_token": self.config.window_spec.output_token,
+                        "factor_window_spec_hash": self.config.window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
                 )
             if result.pair_candidates is not None:
                 result.pair_candidates.close(remove_owned_staging=False)
@@ -1992,6 +2032,30 @@ def _contains_pending_calibration(value: object) -> bool:
     if isinstance(value, (list, tuple)):
         return any(_contains_pending_calibration(item) for item in value)
     return False
+
+
+def _validate_frozen_window(
+    document: object,
+    window_spec: FactorWindowSpec,
+) -> None:
+    if not isinstance(document, Mapping):
+        raise ValueError("frozen parameter document must be a mapping")
+    calibration = document.get("calibration")
+    if not isinstance(calibration, Mapping):
+        raise ValueError("windowed frozen parameters require calibration metadata")
+    expected = {
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+        "return_labels_read": False,
+    }
+    mismatches = {
+        key: (value, calibration.get(key))
+        for key, value in expected.items()
+        if calibration.get(key) != value
+    }
+    if mismatches:
+        raise ValueError(f"frozen parameter window identity mismatch: {mismatches}")
 
 
 def _merge_frozen_parameters(

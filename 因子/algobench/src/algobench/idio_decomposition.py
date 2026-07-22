@@ -15,6 +15,7 @@ import pandas as pd
 
 from .formal_aggregation import CoverageThresholds
 from .formal_engine import PreregisterCatalog, RegisteredSpecification, ScoreParameters
+from .formal_evaluation_specs import FactorWindowSpec
 from .formal_pairing import (
     PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
     PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -29,7 +30,12 @@ from .formal_pairing import (
 )
 from .formal_placebo import PlaceboSufficientArtifact, read_placebo_sufficient
 from .formal_primitives import sat, time_kernels
-from .formal_stage2 import validate_completed_raw_panel
+from .formal_stage2 import (
+    _validate_artifact_window,
+    _validate_catalog_window,
+    _window_manifest_fields,
+    validate_completed_raw_panel,
+)
 from .paths import (
     formal_pair_candidate_path,
     formal_panel_shard_path,
@@ -224,9 +230,11 @@ def build_idio_events(
     soft_repost_parameters: ScoreParameters,
     cancel_urgency_parameters: ScoreParameters,
     config: IdioDecompositionConfig,
+    window_spec: FactorWindowSpec | None = None,
 ) -> pd.DataFrame:
     """Create the two preregistered active-source observations per cancel."""
 
+    _reject_forbidden(liquidity_groups)
     required_groups = {"date", "code", "liquidity_group"}
     if not required_groups.issubset(liquidity_groups.columns):
         raise KeyError("liquidity group map requires date/code/liquidity_group")
@@ -275,7 +283,9 @@ def build_idio_events(
                 "cancel_seq": int(anchor.cancel_seq),
                 "event_ts": pd.Timestamp(anchor.cancel_ts),
                 "market_time_bucket": _time_bucket(
-                    pd.Timestamp(anchor.cancel_ts), config.time_bucket_seconds
+                    pd.Timestamp(anchor.cancel_ts),
+                    config.time_bucket_seconds,
+                    window_spec=window_spec,
                 ),
                 "liquidity_group": str(liquidity_group),
                 "state_key": _idio_state_key(str(anchor.state_key)),
@@ -315,6 +325,7 @@ def build_idio_events(
                 theta_wall_seconds=cancel_urgency_parameters.theta_wall_seconds,
                 theta_events=cancel_urgency_parameters.theta_events,
                 p=cancel_urgency_parameters.p,
+                window_spec=window_spec,
             ).hybrid
             rows.append(
                 {
@@ -434,35 +445,50 @@ def run_idio_decomposition_date(
     catalog: PreregisterCatalog,
     config: IdioDecompositionConfig,
     resume: bool,
+    window_spec: FactorWindowSpec | None = None,
 ) -> tuple[Path, Path, bool]:
     root = Path(output_root)
     day = str(date)
-    raw_path = formal_panel_shard_path(root, day)
+    _validate_catalog_window(catalog, window_spec)
+    window_token = window_spec.output_token if window_spec is not None else None
+    raw_path = formal_panel_shard_path(
+        root,
+        day,
+        **({"window_token": window_token} if window_token else {}),
+    )
     if not raw_path.exists():
         raise FileNotFoundError(f"raw formal panel shard is required: {raw_path}")
     raw = pd.read_parquet(raw_path)
     if not {"date", "code"}.issubset(raw.columns) or raw.duplicated(["date", "code"]).any():
         raise ValueError("raw formal panel shard has invalid stock-day identity")
     telemetry_path = validate_completed_raw_panel(
-        root, day, raw.loc[raw["date"].astype(str).eq(day)].copy()
+        root,
+        day,
+        raw.loc[raw["date"].astype(str).eq(day)].copy(),
+        window_spec=window_spec,
     )
     groups_path = Path(liquidity_group_path)
     groups = pd.read_parquet(groups_path)
+    _reject_forbidden(groups)
     codes = sorted(
         raw.loc[raw["date"].astype(str).eq(day), "code"].astype(str).str.zfill(6).unique()
     )
     pair_candidate_contract = _pair_candidate_input_contract(
-        root, codes, day
+        root, codes, day, window_spec=window_spec
     )
     input_fingerprint = _input_fingerprint(
         raw_path,
         telemetry_path,
         groups_path,
-        _iter_idio_inputs(root, codes, day),
+        _iter_idio_inputs(root, codes, day, window_spec=window_spec),
         config.config_hash,
     )
-    shard = formal_stage2_shard_path(root, IDIO_PROCESSOR_ID, day)
-    manifest_path = formal_stage2_manifest_path(root, IDIO_PROCESSOR_ID, day)
+    shard = formal_stage2_shard_path(
+        root, IDIO_PROCESSOR_ID, day, window_token=window_token
+    )
+    manifest_path = formal_stage2_manifest_path(
+        root, IDIO_PROCESSOR_ID, day, window_token=window_token
+    )
     if resume and shard.exists() and manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if (
@@ -473,6 +499,10 @@ def run_idio_decomposition_date(
             == pair_candidate_contract["pair_candidate_schema_version"]
             and manifest.get("pair_candidate_fingerprint_version")
             == pair_candidate_contract["pair_candidate_fingerprint_version"]
+            and all(
+                manifest.get(key) == value
+                for key, value in _window_manifest_fields(window_spec).items()
+            )
         ):
             return shard, manifest_path, True
     # f10 is split into cancel-first/replace-first/both specifications in the
@@ -482,11 +512,12 @@ def run_idio_decomposition_date(
     raw_spec = _specification(catalog, "f53_raw_v1")
     idio_spec = _specification(catalog, "f53_idio_v1")
     events = build_idio_events(
-        _iter_idio_inputs(root, codes, day),
+        _iter_idio_inputs(root, codes, day, window_spec=window_spec),
         groups,
         soft_repost_parameters=soft,
         cancel_urgency_parameters=urgency,
         config=config,
+        window_spec=window_spec,
     )
     decomposed = decompose_idiosyncratic_events(events, config=config)
     panel, manifest = build_idio_panel(
@@ -520,6 +551,7 @@ def run_idio_decomposition_date(
             **pair_candidate_contract,
             "raw_panel_shard": str(raw_path),
             "liquidity_group_path": str(groups_path),
+            **_window_manifest_fields(window_spec),
         },
         manifest_path,
     )
@@ -530,12 +562,28 @@ def _iter_idio_inputs(
     root: Path,
     codes: Iterable[str],
     day: str,
+    *,
+    window_spec: FactorWindowSpec | None = None,
 ) -> Iterable[tuple[PlaceboSufficientArtifact, PairCandidateStore]]:
+    window_token = window_spec.output_token if window_spec is not None else None
     for code in codes:
         sufficient = read_placebo_sufficient(
-            formal_placebo_sufficient_root(root, code, day)
+            formal_placebo_sufficient_root(
+                root,
+                code,
+                day,
+                **({"window_token": window_token} if window_token else {}),
+            ),
+            **({"window_spec": window_spec} if window_spec is not None else {}),
         )
-        pairs = read_pair_candidate_store(formal_pair_candidate_path(root, code, day))
+        pairs = _read_pair_store(
+            formal_pair_candidate_path(
+                root,
+                code,
+                day,
+                **({"window_token": window_token} if window_token else {}),
+            )
+        )
         try:
             yield sufficient, pairs
         finally:
@@ -546,12 +594,21 @@ def _pair_candidate_input_contract(
     root: Path,
     codes: Iterable[str],
     day: str,
+    *,
+    window_spec: FactorWindowSpec | None = None,
 ) -> dict[str, str]:
     versions: set[str] = set()
+    window_token = window_spec.output_token if window_spec is not None else None
     for code in codes:
-        store = read_pair_candidate_store(
-            formal_pair_candidate_path(root, code, day)
+        pair_path = formal_pair_candidate_path(
+            root,
+            code,
+            day,
+            **({"window_token": window_token} if window_token else {}),
         )
+        if window_spec is not None:
+            _validate_artifact_window(pair_path.parent, window_spec)
+        store = _read_pair_store(pair_path)
         try:
             versions.add(store.schema_version)
         finally:
@@ -569,6 +626,12 @@ def _pair_candidate_input_contract(
             "pair_candidate_fingerprint_version": "legacy_full_frame_v1",
         }
     raise ValueError(f"idio candidate inputs mix schema versions: {versions}")
+
+
+def _read_pair_store(path: Path) -> PairCandidateStore:
+    artifact_root = path.parent
+    source = artifact_root if (artifact_root / "manifest.json").is_file() else path
+    return read_pair_candidate_store(source)
 
 
 def _score_soft_repost(
@@ -648,11 +711,25 @@ def _specification(
     return matches[0]
 
 
-def _time_bucket(timestamp: pd.Timestamp, seconds: int) -> int:
-    start = timestamp.normalize() + pd.Timedelta(hours=9, minutes=30)
+def _time_bucket(
+    timestamp: pd.Timestamp,
+    seconds: int,
+    *,
+    window_spec: FactorWindowSpec | None = None,
+) -> int:
+    start_time = (
+        window_spec.evidence_start if window_spec is not None else pd.Timestamp("09:30").time()
+    )
+    end_time = (
+        window_spec.evidence_end_exclusive
+        if window_spec is not None
+        else pd.Timestamp("10:30").time()
+    )
+    start = pd.Timestamp.combine(timestamp.date(), start_time)
+    end = pd.Timestamp.combine(timestamp.date(), end_time)
     value = int((timestamp - start).total_seconds() // seconds)
-    if value < 0 or timestamp >= timestamp.normalize() + pd.Timedelta(hours=10, minutes=30):
-        raise ValueError("idio event timestamp is outside [09:30,10:30)")
+    if value < 0 or timestamp >= end:
+        raise ValueError("idio event timestamp is outside the configured factor window")
     return value
 
 
