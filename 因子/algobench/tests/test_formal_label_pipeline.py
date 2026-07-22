@@ -4,12 +4,15 @@ import json
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
 from algobench.formal_label_pipeline import (
+    FormalLabelPriceConsumer,
     FormalLabelConfig,
+    finalize_formal_label_day,
     load_rqdata_price_batch,
     run_formal_label_build,
     write_rqdata_vwap_audit,
@@ -123,6 +126,38 @@ def _run(tmp_path: Path, *, loader: SyntheticDayLoader, batch: PriceBatch, sourc
         extraction_executor_factory=ThreadPoolExecutor,
         compute_executor_factory=ThreadPoolExecutor,
     )
+
+
+def test_reusable_formal9_finalizer_uses_locked_daily_cache(formal_tmp: Path) -> None:
+    batch = _price_batch()
+    consumer = FormalLabelPriceConsumer(include_full_day_vwap=False)
+    trades = pd.DataFrame(
+        {
+            "data_time": pd.to_datetime(
+                ["2024-01-02 10:29:59", "2024-01-02 14:59:59"]
+            ),
+            "price": [10.0, 99.0],
+            "qty": [100.0, 100.0],
+        }
+    )
+    payload = consumer(
+        SimpleNamespace(date="2024-01-02", code="000001", trade=trades)
+    ).payload
+    assert "price_vwap_raw" not in payload
+
+    labels, manifest = finalize_formal_label_day(
+        output_root=formal_tmp,
+        date="2024-01-02",
+        expected_codes=("000001",),
+        payloads={"000001": payload},
+        price_batch=batch,
+        vwap_source="rqdata",
+        config_hash="config-v1",
+    )
+
+    assert labels.loc[0, "price_d1_1030_close"] == 10.0
+    assert labels.loc[0, "price_d2_vwap"] == 11.0
+    assert manifest["vwap_source"] == "rqdata"
 
 
 def test_rqdata_source_builds_one_daily_plan_and_resumes_by_fingerprint(formal_tmp: Path) -> None:

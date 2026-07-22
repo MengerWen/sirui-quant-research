@@ -25,6 +25,7 @@ from .formal_labels import (
     extract_d1_1030_close_raw,
     prepare_rqdata_price_frame,
 )
+from .formal_evaluation_specs import FormalLabelSpec
 from .paths import (
     DEFAULT_FORMAL_LABEL_CONFIG,
     DEFAULT_OUTPUT_ROOT,
@@ -86,19 +87,20 @@ class FormalLabelPriceConsumer:
     """One in-memory consumer of the scheduler's unique whole-day extraction."""
 
     emit_progress: bool = False
+    include_full_day_vwap: bool = True
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
 
-        output = ConsumerOutput(
-            payload={
-                "price_d1_1030_close_raw": extract_d1_1030_close_raw(
-                    item.trade, item.date
-                ),
-                "price_vwap_raw": aggregate_full_day_vwap_raw(item.trade),
-                "trade_rows": int(len(item.trade)),
-            }
-        )
+        payload = {
+            "price_d1_1030_close_raw": extract_d1_1030_close_raw(
+                item.trade, item.date
+            ),
+            "trade_rows": int(len(item.trade)),
+        }
+        if self.include_full_day_vwap:
+            payload["price_vwap_raw"] = aggregate_full_day_vwap_raw(item.trade)
+        output = ConsumerOutput(payload=payload)
         if self.emit_progress:
             print(
                 f"[formal][stock-day-label] date={item.date} code={item.code} "
@@ -106,6 +108,108 @@ class FormalLabelPriceConsumer:
                 flush=True,
             )
         return output
+
+
+def finalize_formal_label_day(
+    *,
+    output_root: str | Path,
+    date: str,
+    expected_codes: Sequence[str],
+    payloads: Mapping[str, Mapping[str, object]],
+    price_batch: PriceBatch,
+    vwap_source: str,
+    config_hash: str,
+    doris_vwap: pd.DataFrame | None = None,
+    fingerprint: Mapping[str, object] | None = None,
+    label_spec: FormalLabelSpec | None = None,
+    write: bool = True,
+) -> tuple[pd.DataFrame, dict[str, object]]:
+    """Assemble and optionally publish one formal9 label day from task payloads."""
+
+    day = _normalise_date(date)
+    if not day:
+        raise ValueError(f"invalid formal label date: {date!r}")
+    codes = tuple(sorted(dict.fromkeys(str(value) for value in expected_codes)))
+    if not codes:
+        raise ValueError("expected_codes must not be empty")
+    unexpected = sorted(set(payloads).difference(codes))
+    if unexpected:
+        raise ValueError(f"formal label payload contains unexpected codes: {unexpected}")
+    if vwap_source not in {"rqdata", "doris"}:
+        raise ValueError("vwap_source must be explicitly 'rqdata' or 'doris'")
+    if label_spec is not None:
+        if not isinstance(label_spec, FormalLabelSpec):
+            raise TypeError("label_spec must be a FormalLabelSpec")
+        if tuple(label_spec.return_columns) != FORMAL_RETURN_COLUMNS:
+            raise ValueError("formal label spec return columns differ from formal9")
+
+    d1 = pd.DataFrame(
+        [
+            {
+                "code": code,
+                "date": day,
+                "price_d1_1030_close_raw": payloads.get(code, {}).get(
+                    "price_d1_1030_close_raw"
+                ),
+            }
+            for code in codes
+        ]
+    )
+    labels = assemble_formal9_labels(
+        d1,
+        price_batch,
+        d1_dates=[day],
+        vwap_source=vwap_source,
+        doris_vwap=doris_vwap if vwap_source == "doris" else None,
+    )
+    if len(labels) != len(codes) or labels.duplicated(["date", "code"]).any():
+        raise ValueError("formal label finalizer violated one-row-per-stock-day")
+    created_at = pd.Timestamp.now(tz="Asia/Shanghai").isoformat()
+    labels["label_schema_version"] = (
+        label_spec.schema_version if label_spec is not None else LABEL_SCHEMA_VERSION
+    )
+    labels["vwap_source"] = vwap_source
+    labels["config_hash"] = config_hash
+    labels["price_batch_fingerprint"] = price_batch.fingerprint
+    labels["price_anchor_date"] = price_batch.anchor_date.date().isoformat()
+    if label_spec is not None:
+        labels["label_family_id"] = label_spec.family_id
+        labels["label_spec_hash"] = label_spec.spec_hash
+    labels["created_at"] = created_at
+    manifest = {
+        **dict(fingerprint or {}),
+        "schema_version": (
+            label_spec.schema_version
+            if label_spec is not None
+            else LABEL_SCHEMA_VERSION
+        ),
+        "status": "success",
+        "date": day,
+        "output_rows": int(len(labels)),
+        "valid_label_counts": {
+            column: int(labels[column].notna().sum())
+            for column in FORMAL_RETURN_COLUMNS
+        },
+        "price_anchor_date": price_batch.anchor_date.date().isoformat(),
+        "price_batch_fingerprint": price_batch.fingerprint,
+        "vwap_source": vwap_source,
+        "created_at": created_at,
+    }
+    if label_spec is not None:
+        manifest.update(
+            {
+                "label_family_id": label_spec.family_id,
+                "factor_window_id": label_spec.factor_window_id,
+                "label_spec_hash": label_spec.spec_hash,
+            }
+        )
+    if write:
+        root = Path(output_root).resolve()
+        shard = formal_label_shard_path(root, day)
+        manifest_path = formal_label_shard_manifest_path(root, day)
+        _atomic_write_parquet(labels, shard)
+        _atomic_write_json(manifest, manifest_path)
+    return labels, manifest
 
 
 def load_formal_label_config(
@@ -407,51 +511,29 @@ def run_formal_label_build(
     doris_vwap = pd.DataFrame(
         doris_vwap_rows, columns=["date", "code", "price_vwap_raw"]
     )
-    created_at = pd.Timestamp.now(tz="Asia/Shanghai").isoformat()
     for day in requested_days:
         context = contexts.get(day)
         if context is None:
             continue
         expected_codes = list(context["expected_codes"])
-        d1 = pd.DataFrame(
-            [
-                {
-                    "code": code,
-                    "date": day,
-                    "price_d1_1030_close_raw": payloads.get((day, code), {}).get(
-                        "price_d1_1030_close_raw"
-                    ),
-                }
+        labels, manifest = finalize_formal_label_day(
+            output_root=root,
+            date=day,
+            expected_codes=expected_codes,
+            payloads={
+                code: payloads[(day, code)]
                 for code in expected_codes
-            ]
-        )
-        labels = assemble_formal9_labels(
-            d1,
-            price_batch,
-            d1_dates=[day],
+                if (day, code) in payloads
+            },
+            price_batch=price_batch,
             vwap_source=vwap_source,
             doris_vwap=doris_vwap if vwap_source == "doris" else None,
+            config_hash=config_hash,
+            fingerprint=context["fingerprint"],
+            write=False,
         )
-        labels["label_schema_version"] = LABEL_SCHEMA_VERSION
-        labels["vwap_source"] = vwap_source
-        labels["config_hash"] = config_hash
-        labels["price_batch_fingerprint"] = price_batch.fingerprint
-        labels["price_anchor_date"] = price_batch.anchor_date.date().isoformat()
-        labels["created_at"] = created_at
         shard = context["shard"]
         _atomic_write_parquet(labels, shard)
-        valid_counts = {
-            column: int(labels[column].notna().sum()) for column in FORMAL_RETURN_COLUMNS
-        }
-        manifest = {
-            **context["fingerprint"],
-            "schema_version": LABEL_SCHEMA_VERSION,
-            "date": day,
-            "output_rows": int(len(labels)),
-            "valid_label_counts": valid_counts,
-            "price_anchor_date": price_batch.anchor_date.date().isoformat(),
-            "created_at": created_at,
-        }
         _atomic_write_json(manifest, context["manifest"])
         processed.append(day)
         shard_paths.append(shard)

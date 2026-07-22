@@ -46,6 +46,8 @@ from .formal_evaluation_specs import (
     EvaluationBinding,
     FactorWindowSpec,
     FormalEvaluationSpecs,
+    FormalLabelSpec,
+    IntradayLabelSpec,
     default_factor_window_spec,
     load_formal_evaluation_specs,
 )
@@ -83,11 +85,14 @@ from .formal_placebo import read_placebo_sufficient, write_placebo_sufficient
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
     DEFAULT_FORMAL_EVALUATION_CONFIG,
+    DEFAULT_FORMAL_LABEL_CONFIG,
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
+    formal_label_shard_manifest_path,
+    formal_label_shard_path,
     formal_calibration_pair_sufficient_root,
     formal_pair_candidate_root,
     formal_placebo_sufficient_root,
@@ -197,12 +202,23 @@ class FormalPanelRun:
 
 
 @dataclass(frozen=True)
+class FormalLabelFamilyRun:
+    dates: tuple[str, ...]
+    processed_dates: tuple[str, ...]
+    skipped_dates: tuple[str, ...]
+    failed_dates: tuple[str, ...]
+    shard_paths: tuple[Path, ...]
+    manifests: tuple[dict[str, object], ...]
+
+
+@dataclass(frozen=True)
 class FormalMultiWindowRun:
     dates: tuple[str, ...]
     window_runs: Mapping[str, FormalPanelRun]
     query_data_time_upper_bound: str
     consumer_order: tuple[str, ...]
     scheduler_run: object | None
+    label_runs: Mapping[str, FormalLabelFamilyRun] = field(default_factory=dict)
     complete_manifest_path: Path | None = None
 
 
@@ -1969,6 +1985,10 @@ def run_formal_windows(
     window_specs: Sequence[FactorWindowSpec] | None = None,
     evaluation_specs: Sequence[EvaluationBinding] | None = None,
     label_consumers: Sequence[tuple[str, object]] = (),
+    build_labels: bool = False,
+    formal_label_price_batch: object | None = None,
+    formal_label_config_path: str | Path = DEFAULT_FORMAL_LABEL_CONFIG,
+    formal_label_audit_report: Mapping[str, object] | None = None,
     start: str = RESEARCH_START,
     end: str = RESEARCH_END,
     workers: int = 2,
@@ -2060,6 +2080,12 @@ def run_formal_windows(
         )
 
     selected_ids = tuple(binding.evaluation_id for binding in bindings)
+    active_label_specs = tuple(
+        spec_bundle.label_families[family_id]
+        for family_id in dict.fromkeys(
+            binding.label_family_id for binding in bindings
+        )
+    ) if build_labels else ()
     query_cutoff = _query_cutoff_text(
         spec_bundle.query_data_time_upper_bound(selected_ids)
     )
@@ -2099,6 +2125,46 @@ def run_formal_windows(
     scratch_root = validate_derived_scratch_root(
         configured_scratch, output_root=root
     )
+
+    formal_label_module = None
+    intraday_label_module = None
+    intraday_code_revision = ""
+    formal_label_runtime: dict[str, object] = {}
+    if any(isinstance(value, FormalLabelSpec) for value in active_label_specs):
+        from . import formal_label_pipeline as formal_label_module
+
+        label_cfg = formal_label_module.load_formal_label_config(
+            formal_label_config_path,
+            output_root=root,
+        )
+        if label_cfg.vwap_source != "rqdata":
+            raise ValueError(
+                "shared formal-panel scheduling requires formal9 vwap.source=rqdata; "
+                "a bounded Doris slice is not a full-day VWAP"
+            )
+        price_batch = formal_label_price_batch
+        if price_batch is None:
+            price_batch = formal_label_module.load_rqdata_price_batch(label_cfg)
+        audit_report = formal_label_audit_report
+        if audit_report is None:
+            audit_report = formal_label_module.read_rqdata_vwap_audit(root)
+        formal_label_module._validate_audit(
+            audit_report,
+            price_batch.fingerprint,
+        )
+        formal_label_runtime = {
+            "config": label_cfg,
+            "price_batch": price_batch,
+            "audit_report": audit_report,
+            "implementation_hash": formal_label_module._implementation_hash(),
+            "audit_hash": formal_label_module._mapping_hash(audit_report),
+        }
+    if any(isinstance(value, IntradayLabelSpec) for value in active_label_specs):
+        from . import intraday_label_pipeline as intraday_label_module
+
+        intraday_code_revision = (
+            intraday_label_module.intraday_label_code_revision()
+        )
 
     provided_engines = dict(engines or {})
     unknown_engines = sorted(set(provided_engines).difference(window_ids))
@@ -2215,6 +2281,24 @@ def run_formal_windows(
     manifests: dict[str, list[dict[str, object]]] = {
         window.window_id: [] for window in windows
     }
+    label_contexts: dict[str, dict[str, dict[str, object]]] = {
+        value.family_id: {} for value in active_label_specs
+    }
+    label_processed: dict[str, list[str]] = {
+        value.family_id: [] for value in active_label_specs
+    }
+    label_skipped: dict[str, list[str]] = {
+        value.family_id: [] for value in active_label_specs
+    }
+    label_failed: dict[str, list[str]] = {
+        value.family_id: [] for value in active_label_specs
+    }
+    label_shard_paths: dict[str, list[Path]] = {
+        value.family_id: [] for value in active_label_specs
+    }
+    label_manifests: dict[str, list[dict[str, object]]] = {
+        value.family_id: [] for value in active_label_specs
+    }
     for day in requested_dates:
         day_universe = universe.loc[universe["date"].eq(day)].copy()
         expected_codes = sorted(day_universe["code"].astype(str).unique())
@@ -2277,13 +2361,96 @@ def run_formal_windows(
                 "availability": availability,
                 "availability_manifest": availability_manifest,
             }
+        for label_spec in active_label_specs:
+            family_id = label_spec.family_id
+            if isinstance(label_spec, FormalLabelSpec):
+                assert formal_label_module is not None
+                label_cfg = formal_label_runtime["config"]
+                price_batch = formal_label_runtime["price_batch"]
+                label_fingerprint = formal_label_module._day_fingerprint(
+                    date=day,
+                    codes=expected_codes,
+                    config_hash=label_cfg.config_hash,
+                    price_batch_fingerprint=price_batch.fingerprint,
+                    vwap_source="rqdata",
+                    implementation_hash=formal_label_runtime[
+                        "implementation_hash"
+                    ],
+                    audit_hash=formal_label_runtime["audit_hash"],
+                )
+                label_fingerprint.update(
+                    {
+                        "label_family_id": family_id,
+                        "factor_window_id": label_spec.factor_window_id,
+                        "label_spec_hash": label_spec.spec_hash,
+                    }
+                )
+                label_fingerprint["fingerprint"] = (
+                    formal_label_module._mapping_hash(label_fingerprint)
+                )
+                label_shard = formal_label_shard_path(root, day)
+                label_manifest_path = formal_label_shard_manifest_path(root, day)
+                label_complete = formal_label_module._completed_shard_matches(
+                    label_shard,
+                    label_manifest_path,
+                    label_fingerprint,
+                    len(expected_codes),
+                )
+            elif isinstance(label_spec, IntradayLabelSpec):
+                assert intraday_label_module is not None
+                label_fingerprint = intraday_label_module._day_fingerprint(
+                    date=day,
+                    codes=expected_codes,
+                    spec=label_spec,
+                    code_revision=intraday_code_revision,
+                )
+                label_shard = intraday_label_module.intraday_label_shard_path(
+                    root, family_id, day
+                )
+                label_manifest_path = (
+                    intraday_label_module.intraday_label_shard_manifest_path(
+                        root, family_id, day
+                    )
+                )
+                label_complete = intraday_label_module._completed_shard_matches(
+                    label_shard,
+                    label_manifest_path,
+                    expected=label_fingerprint,
+                    expected_rows=len(expected_codes),
+                    spec=label_spec,
+                )
+            else:
+                raise TypeError(f"unsupported label spec: {type(label_spec)!r}")
+            if resume and label_complete:
+                label_skipped[family_id].append(day)
+                label_shard_paths[family_id].append(label_shard)
+                label_manifests[family_id].append(
+                    _read_json(label_manifest_path)
+                )
+                continue
+            label_contexts[family_id][day] = {
+                "expected_codes": expected_codes,
+                "fingerprint": label_fingerprint,
+                "shard": label_shard,
+                "manifest": label_manifest_path,
+            }
     universe_prepare_seconds = time.perf_counter() - universe_prepare_started
     telemetry_day_count = max(1, len(requested_dates))
     day_preflight_per_day = day_preflight_seconds / telemetry_day_count
     day_universe_prepare_per_day = universe_prepare_seconds / telemetry_day_count
 
     panel_consumer_names = tuple(formal_panel_consumer_name(value) for value in windows)
-    label_names = tuple(str(name) for name, _ in label_consumers)
+    auto_label_consumer_names = tuple(
+        (
+            formal_label_module.CONSUMER_NAME
+            if isinstance(value, FormalLabelSpec)
+            else intraday_label_module.intraday_label_consumer_name(value)
+        )
+        for value in active_label_specs
+    )
+    label_names = auto_label_consumer_names + tuple(
+        str(name) for name, _ in label_consumers
+    )
     consumer_order = panel_consumer_names + label_names
     if len(set(consumer_order)) != len(consumer_order):
         raise ValueError("formal and label consumer names must be unique")
@@ -2294,11 +2461,20 @@ def run_formal_windows(
     plan_days = tuple(
         day
         for day in requested_dates
-        if any(day in contexts[window.window_id] for window in windows)
+        if (
+            any(day in contexts[window.window_id] for window in windows)
+            or any(
+                day in label_contexts[value.family_id]
+                for value in active_label_specs
+            )
+        )
     )
     scheduler_run = None
     finalized: dict[str, set[str]] = {
         window.window_id: set() for window in windows
+    }
+    labels_finalized: dict[str, set[str]] = {
+        value.family_id: set() for value in active_label_specs
     }
     query_telemetry: dict[str, list[object]] = defaultdict(list)
     query_telemetry_lock = threading.Lock()
@@ -2319,9 +2495,19 @@ def run_formal_windows(
 
         expected_codes_by_day = {
             day: next(
-                contexts[window.window_id][day]["expected_codes"]
-                for window in windows
-                if day in contexts[window.window_id]
+                context["expected_codes"]
+                for context in (
+                    *(
+                        contexts[window.window_id][day]
+                        for window in windows
+                        if day in contexts[window.window_id]
+                    ),
+                    *(
+                        label_contexts[value.family_id][day]
+                        for value in active_label_specs
+                        if day in label_contexts[value.family_id]
+                    ),
+                )
             )
             for day in plan_days
         }
@@ -2361,6 +2547,28 @@ def run_formal_windows(
                 _DateFilteredConsumer(
                     handler=handler,
                     active_dates=frozenset(contexts[window.window_id]),
+                ),
+            )
+        for label_spec, consumer_name in zip(
+            active_label_specs, auto_label_consumer_names
+        ):
+            if isinstance(label_spec, FormalLabelSpec):
+                handler = formal_label_module.FormalLabelPriceConsumer(
+                    emit_progress=bool(emit_stock_day_progress),
+                    include_full_day_vwap=False,
+                )
+            else:
+                handler = intraday_label_module.IntradayLabelPriceConsumer(
+                    spec=label_spec,
+                    emit_progress=bool(emit_stock_day_progress),
+                )
+            scheduler.register(
+                consumer_name,
+                _DateFilteredConsumer(
+                    handler=handler,
+                    active_dates=frozenset(
+                        label_contexts[label_spec.family_id]
+                    ),
                 ),
             )
         for name, consumer in label_consumers:
@@ -2425,6 +2633,87 @@ def run_formal_windows(
                 manifests[window_id].append(manifest)
                 finalized[window_id].add(day)
 
+            for label_spec, consumer_name in zip(
+                active_label_specs, auto_label_consumer_names
+            ):
+                family_id = label_spec.family_id
+                context = label_contexts[family_id].get(day)
+                if context is None:
+                    continue
+                family_tasks = [
+                    task
+                    for task in day_tasks
+                    if str(getattr(task, "consumer", "")) == consumer_name
+                ]
+                failed_tasks = [
+                    task
+                    for task in family_tasks
+                    if str(getattr(task, "status", "")) == "failed"
+                ]
+                if failed_tasks:
+                    sample = failed_tasks[0]
+                    raise RuntimeError(
+                        f"label consumer failed for {day} {sample.code}: "
+                        f"{sample.error}"
+                    )
+                payloads = {
+                    str(task.code): task.payload
+                    for task in family_tasks
+                    if str(getattr(task, "status", "")) == "done"
+                    and isinstance(getattr(task, "payload", None), Mapping)
+                    and not task.payload.get("resume_skipped")
+                }
+                if isinstance(label_spec, FormalLabelSpec):
+                    labels, label_manifest = (
+                        formal_label_module.finalize_formal_label_day(
+                            output_root=root,
+                            date=day,
+                            expected_codes=context["expected_codes"],
+                            payloads=payloads,
+                            price_batch=formal_label_runtime["price_batch"],
+                            vwap_source="rqdata",
+                            config_hash=formal_label_runtime["config"].config_hash,
+                            fingerprint=context["fingerprint"],
+                            label_spec=label_spec,
+                            write=False,
+                        )
+                    )
+                else:
+                    labels, label_manifest = (
+                        intraday_label_module.finalize_intraday_label_day(
+                            output_root=root,
+                            date=day,
+                            expected_codes=context["expected_codes"],
+                            payloads=payloads,
+                            spec=label_spec,
+                            code_revision=intraday_code_revision,
+                            query_data_time_upper_bound=f"{day} {query_cutoff}",
+                            write=False,
+                        )
+                    )
+                    label_manifest = {
+                        **context["fingerprint"],
+                        **label_manifest,
+                    }
+                label_manifest["multi_window_execution"] = {
+                    "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
+                    "evaluation_config_hash": spec_bundle.config_hash,
+                    "evaluation_ids": list(selected_ids),
+                    "query_data_time_upper_bound": f"{day} {query_cutoff}",
+                    "raw_extraction_shared": True,
+                    "consumer_order": list(consumer_order),
+                    "label_consumer_index": consumer_order.index(consumer_name),
+                }
+                _atomic_write_parquet(labels, context["shard"])
+                label_manifest["parquet_sha256"] = _sha256_file(
+                    context["shard"]
+                )
+                _atomic_write_json(label_manifest, context["manifest"])
+                label_processed[family_id].append(day)
+                label_shard_paths[family_id].append(context["shard"])
+                label_manifests[family_id].append(label_manifest)
+                labels_finalized[family_id].add(day)
+
         scheduler_run = scheduler.run(
             plans,
             manifest_path=scheduler_manifest,
@@ -2446,6 +2735,12 @@ def run_formal_windows(
                 failed[window_id].append(day)
             else:
                 failed[window_id].append(day)
+    for label_spec in active_label_specs:
+        family_id = label_spec.family_id
+        for day in label_contexts[family_id]:
+            if day in labels_finalized[family_id]:
+                continue
+            label_failed[family_id].append(day)
 
     order = {day: index for index, day in enumerate(requested_dates)}
     window_runs: dict[str, FormalPanelRun] = {}
@@ -2465,8 +2760,26 @@ def run_formal_windows(
             scheduler_run=scheduler_run,
         )
 
+    label_runs: dict[str, FormalLabelFamilyRun] = {}
+    for label_spec in active_label_specs:
+        family_id = label_spec.family_id
+        paired = sorted(
+            zip(label_shard_paths[family_id], label_manifests[family_id]),
+            key=lambda value: order[str(value[1]["date"])],
+        )
+        label_runs[family_id] = FormalLabelFamilyRun(
+            dates=requested_dates,
+            processed_dates=tuple(label_processed[family_id]),
+            skipped_dates=tuple(label_skipped[family_id]),
+            failed_dates=tuple(label_failed[family_id]),
+            shard_paths=tuple(value[0] for value in paired),
+            manifests=tuple(value[1] for value in paired),
+        )
+
     complete_manifest_path: Path | None = None
-    if not any(run.failed_dates for run in window_runs.values()):
+    if not any(run.failed_dates for run in window_runs.values()) and not any(
+        run.failed_dates for run in label_runs.values()
+    ):
         complete_manifest_path = (
             root
             / "formal_multiwindow"
@@ -2498,6 +2811,28 @@ def run_formal_windows(
                 }
                 for window in windows
             },
+            "labels": {
+                label_spec.family_id: {
+                    "schema_version": label_spec.schema_version,
+                    "factor_window_id": label_spec.factor_window_id,
+                    "spec_hash": label_spec.spec_hash,
+                    "processed_dates": list(
+                        label_processed[label_spec.family_id]
+                    ),
+                    "skipped_dates": list(
+                        label_skipped[label_spec.family_id]
+                    ),
+                    "manifest_paths": [
+                        str(
+                            label_contexts[label_spec.family_id][day][
+                                "manifest"
+                            ]
+                        )
+                        for day in label_processed[label_spec.family_id]
+                    ],
+                }
+                for label_spec in active_label_specs
+            },
             "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
         }
         _atomic_write_json(complete_payload, complete_manifest_path)
@@ -2508,6 +2843,7 @@ def run_formal_windows(
         query_data_time_upper_bound=query_cutoff,
         consumer_order=consumer_order,
         scheduler_run=scheduler_run,
+        label_runs=MappingProxyType(label_runs),
         complete_manifest_path=complete_manifest_path,
     )
 

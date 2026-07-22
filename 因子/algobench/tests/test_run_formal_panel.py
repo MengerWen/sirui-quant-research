@@ -247,3 +247,4 @@ def test_cli_repeated_evaluation_ids_select_multiwindow_runner(monkeypatch) -> N
     ) == 0
     assert captured["evaluation_ids"] == ids
     assert captured["evaluation_config"] == module.DEFAULT_FORMAL_EVALUATION_CONFIG
+    assert captured["build_labels"] is True

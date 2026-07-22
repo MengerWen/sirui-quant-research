@@ -24,16 +24,19 @@ from algobench.formal_panel import (
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_pair_execution import plan_pair_execution
+from algobench.formal_labels import PriceBatch, prepare_rqdata_price_frame
 from algobench.formal_placebo import empty_placebo_sufficient
 from algobench.paths import (
     formal_calibration_pair_sufficient_root,
     formal_l2_availability_manifest_path,
     formal_l2_availability_path,
+    formal_label_shard_path,
     formal_pair_candidate_root,
     formal_pair_candidate_staging_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
     formal_placebo_sufficient_root,
+    intraday_label_shard_path,
 )
 
 
@@ -616,7 +619,7 @@ class _MultiWindowEngine:
 
 
 class _RecordingWindowConsumer:
-    calls: list[tuple[str, str, str, int]] = []
+    calls: list[tuple[str, str, str, int, int]] = []
 
     def __init__(self, **kwargs):
         self.window_spec = kwargs["window_spec"]
@@ -624,12 +627,18 @@ class _RecordingWindowConsumer:
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
 
+        timestamps = pd.to_datetime(item.trade.get("data_time"), errors="coerce")
+        end = pd.Timestamp.combine(
+            pd.Timestamp(item.date).date(),
+            self.window_spec.evidence_end_exclusive,
+        )
         type(self).calls.append(
             (
                 self.window_spec.window_id,
                 str(item.date),
                 str(item.code),
                 id(item.trade),
+                int(timestamps.lt(end).sum()),
             )
         )
         return ConsumerOutput(
@@ -694,7 +703,24 @@ class _MultiWindowScheduler:
                     date=plan.date,
                     code=code,
                     order=pd.DataFrame({"code": [code]}),
-                    trade=pd.DataFrame({"code": [code]}),
+                    trade=pd.DataFrame(
+                        {
+                            "code": [code] * 5,
+                            "channel_no": [1] * 5,
+                            "seq": [1, 2, 3, 4, 5],
+                            "data_time": pd.to_datetime(
+                                [
+                                    f"{plan.date} 09:32:59.999",
+                                    f"{plan.date} 09:33:00.000",
+                                    f"{plan.date} 09:44:00.000",
+                                    f"{plan.date} 09:44:30.000",
+                                    f"{plan.date} 09:45:00.000",
+                                ]
+                            ),
+                            "price": [10.0, 99.0, 11.0, 13.0, 88.0],
+                            "qty": [100.0, 100.0, 100.0, 300.0, 100.0],
+                        }
+                    ),
                     cancel=pd.DataFrame({"code": [code]}),
                 )
                 for consumer_name, consumer in self.consumers:
@@ -752,6 +778,45 @@ def _multiwindow_finalizer(calls, *, fail_window=""):
     return finalize
 
 
+def _formal_price_batch() -> PriceBatch:
+    calendar = pd.to_datetime(
+        [DAY1, "2024-01-03", "2024-01-04", "2024-01-05"]
+    )
+    adjusted = []
+    raw = []
+    for code in ("000001", "300001"):
+        for offset, day in enumerate(calendar):
+            price = 11.0 + offset
+            adjusted.append(
+                {
+                    "code": code,
+                    "date": day,
+                    "open_adj": price,
+                    "close_adj": price + 0.5,
+                    "is_suspended": False,
+                }
+            )
+            raw.append(
+                {
+                    "code": code,
+                    "date": day,
+                    "close": price + 0.5,
+                    "low": price - 1.0,
+                    "high": price + 1.0,
+                    "total_turnover": (price + 0.25) * 100.0,
+                    "volume": 100.0,
+                }
+            )
+    return PriceBatch(
+        frame=prepare_rqdata_price_frame(
+            pd.DataFrame(adjusted), pd.DataFrame(raw)
+        ),
+        calendar=tuple(calendar),
+        fingerprint="multi-label-price-batch",
+        anchor_date=calendar[-1],
+    )
+
+
 def _run_multiwindow(
     tmp_path: Path,
     monkeypatch,
@@ -759,6 +824,7 @@ def _run_multiwindow(
     evaluation_ids=None,
     resume=False,
     fail_window="",
+    build_labels=False,
 ):
     import algobench.formal_panel as panel_module
 
@@ -794,6 +860,18 @@ def _run_multiwindow(
             window.window_id: _MultiWindowEngine(window) for window in windows
         },
         derived_scratch_root=tmp_path / "derived-scratch",
+        build_labels=build_labels,
+        formal_label_price_batch=(
+            _formal_price_batch() if build_labels else None
+        ),
+        formal_label_audit_report=(
+            {
+                "passed": True,
+                "price_batch_fingerprint": "multi-label-price-batch",
+            }
+            if build_labels
+            else None
+        ),
     )
     return result, finalizer_calls
 
@@ -894,6 +972,55 @@ def test_multiwindow_resume_checks_each_window_independently(tmp_path, monkeypat
     assert [value[0] for value in _RecordingWindowConsumer.calls] == [
         "open3m_v1"
     ]
+
+
+def test_multiwindow_builds_both_label_families_without_extra_extraction(
+    tmp_path, monkeypatch
+):
+    result, _ = _run_multiwindow(
+        tmp_path,
+        monkeypatch,
+        build_labels=True,
+    )
+
+    assert len(_MultiWindowScheduler.calls) == 1
+    assert len(_MultiWindowScheduler.calls[0]) == 1
+    assert _MultiWindowScheduler.calls[0][0].data_time_upper_bound == (
+        f"{DAY1} 10:30:00"
+    )
+    assert result.consumer_order == (
+        "formal_panel_win0930_1030",
+        "formal_panel_win0930_0933",
+        "formal_labels_d1_1030",
+        "intraday_label_intraday_vwap_0944_0945_from_0933_v1",
+    )
+    assert set(result.label_runs) == {
+        "formal9_d1_1030_v1",
+        "intraday_vwap_0944_0945_from_0933_v1",
+    }
+    assert all(
+        run.processed_dates == (DAY1,) for run in result.label_runs.values()
+    )
+    formal9 = pd.read_parquet(formal_label_shard_path(tmp_path, DAY1))
+    intraday = pd.read_parquet(
+        intraday_label_shard_path(
+            tmp_path,
+            "intraday_vwap_0944_0945_from_0933_v1",
+            DAY1,
+        )
+    )
+    assert formal9["vwap_source"].unique().tolist() == ["rqdata"]
+    assert formal9["label_family_id"].unique().tolist() == [
+        "formal9_d1_1030_v1"
+    ]
+    assert intraday.loc[
+        0, "ret_intraday_vwap_0944_0945_from_d1_0933_last"
+    ] == pytest.approx(0.25)
+    evidence_counts = {
+        window_id: count
+        for window_id, _day, _code, _raw_id, count in _RecordingWindowConsumer.calls
+    }
+    assert evidence_counts == {"open1h_v1": 5, "open3m_v1": 1}
 
 
 def _run(

@@ -193,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg,
             evaluation_config=args.evaluation_config,
             evaluation_ids=tuple(args.evaluation_ids),
+            build_labels=True,
             **common,
         )
         processed_count = sum(
@@ -205,7 +206,10 @@ def main(argv: list[str] | None = None) -> int:
             sorted(
                 {
                     day
-                    for run in result.window_runs.values()
+                    for run in (
+                        *result.window_runs.values(),
+                        *getattr(result, "label_runs", {}).values(),
+                    )
                     for day in run.failed_dates
                 }
             )
