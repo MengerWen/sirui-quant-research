@@ -57,6 +57,7 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     text = RUNNER.read_text(encoding="utf-8")
     ordered = (
         "formal_study_control.py preflight",
+        "python -u scripts/build_liquidity_groups.py",
         "--phase calibration",
         "scripts/calibrate_kernel_scales.py",
         "scripts/build_hist_baselines.py",
@@ -70,6 +71,9 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     for value in ordered:
         position = text.index(value, position) + len(value)
     assert "for WINDOW_ID in open1h_v1 open3m_v1" in text
+    assert text.count("python -u scripts/build_liquidity_groups.py") == 1
+    assert "SIRUI_LIQUIDITY_MEMBERSHIP_HASH" in text
+    assert "liquidity_group_2026q2_dates_v1.parquet" in text
     assert "interday_open1h_formal9_v1" in text
     assert "intraday_open3m_vwap0944_0945_v1" in text
     assert "--train-artifact-mode sufficient" in text

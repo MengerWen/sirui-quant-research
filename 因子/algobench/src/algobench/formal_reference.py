@@ -54,6 +54,30 @@ FORMAL_L1_DATASET_COLUMNS = {
         "schema_version",
         "fetched_at",
     ),
+    "turnover": (
+        "code",
+        "date",
+        "turnover_rate",
+        "source",
+        "provider",
+        "schema_version",
+        "fetched_at",
+    ),
+    "daily_price": (
+        "code",
+        "date",
+        "close",
+        "high",
+        "low",
+        "total_turnover",
+        "volume",
+        "num_trades",
+        "is_suspended",
+        "source",
+        "provider",
+        "schema_version",
+        "fetched_at",
+    ),
 }
 FORMAL_UNIVERSE_COLUMNS = (
     "code",
@@ -233,6 +257,50 @@ def load_formal_universe(
     if universe.duplicated(["date", "code"]).any():
         raise FormalReferenceError("formal L1 universe contains duplicate code/date keys")
     return universe
+
+
+def load_formal_turnover(
+    cfg: BenchConfig,
+    *,
+    start_date: str,
+    end_date: str,
+) -> pd.DataFrame:
+    """Read locked L1 turnover_rate rows for an explicit historical range."""
+
+    start = _canonical_date(start_date, label="turnover start_date")
+    end = _canonical_date(end_date, label="turnover end_date")
+    frame = _read_l1_dataset(
+        cfg,
+        "turnover",
+        required_columns=("code", "date", "turnover_rate"),
+        start_date=start,
+        end_date=end,
+    )
+    frame["code"] = frame["code"].astype("string").str.zfill(6)
+    frame["date"] = frame["date"].map(_cached_date)
+    return frame.loc[frame["date"].between(start, end)].reset_index(drop=True)
+
+
+def load_formal_tradability(
+    cfg: BenchConfig,
+    *,
+    start_date: str,
+    end_date: str,
+) -> pd.DataFrame:
+    """Read locked daily suspension state used by the calibration universe."""
+
+    start = _canonical_date(start_date, label="tradability start_date")
+    end = _canonical_date(end_date, label="tradability end_date")
+    frame = _read_l1_dataset(
+        cfg,
+        "daily_price",
+        required_columns=("code", "date", "is_suspended"),
+        start_date=start,
+        end_date=end,
+    )
+    frame["code"] = frame["code"].astype("string").str.zfill(6)
+    frame["date"] = frame["date"].map(_cached_date)
+    return frame.loc[frame["date"].between(start, end)].reset_index(drop=True)
 
 
 def _read_l1_dataset(

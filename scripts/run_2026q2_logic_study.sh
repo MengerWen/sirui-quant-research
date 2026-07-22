@@ -38,6 +38,7 @@ sha256sum \
   scripts/run_2026q2_logic_study.sh \
   scripts/run_formal_panel.py \
   scripts/calibrate_kernel_scales.py \
+  scripts/build_liquidity_groups.py \
   scripts/build_hist_baselines.py \
   scripts/build_nonrandom_placebo.py \
   scripts/build_idio_decomposition.py \
@@ -94,6 +95,21 @@ EVALUATION_BINDINGS=(
   --evaluation-id interday_open1h_formal9_v1
   --evaluation-id intraday_open3m_vwap0944_0945_v1
 )
+
+LIQUIDITY_ROOT="$ROOT/calibration/liquidity"
+guarded "q2_liquidity_groups_$SHORT_REVISION" "$LIQUIDITY_ROOT" \
+  python -u scripts/build_liquidity_groups.py \
+    --reference-output-root "$REFERENCE_ROOT" \
+    --output-root "$LIQUIDITY_ROOT"
+LIQUIDITY_MEMBERSHIP="$LIQUIDITY_ROOT/liquidity_group_2026q2_calibweek_v1.parquet"
+LIQUIDITY_MAPPING="$LIQUIDITY_ROOT/liquidity_group_2026q2_dates_v1.parquet"
+LIQUIDITY_MANIFEST="$LIQUIDITY_ROOT/MANIFEST.json"
+test -s "$LIQUIDITY_MEMBERSHIP"
+test -s "$LIQUIDITY_MAPPING"
+test -s "$LIQUIDITY_MANIFEST"
+LIQUIDITY_MEMBERSHIP_HASH="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["membership_hash"])' "$LIQUIDITY_MANIFEST")"
+test "${#LIQUIDITY_MEMBERSHIP_HASH}" -eq 64
+export SIRUI_LIQUIDITY_MEMBERSHIP_HASH
 
 guarded "q2_calibration_panel_$SHORT_REVISION" "$ROOT/performance/query_telemetry.jsonl" \
   python -u scripts/run_formal_panel.py \
@@ -169,7 +185,7 @@ for DAY in $(<"$DATES_FILE"); do
     guarded "q2_idio_${WINDOW_ID}_${DAY_TOKEN}" "$ROOT/panel_stage2_idio" \
       python -u scripts/build_idio_decomposition.py \
         --date "$DAY" \
-        --liquidity-groups "$ROOT/anchors/liquidity_group_2026q2_calibweek_v1.parquet" \
+        --liquidity-groups "$LIQUIDITY_MAPPING" \
         --output-root "$ROOT" \
         --registry "$REGISTRY" \
         --evaluation-config "$EVALUATION_CONFIG" \
