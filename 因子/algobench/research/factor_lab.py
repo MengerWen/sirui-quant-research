@@ -2,8 +2,8 @@
 """Notebook-facing factor evaluation lab.
 
 Exploratory layer on top of the frozen outputs: reads the daily factor panel
-and evaluates any (code, date, value) factor against PLAN §7's nine formal
-D1-10:30 labels.  Historical ret_cc/co/oc labels remain available only through
+and evaluates any (code, date, value) factor against configured formal label
+families. Historical ret_cc/co/oc labels remain available only through
 ``evaluate(..., labels="legacy")``.
 
 This module never writes to outputs/ and never touches pipeline code; results
@@ -26,6 +26,7 @@ import glob
 import re
 import sys
 from pathlib import Path
+from typing import Mapping
 
 import numpy as np
 import pandas as pd
@@ -39,10 +40,18 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_labels import FORMAL_PRICE_COLUMNS, FORMAL_RETURN_COLUMNS
+from algobench.formal_evaluation_specs import (
+    FormalLabelSpec,
+    IntradayLabelSpec,
+    load_formal_evaluation_specs,
+)
+from algobench.formal_naming import render_formal_column_for_window
 from algobench.paths import (
+    DEFAULT_FORMAL_EVALUATION_CONFIG,
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_OUTPUT_ROOT,
     formal_label_root,
+    intraday_label_root,
     formal_panel_root,
     formal_stage2_root,
 )
@@ -53,6 +62,7 @@ FORMAL_LABEL_SHARD_DIR = formal_label_root(DEFAULT_OUTPUT_ROOT) / "shards"
 FORMAL_PANEL_SHARD_DIR = formal_panel_root(DEFAULT_OUTPUT_ROOT) / "shards"
 FORMAL_STAGE2_PROCESSORS = ("nonrandom_placebo_v1", "idiosyncratic_active_v1")
 FORMAL_PREREGISTER_PATH = DEFAULT_FORMAL_FACTOR_PREREGISTER
+FORMAL_EVALUATION_CONFIG = DEFAULT_FORMAL_EVALUATION_CONFIG
 ACTIVE_FORMAL_STATUSES = frozenset({"preregistered", "running", "retained"})
 
 HORIZONS = (1, 2, 3)
@@ -61,6 +71,43 @@ MIN_NAMES = 30
 GROUPS = 10
 
 _PRICE_CACHE: dict[str, pd.DataFrame] = {}
+
+
+class LabelFamilyMetadata:
+    __slots__ = (
+        "family_id",
+        "schema_version",
+        "shard_root",
+        "price_columns",
+        "return_columns",
+        "nw_lags",
+        "default_dist_label",
+        "default_daily_label",
+        "spec_hash",
+    )
+
+    def __init__(
+        self,
+        *,
+        family_id: str,
+        schema_version: str,
+        shard_root: Path,
+        price_columns: tuple[str, ...],
+        return_columns: tuple[str, ...],
+        nw_lags: Mapping[str, int],
+        default_dist_label: str,
+        default_daily_label: str,
+        spec_hash: str,
+    ) -> None:
+        self.family_id = family_id
+        self.schema_version = schema_version
+        self.shard_root = shard_root
+        self.price_columns = price_columns
+        self.return_columns = return_columns
+        self.nw_lags = dict(nw_lags)
+        self.default_dist_label = default_dist_label
+        self.default_daily_label = default_daily_label
+        self.spec_hash = spec_hash
 
 
 def load_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame:
@@ -88,12 +135,22 @@ def load_formal_panel(
     start: str | None = None,
     end: str | None = None,
     columns: list[str] | None = None,
+    *,
+    output_root: str | Path | None = None,
+    window_token: str | None = None,
+    preregister_path: str | Path | None = None,
 ) -> pd.DataFrame:
-    """Load schema-validated formal 09:30--10:30 daily shards."""
+    """Load schema-validated formal daily shards for one factor window."""
 
-    files = sorted(FORMAL_PANEL_SHARD_DIR.glob("date=*.parquet"))
+    resolved_output = Path(output_root) if output_root is not None else DEFAULT_OUTPUT_ROOT
+    panel_shard_dir = (
+        formal_panel_root(resolved_output, window_token=window_token) / "shards"
+        if window_token is not None
+        else FORMAL_PANEL_SHARD_DIR
+    )
+    files = sorted(panel_shard_dir.glob("date=*.parquet"))
     if not files:
-        raise FileNotFoundError(f"no formal panel shards under {FORMAL_PANEL_SHARD_DIR}")
+        raise FileNotFoundError(f"no formal panel shards under {panel_shard_dir}")
     if columns is not None:
         if not isinstance(columns, list) or any(
             not isinstance(column, str) or not column for column in columns
@@ -146,7 +203,11 @@ def load_formal_panel(
     if panel.duplicated(["code", "date"]).any():
         raise ValueError("formal panel shards contain duplicate code-date keys")
     for processor_id in FORMAL_STAGE2_PROCESSORS:
-        stage2_dir = formal_stage2_root(DEFAULT_OUTPUT_ROOT, processor_id) / "shards"
+        stage2_dir = formal_stage2_root(
+            resolved_output,
+            processor_id,
+            window_token=window_token,
+        ) / "shards"
         stage2_files = sorted(stage2_dir.glob("date=*.parquet"))
         if not stage2_files:
             continue
@@ -200,7 +261,10 @@ def load_formal_panel(
             if overlap:
                 raise ValueError(f"{processor_id} duplicates formal columns: {sorted(overlap)}")
             panel = panel.merge(stage2, on=["code", "date"], how="left", validate="one_to_one")
-    active_columns, blocked_columns = _formal_inventory_columns()
+    active_columns, blocked_columns = _formal_inventory_columns(
+        window_token=window_token,
+        preregister_path=preregister_path,
+    )
     if requested_columns is not None:
         missing = [
             column for column in requested_columns if column not in panel.columns
@@ -241,8 +305,13 @@ def load_formal_panel(
     return panel.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
 
 
-def _formal_inventory_columns() -> tuple[list[str], list[str]]:
-    document = yaml.safe_load(Path(FORMAL_PREREGISTER_PATH).read_text(encoding="utf-8"))
+def _formal_inventory_columns(
+    *,
+    window_token: str | None = None,
+    preregister_path: str | Path | None = None,
+) -> tuple[list[str], list[str]]:
+    source = Path(preregister_path or FORMAL_PREREGISTER_PATH)
+    document = yaml.safe_load(source.read_text(encoding="utf-8"))
     if not isinstance(document, dict) or not isinstance(document.get("records"), list):
         raise ValueError("formal preregister records are unavailable")
     active: list[str] = []
@@ -250,6 +319,8 @@ def _formal_inventory_columns() -> tuple[list[str], list[str]]:
     for record in document["records"]:
         status = str(record.get("status", ""))
         column = str(record.get("formal_column", ""))
+        if window_token is not None:
+            column = render_formal_column_for_window(column, window_token)
         if status in ACTIVE_FORMAL_STATUSES:
             active.append(column)
         elif status == "blocked":
@@ -310,11 +381,86 @@ def load_formal9_labels(
 ) -> pd.DataFrame:
     """Load completed PLAN §7 daily shards, including ten auditable prices."""
 
+    specs = load_formal_evaluation_specs(FORMAL_EVALUATION_CONFIG)
+    spec = specs.label_families["formal9_d1_1030_v1"]
+    metadata = _metadata_from_spec(spec, shard_root=FORMAL_LABEL_SHARD_DIR)
+    return _load_label_shards(metadata, days=days)
+
+
+def label_family_metadata(
+    family_id: str,
+    *,
+    evaluation_config: str | Path = FORMAL_EVALUATION_CONFIG,
+    output_root: str | Path = DEFAULT_OUTPUT_ROOT,
+) -> LabelFamilyMetadata:
+    specs = load_formal_evaluation_specs(evaluation_config)
+    try:
+        spec = specs.label_families[str(family_id)]
+    except KeyError as exc:
+        raise ValueError(f"unknown label family: {family_id!r}") from exc
+    shard_root = (
+        formal_label_root(output_root) / "shards"
+        if isinstance(spec, FormalLabelSpec)
+        else intraday_label_root(output_root, spec.family_id) / "shards"
+    )
+    return _metadata_from_spec(spec, shard_root=shard_root)
+
+
+def load_label_family(
+    family_id: str,
+    days: list[str] | tuple[str, ...] | None = None,
+    *,
+    evaluation_config: str | Path = FORMAL_EVALUATION_CONFIG,
+    output_root: str | Path = DEFAULT_OUTPUT_ROOT,
+) -> pd.DataFrame:
+    """Load one configured label family with its exact declared schema."""
+
+    metadata = label_family_metadata(
+        family_id,
+        evaluation_config=evaluation_config,
+        output_root=output_root,
+    )
+    return _load_label_shards(metadata, days=days)
+
+
+def _metadata_from_spec(
+    spec: FormalLabelSpec | IntradayLabelSpec,
+    *,
+    shard_root: Path,
+) -> LabelFamilyMetadata:
+    returns = tuple(spec.return_columns)
+    if not returns:
+        raise ValueError(f"label family {spec.family_id!r} has no return columns")
+    preferred = "ret_d2_close_from_d1_1030_close"
+    default = preferred if preferred in returns else returns[0]
+    return LabelFamilyMetadata(
+        family_id=spec.family_id,
+        schema_version=spec.schema_version,
+        shard_root=Path(shard_root),
+        price_columns=tuple(spec.price_columns),
+        return_columns=returns,
+        nw_lags=dict(spec.nw_lags),
+        default_dist_label=default,
+        default_daily_label=default,
+        spec_hash=spec.spec_hash,
+    )
+
+
+def _load_label_shards(
+    metadata: LabelFamilyMetadata,
+    *,
+    days: list[str] | tuple[str, ...] | None = None,
+) -> pd.DataFrame:
     requested = {str(day) for day in days} if days is not None else None
-    files = sorted(FORMAL_LABEL_SHARD_DIR.glob("date=*.parquet"))
+    files = sorted(metadata.shard_root.glob("date=*.parquet"))
     if not files:
-        raise FileNotFoundError(f"no formal label shards under {FORMAL_LABEL_SHARD_DIR}")
-    required = ["code", "date", *FORMAL_PRICE_COLUMNS, *FORMAL_RETURN_COLUMNS]
+        raise FileNotFoundError(f"no label shards under {metadata.shard_root}")
+    required = [
+        "code",
+        "date",
+        *metadata.price_columns,
+        *metadata.return_columns,
+    ]
     frames: list[pd.DataFrame] = []
     for path in files:
         shard_day = path.stem.split("=", 1)[1]
@@ -323,19 +469,27 @@ def load_formal9_labels(
         frame = pd.read_parquet(path)
         missing = sorted(set(required).difference(frame.columns))
         if missing:
-            raise ValueError(f"formal label shard {path.name} missing columns: {missing}")
+            raise ValueError(f"label shard {path.name} missing columns: {missing}")
         frame = frame.loc[:, required].copy()
-        frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+        frame["date"] = pd.to_datetime(
+            frame["date"], errors="coerce"
+        ).dt.strftime("%Y-%m-%d")
         if frame["date"].isna().any() or not frame["date"].eq(shard_day).all():
-            raise ValueError(f"formal label shard date mismatch: {path.name}")
-        frame["code"] = frame["code"].astype(str)
+            raise ValueError(f"label shard date mismatch: {path.name}")
+        frame["code"] = frame["code"].astype(str).str.zfill(6)
         frames.append(frame)
-    if not frames:
-        return pd.DataFrame(columns=required)
-    labels = pd.concat(frames, ignore_index=True)
+    labels = (
+        pd.concat(frames, ignore_index=True)
+        if frames
+        else pd.DataFrame(columns=required)
+    )
     if labels.duplicated(["code", "date"]).any():
-        raise ValueError("formal label shards contain duplicate code-date keys")
-    return labels.sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
+        raise ValueError("label shards contain duplicate code-date keys")
+    labels = labels.sort_values(["date", "code"], kind="mergesort").reset_index(
+        drop=True
+    )
+    labels.attrs["label_family_metadata"] = metadata
+    return labels
 
 
 def _normalise_factor(factor: pd.DataFrame | pd.Series) -> pd.DataFrame:
@@ -373,7 +527,14 @@ def _nw_tstat(ics: pd.Series, lag: int) -> float:
     return mu / np.sqrt(s / n)
 
 
-def _label_lag(label: str) -> int:
+def _label_lag(label: str, nw_lags: Mapping[str, int] | None = None) -> int:
+    if nw_lags is not None:
+        if label not in nw_lags:
+            raise ValueError(f"label metadata has no Newey-West lag for {label!r}")
+        lag = int(nw_lags[label])
+        if lag <= 0:
+            raise ValueError(f"Newey-West lag must be positive for {label!r}")
+        return lag
     legacy = re.fullmatch(r"ret_(?:cc|co|oc)_([123])d", label)
     if legacy:
         return NW_LAGS[int(legacy.group(1))]
@@ -392,16 +553,20 @@ def evaluate(
     daily_label: str | None = None,
     save_dir: str | Path | None = None,
     labels: str = "formal9",
+    evaluation_config: str | Path = FORMAL_EVALUATION_CONFIG,
+    output_root: str | Path = DEFAULT_OUTPUT_ROOT,
+    label_data: pd.DataFrame | None = None,
+    label_metadata_value: LabelFamilyMetadata | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Evaluate one factor against formal9 (default) or explicit legacy labels.
+    """Evaluate one factor against formal9, legacy, or a configured family.
 
     Returns a dict of tables:
       summary      per label: mean/ICIR/pos-share of daily Spearman RankIC,
-                   Newey-West t (fixed lag 1/2/4 by horizon), naive t, Pearson mean
+                   metadata-driven Newey-West t, naive t, Pearson mean
       daily        per date x label: n, rank_ic, pearson_ic
       weekly       ISO-week stability: mean RankIC, pos-day share, n_days
       groups       40 average-rank quantile groups: avg size, factor mean,
-                   mean forward return (bps) and label NA rate for all 9 labels
+                   mean forward return (bps) and label NA rate for every label
       bins         100 equal-width bins (fixed [0,1] for share factors, else
                    min-max), pooled: count and mean returns; empty bins kept
       diagnostics  per-day cross-section health: zero share, unique values,
@@ -413,17 +578,41 @@ def evaluate(
     fac = _normalise_factor(factor)
     days = sorted(fac["date"].unique())
     if labels == "formal9":
-        lab = load_formal9_labels(days)
-        label_order = list(FORMAL_RETURN_COLUMNS)
-        dist_label = dist_label or "ret_d2_close_from_d1_1030_close"
-        daily_label = daily_label or "ret_d2_close_from_d1_1030_close"
+        lab = label_data.copy() if label_data is not None else load_formal9_labels(days)
+        metadata = label_metadata_value or _metadata_from_spec(
+            load_formal_evaluation_specs(evaluation_config).label_families["formal9_d1_1030_v1"],
+            shard_root=FORMAL_LABEL_SHARD_DIR,
+        )
+        label_order = list(metadata.return_columns)
+        label_lags = dict(metadata.nw_lags)
+        dist_label = dist_label or metadata.default_dist_label
+        daily_label = daily_label or metadata.default_daily_label
     elif labels == "legacy":
         lab = build_labels(days)
         label_order = [f"ret_{family}_{horizon}d" for family in FAMILIES for horizon in HORIZONS]
+        label_lags = {label: _label_lag(label) for label in label_order}
         dist_label = dist_label or "ret_cc_1d"
         daily_label = daily_label or "ret_co_1d"
     else:
-        raise ValueError("labels must be 'formal9' or 'legacy'")
+        metadata = label_metadata_value or label_family_metadata(
+            labels,
+            evaluation_config=evaluation_config,
+            output_root=output_root,
+        )
+        lab = (
+            label_data.copy()
+            if label_data is not None
+            else load_label_family(
+                labels,
+                days,
+                evaluation_config=evaluation_config,
+                output_root=output_root,
+            )
+        )
+        label_order = list(metadata.return_columns)
+        label_lags = dict(metadata.nw_lags)
+        dist_label = dist_label or metadata.default_dist_label
+        daily_label = daily_label or metadata.default_daily_label
     missing_labels = sorted(set(label_order).difference(lab.columns))
     if missing_labels:
         raise ValueError(f"label table missing expected columns: {missing_labels}")
@@ -469,7 +658,10 @@ def evaluate(
             "icir_raw": ics.mean() / std if ok else np.nan,
             "pos_share": (ics > 0).mean() if len(ics) else np.nan,
             "t_naive": ics.mean() / std * np.sqrt(len(ics)) if ok else np.nan,
-            "t_nw": _nw_tstat(g.set_index("date")["rank_ic"].sort_index(), _label_lag(g.name)),
+            "t_nw": _nw_tstat(
+                g.set_index("date")["rank_ic"].sort_index(),
+                _label_lag(str(g.name), label_lags),
+            ),
             "mean_pearson": g["pearson_ic"].mean(),
         })
 
@@ -526,7 +718,16 @@ def evaluate(
         "bins": bins, "diagnostics": diagnostics, "availability": availability,
     }
     if plots:
-        _charts(name, out, merged, dist_label, daily_label, save_dir, label_order)
+        _charts(
+            name,
+            out,
+            merged,
+            dist_label,
+            daily_label,
+            save_dir,
+            label_order,
+            label_lags,
+        )
     return out
 
 
@@ -538,6 +739,7 @@ FAMILY_COLORS = {
     "open": "#e08214",
     "close": "#31629f",
     "vwap": "#2f9e63",
+    "label": "#7656a5",
 }
 HZ_LS = {1: "-", 2: "--", 3: ":"}
 
@@ -549,7 +751,7 @@ def _label_parts(label: str) -> tuple[str, int]:
     formal = re.fullmatch(r"ret_d([234])_(open|close|vwap)_from_d1_1030_close", label)
     if formal:
         return formal.group(2), int(formal.group(1)) - 1
-    raise ValueError(f"unknown label name: {label}")
+    return "label", 1
 
 
 def _finish(fig, save_dir, name: str, chart: str) -> None:
@@ -561,13 +763,22 @@ def _finish(fig, save_dir, name: str, chart: str) -> None:
     plt.show()
 
 
-def _charts(name, out, merged, dist_label, daily_label, save_dir, label_order) -> None:
+def _charts(
+    name,
+    out,
+    merged,
+    dist_label,
+    daily_label,
+    save_dir,
+    label_order,
+    label_lags,
+) -> None:
     summary, daily = out["summary"], out["daily"]
     grp, bins, av = out["groups"], out["bins"], out["availability"]
     dates = sorted(daily["date"].unique())
     xpos = list(range(len(dates)))
 
-    # 1) quantile-group mean forward return, all nine labels
+    # 1) quantile-group mean forward return for the configured family
     fig, ax = plt.subplots(figsize=(10, 5))
     for lc in label_order:
         fam, hz = _label_parts(lc)
@@ -576,7 +787,11 @@ def _charts(name, out, merged, dist_label, daily_label, save_dir, label_order) -
     ax.legend(ncol=3, fontsize=8, framealpha=0.9)
     ax.set_xlabel("factor quantile group (low → high)")
     ax.set_ylabel("mean forward return (bps)")
-    ax.set_title(f"{name}: {len(grp)}-group mean forward return, all 9 labels", fontsize=10)
+    ax.set_title(
+        f"{name}: {len(grp)}-group mean forward return, "
+        f"{len(label_order)} configured label(s)",
+        fontsize=10,
+    )
     _finish(fig, save_dir, name, "group_returns_all_labels")
 
     # 2) factor distribution + mean return by factor value (shared factor-value axis)
@@ -605,7 +820,7 @@ def _charts(name, out, merged, dist_label, daily_label, save_dir, label_order) -
     ax2.set_ylabel(f"{dist_label} (bps)")
     _finish(fig, save_dir, name, "distribution_and_bins")
 
-    # 3) daily RankIC (primary label) above all-9 cumulative, shared date axis
+    # 3) daily RankIC (primary label) above all-label cumulative, shared date axis
     fig, (ax1, ax2) = plt.subplots(
         2, 1, figsize=(10, 8), sharex=True, gridspec_kw={"height_ratios": [1.0, 1.2]}
     )
@@ -616,7 +831,8 @@ def _charts(name, out, merged, dist_label, daily_label, save_dir, label_order) -
     ax1.set_ylabel(f"daily RankIC ({daily_label})")
     ax1.set_title(
         f"{name}: daily RankIC vs {daily_label} + cumulative (top); "
-        "cumulative RankIC all 9 labels (bottom)", fontsize=10,
+        f"cumulative RankIC for {len(label_order)} configured label(s) (bottom)",
+        fontsize=10,
     )
     for lc in label_order:
         fam, hz = _label_parts(lc)
@@ -648,7 +864,8 @@ def _charts(name, out, merged, dist_label, daily_label, save_dir, label_order) -
     ax.axhline(2, color="#999", lw=0.7, ls="--")
     ax.axhline(-2, color="#999", lw=0.7, ls="--")
     ax.axhline(0, color="#999", lw=0.5)
-    ax.set_title("Newey-West t by label (lag 1/2/4)", fontsize=10)
+    lags = "/".join(str(value) for value in sorted(set(label_lags.values())))
+    ax.set_title(f"Newey-West t by label (configured lag {lags})", fontsize=10)
 
     ax = axes[1, 0]
     families = list(dict.fromkeys(_label_parts(label)[0] for label in label_order))
