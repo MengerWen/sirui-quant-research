@@ -119,10 +119,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--study-config", type=Path, default=None)
     parser.add_argument("--window-id")
-    parser.add_argument("--min-stock-activity-days", type=int, default=20)
+    parser.add_argument("--min-stock-activity-days", type=int, default=3)
     parser.add_argument("--min-group-activity-days", type=int, default=100)
     parser.add_argument("--min-stock-condition-observations", type=int, default=50)
     parser.add_argument("--min-group-condition-observations", type=int, default=200)
+    parser.add_argument("--min-stock-activity-distinct-dates", type=int, default=3)
+    parser.add_argument("--min-group-activity-distinct-dates", type=int, default=3)
+    parser.add_argument("--min-stock-condition-distinct-dates", type=int, default=3)
+    parser.add_argument("--min-group-condition-distinct-dates", type=int, default=3)
     return parser
 
 
@@ -153,6 +157,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         min_group_activity_days=args.min_group_activity_days,
         min_stock_condition_observations=args.min_stock_condition_observations,
         min_group_condition_observations=args.min_group_condition_observations,
+        min_stock_activity_distinct_dates=args.min_stock_activity_distinct_dates,
+        min_group_activity_distinct_dates=args.min_group_activity_distinct_dates,
+        min_stock_condition_distinct_dates=args.min_stock_condition_distinct_dates,
+        min_group_condition_distinct_dates=args.min_group_condition_distinct_dates,
         train_start=(study.calibration.start if study else TRAIN_START),
         train_end=(study.calibration.end if study else TRAIN_END),
         research_start=(study.evaluation.start if study else RESEARCH_START),

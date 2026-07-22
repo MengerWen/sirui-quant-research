@@ -134,6 +134,10 @@ def _config() -> BaselineBuildConfig:
         min_group_activity_days=2,
         min_stock_condition_observations=2,
         min_group_condition_observations=2,
+        min_stock_activity_distinct_dates=1,
+        min_group_activity_distinct_dates=1,
+        min_stock_condition_distinct_dates=1,
+        min_group_condition_distinct_dates=1,
     )
 
 
@@ -308,10 +312,10 @@ def test_per_kind_build_matches_frozen_interleaved_output_hashes():
         "response_latency": _response_observations(),
     }
     expected_hashes = {
-        "activity": "e10e131fa01c63050b86c1def8b6cf21436d4dfe06ff1a9eca32ea5d0687d682",
-        "cancel_intensity": "1536a95df704555dbdb476929fd3649c26073e3bd07a04e137c488f8c027a27d",
-        "lifetime": "0e51ee8d775b4c28acd3c28851d99867c8a86bb1ffa394d13ee20ae90c5470c9",
-        "response_latency": "fd1444c154a15088e97a5d847225b40d61043dc79cbc54842f5445237922093d",
+        "activity": "ca175478a485a800ec524265cedc40f6c418be97aa95ac7bdce84ecf1366d468",
+        "cancel_intensity": "c6849fa984f7b9759946e248d42d3b9da32f2ce4144cf33dec133d69b295e94b",
+        "lifetime": "37ed8faaa0ffb3a1e51f041bc89bf801f6808d6c33e2dfc926a3d322ddd12d88",
+        "response_latency": "9303b841a424a61e46d01271422a6044c4a0b3226560d782d7b324aa3330e184",
     }
 
     for kind in BASELINE_KINDS:
@@ -408,6 +412,14 @@ def test_cli_releases_each_kind_and_matches_compatibility_artifacts(
             "2",
             "--min-group-condition-observations",
             "2",
+            "--min-stock-activity-distinct-dates",
+            "1",
+            "--min-group-activity-distinct-dates",
+            "1",
+            "--min-stock-condition-distinct-dates",
+            "1",
+            "--min-group-condition-distinct-dates",
+            "1",
         ]
     )
 

@@ -52,6 +52,27 @@ CONDITION_COLUMNS = (
     "bbo_bucket",
 )
 
+GENERAL_FALLBACK_LADDER = (
+    (1, "stock_60s_side_spread_size_bbo"),
+    (2, "liquidity_60s_side_spread_size_bbo"),
+    (3, "liquidity_60s_side_spread"),
+    (4, "liquidity_5m_side"),
+    (5, "liquidity_window_side"),
+    (6, "unavailable"),
+)
+RESPONSE_FALLBACK_LADDER = (
+    (1, "liquidity_60s_side_spread_size_bbo_kind_direction_consistency"),
+    (2, "liquidity_60s_side_spread_size_bbo_kind_direction"),
+    (3, "liquidity_60s_side_spread_size_kind_direction"),
+    (4, "liquidity_60s_side_spread_kind_direction"),
+    # Level 5 deliberately retains the same registered key as level 4.  It is
+    # a distinct preregistered identity and reuses the same aggregation.
+    (5, "liquidity_60s_side_spread_kind_direction"),
+    (6, "liquidity_5m_side_kind_direction"),
+    (7, "liquidity_window_side_kind_direction"),
+    (8, "unavailable"),
+)
+
 ACTIVITY_OBSERVATION_COLUMNS = {
     "date",
     "code",
@@ -150,6 +171,13 @@ BASE_COLUMNS = (
     "liquidity_group",
     "calibration",
     "history_observations",
+    "fallback_level",
+    "fallback_key_json",
+    "n_observations",
+    "n_events",
+    "n_stock_days",
+    "n_distinct_dates",
+    "baseline_value",
 )
 ACTIVITY_BASELINE_COLUMNS = BASE_COLUMNS + (
     "intraday_bucket",
@@ -184,10 +212,14 @@ RESPONSE_LATENCY_BASELINE_COLUMNS = BASE_COLUMNS + (
 class BaselineBuildConfig:
     """Pre-output sufficiency rules; every selected rule is written to manifest."""
 
-    min_stock_activity_days: int = 20
+    min_stock_activity_days: int = 3
     min_group_activity_days: int = 100
     min_stock_condition_observations: int = 50
     min_group_condition_observations: int = 200
+    min_stock_activity_distinct_dates: int = 3
+    min_group_activity_distinct_dates: int = 3
+    min_stock_condition_distinct_dates: int = 3
+    min_group_condition_distinct_dates: int = 3
     train_start: str = TRAIN_START
     train_end: str = TRAIN_END
     research_start: str = RESEARCH_START
@@ -199,6 +231,10 @@ class BaselineBuildConfig:
             "min_group_activity_days",
             "min_stock_condition_observations",
             "min_group_condition_observations",
+            "min_stock_activity_distinct_dates",
+            "min_group_activity_distinct_dates",
+            "min_stock_condition_distinct_dates",
+            "min_group_condition_distinct_dates",
         ):
             value = int(getattr(self, name))
             if value <= 0 or float(value) != float(getattr(self, name)):
@@ -437,9 +473,19 @@ class _MedianAccumulator:
         self.lower: list[float] = []
         self.upper: list[float] = []
         self.count = 0
+        self.event_count = 0
+        self.distinct_dates: set[str] = set()
+        self.stock_days: set[tuple[str, str]] = set()
         self.version_date: str | None = None
 
-    def add(self, value: float, date: str) -> None:
+    def add(
+        self,
+        value: float,
+        date: str,
+        *,
+        code: str | None = None,
+        event_count: int = 1,
+    ) -> None:
         number = _non_negative(value, "historical value")
         if not self.lower or number <= -self.lower[0]:
             heapq.heappush(self.lower, -number)
@@ -450,6 +496,9 @@ class _MedianAccumulator:
         elif len(self.upper) > len(self.lower):
             heapq.heappush(self.lower, -heapq.heappop(self.upper))
         self.count += 1
+        self.event_count += int(event_count)
+        self.distinct_dates.add(str(date))
+        self.stock_days.add((str(code or ""), str(date)))
         self.version_date = date
 
     @property
@@ -464,13 +513,21 @@ class _MedianAccumulator:
 class _MomentAccumulator:
     def __init__(self) -> None:
         self.count = 0
+        self.event_count = 0
+        self.distinct_dates: set[str] = set()
+        self.stock_days: set[tuple[str, str]] = set()
         self.mean = 0.0
         self.m2 = 0.0
         self.version_date: str | None = None
 
-    def add(self, value: float, date: str) -> None:
+    def add(
+        self, value: float, date: str, *, code: str | None = None
+    ) -> None:
         number = _non_negative(value, "cancel_intensity")
         self.count += 1
+        self.event_count += 1
+        self.distinct_dates.add(str(date))
+        self.stock_days.add((str(code or ""), str(date)))
         delta = number - self.mean
         self.mean += delta / self.count
         self.m2 += delta * (number - self.mean)
@@ -500,9 +557,23 @@ class _LifetimeAccumulator:
     def median(self) -> float:
         return self.median_state.median
 
-    def add(self, value: float, date: str) -> None:
+    @property
+    def event_count(self) -> int:
+        return self.median_state.event_count
+
+    @property
+    def distinct_dates(self) -> set[str]:
+        return self.median_state.distinct_dates
+
+    @property
+    def stock_days(self) -> set[tuple[str, str]]:
+        return self.median_state.stock_days
+
+    def add(
+        self, value: float, date: str, *, code: str | None = None
+    ) -> None:
         number = _non_negative(value, "lifetime_seconds")
-        self.median_state.add(number, date)
+        self.median_state.add(number, date, code=code)
         position = int(
             np.searchsorted(LIFETIME_HISTOGRAM_EDGES_SECONDS, number, side="right") - 1
         )
@@ -529,9 +600,23 @@ class _ResponseLatencyAccumulator:
     def median(self) -> float:
         return self.median_state.median
 
-    def add(self, value: float, date: str) -> None:
+    @property
+    def event_count(self) -> int:
+        return self.median_state.event_count
+
+    @property
+    def distinct_dates(self) -> set[str]:
+        return self.median_state.distinct_dates
+
+    @property
+    def stock_days(self) -> set[tuple[str, str]]:
+        return self.median_state.stock_days
+
+    def add(
+        self, value: float, date: str, *, code: str | None = None
+    ) -> None:
         number = _non_negative(value, "response_latency_seconds")
-        self.median_state.add(number, date)
+        self.median_state.add(number, date, code=code)
         position = int(
             np.searchsorted(
                 RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS, number, side="right"
@@ -632,8 +717,9 @@ def build_hist_baseline_kind(
         return pd.DataFrame(rows, columns=ACTIVITY_BASELINE_COLUMNS)
 
     if kind in {"cancel_intensity", "lifetime"}:
-        stock_condition_state: dict[tuple[object, ...], object] = {}
-        group_condition_state: dict[tuple[object, ...], object] = {}
+        condition_states: tuple[dict[tuple[object, ...], object], ...] = (
+            {}, {}, {}, {}, {}
+        )
         condition_rows: list[dict[str, object]] = []
         for day in dates:
             day_frame = frame.loc[frame["date"].eq(day)]
@@ -641,10 +727,8 @@ def build_hist_baseline_kind(
                 _condition_targets(
                     day_frame,
                     day,
-                    stock_condition_state,
-                    group_condition_state,
-                    cfg.min_stock_condition_observations,
-                    cfg.min_group_condition_observations,
+                    condition_states,
+                    cfg,
                     kind=kind,
                 )
             )
@@ -652,8 +736,7 @@ def build_hist_baseline_kind(
                 _add_condition_history(
                     day_frame,
                     day,
-                    stock_condition_state,
-                    group_condition_state,
+                    condition_states,
                     kind=kind,
                 )
         columns = (
@@ -663,9 +746,9 @@ def build_hist_baseline_kind(
         )
         return pd.DataFrame(condition_rows, columns=columns)
 
-    response_state: dict[
-        tuple[object, ...], _ResponseLatencyAccumulator
-    ] = {}
+    response_states: tuple[
+        dict[tuple[object, ...], _ResponseLatencyAccumulator], ...
+    ] = ({}, {}, {}, {}, {}, {}, {})
     response_rows: list[dict[str, object]] = []
     for day in dates:
         day_frame = frame.loc[frame["date"].eq(day)]
@@ -673,12 +756,12 @@ def build_hist_baseline_kind(
             _response_targets(
                 day_frame,
                 day,
-                response_state,
-                cfg.min_group_condition_observations,
+                response_states,
+                cfg,
             )
         )
         if cfg.train_start <= day <= cfg.train_end:
-            _add_response_history(day_frame, day, response_state)
+            _add_response_history(day_frame, day, response_states)
     return pd.DataFrame(
         response_rows,
         columns=RESPONSE_LATENCY_BASELINE_COLUMNS,
@@ -841,7 +924,20 @@ def write_hist_baseline_manifests(
             "return_labels_read": False,
             "row_counts": row_counts,
             "config": asdict(config),
+            "fallback_ladders": {
+                "general": [
+                    {"level": level, "identity": identity}
+                    for level, identity in GENERAL_FALLBACK_LADDER
+                ],
+                "response": [
+                    {"level": level, "identity": identity}
+                    for level, identity in RESPONSE_FALLBACK_LADDER
+                ],
+            },
         }
+        payload["fallback_ladder_hash"] = _stable_mapping_hash(
+            payload["fallback_ladders"]
+        )
         if window_spec is not None:
             _require_window_spec(window_spec)
             payload.update(
@@ -1075,19 +1171,51 @@ def _activity_targets(
     for target in targets.itertuples(index=False):
         exact = stock_state.get((target.code, target.intraday_bucket))
         fallback = group_state.get((target.liquidity_group, target.intraday_bucket))
-        selected, calibration = _select_accumulator(
+        if _coverage_passes(
             exact,
+            min_count=config.min_stock_activity_days,
+            min_dates=config.min_stock_activity_distinct_dates,
+        ):
+            selected, calibration, level, key = (
+                exact,
+                STOCK_CALIBRATION,
+                1,
+                {"code": target.code, "time_bucket_60s": target.intraday_bucket},
+            )
+        elif _coverage_passes(
             fallback,
-            min_stock=config.min_stock_activity_days,
-            min_group=config.min_group_activity_days,
-        )
+            min_count=1,
+            min_dates=config.min_group_activity_distinct_dates,
+            min_stock_days=config.min_group_activity_days,
+        ):
+            selected, calibration, level, key = (
+                fallback,
+                LIQUIDITY_FALLBACK_CALIBRATION,
+                2,
+                {
+                    "liquidity_group": target.liquidity_group,
+                    "time_bucket_60s": target.intraday_bucket,
+                },
+            )
+        else:
+            selected = fallback or exact
+            calibration, level, key = LIQUIDITY_FALLBACK_CALIBRATION, 6, {}
         if selected is None:
             continue
+        baseline = selected.median if level != 6 else math.nan
         rows.append(
             {
-                **_base_row(target, day, selected, calibration),
+                **_base_row(
+                    target,
+                    day,
+                    selected,
+                    calibration,
+                    fallback_level=level,
+                    fallback_key=key,
+                    baseline_value=baseline,
+                ),
                 "intraday_bucket": target.intraday_bucket,
-                "activity_rate_median": selected.median,
+                "activity_rate_median": baseline,
             }
         )
     return rows
@@ -1096,10 +1224,8 @@ def _activity_targets(
 def _condition_targets(
     frame: pd.DataFrame,
     day: str,
-    stock_state: Mapping[tuple[object, ...], object],
-    group_state: Mapping[tuple[object, ...], object],
-    min_stock: int,
-    min_group: int,
+    states: Sequence[Mapping[tuple[object, ...], object]],
+    config: BaselineBuildConfig,
     *,
     kind: str,
 ) -> list[dict[str, object]]:
@@ -1113,16 +1239,36 @@ def _condition_targets(
     targets = frame.loc[:, identity].drop_duplicates()
     rows: list[dict[str, object]] = []
     for target in targets.itertuples(index=False):
-        conditions = tuple(getattr(target, column) for column in CONDITION_COLUMNS)
-        exact = stock_state.get((target.code, *conditions))
-        fallback = group_state.get((target.liquidity_group, *conditions))
-        selected, calibration = _select_accumulator(
-            exact, fallback, min_stock=min_stock, min_group=min_group
+        keys = _general_fallback_keys(target)
+        candidates = tuple(state.get(key) for state, key in zip(states, keys))
+        selected, level, fallback_key = _resolve_event_fallback(
+            candidates,
+            keys,
+            config=config,
+            stock_level=True,
         )
         if selected is None:
             continue
+        calibration = (
+            STOCK_CALIBRATION if level == 1 else LIQUIDITY_FALLBACK_CALIBRATION
+        )
+        baseline = (
+            selected.mean
+            if kind == "cancel_intensity" and level != 6
+            else selected.median
+            if kind == "lifetime" and level != 6
+            else math.nan
+        )
         row = {
-            **_base_row(target, day, selected, calibration),
+            **_base_row(
+                target,
+                day,
+                selected,
+                calibration,
+                fallback_level=level,
+                fallback_key=fallback_key,
+                baseline_value=baseline,
+            ),
             "order_id": int(target.order_id),
             **{column: getattr(target, column) for column in CONDITION_COLUMNS},
         }
@@ -1130,16 +1276,23 @@ def _condition_targets(
             row.update(
                 {
                     "cancel_seq": int(target.cancel_seq),
-                    "cancel_intensity_mean": selected.mean,
-                    "cancel_intensity_std": selected.std,
+                    "cancel_intensity_mean": baseline,
+                    "cancel_intensity_std": (
+                        selected.std if level != 6 else math.nan
+                    ),
                 }
             )
         else:
             row.update(
                 {
-                    "lifetime_median_seconds": selected.median,
+                    "lifetime_median_seconds": baseline,
                     "lifetime_hist_counts_json": json.dumps(
-                        selected.histogram.tolist(), separators=(",", ":")
+                        (
+                            selected.histogram.tolist()
+                            if level != 6
+                            else np.zeros_like(selected.histogram).tolist()
+                        ),
+                        separators=(",", ":"),
                     ),
                 }
             )
@@ -1150,8 +1303,8 @@ def _condition_targets(
 def _response_targets(
     frame: pd.DataFrame,
     day: str,
-    group_state: Mapping[tuple[object, ...], _ResponseLatencyAccumulator],
-    min_group: int,
+    states: Sequence[Mapping[tuple[object, ...], _ResponseLatencyAccumulator]],
+    config: BaselineBuildConfig,
 ) -> list[dict[str, object]]:
     identity = [
         "code",
@@ -1166,20 +1319,28 @@ def _response_targets(
     targets = frame.loc[:, identity].drop_duplicates()
     rows: list[dict[str, object]] = []
     for target in targets.itertuples(index=False):
-        conditions = tuple(getattr(target, column) for column in CONDITION_COLUMNS)
-        key = (
-            target.liquidity_group,
-            *conditions,
-            target.response_kind,
-            target.response_direction,
-            int(target.consistency_bucket),
+        keys = _response_fallback_keys(target)
+        candidates = tuple(state.get(key) for state, key in zip(states, keys))
+        selected, level, fallback_key = _resolve_event_fallback(
+            candidates,
+            keys,
+            config=config,
+            stock_level=False,
         )
-        selected = group_state.get(key)
-        if selected is None or selected.count < min_group:
+        if selected is None:
             continue
+        baseline = selected.median if level != 8 else math.nan
         rows.append(
             {
-                **_base_row(target, day, selected, PLACEBO_CALIBRATION),
+                **_base_row(
+                    target,
+                    day,
+                    selected,
+                    PLACEBO_CALIBRATION,
+                    fallback_level=level,
+                    fallback_key=fallback_key,
+                    baseline_value=baseline,
+                ),
                 "order_id": int(target.order_id),
                 "response_seq": int(target.response_seq),
                 **{
@@ -1189,9 +1350,14 @@ def _response_targets(
                 "response_kind": str(target.response_kind),
                 "response_direction": str(target.response_direction),
                 "consistency_bucket": int(target.consistency_bucket),
-                "response_latency_median_seconds": selected.median,
+                "response_latency_median_seconds": baseline,
                 "response_latency_hist_counts_json": json.dumps(
-                    selected.histogram.tolist(), separators=(",", ":")
+                    (
+                        selected.histogram.tolist()
+                        if level != 8
+                        else np.zeros_like(selected.histogram).tolist()
+                    ),
+                    separators=(",", ":"),
                 ),
             }
         )
@@ -1213,60 +1379,192 @@ def _add_activity_history(
     for row in unique.drop_duplicates(keys).itertuples(index=False):
         stock_state.setdefault(
             (row.code, row.intraday_bucket), _MedianAccumulator()
-        ).add(row.activity_rate, day)
+        ).add(
+            row.activity_rate,
+            day,
+            code=row.code,
+            event_count=int(row.event_count),
+        )
         group_state.setdefault(
             (row.liquidity_group, row.intraday_bucket), _MedianAccumulator()
-        ).add(row.activity_rate, day)
+        ).add(
+            row.activity_rate,
+            day,
+            code=row.code,
+            event_count=int(row.event_count),
+        )
 
 
 def _add_condition_history(
     frame: pd.DataFrame,
     day: str,
-    stock_state: dict[tuple[object, ...], object],
-    group_state: dict[tuple[object, ...], object],
+    states: Sequence[dict[tuple[object, ...], object]],
     *,
     kind: str,
 ) -> None:
     value_column = "cancel_intensity" if kind == "cancel_intensity" else "lifetime_seconds"
     accumulator_type = _MomentAccumulator if kind == "cancel_intensity" else _LifetimeAccumulator
     for row in frame.itertuples(index=False):
-        conditions = tuple(getattr(row, column) for column in CONDITION_COLUMNS)
-        stock_state.setdefault(
-            (row.code, *conditions), accumulator_type()
-        ).add(getattr(row, value_column), day)
-        group_state.setdefault(
-            (row.liquidity_group, *conditions), accumulator_type()
-        ).add(getattr(row, value_column), day)
+        for level, (state, key) in enumerate(
+            zip(states, _general_fallback_keys(row)), start=1
+        ):
+            if not _condition_level_observable(row, level=level, response=False):
+                continue
+            state.setdefault(key, accumulator_type()).add(
+                getattr(row, value_column), day, code=row.code
+            )
 
 
 def _add_response_history(
     frame: pd.DataFrame,
     day: str,
-    group_state: dict[tuple[object, ...], _ResponseLatencyAccumulator],
+    states: Sequence[
+        dict[tuple[object, ...], _ResponseLatencyAccumulator]
+    ],
 ) -> None:
     for row in frame.itertuples(index=False):
-        conditions = tuple(getattr(row, column) for column in CONDITION_COLUMNS)
-        key = (
-            row.liquidity_group,
-            *conditions,
-            row.response_kind,
-            row.response_direction,
-            int(row.consistency_bucket),
+        for level, (state, key) in enumerate(
+            zip(states, _response_fallback_keys(row)), start=1
+        ):
+            if not _condition_level_observable(row, level=level, response=True):
+                continue
+            state.setdefault(key, _ResponseLatencyAccumulator()).add(
+                row.response_latency_seconds, day, code=row.code
+            )
+
+
+def _general_fallback_keys(row: object) -> tuple[tuple[object, ...], ...]:
+    minute = int(getattr(row, "intraday_bucket"))
+    side = getattr(row, "side")
+    spread = getattr(row, "spread_bucket")
+    size = getattr(row, "size_bucket")
+    bbo = getattr(row, "bbo_bucket")
+    group = getattr(row, "liquidity_group")
+    return (
+        (getattr(row, "code"), minute, side, spread, size, bbo),
+        (group, minute, side, spread, size, bbo),
+        (group, minute, side, spread),
+        (group, minute // 5, side),
+        (group, side),
+    )
+
+
+def _response_fallback_keys(row: object) -> tuple[tuple[object, ...], ...]:
+    minute = int(getattr(row, "intraday_bucket"))
+    base = (
+        getattr(row, "liquidity_group"),
+        minute,
+        getattr(row, "side"),
+    )
+    tail = (getattr(row, "response_kind"), getattr(row, "response_direction"))
+    spread = getattr(row, "spread_bucket")
+    size = getattr(row, "size_bucket")
+    bbo = getattr(row, "bbo_bucket")
+    return (
+        (*base, spread, size, bbo, *tail, int(getattr(row, "consistency_bucket"))),
+        (*base, spread, size, bbo, *tail),
+        (*base, spread, size, *tail),
+        (*base, spread, *tail),
+        (*base, spread, *tail),
+        (base[0], minute // 5, base[2], *tail),
+        (base[0], base[2], *tail),
+    )
+
+
+def _condition_level_observable(
+    row: object, *, level: int, response: bool
+) -> bool:
+    required: tuple[str, ...]
+    if response:
+        required = {
+            1: ("spread_bucket", "size_bucket", "bbo_bucket"),
+            2: ("spread_bucket", "size_bucket", "bbo_bucket"),
+            3: ("spread_bucket", "size_bucket"),
+            4: ("spread_bucket",),
+            5: ("spread_bucket",),
+        }.get(level, ())
+    else:
+        required = {
+            1: ("spread_bucket", "size_bucket", "bbo_bucket"),
+            2: ("spread_bucket", "size_bucket", "bbo_bucket"),
+            3: ("spread_bucket",),
+        }.get(level, ())
+    for column in required:
+        value = getattr(row, column)
+        if pd.isna(value):
+            return False
+        try:
+            if float(value) == -1.0:
+                return False
+        except (TypeError, ValueError):
+            if not str(value).strip():
+                return False
+    return True
+
+
+def _resolve_event_fallback(
+    candidates: Sequence[object | None],
+    keys: Sequence[tuple[object, ...]],
+    *,
+    config: BaselineBuildConfig,
+    stock_level: bool,
+) -> tuple[object | None, int, Mapping[str, object]]:
+    for index, (candidate, key) in enumerate(zip(candidates, keys), start=1):
+        is_stock = stock_level and index == 1
+        minimum = (
+            config.min_stock_condition_observations
+            if is_stock
+            else config.min_group_condition_observations
         )
-        group_state.setdefault(key, _ResponseLatencyAccumulator()).add(
-            row.response_latency_seconds, day
+        dates = (
+            config.min_stock_condition_distinct_dates
+            if is_stock
+            else config.min_group_condition_distinct_dates
         )
+        if _coverage_passes(candidate, min_count=minimum, min_dates=dates):
+            name = (
+                GENERAL_FALLBACK_LADDER[index - 1][1]
+                if stock_level
+                else RESPONSE_FALLBACK_LADDER[index - 1][1]
+            )
+            return candidate, index, {"identity": name, "values": list(key)}
+    widest = next((candidate for candidate in reversed(candidates) if candidate is not None), None)
+    unavailable = 6 if stock_level else 8
+    return widest, unavailable, {"identity": "unavailable", "values": []}
 
 
-def _select_accumulator(exact, fallback, *, min_stock: int, min_group: int):
-    if exact is not None and exact.count >= min_stock:
-        return exact, STOCK_CALIBRATION
-    if fallback is not None and fallback.count >= min_group:
-        return fallback, LIQUIDITY_FALLBACK_CALIBRATION
-    return None, None
+def _coverage_passes(
+    accumulator: object | None,
+    *,
+    min_count: int,
+    min_dates: int,
+    min_stock_days: int | None = None,
+) -> bool:
+    if accumulator is None:
+        return False
+    count = int(getattr(accumulator, "event_count", accumulator.count))
+    dates = len(getattr(accumulator, "distinct_dates", ()))
+    stock_days = len(getattr(accumulator, "stock_days", ()))
+    return (
+        count >= int(min_count)
+        and dates >= int(min_dates)
+        and (
+            min_stock_days is None
+            or stock_days >= int(min_stock_days)
+        )
+    )
 
 
-def _base_row(target, day: str, accumulator, calibration: str) -> dict[str, object]:
+def _base_row(
+    target,
+    day: str,
+    accumulator,
+    calibration: str,
+    *,
+    fallback_level: int,
+    fallback_key: Mapping[str, object],
+    baseline_value: float,
+) -> dict[str, object]:
     if accumulator.version_date is None or accumulator.version_date >= day:
         raise AssertionError("historical baseline version must be strictly prior to target day")
     return {
@@ -1277,6 +1575,15 @@ def _base_row(target, day: str, accumulator, calibration: str) -> dict[str, obje
         "liquidity_group": str(target.liquidity_group),
         "calibration": calibration,
         "history_observations": int(accumulator.count),
+        "fallback_level": int(fallback_level),
+        "fallback_key_json": json.dumps(
+            dict(fallback_key), ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ),
+        "n_observations": int(accumulator.count),
+        "n_events": int(getattr(accumulator, "event_count", accumulator.count)),
+        "n_stock_days": len(getattr(accumulator, "stock_days", ())),
+        "n_distinct_dates": len(getattr(accumulator, "distinct_dates", ())),
+        "baseline_value": float(baseline_value),
     }
 
 
