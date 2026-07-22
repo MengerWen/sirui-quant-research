@@ -205,3 +205,45 @@ def test_cli_forwards_required_derived_scratch_and_bucket_count(
     ) == 0
     assert captured["derived_scratch_root"] == scratch
     assert captured["derived_bucket_count"] == 8
+
+
+def test_cli_repeated_evaluation_ids_select_multiwindow_runner(monkeypatch) -> None:
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+
+    def fake_run_formal_windows(cfg, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            dates=("2024-01-02",),
+            window_runs={
+                "open1h_v1": SimpleNamespace(
+                    processed_dates=("2024-01-02",),
+                    skipped_dates=(),
+                    failed_dates=(),
+                ),
+                "open3m_v1": SimpleNamespace(
+                    processed_dates=("2024-01-02",),
+                    skipped_dates=(),
+                    failed_dates=(),
+                ),
+            },
+            scheduler_run=None,
+        )
+
+    monkeypatch.setattr(module, "run_formal_windows", fake_run_formal_windows)
+    monkeypatch.setattr(
+        module,
+        "run_formal_panel",
+        lambda *_args, **_kwargs: pytest.fail("single-window runner was called"),
+    )
+    ids = (
+        "interday_open1h_formal9_v1",
+        "intraday_open3m_vwap0944_0945_v1",
+    )
+
+    assert module.main(
+        [value for evaluation_id in ids for value in ("--evaluation-id", evaluation_id)]
+    ) == 0
+    assert captured["evaluation_ids"] == ids
+    assert captured["evaluation_config"] == module.DEFAULT_FORMAL_EVALUATION_CONFIG

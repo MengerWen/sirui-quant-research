@@ -33,11 +33,13 @@ from algobench.formal_panel import (  # noqa: E402
     PAIR_SCORING_MODES,
     assert_szse_codes,
     run_formal_panel,
+    run_formal_windows,
 )
 from algobench.formal_day_buckets import (  # noqa: E402
     DEFAULT_DERIVED_BUCKET_COUNT,
 )
 from algobench.formal_event_replay import EVENT_REPLAY_MODES  # noqa: E402
+from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG  # noqa: E402
 
 
 def _parse_codes(value: str) -> tuple[str, ...]:
@@ -145,14 +147,28 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=ALGOBENCH_ROOT / "configs" / "attention_ic_1d3d.yaml",
     )
+    parser.add_argument(
+        "--evaluation-config",
+        type=Path,
+        default=DEFAULT_FORMAL_EVALUATION_CONFIG,
+        help="frozen factor-window and label-family configuration",
+    )
+    parser.add_argument(
+        "--evaluation-id",
+        action="append",
+        dest="evaluation_ids",
+        help=(
+            "activate a configured evaluation; repeat to share one extraction "
+            "across multiple formal windows"
+        ),
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cfg = load_config(args.config)
-    result = run_formal_panel(
-        cfg,
+    common = dict(
         start=args.start,
         end=args.end,
         workers=args.workers,
@@ -172,11 +188,42 @@ def main(argv: list[str] | None = None) -> int:
         derived_scratch_root=args.derived_scratch_root,
         derived_bucket_count=args.derived_bucket_count,
     )
-    print(
-        "formal-panel "
-        f"dates={len(result.dates)} processed={len(result.processed_dates)} "
-        f"skipped={len(result.skipped_dates)} failed={len(result.failed_dates)}"
-    )
+    if args.evaluation_ids:
+        result = run_formal_windows(
+            cfg,
+            evaluation_config=args.evaluation_config,
+            evaluation_ids=tuple(args.evaluation_ids),
+            **common,
+        )
+        processed_count = sum(
+            len(run.processed_dates) for run in result.window_runs.values()
+        )
+        skipped_count = sum(
+            len(run.skipped_dates) for run in result.window_runs.values()
+        )
+        failed_dates = tuple(
+            sorted(
+                {
+                    day
+                    for run in result.window_runs.values()
+                    for day in run.failed_dates
+                }
+            )
+        )
+        print(
+            "formal-multiwindow "
+            f"dates={len(result.dates)} windows={len(result.window_runs)} "
+            f"processed={processed_count} skipped={skipped_count} "
+            f"failed={len(failed_dates)}"
+        )
+    else:
+        result = run_formal_panel(cfg, **common)
+        failed_dates = result.failed_dates
+        print(
+            "formal-panel "
+            f"dates={len(result.dates)} processed={len(result.processed_dates)} "
+            f"skipped={len(result.skipped_dates)} failed={len(result.failed_dates)}"
+        )
     scheduler_run = getattr(result, "scheduler_run", None)
     if scheduler_run is not None:
         settings = scheduler_run.settings
@@ -190,9 +237,9 @@ def main(argv: list[str] | None = None) -> int:
             f"materialized_day_limit={settings.materialized_day_limit} "
             f"worker_internal_threads={settings.worker_internal_threads}"
         )
-    for day in result.failed_dates:
+    for day in failed_dates:
         print(f"FAILED {day}", file=sys.stderr)
-    return int(bool(result.failed_dates))
+    return int(bool(failed_dates))
 
 
 if __name__ == "__main__":

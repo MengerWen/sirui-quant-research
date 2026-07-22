@@ -20,7 +20,9 @@ from algobench.formal_panel import (
     assert_szse_codes,
     assert_szse_extracted_frame,
     run_formal_panel,
+    run_formal_windows,
 )
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_pair_execution import plan_pair_execution
 from algobench.formal_placebo import empty_placebo_sufficient
 from algobench.paths import (
@@ -556,6 +558,9 @@ def _reset_scheduler():
     _FakeScheduler.failed_dates = set()
     _FakeScheduler.no_data_codes = set()
     _FakeScheduler.omitted_telemetry_tables = set()
+    _MultiWindowScheduler.calls = []
+    _MultiWindowScheduler.registration_orders = []
+    _RecordingWindowConsumer.calls = []
     SETTINGS_CALLS.clear()
 
 
@@ -591,6 +596,304 @@ def _settings_factory(**kwargs):
         materialized_day_limit=kwargs["materialized_day_limit"],
         worker_internal_threads=kwargs["worker_internal_threads"],
     )
+
+
+class _MultiWindowEngine:
+    def __init__(self, window_spec):
+        self.formal_columns = (
+            f"formal_a__score_v1__{window_spec.output_token}__count",
+        )
+        self.config = SimpleNamespace(
+            config_hash=f"engine-{window_spec.window_id}",
+            event_replay_mode="legacy",
+            window_spec=window_spec,
+        )
+        self.catalog = SimpleNamespace(
+            registry_hash="registry-hash",
+            rendered_catalog_hash=f"catalog-{window_spec.window_id}",
+        )
+        self.scorer_registry = SimpleNamespace(registry_hash="scorer-hash")
+
+
+class _RecordingWindowConsumer:
+    calls: list[tuple[str, str, str, int]] = []
+
+    def __init__(self, **kwargs):
+        self.window_spec = kwargs["window_spec"]
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput
+
+        type(self).calls.append(
+            (
+                self.window_spec.window_id,
+                str(item.date),
+                str(item.code),
+                id(item.trade),
+            )
+        )
+        return ConsumerOutput(
+            payload={
+                "factor_window_id": self.window_spec.window_id,
+                "factor_window_token": self.window_spec.output_token,
+                "factor_window_spec_hash": self.window_spec.spec_hash,
+            }
+        )
+
+
+class _MultiWindowScheduler:
+    calls: list[tuple[object, ...]] = []
+    registration_orders: list[tuple[str, ...]] = []
+
+    def __init__(self, settings, **kwargs):
+        self.settings = settings
+        self.telemetry_sink = kwargs["telemetry_sink"]
+        self.consumers: list[tuple[str, object]] = []
+
+    def register(self, name, consumer):
+        self.consumers.append((str(name), consumer))
+
+    def run(self, plans, *, manifest_path=None, on_day_complete=None):
+        from snapshot.query_plan import QueryTelemetry
+
+        del manifest_path
+        plans = tuple(plans)
+        type(self).calls.append(plans)
+        type(self).registration_orders.append(
+            tuple(name for name, _ in self.consumers)
+        )
+        tasks = []
+        dates = []
+        for plan in plans:
+            for table in ("order", "trade", "cancel"):
+                self.telemetry_sink(
+                    QueryTelemetry(
+                        date=plan.date,
+                        table=table,
+                        code_count=len(plan.codes or ()),
+                        rows=len(plan.codes or ()),
+                        bytes_read=100,
+                        first_row_seconds=0.01,
+                        elapsed_seconds=0.1,
+                        peak_rss_bytes=1024,
+                        data_time_upper_bound=plan.data_time_upper_bound,
+                        table_parallelism=plan.table_parallelism,
+                    )
+                )
+            date_record = SimpleNamespace(
+                date=plan.date,
+                status="done",
+                code_count=len(plan.codes or ()),
+                elapsed_seconds=0.5,
+                compute_seconds=0.2,
+            )
+            dates.append(date_record)
+            day_tasks = []
+            for code in plan.codes or ():
+                item = SimpleNamespace(
+                    date=plan.date,
+                    code=code,
+                    order=pd.DataFrame({"code": [code]}),
+                    trade=pd.DataFrame({"code": [code]}),
+                    cancel=pd.DataFrame({"code": [code]}),
+                )
+                for consumer_name, consumer in self.consumers:
+                    output = consumer(item)
+                    day_tasks.append(
+                        SimpleNamespace(
+                            consumer=consumer_name,
+                            date=plan.date,
+                            code=code,
+                            status="done",
+                            input_rows=3,
+                            elapsed_seconds=0.01,
+                            error="",
+                            payload=output.payload,
+                        )
+                    )
+            if on_day_complete is not None:
+                on_day_complete(date_record, tuple(day_tasks))
+            tasks.extend(day_tasks)
+        return SimpleNamespace(
+            settings=self.settings,
+            dates=tuple(dates),
+            tasks=tuple(tasks),
+            retained_task_payload_bytes=0,
+        )
+
+
+def _multiwindow_finalizer(calls, *, fail_window=""):
+    def finalize(**kwargs):
+        window = kwargs["window_spec"]
+        day = str(kwargs["date_record"].date)
+        calls.append((window.window_id, day, kwargs["consumer_name"]))
+        if window.window_id == fail_window:
+            raise RuntimeError(f"synthetic {window.window_id} finalizer failure")
+        tasks = [
+            task
+            for task in kwargs["day_tasks"]
+            if task.consumer == kwargs["consumer_name"]
+        ]
+        assert [task.code for task in tasks] == list(
+            kwargs["context"]["expected_codes"]
+        )
+        shard = Path(kwargs["context"]["shard"])
+        shard.parent.mkdir(parents=True, exist_ok=True)
+        shard.write_bytes(window.output_token.encode("utf-8"))
+        return {
+            **kwargs["context"]["fingerprint"],
+            "schema_version": "formal_panel_runner_v2",
+            "status": "success",
+            "date": day,
+            "formal_columns": list(kwargs["formal_columns"]),
+            "timing_seconds": {},
+        }
+
+    return finalize
+
+
+def _run_multiwindow(
+    tmp_path: Path,
+    monkeypatch,
+    *,
+    evaluation_ids=None,
+    resume=False,
+    fail_window="",
+):
+    import algobench.formal_panel as panel_module
+
+    specs = load_formal_evaluation_specs()
+    selected = specs.selected_evaluations(evaluation_ids)
+    windows = tuple(
+        specs.factor_windows[window_id]
+        for window_id in dict.fromkeys(value.factor_window_id for value in selected)
+    )
+    finalizer_calls = []
+    monkeypatch.setattr(panel_module, "FormalPanelConsumer", _RecordingWindowConsumer)
+    monkeypatch.setattr(
+        panel_module,
+        "_finalize_formal_day",
+        _multiwindow_finalizer(finalizer_calls, fail_window=fail_window),
+    )
+    result = run_formal_windows(
+        _FakeConfig(output_root=tmp_path),
+        evaluation_config=specs,
+        evaluation_ids=tuple(value.evaluation_id for value in selected),
+        start=DAY1,
+        end=DAY1,
+        phase="all",
+        workers=1,
+        resume=resume,
+        output_root=tmp_path,
+        dates=(DAY1,),
+        codes=("000001",),
+        universe_loader=_universe,
+        scheduler_factory=_MultiWindowScheduler,
+        settings_factory=_settings_factory,
+        engines={
+            window.window_id: _MultiWindowEngine(window) for window in windows
+        },
+        derived_scratch_root=tmp_path / "derived-scratch",
+    )
+    return result, finalizer_calls
+
+
+def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
+    tmp_path, monkeypatch
+):
+    result, finalizer_calls = _run_multiwindow(tmp_path, monkeypatch)
+
+    assert len(_MultiWindowScheduler.calls) == 1
+    plans = _MultiWindowScheduler.calls[0]
+    assert len(plans) == 1
+    assert plans[0].date == DAY1
+    assert plans[0].codes == ("000001",)
+    assert plans[0].data_time_upper_bound == f"{DAY1} 10:30:00"
+    assert result.query_data_time_upper_bound == "10:30:00"
+    assert result.consumer_order == (
+        "formal_panel_win0930_1030",
+        "formal_panel_win0930_0933",
+    )
+    assert _MultiWindowScheduler.registration_orders == [result.consumer_order]
+    assert [value[0] for value in _RecordingWindowConsumer.calls] == [
+        "open1h_v1",
+        "open3m_v1",
+    ]
+    assert len({value[3] for value in _RecordingWindowConsumer.calls}) == 1
+    assert [value[0] for value in finalizer_calls] == [
+        "open1h_v1",
+        "open3m_v1",
+    ]
+    assert result.complete_manifest_path is not None
+    assert result.complete_manifest_path.is_file()
+    for window_id, token in (
+        ("open1h_v1", "win_0930_1030"),
+        ("open3m_v1", "win_0930_0933"),
+    ):
+        assert result.window_runs[window_id].processed_dates == (DAY1,)
+        assert formal_panel_telemetry_path(
+            tmp_path, DAY1, window_token=token
+        ).is_file()
+
+
+def test_intraday_only_query_cutoff_includes_target_end(tmp_path, monkeypatch):
+    result, _ = _run_multiwindow(
+        tmp_path,
+        monkeypatch,
+        evaluation_ids=("intraday_open3m_vwap0944_0945_v1",),
+    )
+
+    plan = _MultiWindowScheduler.calls[0][0]
+    assert plan.data_time_upper_bound == f"{DAY1} 09:45:00"
+    assert result.query_data_time_upper_bound == "09:45:00"
+    assert result.consumer_order == ("formal_panel_win0930_0933",)
+
+
+def test_multiwindow_failure_writes_no_all_complete_manifest(tmp_path, monkeypatch):
+    with pytest.raises(RuntimeError, match="open3m_v1 finalizer failure"):
+        _run_multiwindow(
+            tmp_path,
+            monkeypatch,
+            fail_window="open3m_v1",
+        )
+
+    assert formal_panel_telemetry_path(
+        tmp_path, DAY1, window_token="win_0930_1030"
+    ).is_file()
+    assert not list(
+        (tmp_path / "formal_multiwindow").rglob("complete_*.json")
+    )
+
+
+def test_multiwindow_resume_checks_each_window_independently(tmp_path, monkeypatch):
+    import algobench.formal_panel as panel_module
+
+    completed_telemetry = formal_panel_telemetry_path(
+        tmp_path, DAY1, window_token="win_0930_1030"
+    )
+    completed_telemetry.parent.mkdir(parents=True, exist_ok=True)
+    completed_telemetry.write_text(
+        json.dumps({"date": DAY1, "status": "success"}), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        panel_module,
+        "_completed_day_matches",
+        lambda *_args, fingerprint, **_kwargs: (
+            fingerprint["factor_window_id"] == "open1h_v1"
+        ),
+    )
+    result, finalizer_calls = _run_multiwindow(
+        tmp_path, monkeypatch, resume=True
+    )
+
+    assert result.window_runs["open1h_v1"].skipped_dates == (DAY1,)
+    assert result.window_runs["open1h_v1"].processed_dates == ()
+    assert result.window_runs["open3m_v1"].skipped_dates == ()
+    assert result.window_runs["open3m_v1"].processed_dates == (DAY1,)
+    assert [value[0] for value in finalizer_calls] == ["open3m_v1"]
+    assert [value[0] for value in _RecordingWindowConsumer.calls] == [
+        "open3m_v1"
+    ]
 
 
 def _run(
