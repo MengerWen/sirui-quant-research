@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, time, timedelta
 from functools import lru_cache
+import hashlib
 import heapq
 import json
 import math
+import os
 from pathlib import Path
 import re
-from typing import Mapping
+from typing import Mapping, Sequence
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -19,6 +23,7 @@ from .formal_evaluation_specs import FactorWindowSpec
 
 
 HIST_BASELINE_SCHEMA_VERSION = "hist_baseline_v1"
+HIST_OBSERVATION_SCHEMA_VERSION = "hist_observations_v1"
 TRAIN_START = "2020-01-02"
 TRAIN_END = "2022-12-31"
 RESEARCH_START = "2020-01-02"
@@ -84,6 +89,58 @@ RESPONSE_LATENCY_OBSERVATION_COLUMNS = {
     "action_consistency",
     *CONDITION_COLUMNS,
 }
+
+OBSERVATION_COLUMNS = {
+    "activity": (
+        "date", "code", "window", "liquidity_group", "intraday_bucket",
+        "side", "spread_bucket", "size_bucket", "bbo_bucket",
+        "event_count", "bucket_seconds",
+    ),
+    "cancel_intensity": (
+        "date", "code", "window", "liquidity_group", "order_id",
+        "cancel_seq", "intraday_bucket", "side", "spread_bucket",
+        "size_bucket", "bbo_bucket", "cancel_intensity",
+    ),
+    "lifetime": (
+        "date", "code", "window", "liquidity_group", "order_id",
+        "intraday_bucket", "side", "spread_bucket", "size_bucket",
+        "bbo_bucket", "lifetime_seconds",
+    ),
+    "response_latency": (
+        "date", "code", "window", "liquidity_group", "order_id",
+        "response_seq", "intraday_bucket", "side", "spread_bucket",
+        "size_bucket", "bbo_bucket", "response_kind",
+        "response_direction", "response_latency_seconds",
+        "action_consistency",
+    ),
+}
+
+RESPONSE_STRENGTH_RULES = (
+    ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
+    ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
+    ("opponent_bbo_away_strength", "aggressive", "opponent_bbo_away"),
+    ("opponent_bbo_toward_strength", "retreat", "opponent_bbo_toward"),
+    ("queue_dilution_strength", "queue", "queue_dilution"),
+    (
+        "aggressive_trade_pressure_strength",
+        "aggressive",
+        "trade_pressure_aggressive",
+    ),
+    ("retreat_trade_pressure_strength", "retreat", "trade_pressure_retreat"),
+    ("spread_narrowing_strength", "aggressive", "spread_narrowing"),
+    ("spread_widening_strength", "retreat", "spread_widening"),
+    (
+        "aggressive_imbalance_flip_strength",
+        "aggressive",
+        "imbalance_flip_aggressive",
+    ),
+    (
+        "retreat_imbalance_flip_strength",
+        "retreat",
+        "imbalance_flip_retreat",
+    ),
+    ("volatility_jump_strength", "retreat", "volatility_jump"),
+)
 
 BASE_COLUMNS = (
     "baseline_schema_version",
@@ -184,6 +241,167 @@ class HistoricalBaselineResult:
             "lifetime": self.lifetime,
             "response_latency": self.response_latency,
         }
+
+
+@dataclass(frozen=True)
+class HistoricalObservationResult:
+    """Four window-bound, outcome-free calibration observation tables."""
+
+    activity: pd.DataFrame
+    cancel_intensity: pd.DataFrame
+    lifetime: pd.DataFrame
+    response_latency: pd.DataFrame
+    window_spec: FactorWindowSpec
+
+    def frames(self) -> dict[str, pd.DataFrame]:
+        return {
+            "activity": self.activity,
+            "cancel_intensity": self.cancel_intensity,
+            "lifetime": self.lifetime,
+            "response_latency": self.response_latency,
+        }
+
+
+def window_bucket_boundaries(
+    window_spec: FactorWindowSpec,
+    *,
+    bucket_seconds: int,
+) -> tuple[tuple[time, time], ...]:
+    """Return left-closed buckets clipped to the registered evidence window."""
+
+    seconds = int(bucket_seconds)
+    if seconds <= 0 or float(seconds) != float(bucket_seconds):
+        raise ValueError("bucket_seconds must be a positive integer")
+    anchor = datetime.combine(pd.Timestamp("2000-01-01").date(), window_spec.evidence_start)
+    finish = datetime.combine(
+        pd.Timestamp("2000-01-01").date(), window_spec.evidence_end_exclusive
+    )
+    boundaries: list[tuple[time, time]] = []
+    cursor = anchor
+    while cursor < finish:
+        end = min(cursor + timedelta(seconds=seconds), finish)
+        boundaries.append((cursor.time(), end.time()))
+        cursor = end
+    return tuple(boundaries)
+
+
+def build_hist_observations(
+    event_prestate: pd.DataFrame,
+    lifecycle: pd.DataFrame,
+    market_impacts: pd.DataFrame,
+    liquidity_membership: pd.DataFrame,
+    *,
+    window_spec: FactorWindowSpec,
+) -> HistoricalObservationResult:
+    """Build normalized observations from one replay's causal derived tables.
+
+    Inputs may contain several calibration stock-days, but are filtered to the
+    registered factor window.  The producer deliberately accepts no label or
+    return table and rejects outcome-looking columns on every input surface.
+    """
+
+    for name, frame in (
+        ("event_prestate", event_prestate),
+        ("lifecycle", lifecycle),
+        ("market_impacts", market_impacts),
+        ("liquidity_membership", liquidity_membership),
+    ):
+        if not isinstance(frame, pd.DataFrame):
+            raise TypeError(f"{name} must be a pandas DataFrame")
+        _reject_forbidden_observation_columns(frame, name)
+
+    events = _prepare_event_observation_source(event_prestate, window_spec)
+    groups = _prepare_liquidity_membership(liquidity_membership)
+    activity = _build_activity_observations(events, groups, window_spec)
+    cancel = _build_cancel_observations(events, groups, window_spec)
+    lifetime_rows = _build_lifetime_observations(
+        lifecycle, events, groups, window_spec
+    )
+    response = _build_response_observations(
+        market_impacts, events, groups, window_spec
+    )
+    raw_frames = {
+        "activity": activity,
+        "cancel_intensity": cancel,
+        "lifetime": lifetime_rows,
+        "response_latency": response,
+    }
+    finalized = _encode_observation_conditions(raw_frames, window_spec)
+    for kind, frame in finalized.items():
+        _validate_observation_output(kind, frame, window_spec)
+    return HistoricalObservationResult(
+        activity=finalized["activity"],
+        cancel_intensity=finalized["cancel_intensity"],
+        lifetime=finalized["lifetime"],
+        response_latency=finalized["response_latency"],
+        window_spec=window_spec,
+    )
+
+
+def write_hist_observations(
+    result: HistoricalObservationResult,
+    root: str | Path,
+    *,
+    source_revision: str | None = None,
+    liquidity_membership_hash: str | None = None,
+) -> tuple[Path, ...]:
+    """Atomically publish parquet tables and their schema/hash/count manifest."""
+
+    target = Path(root).expanduser().resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    tables: dict[str, dict[str, object]] = {}
+    for kind, frame in result.frames().items():
+        _validate_observation_output(kind, frame, result.window_spec)
+        path = target / f"{kind}.parquet"
+        temporary = target / f".{kind}-{uuid4().hex[:12]}.tmp.parquet"
+        try:
+            frame.to_parquet(temporary, index=False)
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        file_hash = _file_sha256(path)
+        tables[kind] = {
+            "path": path.name,
+            "row_count": int(len(frame)),
+            "columns": list(frame.columns),
+            "dtypes": {column: str(dtype) for column, dtype in frame.dtypes.items()},
+            "sha256": file_hash,
+            "logical_hash": _observation_frame_hash(frame),
+        }
+        written.append(path)
+    minute_buckets = window_bucket_boundaries(result.window_spec, bucket_seconds=60)
+    placebo_buckets = window_bucket_boundaries(result.window_spec, bucket_seconds=300)
+    manifest = {
+        "schema_version": HIST_OBSERVATION_SCHEMA_VERSION,
+        "status": "complete",
+        "return_labels_read": False,
+        "factor_window_id": result.window_spec.window_id,
+        "factor_window_token": result.window_spec.output_token,
+        "factor_window_spec_hash": result.window_spec.spec_hash,
+        "evidence_start": result.window_spec.evidence_start.isoformat(),
+        "evidence_end_exclusive": result.window_spec.evidence_end_exclusive.isoformat(),
+        "minute_bucket_count": len(minute_buckets),
+        "placebo_bucket_seconds": 300,
+        "placebo_bucket_count": len(placebo_buckets),
+        "placebo_bucket_end_exclusive": [end.isoformat() for _, end in placebo_buckets],
+        "liquidity_membership_hash": liquidity_membership_hash,
+        "source_revision": source_revision,
+        "tables": tables,
+    }
+    manifest["observation_bundle_hash"] = _stable_mapping_hash(manifest)
+    manifest_path = target / "MANIFEST.json"
+    temporary_manifest = target / f".manifest-{uuid4().hex[:12]}.tmp"
+    try:
+        temporary_manifest.write_text(
+            json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary_manifest, manifest_path)
+    finally:
+        temporary_manifest.unlink(missing_ok=True)
+    written.append(manifest_path)
+    return tuple(written)
 
 
 @dataclass(frozen=True)
@@ -1060,6 +1278,473 @@ def _base_row(target, day: str, accumulator, calibration: str) -> dict[str, obje
         "calibration": calibration,
         "history_observations": int(accumulator.count),
     }
+
+
+def _reject_forbidden_observation_columns(frame: pd.DataFrame, label: str) -> None:
+    forbidden = sorted(
+        str(column)
+        for column in frame.columns
+        if _FORBIDDEN_COLUMN.search(str(column))
+    )
+    if forbidden:
+        raise ValueError(
+            f"{label} contains forbidden outcome/future columns: {forbidden}"
+        )
+
+
+def _prepare_event_observation_source(
+    frame: pd.DataFrame, window_spec: FactorWindowSpec
+) -> pd.DataFrame:
+    required = {
+        "date", "code", "seq", "ts", "event_leg", "action_order_id",
+        "action_side", "price_tick", "qty", "spread_ticks_pre",
+        "best_bid_tick_pre", "best_ask_tick_pre",
+    }
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise KeyError(f"event_prestate missing observation columns: {missing}")
+    work = frame.copy()
+    work["date"] = pd.to_datetime(work["date"], errors="coerce").dt.date.astype(str)
+    work["code"] = work["code"].astype(str).str.zfill(6)
+    work["ts"] = pd.to_datetime(work["ts"], errors="coerce")
+    if work["ts"].isna().any() or work["date"].eq("NaT").any():
+        raise ValueError("event_prestate contains invalid dates or timestamps")
+    seconds = (
+        work["ts"].dt.hour * 3600
+        + work["ts"].dt.minute * 60
+        + work["ts"].dt.second
+        + work["ts"].dt.microsecond / 1_000_000.0
+    )
+    start = _time_seconds(window_spec.evidence_start)
+    end = _time_seconds(window_spec.evidence_end_exclusive)
+    work = work.loc[seconds.ge(start) & seconds.lt(end)].copy()
+    work["intraday_bucket"] = ((seconds.loc[work.index] - start) // 60).astype(
+        "int64"
+    )
+    work["action_side"] = work["action_side"].astype(str)
+    return work.sort_values(
+        ["date", "code", "seq", "event_leg", "action_order_id"],
+        kind="mergesort",
+    ).reset_index(drop=True)
+
+
+def _prepare_liquidity_membership(frame: pd.DataFrame) -> pd.DataFrame:
+    required = {"code", "liquidity_group"}
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise KeyError(f"liquidity membership missing columns: {missing}")
+    columns = ["code", "liquidity_group"]
+    if "date" in frame.columns:
+        columns.insert(0, "date")
+    work = frame.loc[:, columns].copy()
+    work["code"] = work["code"].astype(str).str.zfill(6)
+    if "date" in work:
+        work["date"] = pd.to_datetime(work["date"], errors="coerce").dt.date.astype(str)
+        if work["date"].eq("NaT").any():
+            raise ValueError("liquidity membership contains invalid dates")
+    if work["liquidity_group"].isna().any():
+        raise ValueError("liquidity membership contains missing groups")
+    keys = ["date", "code"] if "date" in work else ["code"]
+    if work.duplicated(keys).any():
+        raise ValueError("liquidity membership contains duplicate keys")
+    return work
+
+
+def _attach_liquidity_group(frame: pd.DataFrame, groups: pd.DataFrame) -> pd.DataFrame:
+    keys = ["date", "code"] if "date" in groups else ["code"]
+    result = frame.merge(groups, on=keys, how="left", sort=False, validate="many_to_one")
+    if result["liquidity_group"].isna().any():
+        missing = result.loc[result["liquidity_group"].isna(), ["date", "code"]]
+        raise ValueError(
+            "missing frozen liquidity group for observations: "
+            f"{missing.drop_duplicates().to_dict(orient='records')[:5]}"
+        )
+    return result
+
+
+def _build_activity_observations(
+    events: pd.DataFrame,
+    groups: pd.DataFrame,
+    window_spec: FactorWindowSpec,
+) -> pd.DataFrame:
+    columns = [
+        "date", "code", "window", "liquidity_group", "intraday_bucket",
+        "side", "spread_bucket", "size_bucket", "bbo_bucket",
+        "event_count", "bucket_seconds",
+    ]
+    if events.empty:
+        return pd.DataFrame(columns=columns)
+    unique_events = events.drop_duplicates(["date", "code", "seq"])
+    counts = (
+        unique_events.groupby(
+            ["date", "code", "intraday_bucket"], sort=True
+        ).size().rename("event_count")
+    )
+    identities = unique_events.loc[:, ["date", "code"]].drop_duplicates()
+    bucket_count = len(window_bucket_boundaries(window_spec, bucket_seconds=60))
+    grid = identities.merge(
+        pd.DataFrame({"intraday_bucket": range(bucket_count)}), how="cross"
+    )
+    grid = grid.merge(
+        counts.reset_index(),
+        on=["date", "code", "intraday_bucket"],
+        how="left",
+        validate="one_to_one",
+    )
+    grid["event_count"] = grid["event_count"].fillna(0).astype("int64")
+    grid["bucket_seconds"] = 60.0
+    grid["window"] = window_spec.window_id
+    grid["side"] = "ALL"
+    grid["spread_bucket"] = -1
+    grid["size_bucket"] = -1
+    grid["bbo_bucket"] = -1
+    grid = _attach_liquidity_group(grid, groups)
+    return grid.loc[:, columns]
+
+
+def _raw_condition_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    result = pd.DataFrame(index=frame.index)
+    result["date"] = frame["date"].astype(str)
+    result["code"] = frame["code"].astype(str).str.zfill(6)
+    result["intraday_bucket"] = pd.to_numeric(
+        frame["intraday_bucket"], errors="raise"
+    ).astype("int64")
+    result["side"] = frame["action_side"].astype(str)
+    for source, target in (
+        ("spread_ticks_pre", "_spread_ticks"),
+        ("qty", "_qty"),
+        ("price_tick", "_price_tick"),
+        ("best_bid_tick_pre", "_best_bid_tick"),
+        ("best_ask_tick_pre", "_best_ask_tick"),
+    ):
+        result[target] = pd.to_numeric(frame[source], errors="coerce")
+    return result
+
+
+def _build_cancel_observations(
+    events: pd.DataFrame,
+    groups: pd.DataFrame,
+    window_spec: FactorWindowSpec,
+) -> pd.DataFrame:
+    cancel = events.loc[
+        events["event_leg"].astype(str).eq("cancel")
+        & events["action_side"].astype(str).isin(["B", "S"])
+    ].copy()
+    if cancel.empty:
+        return pd.DataFrame(
+            columns=[
+                "date", "code", "window", "liquidity_group", "order_id",
+                "cancel_seq", "intraday_bucket", "side", "_spread_ticks",
+                "_qty", "_price_tick", "_best_bid_tick", "_best_ask_tick",
+                "cancel_intensity",
+            ]
+        )
+    result = _raw_condition_rows(cancel)
+    result["order_id"] = pd.to_numeric(
+        cancel["action_order_id"], errors="raise"
+    ).astype("int64")
+    result["cancel_seq"] = pd.to_numeric(cancel["seq"], errors="raise").astype("int64")
+    result["cancel_intensity"] = (
+        result.groupby(
+            ["date", "code", "intraday_bucket", "side"], sort=False
+        )["cancel_seq"].transform("size")
+        / 60.0
+    )
+    result["window"] = window_spec.window_id
+    return _attach_liquidity_group(result, groups)
+
+
+def _build_lifetime_observations(
+    lifecycle: pd.DataFrame,
+    events: pd.DataFrame,
+    groups: pd.DataFrame,
+    window_spec: FactorWindowSpec,
+) -> pd.DataFrame:
+    required = {
+        "date", "code", "order_id", "submit_ts", "terminal_ts",
+        "observable_for_lifecycle",
+    }
+    missing = sorted(required - set(lifecycle.columns))
+    if missing:
+        raise KeyError(f"lifecycle missing observation columns: {missing}")
+    submit = events.loc[
+        events["event_leg"].astype(str).eq("order")
+        & events["action_side"].astype(str).isin(["B", "S"])
+    ].drop_duplicates(["date", "code", "action_order_id"], keep="first")
+    if submit.empty or lifecycle.empty:
+        return pd.DataFrame(
+            columns=[
+                "date", "code", "window", "liquidity_group", "order_id",
+                "intraday_bucket", "side", "_spread_ticks", "_qty",
+                "_price_tick", "_best_bid_tick", "_best_ask_tick",
+                "lifetime_seconds",
+            ]
+        )
+    life = lifecycle.copy()
+    life["date"] = pd.to_datetime(life["date"], errors="coerce").dt.date.astype(str)
+    life["code"] = life["code"].astype(str).str.zfill(6)
+    life = life.loc[life["observable_for_lifecycle"].fillna(False).astype(bool)]
+    joined = submit.merge(
+        life.loc[:, ["date", "code", "order_id", "submit_ts", "terminal_ts"]],
+        left_on=["date", "code", "action_order_id"],
+        right_on=["date", "code", "order_id"],
+        how="inner",
+        validate="one_to_one",
+    )
+    if joined.empty:
+        return _build_lifetime_observations(
+            lifecycle.iloc[0:0], events.iloc[0:0], groups, window_spec
+        )
+    submit_ts = pd.to_datetime(joined["submit_ts"], errors="coerce")
+    terminal_ts = pd.to_datetime(joined["terminal_ts"], errors="coerce")
+    valid = submit_ts.notna() & terminal_ts.notna() & terminal_ts.ge(submit_ts)
+    joined = joined.loc[valid].copy()
+    result = _raw_condition_rows(joined)
+    result["order_id"] = pd.to_numeric(joined["order_id"], errors="raise").astype("int64")
+    result["lifetime_seconds"] = (
+        terminal_ts.loc[valid] - submit_ts.loc[valid]
+    ).dt.total_seconds().astype("float64")
+    result["window"] = window_spec.window_id
+    return _attach_liquidity_group(result, groups)
+
+
+def _build_response_observations(
+    market_impacts: pd.DataFrame,
+    events: pd.DataFrame,
+    groups: pd.DataFrame,
+    window_spec: FactorWindowSpec,
+) -> pd.DataFrame:
+    raw_columns = [
+        "date", "code", "window", "liquidity_group", "order_id",
+        "response_seq", "intraday_bucket", "side", "_spread_ticks", "_qty",
+        "_price_tick", "_best_bid_tick", "_best_ask_tick", "response_kind",
+        "response_direction", "response_latency_seconds", "action_consistency",
+    ]
+    required = {"date", "code", "shock_seq", "shock_ts", "response_side"}
+    missing = sorted(required - set(market_impacts.columns))
+    if missing:
+        raise KeyError(f"market_impacts missing observation columns: {missing}")
+    if market_impacts.empty or events.empty:
+        return pd.DataFrame(columns=raw_columns)
+    impacts = market_impacts.copy()
+    impacts["date"] = pd.to_datetime(impacts["date"], errors="coerce").dt.date.astype(str)
+    impacts["code"] = impacts["code"].astype(str).str.zfill(6)
+    impacts["shock_ts"] = pd.to_datetime(impacts["shock_ts"], errors="coerce")
+    rows: list[dict[str, object]] = []
+    action_groups = {
+        key: value.sort_values("seq", kind="mergesort").reset_index(drop=True)
+        for key, value in events.loc[
+            events["action_side"].astype(str).isin(["B", "S"])
+        ].groupby(["date", "code", "action_side"], sort=False)
+    }
+    for impact in impacts.itertuples(index=False):
+        key = (str(impact.date), str(impact.code).zfill(6), str(impact.response_side))
+        actions = action_groups.get(key)
+        if actions is None or actions.empty or pd.isna(impact.shock_ts):
+            continue
+        sequences = pd.to_numeric(actions["seq"], errors="coerce").to_numpy(dtype="float64")
+        position = int(np.searchsorted(sequences, float(impact.shock_seq), side="right"))
+        if position >= len(actions):
+            continue
+        action = actions.iloc[position]
+        action_ts = pd.Timestamp(action["ts"])
+        latency = (action_ts - pd.Timestamp(impact.shock_ts)).total_seconds()
+        if latency < 0.0:
+            continue
+        for strength_column, direction, response_kind in RESPONSE_STRENGTH_RULES:
+            if strength_column not in impacts.columns:
+                continue
+            strength = pd.to_numeric(
+                pd.Series([getattr(impact, strength_column)]), errors="coerce"
+            ).iloc[0]
+            if pd.isna(strength) or not math.isfinite(float(strength)) or float(strength) <= 0.0:
+                continue
+            rows.append(
+                {
+                    "date": str(action["date"]),
+                    "code": str(action["code"]).zfill(6),
+                    "window": window_spec.window_id,
+                    "order_id": int(action["action_order_id"]),
+                    "response_seq": int(action["seq"]),
+                    "intraday_bucket": int(action["intraday_bucket"]),
+                    "side": str(action["action_side"]),
+                    "_spread_ticks": action["spread_ticks_pre"],
+                    "_qty": action["qty"],
+                    "_price_tick": action["price_tick"],
+                    "_best_bid_tick": action["best_bid_tick_pre"],
+                    "_best_ask_tick": action["best_ask_tick_pre"],
+                    "response_kind": response_kind,
+                    "response_direction": direction,
+                    "response_latency_seconds": float(latency),
+                    "action_consistency": min(max(float(strength), 0.0), 1.0),
+                }
+            )
+    result = pd.DataFrame(rows)
+    if result.empty:
+        return pd.DataFrame(columns=raw_columns)
+    return _attach_liquidity_group(result, groups).loc[:, raw_columns]
+
+
+def _encode_observation_conditions(
+    frames: Mapping[str, pd.DataFrame], window_spec: FactorWindowSpec
+) -> dict[str, pd.DataFrame]:
+    result = {kind: frame.copy() for kind, frame in frames.items()}
+    sources: list[pd.DataFrame] = []
+    for kind in ("cancel_intensity", "lifetime", "response_latency"):
+        frame = result[kind]
+        if not frame.empty:
+            sources.append(
+                frame.loc[:, ["date", "code", "window", "liquidity_group", "side", "_qty"]]
+            )
+    size_source = (
+        pd.concat(sources, ignore_index=True)
+        if sources
+        else pd.DataFrame(
+            columns=["date", "code", "window", "liquidity_group", "side", "_qty"]
+        )
+    )
+    size_source["_qty"] = pd.to_numeric(size_source["_qty"], errors="coerce")
+    positive = size_source.loc[
+        np.isfinite(size_source["_qty"]) & size_source["_qty"].gt(0.0)
+    ]
+    stock_refs = _eligible_size_references(
+        positive,
+        keys=["code", "window", "side"],
+        min_events=50,
+        min_dates=3,
+    )
+    group_refs = _eligible_size_references(
+        positive,
+        keys=["liquidity_group", "window", "side"],
+        min_events=200,
+        min_dates=3,
+    )
+    for kind in ("cancel_intensity", "lifetime", "response_latency"):
+        frame = result[kind]
+        if frame.empty:
+            result[kind] = pd.DataFrame(columns=OBSERVATION_COLUMNS[kind])
+            continue
+        frame["spread_bucket"] = frame["_spread_ticks"].map(_fixed_log_bucket)
+        frame["bbo_bucket"] = frame.apply(_bbo_distance_bucket, axis=1)
+        frame["size_bucket"] = frame.apply(
+            lambda row: _size_bucket(row, stock_refs, group_refs), axis=1
+        )
+        result[kind] = frame.loc[:, OBSERVATION_COLUMNS[kind]].sort_values(
+            ["date", "code", "intraday_bucket"], kind="mergesort"
+        ).reset_index(drop=True)
+    result["activity"] = result["activity"].loc[
+        :, OBSERVATION_COLUMNS["activity"]
+    ].sort_values(["date", "code", "intraday_bucket"], kind="mergesort").reset_index(drop=True)
+    return result
+
+
+def _eligible_size_references(
+    frame: pd.DataFrame,
+    *,
+    keys: Sequence[str],
+    min_events: int,
+    min_dates: int,
+) -> dict[tuple[object, ...], float]:
+    refs: dict[tuple[object, ...], float] = {}
+    for key, values in frame.groupby(list(keys), sort=True, dropna=False):
+        token = key if isinstance(key, tuple) else (key,)
+        if len(values) >= min_events and values["date"].nunique() >= min_dates:
+            refs[token] = float(values["_qty"].median())
+    return refs
+
+
+def _size_bucket(
+    row: pd.Series,
+    stock_refs: Mapping[tuple[object, ...], float],
+    group_refs: Mapping[tuple[object, ...], float],
+) -> int:
+    quantity = pd.to_numeric(pd.Series([row["_qty"]]), errors="coerce").iloc[0]
+    if pd.isna(quantity) or not math.isfinite(float(quantity)) or float(quantity) <= 0.0:
+        return -1
+    reference = stock_refs.get((row["code"], row["window"], row["side"]))
+    if reference is None:
+        reference = group_refs.get(
+            (row["liquidity_group"], row["window"], row["side"])
+        )
+    if reference is None or reference <= 0.0:
+        return -1
+    return int(np.clip(math.floor(math.log2(float(quantity) / reference)), -3, 3))
+
+
+def _fixed_log_bucket(value: object) -> int:
+    numeric = pd.to_numeric(pd.Series([value]), errors="coerce").iloc[0]
+    if pd.isna(numeric) or not math.isfinite(float(numeric)) or float(numeric) < 0.0:
+        return -1
+    return int(math.floor(math.log2(1.0 + float(numeric))))
+
+
+def _bbo_distance_bucket(row: pd.Series) -> int:
+    price = pd.to_numeric(pd.Series([row["_price_tick"]]), errors="coerce").iloc[0]
+    reference_column = "_best_bid_tick" if str(row["side"]) == "B" else "_best_ask_tick"
+    reference = pd.to_numeric(pd.Series([row[reference_column]]), errors="coerce").iloc[0]
+    if (
+        pd.isna(price)
+        or pd.isna(reference)
+        or not math.isfinite(float(price))
+        or not math.isfinite(float(reference))
+        or float(price) <= 0.0
+        or float(reference) <= 0.0
+    ):
+        return -1
+    return _fixed_log_bucket(abs(float(price) - float(reference)))
+
+
+def _validate_observation_output(
+    kind: str, frame: pd.DataFrame, window_spec: FactorWindowSpec
+) -> None:
+    expected = OBSERVATION_COLUMNS[kind]
+    if tuple(frame.columns) != expected:
+        raise ValueError(
+            f"{kind} observation schema mismatch: expected {expected}, got {tuple(frame.columns)}"
+        )
+    _reject_forbidden_observation_columns(frame, f"{kind} observations")
+    if not frame.empty and set(frame["window"].astype(str)) != {window_spec.window_id}:
+        raise ValueError(f"{kind} observations mix factor windows")
+    bucket_count = len(window_bucket_boundaries(window_spec, bucket_seconds=60))
+    buckets = pd.to_numeric(frame["intraday_bucket"], errors="coerce")
+    if buckets.isna().any() or buckets.lt(0).any() or buckets.ge(bucket_count).any():
+        raise ValueError(f"{kind} observations escape the factor window")
+
+
+def _observation_frame_hash(frame: pd.DataFrame) -> str:
+    digest = hashlib.sha256()
+    digest.update("\x1f".join(frame.columns).encode("utf-8"))
+    stable = frame.copy()
+    for column in stable.columns:
+        if pd.api.types.is_datetime64_any_dtype(stable[column]):
+            stable[column] = stable[column].astype("int64")
+    digest.update(
+        pd.util.hash_pandas_object(stable, index=False).to_numpy(dtype="uint64").tobytes()
+    )
+    return digest.hexdigest()
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _stable_mapping_hash(value: Mapping[str, object]) -> str:
+    return hashlib.sha256(
+        json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    ).hexdigest()
+
+
+def _time_seconds(value: time) -> float:
+    return (
+        value.hour * 3600
+        + value.minute * 60
+        + value.second
+        + value.microsecond / 1_000_000.0
+    )
 
 
 def _prepare_observations(
