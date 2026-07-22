@@ -31,6 +31,7 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_naming import render_formal_column_for_window  # noqa: E402
+from algobench.formal_preregister_loader import load_preregister_document  # noqa: E402
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
@@ -188,7 +189,7 @@ def _registry_records(
     registry_path: str | Path,
     window_token: str,
 ) -> list[dict[str, object]]:
-    document = yaml.safe_load(Path(registry_path).read_text(encoding="utf-8"))
+    document = load_preregister_document(registry_path)
     rows = document.get("records") if isinstance(document, Mapping) else None
     if not isinstance(rows, list) or not rows:
         raise ValueError("formal preregister records are unavailable")

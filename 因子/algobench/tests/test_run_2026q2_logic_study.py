@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import re
+import sys
+
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_study import EXPECTED_EVALUATIONS
+from algobench.paths import formal_panel_root
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+RUNNER = REPO_ROOT / "scripts" / "run_2026q2_logic_study.sh"
+STUDY_CONFIG = (
+    REPO_ROOT / "因子" / "algobench" / "configs" / "formal_logic_eval_2026q2.yaml"
+)
+EVALUATION_CONFIG = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_evaluation_windows_v1.yaml"
+)
+
+
+def _load_control():
+    path = REPO_ROOT / "scripts" / "formal_study_control.py"
+    spec = importlib.util.spec_from_file_location("formal_study_control_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_runner_is_continuous_and_has_no_human_gate_tokens():
+    text = RUNNER.read_text(encoding="utf-8")
+    assert "set -Eeuo pipefail" in text
+    for token in (
+        "read",
+        "approval",
+        "user-input",
+        "passed_ic",
+        "failed_logic",
+        "retain_by_return",
+        "reject_by_return",
+    ):
+        assert re.search(rf"(?<![A-Za-z0-9_]){re.escape(token)}(?![A-Za-z0-9_])", text) is None
+    assert "step7a_preflight.sh" not in text
+    assert "step7a_canary.sh" not in text
+    assert "step7a_formal.sh" not in text
+
+
+def test_runner_contains_the_frozen_dual_window_sequence():
+    text = RUNNER.read_text(encoding="utf-8")
+    ordered = (
+        "formal_study_control.py preflight",
+        "--phase calibration",
+        "scripts/calibrate_kernel_scales.py",
+        "scripts/build_hist_baselines.py",
+        "--phase evaluation",
+        "scripts/build_nonrandom_placebo.py",
+        "scripts/build_idio_decomposition.py",
+        "scripts/evaluate_formal_factors.py",
+        "formal_study_control.py complete",
+    )
+    position = 0
+    for value in ordered:
+        position = text.index(value, position) + len(value)
+    assert "for WINDOW_ID in open1h_v1 open3m_v1" in text
+    assert "interday_open1h_formal9_v1" in text
+    assert "intraday_open3m_vwap0944_0945_v1" in text
+    assert "--train-artifact-mode sufficient" in text
+    assert "--pair-scoring-mode stream" in text
+    assert "--train-artifact-mode full" in text
+    assert "--pair-scoring-mode store" in text
+    assert "--event-replay-mode fused" in text
+    assert "--no-build-labels" in text
+    assert "--build-labels" in text
+    assert "scripts/run_guarded.py" in text
+    assert "--memory-max 100G" in text
+    assert "--watchdog-timeout 7200" in text
+    assert text.count("STUDY_COMPLETE.json") == 1
+
+
+def test_control_enumerates_matching_window_shards_and_seals(tmp_path: Path):
+    control = _load_control()
+    specs = load_formal_evaluation_specs(EVALUATION_CONFIG)
+    days = ("2026-04-01", "2026-04-02")
+    for binding in specs.evaluations:
+        window = specs.factor_windows[binding.factor_window_id]
+        shard_root = formal_panel_root(
+            tmp_path, window_token=window.output_token
+        ) / "shards"
+        shard_root.mkdir(parents=True, exist_ok=True)
+        for day in days:
+            (shard_root / f"date={day}.parquet").write_bytes(b"fixture")
+        manifest = (
+            tmp_path
+            / "evaluations"
+            / f"evaluation={binding.evaluation_id}"
+            / "manifest.json"
+        )
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            json.dumps(
+                {
+                    "evaluation_id": binding.evaluation_id,
+                    "research_result_thresholds_applied": False,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    assert control.completed_panel_dates(STUDY_CONFIG, tmp_path) == days
+    payload = control.seal_study(
+        STUDY_CONFIG,
+        tmp_path,
+        revision="abc123",
+    )
+    assert payload["status"] == "complete"
+    assert payload["evaluation_ids"] == list(EXPECTED_EVALUATIONS)
+    assert payload["evaluation_dates"] == list(days)
+    assert set(payload["artifact_manifest_hashes"]) == set(EXPECTED_EVALUATIONS)

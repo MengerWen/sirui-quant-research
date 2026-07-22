@@ -39,7 +39,15 @@ from algobench.formal_day_buckets import (  # noqa: E402
     DEFAULT_DERIVED_BUCKET_COUNT,
 )
 from algobench.formal_event_replay import EVENT_REPLAY_MODES  # noqa: E402
-from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG  # noqa: E402
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    load_formal_evaluation_specs,
+)
+from algobench.formal_study import load_formal_study  # noqa: E402
+from algobench.paths import (  # noqa: E402
+    DEFAULT_FORMAL_EVALUATION_CONFIG,
+    DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    DEFAULT_FORMAL_LABEL_CONFIG,
+)
 
 
 def _parse_codes(value: str) -> tuple[str, ...]:
@@ -154,6 +162,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="frozen factor-window and label-family configuration",
     )
     parser.add_argument(
+        "--study-config",
+        type=Path,
+        default=None,
+        help="optional frozen study contract for dates, bindings, and resources",
+    )
+    parser.add_argument(
         "--evaluation-id",
         action="append",
         dest="evaluation_ids",
@@ -162,11 +176,69 @@ def build_parser() -> argparse.ArgumentParser:
             "across multiple formal windows"
         ),
     )
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        default=DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    )
+    parser.add_argument(
+        "--frozen-parameters-root",
+        type=Path,
+        default=None,
+        help="study root containing calibration/window=<token> bundles",
+    )
+    parser.add_argument("--formal-label-config", type=Path, default=None)
+    parser.add_argument(
+        "--build-labels",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.study_config is not None:
+        study = load_formal_study(args.study_config)
+        selected_phase = getattr(study, args.phase, None)
+        if selected_phase is None:
+            raise ValueError("--study-config requires --phase calibration or evaluation")
+        if (args.start, args.end) != (selected_phase.start, selected_phase.end):
+            raise ValueError("panel date range differs from the frozen study phase")
+        if (
+            args.train_artifact_mode,
+            args.pair_scoring_mode,
+            args.event_replay_mode,
+        ) != (
+            selected_phase.train_artifact_mode,
+            selected_phase.pair_scoring_mode,
+            selected_phase.event_replay_mode,
+        ):
+            raise ValueError("panel execution modes differ from the frozen study phase")
+        resource_args = {
+            "workers": args.workers,
+            "compute_workers": args.compute_workers,
+            "compute_queue_depth": args.compute_queue_depth,
+            "parser_threads": args.parser_threads,
+            "materialized_day_limit": args.materialized_day_limit,
+            "worker_internal_threads": args.worker_internal_threads,
+        }
+        if any(study.resources[key] != value for key, value in resource_args.items()):
+            raise ValueError("panel resources differ from the frozen study config")
+        if tuple(args.evaluation_ids or ()) != study.evaluation_ids:
+            raise ValueError("panel evaluation bindings differ from the frozen study config")
+        if args.evaluation_config.resolve() != study.evaluation_config:
+            raise ValueError("--evaluation-config differs from --study-config")
+        if args.registry.resolve() != study.registry:
+            raise ValueError("--registry differs from --study-config")
+        if args.formal_label_config is None:
+            args.formal_label_config = study.formal_label_config
+        elif args.formal_label_config.resolve() != study.formal_label_config:
+            raise ValueError("--formal-label-config differs from --study-config")
+        if args.phase == "calibration" and args.build_labels:
+            raise ValueError("calibration cannot build outcome labels")
+        if args.phase == "evaluation" and args.frozen_parameters_root is None:
+            raise ValueError("evaluation requires --frozen-parameters-root")
     cfg = load_config(args.config)
     common = dict(
         start=args.start,
@@ -189,11 +261,35 @@ def main(argv: list[str] | None = None) -> int:
         derived_bucket_count=args.derived_bucket_count,
     )
     if args.evaluation_ids:
+        specs = load_formal_evaluation_specs(args.evaluation_config)
+        frozen_by_window = None
+        if args.frozen_parameters_root is not None:
+            selected_window_ids = {
+                specs.evaluation(evaluation_id).factor_window_id
+                for evaluation_id in args.evaluation_ids
+            }
+            frozen_by_window = {
+                window_id: (
+                    args.frozen_parameters_root
+                    / "calibration"
+                    / f"window={window.output_token}"
+                    / "params_set01_frozen.yaml"
+                )
+                for window_id, window in specs.factor_windows.items()
+                if window_id in selected_window_ids
+            }
         result = run_formal_windows(
             cfg,
             evaluation_config=args.evaluation_config,
             evaluation_ids=tuple(args.evaluation_ids),
-            build_labels=True,
+            build_labels=args.build_labels,
+            formal_label_config_path=(
+                args.formal_label_config
+                if args.formal_label_config is not None
+                else DEFAULT_FORMAL_LABEL_CONFIG
+            ),
+            preregister_path=args.registry,
+            frozen_parameters_by_window=frozen_by_window,
             **common,
         )
         processed_count = sum(

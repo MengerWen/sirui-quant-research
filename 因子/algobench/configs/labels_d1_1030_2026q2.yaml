@@ -1,0 +1,29 @@
+# Formal9 label cache and boundary contract for the 2026Q2 study.
+schema_version: formal9-d1-1030-2026q2-v1
+
+research_window:
+  start: "2026-04-01"
+  end: "2026-06-30"
+  price_margin_end: "2026-07-10"
+  market: szse_all
+
+rqdata_cache:
+  adjusted_daily: attention/prices/adjusted_daily
+  raw_daily: anchors/raw/reference/daily_price
+  trading_calendar: anchors/raw/reference/trading_calendar
+
+vwap:
+  source: rqdata
+  silent_fallback: false
+  audit_required_for_rqdata: true
+  audit_sample_size: 20
+  audit_min_coverage: 0.95
+
+d1_close:
+  source: doris_trade_daily_scheduler
+  rule: last_valid_trade_strictly_before_10_30
+
+returns:
+  formula: target_price_div_d1_1030_close_minus_1
+  horizons: [d2, d3, d4]
+  target_prices: [open, close, vwap]

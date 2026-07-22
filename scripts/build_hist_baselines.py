@@ -40,6 +40,10 @@ if str(SRC) not in sys.path:
 from algobench.historical_baselines import (  # noqa: E402
     BASELINE_KINDS,
     BaselineBuildConfig,
+    RESEARCH_END,
+    RESEARCH_START,
+    TRAIN_END,
+    TRAIN_START,
     build_hist_baseline_kind,
     write_hist_baseline_kind,
     write_hist_baseline_manifests,
@@ -49,6 +53,7 @@ from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG  # noqa: E402
 from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
+from algobench.formal_study import load_formal_study  # noqa: E402
 
 
 _FORBIDDEN_COLUMN = re.compile(
@@ -112,6 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_FORMAL_EVALUATION_CONFIG,
     )
+    parser.add_argument("--study-config", type=Path, default=None)
     parser.add_argument("--window-id")
     parser.add_argument("--min-stock-activity-days", type=int, default=20)
     parser.add_argument("--min-group-activity-days", type=int, default=100)
@@ -139,11 +145,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         observation_root = args.output_root / "hist_baselines" / "observations"
         if window_spec is not None:
             observation_root = observation_root / window_spec.output_token
+    study = load_formal_study(args.study_config) if args.study_config else None
+    if study is not None and args.evaluation_config.resolve() != study.evaluation_config:
+        raise ValueError("--evaluation-config differs from --study-config")
     config = BaselineBuildConfig(
         min_stock_activity_days=args.min_stock_activity_days,
         min_group_activity_days=args.min_group_activity_days,
         min_stock_condition_observations=args.min_stock_condition_observations,
         min_group_condition_observations=args.min_group_condition_observations,
+        train_start=(study.calibration.start if study else TRAIN_START),
+        train_end=(study.calibration.end if study else TRAIN_END),
+        research_start=(study.evaluation.start if study else RESEARCH_START),
+        research_end=(study.evaluation.end if study else RESEARCH_END),
     )
     try:
         summaries = []

@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from algobench.formal_panel import _engine_phase, resolve_phase_bounds
+from algobench.formal_engine import _merge_frozen_parameters
+from algobench.formal_preregister_loader import load_preregister_document
+from algobench.formal_study import (
+    EXPECTED_EVALUATIONS,
+    completion_payload,
+    expected_evaluation_dates,
+    load_formal_study,
+)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+STUDY_CONFIG = (
+    REPO_ROOT / "因子" / "algobench" / "configs" / "formal_logic_eval_2026q2.yaml"
+)
+Q2_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+BASE_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
+
+
+def test_q2_study_contract_is_fully_frozen():
+    config = load_formal_study(STUDY_CONFIG)
+
+    assert (config.calibration.start, config.calibration.end) == (
+        "2026-03-23",
+        "2026-03-27",
+    )
+    assert (config.evaluation.start, config.evaluation.end) == (
+        "2026-04-01",
+        "2026-06-30",
+    )
+    assert config.price_margin_end == "2026-07-10"
+    assert config.evaluation_ids == EXPECTED_EVALUATIONS
+    assert (
+        config.calibration.train_artifact_mode,
+        config.calibration.pair_scoring_mode,
+        config.calibration.event_replay_mode,
+    ) == ("sufficient", "stream", "fused")
+    assert (
+        config.evaluation.train_artifact_mode,
+        config.evaluation.pair_scoring_mode,
+        config.evaluation.event_replay_mode,
+    ) == ("full", "store", "fused")
+    assert dict(config.resources) == {
+        "workers": 2,
+        "compute_workers": 16,
+        "compute_queue_depth": 32,
+        "parser_threads": 4,
+        "materialized_day_limit": 2,
+        "worker_internal_threads": 1,
+        "memory_max": "100G",
+        "watchdog_timeout_seconds": 7200,
+    }
+    assert len(config.config_hash) == 64
+
+
+def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
+    effective = load_preregister_document(Q2_REGISTRY)
+    original = load_preregister_document(BASE_REGISTRY)
+
+    assert effective["records"] == original["records"]
+    assert effective["parameter_sets"] == original["parameter_sets"]
+    assert effective["stage2_processor_registry"] == original["stage2_processor_registry"]
+    assert len(effective["records"]) == 213
+    assert effective["periods"] == {
+        "calibration": {"start": "2026-03-23", "end": "2026-03-27"},
+        "evaluation": {"start": "2026-04-01", "end": "2026-06-30"},
+    }
+    assert effective["base_registry_source"] == "factor_preregister.yaml"
+    assert effective["base_registry_sha256"] == hashlib.sha256(
+        BASE_REGISTRY.read_bytes()
+    ).hexdigest()
+
+
+def test_calibration_and_evaluation_phases_preserve_requested_dates():
+    assert resolve_phase_bounds(
+        "2026-03-23", "2026-03-27", "calibration"
+    ) == ("2026-03-23", "2026-03-27")
+    assert resolve_phase_bounds(
+        "2026-04-01", "2026-06-30", "evaluation"
+    ) == ("2026-04-01", "2026-06-30")
+    assert _engine_phase("calibration") == "train"
+    assert _engine_phase("evaluation") == "all"
+
+
+def test_q2_frozen_theta_dates_are_validated_against_the_study_overlay():
+    preregister = load_preregister_document(Q2_REGISTRY)
+    frozen = {
+        "schema_version": "formal_kernel_params_v1",
+        "calibration": {
+            "train_start": "2026-03-23",
+            "train_end": "2026-03-27",
+            "return_labels_read": False,
+        },
+        "parameter_sets": {},
+    }
+
+    merged = _merge_frozen_parameters(preregister, frozen)
+    assert merged["frozen_parameter_overlay"]["calibration"] == frozen["calibration"]
+
+    frozen["calibration"]["train_start"] = "2020-01-02"
+    with pytest.raises(ValueError, match="preregistered training split"):
+        _merge_frozen_parameters(preregister, frozen)
+
+
+def test_expected_dates_are_bounded_by_the_evaluation_period():
+    config = load_formal_study(STUDY_CONFIG)
+    calendar = pd.DataFrame(
+        {
+            "date": [
+                "2026-03-31",
+                "2026-04-01",
+                "2026-04-02",
+                "2026-06-30",
+                "2026-07-01",
+            ]
+        }
+    )
+
+    assert expected_evaluation_dates(calendar, config) == (
+        "2026-04-01",
+        "2026-04-02",
+        "2026-06-30",
+    )
+
+
+def test_completion_requires_both_frozen_evaluation_manifests(tmp_path: Path):
+    config = load_formal_study(STUDY_CONFIG)
+    paths = {}
+    for evaluation_id in config.evaluation_ids:
+        path = tmp_path / evaluation_id / "manifest.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("{}", encoding="utf-8")
+        paths[evaluation_id] = str(path)
+
+    payload = completion_payload(
+        config,
+        revision="abc123",
+        evaluation_manifests=paths,
+    )
+    assert payload["status"] == "complete"
+    assert payload["evaluation_ids"] == list(EXPECTED_EVALUATIONS)
+    assert payload["automatic_retain_reject"] is False
+    assert payload["return_labels_read_during_calibration"] is False
+
+    with pytest.raises(ValueError, match="every frozen evaluation"):
+        completion_payload(
+            config,
+            revision="abc123",
+            evaluation_manifests={EXPECTED_EVALUATIONS[0]: paths[EXPECTED_EVALUATIONS[0]]},
+        )

@@ -120,6 +120,8 @@ PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
     "train": ("2020-01-02", "2022-12-31"),
     "validation": ("2023-01-01", "2024-12-31"),
     "holdout": ("2025-01-01", "2026-07-01"),
+    "calibration": ("0001-01-01", "9999-12-31"),
+    "evaluation": ("0001-01-01", "9999-12-31"),
 }
 
 
@@ -1037,6 +1039,7 @@ def _cached_engine(
         catalog=PreregisterCatalog.from_path(
             preregister_path,
             frozen_parameters_path=frozen_parameters_path,
+            window_spec=window_spec,
         ),
         scorer_registry=build_formal_scorer_registry(),
         config=EngineConfig(
@@ -1116,6 +1119,10 @@ def resolve_phase_bounds(start: str, end: str, phase: str) -> tuple[str, str]:
 
 def _engine_phase(phase: str) -> str:
     token = str(phase).strip().lower()
+    if token == "calibration":
+        return "train"
+    if token == "evaluation":
+        return "all"
     if token in {"validation", "holdout"}:
         return "score"
     if token not in {"all", "train", "score"}:
@@ -2050,6 +2057,8 @@ def run_formal_windows(
     scheduler_factory=None,
     settings_factory=None,
     engines: Mapping[str, FormalFactorEngine] | None = None,
+    preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    frozen_parameters_by_window: Mapping[str, str | Path] | None = None,
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
@@ -2215,13 +2224,31 @@ def run_formal_windows(
         raise ValueError(
             "engines contains unknown window ids: " + ", ".join(unknown_engines)
         )
+    frozen_by_window = dict(frozen_parameters_by_window or {})
+    unknown_frozen = sorted(set(frozen_by_window).difference(window_ids))
+    if unknown_frozen:
+        raise ValueError(
+            "frozen_parameters_by_window contains unknown window ids: "
+            + ", ".join(unknown_frozen)
+        )
     active_engines: dict[str, FormalFactorEngine] = {}
     pair_plans: dict[str, PairExecutionPlan] = {}
     formal_columns_by_window: dict[str, tuple[str, ...]] = {}
     for window in windows:
         engine = provided_engines.get(window.window_id)
         if engine is None:
-            engine = FormalFactorEngine.from_defaults(
+            from .formal_scorers import build_formal_scorer_registry
+
+            frozen_path = frozen_by_window.get(
+                window.window_id, DEFAULT_FORMAL_PARAMS_FROZEN
+            )
+            engine = FormalFactorEngine(
+                catalog=PreregisterCatalog.from_path(
+                    preregister_path,
+                    frozen_parameters_path=frozen_path,
+                    window_spec=window,
+                ),
+                scorer_registry=build_formal_scorer_registry(),
                 config=EngineConfig(
                     output_root=root,
                     phase=_engine_phase(phase),
@@ -2229,7 +2256,7 @@ def run_formal_windows(
                     pair_scoring_mode=scoring_mode,
                     event_replay_mode=replay_mode,
                     window_spec=window,
-                )
+                ),
             )
         engine_window = getattr(engine.config, "window_spec", None)
         if engine_window != window:
@@ -2576,6 +2603,12 @@ def run_formal_windows(
             handler = FormalPanelConsumer(
                 cfg=cfg,
                 output_root=root,
+                preregister_path=Path(preregister_path),
+                frozen_parameters_path=Path(
+                    frozen_by_window.get(
+                        window.window_id, DEFAULT_FORMAL_PARAMS_FROZEN
+                    )
+                ),
                 phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,

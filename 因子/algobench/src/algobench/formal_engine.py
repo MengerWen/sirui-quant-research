@@ -48,6 +48,7 @@ from .formal_aggregation import (
 from .formal_lifecycle import build_formal_lifecycle
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .formal_naming import render_formal_column_for_window
+from .formal_preregister_loader import load_preregister_document
 from .formal_impacts import build_market_impacts
 from .historical_baselines import validate_hist_baseline_bundle
 from .formal_pairing import (
@@ -478,11 +479,7 @@ class PreregisterCatalog:
         frozen_parameters_path: str | Path | None = DEFAULT_FORMAL_PARAMS_FROZEN,
         window_spec: FactorWindowSpec | None = None,
     ) -> "PreregisterCatalog":
-        registry_path = Path(path)
-        with registry_path.open("r", encoding="utf-8") as handle:
-            document = yaml.safe_load(handle)
-        if not isinstance(document, Mapping):
-            raise ValueError("factor preregister root must be a mapping")
+        document = load_preregister_document(path)
         if frozen_parameters_path is not None:
             frozen_path = Path(frozen_parameters_path)
             if frozen_path.exists():
@@ -2068,9 +2065,18 @@ def _merge_frozen_parameters(
     calibration = frozen.get("calibration")
     if not isinstance(calibration, Mapping):
         raise ValueError("frozen calibration metadata must be a mapping")
-    if calibration.get("train_start") != "2020-01-02" or calibration.get(
+    periods = preregister.get("periods")
+    expected_start = "2020-01-02"
+    expected_end = "2022-12-31"
+    if isinstance(periods, Mapping):
+        study_calibration = periods.get("calibration")
+        if not isinstance(study_calibration, Mapping):
+            raise ValueError("study preregister is missing its calibration period")
+        expected_start = str(study_calibration.get("start", ""))
+        expected_end = str(study_calibration.get("end", ""))
+    if calibration.get("train_start") != expected_start or calibration.get(
         "train_end"
-    ) != "2022-12-31":
+    ) != expected_end:
         raise ValueError("frozen parameters must use the preregistered training split")
     if calibration.get("return_labels_read") is not False:
         raise ValueError("frozen parameters must attest return_labels_read=false")

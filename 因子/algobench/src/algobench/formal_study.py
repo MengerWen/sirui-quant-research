@@ -1,0 +1,201 @@
+"""Frozen 2026Q2 dual-window study configuration and completion audit."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+from types import MappingProxyType
+from typing import Mapping
+
+import pandas as pd
+import yaml
+
+from .formal_evaluation_specs import load_formal_evaluation_specs
+
+
+STUDY_SCHEMA_VERSION = "formal-logic-eval-study-v1"
+COMPLETE_SCHEMA_VERSION = "formal-logic-study-complete-v1"
+EXPECTED_EVALUATIONS = (
+    "interday_open1h_formal9_v1",
+    "intraday_open3m_vwap0944_0945_v1",
+)
+EXPECTED_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
+    {
+        "workers": 2,
+        "compute_workers": 16,
+        "compute_queue_depth": 32,
+        "parser_threads": 4,
+        "materialized_day_limit": 2,
+        "worker_internal_threads": 1,
+        "memory_max": "100G",
+        "watchdog_timeout_seconds": 7200,
+    }
+)
+
+
+@dataclass(frozen=True)
+class StudyPhase:
+    start: str
+    end: str
+    phase: str
+    train_artifact_mode: str
+    pair_scoring_mode: str
+    event_replay_mode: str
+
+
+@dataclass(frozen=True)
+class FormalStudyConfig:
+    study_id: str
+    calibration: StudyPhase
+    evaluation: StudyPhase
+    price_margin_end: str
+    evaluation_config: Path
+    formal_label_config: Path
+    registry: Path
+    evaluation_ids: tuple[str, ...]
+    resources: Mapping[str, object]
+    config_hash: str
+    source_path: Path
+
+
+def load_formal_study(path: str | Path) -> FormalStudyConfig:
+    source = Path(path).expanduser().resolve()
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if not isinstance(raw, Mapping):
+        raise ValueError("formal study config must be a mapping")
+    if raw.get("schema_version") != STUDY_SCHEMA_VERSION:
+        raise ValueError("unsupported formal study schema_version")
+    calibration = _phase(raw.get("calibration"), expected_phase="calibration")
+    evaluation = _phase(raw.get("evaluation"), expected_phase="evaluation")
+    if (calibration.start, calibration.end) != ("2026-03-23", "2026-03-27"):
+        raise ValueError("formal study calibration dates are not frozen")
+    if (evaluation.start, evaluation.end) != ("2026-04-01", "2026-06-30"):
+        raise ValueError("formal study evaluation dates are not frozen")
+    if calibration.end >= evaluation.start:
+        raise ValueError("calibration must end before formal evaluation starts")
+    if (
+        calibration.train_artifact_mode,
+        calibration.pair_scoring_mode,
+        calibration.event_replay_mode,
+    ) != ("sufficient", "stream", "fused"):
+        raise ValueError("formal calibration execution modes are not frozen")
+    if (
+        evaluation.train_artifact_mode,
+        evaluation.pair_scoring_mode,
+        evaluation.event_replay_mode,
+    ) != ("full", "store", "fused"):
+        raise ValueError("formal evaluation execution modes are not frozen")
+    if raw.get("price_margin_end") != "2026-07-10":
+        raise ValueError("formal study price_margin_end is not frozen")
+    if raw.get("automatic_retain_reject") is not False:
+        raise ValueError("automatic_retain_reject must be false")
+    if raw.get("return_labels_read_during_calibration") is not False:
+        raise ValueError("return_labels_read_during_calibration must be false")
+    ids_raw = raw.get("evaluation_ids")
+    if not isinstance(ids_raw, list) or tuple(ids_raw) != EXPECTED_EVALUATIONS:
+        raise ValueError("formal study evaluation_ids differ from the frozen bindings")
+    repo_root = source.parents[3]
+    evaluation_path = _repo_path(raw.get("evaluation_config"), repo_root)
+    label_path = _repo_path(raw.get("formal_label_config"), repo_root)
+    registry_path = _repo_path(raw.get("registry"), repo_root)
+    specs = load_formal_evaluation_specs(evaluation_path)
+    if tuple(item.evaluation_id for item in specs.evaluations) != EXPECTED_EVALUATIONS:
+        raise ValueError("formal evaluation config binding order mismatch")
+    resources = raw.get("resources")
+    if not isinstance(resources, Mapping):
+        raise ValueError("formal study resources must be a mapping")
+    if dict(resources) != dict(EXPECTED_RESOURCE_VALUES):
+        raise ValueError("formal study resource limits are not frozen")
+    encoded = json.dumps(
+        raw, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return FormalStudyConfig(
+        study_id=_text(raw, "study_id"),
+        calibration=calibration,
+        evaluation=evaluation,
+        price_margin_end="2026-07-10",
+        evaluation_config=evaluation_path,
+        formal_label_config=label_path,
+        registry=registry_path,
+        evaluation_ids=EXPECTED_EVALUATIONS,
+        resources=MappingProxyType(dict(resources)),
+        config_hash=hashlib.sha256(encoded).hexdigest(),
+        source_path=source,
+    )
+
+
+def expected_evaluation_dates(calendar: pd.DataFrame, config: FormalStudyConfig) -> tuple[str, ...]:
+    if "date" not in calendar.columns:
+        raise KeyError("trading calendar requires date")
+    dates = pd.to_datetime(calendar["date"], errors="coerce")
+    if dates.isna().any():
+        raise ValueError("trading calendar contains invalid dates")
+    text = dates.dt.strftime("%Y-%m-%d")
+    return tuple(
+        sorted(
+            text.loc[
+                text.between(config.evaluation.start, config.evaluation.end)
+            ].unique()
+        )
+    )
+
+
+def completion_payload(
+    config: FormalStudyConfig,
+    *,
+    revision: str,
+    evaluation_manifests: Mapping[str, str],
+) -> dict[str, object]:
+    if set(evaluation_manifests) != set(config.evaluation_ids):
+        raise ValueError("study completion requires every frozen evaluation manifest")
+    for path in evaluation_manifests.values():
+        if not Path(path).is_file():
+            raise FileNotFoundError(path)
+    return {
+        "schema_version": COMPLETE_SCHEMA_VERSION,
+        "status": "complete",
+        "study_id": config.study_id,
+        "revision": str(revision),
+        "study_config_hash": config.config_hash,
+        "evaluation_ids": list(config.evaluation_ids),
+        "evaluation_manifests": dict(evaluation_manifests),
+        "automatic_retain_reject": False,
+        "return_labels_read_during_calibration": False,
+    }
+
+
+def _phase(value: object, *, expected_phase: str) -> StudyPhase:
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{expected_phase} phase must be a mapping")
+    phase = StudyPhase(
+        start=_text(value, "start"),
+        end=_text(value, "end"),
+        phase=_text(value, "phase"),
+        train_artifact_mode=_text(value, "train_artifact_mode"),
+        pair_scoring_mode=_text(value, "pair_scoring_mode"),
+        event_replay_mode=_text(value, "event_replay_mode"),
+    )
+    if phase.phase != expected_phase:
+        raise ValueError(f"study phase identity mismatch: {phase.phase!r}")
+    if not phase.start <= phase.end:
+        raise ValueError(f"invalid {expected_phase} date range")
+    return phase
+
+
+def _repo_path(value: object, repo_root: Path) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("formal study path must be non-empty")
+    path = Path(value)
+    resolved = path.resolve() if path.is_absolute() else (repo_root / path).resolve()
+    if not resolved.is_file():
+        raise FileNotFoundError(resolved)
+    return resolved
+
+
+def _text(mapping: Mapping[str, object], key: str) -> str:
+    value = mapping.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{key} must be a non-empty string")
+    return value.strip()

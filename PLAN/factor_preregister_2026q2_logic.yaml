@@ -1,0 +1,16 @@
+base_registry: factor_preregister.yaml
+
+periods:
+  calibration: {start: "2026-03-23", end: "2026-03-27"}
+  evaluation: {start: "2026-04-01", end: "2026-06-30"}
+
+study:
+  schema_version: formal-preregister-study-overlay-v1
+  study_id: formal_logic_eval_2026q2_v1
+  calibration_start: "2026-03-23"
+  calibration_end: "2026-03-27"
+  evaluation_start: "2026-04-01"
+  evaluation_end: "2026-06-30"
+  price_margin_end: "2026-07-10"
+  automatic_retain_reject: false
+  return_labels_read_during_calibration: false

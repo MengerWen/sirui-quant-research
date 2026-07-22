@@ -181,12 +181,16 @@ def resolve_repo_root() -> Path:
 def load_registry(path: str | Path) -> dict[str, Any]:
     """Load a YAML registry and reject a non-mapping root."""
 
-    registry_path = Path(path)
-    with registry_path.open("r", encoding="utf-8") as handle:
-        document = yaml.safe_load(handle)
-    if not isinstance(document, dict):
-        raise PreregisterValidationError("registry root must be a mapping")
-    return document
+    repo_root = resolve_repo_root()
+    source = repo_root / "因子" / "algobench" / "src"
+    if str(source) not in sys.path:
+        sys.path.insert(0, str(source))
+    from algobench.formal_preregister_loader import load_preregister_document
+
+    try:
+        return load_preregister_document(path)
+    except (OSError, TypeError, ValueError, yaml.YAMLError) as exc:
+        raise PreregisterValidationError(str(exc)) from exc
 
 
 def _formal_naming_api(repo_root: Path):

@@ -22,6 +22,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_engine import PreregisterCatalog  # noqa: E402
+from algobench.formal_preregister_loader import load_preregister_document  # noqa: E402
 from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
@@ -61,9 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    document = yaml.safe_load(args.registry.read_text(encoding="utf-8"))
-    if not isinstance(document, dict):
-        raise ValueError("factor preregister root must be a mapping")
+    document = load_preregister_document(args.registry)
     window_spec = None
     frozen_parameters = args.frozen_parameters or DEFAULT_FORMAL_PARAMS_FROZEN
     if args.window_id is not None:
