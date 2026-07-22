@@ -282,6 +282,33 @@ def formal_label_audit_path(output_root: str | Path) -> Path:
     return formal_label_root(output_root) / "audits" / "rqdata_vwap_units.json"
 
 
+def intraday_label_root(output_root: str | Path, family_id: str) -> Path:
+    value = str(family_id).strip()
+    if not value or not re.fullmatch(r"[a-z0-9_]+", value):
+        raise ValueError(f"invalid intraday label family_id: {family_id!r}")
+    return Path(output_root) / "intraday_labels" / value
+
+
+def intraday_label_shard_path(
+    output_root: str | Path,
+    family_id: str,
+    date: str,
+) -> Path:
+    return intraday_label_root(output_root, family_id) / "shards" / f"date={date}.parquet"
+
+
+def intraday_label_shard_manifest_path(
+    output_root: str | Path,
+    family_id: str,
+    date: str,
+) -> Path:
+    return (
+        intraday_label_root(output_root, family_id)
+        / "shards"
+        / f"date={date}.manifest.json"
+    )
+
+
 def formal_panel_root(
     output_root: str | Path,
     *,
