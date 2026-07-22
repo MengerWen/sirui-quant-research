@@ -41,7 +41,6 @@ sha256sum \
   scripts/build_liquidity_groups.py \
   scripts/build_hist_observations.py \
   scripts/build_hist_baselines.py \
-  scripts/build_nonrandom_placebo.py \
   scripts/build_idio_decomposition.py \
   scripts/evaluate_formal_factors.py \
   > "$RUN_DIR/evidence/input_files.sha256"
@@ -166,8 +165,8 @@ guarded "q2_evaluation_panel_$SHORT_REVISION" "$ROOT/performance/query_telemetry
     --start 2026-04-01 --end 2026-06-30 \
     --phase evaluation \
     "${PANEL_RESOURCES[@]}" \
-    --train-artifact-mode full \
-    --pair-scoring-mode store \
+    --train-artifact-mode sufficient \
+    --pair-scoring-mode stream \
     --event-replay-mode fused \
     --study-config "$STUDY_CONFIG" \
     --evaluation-config "$EVALUATION_CONFIG" \
@@ -188,18 +187,11 @@ python scripts/formal_study_control.py dates \
 for DAY in $(<"$DATES_FILE"); do
   DAY_TOKEN="${DAY//-/}"
   for WINDOW_ID in open1h_v1 open3m_v1; do
-    guarded "q2_nonrandom_${WINDOW_ID}_${DAY_TOKEN}" "$ROOT/panel_stage2_nonrandom" \
-      python -u scripts/build_nonrandom_placebo.py \
-        --date "$DAY" \
-        --output-root "$ROOT" \
-        --registry "$REGISTRY" \
-        --evaluation-config "$EVALUATION_CONFIG" \
-        --window-id "$WINDOW_ID" \
-        --resume
-    guarded "q2_idio_${WINDOW_ID}_${DAY_TOKEN}" "$ROOT/panel_stage2_idio" \
+    guarded "q2_idio_${WINDOW_ID}_${DAY_TOKEN}" "$ROOT/stage2/idiosyncratic_active_v1" \
       python -u scripts/build_idio_decomposition.py \
         --date "$DAY" \
         --liquidity-groups "$LIQUIDITY_MAPPING" \
+        --liquidity-membership-hash "$LIQUIDITY_MEMBERSHIP_HASH" \
         --output-root "$ROOT" \
         --registry "$REGISTRY" \
         --evaluation-config "$EVALUATION_CONFIG" \

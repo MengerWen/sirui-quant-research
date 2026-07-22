@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
 from types import MappingProxyType
 
 import pandas as pd
@@ -9,6 +11,7 @@ import pytest
 import algobench.idio_decomposition as idio
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_engine import PreregisterCatalog, RegisteredSpecification
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
@@ -24,6 +27,7 @@ from algobench.formal_placebo import (
     sufficient_fingerprint,
     write_placebo_sufficient,
 )
+from algobench.formal_preregister_loader import load_preregister_document
 from algobench.idio_decomposition import (
     EVENT_COLUMNS,
     IdioDecompositionConfig,
@@ -126,6 +130,23 @@ IDIO_COLUMNS = {
     "qty": "f53_idio_qty",
     "amount": "f53_idio_amount",
 }
+
+
+def test_q2_idio_estimator_controls_are_frozen() -> None:
+    config = idio.idio_config_from_document(
+        load_preregister_document(
+            Path(__file__).resolve().parents[3]
+            / "PLAN"
+            / "factor_preregister_2026q2_logic.yaml"
+        )
+    )
+
+    assert config.time_bucket_seconds == 60
+    assert config.min_cross_section == 30
+    assert config.residual_scale == 1.0
+    assert config.scale_epsilon == 0.05
+    assert config.price_tick_scale == 10000.0
+    assert config.coverage_thresholds == CoverageThresholds(0.8, 0.8, 0.8)
 
 
 def test_idio_four_quadrants_and_reciprocal_three_weight_publication() -> None:
@@ -304,109 +325,109 @@ def test_idio_v2_batches_equal_canonical_frame(tmp_path) -> None:
 def test_idio_stage2_resume_requires_matching_input_fingerprint(
     tmp_path, monkeypatch
 ) -> None:
-    raw_path = formal_panel_shard_path(tmp_path, DAY)
+    window = load_formal_evaluation_specs().factor_windows["open1h_v1"]
+    raw_path = formal_panel_shard_path(
+        tmp_path, DAY, window_token=window.output_token
+    )
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     raw = pd.DataFrame(
         {"date": [DAY] * 4, "code": ["000001", "000002", "000003", "000004"]}
     )
     raw.to_parquet(raw_path, index=False)
-    telemetry_path = formal_panel_telemetry_path(tmp_path, DAY)
+    raw_sha256 = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+    telemetry_path = formal_panel_telemetry_path(
+        tmp_path, DAY, window_token=window.output_token
+    )
     telemetry_path.write_text(
         json.dumps(
             {
                 "date": DAY,
-                "expected_codes": raw["code"].tolist(),
-                "output_rows": len(raw),
+                    "expected_codes": raw["code"].tolist(),
+                    "output_rows": len(raw),
+                    "panel_parquet_sha256": raw_sha256,
+                    "factor_window_id": window.window_id,
+                    "factor_window_token": window.output_token,
+                    "factor_window_spec_hash": window.spec_hash,
             }
         ),
         encoding="utf-8",
     )
     for code in raw["code"]:
         write_placebo_sufficient(
-            _sufficient(code), formal_placebo_sufficient_root(tmp_path, code, DAY)
+            _sufficient(code),
+            formal_placebo_sufficient_root(
+                tmp_path, code, DAY, window_token=window.output_token
+            ),
+            artifact_metadata={
+                "factor_window_id": window.window_id,
+                "factor_window_token": window.output_token,
+                "factor_window_spec_hash": window.spec_hash,
+                "return_labels_read": False,
+            },
         )
-        write_pair_candidates(
-            pd.DataFrame(columns=PAIR_CANDIDATE_COLUMNS),
-            formal_pair_candidate_path(tmp_path, code, DAY),
-        )
-    group_path = tmp_path / "liquidity_groups.parquet"
+    liquidity_root = tmp_path / "calibration" / "liquidity"
+    liquidity_root.mkdir(parents=True)
+    group_path = liquidity_root / "liquidity_group_2026q2_dates_v1.parquet"
     groups = raw.assign(liquidity_group="liquid")
     groups.to_parquet(group_path, index=False)
-    catalog = _catalog()
-    preloaded = [
-        (
-            idio.read_placebo_sufficient(
-                formal_placebo_sufficient_root(tmp_path, code, DAY)
+    membership_hash = "a" * 64
+    liquidity_manifest_path = liquidity_root / "MANIFEST.json"
+
+    def write_liquidity_manifest() -> None:
+        liquidity_manifest_path.write_text(
+            json.dumps(
+                {
+                    "membership_hash": membership_hash,
+                    "evaluation_mapping_file": group_path.name,
+                    "evaluation_mapping_file_sha256": hashlib.sha256(
+                        group_path.read_bytes()
+                    ).hexdigest(),
+                }
             ),
-            idio.read_pair_candidate_store(
-                formal_pair_candidate_path(tmp_path, code, DAY)
-            ),
+            encoding="utf-8",
         )
-        for code in raw["code"]
-    ]
-    legacy_fingerprint = idio._input_fingerprint(
-        raw_path,
-        telemetry_path,
-        group_path,
-        preloaded,
-        CONFIG.config_hash,
-    )
-    expected_events = idio.build_idio_events(
-        preloaded,
-        groups,
-        soft_repost_parameters=idio._parameters(catalog, "f10_both_v1"),
-        cancel_urgency_parameters=idio._parameters(catalog, "f03_hybrid_v1"),
-        config=CONFIG,
-    )
-    expected_decomposed = decompose_idiosyncratic_events(
-        expected_events, config=CONFIG
-    )
-    expected_panel, _ = build_idio_panel(
-        expected_decomposed,
-        raw_specification=idio._specification(catalog, "f53_raw_v1"),
-        idio_specification=idio._specification(catalog, "f53_idio_v1"),
-        config=CONFIG,
-    )
-    expected_panel = raw.merge(
-        expected_panel, on=["date", "code"], how="left", validate="one_to_one"
-    )
-    expected_panel["stage2_schema_version"] = expected_panel[
-        "stage2_schema_version"
-    ].fillna(idio.IDIO_SCHEMA_VERSION)
-    expected_panel["config_hash"] = expected_panel["config_hash"].fillna(
-        CONFIG.config_hash
+
+    write_liquidity_manifest()
+    base_catalog = _catalog()
+    catalog = PreregisterCatalog(
+        document={"test": True},
+        specifications=base_catalog.specifications,
+        window_spec=window,
     )
     reads = {"sufficient": 0, "pairs": 0}
     original_sufficient = idio.read_placebo_sufficient
-    original_pairs = idio.read_pair_candidate_store
 
-    def counted_sufficient(path):
+    def counted_sufficient(path, *args, **kwargs):
         reads["sufficient"] += 1
-        return original_sufficient(path)
+        return original_sufficient(path, *args, **kwargs)
 
-    def counted_pairs(path):
+    def forbidden_pairs(*args, **kwargs):
+        del args, kwargs
         reads["pairs"] += 1
-        return original_pairs(path)
+        raise AssertionError("Q2 f53 must not read a full pair candidate store")
 
     monkeypatch.setattr(idio, "read_placebo_sufficient", counted_sufficient)
-    monkeypatch.setattr(idio, "read_pair_candidate_store", counted_pairs)
+    monkeypatch.setattr(idio, "read_pair_candidate_store", forbidden_pairs)
 
-    shard_path, manifest_path, first_skipped = run_idio_decomposition_date(
+    shard_path, stage2_manifest_path, first_skipped = run_idio_decomposition_date(
         tmp_path,
         DAY,
         liquidity_group_path=group_path,
         catalog=catalog,
         config=CONFIG,
         resume=True,
+        window_spec=window,
+        liquidity_membership_hash=membership_hash,
     )
-    first_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    first_manifest = json.loads(stage2_manifest_path.read_text(encoding="utf-8"))
     first_fingerprint = first_manifest["input_fingerprint"]
-    assert first_fingerprint == legacy_fingerprint
     assert first_manifest["schema_version"] == idio.IDIO_SCHEMA_VERSION
-    assert first_manifest["pair_candidate_schema_version"] == "pair_candidates_v1"
-    assert first_manifest["pair_candidate_fingerprint_version"] == "legacy_full_frame_v1"
-    assert reads == {"sufficient": 8, "pairs": 12}
-    pd.testing.assert_frame_equal(pd.read_parquet(shard_path), expected_panel)
+    assert first_manifest["full_pair_candidate_store_read"] is False
+    assert first_manifest["factor_window_spec_hash"] == window.spec_hash
+    assert first_manifest["liquidity_membership_hash"] == membership_hash
+    assert first_manifest["raw_panel_sha256"] == raw_sha256
+    assert reads == {"sufficient": 4, "pairs": 0}
+    assert len(pd.read_parquet(shard_path)) == 4
     _, _, second_skipped = run_idio_decomposition_date(
         tmp_path,
         DAY,
@@ -414,19 +435,26 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
         catalog=catalog,
         config=CONFIG,
         resume=True,
+        window_spec=window,
+        liquidity_membership_hash=membership_hash,
     )
-    assert reads == {"sufficient": 12, "pairs": 20}
+    assert reads == {"sufficient": 8, "pairs": 0}
     groups.loc[groups["code"].eq("000004"), "liquidity_group"] = "less_liquid"
     groups.to_parquet(group_path, index=False)
-    _, manifest_path, changed_skipped = run_idio_decomposition_date(
+    write_liquidity_manifest()
+    _, stage2_manifest_path, changed_skipped = run_idio_decomposition_date(
         tmp_path,
         DAY,
         liquidity_group_path=group_path,
         catalog=catalog,
         config=CONFIG,
         resume=True,
+        window_spec=window,
+        liquidity_membership_hash=membership_hash,
     )
-    changed_fingerprint = json.loads(manifest_path.read_text(encoding="utf-8"))[
+    changed_fingerprint = json.loads(
+        stage2_manifest_path.read_text(encoding="utf-8")
+    )[
         "input_fingerprint"
     ]
 
@@ -434,4 +462,47 @@ def test_idio_stage2_resume_requires_matching_input_fingerprint(
     assert second_skipped is True
     assert changed_skipped is False
     assert changed_fingerprint != first_fingerprint
-    assert reads == {"sufficient": 20, "pairs": 32}
+    assert reads == {"sufficient": 12, "pairs": 0}
+
+    with pytest.raises(ValueError, match="membership hash mismatch"):
+        run_idio_decomposition_date(
+            tmp_path,
+            DAY,
+            liquidity_group_path=group_path,
+            catalog=catalog,
+            config=CONFIG,
+            resume=True,
+            window_spec=window,
+            liquidity_membership_hash="b" * 64,
+        )
+
+    raw.assign(extra=1).to_parquet(raw_path, index=False)
+    with pytest.raises(ValueError, match="panel parquet hash mismatch"):
+        run_idio_decomposition_date(
+            tmp_path,
+            DAY,
+            liquidity_group_path=group_path,
+            catalog=catalog,
+            config=CONFIG,
+            resume=True,
+            window_spec=window,
+            liquidity_membership_hash=membership_hash,
+        )
+
+    open3m = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    wrong_catalog = PreregisterCatalog(
+        document={"test": True},
+        specifications=base_catalog.specifications,
+        window_spec=open3m,
+    )
+    with pytest.raises(ValueError, match="catalog window_spec mismatch"):
+        run_idio_decomposition_date(
+            tmp_path,
+            DAY,
+            liquidity_group_path=group_path,
+            catalog=wrong_catalog,
+            config=CONFIG,
+            resume=True,
+            window_spec=window,
+            liquidity_membership_hash=membership_hash,
+        )

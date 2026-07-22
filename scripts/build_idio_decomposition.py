@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import sys
 
-import yaml
 
 
 def _repo_root() -> Path:
@@ -33,7 +32,6 @@ from algobench.idio_decomposition import (  # noqa: E402
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_EVALUATION_CONFIG,
-    DEFAULT_FORMAL_PARAMS_FROZEN,
     DEFAULT_OUTPUT_ROOT,
 )
 
@@ -55,7 +53,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_FORMAL_EVALUATION_CONFIG,
     )
-    parser.add_argument("--window-id", default=None)
+    parser.add_argument("--window-id", required=True)
+    parser.add_argument(
+        "--liquidity-membership-hash",
+        required=True,
+        help="frozen calibration-week membership sha256 from MANIFEST.json",
+    )
     parser.add_argument("--resume", action="store_true")
     return parser
 
@@ -63,26 +66,23 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     document = load_preregister_document(args.registry)
-    window_spec = None
-    frozen_parameters = args.frozen_parameters or DEFAULT_FORMAL_PARAMS_FROZEN
-    if args.window_id is not None:
-        if args.frozen_parameters is not None:
-            raise ValueError(
-                "--window-id cannot be combined with --frozen-parameters; "
-                "the frozen path is derived from --output-root"
-            )
-        specs = load_formal_evaluation_specs(args.evaluation_config)
-        try:
-            window_spec = specs.factor_windows[str(args.window_id)]
-        except KeyError as exc:
-            raise ValueError(f"unknown --window-id: {args.window_id!r}") from exc
-        frozen_parameters = (
-            Path(args.output_root)
-            / "calibration"
-            / window_spec.window_id
-            / "parameters"
-            / "params_frozen.yaml"
+    if args.frozen_parameters is not None:
+        raise ValueError(
+            "--window-id cannot be combined with --frozen-parameters; "
+            "the frozen path is derived from --output-root"
         )
+    specs = load_formal_evaluation_specs(args.evaluation_config)
+    try:
+        window_spec = specs.factor_windows[str(args.window_id)]
+    except KeyError as exc:
+        raise ValueError(f"unknown --window-id: {args.window_id!r}") from exc
+    frozen_parameters = (
+        Path(args.output_root)
+        / "calibration"
+        / window_spec.window_id
+        / "parameters"
+        / "params_frozen.yaml"
+    )
     catalog = PreregisterCatalog.from_path(
         args.registry,
         frozen_parameters_path=frozen_parameters,
@@ -96,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         config=idio_config_from_document(document),
         resume=args.resume,
         window_spec=window_spec,
+        liquidity_membership_hash=args.liquidity_membership_hash,
     )
     print(
         f"idio-stage2 date={args.date} skipped={str(skipped).lower()} "

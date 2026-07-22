@@ -1224,13 +1224,13 @@ def run_formal_panel(
     engine_planner = getattr(current_engine, "pair_execution_plan", None)
     if callable(engine_planner):
         preflight_pair_execution = engine_planner(
-            phase=phase,
+            phase=_engine_phase(phase),
             train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
         )
     else:
         preflight_pair_execution = plan_pair_execution(
-            phase=phase,
+            phase=_engine_phase(phase),
             train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
             has_active_pair_specs=False,
@@ -1840,6 +1840,7 @@ def run_formal_panel(
         day_manifest_finalize_started = time.perf_counter()
         write_started = time.perf_counter()
         _atomic_write_parquet(panel, context["shard"])
+        panel_sha256 = _sha256_file(context["shard"])
         availability = _availability_frame(day, available_codes)
         _atomic_write_parquet(availability, context["availability"])
         availability_sha256 = _sha256_file(context["availability"])
@@ -1892,6 +1893,7 @@ def run_formal_panel(
             "no_evidence_codes": list(no_evidence_codes),
             "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
             "output_rows": output_rows,
+            "panel_parquet_sha256": panel_sha256,
             "formal_columns": list(formal_columns),
             "universe": context["universe"],
             "provider": L2_PROVIDER,
@@ -2291,13 +2293,13 @@ def run_formal_windows(
         planner = getattr(engine, "pair_execution_plan", None)
         plan = (
             planner(
-                phase=phase,
+                phase=_engine_phase(phase),
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
             )
             if callable(planner)
             else plan_pair_execution(
-                phase=phase,
+                phase=_engine_phase(phase),
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
                 has_active_pair_specs=False,
@@ -3313,6 +3315,7 @@ def _finalize_formal_day(
     day_manifest_finalize_started = time.perf_counter()
     write_started = time.perf_counter()
     _atomic_write_parquet(panel, context["shard"])
+    panel_sha256 = _sha256_file(context["shard"])
     availability = _availability_frame(day, available_codes)
     _atomic_write_parquet(availability, context["availability"])
     availability_sha256 = _sha256_file(context["availability"])
@@ -3368,6 +3371,7 @@ def _finalize_formal_day(
         "no_evidence_codes": list(no_evidence_codes),
         "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
         "output_rows": output_rows,
+        "panel_parquet_sha256": panel_sha256,
         "formal_columns": list(formal_columns),
         "universe": context["universe"],
         "provider": L2_PROVIDER,
@@ -3589,13 +3593,13 @@ def _day_fingerprint(
     planner = getattr(engine, "pair_execution_plan", None)
     execution = (
         planner(
-            phase=phase,
+            phase=_engine_phase(phase),
             train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
         )
         if callable(planner)
         else plan_pair_execution(
-            phase=phase,
+            phase=_engine_phase(phase),
             train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
             has_active_pair_specs=False,
@@ -3905,7 +3909,7 @@ def _durable_artifacts_committed(
     try:
         durable = persisted_artifacts(_engine_phase(phase))
         execution = plan_pair_execution(
-            phase=phase,
+            phase=_engine_phase(phase),
             train_artifact_mode=train_artifact_mode,
             pair_scoring_mode="store",
             has_active_pair_specs=False,

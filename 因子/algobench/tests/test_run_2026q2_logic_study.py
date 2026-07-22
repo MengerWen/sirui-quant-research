@@ -7,6 +7,8 @@ import re
 import sys
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog
+from algobench.formal_scorers import build_formal_scorer_registry
 from algobench.formal_study import EXPECTED_EVALUATIONS
 from algobench.paths import formal_panel_root
 
@@ -63,7 +65,6 @@ def test_runner_contains_the_frozen_dual_window_sequence():
         "scripts/calibrate_kernel_scales.py",
         "scripts/build_hist_baselines.py",
         "--phase evaluation",
-        "scripts/build_nonrandom_placebo.py",
         "scripts/build_idio_decomposition.py",
         "scripts/evaluate_formal_factors.py",
         "formal_study_control.py complete",
@@ -80,8 +81,8 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert "intraday_open3m_vwap0944_0945_v1" in text
     assert "--train-artifact-mode sufficient" in text
     assert "--pair-scoring-mode stream" in text
-    assert "--train-artifact-mode full" in text
-    assert "--pair-scoring-mode store" in text
+    assert text.count("--train-artifact-mode sufficient") == 2
+    assert text.count("--pair-scoring-mode stream") == 2
     assert "--event-replay-mode fused" in text
     assert 'WINDOW_CALIBRATION_ROOT="$ROOT/calibration/$WINDOW_ID"' in text
     assert 'chmod -R a-w "$WINDOW_CALIBRATION_ROOT/historical"' in text
@@ -92,6 +93,45 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert "--memory-max 100G" in text
     assert "--watchdog-timeout 7200" in text
     assert text.count("STUDY_COMPLETE.json") == 1
+    assert "scripts/build_nonrandom_placebo.py" not in text
+    assert "nonrandom_placebo_v1" not in text
+    assert "panel_stage2_nonrandom" not in text
+    assert "pair_candidates" not in text
+    assert "--liquidity-membership-hash" in text
+
+
+def test_q2_evaluation_streams_pairs_and_excludes_f48_f49_panel_columns():
+    window = load_formal_evaluation_specs(EVALUATION_CONFIG).factor_windows[
+        "open3m_v1"
+    ]
+    catalog = PreregisterCatalog.from_path(
+        REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml",
+        frozen_parameters_path=None,
+        window_spec=window,
+    )
+    engine = FormalFactorEngine(
+        catalog=catalog,
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            phase="score",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+            event_replay_mode="fused",
+            window_spec=window,
+        ),
+    )
+
+    execution = engine.pair_execution_plan().require_valid()
+    assert execution.create_parquet_sink is False
+    assert execution.persist_full_pairs is False
+    assert not any(
+        specification.specification_id.startswith(("f48_", "f49_"))
+        for specification in catalog.specifications
+    )
+    assert not any(
+        "__base_f48__" in column or "__base_f49__" in column
+        for column in engine.formal_columns
+    )
 
 
 def test_control_enumerates_matching_window_shards_and_seals(tmp_path: Path):

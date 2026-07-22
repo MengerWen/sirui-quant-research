@@ -11,33 +11,39 @@ from pathlib import Path
 import re
 from typing import Iterable, Mapping
 
+import numpy as np
 import pandas as pd
 
 from .formal_aggregation import CoverageThresholds
 from .formal_engine import PreregisterCatalog, RegisteredSpecification, ScoreParameters
 from .formal_evaluation_specs import FactorWindowSpec
 from .formal_pairing import (
-    PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
-    PAIR_CANDIDATE_SCHEMA_VERSION,
-    PAIR_CANDIDATE_SCHEMA_VERSION_V1,
     PairCandidateStore,
     filter_candidate_sequence,
     iter_scored_pair_frames,
     read_pair_candidate_store,
     reduce_local_best,
     score_candidate_components,
-    update_pair_candidate_fingerprint,
 )
-from .formal_placebo import PlaceboSufficientArtifact, read_placebo_sufficient
+from .formal_pair_reducers import (
+    PairReductionPlan,
+    PairReductionResult,
+    PairReducerSink,
+    PairScoreSignature,
+)
+from .formal_pair_stream import produce_pair_candidate_stream
+from .formal_placebo import (
+    PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+    PlaceboSufficientArtifact,
+    read_placebo_sufficient,
+)
 from .formal_primitives import sat, time_kernels
 from .formal_stage2 import (
-    _validate_artifact_window,
     _validate_catalog_window,
     _window_manifest_fields,
     validate_completed_raw_panel,
 )
 from .paths import (
-    formal_pair_candidate_path,
     formal_panel_shard_path,
     formal_placebo_sufficient_root,
     formal_stage2_manifest_path,
@@ -223,7 +229,8 @@ def decompose_idiosyncratic_events(
 
 def build_idio_events(
     inputs: Iterable[
-        tuple[PlaceboSufficientArtifact, pd.DataFrame | PairCandidateStore]
+        PlaceboSufficientArtifact
+        | tuple[PlaceboSufficientArtifact, pd.DataFrame | PairCandidateStore]
     ],
     liquidity_groups: pd.DataFrame,
     *,
@@ -245,7 +252,18 @@ def build_idio_events(
         raise ValueError("liquidity group map has duplicate stock-days")
     group_map = groups.set_index(["date", "code"])["liquidity_group"].to_dict()
     rows: list[dict[str, object]] = []
-    for sufficient, pairs in inputs:
+    for value in inputs:
+        if isinstance(value, PlaceboSufficientArtifact):
+            sufficient = value
+            if window_spec is None:
+                raise ValueError("compact f53 inputs require an explicit window_spec")
+            scored = _score_soft_repost_sufficient(
+                sufficient,
+                soft_repost_parameters,
+            )
+        else:
+            sufficient, pairs = value
+            scored = _score_soft_repost(pairs, soft_repost_parameters)
         if sufficient.anchors.empty:
             continue
         date = str(sufficient.anchors.iloc[0]["date"])
@@ -254,7 +272,6 @@ def build_idio_events(
         if liquidity_group is None or pd.isna(liquidity_group):
             liquidity_group = "unobservable"
         orders = sufficient.orders.set_index(["channel_no", "order_id"], drop=False)
-        scored = _score_soft_repost(pairs, soft_repost_parameters)
         best = (
             scored.sort_values(
                 ["edge_score", "replacement_order_id"],
@@ -445,16 +462,19 @@ def run_idio_decomposition_date(
     catalog: PreregisterCatalog,
     config: IdioDecompositionConfig,
     resume: bool,
-    window_spec: FactorWindowSpec | None = None,
+    window_spec: FactorWindowSpec,
+    liquidity_membership_hash: str,
 ) -> tuple[Path, Path, bool]:
     root = Path(output_root)
     day = str(date)
+    if not isinstance(window_spec, FactorWindowSpec):
+        raise TypeError("f53 Stage 2 requires an explicit FactorWindowSpec")
     _validate_catalog_window(catalog, window_spec)
-    window_token = window_spec.output_token if window_spec is not None else None
+    window_token = window_spec.output_token
     raw_path = formal_panel_shard_path(
         root,
         day,
-        **({"window_token": window_token} if window_token else {}),
+        window_token=window_token,
     )
     if not raw_path.exists():
         raise FileNotFoundError(f"raw formal panel shard is required: {raw_path}")
@@ -467,21 +487,32 @@ def run_idio_decomposition_date(
         raw.loc[raw["date"].astype(str).eq(day)].copy(),
         window_spec=window_spec,
     )
+    telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+    raw_panel_sha256 = _file_hash(raw_path)
+    if telemetry.get("panel_parquet_sha256") != raw_panel_sha256:
+        raise ValueError("raw formal panel parquet hash mismatch")
     groups_path = Path(liquidity_group_path)
-    groups = pd.read_parquet(groups_path)
+    groups, liquidity_contract = _load_liquidity_mapping(
+        groups_path,
+        expected_membership_hash=liquidity_membership_hash,
+    )
     _reject_forbidden(groups)
     codes = sorted(
         raw.loc[raw["date"].astype(str).eq(day), "code"].astype(str).str.zfill(6).unique()
     )
-    pair_candidate_contract = _pair_candidate_input_contract(
-        root, codes, day, window_spec=window_spec
+    sufficient_inputs = tuple(
+        _iter_idio_inputs(root, codes, day, window_spec=window_spec)
     )
     input_fingerprint = _input_fingerprint(
         raw_path,
         telemetry_path,
         groups_path,
-        _iter_idio_inputs(root, codes, day, window_spec=window_spec),
+        sufficient_inputs,
         config.config_hash,
+        window_spec=window_spec,
+        liquidity_membership_hash=liquidity_contract[
+            "liquidity_membership_hash"
+        ],
     )
     shard = formal_stage2_shard_path(
         root, IDIO_PROCESSOR_ID, day, window_token=window_token
@@ -495,10 +526,11 @@ def run_idio_decomposition_date(
             manifest.get("schema_version") == IDIO_SCHEMA_VERSION
             and manifest.get("input_fingerprint") == input_fingerprint
             and manifest.get("config_hash") == config.config_hash
-            and manifest.get("pair_candidate_schema_version")
-            == pair_candidate_contract["pair_candidate_schema_version"]
-            and manifest.get("pair_candidate_fingerprint_version")
-            == pair_candidate_contract["pair_candidate_fingerprint_version"]
+            and manifest.get("idio_input_schema_version")
+            == PLACEBO_SUFFICIENT_SCHEMA_VERSION
+            and manifest.get("liquidity_membership_hash")
+            == liquidity_contract["liquidity_membership_hash"]
+            and manifest.get("raw_panel_sha256") == raw_panel_sha256
             and all(
                 manifest.get(key) == value
                 for key, value in _window_manifest_fields(window_spec).items()
@@ -512,7 +544,7 @@ def run_idio_decomposition_date(
     raw_spec = _specification(catalog, "f53_raw_v1")
     idio_spec = _specification(catalog, "f53_idio_v1")
     events = build_idio_events(
-        _iter_idio_inputs(root, codes, day, window_spec=window_spec),
+        sufficient_inputs,
         groups,
         soft_repost_parameters=soft,
         cancel_urgency_parameters=urgency,
@@ -548,9 +580,12 @@ def run_idio_decomposition_date(
             **manifest,
             "date": day,
             "input_fingerprint": input_fingerprint,
-            **pair_candidate_contract,
+            "idio_input_schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
+            "full_pair_candidate_store_read": False,
+            "raw_panel_sha256": raw_panel_sha256,
             "raw_panel_shard": str(raw_path),
             "liquidity_group_path": str(groups_path),
+            **liquidity_contract,
             **_window_manifest_fields(window_spec),
         },
         manifest_path,
@@ -564,74 +599,20 @@ def _iter_idio_inputs(
     day: str,
     *,
     window_spec: FactorWindowSpec | None = None,
-) -> Iterable[tuple[PlaceboSufficientArtifact, PairCandidateStore]]:
-    window_token = window_spec.output_token if window_spec is not None else None
+) -> Iterable[PlaceboSufficientArtifact]:
+    if window_spec is None:
+        raise ValueError("f53 compact inputs require an explicit window_spec")
+    window_token = window_spec.output_token
     for code in codes:
-        sufficient = read_placebo_sufficient(
+        yield read_placebo_sufficient(
             formal_placebo_sufficient_root(
                 root,
                 code,
                 day,
-                **({"window_token": window_token} if window_token else {}),
+                window_token=window_token,
             ),
-            **({"window_spec": window_spec} if window_spec is not None else {}),
+            window_spec=window_spec,
         )
-        pairs = _read_pair_store(
-            formal_pair_candidate_path(
-                root,
-                code,
-                day,
-                **({"window_token": window_token} if window_token else {}),
-            )
-        )
-        try:
-            yield sufficient, pairs
-        finally:
-            pairs.close(remove_owned_staging=False)
-
-
-def _pair_candidate_input_contract(
-    root: Path,
-    codes: Iterable[str],
-    day: str,
-    *,
-    window_spec: FactorWindowSpec | None = None,
-) -> dict[str, str]:
-    versions: set[str] = set()
-    window_token = window_spec.output_token if window_spec is not None else None
-    for code in codes:
-        pair_path = formal_pair_candidate_path(
-            root,
-            code,
-            day,
-            **({"window_token": window_token} if window_token else {}),
-        )
-        if window_spec is not None:
-            _validate_artifact_window(pair_path.parent, window_spec)
-        store = _read_pair_store(pair_path)
-        try:
-            versions.add(store.schema_version)
-        finally:
-            store.close(remove_owned_staging=False)
-    if versions == {PAIR_CANDIDATE_SCHEMA_VERSION}:
-        return {
-            "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
-            "pair_candidate_fingerprint_version": (
-                PAIR_CANDIDATE_FINGERPRINT_VERSION_V2
-            ),
-        }
-    if versions in (set(), {PAIR_CANDIDATE_SCHEMA_VERSION_V1}):
-        return {
-            "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION_V1,
-            "pair_candidate_fingerprint_version": "legacy_full_frame_v1",
-        }
-    raise ValueError(f"idio candidate inputs mix schema versions: {versions}")
-
-
-def _read_pair_store(path: Path) -> PairCandidateStore:
-    artifact_root = path.parent
-    source = artifact_root if (artifact_root / "manifest.json").is_file() else path
-    return read_pair_candidate_store(source)
 
 
 def _score_soft_repost(
@@ -684,6 +665,142 @@ def _score_soft_repost(
         quantity_component="cancelled",
         include_price=True,
     )
+
+
+def _score_soft_repost_sufficient(
+    artifact: PlaceboSufficientArtifact,
+    params: ScoreParameters,
+) -> pd.DataFrame:
+    """Rebuild only bounded f10 local-best state from compact inputs."""
+
+    if artifact.anchors.empty or artifact.orders.empty:
+        return pd.DataFrame(
+            columns=[
+                "channel_no",
+                "cancel_order_id",
+                "cancel_seq",
+                "replacement_order_id",
+                "replacement_submit_seq",
+                "abs_delta_t_seconds",
+                "edge_score",
+            ]
+        )
+    lifecycle, event_prestate = _pair_inputs_from_sufficient(artifact)
+    plan = PairReductionPlan.from_parameter_specs((("soft_repost", params),))
+    if len(plan.signatures) != 1:
+        raise ValueError("f53 compact pair plan requires exactly one f10 signature")
+    sink = PairReducerSink(plan)
+    outcome = produce_pair_candidate_stream(
+        lifecycle,
+        event_prestate,
+        sinks=(sink,),
+        date=str(artifact.anchors.iloc[0]["date"]),
+        code=str(artifact.anchors.iloc[0]["code"]),
+        telemetry_enabled=False,
+    )
+    result = outcome.sink_results[0]
+    if not isinstance(result, PairReductionResult):
+        raise TypeError("f53 compact pair reducer returned an invalid result")
+    signature = PairScoreSignature.from_parameters(params)
+    best = result.local_best.get(signature)
+    return best.copy() if best is not None else pd.DataFrame()
+
+
+def _pair_inputs_from_sufficient(
+    artifact: PlaceboSufficientArtifact,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Recover pair enumeration primitives without retaining raw L2 rows."""
+
+    anchors = artifact.anchors.copy()
+    orders = artifact.orders.copy()
+    cancel_by_order: dict[tuple[int, int], list[dict[str, object]]] = {}
+    for row in anchors.itertuples(index=False):
+        quantity = _finite_number(row.cancel_event_qty, default=0.0)
+        before = _finite_number(
+            row.cancel_remaining_before, default=quantity
+        )
+        cancel_by_order.setdefault(
+            (int(row.channel_no), int(row.cancel_order_id)), []
+        ).append(
+            {
+                "seq": int(row.cancel_seq),
+                "ts": pd.Timestamp(row.cancel_ts),
+                "remaining_before": before,
+                "remaining_after": max(0.0, before - quantity),
+            }
+        )
+
+    trade_events: list[list[dict[str, object]]] = []
+    cancel_events: list[list[dict[str, object]]] = []
+    for row in orders.itertuples(index=False):
+        events: list[dict[str, object]] = []
+        submit_qty = _finite_number(row.submit_qty, default=math.nan)
+        traded_qty = _finite_number(row.traded_qty, default=0.0)
+        first_trade_seq = _integer_number(row.first_trade_seq, default=-1)
+        terminal_seq = _integer_number(row.terminal_seq, default=-1)
+        if (
+            first_trade_seq >= 0
+            and math.isfinite(traded_qty)
+            and traded_qty > 0.0
+            and math.isfinite(submit_qty)
+            and submit_qty > 0.0
+        ):
+            if traded_qty >= submit_qty and terminal_seq > first_trade_seq:
+                marker = min(traded_qty, max(np.finfo(float).eps, submit_qty * 1e-12))
+                events.append({"seq": first_trade_seq, "qty": marker})
+                events.append(
+                    {"seq": terminal_seq, "qty": max(0.0, submit_qty - marker)}
+                )
+            else:
+                events.append(
+                    {"seq": first_trade_seq, "qty": min(traded_qty, submit_qty)}
+                )
+        trade_events.append(events)
+        cancel_events.append(
+            sorted(
+                cancel_by_order.get((int(row.channel_no), int(row.order_id)), []),
+                key=lambda value: int(value["seq"]),
+            )
+        )
+
+    lifecycle = orders.loc[
+        :,
+        [
+            "date",
+            "code",
+            "channel_no",
+            "order_id",
+            "submit_seq",
+            "submit_ts",
+            "side",
+            "submit_price_tick",
+            "submit_qty",
+        ],
+    ].copy()
+    lifecycle["trade_events"] = trade_events
+    lifecycle["cancel_events"] = cancel_events
+    event_prestate = anchors.rename(
+        columns={
+            "cancel_seq": "seq",
+            "cancel_order_id": "action_order_id",
+            "spread_ticks_pre": "spread_ticks_pre",
+        }
+    ).loc[:, ["seq", "action_order_id", "spread_ticks_pre"]]
+    event_prestate["event_leg"] = "cancel"
+    return lifecycle, event_prestate
+
+
+def _finite_number(value: object, *, default: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return float(default)
+    return number if math.isfinite(number) else float(default)
+
+
+def _integer_number(value: object, *, default: int) -> int:
+    number = _finite_number(value, default=float(default))
+    return int(number) if number == math.floor(number) else int(default)
 
 
 def _parameters(catalog: PreregisterCatalog, specification_id: str) -> ScoreParameters:
@@ -789,20 +906,57 @@ def _input_fingerprint(
     raw_path: Path,
     telemetry_path: Path,
     groups_path: Path,
-    inputs: Iterable[
-        tuple[PlaceboSufficientArtifact, pd.DataFrame | PairCandidateStore]
-    ],
+    inputs: Iterable[PlaceboSufficientArtifact],
     config_hash: str,
+    *,
+    window_spec: FactorWindowSpec,
+    liquidity_membership_hash: str,
 ) -> str:
     payload = hashlib.sha256()
     payload.update(raw_path.read_bytes())
     payload.update(telemetry_path.read_bytes())
     payload.update(groups_path.read_bytes())
     payload.update(config_hash.encode("utf-8"))
-    for artifact, pairs in inputs:
+    payload.update(window_spec.spec_hash.encode("utf-8"))
+    payload.update(liquidity_membership_hash.encode("utf-8"))
+    for artifact in inputs:
         payload.update(artifact.fingerprint.encode("utf-8"))
-        update_pair_candidate_fingerprint(payload, pairs)
     return payload.hexdigest()
+
+
+def _load_liquidity_mapping(
+    mapping_path: Path,
+    *,
+    expected_membership_hash: str,
+) -> tuple[pd.DataFrame, dict[str, str]]:
+    expected = str(expected_membership_hash).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("liquidity membership hash must be sha256")
+    manifest_path = mapping_path.parent / "MANIFEST.json"
+    if not mapping_path.is_file() or not manifest_path.is_file():
+        raise FileNotFoundError(
+            "f53 requires the frozen liquidity mapping and sibling MANIFEST.json"
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("membership_hash") != expected:
+        raise ValueError("liquidity membership hash mismatch")
+    if manifest.get("evaluation_mapping_file") != mapping_path.name:
+        raise ValueError("liquidity evaluation mapping path mismatch")
+    mapping_sha256 = _file_hash(mapping_path)
+    if manifest.get("evaluation_mapping_file_sha256") != mapping_sha256:
+        raise ValueError("liquidity evaluation mapping file hash mismatch")
+    groups = pd.read_parquet(mapping_path)
+    if groups.duplicated(["date", "code"]).any():
+        raise ValueError("liquidity evaluation mapping has duplicate stock-days")
+    return groups, {
+        "liquidity_membership_hash": expected,
+        "liquidity_mapping_sha256": mapping_sha256,
+        "liquidity_manifest_sha256": _file_hash(manifest_path),
+    }
+
+
+def _file_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _mapping_hash(value: object) -> str:
