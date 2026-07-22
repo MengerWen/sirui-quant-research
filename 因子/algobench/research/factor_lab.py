@@ -23,6 +23,8 @@ Typical notebook usage::
 from __future__ import annotations
 
 import glob
+import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -68,6 +70,16 @@ FORMAL_STAGE2_PROCESSORS = ("nonrandom_placebo_v1", "idiosyncratic_active_v1")
 FORMAL_PREREGISTER_PATH = DEFAULT_FORMAL_FACTOR_PREREGISTER
 FORMAL_EVALUATION_CONFIG = DEFAULT_FORMAL_EVALUATION_CONFIG
 ACTIVE_FORMAL_STATUSES = frozenset({"preregistered", "running", "retained"})
+FORMAL_RESULT_TABLES = (
+    "summary",
+    "daily",
+    "weekly",
+    "groups",
+    "bins",
+    "diagnostics",
+    "availability",
+)
+FORMAL_EVALUATION_SCHEMA_VERSION = "formal-factor-evaluation-v2"
 
 HORIZONS = (1, 2, 3)
 FAMILIES = ("cc", "co", "oc")
@@ -112,6 +124,135 @@ class LabelFamilyMetadata:
         self.default_dist_label = default_dist_label
         self.default_daily_label = default_daily_label
         self.spec_hash = spec_hash
+
+
+class FormalResultBundle:
+    """Hash-verified tables for one formal evaluation and registry record."""
+
+    __slots__ = (
+        "output_root",
+        "evaluation_id",
+        "record_id",
+        "manifest_sha256",
+        "availability_state",
+        "manifest",
+        "tables",
+    )
+
+    def __init__(
+        self,
+        *,
+        output_root: Path,
+        evaluation_id: str,
+        record_id: str,
+        manifest_sha256: str,
+        availability_state: str,
+        manifest: Mapping[str, object],
+        tables: Mapping[str, pd.DataFrame],
+    ) -> None:
+        self.output_root = output_root
+        self.evaluation_id = evaluation_id
+        self.record_id = record_id
+        self.manifest_sha256 = manifest_sha256
+        self.availability_state = availability_state
+        self.manifest = manifest
+        self.tables = tables
+
+
+def load_formal_result_bundle(
+    *,
+    output_root: str | Path,
+    evaluation_id: str,
+    record_id: str,
+    manifest_sha256: str,
+) -> FormalResultBundle:
+    """Load one formal result bundle only after verifying its manifest and tables.
+
+    ``output_root`` and the manifest hash are deliberately required.  Notebook
+    consumers therefore cannot silently fall back to historical default output.
+    """
+
+    root = Path(output_root).expanduser().resolve()
+    evaluation = _safe_result_identity(evaluation_id, "evaluation_id")
+    record = _safe_result_identity(record_id, "record_id")
+    expected_manifest_hash = str(manifest_sha256).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_manifest_hash):
+        raise ValueError("manifest_sha256 must be a lowercase SHA-256 digest")
+    evaluation_root = root / "evaluations" / f"evaluation={evaluation}"
+    manifest_path = evaluation_root / "manifest.json"
+    actual_manifest_hash = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    if actual_manifest_hash != expected_manifest_hash:
+        raise ValueError(
+            f"evaluation manifest hash mismatch: {actual_manifest_hash} != "
+            f"{expected_manifest_hash}"
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, Mapping):
+        raise ValueError("evaluation manifest must be a mapping")
+    if manifest.get("schema_version") != FORMAL_EVALUATION_SCHEMA_VERSION:
+        raise ValueError("unsupported formal evaluation manifest schema")
+    if manifest.get("evaluation_id") != evaluation:
+        raise ValueError("evaluation manifest identity mismatch")
+    manifest_root = Path(str(manifest.get("output_root", ""))).expanduser().resolve()
+    if manifest_root != root:
+        raise ValueError("evaluation manifest output_root mismatch")
+    bundles = manifest.get("result_bundles")
+    if not isinstance(bundles, Mapping) or record not in bundles:
+        raise KeyError(f"record_id is absent from evaluation manifest: {record}")
+    bundle = bundles[record]
+    if not isinstance(bundle, Mapping):
+        raise ValueError("formal result bundle declaration must be a mapping")
+    state = str(bundle.get("availability_state", ""))
+    if state not in {"evaluated", "no_valid_values"}:
+        raise ValueError(f"formal result bundle has invalid state: {state!r}")
+    declared_tables = bundle.get("tables")
+    if not isinstance(declared_tables, Mapping) or set(declared_tables) != set(
+        FORMAL_RESULT_TABLES
+    ):
+        raise ValueError("formal result bundle table inventory mismatch")
+    tables: dict[str, pd.DataFrame] = {}
+    for table_name in FORMAL_RESULT_TABLES:
+        declaration = declared_tables[table_name]
+        if not isinstance(declaration, Mapping):
+            raise ValueError(f"result table declaration is invalid: {table_name}")
+        relative_value = declaration.get("path")
+        if not isinstance(relative_value, str) or not relative_value:
+            raise ValueError(f"result table path is invalid: {table_name}")
+        relative = Path(relative_value)
+        if relative.is_absolute():
+            raise ValueError(f"result table path must be relative: {table_name}")
+        path = (evaluation_root / relative).resolve()
+        if evaluation_root.resolve() not in path.parents:
+            raise ValueError(f"result table escapes evaluation root: {table_name}")
+        expected_hash = str(declaration.get("sha256", ""))
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+            raise ValueError(f"result table hash is invalid: {table_name}")
+        actual_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual_hash != expected_hash:
+            raise ValueError(f"result table hash mismatch: {table_name}")
+        frame = pd.read_parquet(path)
+        expected_rows = declaration.get("rows")
+        if isinstance(expected_rows, bool) or not isinstance(expected_rows, int):
+            raise ValueError(f"result table row count is invalid: {table_name}")
+        if len(frame) != expected_rows:
+            raise ValueError(f"result table row count mismatch: {table_name}")
+        tables[table_name] = frame
+    return FormalResultBundle(
+        output_root=root,
+        evaluation_id=evaluation,
+        record_id=record,
+        manifest_sha256=actual_manifest_hash,
+        availability_state=state,
+        manifest=manifest,
+        tables=tables,
+    )
+
+
+def _safe_result_identity(value: str, field: str) -> str:
+    text = str(value).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", text):
+        raise ValueError(f"{field} contains unsafe characters")
+    return text
 
 
 def load_panel(start: str | None = None, end: str | None = None) -> pd.DataFrame:
@@ -509,7 +650,7 @@ def _normalise_factor(factor: pd.DataFrame | pd.Series) -> pd.DataFrame:
         raise ValueError(f"factor needs columns code/date/value, missing {missing}")
     df["code"] = df["code"].astype(str)
     df["date"] = df["date"].astype(str)
-    return df[["code", "date", "value"]].dropna(subset=["value"])
+    return df[["code", "date", "value"]]
 
 
 NW_LAGS = {1: 1, 2: 2, 3: 4}  # PLAN 13: fixed Newey-West lags per horizon
@@ -582,7 +723,14 @@ def evaluate(
     preregistered PLAN 13 report.
     """
     fac = _normalise_factor(factor)
+    if fac.duplicated(["code", "date"]).any():
+        raise ValueError("factor contains duplicate code-date keys")
     days = sorted(fac["date"].unique())
+    panel_sample_count = int(len(fac))
+    factor_sample_count = int(fac["value"].notna().sum())
+    factor_coverage = (
+        factor_sample_count / panel_sample_count if panel_sample_count else np.nan
+    )
     if labels == "formal9":
         lab = label_data.copy() if label_data is not None else load_formal9_labels(days)
         metadata = label_metadata_value or _metadata_from_spec(
@@ -659,6 +807,12 @@ def evaluate(
         ok = len(ics) > 1 and std > 0
         return pd.Series({
             "n_days": len(ics),
+            "sample_count": int(g["n"].sum()),
+            "coverage": (
+                float(g["n"].sum()) / factor_sample_count
+                if factor_sample_count
+                else np.nan
+            ),
             "mean_ic": ics.mean(),
             "std_ic": std,
             "icir_raw": ics.mean() / std if ok else np.nan,
@@ -690,32 +844,48 @@ def evaluate(
     merged["grp"] = merged.groupby("date")["value"].transform(
         lambda s: pd.qcut(s.rank(method="average"), groups, labels=False, duplicates="drop")
     )
+    valid_merged = merged.dropna(subset=["value"]).copy()
     n_days = merged["date"].nunique()
-    g_size = merged.groupby("grp")["code"].size() / n_days
-    g_fac = merged.groupby("grp")["value"].mean()
+    g_size = valid_merged.groupby("grp")["code"].size() / n_days
+    g_fac = valid_merged.groupby("grp")["value"].mean()
     grp = pd.DataFrame({"avg_size": g_size, "factor_mean": g_fac})
     for lc in label_order:
-        grp[f"{lc}_bps"] = merged.groupby("grp")[lc].mean() * 1e4
-        grp[f"{lc}_na"] = merged.groupby("grp")[lc].apply(lambda s: s.isna().mean())
+        grp[f"{lc}_bps"] = valid_merged.groupby("grp")[lc].mean() * 1e4
+        grp[f"{lc}_na"] = valid_merged.groupby("grp")[lc].apply(
+            lambda s: s.isna().mean()
+        )
     grp.index.name = "group_id"
 
     # ---- 100 equal-width bins, pooled, empty bins kept ----
-    v = merged["value"]
-    in_unit = bool(v.min() >= 0 and v.max() <= 1)
+    v = valid_merged["value"]
+    in_unit = bool(v.empty or (v.min() >= 0 and v.max() <= 1))
     lo, hi = (0.0, 1.0) if in_unit else (float(v.min()), float(v.max()))
+    if lo == hi:
+        hi = lo + 1.0
     edges = np.linspace(lo, hi, EW_BINS + 1)
-    merged["bin"] = np.clip(np.digitize(v, edges[1:-1]), 0, EW_BINS - 1)
+    valid_merged["bin"] = np.clip(
+        np.digitize(v, edges[1:-1]), 0, EW_BINS - 1
+    )
     bins = pd.DataFrame(index=pd.RangeIndex(EW_BINS, name="bin_id"))
     bins["left_edge"] = edges[:-1]
-    counts = merged.groupby("bin")["code"].size()
+    counts = valid_merged.groupby("bin")["code"].size()
     bins["count"] = counts.reindex(bins.index).fillna(0).astype(int)
     for lc in label_order:
-        bins[f"{lc}_bps"] = (merged.groupby("bin")[lc].mean() * 1e4).reindex(bins.index)
+        bins[f"{lc}_bps"] = (
+            valid_merged.groupby("bin")[lc].mean() * 1e4
+        ).reindex(bins.index)
 
     # ---- label availability audit ----
     availability = pd.DataFrame({
-        "na_share": merged[label_order].isna().mean(),
-        "n_obs": merged[label_order].notna().sum(),
+        "na_share": (
+            valid_merged[label_order].isna().mean()
+            if factor_sample_count
+            else pd.Series(np.nan, index=label_order)
+        ),
+        "n_obs": valid_merged[label_order].notna().sum(),
+        "factor_sample_count": factor_sample_count,
+        "panel_sample_count": panel_sample_count,
+        "factor_coverage": factor_coverage,
     })
     availability.index.name = "label"
 
@@ -723,7 +893,7 @@ def evaluate(
         "summary": summary, "daily": daily, "weekly": weekly, "groups": grp,
         "bins": bins, "diagnostics": diagnostics, "availability": availability,
     }
-    if plots:
+    if plots and factor_sample_count:
         _charts(
             name,
             out,

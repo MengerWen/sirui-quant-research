@@ -75,8 +75,53 @@ def test_intraday_family_metadata_loader_and_single_label_evaluation(tmp_path):
 
     assert result["summary"]["label"].astype(str).tolist() == [return_column]
     assert result["summary"].loc[0, "n_days"] == len(days)
+    assert result["summary"].loc[0, "sample_count"] == 31 * len(days)
+    assert result["summary"].loc[0, "coverage"] == 1.0
     assert np.isclose(result["summary"].loc[0, "mean_ic"], 1.0)
     assert result["daily"]["label"].unique().tolist() == [return_column]
     assert result["availability"].index.tolist() == [return_column]
     assert lab._label_lag(return_column, metadata.nw_lags) == 1
     assert lab._label_parts(return_column) == ("label", 1)
+
+
+def test_intraday_all_nan_factor_keeps_single_label_bundle_schema(tmp_path):
+    lab = _load_factor_lab()
+    family = load_formal_evaluation_specs().label_families[FAMILY_ID]
+    return_column = family.return_columns[0]
+    days = ("2026-04-01", "2026-04-02")
+    factor = pd.DataFrame(
+        [
+            {"code": f"{rank:06d}", "date": day, "value": np.nan}
+            for day in days
+            for rank in range(1, 32)
+        ]
+    )
+    labels = factor.loc[:, ["code", "date"]].copy()
+    labels[return_column] = 0.01
+    metadata = lab.LabelFamilyMetadata(
+        family_id=FAMILY_ID,
+        schema_version=family.schema_version,
+        shard_root=tmp_path,
+        price_columns=family.price_columns,
+        return_columns=family.return_columns,
+        nw_lags=family.nw_lags,
+        default_dist_label=return_column,
+        default_daily_label=return_column,
+        spec_hash=family.spec_hash,
+    )
+
+    result = lab.evaluate(
+        factor,
+        labels=FAMILY_ID,
+        label_data=labels,
+        label_metadata_value=metadata,
+        plots=False,
+        groups=40,
+    )
+
+    assert tuple(result) == lab.FORMAL_RESULT_TABLES
+    assert result["summary"]["label"].astype(str).tolist() == [return_column]
+    assert result["summary"].loc[0, "sample_count"] == 0
+    assert len(result["daily"]) == len(days)
+    assert result["bins"]["count"].sum() == 0
+    assert result["availability"].loc[return_column, "factor_coverage"] == 0.0

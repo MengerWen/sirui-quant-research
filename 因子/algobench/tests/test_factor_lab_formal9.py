@@ -70,11 +70,42 @@ def test_formal9_loader_and_evaluate_expand_every_result_table(lab_tmp: Path) ->
     assert set(result["daily"]["label"]) == set(expected)
     assert set(result["weekly"]["label"]) == set(expected)
     assert set(result["availability"].index) == set(expected)
+    assert set(("sample_count", "coverage")).issubset(result["summary"].columns)
+    assert result["summary"]["sample_count"].eq(31 * 3).all()
+    assert result["summary"]["coverage"].eq(1.0).all()
+    assert result["availability"]["factor_sample_count"].eq(31 * 3).all()
+    assert result["availability"]["factor_coverage"].eq(1.0).all()
     for label in expected:
         assert f"{label}_bps" in result["groups"]
         assert f"{label}_na" in result["groups"]
         assert f"{label}_bps" in result["bins"]
     assert np.allclose(result["summary"]["mean_ic"], 1.0)
+
+
+def test_formal9_all_nan_factor_returns_complete_auditable_tables(
+    lab_tmp: Path,
+) -> None:
+    lab = _load_factor_lab()
+    shard_root = lab_tmp / "shards"
+    factor = _write_formal_shards(shard_root)
+    factor["value"] = np.nan
+    lab.FORMAL_LABEL_SHARD_DIR = shard_root
+
+    result = lab.evaluate(factor, labels="formal9", plots=False, groups=40)
+
+    assert tuple(result) == lab.FORMAL_RESULT_TABLES
+    assert len(result["summary"]) == len(FORMAL_RETURN_COLUMNS)
+    assert result["summary"]["n_days"].eq(0).all()
+    assert result["summary"]["sample_count"].eq(0).all()
+    assert result["summary"]["coverage"].isna().all()
+    assert len(result["daily"]) == 3 * len(FORMAL_RETURN_COLUMNS)
+    assert result["daily"]["n"].eq(0).all()
+    assert result["weekly"].empty
+    assert result["groups"].empty
+    assert len(result["bins"]) == 100
+    assert result["bins"]["count"].eq(0).all()
+    assert result["availability"]["factor_sample_count"].eq(0).all()
+    assert result["availability"]["factor_coverage"].eq(0.0).all()
 
 
 def test_legacy_label_builder_remains_an_explicit_evaluate_path(monkeypatch) -> None:

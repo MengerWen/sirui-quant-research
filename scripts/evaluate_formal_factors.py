@@ -42,8 +42,21 @@ from algobench.paths import (  # noqa: E402
 )
 
 
-EVALUATION_SCHEMA_VERSION = "formal-factor-evaluation-v1"
+EVALUATION_SCHEMA_VERSION = "formal-factor-evaluation-v2"
 ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
+FROZEN_EVALUATION_IDS = (
+    "interday_open1h_formal9_v1",
+    "intraday_open3m_vwap0944_0945_v1",
+)
+RESULT_TABLES = (
+    "summary",
+    "daily",
+    "weekly",
+    "groups",
+    "bins",
+    "diagnostics",
+    "availability",
+)
 
 
 def evaluate_all_bindings(
@@ -55,8 +68,22 @@ def evaluate_all_bindings(
     end: str | None = None,
     groups: int = 40,
     plots: bool = False,
+    business_revision: str | None = None,
 ) -> tuple[Path, ...]:
     specs = load_formal_evaluation_specs(evaluation_config)
+    evaluation_ids = tuple(item.evaluation_id for item in specs.evaluations)
+    if evaluation_ids != FROZEN_EVALUATION_IDS:
+        raise ValueError(
+            "formal evaluator requires exactly the two frozen Q2 bindings: "
+            f"{evaluation_ids}"
+        )
+    checkout_revision = _git_revision()
+    revision = business_revision or checkout_revision
+    if revision != checkout_revision:
+        raise ValueError(
+            "business revision does not match evaluator checkout: "
+            f"{revision} != {checkout_revision}"
+        )
     written = [
         evaluate_binding(
             binding,
@@ -67,6 +94,7 @@ def evaluate_all_bindings(
             end=end,
             groups=groups,
             plots=plots,
+            business_revision=revision,
         )
         for binding in specs.evaluations
     ]
@@ -83,11 +111,14 @@ def evaluate_binding(
     end: str | None,
     groups: int,
     plots: bool,
+    business_revision: str,
 ) -> Path:
-    root = Path(output_root)
+    root = Path(output_root).expanduser().resolve()
     window = specs.factor_windows[binding.factor_window_id]
     label_spec = specs.label_families[binding.label_family_id]
-    records = _registry_records(registry_path, window.output_token)
+    records, registry_context = _registry_context(
+        registry_path, window.output_token
+    )
     active_columns = [
         str(record["formal_column"])
         for record in records
@@ -103,6 +134,8 @@ def evaluate_binding(
     )
     if panel.duplicated(["code", "date"]).any():
         raise ValueError("formal evaluation panel has duplicate code-date keys")
+    if panel.empty:
+        raise ValueError("formal evaluation panel has no rows")
     days = tuple(sorted(panel["date"].astype(str).unique()))
     metadata = factor_lab.label_family_metadata(
         binding.label_family_id,
@@ -115,11 +148,22 @@ def evaluate_binding(
         evaluation_config=specs.source_path,
         output_root=root,
     )
+    if labels.duplicated(["code", "date"]).any():
+        raise ValueError("formal evaluation labels have duplicate code-date keys")
+    label_days = tuple(sorted(labels["date"].astype(str).unique()))
+    if label_days != days:
+        raise ValueError(
+            f"formal evaluation label dates mismatch: {label_days} != {days}"
+        )
+    if metadata.spec_hash != label_spec.spec_hash:
+        raise ValueError("formal evaluation label spec hash mismatch")
     evaluation_root = root / "evaluations" / f"evaluation={binding.evaluation_id}"
     evaluation_root.mkdir(parents=True, exist_ok=True)
     inventory_rows: list[dict[str, object]] = []
     evaluated = 0
     no_values = 0
+    failed = 0
+    result_bundles: dict[str, object] = {}
     for record in records:
         status = str(record["status"])
         identity = {
@@ -135,16 +179,13 @@ def evaluate_binding(
             )
             continue
         column = str(record["formal_column"])
-        if not panel[column].notna().any():
-            no_values += 1
-            inventory_rows.append(
-                {**identity, "availability_state": "no_valid_values"}
-            )
-            continue
         factor = panel.loc[:, ["code", "date", column]].rename(
             columns={column: "value"}
         )
         factor_root = evaluation_root / f"factor={record['record_id']}"
+        availability_state = (
+            "evaluated" if factor["value"].notna().any() else "no_valid_values"
+        )
         result = factor_lab.evaluate(
             factor,
             name=str(record["record_id"]),
@@ -157,18 +198,46 @@ def evaluate_binding(
             label_data=labels,
             label_metadata_value=metadata,
         )
-        _write_result_tables(result, factor_root)
-        evaluated += 1
-        inventory_rows.append({**identity, "availability_state": "evaluated"})
+        table_declarations = _write_result_tables(
+            result,
+            factor_root,
+            relative_to=evaluation_root,
+        )
+        if availability_state == "evaluated":
+            evaluated += 1
+        else:
+            no_values += 1
+        record_id = str(record["record_id"])
+        result_bundles[record_id] = {
+            "availability_state": availability_state,
+            "formal_column": column,
+            "tables": table_declarations,
+        }
+        inventory_rows.append(
+            {**identity, "availability_state": availability_state}
+        )
 
     inventory = pd.DataFrame(inventory_rows)
-    _atomic_write_parquet(inventory, evaluation_root / "factor_inventory.parquet")
+    inventory_path = evaluation_root / "factor_inventory.parquet"
+    _atomic_write_parquet(inventory, inventory_path)
+    expected_factors = int(registry_context["expected_factors"])
+    if evaluated + no_values + failed != expected_factors:
+        raise ValueError(
+            "formal evaluation factor counts do not reconcile: "
+            f"{evaluated}+{no_values}+{failed}!={expected_factors}"
+        )
+    if len(result_bundles) != expected_factors:
+        raise ValueError("formal evaluation result bundle count mismatch")
     manifest_path = evaluation_root / "manifest.json"
     payload = {
         "schema_version": EVALUATION_SCHEMA_VERSION,
-        "revision": _git_revision(),
+        "business_revision": business_revision,
+        "revision": business_revision,
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "output_root": str(root),
+        "evaluation_root": str(evaluation_root),
         "date_range": {"start": start, "end": end, "observed_days": list(days)},
+        "date_count": len(days),
         "evaluation_id": binding.evaluation_id,
         "factor_window_id": window.window_id,
         "factor_window_token": window.output_token,
@@ -180,8 +249,18 @@ def evaluate_binding(
         "panel_rows": int(len(panel)),
         "label_rows": int(len(labels)),
         "factor_records": int(len(records)),
+        "expected_factors": expected_factors,
         "evaluated_factors": evaluated,
         "no_valid_value_factors": no_values,
+        "failed_factors": failed,
+        "study_exclusions": registry_context["study_exclusions"],
+        "factor_inventory": {
+            "path": inventory_path.relative_to(evaluation_root).as_posix(),
+            "sha256": _sha256_file(inventory_path),
+            "rows": int(len(inventory)),
+        },
+        "result_table_count": expected_factors * len(RESULT_TABLES),
+        "result_bundles": result_bundles,
         "research_result_thresholds_applied": False,
     }
     _atomic_write_json(payload, manifest_path)
@@ -192,11 +271,38 @@ def _registry_records(
     registry_path: str | Path,
     window_token: str,
 ) -> list[dict[str, object]]:
+    records, _ = _registry_context(registry_path, window_token)
+    return records
+
+
+def _registry_context(
+    registry_path: str | Path,
+    window_token: str,
+) -> tuple[list[dict[str, object]], dict[str, object]]:
     document = load_preregister_document(registry_path)
     if document.get("study_exclusions"):
-        rows = list(select_study_registry(document).active_records)
+        selection = select_study_registry(document)
+        rows = list(selection.active_records)
+        study_exclusions: dict[str, object] = {
+            "base_factor_ids": list(selection.excluded_base_factor_ids),
+            "record_ids": list(selection.excluded_record_ids),
+            "reason": selection.exclusion_reason,
+            "excluded_records": len(selection.excluded_records),
+            "base_active_records": len(selection.base_active_records),
+            "study_active_records": len(selection.active_records),
+        }
+        expected_factors = selection.expected_study_active_records
     else:
         rows = document.get("records") if isinstance(document, Mapping) else None
+        study_exclusions = {
+            "base_factor_ids": [],
+            "record_ids": [],
+            "reason": "",
+            "excluded_records": 0,
+            "base_active_records": 0,
+            "study_active_records": 0,
+        }
+        expected_factors = 0
     if not isinstance(rows, list) or not rows:
         raise ValueError("formal preregister records are unavailable")
     records: list[dict[str, object]] = []
@@ -222,26 +328,38 @@ def _registry_records(
         raise ValueError("formal preregister record_id values must be unique")
     if len({row["formal_column"] for row in records}) != len(records):
         raise ValueError("formal preregister formal_column values must be unique")
-    return records
+    if not document.get("study_exclusions"):
+        expected_factors = sum(
+            str(record["status"]) in ACTIVE_STATUSES for record in records
+        )
+        study_exclusions["base_active_records"] = expected_factors
+        study_exclusions["study_active_records"] = expected_factors
+    return records, {
+        "expected_factors": int(expected_factors),
+        "study_exclusions": study_exclusions,
+    }
 
 
 def _write_result_tables(
     result: Mapping[str, pd.DataFrame],
     root: Path,
-) -> None:
-    for name in (
-        "summary",
-        "daily",
-        "weekly",
-        "groups",
-        "bins",
-        "diagnostics",
-        "availability",
-    ):
+    *,
+    relative_to: Path,
+) -> dict[str, dict[str, object]]:
+    declarations: dict[str, dict[str, object]] = {}
+    for name in RESULT_TABLES:
         frame = result.get(name)
         if not isinstance(frame, pd.DataFrame):
             raise ValueError(f"factor evaluation result is missing table {name!r}")
-        _atomic_write_parquet(frame.reset_index(), root / f"{name}.parquet")
+        path = root / f"{name}.parquet"
+        serialized = frame.reset_index()
+        _atomic_write_parquet(serialized, path)
+        declarations[name] = {
+            "path": path.relative_to(relative_to).as_posix(),
+            "sha256": _sha256_file(path),
+            "rows": int(len(serialized)),
+        }
+    return declarations
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
@@ -291,6 +409,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--end")
     parser.add_argument("--groups", type=int, default=40)
     parser.add_argument("--plots", action="store_true")
+    parser.add_argument("--revision")
     return parser
 
 
@@ -305,6 +424,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             end=args.end,
             groups=args.groups,
             plots=args.plots,
+            business_revision=args.revision,
         )
     except (OSError, KeyError, RuntimeError, TypeError, ValueError, yaml.YAMLError) as exc:
         print(f"formal evaluation failed: {exc}", file=sys.stderr)

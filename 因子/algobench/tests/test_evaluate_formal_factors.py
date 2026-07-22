@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 import yaml
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -150,6 +152,7 @@ def test_batch_evaluator_uses_only_frozen_bindings_and_preserves_availability(
     module = _load_script()
     registry, valid_column, nan_column = _registry(tmp_path)
     _write_inputs(tmp_path, valid_column, nan_column)
+    revision = module._git_revision()
 
     manifests = module.evaluate_all_bindings(
         output_root=tmp_path,
@@ -158,6 +161,7 @@ def test_batch_evaluator_uses_only_frozen_bindings_and_preserves_availability(
         end="2026-04-03",
         groups=3,
         plots=False,
+        business_revision=revision,
     )
 
     specs = load_formal_evaluation_specs()
@@ -167,8 +171,14 @@ def test_batch_evaluator_uses_only_frozen_bindings_and_preserves_availability(
         assert manifest["evaluation_id"] == binding.evaluation_id
         assert manifest["factor_window_id"] == binding.factor_window_id
         assert manifest["label_family_id"] == binding.label_family_id
+        assert manifest["business_revision"] == revision
+        assert manifest["output_root"] == str(tmp_path.resolve())
+        assert manifest["date_count"] == 3
+        assert manifest["expected_factors"] == 2
         assert manifest["evaluated_factors"] == 1
         assert manifest["no_valid_value_factors"] == 1
+        assert manifest["failed_factors"] == 0
+        assert manifest["result_table_count"] == 14
         assert manifest["research_result_thresholds_applied"] is False
         inventory = pd.read_parquet(manifest_path.parent / "factor_inventory.parquet")
         states = dict(zip(inventory["record_id"], inventory["availability_state"]))
@@ -185,11 +195,94 @@ def test_batch_evaluator_uses_only_frozen_bindings_and_preserves_availability(
             specs.label_families[binding.label_family_id].return_columns
         )
         assert summary["label"].astype(str).tolist() == expected_labels
+        for record_id in ("active_valid", "active_nan"):
+            bundle = manifest["result_bundles"][record_id]
+            assert bundle["availability_state"] == states[record_id]
+            assert set(bundle["tables"]) == set(module.RESULT_TABLES)
+            for declaration in bundle["tables"].values():
+                table_path = manifest_path.parent / declaration["path"]
+                assert table_path.is_file()
+                assert hashlib.sha256(table_path.read_bytes()).hexdigest() == declaration["sha256"]
+        no_valid_summary = pd.read_parquet(
+            manifest_path.parent / "factor=active_nan" / "summary.parquet"
+        )
+        assert no_valid_summary["sample_count"].eq(0).all()
+        assert (
+            manifest["study_exclusions"]["excluded_records"] == 0
+        )
     intraday_manifest = manifests[1]
     intraday_summary = pd.read_parquet(
         intraday_manifest.parent / "factor=active_valid" / "summary.parquet"
     )
     assert len(intraday_summary) == 1
+
+
+def test_result_bundle_loader_requires_explicit_root_identity_and_hash(tmp_path):
+    module = _load_script()
+    registry, valid_column, nan_column = _registry(tmp_path)
+    _write_inputs(tmp_path, valid_column, nan_column)
+    manifests = module.evaluate_all_bindings(
+        output_root=tmp_path,
+        registry_path=registry,
+        start="2026-04-01",
+        end="2026-04-03",
+        groups=3,
+        plots=False,
+        business_revision=module._git_revision(),
+    )
+    manifest_path = manifests[0]
+    manifest_hash = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+
+    loaded = module.factor_lab.load_formal_result_bundle(
+        output_root=tmp_path,
+        evaluation_id="interday_open1h_formal9_v1",
+        record_id="active_nan",
+        manifest_sha256=manifest_hash,
+    )
+
+    assert loaded.availability_state == "no_valid_values"
+    assert tuple(loaded.tables) == module.RESULT_TABLES
+    assert loaded.tables["summary"]["sample_count"].eq(0).all()
+    with pytest.raises(TypeError, match="output_root"):
+        module.factor_lab.load_formal_result_bundle(
+            evaluation_id="interday_open1h_formal9_v1",
+            record_id="active_nan",
+            manifest_sha256=manifest_hash,
+        )
+    with pytest.raises(ValueError, match="manifest hash mismatch"):
+        module.factor_lab.load_formal_result_bundle(
+            output_root=tmp_path,
+            evaluation_id="interday_open1h_formal9_v1",
+            record_id="active_nan",
+            manifest_sha256="0" * 64,
+        )
+
+    table_path = manifest_path.parent / "factor=active_nan" / "summary.parquet"
+    table_path.write_bytes(table_path.read_bytes() + b"tamper")
+    with pytest.raises(ValueError, match="result table hash mismatch"):
+        module.factor_lab.load_formal_result_bundle(
+            output_root=tmp_path,
+            evaluation_id="interday_open1h_formal9_v1",
+            record_id="active_nan",
+            manifest_sha256=manifest_hash,
+        )
+
+
+def test_q2_registry_exclusions_are_manifest_only_and_leave_195_records():
+    module = _load_script()
+    records, context = module._registry_context(
+        module.REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml",
+        "win_0930_1030",
+    )
+
+    assert len(records) == context["expected_factors"] == 195
+    exclusions = context["study_exclusions"]
+    assert exclusions["base_active_records"] == 201
+    assert exclusions["study_active_records"] == 195
+    assert exclusions["excluded_records"] == 6
+    assert exclusions["base_factor_ids"] == ["f48", "f49"]
+    assert len(exclusions["record_ids"]) == 6
+    assert not any(record["record_id"] in exclusions["record_ids"] for record in records)
 
 
 def test_batch_evaluator_cli_returns_nonzero_on_missing_panel(tmp_path):
