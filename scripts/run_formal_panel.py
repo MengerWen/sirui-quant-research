@@ -185,7 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--frozen-parameters-root",
         type=Path,
         default=None,
-        help="study root containing calibration/window=<token> bundles",
+        help="study root containing calibration/<window-id>/parameters bundles",
     )
     parser.add_argument("--formal-label-config", type=Path, default=None)
     parser.add_argument(
@@ -272,8 +272,9 @@ def main(argv: list[str] | None = None) -> int:
                 window_id: (
                     args.frozen_parameters_root
                     / "calibration"
-                    / f"window={window.output_token}"
-                    / "params_set01_frozen.yaml"
+                    / window_id
+                    / "parameters"
+                    / "params_frozen.yaml"
                 )
                 for window_id, window in specs.factor_windows.items()
                 if window_id in selected_window_ids

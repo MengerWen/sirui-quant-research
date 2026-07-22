@@ -79,8 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         frozen_parameters = (
             Path(args.output_root)
             / "calibration"
-            / f"window={window_spec.output_token}"
-            / "params_set01_frozen.yaml"
+            / window_spec.window_id
+            / "parameters"
+            / "params_frozen.yaml"
         )
     catalog = PreregisterCatalog.from_path(
         args.registry,

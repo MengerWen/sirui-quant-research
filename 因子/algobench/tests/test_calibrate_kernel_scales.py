@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+import hashlib
 import importlib.util
+import json
 import math
 from pathlib import Path
 import sys
@@ -26,6 +28,7 @@ from algobench.formal_pairing import (
     write_pair_candidates,
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_engine import PreregisterCatalog
 from algobench.formal_day_buckets import merge_day_fragments
 from algobench.formal_derived_fragments import write_calibration_fragment
 from algobench.paths import formal_derived_day_bucket_window_root
@@ -575,6 +578,64 @@ def test_windowed_calibration_rejects_manifest_hash_mismatch(tmp_path):
 
     with pytest.raises(ValueError, match="window identity mismatch"):
         calibration.calibrate_from_candidate_root(root, window_spec=open1h)
+
+
+def test_window_parameter_directories_are_hashed_readonly_and_cross_rejected(
+    tmp_path,
+):
+    specs = load_formal_evaluation_specs()
+    registry = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+    parameter_paths = {}
+    for window_id in ("open1h_v1", "open3m_v1"):
+        window = specs.factor_windows[window_id]
+        candidate_root = _write_windowed_v2_candidate_root(
+            tmp_path / "inputs" / window.output_token,
+            _golden_candidates(),
+            window,
+        )
+        parameter_root = tmp_path / "calibration" / window_id / "parameters"
+        result = calibration.write_calibration_outputs_from_root(
+            candidate_root,
+            yaml_path=parameter_root / "params_frozen.yaml",
+            report_path=parameter_root / "PARAMETER_CALIBRATION.md",
+            plot_path=parameter_root / "parameter_distributions.png",
+            window_spec=window,
+        )
+        manifest_path = calibration.freeze_window_parameter_directory(
+            parameter_root,
+            window_spec=window,
+            preregister_path=registry,
+            result=result,
+            revision="test-revision",
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        parameter_path = parameter_root / "params_frozen.yaml"
+        assert manifest["status"] == "complete"
+        assert manifest["factor_window_id"] == window_id
+        assert manifest["return_labels_read"] is False
+        assert manifest["files"]["params_frozen.yaml"]["sha256"] == hashlib.sha256(
+            parameter_path.read_bytes()
+        ).hexdigest()
+        assert parameter_path.stat().st_mode & 0o222 == 0
+        PreregisterCatalog.from_path(
+            registry,
+            frozen_parameters_path=parameter_path,
+            window_spec=window,
+        )
+        parameter_paths[window_id] = parameter_path
+
+    with pytest.raises(ValueError, match="window"):
+        PreregisterCatalog.from_path(
+            registry,
+            frozen_parameters_path=parameter_paths["open1h_v1"],
+            window_spec=specs.factor_windows["open3m_v1"],
+        )
+    with pytest.raises(ValueError, match="window"):
+        PreregisterCatalog.from_path(
+            registry,
+            frozen_parameters_path=parameter_paths["open3m_v1"],
+            window_spec=specs.factor_windows["open1h_v1"],
+        )
 
 
 def test_calibrator_reads_committed_sufficient_artifact_without_rehashing_rows(tmp_path):

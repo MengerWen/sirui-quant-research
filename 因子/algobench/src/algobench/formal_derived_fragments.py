@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,16 +26,38 @@ from .formal_placebo import (
     PLACEBO_SUFFICIENT_SCHEMA_VERSION,
     PlaceboSufficientArtifact,
 )
+from .historical_baselines import (
+    HIST_OBSERVATION_PRIMITIVE_COLUMNS,
+    HIST_OBSERVATION_PRIMITIVE_SCHEMA_VERSION,
+    HistoricalObservationPrimitives,
+)
 
 
 DERIVED_FRAGMENT_SCHEMA_VERSION = "formal_derived_fragment_v1"
 CALIBRATION_KIND = "calibration_sufficient"
 PLACEBO_ANCHORS_KIND = "placebo_anchors"
 PLACEBO_ORDERS_KIND = "placebo_orders"
+HIST_ACTIVITY_KIND = "hist_activity_observations"
+HIST_CANCEL_KIND = "hist_cancel_observations"
+HIST_LIFETIME_KIND = "hist_lifetime_observations"
+HIST_RESPONSE_KIND = "hist_response_observations"
+HIST_OBSERVATION_FRAGMENT_KINDS = (
+    HIST_ACTIVITY_KIND,
+    HIST_CANCEL_KIND,
+    HIST_LIFETIME_KIND,
+    HIST_RESPONSE_KIND,
+)
+HIST_OBSERVATION_KIND_TO_FRAME = {
+    HIST_ACTIVITY_KIND: "activity",
+    HIST_CANCEL_KIND: "cancel_intensity",
+    HIST_LIFETIME_KIND: "lifetime",
+    HIST_RESPONSE_KIND: "response_latency",
+}
 DERIVED_FRAGMENT_KINDS = (
     CALIBRATION_KIND,
     PLACEBO_ANCHORS_KIND,
     PLACEBO_ORDERS_KIND,
+    *HIST_OBSERVATION_FRAGMENT_KINDS,
 )
 _RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _RAW_L2_COLUMNS = frozenset(
@@ -175,6 +198,44 @@ def write_placebo_fragments(
     )
 
 
+def write_hist_observation_fragments(
+    scratch_root: str | Path,
+    *,
+    run_id: str,
+    date: str,
+    code: str,
+    primitives: HistoricalObservationPrimitives,
+    artifact_metadata: Mapping[str, object] | None = None,
+) -> tuple[DerivedFragment, ...]:
+    """Persist compact observation rows from the shared stock-day replay."""
+
+    if not isinstance(primitives, HistoricalObservationPrimitives):
+        raise TypeError("primitives must be HistoricalObservationPrimitives")
+    frames = primitives.frames()
+    fragments: list[DerivedFragment] = []
+    for fragment_kind in HIST_OBSERVATION_FRAGMENT_KINDS:
+        frame_kind = HIST_OBSERVATION_KIND_TO_FRAME[fragment_kind]
+        frame = frames[frame_kind]
+        fragments.append(
+            write_derived_fragment(
+                scratch_root,
+                run_id=run_id,
+                kind=fragment_kind,
+                date=date,
+                code=code,
+                table=pa.Table.from_pandas(frame, preserve_index=False),
+                schema_version=HIST_OBSERVATION_PRIMITIVE_SCHEMA_VERSION,
+                logical_fingerprint=_primitive_fingerprint(frame),
+                metadata={
+                    **dict(artifact_metadata or {}),
+                    "observation_kind": frame_kind,
+                    "return_labels_read": False,
+                },
+            )
+        )
+    return tuple(fragments)
+
+
 def write_derived_fragment(
     scratch_root: str | Path,
     *,
@@ -265,6 +326,12 @@ def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
         CALIBRATION_KIND: tuple(REAL_COLUMNS),
         PLACEBO_ANCHORS_KIND: tuple(ANCHOR_COLUMNS),
         PLACEBO_ORDERS_KIND: tuple(ORDER_COLUMNS),
+        **{
+            fragment_kind: tuple(
+                HIST_OBSERVATION_PRIMITIVE_COLUMNS[frame_kind]
+            )
+            for fragment_kind, frame_kind in HIST_OBSERVATION_KIND_TO_FRAME.items()
+        },
     }[kind]
     observed = tuple(schema.names)
     if observed != expected:
@@ -280,3 +347,13 @@ def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
         raise ValueError(
             f"derived fragment contains raw L2 columns: {forbidden}"
         )
+
+
+def _primitive_fingerprint(frame: pd.DataFrame) -> str:
+    digest = hashlib.sha256()
+    digest.update(HIST_OBSERVATION_PRIMITIVE_SCHEMA_VERSION.encode("utf-8"))
+    digest.update("\x1f".join(str(column) for column in frame.columns).encode("utf-8"))
+    digest.update(
+        pd.util.hash_pandas_object(frame, index=False).to_numpy(dtype="uint64").tobytes()
+    )
+    return digest.hexdigest()

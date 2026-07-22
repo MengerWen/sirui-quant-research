@@ -58,11 +58,13 @@ from .formal_day_buckets import (
 )
 from .formal_derived_fragments import (
     CALIBRATION_KIND,
+    HIST_OBSERVATION_FRAGMENT_KINDS,
     PLACEBO_ANCHORS_KIND,
     PLACEBO_ORDERS_KIND,
     DerivedFragment,
     validate_derived_scratch_root,
     write_calibration_fragment,
+    write_hist_observation_fragments,
     write_placebo_fragments,
 )
 from .formal_pairing import (
@@ -850,6 +852,22 @@ class FormalPanelConsumer:
         derived_fragments: list[DerivedFragment] = []
         if calibration_fragment is not None:
             derived_fragments.append(calibration_fragment)
+        if result.historical_observation_primitives is not None:
+            derived_fragments.extend(
+                write_hist_observation_fragments(
+                    self.derived_scratch_root,
+                    run_id=self.derived_run_id,
+                    date=item.date,
+                    code=item.code,
+                    primitives=result.historical_observation_primitives,
+                    artifact_metadata={
+                        "factor_window_id": self.window_spec.window_id,
+                        "factor_window_token": self.window_spec.output_token,
+                        "factor_window_spec_hash": self.window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
+                )
+            )
         placebo_write_seconds = 0.0
         placebo_write_telemetry = {
             phase: 0.0
@@ -3196,6 +3214,22 @@ def _finalize_formal_day(
                         },
                     )
                 )
+            if getattr(empty, "historical_observation_primitives", None) is not None:
+                derived_fragments.extend(
+                    write_hist_observation_fragments(
+                        derived_scratch_root,
+                        run_id=derived_run_id,
+                        date=day,
+                        code=code,
+                        primitives=empty.historical_observation_primitives,
+                        artifact_metadata={
+                            "factor_window_id": window_spec.window_id,
+                            "factor_window_token": window_spec.output_token,
+                            "factor_window_spec_hash": window_spec.spec_hash,
+                            "return_labels_read": False,
+                        },
+                    )
+                )
             pair_candidate_stocks.append(
                 {
                     "code": code,
@@ -3883,6 +3917,8 @@ def _durable_artifacts_committed(
             required_bucket_kinds.extend(
                 (PLACEBO_ANCHORS_KIND, PLACEBO_ORDERS_KIND)
             )
+        if _engine_phase(phase) == "train":
+            required_bucket_kinds.extend(HIST_OBSERVATION_FRAGMENT_KINDS)
         bucket_layout = bool(required_bucket_kinds) and day_bucket_committed(
             output_root,
             date=day,

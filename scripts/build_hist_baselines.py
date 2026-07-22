@@ -148,7 +148,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if observation_root is None:
         observation_root = args.output_root / "hist_baselines" / "observations"
         if window_spec is not None:
-            observation_root = observation_root / window_spec.output_token
+            observation_root = (
+                args.output_root
+                / "calibration"
+                / window_spec.window_id
+                / "historical"
+                / "observations"
+            )
     study = load_formal_study(args.study_config) if args.study_config else None
     if study is not None and args.evaluation_config.resolve() != study.evaluation_config:
         raise ValueError("--evaluation-config differs from --study-config")

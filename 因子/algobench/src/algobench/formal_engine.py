@@ -15,6 +15,7 @@ import json
 import math
 import os
 from pathlib import Path
+import stat
 import time
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping, Sequence
@@ -50,7 +51,12 @@ from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spe
 from .formal_naming import render_formal_column_for_window
 from .formal_preregister_loader import apply_study_exclusions, load_preregister_document
 from .formal_impacts import build_market_impacts
-from .historical_baselines import validate_hist_baseline_bundle
+from .historical_baselines import (
+    HistoricalObservationPrimitives,
+    build_hist_observation_primitives,
+    empty_hist_observation_primitives,
+    validate_hist_baseline_bundle,
+)
 from .formal_pairing import (
     PairCandidateBatchConfig,
     PairCandidateBuildTarget,
@@ -554,6 +560,13 @@ class PreregisterCatalog:
         if frozen_parameters_path is not None:
             frozen_path = Path(frozen_parameters_path)
             if frozen_path.exists():
+                if (
+                    window_spec is not None
+                    and frozen_path.name == "params_frozen.yaml"
+                ):
+                    _validate_frozen_parameter_artifact(
+                        frozen_path, window_spec
+                    )
                 with frozen_path.open("r", encoding="utf-8") as handle:
                     frozen_document = yaml.safe_load(handle)
                 if window_spec is not None:
@@ -745,6 +758,7 @@ class FormalStockDayResult:
     formal_columns: tuple[str, ...]
     pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
     placebo_sufficient: PlaceboSufficientArtifact | None
+    historical_observation_primitives: HistoricalObservationPrimitives | None = None
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
     cache_counts: Mapping[str, int] = field(default_factory=dict)
@@ -1579,6 +1593,16 @@ class FormalFactorEngine:
                 "pair_reduction_arrow_to_pandas_count": 0,
             }
         )
+        historical_observation_primitives = (
+            build_hist_observation_primitives(
+                artifacts.event_prestate,
+                artifacts.lifecycle,
+                artifacts.market_impacts,
+                window_spec=self.config.window_spec,
+            )
+            if self.config.phase == "calibration"
+            else None
+        )
         workspace.clear()
         return FormalStockDayResult(
             row=output,
@@ -1586,6 +1610,7 @@ class FormalFactorEngine:
             formal_columns=formal_columns,
             pair_candidates=artifacts.pair_candidates,
             placebo_sufficient=artifacts.placebo_sufficient,
+            historical_observation_primitives=historical_observation_primitives,
             phase_seconds=MappingProxyType(dict(phase_seconds)),
             scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
             cache_counts=MappingProxyType(cache_counts),
@@ -1757,6 +1782,11 @@ class FormalFactorEngine:
             placebo_sufficient=(
                 empty_placebo_sufficient()
                 if Artifact.PLACEBO in persist
+                else None
+            ),
+            historical_observation_primitives=(
+                empty_hist_observation_primitives(self.config.window_spec)
+                if self.config.phase == "train"
                 else None
             ),
             phase_seconds=MappingProxyType(dict(phase_seconds or {})),
@@ -2126,6 +2156,40 @@ def _validate_frozen_window(
     }
     if mismatches:
         raise ValueError(f"frozen parameter window identity mismatch: {mismatches}")
+
+
+def _validate_frozen_parameter_artifact(
+    parameter_path: Path,
+    window_spec: FactorWindowSpec,
+) -> None:
+    manifest_path = parameter_path.parent / "PARAMETER_MANIFEST.json"
+    if not manifest_path.is_file():
+        raise ValueError("windowed frozen parameters require PARAMETER_MANIFEST.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected = {
+        "status": "complete",
+        "return_labels_read": False,
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+    }
+    mismatches = {
+        key: (value, manifest.get(key))
+        for key, value in expected.items()
+        if manifest.get(key) != value
+    }
+    if mismatches:
+        raise ValueError(f"frozen parameter manifest window mismatch: {mismatches}")
+    files = manifest.get("files")
+    entry = files.get(parameter_path.name) if isinstance(files, Mapping) else None
+    if not isinstance(entry, Mapping):
+        raise ValueError("frozen parameter manifest is missing the parameter file")
+    digest = hashlib.sha256(parameter_path.read_bytes()).hexdigest()
+    if entry.get("sha256") != digest:
+        raise ValueError("frozen parameter SHA-256 mismatch")
+    write_bits = stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH
+    if parameter_path.stat().st_mode & write_bits:
+        raise ValueError("evaluation requires read-only frozen parameters")
 
 
 def _merge_frozen_parameters(

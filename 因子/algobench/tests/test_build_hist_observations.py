@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from datetime import time
+import importlib.util
 import json
+from pathlib import Path
+import sys
 
 import pandas as pd
 import pytest
@@ -13,9 +16,12 @@ from algobench.formal_evaluation_specs import (
 from algobench.historical_baselines import (
     HIST_OBSERVATION_SCHEMA_VERSION,
     build_hist_observations,
+    build_hist_observation_primitives,
     window_bucket_boundaries,
     write_hist_observations,
 )
+from algobench.formal_day_buckets import merge_day_fragments
+from algobench.formal_derived_fragments import write_hist_observation_fragments
 from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG
 
 
@@ -205,3 +211,57 @@ def test_non_divisible_window_clips_final_bucket_without_crossing_end():
     )
     buckets = window_bucket_boundaries(spec, bucket_seconds=300)
     assert buckets == ((time(9, 30), time(9, 33, 30)),)
+
+
+def test_committed_stock_day_primitives_are_loaded_without_second_l2_replay(
+    tmp_path,
+):
+    events, lifecycle, impacts, _ = _sources()
+    day = "2026-03-23"
+    window = _window("open3m_v1")
+    primitives = build_hist_observation_primitives(
+        events.loc[events["date"].eq(day)],
+        lifecycle.loc[lifecycle["date"].eq(day)],
+        impacts.loc[impacts["date"].eq(day)],
+        window_spec=window,
+    )
+    scratch = tmp_path / "scratch"
+    output = tmp_path / "output"
+    fragments = write_hist_observation_fragments(
+        scratch,
+        run_id="hist-observation-test",
+        date=day,
+        code="000001",
+        primitives=primitives,
+        artifact_metadata={
+            "factor_window_id": window.window_id,
+            "factor_window_token": window.output_token,
+            "factor_window_spec_hash": window.spec_hash,
+            "return_labels_read": False,
+        },
+    )
+    merge_day_fragments(
+        fragments,
+        output_root=output,
+        scratch_root=scratch,
+        date=day,
+        window_token=window.output_token,
+        window_id=window.window_id,
+        window_spec_hash=window.spec_hash,
+    )
+
+    script = Path(__file__).resolve().parents[3] / "scripts" / "build_hist_observations.py"
+    spec = importlib.util.spec_from_file_location("build_hist_observations_test", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    loaded = module.load_committed_observation_primitives(
+        output, window_spec=window
+    )
+    for kind, expected in primitives.frames().items():
+        pd.testing.assert_frame_equal(
+            loaded.frames()[kind].reset_index(drop=True),
+            expected.reset_index(drop=True),
+            check_dtype=False,
+        )

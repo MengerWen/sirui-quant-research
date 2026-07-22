@@ -136,6 +136,31 @@ OBSERVATION_COLUMNS = {
     ),
 }
 
+HIST_OBSERVATION_PRIMITIVE_SCHEMA_VERSION = "hist_observation_primitives_v1"
+HIST_OBSERVATION_PRIMITIVE_COLUMNS = {
+    "activity": (
+        "date", "code", "window", "intraday_bucket", "side",
+        "spread_bucket", "size_bucket", "bbo_bucket", "event_count",
+        "bucket_seconds",
+    ),
+    "cancel_intensity": (
+        "date", "code", "window", "order_id", "cancel_seq",
+        "intraday_bucket", "side", "_spread_ticks", "_qty", "_price_tick",
+        "_best_bid_tick", "_best_ask_tick", "cancel_intensity",
+    ),
+    "lifetime": (
+        "date", "code", "window", "order_id", "intraday_bucket", "side",
+        "_spread_ticks", "_qty", "_price_tick", "_best_bid_tick",
+        "_best_ask_tick", "lifetime_seconds",
+    ),
+    "response_latency": (
+        "date", "code", "window", "order_id", "response_seq",
+        "intraday_bucket", "side", "_spread_ticks", "_qty", "_price_tick",
+        "_best_bid_tick", "_best_ask_tick", "response_kind",
+        "response_direction", "response_latency_seconds", "action_consistency",
+    ),
+}
+
 RESPONSE_STRENGTH_RULES = (
     ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
     ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
@@ -298,6 +323,41 @@ class HistoricalObservationResult:
         }
 
 
+@dataclass(frozen=True)
+class HistoricalObservationPrimitives:
+    """Small causal rows emitted during the one formal stock-day replay."""
+
+    activity: pd.DataFrame
+    cancel_intensity: pd.DataFrame
+    lifetime: pd.DataFrame
+    response_latency: pd.DataFrame
+    window_spec: FactorWindowSpec
+
+    def frames(self) -> dict[str, pd.DataFrame]:
+        return {
+            "activity": self.activity,
+            "cancel_intensity": self.cancel_intensity,
+            "lifetime": self.lifetime,
+            "response_latency": self.response_latency,
+        }
+
+
+def empty_hist_observation_primitives(
+    window_spec: FactorWindowSpec,
+) -> HistoricalObservationPrimitives:
+    frames = {
+        kind: pd.DataFrame(columns=columns)
+        for kind, columns in HIST_OBSERVATION_PRIMITIVE_COLUMNS.items()
+    }
+    return HistoricalObservationPrimitives(
+        activity=frames["activity"],
+        cancel_intensity=frames["cancel_intensity"],
+        lifetime=frames["lifetime"],
+        response_latency=frames["response_latency"],
+        window_spec=window_spec,
+    )
+
+
 def window_bucket_boundaries(
     window_spec: FactorWindowSpec,
     *,
@@ -336,41 +396,88 @@ def build_hist_observations(
     return table and rejects outcome-looking columns on every input surface.
     """
 
+    primitives = build_hist_observation_primitives(
+        event_prestate,
+        lifecycle,
+        market_impacts,
+        window_spec=window_spec,
+    )
+    return finalize_hist_observation_primitives(
+        primitives,
+        liquidity_membership,
+    )
+
+
+def build_hist_observation_primitives(
+    event_prestate: pd.DataFrame,
+    lifecycle: pd.DataFrame,
+    market_impacts: pd.DataFrame,
+    *,
+    window_spec: FactorWindowSpec,
+) -> HistoricalObservationPrimitives:
+    """Derive compact rows while event pre-state and lifecycle are in memory."""
+
     for name, frame in (
         ("event_prestate", event_prestate),
         ("lifecycle", lifecycle),
         ("market_impacts", market_impacts),
-        ("liquidity_membership", liquidity_membership),
     ):
         if not isinstance(frame, pd.DataFrame):
             raise TypeError(f"{name} must be a pandas DataFrame")
         _reject_forbidden_observation_columns(frame, name)
-
     events = _prepare_event_observation_source(event_prestate, window_spec)
-    groups = _prepare_liquidity_membership(liquidity_membership)
-    activity = _build_activity_observations(events, groups, window_spec)
-    cancel = _build_cancel_observations(events, groups, window_spec)
-    lifetime_rows = _build_lifetime_observations(
-        lifecycle, events, groups, window_spec
-    )
-    response = _build_response_observations(
-        market_impacts, events, groups, window_spec
-    )
-    raw_frames = {
-        "activity": activity,
-        "cancel_intensity": cancel,
-        "lifetime": lifetime_rows,
-        "response_latency": response,
+    frames = {
+        "activity": _build_activity_observations(events, window_spec),
+        "cancel_intensity": _build_cancel_observations(events, window_spec),
+        "lifetime": _build_lifetime_observations(lifecycle, events, window_spec),
+        "response_latency": _build_response_observations(
+            market_impacts, events, window_spec
+        ),
     }
-    finalized = _encode_observation_conditions(raw_frames, window_spec)
+    normalized = {
+        kind: frame.loc[:, HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind]].reset_index(
+            drop=True
+        )
+        for kind, frame in frames.items()
+    }
+    return HistoricalObservationPrimitives(
+        activity=normalized["activity"],
+        cancel_intensity=normalized["cancel_intensity"],
+        lifetime=normalized["lifetime"],
+        response_latency=normalized["response_latency"],
+        window_spec=window_spec,
+    )
+
+
+def finalize_hist_observation_primitives(
+    primitives: HistoricalObservationPrimitives,
+    liquidity_membership: pd.DataFrame,
+) -> HistoricalObservationResult:
+    """Attach the frozen groups and compute cross-day size references once."""
+
+    if not isinstance(primitives, HistoricalObservationPrimitives):
+        raise TypeError("primitives must be HistoricalObservationPrimitives")
+    if not isinstance(liquidity_membership, pd.DataFrame):
+        raise TypeError("liquidity_membership must be a pandas DataFrame")
+    _reject_forbidden_observation_columns(
+        liquidity_membership, "liquidity_membership"
+    )
+    groups = _prepare_liquidity_membership(liquidity_membership)
+    raw_frames = {
+        kind: _attach_liquidity_group(frame.copy(), groups)
+        for kind, frame in primitives.frames().items()
+    }
+    finalized = _encode_observation_conditions(
+        raw_frames, primitives.window_spec
+    )
     for kind, frame in finalized.items():
-        _validate_observation_output(kind, frame, window_spec)
+        _validate_observation_output(kind, frame, primitives.window_spec)
     return HistoricalObservationResult(
         activity=finalized["activity"],
         cancel_intensity=finalized["cancel_intensity"],
         lifetime=finalized["lifetime"],
         response_latency=finalized["response_latency"],
-        window_spec=window_spec,
+        window_spec=primitives.window_spec,
     )
 
 
@@ -1671,11 +1778,10 @@ def _attach_liquidity_group(frame: pd.DataFrame, groups: pd.DataFrame) -> pd.Dat
 
 def _build_activity_observations(
     events: pd.DataFrame,
-    groups: pd.DataFrame,
     window_spec: FactorWindowSpec,
 ) -> pd.DataFrame:
     columns = [
-        "date", "code", "window", "liquidity_group", "intraday_bucket",
+        "date", "code", "window", "intraday_bucket",
         "side", "spread_bucket", "size_bucket", "bbo_bucket",
         "event_count", "bucket_seconds",
     ]
@@ -1705,7 +1811,6 @@ def _build_activity_observations(
     grid["spread_bucket"] = -1
     grid["size_bucket"] = -1
     grid["bbo_bucket"] = -1
-    grid = _attach_liquidity_group(grid, groups)
     return grid.loc[:, columns]
 
 
@@ -1730,7 +1835,6 @@ def _raw_condition_rows(frame: pd.DataFrame) -> pd.DataFrame:
 
 def _build_cancel_observations(
     events: pd.DataFrame,
-    groups: pd.DataFrame,
     window_spec: FactorWindowSpec,
 ) -> pd.DataFrame:
     cancel = events.loc[
@@ -1740,7 +1844,7 @@ def _build_cancel_observations(
     if cancel.empty:
         return pd.DataFrame(
             columns=[
-                "date", "code", "window", "liquidity_group", "order_id",
+                "date", "code", "window", "order_id",
                 "cancel_seq", "intraday_bucket", "side", "_spread_ticks",
                 "_qty", "_price_tick", "_best_bid_tick", "_best_ask_tick",
                 "cancel_intensity",
@@ -1758,13 +1862,12 @@ def _build_cancel_observations(
         / 60.0
     )
     result["window"] = window_spec.window_id
-    return _attach_liquidity_group(result, groups)
+    return result
 
 
 def _build_lifetime_observations(
     lifecycle: pd.DataFrame,
     events: pd.DataFrame,
-    groups: pd.DataFrame,
     window_spec: FactorWindowSpec,
 ) -> pd.DataFrame:
     required = {
@@ -1781,7 +1884,7 @@ def _build_lifetime_observations(
     if submit.empty or lifecycle.empty:
         return pd.DataFrame(
             columns=[
-                "date", "code", "window", "liquidity_group", "order_id",
+                "date", "code", "window", "order_id",
                 "intraday_bucket", "side", "_spread_ticks", "_qty",
                 "_price_tick", "_best_bid_tick", "_best_ask_tick",
                 "lifetime_seconds",
@@ -1800,7 +1903,7 @@ def _build_lifetime_observations(
     )
     if joined.empty:
         return _build_lifetime_observations(
-            lifecycle.iloc[0:0], events.iloc[0:0], groups, window_spec
+            lifecycle.iloc[0:0], events.iloc[0:0], window_spec
         )
     submit_ts = pd.to_datetime(joined["submit_ts"], errors="coerce")
     terminal_ts = pd.to_datetime(joined["terminal_ts"], errors="coerce")
@@ -1812,17 +1915,16 @@ def _build_lifetime_observations(
         terminal_ts.loc[valid] - submit_ts.loc[valid]
     ).dt.total_seconds().astype("float64")
     result["window"] = window_spec.window_id
-    return _attach_liquidity_group(result, groups)
+    return result
 
 
 def _build_response_observations(
     market_impacts: pd.DataFrame,
     events: pd.DataFrame,
-    groups: pd.DataFrame,
     window_spec: FactorWindowSpec,
 ) -> pd.DataFrame:
     raw_columns = [
-        "date", "code", "window", "liquidity_group", "order_id",
+        "date", "code", "window", "order_id",
         "response_seq", "intraday_bucket", "side", "_spread_ticks", "_qty",
         "_price_tick", "_best_bid_tick", "_best_ask_tick", "response_kind",
         "response_direction", "response_latency_seconds", "action_consistency",
@@ -1889,7 +1991,7 @@ def _build_response_observations(
     result = pd.DataFrame(rows)
     if result.empty:
         return pd.DataFrame(columns=raw_columns)
-    return _attach_liquidity_group(result, groups).loc[:, raw_columns]
+    return result.loc[:, raw_columns]
 
 
 def _encode_observation_conditions(

@@ -39,6 +39,7 @@ sha256sum \
   scripts/run_formal_panel.py \
   scripts/calibrate_kernel_scales.py \
   scripts/build_liquidity_groups.py \
+  scripts/build_hist_observations.py \
   scripts/build_hist_baselines.py \
   scripts/build_nonrandom_placebo.py \
   scripts/build_idio_decomposition.py \
@@ -134,17 +135,30 @@ for WINDOW_ID in open1h_v1 open3m_v1; do
   else
     WINDOW_TOKEN=win_0930_0933
   fi
-  guarded "q2_theta_${WINDOW_ID}_$SHORT_REVISION" "$ROOT/calibration/window=$WINDOW_TOKEN" \
+  WINDOW_CALIBRATION_ROOT="$ROOT/calibration/$WINDOW_ID"
+  guarded "q2_observations_${WINDOW_ID}_$SHORT_REVISION" "$WINDOW_CALIBRATION_ROOT/historical/observations" \
+    python -u scripts/build_hist_observations.py \
+      --output-root "$ROOT" \
+      --evaluation-config "$EVALUATION_CONFIG" \
+      --window-id "$WINDOW_ID" \
+      --liquidity-membership "$LIQUIDITY_MEMBERSHIP" \
+      --source-revision "$REVISION"
+  guarded "q2_theta_${WINDOW_ID}_$SHORT_REVISION" "$WINDOW_CALIBRATION_ROOT/parameters" \
     python -u scripts/calibrate_kernel_scales.py \
       --output-root "$ROOT" \
       --evaluation-config "$EVALUATION_CONFIG" \
-      --window-id "$WINDOW_ID"
+      --window-id "$WINDOW_ID" \
+      --registry "$REGISTRY" \
+      --revision "$REVISION"
   guarded "q2_baseline_${WINDOW_ID}_$SHORT_REVISION" "$ROOT/hist_baselines/$WINDOW_TOKEN" \
     python -u scripts/build_hist_baselines.py \
       --output-root "$ROOT" \
       --study-config "$STUDY_CONFIG" \
       --evaluation-config "$EVALUATION_CONFIG" \
       --window-id "$WINDOW_ID"
+  chmod -R a-w "$WINDOW_CALIBRATION_ROOT/historical"
+  chmod -R a-w "$ROOT/hist_baselines/hist_baseline_v1/$WINDOW_TOKEN"
+  chmod -R a-w "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/$WINDOW_TOKEN"
 done
 
 guarded "q2_evaluation_panel_$SHORT_REVISION" "$ROOT/performance/query_telemetry.jsonl" \

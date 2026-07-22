@@ -58,6 +58,14 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     FactorWindowSpec,
     load_formal_evaluation_specs,
 )
+from algobench.formal_parameter_semantics import (  # noqa: E402
+    reject_forbidden_calibration_columns,
+    validate_resolved_active_parameters,
+)
+from algobench.formal_preregister_loader import (  # noqa: E402
+    load_preregister_document,
+    select_study_registry,
+)
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
     DEFAULT_OUTPUT_ROOT,
@@ -70,6 +78,7 @@ DEFAULT_SEED = 20260716
 PAIR_CANDIDATE_BATCH_SIZE = 250_000
 CALIBRATION_DIAGNOSTIC_ROWS = 100_000
 FROZEN_SCHEMA_VERSION = "formal_kernel_params_v2"
+PARAMETER_MANIFEST_SCHEMA_VERSION = "formal_parameter_manifest_v1"
 FROZEN_PARAMS_VERSION = "params_set01_frozen"
 FROZEN_PARAMETER_SET_IDS = (
     "params_set01",
@@ -1592,6 +1601,115 @@ def _atomic_write_text(path: Path, text: str) -> None:
     temporary.replace(path)
 
 
+def freeze_window_parameter_directory(
+    parameter_root: str | Path,
+    *,
+    window_spec: FactorWindowSpec,
+    preregister_path: str | Path,
+    result: CalibrationResult,
+    revision: str | None = None,
+) -> Path:
+    """Validate, hash, manifest, and make one window's parameters read-only."""
+
+    root = Path(parameter_root).expanduser().resolve()
+    yaml_path = root / "params_frozen.yaml"
+    report_path = root / "PARAMETER_CALIBRATION.md"
+    plot_path = root / "parameter_distributions.png"
+    for path in (yaml_path, report_path, plot_path):
+        if not path.is_file() or path.stat().st_size <= 0:
+            raise FileNotFoundError(path)
+    document = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        raise ValueError("frozen parameter document must be a mapping")
+    calibration = document.get("calibration")
+    expected = {
+        "train_start": TRAIN_START,
+        "train_end": TRAIN_END,
+        "return_labels_read": False,
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+    }
+    if not isinstance(calibration, dict) or any(
+        calibration.get(key) != value for key, value in expected.items()
+    ):
+        raise ValueError("frozen parameter dates/window identity are invalid")
+    parameter_sets = document.get("parameter_sets")
+    if not isinstance(parameter_sets, dict):
+        raise ValueError("frozen parameter_sets must be a mapping")
+    selection = select_study_registry(
+        load_preregister_document(preregister_path)
+    )
+    validate_resolved_active_parameters(
+        selection, resolved_parameter_sets=parameter_sets
+    )
+    forbidden_legacy = {
+        "theta_time", "theta_other", "c_x", "c_group", "c_depth",
+        "c_queue", "c_levels",
+    }
+    for parameter_set_id in selection.active_parameter_set_ids:
+        values = parameter_sets[parameter_set_id]
+        disabled = sorted(forbidden_legacy.intersection(values))
+        if disabled:
+            raise ValueError(
+                f"active parameter set {parameter_set_id} contains disabled fields: "
+                f"{disabled}"
+            )
+    reject_forbidden_calibration_columns(
+        REAL_COLUMNS,
+        forbidden_patterns=("return", "label", "target", "future"),
+    )
+    if any(
+        str(column).casefold() == "ic"
+        or str(column).casefold().startswith("ic_")
+        or str(column).casefold().endswith("_ic")
+        for column in REAL_COLUMNS
+    ):
+        raise ValueError("calibration schema contains a forbidden IC field")
+    files = {
+        path.name: {
+            "sha256": _sha256_file(path),
+            "bytes": int(path.stat().st_size),
+        }
+        for path in (yaml_path, report_path, plot_path)
+    }
+    manifest = {
+        "schema_version": PARAMETER_MANIFEST_SCHEMA_VERSION,
+        "status": "complete",
+        "return_labels_read": False,
+        "calibration_dates": [TRAIN_START, TRAIN_END],
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+        "revision": str(revision or ""),
+        "candidate_hash": result.candidate_hash,
+        "active_parameter_set_count": len(selection.active_parameter_set_ids),
+        "active_parameter_set_ids": list(selection.active_parameter_set_ids),
+        "excluded_record_ids": list(selection.excluded_record_ids),
+        "files": files,
+    }
+    manifest["manifest_payload_hash"] = hashlib.sha256(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    manifest_path = root / "PARAMETER_MANIFEST.json"
+    _atomic_write_text(
+        manifest_path,
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+    )
+    for path in (yaml_path, report_path, plot_path, manifest_path):
+        path.chmod(0o444)
+    root.chmod(0o555)
+    return manifest_path
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1618,6 +1736,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=DEFAULT_FORMAL_EVALUATION_CONFIG,
     )
     parser.add_argument("--window-id", default=None)
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        default=REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml",
+    )
+    parser.add_argument("--revision", default=None)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     args = parser.parse_args(argv)
     try:
@@ -1643,15 +1767,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             calibration_root = (
                 Path(args.output_root)
                 / "calibration"
-                / f"window={window_spec.output_token}"
+                / window_spec.window_id
+                / "parameters"
             )
             candidate_root = formal_derived_day_bucket_window_root(
                 args.output_root,
                 window_token=window_spec.output_token,
             )
-            yaml_output = calibration_root / "params_set01_frozen.yaml"
-            report_output = calibration_root / "PARAMS_SET01_CALIBRATION.md"
-            plot_output = calibration_root / "params_set01_frozen_distributions.png"
+            yaml_output = calibration_root / "params_frozen.yaml"
+            report_output = calibration_root / "PARAMETER_CALIBRATION.md"
+            plot_output = calibration_root / "parameter_distributions.png"
         else:
             candidate_root = args.candidate_root or (
                 DEFAULT_OUTPUT_ROOT / "pair_candidates"
@@ -1676,6 +1801,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             seed=args.seed,
             window_spec=window_spec,
         )
+        if window_spec is not None:
+            freeze_window_parameter_directory(
+                calibration_root,
+                window_spec=window_spec,
+                preregister_path=args.registry,
+                result=result,
+                revision=args.revision,
+            )
     except (OSError, ValueError, KeyError, yaml.YAMLError) as exc:
         print(f"calibration failed: {exc}", file=sys.stderr)
         return 1

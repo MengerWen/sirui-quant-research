@@ -36,13 +36,23 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
+from algobench.formal_artifact_commit import resolve_artifact_components  # noqa: E402
+from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION  # noqa: E402
+from algobench.formal_derived_fragments import (  # noqa: E402
+    HIST_OBSERVATION_FRAGMENT_KINDS,
+    HIST_OBSERVATION_KIND_TO_FRAME,
+)
 from algobench.historical_baselines import (  # noqa: E402
+    HIST_OBSERVATION_PRIMITIVE_COLUMNS,
+    HistoricalObservationPrimitives,
     build_hist_observations,
+    finalize_hist_observation_primitives,
     write_hist_observations,
 )
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
     DEFAULT_OUTPUT_ROOT,
+    formal_derived_day_bucket_window_root,
 )
 
 
@@ -76,6 +86,72 @@ def file_sha256(path: str | Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def load_committed_observation_primitives(
+    output_root: str | Path,
+    *,
+    window_spec,
+) -> HistoricalObservationPrimitives:
+    """Read each committed day-bucket component once for one exact window."""
+
+    root = formal_derived_day_bucket_window_root(
+        output_root, window_token=window_spec.output_token
+    )
+    parts: dict[str, list[pd.DataFrame]] = {
+        kind: [] for kind in HIST_OBSERVATION_KIND_TO_FRAME.values()
+    }
+    manifests = sorted(root.glob("date=*/manifest.json"))
+    if not manifests:
+        raise FileNotFoundError(f"no committed day buckets below {root}")
+    for manifest_path in manifests:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if payload.get("artifact_schema_version") != DAY_BUCKET_SCHEMA_VERSION:
+            raise ValueError(f"unsupported day bucket schema: {manifest_path}")
+        metadata = payload.get("metadata")
+        expected = {
+            "factor_window_id": window_spec.window_id,
+            "factor_window_token": window_spec.output_token,
+            "factor_window_spec_hash": window_spec.spec_hash,
+            "return_labels_read": False,
+        }
+        if not isinstance(metadata, dict) or any(
+            metadata.get(key) != value for key, value in expected.items()
+        ):
+            raise ValueError(
+                f"historical observation day bucket window mismatch: {manifest_path}"
+            )
+        components = resolve_artifact_components(
+            manifest_path.parent,
+            expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
+        )
+        for fragment_kind in HIST_OBSERVATION_FRAGMENT_KINDS:
+            frame_kind = HIST_OBSERVATION_KIND_TO_FRAME[fragment_kind]
+            selected = [
+                path
+                for name, path in components.items()
+                if name.startswith(f"{fragment_kind}__")
+            ]
+            if not selected:
+                raise ValueError(
+                    f"day bucket is missing {fragment_kind}: {manifest_path}"
+                )
+            parts[frame_kind].extend(pd.read_parquet(path) for path in selected)
+    frames = {
+        kind: (
+            pd.concat(values, ignore_index=True)
+            if values
+            else pd.DataFrame(columns=HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind])
+        ).loc[:, HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind]]
+        for kind, values in parts.items()
+    }
+    return HistoricalObservationPrimitives(
+        activity=frames["activity"],
+        cancel_intensity=frames["cancel_intensity"],
+        lifetime=frames["lifetime"],
+        response_latency=frames["response_latency"],
+        window_spec=window_spec,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -119,13 +195,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             calibration_root / "historical" / "observations"
         )
         liquidity = pd.read_parquet(liquidity_path)
-        result = build_hist_observations(
-            load_derived_kind(derived_root, "event_prestate"),
-            load_derived_kind(derived_root, "lifecycle"),
-            load_derived_kind(derived_root, "market_impacts"),
-            liquidity,
-            window_spec=window_spec,
-        )
+        if args.derived_root is None:
+            result = finalize_hist_observation_primitives(
+                load_committed_observation_primitives(
+                    args.output_root, window_spec=window_spec
+                ),
+                liquidity,
+            )
+        else:
+            result = build_hist_observations(
+                load_derived_kind(derived_root, "event_prestate"),
+                load_derived_kind(derived_root, "lifecycle"),
+                load_derived_kind(derived_root, "market_impacts"),
+                liquidity,
+                window_spec=window_spec,
+            )
         written = write_hist_observations(
             result,
             observation_root,

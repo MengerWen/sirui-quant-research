@@ -59,6 +59,7 @@ def test_runner_contains_the_frozen_dual_window_sequence():
         "formal_study_control.py preflight",
         "python -u scripts/build_liquidity_groups.py",
         "--phase calibration",
+        "scripts/build_hist_observations.py",
         "scripts/calibrate_kernel_scales.py",
         "scripts/build_hist_baselines.py",
         "--phase evaluation",
@@ -72,6 +73,7 @@ def test_runner_contains_the_frozen_dual_window_sequence():
         position = text.index(value, position) + len(value)
     assert "for WINDOW_ID in open1h_v1 open3m_v1" in text
     assert text.count("python -u scripts/build_liquidity_groups.py") == 1
+    assert text.count("python -u scripts/build_hist_observations.py") == 1
     assert "SIRUI_LIQUIDITY_MEMBERSHIP_HASH" in text
     assert "liquidity_group_2026q2_dates_v1.parquet" in text
     assert "interday_open1h_formal9_v1" in text
@@ -81,6 +83,9 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert "--train-artifact-mode full" in text
     assert "--pair-scoring-mode store" in text
     assert "--event-replay-mode fused" in text
+    assert 'WINDOW_CALIBRATION_ROOT="$ROOT/calibration/$WINDOW_ID"' in text
+    assert 'chmod -R a-w "$WINDOW_CALIBRATION_ROOT/historical"' in text
+    assert "/parameters" in text
     assert "--no-build-labels" in text
     assert "--build-labels" in text
     assert "scripts/run_guarded.py" in text
