@@ -22,6 +22,11 @@ FACTOR_COLUMN = (
     "synthetic__mkt_szse__win_0930_1030__clock_na__scale_na__seq_na__"
     "match_na__calib_na__decomp_raw__params_set01__score_v1__count"
 )
+EXCLUDED_COLUMN = (
+    "nonrandom_repost__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__"
+    "seq_both__match_local_best__calib_placebo__decomp_raw__params_set48__"
+    "score_v1__count"
+)
 
 
 def _load_script():
@@ -40,6 +45,7 @@ def _write_fixture(
     root: Path,
     *,
     factor_value: float = 0.5,
+    excluded_value: float = 0.5,
     daily_compute_seconds: float = 1.0,
 ) -> None:
     panel = pd.DataFrame(
@@ -47,6 +53,7 @@ def _write_fixture(
             "date": [DAY, DAY],
             "code": ["000001", "300001"],
             FACTOR_COLUMN: [factor_value, 0.25],
+            EXCLUDED_COLUMN: [excluded_value, 0.75],
             "factor_window_id": ["open1h_v1", "open1h_v1"],
             "factor_window_token": [WINDOW_TOKEN, WINDOW_TOKEN],
             "factor_window_spec_hash": ["new-metadata", "new-metadata"],
@@ -57,11 +64,14 @@ def _write_fixture(
     panel.to_parquet(panel_path, index=False)
     telemetry = {
         "date": DAY,
-        "factor_status_counts": {"synthetic": {"computed": 2}},
-        "computed_specification_count": 2,
+        "factor_status_counts": {
+            "synthetic": {"computed": 2},
+            "f48_default_v1": {"computed": 2},
+        },
+        "computed_specification_count": 4,
         "skipped_specification_count": 0,
         "pending_calibration_specification_count": 0,
-        "formal_columns": [FACTOR_COLUMN],
+        "formal_columns": [FACTOR_COLUMN, EXCLUDED_COLUMN],
         "pair_candidate_rows": 4,
         "pair_candidate_raw_pair_count": 8,
         "pair_candidate_basic_rejected_count": 2,
@@ -172,7 +182,11 @@ def test_comparison_reports_every_required_correctness_category(tmp_path: Path):
     legacy = tmp_path / "legacy"
     candidate = tmp_path / "candidate"
     _write_fixture(legacy, daily_compute_seconds=1.0)
-    _write_fixture(candidate, daily_compute_seconds=9.0)
+    _write_fixture(
+        candidate,
+        excluded_value=0.99,
+        daily_compute_seconds=9.0,
+    )
 
     report = module.compare_outputs(legacy, candidate, date=DAY)
 
@@ -194,6 +208,14 @@ def test_comparison_reports_every_required_correctness_category(tmp_path: Path):
         != report["performance_observations"]["candidate"]
     )
     assert "status" not in report["performance_observations"]
+    assert report["study_exclusions"]["base_factor_ids"] == ["f48", "f49"]
+    assert len(report["study_exclusions"]["record_ids"]) == 6
+    assert EXCLUDED_COLUMN not in report["panel_values"]["legacy"][
+        "business_columns"
+    ]
+    assert "f48_default_v1" not in report["funnel"]["legacy"][
+        "factor_status_counts"
+    ]
 
 
 def test_comparison_returns_nonzero_for_a_business_value_change(tmp_path: Path):

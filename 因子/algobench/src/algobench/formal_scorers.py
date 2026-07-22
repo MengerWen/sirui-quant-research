@@ -32,6 +32,7 @@ from .historical_baselines import (
     lifetime_cdf_from_histogram,
     response_consistency_bucket,
     response_latency_cdf_from_histogram,
+    resolve_frozen_hist_baseline,
 )
 from .formal_aggregation import EvidenceAssignment, assign_evidence_scores
 from .formal_pairing import (
@@ -303,23 +304,25 @@ def score_cancel_burst_membership(
     baseline = _historical_baseline_table(
         artifacts, "cancel_intensity", params.calibration
     )
-    required = {
-        "order_id",
-        "cancel_seq",
-        "cancel_intensity_mean",
-        "cancel_intensity_std",
-    }
+    frozen = _is_frozen_baseline(baseline)
+    required = {"cancel_intensity_mean", "cancel_intensity_std"}
+    if not frozen:
+        required.update({"order_id", "cancel_seq"})
     missing = sorted(required - set(baseline.columns))
     if missing:
         raise HistoricalBaselineBlocked(
             f"cancel_intensity baseline missing columns: {missing}"
         )
-    if baseline.duplicated(["order_id", "cancel_seq"]).any():
+    if not frozen and baseline.duplicated(["order_id", "cancel_seq"]).any():
         raise ValueError("cancel_intensity baseline keys must be unique")
-    baseline_by_event = {
-        (int(row.order_id), int(row.cancel_seq)): row
-        for row in baseline.itertuples(index=False)
-    }
+    baseline_by_event = (
+        {
+            (int(row.order_id), int(row.cancel_seq)): row
+            for row in baseline.itertuples(index=False)
+        }
+        if not frozen
+        else {}
+    )
 
     cancel = artifacts.event_prestate.loc[
         artifacts.event_prestate["event_leg"].eq("cancel")
@@ -336,6 +339,10 @@ def score_cancel_burst_membership(
     }
     bucket_end_by_event = {
         (int(row.action_order_id), int(row.seq)): _intraday_minute_end(row.ts)
+        for row in cancel.itertuples(index=False)
+    }
+    prestate_by_event = {
+        (int(row.action_order_id), int(row.seq)): row
         for row in cancel.itertuples(index=False)
     }
 
@@ -355,7 +362,17 @@ def score_cancel_burst_membership(
             if seq is None:
                 continue
             key = (order_id, int(seq))
-            reference = baseline_by_event.get(key)
+            event_prestate = prestate_by_event.get(key)
+            reference = (
+                resolve_frozen_hist_baseline(
+                    baseline,
+                    event_prestate._asdict(),
+                    intraday_bucket=int(event_prestate.intraday_bucket),
+                    side=str(event_prestate.action_side),
+                )
+                if frozen and event_prestate is not None
+                else baseline_by_event.get(key)
+            )
             local = intensity_by_event.get(key)
             if reference is None or local is None:
                 continue
@@ -387,19 +404,20 @@ def score_conditional_lifetime_surprise(
     """PLAN factor 9: conditional short-tail z, gated below the median."""
 
     baseline = _historical_baseline_table(artifacts, "lifetime", params.calibration)
-    required = {
-        "order_id",
-        "lifetime_median_seconds",
-        "lifetime_hist_counts_json",
-    }
+    frozen = _is_frozen_baseline(baseline)
+    required = {"lifetime_median_seconds", "lifetime_hist_counts_json"}
+    if not frozen:
+        required.add("order_id")
     missing = sorted(required - set(baseline.columns))
     if missing:
         raise HistoricalBaselineBlocked(f"lifetime baseline missing columns: {missing}")
-    if baseline["order_id"].duplicated().any():
+    if not frozen and baseline["order_id"].duplicated().any():
         raise ValueError("lifetime baseline order_id keys must be unique")
-    baseline_by_order = {
-        int(row.order_id): row for row in baseline.itertuples(index=False)
-    }
+    baseline_by_order = (
+        {int(row.order_id): row for row in baseline.itertuples(index=False)}
+        if not frozen
+        else {}
+    )
 
     def score(row: object) -> float:
         cancel_fraction = _fraction(row.cancel_ratio)
@@ -407,7 +425,17 @@ def score_conditional_lifetime_surprise(
             return math.nan
         if cancel_fraction == 0.0:
             return 0.0
-        reference = baseline_by_order.get(int(row.order_id))
+        prestate = _prestate_for_order(artifacts, int(row.order_id))
+        reference = (
+            resolve_frozen_hist_baseline(
+                baseline,
+                prestate,
+                intraday_bucket=_intraday_minute_bucket(row.submit_ts),
+                side=str(prestate.get("action_side")),
+            )
+            if frozen and prestate is not None
+            else baseline_by_order.get(int(row.order_id))
+        )
         if reference is None or pd.isna(row.first_cancel_ts):
             return math.nan
         median = _optional_non_negative(reference.lifetime_median_seconds)
@@ -782,13 +810,12 @@ def score_unexpected_response(
         artifacts, "response_latency", params.calibration
     )
     required = {
-        "order_id",
-        "response_seq",
         "response_kind",
         "response_direction",
-        "consistency_bucket",
         "response_latency_hist_counts_json",
     }
+    if not _is_frozen_baseline(baseline):
+        required.update({"order_id", "response_seq", "consistency_bucket"})
     missing = sorted(required - set(baseline.columns))
     if missing:
         raise HistoricalBaselineBlocked(
@@ -3621,14 +3648,14 @@ def _build_unexpected_response_transform(
         baseline = _historical_baseline_table(
             artifacts, "response_latency", params.calibration
         )
+        frozen = _is_frozen_baseline(baseline)
         required = {
-            "order_id",
-            "response_seq",
             "response_kind",
             "response_direction",
-            "consistency_bucket",
             "response_latency_hist_counts_json",
         }
+        if not frozen:
+            required.update({"order_id", "response_seq", "consistency_bucket"})
         missing = sorted(required - set(baseline.columns))
         if missing:
             raise HistoricalBaselineBlocked(
@@ -3669,23 +3696,51 @@ def _build_unexpected_response_transform(
                 consistency_bucket = response_consistency_bucket(
                     candidate["action_consistency"]
                 )
-                selected = baseline.loc[
-                    pd.to_numeric(baseline["order_id"], errors="coerce").eq(
-                        int(edge.cancel_order_id)
+                if int(candidate["action_seq"]) == int(edge.replacement_submit_seq):
+                    action_prestate = _prestate_for_order(
+                        artifacts, int(edge.replacement_order_id)
                     )
-                    & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
-                        int(candidate["action_seq"])
+                else:
+                    action_prestate = cancel_rows.get(
+                        (int(edge.cancel_order_id), int(edge.cancel_seq))
                     )
-                    & baseline["response_kind"].astype(str).eq(
-                        str(candidate["response_kind"])
+                if frozen:
+                    selected_row = (
+                        resolve_frozen_hist_baseline(
+                            baseline,
+                            action_prestate,
+                            intraday_bucket=_intraday_minute_bucket(action_ts),
+                            side=str(edge.side),
+                            response_kind=str(candidate["response_kind"]),
+                            response_direction=str(candidate["response_direction"]),
+                            action_consistency=float(candidate["action_consistency"]),
+                        )
+                        if action_prestate is not None
+                        else None
                     )
-                    & baseline["response_direction"].astype(str).eq(
-                        str(candidate["response_direction"])
+                    selected = (
+                        pd.DataFrame([selected_row])
+                        if selected_row is not None
+                        else pd.DataFrame()
                     )
-                    & pd.to_numeric(
-                        baseline["consistency_bucket"], errors="coerce"
-                    ).eq(consistency_bucket)
-                ]
+                else:
+                    selected = baseline.loc[
+                        pd.to_numeric(baseline["order_id"], errors="coerce").eq(
+                            int(edge.cancel_order_id)
+                        )
+                        & pd.to_numeric(baseline["response_seq"], errors="coerce").eq(
+                            int(candidate["action_seq"])
+                        )
+                        & baseline["response_kind"].astype(str).eq(
+                            str(candidate["response_kind"])
+                        )
+                        & baseline["response_direction"].astype(str).eq(
+                            str(candidate["response_direction"])
+                        )
+                        & pd.to_numeric(
+                            baseline["consistency_bucket"], errors="coerce"
+                        ).eq(consistency_bucket)
+                    ]
                 if selected.empty:
                     raise HistoricalBaselineBlocked(
                         "missing_hist_baseline:response_latency:conditional_response"
@@ -3693,6 +3748,16 @@ def _build_unexpected_response_transform(
                 if len(selected) != 1:
                     raise HistoricalBaselineBlocked(
                         "ambiguous_hist_baseline:response_latency:conditional_response"
+                    )
+                if frozen and (
+                    pd.to_numeric(
+                        selected.iloc[0].get("fallback_level"), errors="coerce"
+                    )
+                    == 8
+                    or pd.isna(selected.iloc[0].get("baseline_value"))
+                ):
+                    raise HistoricalBaselineBlocked(
+                        "missing_hist_baseline:response_latency:unavailable_fallback"
                     )
                 null_cdf = response_latency_cdf_from_histogram(
                     float(candidate["latency_seconds"]),
@@ -4422,12 +4487,27 @@ def _historical_baseline_table(
         raise HistoricalBaselineBlocked(
             f"missing_hist_baseline_calibration:{kind}"
         )
-    selected = frame.loc[frame["calibration"].astype(str).eq(calibration)].copy()
+    calibrations = {calibration}
+    if calibration == "calib_histmed_stock":
+        calibrations.add("calib_histmed_liqfallback")
+    selected = frame.loc[
+        frame["calibration"].astype(str).isin(calibrations)
+    ].copy()
+    selected.attrs.update(frame.attrs)
     if selected.empty:
         raise HistoricalBaselineBlocked(
             f"missing_hist_baseline:{kind}:{calibration}"
         )
     return selected
+
+
+def _is_frozen_baseline(frame: pd.DataFrame) -> bool:
+    return (
+        "lookup_mode" in frame.columns
+        and not frame.empty
+        and set(frame["lookup_mode"].astype(str))
+        == {"calibration_frozen_lookup_v1"}
+    )
 
 
 def _intraday_minute_bucket(value: object) -> int:

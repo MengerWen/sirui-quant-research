@@ -44,7 +44,10 @@ from algobench.historical_baselines import (  # noqa: E402
     RESEARCH_START,
     TRAIN_END,
     TRAIN_START,
+    build_frozen_hist_baseline_kind,
     build_hist_baseline_kind,
+    write_frozen_hist_baseline_kind,
+    write_frozen_hist_baseline_manifest,
     write_hist_baseline_kind,
     write_hist_baseline_manifests,
 )
@@ -176,34 +179,66 @@ def main(argv: Sequence[str] | None = None) -> int:
         summaries = []
         row_counts: dict[str, int] = {}
         paths: list[Path] = []
-        for kind in BASELINE_KINDS:
-            observations = load_observation_kind(
-                observation_root,
-                kind,
+        if study is not None:
+            if window_spec is None:
+                raise ValueError("--study-config requires --window-id")
+            frozen_artifacts: dict[str, tuple[Path, Path]] = {}
+            for kind in BASELINE_KINDS:
+                observations = load_observation_kind(observation_root, kind)
+                frame, size_references = build_frozen_hist_baseline_kind(
+                    kind,
+                    observations,
+                    config=config,
+                )
+                artifact_paths = write_frozen_hist_baseline_kind(
+                    frame,
+                    size_references,
+                    kind=kind,
+                    output_root=args.output_root,
+                    window_spec=window_spec,
+                )
+                frozen_artifacts[kind] = artifact_paths
+                paths.extend(artifact_paths)
+                row_counts[kind] = int(len(frame))
+                del observations, frame, size_references
+                gc.collect()
+            paths.append(
+                write_frozen_hist_baseline_manifest(
+                    output_root=args.output_root,
+                    window_spec=window_spec,
+                    config=config,
+                    artifacts=frozen_artifacts,
+                )
             )
-            frame = build_hist_baseline_kind(
-                kind,
-                observations,
+        else:
+            for kind in BASELINE_KINDS:
+                observations = load_observation_kind(
+                    observation_root,
+                    kind,
+                )
+                frame = build_hist_baseline_kind(
+                    kind,
+                    observations,
+                    config=config,
+                )
+                summary = write_hist_baseline_kind(
+                    frame,
+                    kind=kind,
+                    output_root=args.output_root,
+                    window_spec=window_spec,
+                )
+                summaries.append(summary)
+                paths.extend(summary.paths)
+                row_counts[kind] = int(len(frame))
+                del observations, frame
+                gc.collect()
+            manifest_paths = write_hist_baseline_manifests(
+                tuple(summaries),
                 config=config,
-            )
-            summary = write_hist_baseline_kind(
-                frame,
-                kind=kind,
                 output_root=args.output_root,
                 window_spec=window_spec,
             )
-            summaries.append(summary)
-            paths.extend(summary.paths)
-            row_counts[kind] = int(len(frame))
-            del observations, frame
-            gc.collect()
-        manifest_paths = write_hist_baseline_manifests(
-            tuple(summaries),
-            config=config,
-            output_root=args.output_root,
-            window_spec=window_spec,
-        )
-        paths.extend(manifest_paths)
+            paths.extend(manifest_paths)
     except (OSError, KeyError, TypeError, ValueError) as exc:
         print(f"historical baseline build failed: {exc}", file=sys.stderr)
         return 1

@@ -40,14 +40,9 @@ from algobench.formal_panel import (
     _pair_candidate_telemetry,
     run_formal_panel,
 )
-from algobench.formal_placebo import PlaceboConfig, write_placebo_sufficient
+from algobench.formal_placebo import write_placebo_sufficient
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_scorers import build_formal_scorer_registry
-from algobench.formal_stage2 import (
-    NONRANDOM_PROCESSOR_ID,
-    NonrandomStage2Config,
-    run_nonrandom_stage2_date,
-)
 from algobench.idio_decomposition import (
     EVENT_COLUMNS,
     IDIO_PROCESSOR_ID,
@@ -71,6 +66,9 @@ from algobench.paths import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
+Q2_PREREGISTER_PATH = (
+    REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+)
 NOTEBOOK_SCRIPT = REPO_ROOT / "scripts" / "build_formal_notebooks.py"
 DAYS = ("2024-01-02", "2024-01-03")
 CODES = ("000001", "300001")
@@ -220,9 +218,10 @@ class _SyntheticScheduler:
     def __init__(self, settings, **kwargs):
         self.settings = settings
         self.telemetry_sink = kwargs["telemetry_sink"]
+        self.consumer_name = FORMAL_PANEL_CONSUMER_NAME
 
-    def register(self, _name, _consumer):
-        return None
+    def register(self, name, _consumer):
+        self.consumer_name = str(name)
 
     def run(self, plans, *, manifest_path=None, on_day_complete=None):
         tasks = []
@@ -266,15 +265,31 @@ class _SyntheticScheduler:
             for code in plan.codes:
                 events = type(self).events[(plan.date, code)]
                 result = type(self).engine.run_stock_day(events, code=code, date=plan.date)
-                pair_path = formal_pair_candidate_path(type(self).output_root, code, plan.date)
+                window_token = type(self).engine.config.window_spec.output_token
+                pair_path = formal_pair_candidate_path(
+                    type(self).output_root,
+                    code,
+                    plan.date,
+                    window_token=window_token,
+                )
                 write_pair_candidates(result.pair_candidates, pair_path)
                 placebo_paths = write_placebo_sufficient(
                     result.placebo_sufficient,
-                    formal_placebo_sufficient_root(type(self).output_root, code, plan.date),
+                    formal_placebo_sufficient_root(
+                        type(self).output_root,
+                        code,
+                        plan.date,
+                        window_token=window_token,
+                    ),
+                    artifact_metadata={
+                        "factor_window_id": type(self).engine.config.window_spec.window_id,
+                        "factor_window_token": window_token,
+                        "factor_window_spec_hash": type(self).engine.config.window_spec.spec_hash,
+                    },
                 )
                 day_tasks.append(
                     SimpleNamespace(
-                        consumer=FORMAL_PANEL_CONSUMER_NAME,
+                        consumer=self.consumer_name,
                         date=plan.date,
                         code=code,
                         status="done",
@@ -697,18 +712,44 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
         assert telemetry["expected_codes"] == list(CODES)
         assert telemetry["factor_status_counts"]
 
-    nonrandom = NonrandomStage2Config(
-        placebo=PlaceboConfig(
-            seed=417,
-            permutations=8,
-            min_stratum_size=2,
-            min_effective_permutations=4,
-            permutation_batch_size=4,
+    specs = load_formal_evaluation_specs()
+    open1h_window = specs.factor_windows["open1h_v1"]
+    open3m_window = specs.factor_windows["open3m_v1"]
+    open3m_engine = FormalFactorEngine(
+        catalog=catalog.for_window(open3m_window),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            coverage_thresholds=CoverageThresholds(
+                count=0.0, qty=0.0, amount=0.0
+            ),
+            window_spec=open3m_window,
         ),
-        coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
-        price_tick_scale=100.0,
-        kernel_floor=1e-3,
     )
+    _SyntheticScheduler.engine = open3m_engine
+    open3m_run = run_formal_panel(
+        _Config(output_root=tmp_path),
+        start=DAYS[0],
+        end=DAYS[-1],
+        phase="all",
+        workers=1,
+        resume=False,
+        output_root=tmp_path,
+        dates=DAYS,
+        universe_loader=_universe,
+        scheduler_factory=_SyntheticScheduler,
+        settings_factory=_settings_factory,
+        engine=open3m_engine,
+        derived_scratch_root=tmp_path / "derived-scratch-open3m",
+    )
+    assert open3m_run.processed_dates == DAYS
+    assert all(
+        formal_panel_shard_path(
+            tmp_path, day, window_token=open3m_window.output_token
+        ).is_file()
+        for day in DAYS
+    )
+
     idio = IdioDecompositionConfig(
         time_bucket_seconds=300,
         min_cross_section=2,
@@ -721,28 +762,77 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
     pd.DataFrame(
         [{"date": day, "code": code, "liquidity_group": "synthetic_liquid"} for day in DAYS for code in CODES]
     ).to_parquet(groups_path, index=False)
+    membership_hash = "d" * 64
+    (groups_path.parent / "MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "membership_hash": membership_hash,
+                "evaluation_mapping_file": groups_path.name,
+                "evaluation_mapping_file_sha256": hashlib.sha256(
+                    groups_path.read_bytes()
+                ).hexdigest(),
+            }
+        ),
+        encoding="utf-8",
+    )
+    stage2_paths = {}
     for day in DAYS:
-        nr_first = run_nonrandom_stage2_date(tmp_path, day, catalog=catalog, config=nonrandom, resume=True)
-        nr_second = run_nonrandom_stage2_date(tmp_path, day, catalog=catalog, config=nonrandom, resume=True)
-        id_first = run_idio_decomposition_date(
-            tmp_path, day, liquidity_group_path=groups_path, catalog=catalog, config=idio, resume=True
-        )
-        id_second = run_idio_decomposition_date(
-            tmp_path, day, liquidity_group_path=groups_path, catalog=catalog, config=idio, resume=True
-        )
-        assert nr_first[2] is False and nr_second[2] is True
-        assert id_first[2] is False and id_second[2] is True
-        nr_manifest = json.loads(nr_first[1].read_text(encoding="utf-8"))
-        id_manifest = json.loads(id_first[1].read_text(encoding="utf-8"))
-        assert nr_manifest["return_labels_read"] is False and nr_manifest["l2_replay_count"] == 0
-        assert id_manifest["return_labels_read"] is False and id_manifest["l2_replay_count"] == 0
+        for window, window_catalog in (
+            (open1h_window, catalog.for_window(open1h_window)),
+            (open3m_window, catalog.for_window(open3m_window)),
+        ):
+            id_first = run_idio_decomposition_date(
+                tmp_path,
+                day,
+                liquidity_group_path=groups_path,
+                catalog=window_catalog,
+                config=idio,
+                resume=True,
+                window_spec=window,
+                liquidity_membership_hash=membership_hash,
+            )
+            id_second = run_idio_decomposition_date(
+                tmp_path,
+                day,
+                liquidity_group_path=groups_path,
+                catalog=window_catalog,
+                config=idio,
+                resume=True,
+                window_spec=window,
+                liquidity_membership_hash=membership_hash,
+            )
+            assert id_first[2] is False and id_second[2] is True
+            id_manifest = json.loads(id_first[1].read_text(encoding="utf-8"))
+            assert id_manifest["return_labels_read"] is False
+            assert id_manifest["l2_replay_count"] == 0
+            assert id_manifest["factor_window_id"] == window.window_id
+            stage2_paths[(day, window.window_id)] = id_first[0]
+    assert len(set(stage2_paths.values())) == len(DAYS) * 2
+    assert not formal_stage2_root(tmp_path, "nonrandom_placebo_v1").exists()
 
     # A declared input change invalidates an old stage-2 result; no false resume occurs.
     changed_groups = pd.read_parquet(groups_path)
     changed_groups.loc[changed_groups.index[0], "liquidity_group"] = "changed_group"
     changed_groups.to_parquet(groups_path, index=False)
+    liquidity_manifest_path = groups_path.parent / "MANIFEST.json"
+    liquidity_manifest = json.loads(
+        liquidity_manifest_path.read_text(encoding="utf-8")
+    )
+    liquidity_manifest["evaluation_mapping_file_sha256"] = hashlib.sha256(
+        groups_path.read_bytes()
+    ).hexdigest()
+    liquidity_manifest_path.write_text(
+        json.dumps(liquidity_manifest), encoding="utf-8"
+    )
     rerun = run_idio_decomposition_date(
-        tmp_path, DAYS[0], liquidity_group_path=groups_path, catalog=catalog, config=idio, resume=True
+        tmp_path,
+        DAYS[0],
+        liquidity_group_path=groups_path,
+        catalog=catalog.for_window(open1h_window),
+        config=idio,
+        resume=True,
+        window_spec=open1h_window,
+        liquidity_membership_hash=membership_hash,
     )
     assert rerun[2] is False
 
@@ -827,14 +917,16 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
     notebook_module = _load_notebook_module()
     notebook_root = tmp_path / "notebook_dry_run"
     built = notebook_module.generate_notebooks(
-        registry_path=PREREGISTER_PATH,
+        registry_path=Q2_PREREGISTER_PATH,
         repo_root=REPO_ROOT,
         output_root=notebook_root,
         execute=False,
     )
-    assert built.generated == len(active) and built.executed == 0 and not built.failed
+    assert built.generated == 195 and built.executed == 0 and not built.failed
+    assert len(built.excluded_record_ids) == 6
     sample = nbformat.read(built.paths[0], as_version=4)
-    assert len(sample.cells) == 5
+    assert len(sample.cells) == 6
     source_text = "\n".join(cell.source for cell in sample.cells)
-    assert 'labels="formal9"' in source_text
+    assert "interday_open1h_formal9_v1" in source_text
+    assert "intraday_open3m_vwap0944_0945_v1" in source_text
     assert "outputs/attention" not in source_text

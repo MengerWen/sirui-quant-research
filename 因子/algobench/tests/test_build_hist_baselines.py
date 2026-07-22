@@ -15,10 +15,14 @@ import algobench.historical_baselines as historical_baselines
 from algobench.historical_baselines import (
     BASELINE_KINDS,
     BaselineBuildConfig,
+    build_frozen_hist_baseline_kind,
     build_hist_baseline_kind,
     build_hist_baselines,
     load_hist_baseline_bundle,
+    resolve_frozen_hist_baseline,
     validate_hist_baseline_bundle,
+    write_frozen_hist_baseline_kind,
+    write_frozen_hist_baseline_manifest,
     write_hist_baselines,
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -266,6 +270,157 @@ def test_windowed_baselines_preserve_strict_prior_and_reject_cross_window(
             code="000001",
             window_spec=open1h,
         )
+
+
+def test_frozen_calibration_lookup_serves_unseen_q2_event_without_q2_observations(
+    tmp_path,
+):
+    specs = load_formal_evaluation_specs()
+    window = specs.factor_windows["open3m_v1"]
+    config = BaselineBuildConfig(
+        min_stock_activity_days=1,
+        min_group_activity_days=1,
+        min_stock_condition_observations=1,
+        min_group_condition_observations=1,
+        min_stock_activity_distinct_dates=1,
+        min_group_activity_distinct_dates=1,
+        min_stock_condition_distinct_dates=1,
+        min_group_condition_distinct_dates=1,
+        train_start="2026-03-23",
+        train_end="2026-03-27",
+        research_start="2026-04-01",
+        research_end="2026-06-30",
+    )
+    dates = ("2026-03-23", "2026-03-24", "2026-03-25")
+    condition = {
+        "intraday_bucket": 1,
+        "side": "B",
+        "spread_bucket": 1,
+        "size_bucket": 0,
+        "bbo_bucket": 0,
+        "stock_size_reference_qty": 100.0,
+        "group_size_reference_qty": 120.0,
+    }
+    sources = {
+        "activity": pd.DataFrame(
+            {
+                "date": dates,
+                "code": ["000001"] * 3,
+                "liquidity_group": ["mid"] * 3,
+                "intraday_bucket": [1] * 3,
+                "event_count": [60.0, 120.0, 180.0],
+                "bucket_seconds": [60.0] * 3,
+            }
+        ),
+        "cancel_intensity": pd.DataFrame(
+            [
+                {
+                    "date": date,
+                    "code": "000001",
+                    "liquidity_group": "mid",
+                    "order_id": 100 + index,
+                    "cancel_seq": 200 + index,
+                    "cancel_intensity": float(index + 1),
+                    **condition,
+                }
+                for index, date in enumerate(dates)
+            ]
+        ),
+        "lifetime": pd.DataFrame(
+            [
+                {
+                    "date": date,
+                    "code": "000001",
+                    "liquidity_group": "mid",
+                    "order_id": 300 + index,
+                    "lifetime_seconds": float(index + 1),
+                    **condition,
+                }
+                for index, date in enumerate(dates)
+            ]
+        ),
+        "response_latency": pd.DataFrame(
+            [
+                {
+                    "date": date,
+                    "code": "000001",
+                    "liquidity_group": "mid",
+                    "order_id": 400 + index,
+                    "response_seq": 500 + index,
+                    "response_kind": "own_bbo_aggressive",
+                    "response_direction": "aggressive",
+                    "response_latency_seconds": float(index + 1),
+                    "action_consistency": 0.9,
+                    **condition,
+                }
+                for index, date in enumerate(dates)
+            ]
+        ),
+    }
+    artifacts = {}
+    for kind, observations in sources.items():
+        baseline, references = build_frozen_hist_baseline_kind(
+            kind, observations, config=config
+        )
+        assert set(baseline["version_date"]).issubset(set(dates))
+        if "order_id" in baseline:
+            assert not {999_999}.intersection(
+                set(pd.to_numeric(baseline["order_id"], errors="coerce").dropna())
+            )
+        artifacts[kind] = write_frozen_hist_baseline_kind(
+            baseline,
+            references,
+            kind=kind,
+            output_root=tmp_path,
+            window_spec=window,
+        )
+    write_frozen_hist_baseline_manifest(
+        output_root=tmp_path,
+        window_spec=window,
+        config=config,
+        artifacts=artifacts,
+    )
+    mapping = tmp_path / "calibration" / "liquidity"
+    mapping.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "date": ["2026-04-01"],
+            "code": ["000001"],
+            "liquidity_group": ["mid"],
+        }
+    ).to_parquet(mapping / "liquidity_group_2026q2_dates_v1.parquet", index=False)
+
+    historical_baselines._load_hist_baseline_day.cache_clear()
+    historical_baselines._load_frozen_hist_baseline_store.cache_clear()
+    historical_baselines._load_frozen_liquidity_mapping.cache_clear()
+    bundle = load_hist_baseline_bundle(
+        tmp_path,
+        date="2026-04-01",
+        code="000001",
+        window_spec=window,
+    )
+    validate_hist_baseline_bundle(
+        bundle,
+        current_date="2026-04-01",
+        code="000001",
+        window_spec=window,
+    )
+    selected = resolve_frozen_hist_baseline(
+        bundle["lifetime"],
+        {
+            "spread_ticks_pre": 1.0,
+            "qty": 100.0,
+            "price_tick": 100.0,
+            "best_bid_tick_pre": 100.0,
+            "best_ask_tick_pre": 101.0,
+        },
+        intraday_bucket=1,
+        side="B",
+    )
+    assert selected is not None
+    assert int(selected["fallback_level"]) == 1
+    assert selected["lifetime_median_seconds"] == pytest.approx(2.0)
+    assert pd.Timestamp(selected["version_date"]) < pd.Timestamp("2026-04-01")
 
 
 def test_baseline_builder_rejects_forbidden_future_column():

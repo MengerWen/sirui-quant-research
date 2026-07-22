@@ -36,6 +36,7 @@ from algobench.paths import (
     formal_panel_shard_path,
     formal_panel_telemetry_path,
     formal_placebo_sufficient_root,
+    formal_stage2_root,
     intraday_label_shard_path,
 )
 
@@ -608,7 +609,9 @@ class _MultiWindowEngine:
         )
         self.config = SimpleNamespace(
             config_hash=f"engine-{window_spec.window_id}",
-            event_replay_mode="legacy",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+            event_replay_mode="fused",
             window_spec=window_spec,
         )
         self.catalog = SimpleNamespace(
@@ -848,6 +851,9 @@ def _run_multiwindow(
         start=DAY1,
         end=DAY1,
         phase="all",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        event_replay_mode="fused",
         workers=1,
         resume=resume,
         output_root=tmp_path,
@@ -928,6 +934,11 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
             load_formal_evaluation_specs().factor_windows["open3m_v1"]
         ).formal_columns
     )
+    assert not (tmp_path / "pair_candidates").exists()
+    assert not (tmp_path / ".pair-candidate-staging").exists()
+    assert not formal_stage2_root(
+        tmp_path, "nonrandom_placebo_v1"
+    ).exists()
 
 
 def test_intraday_only_query_cutoff_includes_target_end(tmp_path, monkeypatch):

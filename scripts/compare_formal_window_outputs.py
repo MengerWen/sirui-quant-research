@@ -24,9 +24,15 @@ from algobench.paths import (  # noqa: E402
     formal_panel_shard_path,
     formal_panel_telemetry_path,
 )
+from algobench.formal_preregister_loader import (  # noqa: E402
+    load_preregister_document,
+    select_study_registry,
+)
+from algobench.formal_engine import render_formal_column_for_window  # noqa: E402
 
 
 COMPARISON_SCHEMA_VERSION = "formal-window-output-comparison-v1"
+DEFAULT_STUDY_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
 PANEL_METADATA_COLUMNS = frozenset(
     {
         "factor_window_id",
@@ -97,10 +103,25 @@ def compare_outputs(
     *,
     date: str,
     window_token: str = "win_0930_1030",
+    registry_path: str | Path = DEFAULT_STUDY_REGISTRY,
 ) -> dict[str, object]:
-    legacy = collect_evidence(legacy_root, date=date, window_token=window_token)
+    exclusions = study_exclusion_inventory(
+        registry_path,
+        window_token=window_token,
+    )
+    legacy = collect_evidence(
+        legacy_root,
+        date=date,
+        window_token=window_token,
+        excluded_formal_columns=set(exclusions["formal_columns"]),
+        excluded_specification_ids=set(exclusions["specification_ids"]),
+    )
     candidate = collect_evidence(
-        candidate_root, date=date, window_token=window_token
+        candidate_root,
+        date=date,
+        window_token=window_token,
+        excluded_formal_columns=set(exclusions["formal_columns"]),
+        excluded_specification_ids=set(exclusions["specification_ids"]),
     )
     category_names = (
         "panel_values",
@@ -117,6 +138,7 @@ def compare_outputs(
         "schema_version": COMPARISON_SCHEMA_VERSION,
         "date": date,
         "window_token": window_token,
+        "study_exclusions": exclusions,
     }
     difference_count = 0
     for name in category_names:
@@ -142,6 +164,8 @@ def collect_evidence(
     *,
     date: str,
     window_token: str,
+    excluded_formal_columns: set[str] | None = None,
+    excluded_specification_ids: set[str] | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     panel_path = formal_panel_shard_path(root, date, window_token=window_token)
@@ -156,8 +180,11 @@ def collect_evidence(
     if panel.duplicated(["code", "date"]).any():
         raise ValueError(f"panel has duplicate code-date keys: {panel_path}")
     telemetry = _json_object(telemetry_path)
+    ignored_columns = excluded_formal_columns or set()
     business_columns = tuple(
-        column for column in panel.columns if column not in PANEL_METADATA_COLUMNS
+        column
+        for column in panel.columns
+        if column not in PANEL_METADATA_COLUMNS and column not in ignored_columns
     )
     panel_values = _frame_signature(panel.loc[:, business_columns])
     panel_values["business_columns"] = list(business_columns)
@@ -180,7 +207,11 @@ def collect_evidence(
     label_manifests = _label_manifest_payloads(root, date)
     return {
         "panel_values": panel_values,
-        "funnel": _select(telemetry, FUNNEL_KEYS),
+        "funnel": _study_funnel(
+            telemetry,
+            excluded_formal_columns=ignored_columns,
+            excluded_specification_ids=excluded_specification_ids or set(),
+        ),
         "candidate_hash": {
             **_select(telemetry, CANDIDATE_KEYS),
             "calibration_candidate_hashes": _nested_values(
@@ -205,6 +236,76 @@ def collect_evidence(
         ),
         "label_boundary_counts": _label_boundary_counts(label_manifests),
         "performance_observations": _select(telemetry, PERFORMANCE_KEYS),
+    }
+
+
+def study_exclusion_inventory(
+    registry_path: str | Path,
+    *,
+    window_token: str,
+) -> dict[str, object]:
+    selection = select_study_registry(load_preregister_document(registry_path))
+    if (
+        len(selection.excluded_records) != 6
+        or set(selection.excluded_base_factor_ids) != {"f48", "f49"}
+    ):
+        raise ValueError("comparison requires the frozen Q2 f48/f49 exclusions")
+    return {
+        "base_factor_ids": list(selection.excluded_base_factor_ids),
+        "record_ids": list(selection.excluded_record_ids),
+        "specification_ids": sorted(
+            {str(row["specification_id"]) for row in selection.excluded_records}
+        ),
+        "formal_columns": sorted(
+            render_formal_column_for_window(
+                str(row["formal_column"]), window_token
+            )
+            for row in selection.excluded_records
+        ),
+        "reason": selection.exclusion_reason,
+    }
+
+
+def _study_funnel(
+    telemetry: Mapping[str, object],
+    *,
+    excluded_formal_columns: set[str],
+    excluded_specification_ids: set[str],
+) -> dict[str, object]:
+    raw_counts = telemetry.get("factor_status_counts")
+    factor_counts = (
+        {
+            str(key): value
+            for key, value in raw_counts.items()
+            if str(key) not in excluded_specification_ids
+        }
+        if isinstance(raw_counts, Mapping)
+        else {}
+    )
+    formal_columns = telemetry.get("formal_columns")
+    filtered_columns = (
+        [
+            str(value)
+            for value in formal_columns
+            if str(value) not in excluded_formal_columns
+        ]
+        if isinstance(formal_columns, list)
+        else []
+    )
+
+    def count(status: str) -> int:
+        return sum(
+            int(value.get(status, 0))
+            for value in factor_counts.values()
+            if isinstance(value, Mapping)
+        )
+
+    return {
+        "factor_status_counts": factor_counts,
+        "computed_specification_count": count("computed"),
+        "skipped_specification_count": count("skipped"),
+        "pending_calibration_specification_count": count("pending_calibration"),
+        "formal_columns": filtered_columns,
     }
 
 
@@ -395,6 +496,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--candidate-root", type=Path, required=True)
     parser.add_argument("--date", required=True)
     parser.add_argument("--window-token", default="win_0930_1030")
+    parser.add_argument("--registry", type=Path, default=DEFAULT_STUDY_REGISTRY)
     parser.add_argument("--json-output", type=Path)
     return parser
 
@@ -406,6 +508,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.candidate_root,
         date=args.date,
         window_token=args.window_token,
+        registry_path=args.registry,
     )
     if args.json_output is not None:
         _atomic_write_json(report, args.json_output)

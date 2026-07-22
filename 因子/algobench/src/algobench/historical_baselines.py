@@ -18,7 +18,13 @@ from uuid import uuid4
 import numpy as np
 import pandas as pd
 
-from .paths import hist_baseline_manifest_path, hist_baseline_path
+from .paths import (
+    hist_baseline_frozen_manifest_path,
+    hist_baseline_frozen_path,
+    hist_baseline_frozen_size_reference_path,
+    hist_baseline_manifest_path,
+    hist_baseline_path,
+)
 from .formal_evaluation_specs import FactorWindowSpec
 
 
@@ -51,6 +57,11 @@ CONDITION_COLUMNS = (
     "size_bucket",
     "bbo_bucket",
 )
+SIZE_REFERENCE_COLUMNS = (
+    "stock_size_reference_qty",
+    "group_size_reference_qty",
+)
+FROZEN_LOOKUP_MODE = "calibration_frozen_lookup_v1"
 
 GENERAL_FALLBACK_LADDER = (
     (1, "stock_60s_side_spread_size_bbo"),
@@ -120,17 +131,18 @@ OBSERVATION_COLUMNS = {
     "cancel_intensity": (
         "date", "code", "window", "liquidity_group", "order_id",
         "cancel_seq", "intraday_bucket", "side", "spread_bucket",
-        "size_bucket", "bbo_bucket", "cancel_intensity",
+        "size_bucket", "bbo_bucket", *SIZE_REFERENCE_COLUMNS,
+        "cancel_intensity",
     ),
     "lifetime": (
         "date", "code", "window", "liquidity_group", "order_id",
         "intraday_bucket", "side", "spread_bucket", "size_bucket",
-        "bbo_bucket", "lifetime_seconds",
+        "bbo_bucket", *SIZE_REFERENCE_COLUMNS, "lifetime_seconds",
     ),
     "response_latency": (
         "date", "code", "window", "liquidity_group", "order_id",
         "response_seq", "intraday_bucket", "side", "spread_bucket",
-        "size_bucket", "bbo_bucket", "response_kind",
+        "size_bucket", "bbo_bucket", *SIZE_REFERENCE_COLUMNS, "response_kind",
         "response_direction", "response_latency_seconds",
         "action_consistency",
     ),
@@ -230,6 +242,21 @@ RESPONSE_LATENCY_BASELINE_COLUMNS = BASE_COLUMNS + (
     "consistency_bucket",
     "response_latency_median_seconds",
     "response_latency_hist_counts_json",
+)
+
+FROZEN_BASELINE_EXTRA_COLUMNS = (
+    "lookup_mode",
+    "record_type",
+    "time_bucket_5m",
+)
+FROZEN_SIZE_REFERENCE_COLUMNS = (
+    "lookup_mode",
+    "reference_scope",
+    "version_date",
+    "code",
+    "liquidity_group",
+    "side",
+    "size_reference_qty",
 )
 
 
@@ -875,6 +902,416 @@ def build_hist_baseline_kind(
     )
 
 
+def build_frozen_hist_baseline_kind(
+    kind: str,
+    observations: pd.DataFrame,
+    *,
+    config: BaselineBuildConfig,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Build a calibration-only lookup table for unseen evaluation events.
+
+    Unlike :func:`build_hist_baseline_kind`, this production form never needs
+    target-period event identities.  It freezes every sufficient registered
+    condition distribution from the training interval and resolves the ladder
+    against causal event pre-state at evaluation time.
+    """
+
+    if kind not in BASELINE_KINDS:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+    required_columns = {
+        "activity": ACTIVITY_OBSERVATION_COLUMNS,
+        "cancel_intensity": CANCEL_OBSERVATION_COLUMNS,
+        "lifetime": LIFETIME_OBSERVATION_COLUMNS,
+        "response_latency": RESPONSE_LATENCY_OBSERVATION_COLUMNS,
+    }[kind]
+    frame = _prepare_observations(observations, required_columns, kind)
+    frame = frame.loc[
+        frame["date"].between(config.train_start, config.train_end)
+    ].reset_index(drop=True)
+    if frame.empty:
+        raise ValueError(
+            f"{kind} has no observations inside the frozen training interval"
+        )
+    if kind == "activity":
+        _validate_activity_units(frame)
+    elif kind == "cancel_intensity":
+        _validate_non_negative_column(frame, "cancel_intensity")
+    elif kind == "lifetime":
+        _validate_non_negative_column(frame, "lifetime_seconds")
+    else:
+        frame["consistency_bucket"] = frame["action_consistency"].map(
+            response_consistency_bucket
+        )
+        _validate_non_negative_column(frame, "response_latency_seconds")
+        _validate_response_observations(frame)
+
+    rows: list[dict[str, object]] = []
+    if kind == "activity":
+        stock_state: dict[tuple[object, ...], _MedianAccumulator] = {}
+        group_state: dict[tuple[object, ...], _MedianAccumulator] = {}
+        for day in sorted(frame["date"].unique()):
+            _add_activity_history(
+                frame.loc[frame["date"].eq(day)],
+                str(day),
+                stock_state,
+                group_state,
+            )
+        for key, accumulator in sorted(stock_state.items(), key=lambda item: repr(item[0])):
+            if not _coverage_passes(
+                accumulator,
+                min_count=config.min_stock_activity_days,
+                min_dates=config.min_stock_activity_distinct_dates,
+            ):
+                continue
+            code, minute = key
+            rows.append(
+                _frozen_lookup_row(
+                    accumulator,
+                    config=config,
+                    code=str(code),
+                    liquidity_group="",
+                    calibration=STOCK_CALIBRATION,
+                    fallback_level=1,
+                    fallback_key={"code": code, "time_bucket_60s": minute},
+                    baseline_value=accumulator.median,
+                    intraday_bucket=int(minute),
+                    activity_rate_median=accumulator.median,
+                )
+            )
+        for key, accumulator in sorted(group_state.items(), key=lambda item: repr(item[0])):
+            if not _coverage_passes(
+                accumulator,
+                min_count=1,
+                min_dates=config.min_group_activity_distinct_dates,
+                min_stock_days=config.min_group_activity_days,
+            ):
+                continue
+            group, minute = key
+            rows.append(
+                _frozen_lookup_row(
+                    accumulator,
+                    config=config,
+                    code="",
+                    liquidity_group=str(group),
+                    calibration=LIQUIDITY_FALLBACK_CALIBRATION,
+                    fallback_level=2,
+                    fallback_key={
+                        "liquidity_group": group,
+                        "time_bucket_60s": minute,
+                    },
+                    baseline_value=accumulator.median,
+                    intraday_bucket=int(minute),
+                    activity_rate_median=accumulator.median,
+                )
+            )
+    elif kind in {"cancel_intensity", "lifetime"}:
+        states: tuple[dict[tuple[object, ...], object], ...] = ({}, {}, {}, {}, {})
+        for day in sorted(frame["date"].unique()):
+            _add_condition_history(
+                frame.loc[frame["date"].eq(day)],
+                str(day),
+                states,
+                kind=kind,
+            )
+        for level, state in enumerate(states, start=1):
+            for key, accumulator in sorted(state.items(), key=lambda item: repr(item[0])):
+                is_stock = level == 1
+                if not _coverage_passes(
+                    accumulator,
+                    min_count=(
+                        config.min_stock_condition_observations
+                        if is_stock
+                        else config.min_group_condition_observations
+                    ),
+                    min_dates=(
+                        config.min_stock_condition_distinct_dates
+                        if is_stock
+                        else config.min_group_condition_distinct_dates
+                    ),
+                ):
+                    continue
+                identity = GENERAL_FALLBACK_LADDER[level - 1][1]
+                decoded = _decode_general_lookup_key(level, key)
+                baseline = (
+                    accumulator.mean
+                    if kind == "cancel_intensity"
+                    else accumulator.median
+                )
+                values: dict[str, object] = {
+                    **decoded,
+                    "calibration": (
+                        STOCK_CALIBRATION
+                        if is_stock
+                        else LIQUIDITY_FALLBACK_CALIBRATION
+                    ),
+                    "fallback_level": level,
+                    "fallback_key": {
+                        "identity": identity,
+                        "values": list(key),
+                    },
+                    "baseline_value": baseline,
+                }
+                if kind == "cancel_intensity":
+                    values.update(
+                        cancel_intensity_mean=baseline,
+                        cancel_intensity_std=accumulator.std,
+                    )
+                else:
+                    values.update(
+                        lifetime_median_seconds=baseline,
+                        lifetime_hist_counts_json=json.dumps(
+                            accumulator.histogram.tolist(), separators=(",", ":")
+                        ),
+                    )
+                rows.append(
+                    _frozen_lookup_row(
+                        accumulator,
+                        config=config,
+                        **values,
+                    )
+                )
+        for key, accumulator in sorted(states[-1].items(), key=lambda item: repr(item[0])):
+            if _coverage_passes(
+                accumulator,
+                min_count=config.min_group_condition_observations,
+                min_dates=config.min_group_condition_distinct_dates,
+            ):
+                continue
+            group, side = key
+            values = dict(
+                code="",
+                liquidity_group=group,
+                side=side,
+                calibration=LIQUIDITY_FALLBACK_CALIBRATION,
+                fallback_level=6,
+                fallback_key={"identity": "unavailable", "values": []},
+                baseline_value=math.nan,
+            )
+            if kind == "cancel_intensity":
+                values.update(
+                    cancel_intensity_mean=math.nan,
+                    cancel_intensity_std=math.nan,
+                )
+            else:
+                values.update(
+                    lifetime_median_seconds=math.nan,
+                    lifetime_hist_counts_json=json.dumps(
+                        np.zeros_like(accumulator.histogram).tolist(),
+                        separators=(",", ":"),
+                    ),
+                )
+            rows.append(
+                _frozen_lookup_row(accumulator, config=config, **values)
+            )
+    else:
+        states: tuple[dict[tuple[object, ...], _ResponseLatencyAccumulator], ...] = (
+            {}, {}, {}, {}, {}, {}, {}
+        )
+        for day in sorted(frame["date"].unique()):
+            _add_response_history(frame.loc[frame["date"].eq(day)], str(day), states)
+        for level, state in enumerate(states, start=1):
+            for key, accumulator in sorted(state.items(), key=lambda item: repr(item[0])):
+                if not _coverage_passes(
+                    accumulator,
+                    min_count=config.min_group_condition_observations,
+                    min_dates=config.min_group_condition_distinct_dates,
+                ):
+                    continue
+                decoded = _decode_response_lookup_key(level, key)
+                rows.append(
+                    _frozen_lookup_row(
+                        accumulator,
+                        config=config,
+                        **decoded,
+                        calibration=PLACEBO_CALIBRATION,
+                        fallback_level=level,
+                        fallback_key={
+                            "identity": RESPONSE_FALLBACK_LADDER[level - 1][1],
+                            "values": list(key),
+                        },
+                        baseline_value=accumulator.median,
+                        response_latency_median_seconds=accumulator.median,
+                        response_latency_hist_counts_json=json.dumps(
+                            accumulator.histogram.tolist(), separators=(",", ":")
+                        ),
+                    )
+                )
+        for key, accumulator in sorted(states[-1].items(), key=lambda item: repr(item[0])):
+            if _coverage_passes(
+                accumulator,
+                min_count=config.min_group_condition_observations,
+                min_dates=config.min_group_condition_distinct_dates,
+            ):
+                continue
+            group, side, response_kind, response_direction = key
+            rows.append(
+                _frozen_lookup_row(
+                    accumulator,
+                    config=config,
+                    code="",
+                    liquidity_group=group,
+                    side=side,
+                    response_kind=response_kind,
+                    response_direction=response_direction,
+                    calibration=PLACEBO_CALIBRATION,
+                    fallback_level=8,
+                    fallback_key={"identity": "unavailable", "values": []},
+                    baseline_value=math.nan,
+                    response_latency_median_seconds=math.nan,
+                    response_latency_hist_counts_json=json.dumps(
+                        np.zeros_like(accumulator.histogram).tolist(),
+                        separators=(",", ":"),
+                    ),
+                )
+            )
+
+    baseline = pd.DataFrame(rows)
+    if baseline.empty:
+        raise ValueError(f"{kind} produced no sufficient frozen lookup rows")
+    baseline = baseline.sort_values(
+        ["fallback_level", "code", "liquidity_group", "intraday_bucket", "side"],
+        kind="mergesort",
+    ).reset_index(drop=True)
+    references = _frozen_size_references(frame)
+    return baseline, references
+
+
+def _frozen_lookup_row(
+    accumulator: object,
+    *,
+    config: BaselineBuildConfig,
+    code: str = "",
+    liquidity_group: str = "",
+    calibration: str,
+    fallback_level: int,
+    fallback_key: Mapping[str, object],
+    baseline_value: float,
+    **values: object,
+) -> dict[str, object]:
+    version = getattr(accumulator, "version_date", None)
+    if version is None or str(version) >= config.research_start:
+        raise AssertionError("frozen baseline must be strictly prior to evaluation")
+    row: dict[str, object] = {
+        "baseline_schema_version": HIST_BASELINE_SCHEMA_VERSION,
+        "lookup_mode": FROZEN_LOOKUP_MODE,
+        "record_type": "baseline",
+        "effective_date": config.research_start,
+        "version_date": str(version),
+        "code": str(code).zfill(6) if str(code) else "",
+        "liquidity_group": str(liquidity_group),
+        "calibration": calibration,
+        "history_observations": int(accumulator.count),
+        "fallback_level": int(fallback_level),
+        "fallback_key_json": json.dumps(
+            dict(fallback_key),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ),
+        "n_observations": int(accumulator.count),
+        "n_events": int(getattr(accumulator, "event_count", accumulator.count)),
+        "n_stock_days": len(getattr(accumulator, "stock_days", ())),
+        "n_distinct_dates": len(getattr(accumulator, "distinct_dates", ())),
+        "baseline_value": float(baseline_value),
+        "intraday_bucket": -1,
+        "time_bucket_5m": -1,
+        "side": "",
+        "spread_bucket": -1,
+        "size_bucket": -1,
+        "bbo_bucket": -1,
+    }
+    row.update(values)
+    return row
+
+
+def _decode_general_lookup_key(
+    level: int, key: tuple[object, ...]
+) -> dict[str, object]:
+    if level == 1:
+        code, minute, side, spread, size, bbo = key
+        return dict(code=code, liquidity_group="", intraday_bucket=minute, side=side,
+                    spread_bucket=spread, size_bucket=size, bbo_bucket=bbo)
+    if level == 2:
+        group, minute, side, spread, size, bbo = key
+        return dict(code="", liquidity_group=group, intraday_bucket=minute, side=side,
+                    spread_bucket=spread, size_bucket=size, bbo_bucket=bbo)
+    if level == 3:
+        group, minute, side, spread = key
+        return dict(code="", liquidity_group=group, intraday_bucket=minute, side=side,
+                    spread_bucket=spread)
+    if level == 4:
+        group, bucket, side = key
+        return dict(code="", liquidity_group=group, time_bucket_5m=bucket, side=side)
+    group, side = key
+    return dict(code="", liquidity_group=group, side=side)
+
+
+def _decode_response_lookup_key(
+    level: int, key: tuple[object, ...]
+) -> dict[str, object]:
+    if level == 1:
+        group, minute, side, spread, size, bbo, kind, direction, consistency = key
+        return dict(code="", liquidity_group=group, intraday_bucket=minute, side=side,
+                    spread_bucket=spread, size_bucket=size, bbo_bucket=bbo,
+                    response_kind=kind, response_direction=direction,
+                    consistency_bucket=consistency)
+    if level == 2:
+        group, minute, side, spread, size, bbo, kind, direction = key
+        return dict(code="", liquidity_group=group, intraday_bucket=minute, side=side,
+                    spread_bucket=spread, size_bucket=size, bbo_bucket=bbo,
+                    response_kind=kind, response_direction=direction)
+    if level == 3:
+        group, minute, side, spread, size, kind, direction = key
+        return dict(code="", liquidity_group=group, intraday_bucket=minute, side=side,
+                    spread_bucket=spread, size_bucket=size, response_kind=kind,
+                    response_direction=direction)
+    if level in {4, 5}:
+        group, minute, side, spread, kind, direction = key
+        return dict(code="", liquidity_group=group, intraday_bucket=minute, side=side,
+                    spread_bucket=spread, response_kind=kind,
+                    response_direction=direction)
+    if level == 6:
+        group, bucket, side, kind, direction = key
+        return dict(code="", liquidity_group=group, time_bucket_5m=bucket, side=side,
+                    response_kind=kind, response_direction=direction)
+    group, side, kind, direction = key
+    return dict(code="", liquidity_group=group, side=side, response_kind=kind,
+                response_direction=direction)
+
+
+def _frozen_size_references(frame: pd.DataFrame) -> pd.DataFrame:
+    rows: list[dict[str, object]] = []
+    version = str(frame["date"].max())
+    for scope, key_columns, value_column in (
+        ("stock", ["code", "side"], "stock_size_reference_qty"),
+        ("liquidity", ["liquidity_group", "side"], "group_size_reference_qty"),
+    ):
+        if value_column not in frame:
+            continue
+        source = frame.loc[:, [*key_columns, value_column]].copy()
+        source[value_column] = pd.to_numeric(source[value_column], errors="coerce")
+        source = source.loc[np.isfinite(source[value_column]) & source[value_column].gt(0)]
+        for key, values in source.groupby(key_columns, sort=True, dropna=False):
+            token = key if isinstance(key, tuple) else (key,)
+            unique = values[value_column].drop_duplicates()
+            if len(unique) != 1:
+                raise ValueError(f"{scope} size reference is not frozen within its key")
+            identity = dict(zip(key_columns, token))
+            rows.append(
+                {
+                    "lookup_mode": FROZEN_LOOKUP_MODE,
+                    "reference_scope": scope,
+                    "version_date": version,
+                    "code": str(identity.get("code", "")).zfill(6)
+                    if identity.get("code") else "",
+                    "liquidity_group": str(identity.get("liquidity_group", "")),
+                    "side": str(identity["side"]),
+                    "size_reference_qty": float(unique.iloc[0]),
+                }
+            )
+    return pd.DataFrame(rows, columns=FROZEN_SIZE_REFERENCE_COLUMNS)
+
+
 def write_hist_baselines(
     result: HistoricalBaselineResult,
     *,
@@ -1059,6 +1496,101 @@ def write_hist_baseline_manifests(
     return tuple(written)
 
 
+def write_frozen_hist_baseline_kind(
+    frame: pd.DataFrame,
+    size_references: pd.DataFrame,
+    *,
+    kind: str,
+    output_root: str | Path,
+    window_spec: FactorWindowSpec,
+) -> tuple[Path, Path]:
+    """Atomically write one calibration-only lookup and its size references."""
+
+    if kind not in BASELINE_KINDS:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+    _require_window_spec(window_spec)
+    if frame.empty:
+        raise ValueError(f"frozen historical baseline {kind} cannot be empty")
+    baseline = frame.copy()
+    references = size_references.copy()
+    for value in (baseline, references):
+        value["factor_window_id"] = window_spec.window_id
+        value["factor_window_token"] = window_spec.output_token
+        value["factor_window_spec_hash"] = window_spec.spec_hash
+    path = hist_baseline_frozen_path(
+        output_root, kind, window_token=window_spec.output_token
+    )
+    reference_path = hist_baseline_frozen_size_reference_path(
+        output_root, kind, window_token=window_spec.output_token
+    )
+    _atomic_write_parquet(baseline, path)
+    _atomic_write_parquet(references, reference_path)
+    return path, reference_path
+
+
+def write_frozen_hist_baseline_manifest(
+    *,
+    output_root: str | Path,
+    window_spec: FactorWindowSpec,
+    config: BaselineBuildConfig,
+    artifacts: Mapping[str, tuple[Path, Path]],
+) -> Path:
+    """Publish the lookup manifest only after all four kinds exist."""
+
+    if set(artifacts) != set(BASELINE_KINDS):
+        raise ValueError("frozen baseline manifest requires all baseline kinds")
+    tables: dict[str, object] = {}
+    for kind in BASELINE_KINDS:
+        baseline_path, reference_path = artifacts[kind]
+        baseline = pd.read_parquet(baseline_path)
+        references = pd.read_parquet(reference_path)
+        tables[kind] = {
+            "baseline_file": baseline_path.name,
+            "baseline_sha256": _file_sha256(baseline_path),
+            "baseline_rows": int(len(baseline)),
+            "size_reference_file": reference_path.name,
+            "size_reference_sha256": _file_sha256(reference_path),
+            "size_reference_rows": int(len(references)),
+            "version_dates": sorted(set(baseline["version_date"].astype(str))),
+        }
+    payload = {
+        "schema_version": HIST_BASELINE_SCHEMA_VERSION,
+        "lookup_mode": FROZEN_LOOKUP_MODE,
+        "status": "complete",
+        "strict_prior_day": True,
+        "target_period_observations_read": False,
+        "return_labels_read": False,
+        "train_start": config.train_start,
+        "train_end": config.train_end,
+        "evaluation_start": config.research_start,
+        "evaluation_end": config.research_end,
+        "config": asdict(config),
+        "factor_window_id": window_spec.window_id,
+        "factor_window_token": window_spec.output_token,
+        "factor_window_spec_hash": window_spec.spec_hash,
+        "fallback_ladders": {
+            "general": [
+                {"level": level, "identity": identity}
+                for level, identity in GENERAL_FALLBACK_LADDER
+            ],
+            "response": [
+                {"level": level, "identity": identity}
+                for level, identity in RESPONSE_FALLBACK_LADDER
+            ],
+        },
+        "tables": tables,
+    }
+    payload["fallback_ladder_hash"] = _stable_mapping_hash(
+        payload["fallback_ladders"]
+    )
+    payload["bundle_hash"] = _stable_mapping_hash(payload)
+    path = hist_baseline_frozen_manifest_path(
+        output_root, window_token=window_spec.output_token
+    )
+    _atomic_write_json(payload, path)
+    return path
+
+
 def load_hist_baseline_bundle(
     output_root: str | Path,
     *,
@@ -1077,7 +1609,174 @@ def load_hist_baseline_bundle(
         window_spec.output_token if window_spec is not None else "",
         window_spec.spec_hash if window_spec is not None else "",
     )
-    return day_bundle.bundle_for(stock)
+    selected = day_bundle.bundle_for(stock)
+    if selected:
+        return selected
+    if window_spec is None:
+        return selected
+    return _load_frozen_hist_baseline_bundle(
+        Path(output_root).expanduser().resolve(),
+        day=day,
+        stock=stock,
+        window_spec=window_spec,
+    )
+
+
+def _load_frozen_hist_baseline_bundle(
+    output_root: Path,
+    *,
+    day: str,
+    stock: str,
+    window_spec: FactorWindowSpec,
+) -> dict[str, pd.DataFrame]:
+    frames, references = _load_frozen_hist_baseline_store(
+        str(output_root),
+        window_spec.window_id,
+        window_spec.output_token,
+        window_spec.spec_hash,
+    )
+    if not frames:
+        return {}
+    group = _frozen_liquidity_group(str(output_root), day, stock)
+    result: dict[str, pd.DataFrame] = {}
+    for kind, frame in frames.items():
+        level = pd.to_numeric(frame["fallback_level"], errors="coerce")
+        keep = (
+            (level.eq(1) & frame["code"].astype(str).str.zfill(6).eq(stock))
+            | (level.gt(1) & frame["liquidity_group"].astype(str).eq(group))
+        )
+        selected = frame.loc[keep].copy().reset_index(drop=True)
+        selected["effective_date"] = day
+        selected["code"] = stock
+        selected["target_liquidity_group"] = group
+        ref = references.get(kind, pd.DataFrame())
+        stock_refs: dict[str, float] = {}
+        group_refs: dict[str, float] = {}
+        if not ref.empty:
+            stock_rows = ref.loc[
+                ref["reference_scope"].astype(str).eq("stock")
+                & ref["code"].astype(str).str.zfill(6).eq(stock)
+            ]
+            group_rows = ref.loc[
+                ref["reference_scope"].astype(str).eq("liquidity")
+                & ref["liquidity_group"].astype(str).eq(group)
+            ]
+            stock_refs = {
+                str(row.side): float(row.size_reference_qty)
+                for row in stock_rows.itertuples(index=False)
+            }
+            group_refs = {
+                str(row.side): float(row.size_reference_qty)
+                for row in group_rows.itertuples(index=False)
+            }
+        selected.attrs.update(
+            {
+                "lookup_mode": FROZEN_LOOKUP_MODE,
+                "target_date": day,
+                "target_code": stock,
+                "target_liquidity_group": group,
+                "stock_size_references": stock_refs,
+                "group_size_references": group_refs,
+            }
+        )
+        result[kind] = selected
+    return result
+
+
+@lru_cache(maxsize=8)
+def _load_frozen_hist_baseline_store(
+    output_root: str,
+    window_id: str,
+    window_token: str,
+    window_spec_hash: str,
+) -> tuple[dict[str, pd.DataFrame], dict[str, pd.DataFrame]]:
+    manifest_path = hist_baseline_frozen_manifest_path(
+        output_root, window_token=window_token
+    )
+    if not manifest_path.exists():
+        return {}, {}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected = {
+        "status": "complete",
+        "lookup_mode": FROZEN_LOOKUP_MODE,
+        "factor_window_id": window_id,
+        "factor_window_token": window_token,
+        "factor_window_spec_hash": window_spec_hash,
+    }
+    for key, value in expected.items():
+        if manifest.get(key) != value:
+            raise ValueError(f"frozen historical baseline manifest {key} mismatch")
+    frames: dict[str, pd.DataFrame] = {}
+    references: dict[str, pd.DataFrame] = {}
+    tables = manifest.get("tables")
+    if not isinstance(tables, Mapping) or set(tables) != set(BASELINE_KINDS):
+        raise ValueError("frozen historical baseline manifest table inventory mismatch")
+    for kind in BASELINE_KINDS:
+        baseline_path = hist_baseline_frozen_path(
+            output_root, kind, window_token=window_token
+        )
+        reference_path = hist_baseline_frozen_size_reference_path(
+            output_root, kind, window_token=window_token
+        )
+        entry = tables[kind]
+        if (
+            not baseline_path.exists()
+            or not reference_path.exists()
+            or _file_sha256(baseline_path) != entry.get("baseline_sha256")
+            or _file_sha256(reference_path) != entry.get("size_reference_sha256")
+        ):
+            raise ValueError(f"frozen historical baseline {kind} hash mismatch")
+        frame = pd.read_parquet(baseline_path)
+        ref = pd.read_parquet(reference_path)
+        _validate_window_columns(
+            frame,
+            window_id=window_id,
+            window_token=window_token,
+            window_spec_hash=window_spec_hash,
+            label=f"frozen historical baseline {kind}",
+        )
+        if not ref.empty:
+            _validate_window_columns(
+                ref,
+                window_id=window_id,
+                window_token=window_token,
+                window_spec_hash=window_spec_hash,
+                label=f"frozen historical size references {kind}",
+            )
+        frames[kind] = frame
+        references[kind] = ref
+    return frames, references
+
+
+@lru_cache(maxsize=4)
+def _load_frozen_liquidity_mapping(output_root: str) -> pd.DataFrame:
+    path = (
+        Path(output_root)
+        / "calibration"
+        / "liquidity"
+        / "liquidity_group_2026q2_dates_v1.parquet"
+    )
+    if not path.exists():
+        raise FileNotFoundError(f"missing frozen Q2 liquidity mapping: {path}")
+    frame = pd.read_parquet(path, columns=["date", "code", "liquidity_group"])
+    frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.date.astype(str)
+    frame["code"] = frame["code"].astype(str).str.zfill(6)
+    if frame["date"].eq("NaT").any() or frame.duplicated(["date", "code"]).any():
+        raise ValueError("frozen Q2 liquidity mapping has invalid or duplicate keys")
+    return frame.set_index(["date", "code"]).sort_index()
+
+
+def _frozen_liquidity_group(output_root: str, day: str, stock: str) -> str:
+    mapping = _load_frozen_liquidity_mapping(output_root)
+    try:
+        value = mapping.loc[(day, stock), "liquidity_group"]
+    except KeyError as exc:
+        raise ValueError(
+            f"missing frozen liquidity group for evaluation target {day}/{stock}"
+        ) from exc
+    if isinstance(value, pd.Series) or pd.isna(value):
+        raise ValueError(f"ambiguous frozen liquidity group for {day}/{stock}")
+    return str(value)
 
 
 @lru_cache(maxsize=16)
@@ -1264,6 +1963,149 @@ def response_latency_cdf_from_histogram(value: float, counts_json: str) -> float
     return min(
         max((estimated_rank + 0.5) / (total + 1.0), 1e-12), 1.0 - 1e-12
     )
+
+
+def resolve_frozen_hist_baseline(
+    frame: pd.DataFrame,
+    prestate: Mapping[str, object] | pd.Series,
+    *,
+    intraday_bucket: int,
+    side: str,
+    response_kind: str | None = None,
+    response_direction: str | None = None,
+    action_consistency: float | None = None,
+) -> pd.Series | None:
+    """Resolve one causal event through the preregistered frozen ladder."""
+
+    if frame.empty or "lookup_mode" not in frame.columns:
+        return None
+    if set(frame["lookup_mode"].astype(str)) != {FROZEN_LOOKUP_MODE}:
+        raise ValueError("historical lookup frame mixes lookup modes")
+    attrs = frame.attrs
+    group = str(attrs.get("target_liquidity_group", ""))
+    stock = str(attrs.get("target_code", "")).zfill(6)
+    direction = str(side)
+    row = pd.Series(dict(prestate))
+    spread = _fixed_log_bucket(row.get("spread_ticks_pre"))
+    bbo = _bbo_distance_bucket(
+        pd.Series(
+            {
+                "side": direction,
+                "_price_tick": row.get("price_tick"),
+                "_best_bid_tick": row.get("best_bid_tick_pre"),
+                "_best_ask_tick": row.get("best_ask_tick_pre"),
+            }
+        )
+    )
+    quantity = pd.to_numeric(pd.Series([row.get("qty")]), errors="coerce").iloc[0]
+    reference = attrs.get("stock_size_references", {}).get(direction)
+    if reference is None:
+        reference = attrs.get("group_size_references", {}).get(direction)
+    size = -1
+    if (
+        reference is not None
+        and float(reference) > 0.0
+        and not pd.isna(quantity)
+        and math.isfinite(float(quantity))
+        and float(quantity) > 0.0
+    ):
+        size = int(
+            np.clip(math.floor(math.log2(float(quantity) / float(reference))), -3, 3)
+        )
+    is_response = response_kind is not None or response_direction is not None
+    maximum = 8 if is_response else 6
+    consistency = (
+        response_consistency_bucket(action_consistency)
+        if is_response and action_consistency is not None
+        else -1
+    )
+    for level in range(1, maximum + 1):
+        if is_response:
+            if response_kind is None or response_direction is None:
+                raise ValueError("response lookup requires kind and direction")
+            if level <= 2 and (spread < 0 or size < 0 or bbo < 0):
+                continue
+            if level == 3 and (spread < 0 or size < 0):
+                continue
+            if level in {4, 5} and spread < 0:
+                continue
+        else:
+            if level <= 2 and (spread < 0 or size < 0 or bbo < 0):
+                continue
+            if level == 3 and spread < 0:
+                continue
+        selected = frame.loc[pd.to_numeric(frame["fallback_level"], errors="coerce").eq(level)]
+        if level == 1 and not is_response:
+            selected = selected.loc[
+                selected["code"].astype(str).str.zfill(6).eq(stock)
+                & pd.to_numeric(selected["intraday_bucket"], errors="coerce").eq(intraday_bucket)
+                & selected["side"].astype(str).eq(direction)
+                & pd.to_numeric(selected["spread_bucket"], errors="coerce").eq(spread)
+                & pd.to_numeric(selected["size_bucket"], errors="coerce").eq(size)
+                & pd.to_numeric(selected["bbo_bucket"], errors="coerce").eq(bbo)
+            ]
+        elif level == 2 and not is_response:
+            selected = selected.loc[
+                selected["liquidity_group"].astype(str).eq(group)
+                & pd.to_numeric(selected["intraday_bucket"], errors="coerce").eq(intraday_bucket)
+                & selected["side"].astype(str).eq(direction)
+                & pd.to_numeric(selected["spread_bucket"], errors="coerce").eq(spread)
+                & pd.to_numeric(selected["size_bucket"], errors="coerce").eq(size)
+                & pd.to_numeric(selected["bbo_bucket"], errors="coerce").eq(bbo)
+            ]
+        elif level == 3 and not is_response:
+            selected = selected.loc[
+                selected["liquidity_group"].astype(str).eq(group)
+                & pd.to_numeric(selected["intraday_bucket"], errors="coerce").eq(intraday_bucket)
+                & selected["side"].astype(str).eq(direction)
+                & pd.to_numeric(selected["spread_bucket"], errors="coerce").eq(spread)
+            ]
+        elif level == 4 and not is_response:
+            selected = selected.loc[
+                selected["liquidity_group"].astype(str).eq(group)
+                & pd.to_numeric(selected["time_bucket_5m"], errors="coerce").eq(intraday_bucket // 5)
+                & selected["side"].astype(str).eq(direction)
+            ]
+        elif level in {5, 6} and not is_response:
+            selected = selected.loc[
+                selected["liquidity_group"].astype(str).eq(group)
+                & selected["side"].astype(str).eq(direction)
+            ]
+        else:
+            selected = selected.loc[
+                selected["liquidity_group"].astype(str).eq(group)
+                & selected["side"].astype(str).eq(direction)
+                & selected["response_kind"].astype(str).eq(str(response_kind))
+                & selected["response_direction"].astype(str).eq(str(response_direction))
+            ]
+            if level <= 5:
+                selected = selected.loc[
+                    pd.to_numeric(selected["intraday_bucket"], errors="coerce").eq(intraday_bucket)
+                    & pd.to_numeric(selected["spread_bucket"], errors="coerce").eq(spread)
+                ]
+            if level <= 3:
+                selected = selected.loc[
+                    pd.to_numeric(selected["size_bucket"], errors="coerce").eq(size)
+                ]
+            if level <= 2:
+                selected = selected.loc[
+                    pd.to_numeric(selected["bbo_bucket"], errors="coerce").eq(bbo)
+                ]
+            if level == 1:
+                selected = selected.loc[
+                    pd.to_numeric(selected["consistency_bucket"], errors="coerce").eq(consistency)
+                ]
+            if level == 6:
+                selected = selected.loc[
+                    pd.to_numeric(selected["time_bucket_5m"], errors="coerce").eq(intraday_bucket // 5)
+                ]
+        if len(selected) > 1:
+            raise ValueError(f"ambiguous frozen historical baseline at fallback level {level}")
+        if len(selected) == 1:
+            result = selected.iloc[0].copy()
+            result.attrs["resolved_fallback_level"] = level
+            return result
+    return None
 
 
 def _activity_targets(
@@ -2033,6 +2875,19 @@ def _encode_observation_conditions(
         if frame.empty:
             result[kind] = pd.DataFrame(columns=OBSERVATION_COLUMNS[kind])
             continue
+        frame["stock_size_reference_qty"] = frame.apply(
+            lambda row: stock_refs.get(
+                (row["code"], row["window"], row["side"]), math.nan
+            ),
+            axis=1,
+        )
+        frame["group_size_reference_qty"] = frame.apply(
+            lambda row: group_refs.get(
+                (row["liquidity_group"], row["window"], row["side"]),
+                math.nan,
+            ),
+            axis=1,
+        )
         frame["spread_bucket"] = frame["_spread_ticks"].map(_fixed_log_bucket)
         frame["bbo_bucket"] = frame.apply(_bbo_distance_bucket, axis=1)
         frame["size_bucket"] = frame.apply(
@@ -2171,7 +3026,8 @@ def _prepare_observations(
     missing = sorted(required - set(frame.columns))
     if missing:
         raise KeyError(f"{label} observations missing columns: {missing}")
-    work = frame.loc[:, sorted(required)].copy()
+    optional = set(SIZE_REFERENCE_COLUMNS).intersection(frame.columns)
+    work = frame.loc[:, sorted(required | optional)].copy()
     dates = pd.to_datetime(work["date"], errors="coerce")
     if dates.isna().any():
         raise ValueError(f"{label} observations contain invalid dates")

@@ -580,6 +580,63 @@ def hist_baseline_manifest_path(
     ) / "manifest.json"
 
 
+def hist_baseline_frozen_root(
+    output_root: str | Path,
+    *,
+    window_token: str,
+) -> Path:
+    """Calibration-only lookup artifacts shared by all evaluation dates."""
+
+    return hist_baseline_root(
+        output_root,
+        window_token=window_token,
+    ) / "frozen"
+
+
+def hist_baseline_frozen_path(
+    output_root: str | Path,
+    kind: str,
+    *,
+    window_token: str,
+) -> Path:
+    value = str(kind).strip()
+    if value not in {
+        "activity",
+        "cancel_intensity",
+        "lifetime",
+        "response_latency",
+    }:
+        raise ValueError(f"unsupported historical baseline kind: {kind!r}")
+    return hist_baseline_frozen_root(
+        output_root,
+        window_token=window_token,
+    ) / f"{value}.parquet"
+
+
+def hist_baseline_frozen_size_reference_path(
+    output_root: str | Path,
+    kind: str,
+    *,
+    window_token: str,
+) -> Path:
+    return hist_baseline_frozen_path(
+        output_root,
+        kind,
+        window_token=window_token,
+    ).with_name(f"{kind}_size_references.parquet")
+
+
+def hist_baseline_frozen_manifest_path(
+    output_root: str | Path,
+    *,
+    window_token: str,
+) -> Path:
+    return hist_baseline_frozen_root(
+        output_root,
+        window_token=window_token,
+    ) / "MANIFEST.json"
+
+
 def _formal_window_token(value: str) -> str:
     token = str(value).strip()
     path = Path(token)

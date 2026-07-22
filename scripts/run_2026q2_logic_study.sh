@@ -195,7 +195,7 @@ for WINDOW_ID in open1h_v1 open3m_v1; do
       --window-id "$WINDOW_ID" \
       --registry "$REGISTRY" \
       --revision "$REVISION"
-  guarded "q2_baseline_${WINDOW_ID}_$SHORT_REVISION" "$ROOT/hist_baselines/$WINDOW_TOKEN" \
+  guarded "q2_baseline_${WINDOW_ID}_$SHORT_REVISION" "$ROOT/hist_baselines/hist_baseline_v1/$WINDOW_TOKEN/frozen" \
     python -u scripts/build_hist_baselines.py \
       --output-root "$ROOT" \
       --study-config "$STUDY_CONFIG" \
