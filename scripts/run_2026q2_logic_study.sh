@@ -1,34 +1,76 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "FORMAL_STUDY_ERROR line=$LINENO cmd=$BASH_COMMAND" >&2' ERR
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 cd "$REPO_ROOT"
 source scripts/server-env.sh
 
-STUDY_BASE="${SIRUI_STUDY_OUTPUT_ROOT:-$SIRUI_OUTPUT_ROOT/studies/formal_logic_eval_2026q2_v1}"
+: "${SIRUI_STUDY_OUTPUT_ROOT:?SIRUI_STUDY_OUTPUT_ROOT is required}"
+: "${SIRUI_STUDY_SCRATCH_ROOT:?SIRUI_STUDY_SCRATCH_ROOT is required}"
+: "${SIRUI_EXPECTED_REVISION:?SIRUI_EXPECTED_REVISION is required}"
+: "${SIRUI_NOTEBOOK_TARGET_ROOT:?SIRUI_NOTEBOOK_TARGET_ROOT is required}"
+: "${SIRUI_NOTEBOOK_STAGING_ROOT:?SIRUI_NOTEBOOK_STAGING_ROOT is required}"
+STUDY_BASE="$SIRUI_STUDY_OUTPUT_ROOT"
 ROOT="$STUDY_BASE/algobench"
 REFERENCE_ROOT="${SIRUI_REFERENCE_OUTPUT_ROOT:-$SIRUI_OUTPUT_ROOT/algobench}"
-SCRATCH_ROOT="${SIRUI_DERIVED_SCRATCH_ROOT}/formal_logic_eval_2026q2_v1"
+SCRATCH_ROOT="$SIRUI_STUDY_SCRATCH_ROOT"
+NOTEBOOK_TARGET_ROOT="$SIRUI_NOTEBOOK_TARGET_ROOT"
+NOTEBOOK_STAGING_ROOT="$SIRUI_NOTEBOOK_STAGING_ROOT"
 STUDY_CONFIG="因子/algobench/configs/formal_logic_eval_2026q2.yaml"
 EVALUATION_CONFIG="因子/algobench/configs/formal_evaluation_windows_v1.yaml"
 LABEL_CONFIG="因子/algobench/configs/labels_d1_1030_2026q2.yaml"
 REGISTRY="PLAN/factor_preregister_2026q2_logic.yaml"
 REVISION="$(git rev-parse HEAD)"
-SHORT_REVISION="$(git rev-parse --short HEAD)"
-RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SHORT_REVISION"
+SHORT_REVISION="$(git rev-parse --short=8 HEAD)"
+RUN_ID="$(basename "$STUDY_BASE")"
 RUN_DIR="$ROOT/reports/study_runs/$RUN_ID"
+START_EPOCH="$(date +%s)"
+RUN_ROOT_CREATED=0
+
+on_error() {
+  local exit_code=$?
+  local failed_line="$1"
+  local failed_command="$2"
+  trap - ERR
+  if [[ "$RUN_ROOT_CREATED" = 1 && -d "$ROOT" ]]; then
+    python scripts/formal_study_control.py fail \
+      --study-config "$STUDY_CONFIG" \
+      --output-root "$ROOT" \
+      --revision "$REVISION" \
+      --run-dir "$RUN_DIR" \
+      --start-epoch "$START_EPOCH" \
+      --error "line=$failed_line command=$failed_command exit=$exit_code" \
+      --json-output "$ROOT/FORMAL_STUDY_RESULT.json" || true
+  fi
+  echo "FORMAL_STUDY_ERROR line=$failed_line cmd=$failed_command" >&2
+  exit "$exit_code"
+}
+trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
 
 test "$SIRUI_DB_NAME" = l2
 test "$SIRUI_L1_DB_NAME" = l1
+test "$REVISION" = "$SIRUI_EXPECTED_REVISION"
 test -z "$(git status --porcelain)"
 test -f lv2_snapshot_workspace/src/snapshot/io.py
 case "$STUDY_BASE" in /*) ;; *) echo "study root must be absolute" >&2; exit 2 ;; esac
+case "$SCRATCH_ROOT" in /*) ;; *) echo "scratch root must be absolute" >&2; exit 2 ;; esac
 case "$REFERENCE_ROOT" in /*) ;; *) echo "reference root must be absolute" >&2; exit 2 ;; esac
+case "$NOTEBOOK_TARGET_ROOT" in /*) ;; *) echo "Notebook target root must be absolute" >&2; exit 2 ;; esac
+case "$NOTEBOOK_STAGING_ROOT" in /*) ;; *) echo "Notebook staging root must be absolute" >&2; exit 2 ;; esac
 test "$ROOT" != "$REFERENCE_ROOT"
+[[ "$RUN_ID" =~ ^formal_2026q2_dual_[0-9]{8}T[0-9]{6}Z_${SHORT_REVISION}$ ]]
+test "$NOTEBOOK_TARGET_ROOT" = "$REPO_ROOT/因子/algobench/research/新factors"
+[[ "$NOTEBOOK_STAGING_ROOT" = "$SCRATCH_ROOT"/* ]]
+test -d "$NOTEBOOK_TARGET_ROOT"
+test ! -e "$STUDY_BASE"
+test ! -e "$SCRATCH_ROOT"
+test ! -e "$NOTEBOOK_STAGING_ROOT"
 
 mkdir -p "$RUN_DIR/guards" "$RUN_DIR/logs" "$RUN_DIR/evidence" "$SCRATCH_ROOT"
+RUN_ROOT_CREATED=1
+export SIRUI_OUTPUT_ROOT="$STUDY_BASE"
+export SIRUI_SCRATCH_ROOT="$SCRATCH_ROOT"
 printf '%s\n' "$REVISION" > "$RUN_DIR/revision.txt"
 sha256sum \
   "$STUDY_CONFIG" \
@@ -43,12 +85,15 @@ sha256sum \
   scripts/build_hist_baselines.py \
   scripts/build_idio_decomposition.py \
   scripts/evaluate_formal_factors.py \
+  scripts/build_formal_notebooks.py \
+  scripts/formal_study_control.py \
   > "$RUN_DIR/evidence/input_files.sha256"
 
 python scripts/formal_study_control.py preflight \
   --study-config "$STUDY_CONFIG" \
   --output-root "$ROOT" \
-  --json-output "$RUN_DIR/evidence/study_preflight.json"
+  --json-output "$ROOT/RUN_IDENTITY.json"
+cp "$ROOT/RUN_IDENTITY.json" "$RUN_DIR/evidence/study_preflight.json"
 python scripts/validate_reference_cache.py \
   --output-root "$REFERENCE_ROOT" --json \
   > "$RUN_DIR/evidence/l1_reference_validation.json"
@@ -77,6 +122,7 @@ guarded() {
   python scripts/run_guarded.py \
     --name "$task_name" \
     --memory-max 100G \
+    --lock-name heavy_task \
     --manifest-out "$RUN_DIR/guards/$task_name.manifest_path" \
     --log "$RUN_DIR/logs/$task_name.log" \
     --watchdog-timeout 7200 \
@@ -126,7 +172,7 @@ guarded "q2_calibration_panel_$SHORT_REVISION" "$ROOT/performance/query_telemetr
     --no-build-labels \
     --output-root "$ROOT" \
     --derived-scratch-root "$SCRATCH_ROOT/calibration" \
-    --stock-day-progress --resume
+    --stock-day-progress
 
 for WINDOW_ID in open1h_v1 open3m_v1; do
   if [[ "$WINDOW_ID" = open1h_v1 ]]; then
@@ -177,7 +223,7 @@ guarded "q2_evaluation_panel_$SHORT_REVISION" "$ROOT/performance/query_telemetry
     --build-labels \
     --output-root "$ROOT" \
     --derived-scratch-root "$SCRATCH_ROOT/evaluation" \
-    --stock-day-progress --resume
+    --stock-day-progress
 
 DATES_FILE="$RUN_DIR/evidence/evaluation_dates.txt"
 python scripts/formal_study_control.py dates \
@@ -195,8 +241,7 @@ for DAY in $(<"$DATES_FILE"); do
         --output-root "$ROOT" \
         --registry "$REGISTRY" \
         --evaluation-config "$EVALUATION_CONFIG" \
-        --window-id "$WINDOW_ID" \
-        --resume
+        --window-id "$WINDOW_ID"
   done
 done
 
@@ -206,10 +251,80 @@ guarded "q2_factor_evaluation_$SHORT_REVISION" "$ROOT/evaluations" \
     --output-root "$ROOT" \
     --evaluation-config "$EVALUATION_CONFIG" \
     --registry "$REGISTRY" \
-    --plots
+    --revision "$REVISION"
 
+EVALUATION_MANIFEST_HASHES="$(python - "$ROOT" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+ids = (
+    "interday_open1h_formal9_v1",
+    "intraday_open3m_vwap0944_0945_v1",
+)
+print(json.dumps({
+    value: hashlib.sha256(
+        (root / "evaluations" / f"evaluation={value}" / "manifest.json").read_bytes()
+    ).hexdigest()
+    for value in ids
+}, sort_keys=True))
+PY
+)"
+export SIRUI_FORMAL_OUTPUT_ROOT="$ROOT"
+export SIRUI_EXPECTED_REVISION="$REVISION"
+export SIRUI_EVALUATION_MANIFEST_HASHES="$EVALUATION_MANIFEST_HASHES"
+
+PRE_NOTEBOOK_RESULT="$ROOT/FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
+python scripts/formal_study_control.py prepare \
+  --study-config "$STUDY_CONFIG" \
+  --output-root "$ROOT" \
+  --revision "$REVISION" \
+  --run-dir "$RUN_DIR" \
+  --start-epoch "$START_EPOCH" \
+  --json-output "$PRE_NOTEBOOK_RESULT"
+export SIRUI_FORMAL_STUDY_RESULT_PATH="$PRE_NOTEBOOK_RESULT"
+
+guarded "q2_notebooks_$SHORT_REVISION" "$NOTEBOOK_STAGING_ROOT" \
+  python -u scripts/build_formal_notebooks.py \
+    --registry "$REGISTRY" \
+    --execute \
+    --output-root "$NOTEBOOK_TARGET_ROOT" \
+    --staging-root "$NOTEBOOK_STAGING_ROOT"
+
+NOTEBOOK_MANIFEST="$NOTEBOOK_TARGET_ROOT/NOTEBOOK_EXECUTION_MANIFEST.json"
+test -s "$NOTEBOOK_MANIFEST"
 python scripts/formal_study_control.py complete \
   --study-config "$STUDY_CONFIG" \
   --output-root "$ROOT" \
   --revision "$REVISION" \
-  --json-output "$ROOT/STUDY_COMPLETE.json"
+  --run-dir "$RUN_DIR" \
+  --start-epoch "$START_EPOCH" \
+  --pre-notebook-result "$PRE_NOTEBOOK_RESULT" \
+  --notebook-manifest "$NOTEBOOK_MANIFEST" \
+  --json-output "$ROOT/FORMAL_STUDY_RESULT.json"
+test -s "$ROOT/FORMAL_STUDY_RESULT.json"
+
+python - <<'PY'
+from pathlib import Path
+import subprocess
+
+allowed_root = Path("因子/algobench/research/新factors")
+status = subprocess.run(
+    ["git", "-c", "core.quotepath=false", "status", "--porcelain"],
+    check=True,
+    capture_output=True,
+    text=True,
+).stdout.splitlines()
+unexpected = []
+for line in status:
+    path = Path(line[3:])
+    if path == allowed_root / "NOTEBOOK_EXECUTION_MANIFEST.json":
+        continue
+    if allowed_root in path.parents and path.suffix == ".ipynb":
+        continue
+    unexpected.append(str(path))
+if unexpected:
+    raise SystemExit(f"unexpected dirty paths after formal study: {unexpected}")
+PY

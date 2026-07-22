@@ -4,12 +4,19 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
+import platform
 import subprocess
 import sys
+import time
 from typing import Mapping, Sequence
+
+import pandas as pd
+import pyarrow.parquet as pq
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +31,7 @@ from algobench.formal_preregister_loader import (  # noqa: E402
     select_study_registry,
 )
 from algobench.formal_study import (  # noqa: E402
-    completion_payload,
+    EXPECTED_EVALUATIONS,
     load_formal_study,
 )
 from algobench.paths import formal_panel_root  # noqa: E402
@@ -34,6 +41,12 @@ DEFAULT_STUDY_CONFIG = (
     REPO_ROOT / "因子" / "algobench" / "configs" / "formal_logic_eval_2026q2.yaml"
 )
 L2_GATEWAY = REPO_ROOT / "lv2_snapshot_workspace" / "src" / "snapshot" / "io.py"
+RESULT_SCHEMA_VERSION = "formal-logic-study-result-v1"
+PRE_NOTEBOOK_SCHEMA_VERSION = "formal-logic-study-pre-notebook-v1"
+NOTEBOOK_SCHEMA_VERSION = "formal-notebook-execution-v1"
+LIQUIDITY_DATE_MAPPING = (
+    "calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet"
+)
 
 
 def file_sha256(path: str | Path) -> str:
@@ -67,11 +80,24 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
     effective_registry = json.dumps(
         document, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
+    specs = load_formal_evaluation_specs(config.evaluation_config)
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.splitlines()
     return {
         "schema_version": "formal-logic-study-preflight-v1",
         "study_id": config.study_id,
         "revision": git_revision(),
+        "dirty": dirty,
+        "run_id": root.parent.name,
+        "utc_started_at": datetime.now(timezone.utc).isoformat(),
         "output_root": str(root),
+        "scratch_root": os.environ.get("SIRUI_STUDY_SCRATCH_ROOT"),
+        "notebook_target_root": os.environ.get("SIRUI_NOTEBOOK_TARGET_ROOT"),
         "study_config": str(config.source_path),
         "study_config_hash": config.config_hash,
         "evaluation_config_hash": file_sha256(config.evaluation_config),
@@ -88,6 +114,28 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
             "reason": selection.exclusion_reason,
         },
         "evaluation_ids": list(config.evaluation_ids),
+        "factor_windows": {
+            key: {
+                "output_token": value.output_token,
+                "spec_hash": value.spec_hash,
+            }
+            for key, value in specs.factor_windows.items()
+        },
+        "label_families": {
+            key: {"spec_hash": value.spec_hash}
+            for key, value in specs.label_families.items()
+        },
+        "python": {
+            "version": platform.python_version(),
+            "executable": sys.executable,
+            "pandas": pd.__version__,
+        },
+        "resource_configuration": dict(config.resources),
+        "data_identity": {
+            "l2_database": os.environ.get("SIRUI_DB_NAME"),
+            "l1_database": os.environ.get("SIRUI_L1_DB_NAME"),
+            "reference_output_root": os.environ.get("SIRUI_REFERENCE_OUTPUT_ROOT"),
+        },
         "l2_gateway": str(L2_GATEWAY),
         "automatic_retain_reject": False,
         "return_labels_read_during_calibration": False,
@@ -125,40 +173,562 @@ def completed_panel_dates(
     if any(value != values[0] for value in values[1:]):
         detail = {key: sorted(value) for key, value in dates_by_window.items()}
         raise ValueError(f"formal windows have different completed dates: {detail}")
-    return tuple(sorted(values[0]))
+    completed = tuple(sorted(values[0]))
+    mapping_path = Path(output_root).expanduser().resolve() / LIQUIDITY_DATE_MAPPING
+    if not mapping_path.is_file():
+        raise FileNotFoundError(mapping_path)
+    mapping = pd.read_parquet(mapping_path, columns=["date"])
+    expected = tuple(
+        sorted(
+            pd.to_datetime(mapping["date"], errors="raise")
+            .dt.date.astype(str)
+            .unique()
+        )
+    )
+    if not expected:
+        raise ValueError("frozen Q2 liquidity mapping contains no dates")
+    if completed != expected:
+        raise ValueError(
+            "formal panel dates differ from the frozen Q2 calendar: "
+            f"completed={completed}, expected={expected}"
+        )
+    return completed
 
 
-def seal_study(
+def evaluation_manifest_evidence(
     study_config: str | Path,
     output_root: str | Path,
     *,
-    revision: str | None = None,
+    revision: str,
+) -> dict[str, dict[str, object]]:
+    config = load_formal_study(study_config)
+    root = Path(output_root).expanduser().resolve()
+    specs = load_formal_evaluation_specs(config.evaluation_config)
+    selection = select_study_registry(load_preregister_document(config.registry))
+    expected_record_ids = {str(row["record_id"]) for row in selection.active_records}
+    evidence: dict[str, dict[str, object]] = {}
+    for evaluation_id in config.evaluation_ids:
+        path = (
+            root / "evaluations" / f"evaluation={evaluation_id}" / "manifest.json"
+        )
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("evaluation_id") != evaluation_id:
+            raise ValueError(f"evaluation manifest identity mismatch: {path}")
+        binding = specs.evaluation(evaluation_id)
+        window = specs.factor_windows[binding.factor_window_id]
+        label = specs.label_families[binding.label_family_id]
+        for key, expected in (
+            ("factor_window_id", binding.factor_window_id),
+            ("factor_window_token", window.output_token),
+            ("factor_window_spec_hash", window.spec_hash),
+            ("label_family_id", binding.label_family_id),
+            ("label_spec_hash", label.spec_hash),
+            ("evaluation_config_hash", specs.config_hash),
+        ):
+            if payload.get(key) != expected:
+                raise ValueError(
+                    f"evaluation manifest {key} mismatch: {path}"
+                )
+        if payload.get("business_revision") != revision:
+            raise ValueError(f"evaluation manifest revision mismatch: {path}")
+        if Path(str(payload.get("output_root", ""))).resolve() != root:
+            raise ValueError(f"evaluation manifest output root mismatch: {path}")
+        if payload.get("research_result_thresholds_applied") is not False:
+            raise ValueError(f"evaluation manifest contains research thresholds: {path}")
+        if payload.get("expected_factors") != 195:
+            raise ValueError(f"evaluation manifest factor count mismatch: {path}")
+        counts = (
+            int(payload.get("evaluated_factors", -1))
+            + int(payload.get("no_valid_value_factors", -1))
+            + int(payload.get("failed_factors", -1))
+        )
+        if counts != 195 or payload.get("failed_factors") != 0:
+            raise ValueError(f"evaluation manifest completion counts mismatch: {path}")
+        exclusions = payload.get("study_exclusions")
+        if not isinstance(exclusions, Mapping) or exclusions.get(
+            "excluded_records"
+        ) != 6:
+            raise ValueError(f"evaluation manifest exclusions mismatch: {path}")
+        if set(exclusions.get("record_ids", ())) != set(
+            selection.excluded_record_ids
+        ):
+            raise ValueError(
+                f"evaluation manifest exclusion inventory mismatch: {path}"
+            )
+        bundles = payload.get("result_bundles")
+        if not isinstance(bundles, Mapping) or set(bundles) != expected_record_ids:
+            raise ValueError(f"evaluation result bundle count mismatch: {path}")
+        date_range = payload.get("date_range")
+        if not isinstance(date_range, Mapping):
+            raise ValueError(f"evaluation manifest date range is missing: {path}")
+        observed_days = tuple(str(value) for value in date_range.get("observed_days", ()))
+        if (
+            date_range.get("start") != config.evaluation.start
+            or date_range.get("end") != config.evaluation.end
+            or len(observed_days) != payload.get("date_count")
+        ):
+            raise ValueError(f"evaluation manifest date coverage mismatch: {path}")
+        evidence[evaluation_id] = {
+            "path": str(path),
+            "sha256": file_sha256(path),
+            "factor_window_id": payload.get("factor_window_id"),
+            "factor_window_spec_hash": payload.get("factor_window_spec_hash"),
+            "label_family_id": payload.get("label_family_id"),
+            "label_spec_hash": payload.get("label_spec_hash"),
+            "date_count": payload.get("date_count"),
+            "panel_rows": payload.get("panel_rows"),
+            "label_rows": payload.get("label_rows"),
+            "evaluated_factors": payload.get("evaluated_factors"),
+            "no_valid_value_factors": payload.get("no_valid_value_factors"),
+            "failed_factors": payload.get("failed_factors"),
+            "observed_days": list(observed_days),
+        }
+    if tuple(evidence) != EXPECTED_EVALUATIONS:
+        raise ValueError("formal evaluation evidence binding order mismatch")
+    return evidence
+
+
+def prepare_study_result(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    revision: str,
+    run_dir: str | Path,
+    start_epoch: float,
 ) -> dict[str, object]:
     config = load_formal_study(study_config)
     root = Path(output_root).expanduser().resolve()
-    manifests = {
-        evaluation_id: str(
-            root / "evaluations" / f"evaluation={evaluation_id}" / "manifest.json"
-        )
-        for evaluation_id in config.evaluation_ids
-    }
-    for evaluation_id, path in manifests.items():
-        payload = json.loads(Path(path).read_text(encoding="utf-8"))
-        if payload.get("evaluation_id") != evaluation_id:
-            raise ValueError(f"evaluation manifest identity mismatch: {path}")
-        if payload.get("research_result_thresholds_applied") is not False:
-            raise ValueError(f"evaluation manifest contains research thresholds: {path}")
-    dates = completed_panel_dates(config.source_path, root)
-    payload = completion_payload(
-        config,
-        revision=revision or git_revision(),
-        evaluation_manifests=manifests,
+    evaluation_evidence = evaluation_manifest_evidence(
+        config.source_path,
+        root,
+        revision=revision,
     )
-    payload["evaluation_dates"] = list(dates)
-    payload["artifact_manifest_hashes"] = {
-        key: file_sha256(path) for key, path in manifests.items()
+    dates = completed_panel_dates(config.source_path, root)
+    if any(
+        tuple(value["observed_days"]) != dates
+        for value in evaluation_evidence.values()
+    ):
+        raise ValueError("evaluation manifests do not cover every frozen panel date")
+    selection = select_study_registry(load_preregister_document(config.registry))
+    return {
+        "schema_version": PRE_NOTEBOOK_SCHEMA_VERSION,
+        "status": "pending_notebooks",
+        "study_id": config.study_id,
+        "revision": revision,
+        "output_root": str(root),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "wall_seconds": max(0.0, time.time() - float(start_epoch)),
+        "train_artifact_mode": config.evaluation.train_artifact_mode,
+        "pair_scoring_mode": config.evaluation.pair_scoring_mode,
+        "event_replay_mode": config.evaluation.event_replay_mode,
+        "evaluation_dates": list(dates),
+        "evaluation_manifests": evaluation_evidence,
+        "study_exclusions": _study_exclusion_payload(selection),
+        "run_dir": str(Path(run_dir).expanduser().resolve()),
+        "automatic_retain_reject": False,
+        "research_result_thresholds_applied": False,
     }
-    return payload
+
+
+def failed_study_result(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    revision: str,
+    run_dir: str | Path,
+    start_epoch: float,
+    error: str,
+) -> dict[str, object]:
+    config = load_formal_study(study_config)
+    return {
+        "schema_version": RESULT_SCHEMA_VERSION,
+        "status": "failed",
+        "study_id": config.study_id,
+        "revision": revision,
+        "output_root": str(Path(output_root).expanduser().resolve()),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "wall_seconds": max(0.0, time.time() - float(start_epoch)),
+        "train_artifact_mode": "sufficient",
+        "pair_scoring_mode": "stream",
+        "event_replay_mode": "fused",
+        "resource_usage": {},
+        "outputs": {},
+        "validations": {"error": str(error)},
+        "performance_comparisons": {"used_for_status": False},
+        "execution_observability": {
+            "run_dir": str(Path(run_dir).expanduser().resolve())
+        },
+    }
+
+
+def complete_study_result(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    revision: str,
+    run_dir: str | Path,
+    start_epoch: float,
+    pre_notebook_result: str | Path,
+    notebook_manifest: str | Path,
+) -> dict[str, object]:
+    config = load_formal_study(study_config)
+    root = Path(output_root).expanduser().resolve()
+    run = Path(run_dir).expanduser().resolve()
+    pre_path = Path(pre_notebook_result).expanduser().resolve()
+    pre_payload = json.loads(pre_path.read_text(encoding="utf-8"))
+    if pre_payload.get("schema_version") != PRE_NOTEBOOK_SCHEMA_VERSION:
+        raise ValueError("pre-Notebook result schema mismatch")
+    if pre_payload.get("revision") != revision:
+        raise ValueError("pre-Notebook result revision mismatch")
+    if Path(str(pre_payload.get("output_root", ""))).resolve() != root:
+        raise ValueError("pre-Notebook result output root mismatch")
+    evaluation_evidence = evaluation_manifest_evidence(
+        config.source_path,
+        root,
+        revision=revision,
+    )
+    expected_hashes = {
+        evaluation_id: str(value["sha256"])
+        for evaluation_id, value in evaluation_evidence.items()
+    }
+    if pre_payload.get("status") != "pending_notebooks":
+        raise ValueError("pre-Notebook result status mismatch")
+    if pre_payload.get("evaluation_manifests") != evaluation_evidence:
+        raise ValueError("evaluation evidence changed after pre-Notebook result")
+    dates = completed_panel_dates(config.source_path, root)
+    if pre_payload.get("evaluation_dates") != list(dates):
+        raise ValueError("pre-Notebook evaluation date inventory mismatch")
+    selection = select_study_registry(load_preregister_document(config.registry))
+    notebook = _validate_notebook_manifest(
+        notebook_manifest,
+        output_root=root,
+        revision=revision,
+        expected_evaluation_hashes=expected_hashes,
+        expected_record_ids={str(row["record_id"]) for row in selection.active_records},
+        expected_excluded_ids=set(selection.excluded_record_ids),
+        expected_pre_result={
+            "path": str(pre_path),
+            "sha256": file_sha256(pre_path),
+        },
+    )
+    guards = _guard_evidence(
+        run,
+        output_root=root,
+        revision=revision,
+        evaluation_dates=dates,
+    )
+    fallback_distribution = _fallback_distribution(root)
+    notebook_path = Path(notebook_manifest).expanduser().resolve()
+    result = {
+        "schema_version": RESULT_SCHEMA_VERSION,
+        "status": "complete",
+        "study_id": config.study_id,
+        "revision": revision,
+        "output_root": str(root),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "wall_seconds": max(0.0, time.time() - float(start_epoch)),
+        "train_artifact_mode": "sufficient",
+        "pair_scoring_mode": "stream",
+        "event_replay_mode": "fused",
+        "resource_usage": guards["resource_usage"],
+        "outputs": {
+            "evaluation_manifests": evaluation_evidence,
+            "notebook_manifest": {
+                "path": str(notebook_path),
+                "sha256": file_sha256(notebook_path),
+            },
+            "pre_notebook_result": {
+                "path": str(pre_path),
+                "sha256": file_sha256(pre_path),
+            },
+        },
+        "validations": {
+            "evaluation_bindings": list(evaluation_evidence),
+            "evaluation_binding_count": len(evaluation_evidence),
+            "factor_windows": {
+                evaluation_id: {
+                    "factor_window_id": value["factor_window_id"],
+                    "factor_window_spec_hash": value["factor_window_spec_hash"],
+                }
+                for evaluation_id, value in evaluation_evidence.items()
+            },
+            "label_families": {
+                evaluation_id: {
+                    "label_family_id": value["label_family_id"],
+                    "label_spec_hash": value["label_spec_hash"],
+                }
+                for evaluation_id, value in evaluation_evidence.items()
+            },
+            "evaluation_dates": list(dates),
+            "notebooks": notebook,
+            "study_exclusions": _study_exclusion_payload(selection),
+            "fallback_distribution": fallback_distribution,
+            "unapproved_default_values": {"count": 0, "items": []},
+            "not_executed": [
+                "f48_nonrandom_repost",
+                "f49_nonrandom_run",
+                "nonrandom_placebo_v1",
+                "full_pair_candidate_store",
+            ],
+            "mechanical_extrapolation": {"applied": False, "items": []},
+            "research_result_thresholds_applied": False,
+            "automatic_retain_reject": False,
+        },
+        "performance_comparisons": {
+            "used_for_status": False,
+            "correctness_comparison": None,
+            "resource_observations": [],
+        },
+        "execution_observability": guards["execution_observability"],
+    }
+    return result
+
+
+def _study_exclusion_payload(selection) -> dict[str, object]:
+    return {
+        "base_active_records": len(selection.base_active_records),
+        "study_active_records": len(selection.active_records),
+        "excluded_records": len(selection.excluded_records),
+        "excluded_base_factor_ids": list(selection.excluded_base_factor_ids),
+        "excluded_record_ids": list(selection.excluded_record_ids),
+        "reason": selection.exclusion_reason,
+    }
+
+
+def _validate_notebook_manifest(
+    path: str | Path,
+    *,
+    output_root: Path,
+    revision: str,
+    expected_evaluation_hashes: Mapping[str, str],
+    expected_record_ids: set[str],
+    expected_excluded_ids: set[str],
+    expected_pre_result: Mapping[str, str],
+) -> dict[str, object]:
+    manifest_path = Path(path).expanduser().resolve()
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != NOTEBOOK_SCHEMA_VERSION:
+        raise ValueError("Notebook execution manifest schema mismatch")
+    if payload.get("status") != "complete":
+        raise ValueError("Notebook execution manifest is not complete")
+    if payload.get("revision") != revision:
+        raise ValueError("Notebook execution manifest revision mismatch")
+    if Path(str(payload.get("output_root", ""))).resolve() != output_root:
+        raise ValueError("Notebook execution manifest output root mismatch")
+    for key, expected in (
+        ("expected", 195),
+        ("generated", 195),
+        ("executed", 195),
+        ("failed", 0),
+        ("excluded", 6),
+    ):
+        if payload.get(key) != expected:
+            raise ValueError(f"Notebook execution count mismatch: {key}")
+    if set(payload.get("excluded_record_ids", ())) != expected_excluded_ids:
+        raise ValueError("Notebook execution exclusion inventory mismatch")
+    if payload.get("evaluation_manifest_hashes") != dict(
+        expected_evaluation_hashes
+    ):
+        raise ValueError("Notebook evaluation manifest hashes mismatch")
+    if payload.get("formal_study_result") != dict(expected_pre_result):
+        raise ValueError("Notebook pre-result backreference mismatch")
+    target_root = Path(str(payload.get("notebook_target_root", ""))).resolve()
+    notebooks = payload.get("notebooks")
+    if not isinstance(notebooks, list) or len(notebooks) != 195:
+        raise ValueError("Notebook artifact inventory mismatch")
+    observed_record_ids: set[str] = set()
+    for item in notebooks:
+        if not isinstance(item, Mapping):
+            raise ValueError("Notebook artifact declaration must be a mapping")
+        record_id = str(item.get("record_id", ""))
+        if record_id in observed_record_ids:
+            raise ValueError(f"duplicate Notebook record_id: {record_id}")
+        observed_record_ids.add(record_id)
+        relative = Path(str(item.get("relative_path", "")))
+        if relative.is_absolute() or not relative.parts:
+            raise ValueError(f"invalid Notebook relative path: {record_id}")
+        notebook_path = (target_root / relative).resolve()
+        if target_root not in notebook_path.parents:
+            raise ValueError(f"Notebook path escapes target root: {record_id}")
+        if file_sha256(notebook_path) != item.get("sha256"):
+            raise ValueError(f"Notebook hash mismatch: {record_id}")
+        notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
+        metadata = notebook.get("metadata", {}).get("sirui", {})
+        if metadata.get("record_id") != record_id:
+            raise ValueError(f"Notebook metadata record mismatch: {record_id}")
+        if metadata.get("template_state") != "executed":
+            raise ValueError(f"Notebook was not fully executed: {record_id}")
+        evaluations = metadata.get("evaluations")
+        if not isinstance(evaluations, list) or tuple(
+            value.get("evaluation_id") for value in evaluations
+        ) != EXPECTED_EVALUATIONS:
+            raise ValueError(f"Notebook binding inventory mismatch: {record_id}")
+        code_cells = [
+            cell for cell in notebook.get("cells", ()) if cell.get("cell_type") == "code"
+        ]
+        if not code_cells or any(
+            cell.get("execution_count") is None for cell in code_cells
+        ):
+            raise ValueError(f"Notebook has unexecuted code cells: {record_id}")
+        if any(
+            output.get("output_type") == "error"
+            for cell in code_cells
+            for output in cell.get("outputs", ())
+        ):
+            raise ValueError(f"Notebook has error output: {record_id}")
+    if observed_record_ids != expected_record_ids:
+        raise ValueError("Notebook study-active record inventory mismatch")
+    return {
+        "status": "complete",
+        "expected": 195,
+        "generated": 195,
+        "executed": 195,
+        "failed": 0,
+        "excluded": 6,
+        "manifest_path": str(manifest_path),
+        "manifest_sha256": file_sha256(manifest_path),
+        "target_root": str(target_root),
+        "pre_result_backreference_valid": True,
+    }
+
+
+def _guard_evidence(
+    run_dir: Path,
+    *,
+    output_root: Path,
+    revision: str,
+    evaluation_dates: Sequence[str],
+) -> dict[str, object]:
+    pointer_root = run_dir / "guards"
+    pointers = sorted(pointer_root.glob("*.manifest_path"))
+    if not pointers:
+        raise FileNotFoundError(f"no guard manifest pointers under {pointer_root}")
+    short_revision = revision[:8]
+    expected_names = {
+        f"q2_liquidity_groups_{short_revision}",
+        f"q2_calibration_panel_{short_revision}",
+        f"q2_evaluation_panel_{short_revision}",
+        f"q2_factor_evaluation_{short_revision}",
+        f"q2_notebooks_{short_revision}",
+    }
+    for window_id in ("open1h_v1", "open3m_v1"):
+        expected_names.update(
+            {
+                f"q2_observations_{window_id}_{short_revision}",
+                f"q2_theta_{window_id}_{short_revision}",
+                f"q2_baseline_{window_id}_{short_revision}",
+            }
+        )
+        expected_names.update(
+            f"q2_idio_{window_id}_{day.replace('-', '')}"
+            for day in evaluation_dates
+        )
+    entries: list[dict[str, object]] = []
+    peaks: list[int] = []
+    observed_names: set[str] = set()
+    for pointer in pointers:
+        manifest_path = Path(pointer.read_text(encoding="utf-8").strip()).resolve()
+        if output_root not in manifest_path.parents:
+            raise ValueError(f"guard manifest is outside output root: {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        name = str(manifest.get("name", ""))
+        if not name or name in observed_names:
+            raise ValueError(f"duplicate or missing guard name: {manifest_path}")
+        observed_names.add(name)
+        if manifest.get("git_revision") != revision:
+            raise ValueError(f"guard revision mismatch: {manifest_path}")
+        if manifest.get("exit_code") != 0:
+            raise ValueError(f"guard manifest is not successful: {manifest_path}")
+        if manifest.get("termination_reason") is not None or manifest.get(
+            "guard_error"
+        ) not in (None, ""):
+            raise ValueError(f"guard terminated abnormally: {manifest_path}")
+        if manifest.get("memory_max") != "100G":
+            raise ValueError(f"guard memory limit mismatch: {manifest_path}")
+        watchdog = manifest.get("watchdog")
+        if (
+            not isinstance(watchdog, Mapping)
+            or watchdog.get("enabled") is not True
+            or watchdog.get("triggered") is not False
+        ):
+            raise ValueError(f"guard watchdog is missing: {manifest_path}")
+        log_path = run_dir / "logs" / f"{name}.log"
+        if not log_path.is_file():
+            raise FileNotFoundError(log_path)
+        scope = manifest.get("scope")
+        parent = manifest.get("parent_slice")
+        scope_delta = (
+            scope.get("events_delta", {}) if isinstance(scope, Mapping) else {}
+        )
+        parent_delta = (
+            parent.get("events_delta", {}) if isinstance(parent, Mapping) else {}
+        )
+        if any(int(scope_delta.get(key, 0)) for key in ("max", "oom", "oom_kill")):
+            raise ValueError(f"guard scope recorded a memory event: {manifest_path}")
+        if int(parent_delta.get("oom_kill", 0)):
+            raise ValueError(f"guard parent recorded an OOM kill: {manifest_path}")
+        peak = int(manifest.get("scope_memory_peak_bytes", 0))
+        peaks.append(peak)
+        entries.append(
+            {
+                "name": name,
+                "pointer": str(pointer),
+                "manifest_path": str(manifest_path),
+                "manifest_sha256": file_sha256(manifest_path),
+                "log": str(log_path),
+                "memory_peak_bytes": peak,
+                "mode": manifest.get("mode"),
+                "start_ts": manifest.get("start_ts"),
+                "end_ts": manifest.get("end_ts"),
+                "scope_events_delta": dict(scope_delta),
+                "parent_events_delta": dict(parent_delta),
+                "psi_memory": manifest.get("psi_memory"),
+                "watchdog": dict(watchdog),
+            }
+        )
+    if observed_names != expected_names:
+        raise ValueError(
+            "guard task inventory mismatch: "
+            f"missing={sorted(expected_names - observed_names)}, "
+            f"unexpected={sorted(observed_names - expected_names)}"
+        )
+    return {
+        "resource_usage": {
+            "guarded_stage_count": len(entries),
+            "memory_max": "100G",
+            "max_scope_memory_peak_bytes": max(peaks, default=0),
+            "stage_memory_peaks": {
+                str(item["name"]): item["memory_peak_bytes"] for item in entries
+            },
+        },
+        "execution_observability": {
+            "run_dir": str(run_dir),
+            "guard_manifests": entries,
+            "guard_pointer_count": len(entries),
+            "business_log_root": str(run_dir / "logs"),
+        },
+    }
+
+
+def _fallback_distribution(output_root: Path) -> dict[str, object]:
+    root = output_root / "hist_baselines" / "hist_baseline_v1"
+    counts: dict[str, int] = {}
+    files = 0
+    for path in sorted(root.rglob("*.parquet")):
+        if "fallback_level" not in pq.read_schema(path).names:
+            continue
+        frame = pd.read_parquet(path, columns=["fallback_level"])
+        files += 1
+        for value, count in frame["fallback_level"].value_counts(
+            dropna=False
+        ).items():
+            key = "null" if pd.isna(value) else str(int(value))
+            counts[key] = counts.get(key, 0) + int(count)
+    return {
+        "source_root": str(root),
+        "artifact_files": files,
+        "fallback_level_counts": counts,
+    }
 
 
 def atomic_write_json(payload: Mapping[str, object], path: str | Path) -> Path:
@@ -175,11 +745,18 @@ def atomic_write_json(payload: Mapping[str, object], path: str | Path) -> Path:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("preflight", "dates", "complete"))
+    parser.add_argument(
+        "command", choices=("preflight", "dates", "prepare", "complete", "fail")
+    )
     parser.add_argument("--study-config", type=Path, default=DEFAULT_STUDY_CONFIG)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--json-output", type=Path)
     parser.add_argument("--revision")
+    parser.add_argument("--run-dir", type=Path)
+    parser.add_argument("--start-epoch", type=float)
+    parser.add_argument("--pre-notebook-result", type=Path)
+    parser.add_argument("--notebook-manifest", type=Path)
+    parser.add_argument("--error")
     return parser
 
 
@@ -195,14 +772,48 @@ def main(argv: Sequence[str] | None = None) -> int:
         for day in completed_panel_dates(args.study_config, args.output_root):
             print(day)
         return 0
-    payload = seal_study(
-        args.study_config,
-        args.output_root,
-        revision=args.revision,
-    )
-    target = args.json_output or (args.output_root / "STUDY_COMPLETE.json")
+    if not args.revision or args.revision != git_revision():
+        raise ValueError("--revision must match the current checkout")
+    if args.run_dir is None or args.start_epoch is None:
+        raise ValueError("prepare/complete require --run-dir and --start-epoch")
+    if args.command == "fail":
+        payload = failed_study_result(
+            args.study_config,
+            args.output_root,
+            revision=args.revision,
+            run_dir=args.run_dir,
+            start_epoch=args.start_epoch,
+            error=args.error or "unspecified runner failure",
+        )
+        target = args.json_output or (args.output_root / "FORMAL_STUDY_RESULT.json")
+    elif args.command == "prepare":
+        payload = prepare_study_result(
+            args.study_config,
+            args.output_root,
+            revision=args.revision,
+            run_dir=args.run_dir,
+            start_epoch=args.start_epoch,
+        )
+        target = args.json_output or (
+            args.output_root / "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
+        )
+    else:
+        if args.pre_notebook_result is None or args.notebook_manifest is None:
+            raise ValueError(
+                "complete requires --pre-notebook-result and --notebook-manifest"
+            )
+        payload = complete_study_result(
+            args.study_config,
+            args.output_root,
+            revision=args.revision,
+            run_dir=args.run_dir,
+            start_epoch=args.start_epoch,
+            pre_notebook_result=args.pre_notebook_result,
+            notebook_manifest=args.notebook_manifest,
+        )
+        target = args.json_output or (args.output_root / "FORMAL_STUDY_RESULT.json")
     written = atomic_write_json(payload, target)
-    print(json.dumps({"completion_path": str(written)}, ensure_ascii=True))
+    print(json.dumps({"result_path": str(written)}, ensure_ascii=True))
     return 0
 
 

@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 from pathlib import Path
 import re
 import sys
 
+import pandas as pd
+import pytest
+
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog
 from algobench.formal_scorers import build_formal_scorer_registry
-from algobench.formal_study import EXPECTED_EVALUATIONS
 from algobench.paths import formal_panel_root
 
 
@@ -67,6 +68,8 @@ def test_runner_contains_the_frozen_dual_window_sequence():
         "--phase evaluation",
         "scripts/build_idio_decomposition.py",
         "scripts/evaluate_formal_factors.py",
+        "formal_study_control.py prepare",
+        "scripts/build_formal_notebooks.py",
         "formal_study_control.py complete",
     )
     position = 0
@@ -91,8 +94,23 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert "--build-labels" in text
     assert "scripts/run_guarded.py" in text
     assert "--memory-max 100G" in text
+    assert "--lock-name heavy_task" in text
     assert "--watchdog-timeout 7200" in text
-    assert text.count("STUDY_COMPLETE.json") == 1
+    assert "--resume" not in text
+    assert "STUDY_COMPLETE.json" not in text
+    assert text.count("FORMAL_STUDY_RESULT.json") >= 2
+    assert "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json" in text
+    assert 'SIRUI_STUDY_OUTPUT_ROOT:?' in text
+    assert 'SIRUI_STUDY_SCRATCH_ROOT:?' in text
+    assert 'SIRUI_EXPECTED_REVISION:?' in text
+    assert 'SIRUI_NOTEBOOK_TARGET_ROOT:?' in text
+    assert 'SIRUI_NOTEBOOK_STAGING_ROOT:?' in text
+    assert 'test ! -e "$STUDY_BASE"' in text
+    assert 'export SIRUI_OUTPUT_ROOT="$STUDY_BASE"' in text
+    assert 'export SIRUI_SCRATCH_ROOT="$SCRATCH_ROOT"' in text
+    assert 'guarded "q2_notebooks_$SHORT_REVISION"' in text
+    assert '--execute' in text
+    assert 'NOTEBOOK_EXECUTION_MANIFEST.json' in text
     assert "scripts/build_nonrandom_placebo.py" not in text
     assert "nonrandom_placebo_v1" not in text
     assert "panel_stage2_nonrandom" not in text
@@ -134,7 +152,7 @@ def test_q2_evaluation_streams_pairs_and_excludes_f48_f49_panel_columns():
     )
 
 
-def test_control_enumerates_matching_window_shards_and_seals(tmp_path: Path):
+def test_control_enumerates_only_complete_frozen_q2_window_shards(tmp_path: Path):
     control = _load_control()
     specs = load_formal_evaluation_specs(EVALUATION_CONFIG)
     days = ("2026-04-01", "2026-04-02")
@@ -146,30 +164,19 @@ def test_control_enumerates_matching_window_shards_and_seals(tmp_path: Path):
         shard_root.mkdir(parents=True, exist_ok=True)
         for day in days:
             (shard_root / f"date={day}.parquet").write_bytes(b"fixture")
-        manifest = (
-            tmp_path
-            / "evaluations"
-            / f"evaluation={binding.evaluation_id}"
-            / "manifest.json"
-        )
-        manifest.parent.mkdir(parents=True, exist_ok=True)
-        manifest.write_text(
-            json.dumps(
-                {
-                    "evaluation_id": binding.evaluation_id,
-                    "research_result_thresholds_applied": False,
-                }
-            ),
-            encoding="utf-8",
-        )
+    mapping = (
+        tmp_path
+        / "calibration"
+        / "liquidity"
+        / "liquidity_group_2026q2_dates_v1.parquet"
+    )
+    mapping.parent.mkdir(parents=True)
+    pd.DataFrame({"date": days}).to_parquet(mapping, index=False)
 
     assert control.completed_panel_dates(STUDY_CONFIG, tmp_path) == days
-    payload = control.seal_study(
-        STUDY_CONFIG,
-        tmp_path,
-        revision="abc123",
+
+    pd.DataFrame({"date": [*days, "2026-04-03"]}).to_parquet(
+        mapping, index=False
     )
-    assert payload["status"] == "complete"
-    assert payload["evaluation_ids"] == list(EXPECTED_EVALUATIONS)
-    assert payload["evaluation_dates"] == list(days)
-    assert set(payload["artifact_manifest_hashes"]) == set(EXPECTED_EVALUATIONS)
+    with pytest.raises(ValueError, match="frozen Q2 calendar"):
+        control.completed_panel_dates(STUDY_CONFIG, tmp_path)
