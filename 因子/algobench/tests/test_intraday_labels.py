@@ -68,6 +68,56 @@ def test_exact_boundaries_and_quantity_weighted_return(spec):
     assert labels.loc[0, spec.return_columns[0]] == 0.25
 
 
+def test_anchor_and_target_are_causally_isolated_at_every_boundary(spec):
+    trades = pd.DataFrame(
+        {
+            "seq": range(1, 9),
+            "data_time": pd.to_datetime(
+                [
+                    f"{DAY} 09:29:59.999",
+                    f"{DAY} 09:30:00.000",
+                    f"{DAY} 09:32:59.999",
+                    f"{DAY} 09:33:00.000",
+                    f"{DAY} 09:43:59.999",
+                    f"{DAY} 09:44:00.000",
+                    f"{DAY} 09:44:59.999",
+                    f"{DAY} 09:45:00.000",
+                ]
+            ),
+            "price": [8.0, 9.0, 10.0, 999.0, 888.0, 12.0, 14.0, 777.0],
+            "qty": [100.0] * 8,
+        }
+    )
+
+    base = build_intraday_price_primitives(trades, DAY, spec)
+    assert base[spec.price_columns[0]] == 10.0
+    assert base[spec.price_columns[1]] == 13.0
+
+    after_anchor = trades.copy()
+    after_anchor.loc[after_anchor["seq"].eq(4), "price"] = 1_999.0
+    assert build_intraday_price_primitives(after_anchor, DAY, spec)[
+        spec.price_columns[0]
+    ] == base[spec.price_columns[0]]
+
+    before_target = trades.copy()
+    before_target.loc[before_target["seq"].eq(5), "price"] = 1_888.0
+    assert build_intraday_price_primitives(before_target, DAY, spec)[
+        spec.price_columns[1]
+    ] == base[spec.price_columns[1]]
+
+    inside_target = trades.copy()
+    inside_target.loc[inside_target["seq"].eq(6), "price"] = 22.0
+    assert build_intraday_price_primitives(inside_target, DAY, spec)[
+        spec.price_columns[1]
+    ] != base[spec.price_columns[1]]
+
+    at_target_end = trades.copy()
+    at_target_end.loc[at_target_end["seq"].eq(8), "price"] = 1_777.0
+    assert build_intraday_price_primitives(at_target_end, DAY, spec)[
+        spec.price_columns[1]
+    ] == base[spec.price_columns[1]]
+
+
 def test_invalid_values_and_duplicate_trade_identity_are_excluded(spec):
     trades = pd.DataFrame(
         {

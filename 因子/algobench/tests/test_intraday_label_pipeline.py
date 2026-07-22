@@ -71,6 +71,30 @@ def test_consumer_reads_trade_only_and_emits_raw_prices_and_audit():
     assert output.payload["trade_rows"] == 5
 
 
+def test_label_consumer_cannot_read_or_mutate_factor_event_inputs():
+    spec = _spec()
+
+    class TradeOnlyItem:
+        date = DAY
+        code = "000001"
+        trade = _trades()
+
+        @property
+        def order(self):
+            raise AssertionError("intraday label consumer must not read order events")
+
+        @property
+        def cancel(self):
+            raise AssertionError("intraday label consumer must not read cancel events")
+
+    before = TradeOnlyItem.trade.copy(deep=True)
+    output = IntradayLabelPriceConsumer(spec)(TradeOnlyItem())
+
+    pd.testing.assert_frame_equal(TradeOnlyItem.trade, before)
+    assert output.payload[spec.price_columns[0]] == 10.0
+    assert output.payload[spec.price_columns[1]] == 12.5
+
+
 def test_finalizer_writes_schema_spec_revision_and_one_row_per_key(tmp_path):
     spec = _spec()
     payload = IntradayLabelPriceConsumer(spec)(

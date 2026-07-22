@@ -886,6 +886,7 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
     assert len(plans) == 1
     assert plans[0].date == DAY1
     assert plans[0].codes == ("000001",)
+    assert plans[0].tables == ("order", "trade", "cancel")
     assert plans[0].data_time_upper_bound == f"{DAY1} 10:30:00"
     assert result.query_data_time_upper_bound == "10:30:00"
     assert result.consumer_order == (
