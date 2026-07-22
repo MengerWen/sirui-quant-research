@@ -909,9 +909,24 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
         ("open3m_v1", "win_0930_0933"),
     ):
         assert result.window_runs[window_id].processed_dates == (DAY1,)
+        assert formal_panel_shard_path(
+            tmp_path, DAY1, window_token=token
+        ).is_file()
         assert formal_panel_telemetry_path(
             tmp_path, DAY1, window_token=token
         ).is_file()
+    assert all(
+        "win_0930_1030" in column
+        for column in _MultiWindowEngine(
+            load_formal_evaluation_specs().factor_windows["open1h_v1"]
+        ).formal_columns
+    )
+    assert all(
+        "win_0930_0933" in column
+        for column in _MultiWindowEngine(
+            load_formal_evaluation_specs().factor_windows["open3m_v1"]
+        ).formal_columns
+    )
 
 
 def test_intraday_only_query_cutoff_includes_target_end(tmp_path, monkeypatch):
@@ -1016,6 +1031,20 @@ def test_multiwindow_builds_both_label_families_without_extra_extraction(
     assert intraday.loc[
         0, "ret_intraday_vwap_0944_0945_from_d1_0933_last"
     ] == pytest.approx(0.25)
+    assert not formal9.duplicated(["date", "code"]).any()
+    assert not intraday.duplicated(["date", "code"]).any()
+    specs = load_formal_evaluation_specs()
+    for binding in specs.evaluations:
+        label = specs.label_families[binding.label_family_id]
+        shard = formal9 if binding.label_family_id == "formal9_d1_1030_v1" else intraday
+        assert set(label.return_columns).issubset(shard.columns)
+        other_returns = {
+            column
+            for other in specs.label_families.values()
+            if other.family_id != label.family_id
+            for column in other.return_columns
+        }
+        assert not other_returns.intersection(shard.columns)
     evidence_counts = {
         window_id: count
         for window_id, _day, _code, _raw_id, count in _RecordingWindowConsumer.calls

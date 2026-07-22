@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import asdict, dataclass
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -18,6 +19,7 @@ import yaml
 from algobench.event_windows import split_event_windows
 from algobench.formal_aggregation import CoverageThresholds
 from algobench.formal_calibration_sufficient import CalibrationSufficientSink
+from algobench.formal_calibration_sufficient import calibration_sufficient_from_store
 from algobench.formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -31,7 +33,7 @@ from algobench.formal_labels import (
     assemble_formal9_labels,
     extract_d1_1030_close_raw,
 )
-from algobench.formal_pairing import write_pair_candidates
+from algobench.formal_pairing import pair_candidate_fingerprint, write_pair_candidates
 from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
@@ -39,6 +41,7 @@ from algobench.formal_panel import (
     run_formal_panel,
 )
 from algobench.formal_placebo import PlaceboConfig, write_placebo_sufficient
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_scorers import build_formal_scorer_registry
 from algobench.formal_stage2 import (
     NONRANDOM_PROCESSOR_ID,
@@ -51,6 +54,10 @@ from algobench.idio_decomposition import (
     IdioDecompositionConfig,
     decompose_idiosyncratic_events,
     run_idio_decomposition_date,
+)
+from algobench.intraday_labels import (
+    assemble_intraday_labels,
+    build_intraday_price_primitives,
 )
 from algobench.paths import (
     formal_label_shard_path,
@@ -67,6 +74,11 @@ PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
 NOTEBOOK_SCRIPT = REPO_ROOT / "scripts" / "build_formal_notebooks.py"
 DAYS = ("2024-01-02", "2024-01-03")
 CODES = ("000001", "300001")
+OPEN1H_FIXTURE = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "formal_open1h_equivalence_fixture_v1.json"
+)
 
 
 def _event(
@@ -365,6 +377,200 @@ def _assert_score_domain(frame: pd.DataFrame, columns: list[str] | tuple[str, ..
     for column in columns:
         values = pd.to_numeric(frame[column], errors="coerce")
         assert not (values.notna() & ~values.between(0.0, 1.0, inclusive="both")).any(), column
+
+
+def _open1h_equivalence_evidence(result) -> dict[str, object]:
+    values = {
+        column: (
+            None
+            if pd.isna(result.row.iloc[0][column])
+            else float(result.row.iloc[0][column])
+        )
+        for column in result.formal_columns
+    }
+    values_payload = json.dumps(
+        values, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    telemetry_payload = json.dumps(
+        [asdict(item) for item in result.telemetry],
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    store = result.pair_candidates
+    assert store is not None
+    calibration = calibration_sufficient_from_store(store)
+    placebo = result.placebo_sufficient
+    assert placebo is not None
+    return {
+        "schema_version": "formal_open1h_equivalence_fixture_v1",
+        "date": DAYS[0],
+        "code": CODES[0],
+        "formal_column_count": len(result.formal_columns),
+        "formal_columns_hash": hashlib.sha256(
+            "\n".join(result.formal_columns).encode("utf-8")
+        ).hexdigest(),
+        "panel_business_values_hash": hashlib.sha256(values_payload).hexdigest(),
+        "factor_telemetry_hash": hashlib.sha256(telemetry_payload).hexdigest(),
+        "computed_specification_ids": [
+            item.specification_id
+            for item in result.telemetry
+            if item.status == "computed"
+        ],
+        "skipped_specification_ids": [
+            item.specification_id
+            for item in result.telemetry
+            if item.status == "skipped"
+        ],
+        "pair_candidate_fingerprint": pair_candidate_fingerprint(store),
+        "replacement_order_ids": store.replacement_order_ids().astype(int).tolist(),
+        "calibration_candidate_hash": calibration.candidate_hash,
+        "calibration_rows": calibration.rows.num_rows,
+        "calibration_training_rows_before_qty": calibration.training_rows_before_qty,
+        "calibration_training_rows_after_qty": calibration.training_rows_after_qty,
+        "calibration_dropped_nontraining_rows": calibration.dropped_nontraining_rows,
+        "placebo_fingerprint": placebo.fingerprint,
+        "placebo_anchor_rows": len(placebo.anchors),
+        "placebo_order_rows": len(placebo.orders),
+    }
+
+
+def test_explicit_open1h_matches_the_frozen_implicit_default(tmp_path):
+    document = _calibrated_document()
+    scorer_registry = build_formal_scorer_registry()
+    coverage = CoverageThresholds(count=0.0, qty=0.0, amount=0.0)
+    implicit = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(document),
+        scorer_registry=scorer_registry,
+        config=EngineConfig(output_root=tmp_path / "implicit", coverage_thresholds=coverage),
+    )
+    window = load_formal_evaluation_specs().factor_windows["open1h_v1"]
+    explicit = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(document).for_window(window),
+        scorer_registry=scorer_registry,
+        config=EngineConfig(
+            output_root=tmp_path / "explicit",
+            coverage_thresholds=coverage,
+            window_spec=window,
+        ),
+    )
+    events = _synthetic_events(DAYS[0], CODES[0])
+    implicit_result = implicit.run_stock_day(
+        events,
+        code=CODES[0],
+        date=DAYS[0],
+        pair_candidate_staging_path=tmp_path / "implicit-pairs.parquet",
+    )
+    explicit_result = explicit.run_stock_day(
+        events,
+        code=CODES[0],
+        date=DAYS[0],
+        pair_candidate_staging_path=tmp_path / "explicit-pairs.parquet",
+    )
+    expected = json.loads(OPEN1H_FIXTURE.read_text(encoding="utf-8"))
+    try:
+        assert _open1h_equivalence_evidence(implicit_result) == expected
+        assert _open1h_equivalence_evidence(explicit_result) == expected
+    finally:
+        implicit_result.pair_candidates.close()
+        explicit_result.pair_candidates.close()
+
+
+def test_open3m_factor_and_intraday_target_obey_independent_boundaries(tmp_path):
+    specs = load_formal_evaluation_specs()
+    window = specs.factor_windows["open3m_v1"]
+    label_spec = specs.label_families[
+        "intraday_vwap_0944_0945_from_0933_v1"
+    ]
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(_calibrated_document()).for_window(
+            window
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            coverage_thresholds=CoverageThresholds(
+                count=0.0, qty=0.0, amount=0.0
+            ),
+            window_spec=window,
+        ),
+    )
+    source = _synthetic_events(DAYS[0], CODES[0])
+    perturbation = pd.DataFrame(
+        [
+            _event(
+                DAYS[0],
+                CODES[0],
+                999,
+                "09:44:30.000",
+                "order",
+                order_id=9999,
+                qty=999999,
+                price_tick=999,
+                side="B",
+                ord_type="L",
+            )
+        ]
+    )
+    base = engine.run_stock_day(
+        source,
+        code=CODES[0],
+        date=DAYS[0],
+        pair_candidate_staging_path=tmp_path / "open3m-base.parquet",
+    )
+    changed = engine.run_stock_day(
+        pd.concat([source, perturbation], ignore_index=True),
+        code=CODES[0],
+        date=DAYS[0],
+        pair_candidate_staging_path=tmp_path / "open3m-changed.parquet",
+    )
+    try:
+        pd.testing.assert_frame_equal(base.row, changed.row)
+        assert pair_candidate_fingerprint(base.pair_candidates) == (
+            pair_candidate_fingerprint(changed.pair_candidates)
+        )
+        assert base.placebo_sufficient.fingerprint == changed.placebo_sufficient.fingerprint
+        assert all("__win_0930_0933__" in column for column in base.formal_columns)
+        assert not any("__win_0930_1030__" in column for column in base.formal_columns)
+    finally:
+        base.pair_candidates.close()
+        changed.pair_candidates.close()
+
+    trades = pd.DataFrame(
+        {
+            "channel_no": [1, 1, 1, 1, 1],
+            "seq": [1, 2, 3, 4, 5],
+            "data_time": pd.to_datetime(
+                [
+                    f"{DAYS[0]} 09:32:59.999",
+                    f"{DAYS[0]} 09:33:00.000",
+                    f"{DAYS[0]} 09:44:00.000",
+                    f"{DAYS[0]} 09:44:30.000",
+                    f"{DAYS[0]} 09:45:00.000",
+                ]
+            ),
+            "price": [10.0, 99.0, 11.0, 13.0, 88.0],
+            "qty": [100.0, 100.0, 100.0, 300.0, 100.0],
+        }
+    )
+    primitive = build_intraday_price_primitives(trades, DAYS[0], label_spec)
+    mutated_trades = trades.copy()
+    mutated_trades.loc[mutated_trades["seq"].eq(4), "price"] = 23.0
+    mutated = build_intraday_price_primitives(
+        mutated_trades, DAYS[0], label_spec
+    )
+    label = assemble_intraday_labels(
+        {"code": CODES[0], "date": DAYS[0], **primitive}, label_spec
+    )
+    changed_label = assemble_intraday_labels(
+        {"code": CODES[0], "date": DAYS[0], **mutated}, label_spec
+    )
+    return_column = label_spec.return_columns[0]
+    assert label.loc[0, return_column] != changed_label.loc[0, return_column]
+    assert primitive["boundary_audit"]["anchor"]["anchor_at_cutoff_count"] == 1
+    assert primitive["boundary_audit"]["target"]["target_at_start_count"] == 1
+    assert primitive["boundary_audit"]["target"]["target_at_end_count"] == 1
+    assert primitive["target_valid_trade_count"] == 2
 
 
 def test_dense_stock_day_sufficient_stream_is_fully_non_materialized(
