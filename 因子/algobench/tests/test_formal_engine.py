@@ -16,6 +16,7 @@ from algobench.formal_engine import (
     ScorerRegistry,
     SHARED_ARTIFACT_EXCLUSIVE_PHASES,
     SHARED_ARTIFACT_PHASES,
+    ScoreParameters,
     build_shared_artifacts,
     diagnostic_column,
 )
@@ -120,11 +121,71 @@ def _synthetically_calibrated_document() -> dict[str, object]:
                 "p": 1.0,
                 "theta_bbo_ticks": 1.0,
                 "theta_marketability_ticks": 1.0,
-                "c_depth": 1.0,
-                "c_levels": 1.0,
+                "c_depth_consumption": 1.0,
+                "c_quantity_reduction": 1.0,
+                "c_level_span": 1.0,
+                "c_queue_improvement": 1.0,
+                "theta_incident_strength": 1.0,
+                "theta_chain_length": 1.0,
+                "c_marketability_gain": 1.0,
+                "c_state_response_ratio": 1.0,
+                "c_z": 1.0,
             }
         )
     return document
+
+
+def test_score_parameters_require_canonical_independent_scales():
+    params = ScoreParameters.from_mapping(
+        {
+            "theta_wall_seconds": 2.0,
+            "theta_events": 3.0,
+            "c_depth_consumption": 0.2,
+            "c_quantity_reduction": 0.4,
+            "c_queue_improvement": 0.6,
+            "c_level_span": 2.0,
+            "theta_incident_strength": 4.0,
+            "theta_chain_length": 5.0,
+            "c_marketability_gain": 0.8,
+            "c_state_response_ratio": 1.2,
+            "c_z": 1.0,
+        }
+    )
+
+    assert params.c_depth_consumption == 0.2
+    assert params.c_quantity_reduction == 0.4
+    assert params.c_queue_improvement == 0.6
+    assert params.c_level_span == 2.0
+    assert params.theta_incident_strength == 4.0
+    assert params.theta_chain_length == 5.0
+    assert params.c_marketability_gain == 0.8
+    assert params.c_state_response_ratio == 1.2
+    assert not hasattr(params, "c_x")
+    assert not hasattr(params, "c_group")
+
+
+def test_ambiguous_legacy_scales_require_an_explicit_v1_artifact_reader():
+    with pytest.raises(ValueError, match="legacy parameter alias"):
+        ScoreParameters.from_mapping({"c_x": 2.0, "c_group": 3.0})
+
+    params = ScoreParameters.from_mapping(
+        {
+            "__artifact_schema_version": "formal_kernel_params_v1",
+            "c_x": 2.0,
+            "c_group": 3.0,
+            "c_depth": 4.0,
+            "c_queue": 5.0,
+            "c_levels": 6.0,
+        }
+    )
+    assert params.c_marketability_gain == 2.0
+    assert params.c_state_response_ratio == 2.0
+    assert params.theta_incident_strength == 2.0
+    assert params.theta_chain_length == 3.0
+    assert params.c_depth_consumption == 4.0
+    assert params.c_quantity_reduction == 4.0
+    assert params.c_queue_improvement == 5.0
+    assert params.c_level_span == 6.0
 
 
 def test_catalog_groups_yaml_aggregation_families_and_pending_parameters():

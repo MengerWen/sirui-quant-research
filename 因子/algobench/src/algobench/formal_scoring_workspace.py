@@ -90,9 +90,8 @@ def cluster_cache_key(params: object) -> tuple[object, ...]:
         float(getattr(params, "theta_events")),
         float(getattr(params, "theta_qty")),
         float(getattr(params, "p")),
-        float(getattr(params, "c_group")),
-        float(getattr(params, "c_depth")),
-        float(getattr(params, "c_x")),
+        float(getattr(params, "c_depth_consumption")),
+        float(getattr(params, "c_state_response_ratio")),
     )
 
 

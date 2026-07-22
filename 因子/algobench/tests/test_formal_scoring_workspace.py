@@ -24,9 +24,9 @@ PARAMS = ScoreParameters(
     w_t=0.5,
     w_q=0.75,
     w_p=1.25,
-    c_group=2.0,
-    c_depth=3.0,
-    c_x=4.0,
+    theta_chain_length=2.0,
+    c_depth_consumption=3.0,
+    c_state_response_ratio=4.0,
     sequence="seq_both",
     matching="match_local_best",
     calibration="calib_na",
@@ -93,7 +93,7 @@ def test_pair_matching_chain_and_cluster_keys_cover_required_dimensions():
     )
     assert standard != evidence
     assert cluster_cache_key(PARAMS) != cluster_cache_key(
-        replace(PARAMS, c_group=9.0)
+        replace(PARAMS, c_state_response_ratio=9.0)
     )
 
 

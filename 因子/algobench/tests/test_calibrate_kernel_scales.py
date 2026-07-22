@@ -49,6 +49,63 @@ def _load_module():
 calibration = _load_module()
 
 
+def test_half_saturation_formula_is_exact():
+    scale = calibration.half_saturation_scale(7.5)
+
+    assert scale == pytest.approx(7.5 / math.log(2.0))
+    assert 1.0 - math.exp(-7.5 / scale) == pytest.approx(0.5)
+
+
+def test_stable_plateau_uses_fixed_grid_and_smallest_point_on_95pct_plateau():
+    real = pd.Series([1.0] * 40 + [2.0] * 40 + [3.0] * 20)
+    placebo = pd.Series([1.0] * 10 + [2.0] * 20 + [3.0] * 70)
+
+    result = calibration.stable_plateau_half_saturation(
+        real,
+        placebo,
+        separation_kind="cdf",
+    )
+
+    assert result.quantiles == tuple(round(value / 100, 2) for value in range(10, 91, 5))
+    assert result.plateau_fraction == 0.95
+    assert result.x_star == 2.0
+    assert result.scale == pytest.approx(2.0 / math.log(2.0))
+    assert result.fallback_default_not_calibrated is False
+
+
+def test_stock_day_robust_center_does_not_weight_active_stocks_by_event_count():
+    observations = pd.DataFrame(
+        {
+            "date": ["2026-03-23"] * 101 + ["2026-03-24"],
+            "code": ["000001"] * 100 + ["000002", "000003"],
+            "raw_value": [100.0] * 100 + [2.0, 4.0],
+        }
+    )
+
+    result = calibration.robust_stock_day_half_saturation(
+        observations,
+        value_column="raw_value",
+    )
+
+    assert result.x_star == 4.0
+    assert result.n_events == 102
+    assert result.n_stock_days == 3
+    assert result.n_distinct_dates == 2
+
+
+def test_missing_positive_structural_observations_use_explicit_default_fallback():
+    result = calibration.robust_stock_day_half_saturation(
+        pd.DataFrame({"date": [], "code": [], "raw_value": []}),
+        value_column="raw_value",
+        fallback_default=1.25,
+    )
+
+    assert result.scale == 1.25
+    assert result.x_star is None
+    assert result.source_level == "registered_default"
+    assert result.fallback_default_not_calibrated is True
+
+
 def _golden_candidates() -> pd.DataFrame:
     rows: list[dict[str, object]] = []
     dates = ("2026-03-20", "2026-03-24", "2026-03-26")
@@ -285,9 +342,10 @@ def test_calibration_golden_oracle(tmp_path):
         "scale_short_events": 33.0,
         "scale_mid_events": 62.0,
         "scale_long_events": 97.5,
-        "theta_qty": 0.3219280948873615,
-        "quantity_separation": 0.5428571428571429,
-        "quantity_cutoff": 0.22314355131420915,
+        "theta_qty": 0.3219280948873613,
+        "theta_qty_fallback_default_not_calibrated": False,
+        "quantity_separation": 0.48880105401844526,
+        "quantity_cutoff": 0.22314355131420902,
         "theta_price": 1.0,
         "theta_bbo_ticks": 2.0,
         "seed": 20260716,
@@ -603,6 +661,28 @@ def test_writes_frozen_overlay_markdown_and_distribution_plot(tmp_path):
     assert document["calibration"]["return_labels_read"] is False
     assert "params_set10" in document["parameter_sets"]
     assert "params_set58_pairing" in document["parameter_sets"]
+    assert len(document["parameter_sets"]) == 58
+    required_independent_scales = {
+        "c_depth_consumption",
+        "c_quantity_reduction",
+        "c_queue_improvement",
+        "c_level_span",
+        "theta_incident_strength",
+        "theta_chain_length",
+        "c_marketability_gain",
+        "c_state_response_ratio",
+        "c_z",
+    }
+    assert all(
+        required_independent_scales.issubset(values)
+        for values in document["parameter_sets"].values()
+    )
+    assert all(
+        {"c_x", "c_group", "c_depth", "c_queue", "c_levels", "theta_other"}.isdisjoint(
+            values
+        )
+        for values in document["parameter_sets"].values()
+    )
     assert "pending_calibration" not in yaml_path.read_text(encoding="utf-8")
     report = report_path.read_text(encoding="utf-8")
     assert "2026-03-23 ~ 2026-03-27" in report

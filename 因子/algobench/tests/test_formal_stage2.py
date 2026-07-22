@@ -75,7 +75,7 @@ def _spec(specification_id: str, logic: str, prefix: str) -> RegisteredSpecifica
                 "theta_qty": 1.0,
                 "theta_price": 1.0,
                 "theta_other": 1.0,
-                "c_group": 1.0,
+                "theta_chain_length": 1.0,
                 "c_price": 1.0,
             }
         ),
@@ -343,10 +343,18 @@ def _chain_calibration_fixture() -> tuple[ChainArtifact, PlaceboSufficientArtifa
 def test_nonrandom_run_rewards_joint_high_quality_chain_and_is_reproducible() -> None:
     chains, sufficient = _chain_calibration_fixture()
     first = calibrate_nonrandom_run(
-        chains, sufficient, placebo=PLACEBO, c_group=1.0, c_price=1.0
+        chains,
+        sufficient,
+        placebo=PLACEBO,
+        theta_chain_length=1.0,
+        c_price=1.0,
     )
     second = calibrate_nonrandom_run(
-        chains, sufficient, placebo=PLACEBO, c_group=1.0, c_price=1.0
+        chains,
+        sufficient,
+        placebo=PLACEBO,
+        theta_chain_length=1.0,
+        c_price=1.0,
     )
     pd.testing.assert_frame_equal(first.results, second.results)
     assert first.manifest == second.manifest
@@ -357,7 +365,11 @@ def test_nonrandom_run_rewards_joint_high_quality_chain_and_is_reproducible() ->
     single.loc[:, "edge_count"] = 1
     single_artifact = ChainArtifact(edges=chains.edges.iloc[[0]].copy(), chains=single)
     rejected = calibrate_nonrandom_run(
-        single_artifact, sufficient, placebo=PLACEBO, c_group=1.0, c_price=1.0
+        single_artifact,
+        sufficient,
+        placebo=PLACEBO,
+        theta_chain_length=1.0,
+        c_price=1.0,
     ).results.iloc[0]
     assert rejected["nonrandom_score"] == 0.0
     assert rejected["failure_reason"] == "observed_no_multiedge_chain"

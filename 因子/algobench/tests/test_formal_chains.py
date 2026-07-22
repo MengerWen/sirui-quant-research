@@ -221,13 +221,11 @@ def test_aggressive_cluster_uses_formal_aggressor_not_vendor_side():
         theta_events=20.0,
         theta_qty=1.0,
         p=1.0,
-        c_group=1.0,
-        c_depth=1.0,
-        c_x=1.0,
+        c_depth_consumption=1.0,
+        c_state_response_ratio=1.0,
     )
 
     assert artifact.schema_version == AGGRESSIVE_CLUSTER_SCHEMA_VERSION
     assert artifact.nodes["order_id"].tolist() == [1, 2]
     assert artifact.clusters.iloc[0]["order_ids"] == (1, 2)
     assert artifact.clusters.iloc[0]["node_count"] == 2
-

@@ -98,8 +98,9 @@ PARAMS = ScoreParameters(
     p=1.0,
     theta_bbo_ticks=1.0,
     theta_marketability_ticks=1.0,
-    c_depth=1.0,
-    c_levels=1.0,
+    c_depth_consumption=1.0,
+    c_quantity_reduction=1.0,
+    c_level_span=1.0,
 )
 PARAMS_50MS = ScoreParameters(
     theta_wall_seconds=0.05,
@@ -107,13 +108,13 @@ PARAMS_50MS = ScoreParameters(
     p=1.0,
     theta_bbo_ticks=1.0,
     theta_marketability_ticks=1.0,
-    c_depth=1.0,
-    c_levels=1.0,
+    c_depth_consumption=1.0,
+    c_quantity_reduction=1.0,
+    c_level_span=1.0,
 )
 PARAMS_HIST = replace(
     PARAMS,
     calibration="calib_histmed_stock",
-    c_x=1.0,
     c_z=1.0,
 )
 

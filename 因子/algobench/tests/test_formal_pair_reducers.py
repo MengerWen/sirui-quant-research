@@ -36,7 +36,7 @@ PARAMS = ScoreParameters(
     w_t=1.0,
     w_q=1.0,
     w_p=1.0,
-    c_group=2.0,
+    theta_chain_length=2.0,
     group_max_orders=3,
     sequence="seq_both",
     matching="match_local_best",
@@ -186,7 +186,7 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
         assert_frame_equal(
             sink.result.split_groups[group_spec][key], frame, check_exact=True
         )
-    burst_spec = BurstReductionSpec(signature, PARAMS.c_group)
+    burst_spec = BurstReductionSpec(signature)
     assert list(sink.result.burst_evidence[burst_spec]) == _burst_evidence(
         artifacts, PARAMS
     )
@@ -250,7 +250,7 @@ def test_local_reducer_retained_bytes_do_not_grow_with_edges_for_fixed_anchor(tm
     )
 
 
-def test_plan_deduplicates_identical_signatures_and_separates_special_parameters():
+def test_plan_deduplicates_identical_signatures_and_fixed_burst_horizon():
     plan = PairReductionPlan.from_parameter_specs(
         [
             ("soft_repost", PARAMS),
@@ -258,11 +258,11 @@ def test_plan_deduplicates_identical_signatures_and_separates_special_parameters
             ("split_reallocation", PARAMS),
             ("split_reallocation", replace(PARAMS, group_max_orders=5)),
             ("cancel_repost_burst", PARAMS),
-            ("cancel_repost_burst", replace(PARAMS, c_group=3.0)),
+            ("cancel_repost_burst", replace(PARAMS, theta_chain_length=3.0)),
         ]
     )
 
     assert len(plan.signatures) == 1
     assert len(plan.group_specs) == 2
-    assert len(plan.burst_specs) == 2
+    assert len(plan.burst_specs) == 1
     assert plan.telemetry_counts["pair_reduction_signature_count"] == 1

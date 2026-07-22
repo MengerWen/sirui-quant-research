@@ -107,7 +107,6 @@ class GroupReductionSpec:
 @dataclass(frozen=True, order=True)
 class BurstReductionSpec:
     signature: PairScoreSignature
-    c_group: float
 
 
 @dataclass(frozen=True, order=True)
@@ -179,7 +178,6 @@ class PairReductionPlan:
                 bursts.add(
                     BurstReductionSpec(
                         signature=common,
-                        c_group=float(getattr(params, "c_group")),
                     )
                 )
         return cls(
@@ -386,13 +384,14 @@ class _BurstReducer:
         return keep
 
     def consume(self, frame: pd.DataFrame) -> None:
+        horizon_multiplier = (-math.log(0.01)) ** (1.0 / self.spec.signature.p)
         close = frame.loc[
             pd.to_numeric(frame["abs_delta_t_seconds"], errors="coerce").le(
-                self.spec.signature.theta_wall_seconds * self.spec.c_group
+                self.spec.signature.theta_wall_seconds * horizon_multiplier
             )
             & pd.to_numeric(
                 frame["abs_delta_event_count"], errors="coerce"
-            ).le(self.spec.signature.theta_events * self.spec.c_group)
+            ).le(self.spec.signature.theta_events * horizon_multiplier)
         ]
         for row in close.itertuples(index=False):
             cancel_key = ("c", int(row.cancel_order_id), int(row.cancel_seq))

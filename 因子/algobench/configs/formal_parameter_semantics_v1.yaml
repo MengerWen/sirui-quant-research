@@ -79,6 +79,10 @@ fallback_ladders:
     - {level: 8, scope: unavailable, time: window, keys: []}
 
 legacy_aliases:
+  theta_time:
+    mode: explicit_reader_only
+    canonical: theta_wall_seconds
+    artifact_versions: [formal_kernel_params_v1]
   theta_other:
     mode: explicit_reader_only
     canonical: theta_wall_seconds
@@ -94,6 +98,54 @@ legacy_aliases:
     replacements: [c_depth_consumption, c_quantity_reduction]
 
 parameters:
+  p:
+    consumers: [ScoreParameters.p, stretched_exponential_kernel]
+    formula_sources: [kernel_power]
+    raw_columns: [structural_default_p]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  w_t:
+    consumers: [ScoreParameters.w_t, pair_time_component]
+    formula_sources: [pair_geometric_weight]
+    raw_columns: [structural_default_w_t]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  w_q:
+    consumers: [ScoreParameters.w_q, pair_quantity_component]
+    formula_sources: [pair_geometric_weight]
+    raw_columns: [structural_default_w_q]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  w_p:
+    consumers: [ScoreParameters.w_p, pair_price_component]
+    formula_sources: [pair_geometric_weight]
+    raw_columns: [structural_default_w_p]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  same_level_theta_ticks:
+    consumers: [ScoreParameters.same_level_theta_ticks, same_level_kernel]
+    formula_sources: [same_price_level_distance]
+    raw_columns: [structural_default_same_level_ticks]
+    unit: ticks
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  group_max_orders:
+    consumers: [ScoreParameters.group_max_orders, bounded_group_reducer]
+    formula_sources: [candidate_group_cardinality_cap]
+    raw_columns: [structural_default_group_max_orders]
+    unit: orders
+    calibrator: fixed_six
+    window_scope: shared_structural_default
+    fallback: fixed_six
   theta_wall_seconds:
     consumers: [ScoreParameters.theta_wall_seconds, temporal_kernel]
     formula_sources: [wall_clock_decay]

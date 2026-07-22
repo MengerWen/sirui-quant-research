@@ -124,6 +124,19 @@ SHARED_ARTIFACT_PHASES = (
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
 AGGREGATIONS = ("count", "qty", "amount")
+CANONICAL_STRUCTURAL_SCALE_FIELDS = frozenset(
+    {
+        "c_depth_consumption",
+        "c_quantity_reduction",
+        "c_queue_improvement",
+        "c_level_span",
+        "theta_incident_strength",
+        "theta_chain_length",
+        "c_marketability_gain",
+        "c_state_response_ratio",
+        "c_z",
+    }
+)
 AGGREGATION_SHARE_FIELDS = {
     "count": "share_count",
     "qty": "share_qty",
@@ -151,11 +164,14 @@ class ScoreParameters:
     theta_bbo_ticks: float = 1.0
     theta_marketability_ticks: float = 1.0
     c_price: float = 1.0
-    c_depth: float = 1.0
-    c_queue: float = 1.0
-    c_levels: float = 1.0
-    c_group: float = 1.0
-    c_x: float = 1.0
+    c_depth_consumption: float = 1.0
+    c_quantity_reduction: float = 1.0
+    c_queue_improvement: float = 1.0
+    c_level_span: float = 1.0
+    theta_incident_strength: float = 1.0
+    theta_chain_length: float = 1.0
+    c_marketability_gain: float = 1.0
+    c_state_response_ratio: float = 1.0
     c_z: float = 1.0
     same_level_theta_ticks: float = 1.0
     w_t: float = 1.0
@@ -177,11 +193,14 @@ class ScoreParameters:
             "theta_bbo_ticks",
             "theta_marketability_ticks",
             "c_price",
-            "c_depth",
-            "c_queue",
-            "c_levels",
-            "c_group",
-            "c_x",
+            "c_depth_consumption",
+            "c_quantity_reduction",
+            "c_queue_improvement",
+            "c_level_span",
+            "theta_incident_strength",
+            "theta_chain_length",
+            "c_marketability_gain",
+            "c_state_response_ratio",
             "c_z",
             "same_level_theta_ticks",
         )
@@ -222,8 +241,20 @@ class ScoreParameters:
     ) -> "ScoreParameters":
         if _contains_pending_calibration(values):
             raise ValueError("cannot resolve pending_calibration parameter set")
+        artifact_schema_version = str(values.get("__artifact_schema_version", ""))
+        ambiguous_legacy = {
+            "c_depth",
+            "c_queue",
+            "c_levels",
+            "c_group",
+            "c_x",
+        }.intersection(values)
+        if ambiguous_legacy and artifact_schema_version != "formal_kernel_params_v1":
+            raise ValueError(
+                "legacy parameter alias requires the explicit formal_kernel_params_v1 "
+                f"reader: {sorted(ambiguous_legacy)}"
+            )
         theta_time = _mapping_number(values, "theta_time", default=1.0)
-        theta_other = _mapping_number(values, "theta_other", default=theta_time)
         wall = _mapping_number(values, "theta_wall_seconds", default=theta_time)
         scale = str(registered_scale or values.get("registered_scale") or "")
         if scale.startswith("scale_"):
@@ -235,7 +266,7 @@ class ScoreParameters:
                 raise ValueError(f"invalid registered millisecond scale: {scale!r}") from exc
         return cls(
             theta_wall_seconds=wall,
-            theta_events=_mapping_number(values, "theta_events", default=theta_other),
+            theta_events=_mapping_number(values, "theta_events", default=1.0),
             p=_mapping_number(values, "p", default=1.0),
             theta_qty=_mapping_number(values, "theta_qty", default=1.0),
             theta_price=_mapping_number(values, "theta_price", default=1.0),
@@ -254,20 +285,55 @@ class ScoreParameters:
                 "c_price",
                 default=_mapping_number(values, "theta_price", default=1.0),
             ),
-            c_depth=_mapping_number(
+            c_depth_consumption=_canonical_or_legacy_number(
                 values,
-                "c_depth",
-                default=_mapping_number(values, "theta_qty", default=1.0),
+                "c_depth_consumption",
+                legacy="c_depth",
+                artifact_schema_version=artifact_schema_version,
             ),
-            c_queue=_mapping_number(
+            c_quantity_reduction=_canonical_or_legacy_number(
                 values,
-                "c_queue",
-                default=_mapping_number(values, "theta_qty", default=1.0),
+                "c_quantity_reduction",
+                legacy="c_depth",
+                artifact_schema_version=artifact_schema_version,
             ),
-            c_levels=_mapping_number(values, "c_levels", default=theta_other),
-            c_group=_mapping_number(values, "c_group", default=theta_other),
-            c_x=_mapping_number(values, "c_x", default=theta_other),
-            c_z=_mapping_number(values, "c_z", default=theta_other),
+            c_queue_improvement=_canonical_or_legacy_number(
+                values,
+                "c_queue_improvement",
+                legacy="c_queue",
+                artifact_schema_version=artifact_schema_version,
+            ),
+            c_level_span=_canonical_or_legacy_number(
+                values,
+                "c_level_span",
+                legacy="c_levels",
+                artifact_schema_version=artifact_schema_version,
+            ),
+            theta_incident_strength=_canonical_or_legacy_number(
+                values,
+                "theta_incident_strength",
+                legacy="c_x",
+                artifact_schema_version=artifact_schema_version,
+            ),
+            theta_chain_length=_canonical_or_legacy_number(
+                values,
+                "theta_chain_length",
+                legacy="c_group",
+                artifact_schema_version=artifact_schema_version,
+            ),
+            c_marketability_gain=_canonical_or_legacy_number(
+                values,
+                "c_marketability_gain",
+                legacy="c_x",
+                artifact_schema_version=artifact_schema_version,
+            ),
+            c_state_response_ratio=_canonical_or_legacy_number(
+                values,
+                "c_state_response_ratio",
+                legacy="c_x",
+                artifact_schema_version=artifact_schema_version,
+            ),
+            c_z=_mapping_number(values, "c_z", default=1.0),
             same_level_theta_ticks=_mapping_number(
                 values, "same_level_theta_ticks", default=1.0
             ),
@@ -2067,7 +2133,8 @@ def _merge_frozen_parameters(
 ) -> Mapping[str, object]:
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
-    if frozen.get("schema_version") != "formal_kernel_params_v1":
+    schema_version = frozen.get("schema_version")
+    if schema_version not in {"formal_kernel_params_v1", "formal_kernel_params_v2"}:
         raise ValueError("unsupported frozen parameter schema_version")
     calibration = frozen.get("calibration")
     if not isinstance(calibration, Mapping):
@@ -2100,6 +2167,13 @@ def _merge_frozen_parameters(
             raise ValueError(f"frozen overlay references unknown parameter set {params_id!r}")
         if not isinstance(values, Mapping):
             raise ValueError(f"frozen parameter set {params_id!r} must be a mapping")
+        if schema_version == "formal_kernel_params_v2":
+            missing_scales = CANONICAL_STRUCTURAL_SCALE_FIELDS.difference(values)
+            if missing_scales:
+                raise ValueError(
+                    f"frozen v2 parameter set {params_id!r} is missing independent "
+                    f"scales: {sorted(missing_scales)}"
+                )
         base = base_sets[params_id]
         if not isinstance(base, dict):
             raise ValueError(f"preregister parameter set {params_id!r} must be a mapping")
@@ -2115,6 +2189,18 @@ def _merge_frozen_parameters(
             if not math.isfinite(number) or number < 0:
                 raise ValueError(f"frozen {params_id}.{key} must be finite and non-negative")
             base[key] = value
+        if schema_version == "formal_kernel_params_v2":
+            for legacy in (
+                "theta_time",
+                "theta_other",
+                "c_depth",
+                "c_queue",
+                "c_levels",
+                "c_group",
+                "c_x",
+            ):
+                base.pop(legacy, None)
+        base["__artifact_schema_version"] = str(schema_version)
     effective["frozen_parameter_overlay"] = {
         "schema_version": frozen.get("schema_version"),
         "params_version": frozen.get("params_version"),
@@ -2128,6 +2214,25 @@ def _mapping_number(values: Mapping[str, object], key: str, *, default: float) -
     if value == "pending_calibration":
         raise ValueError(f"{key} is pending_calibration")
     return _positive(value, key)
+
+
+def _canonical_or_legacy_number(
+    values: Mapping[str, object],
+    canonical: str,
+    *,
+    legacy: str,
+    artifact_schema_version: str,
+    default: float = 1.0,
+) -> float:
+    if canonical in values:
+        return _mapping_number(values, canonical, default=default)
+    if legacy in values:
+        if artifact_schema_version != "formal_kernel_params_v1":
+            raise ValueError(
+                f"legacy parameter alias {legacy!r} requires formal_kernel_params_v1"
+            )
+        return _mapping_number(values, legacy, default=default)
+    return _positive(default, canonical)
 
 
 def _mapping_non_negative(values: Mapping[str, object], key: str, *, default: float) -> float:

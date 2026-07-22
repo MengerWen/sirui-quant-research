@@ -284,7 +284,7 @@ def build_nonrandom_stock_day(
         chain_artifact,
         artifact,
         placebo=config.placebo,
-        c_group=run_params.c_group,
+        theta_chain_length=run_params.theta_chain_length,
         c_price=run_params.c_price,
     )
     run_scores, run_anchors = _run_order_scores(
@@ -336,7 +336,7 @@ def calibrate_nonrandom_run(
     sufficient: PlaceboSufficientArtifact,
     *,
     placebo: PlaceboConfig,
-    c_group: float,
+    theta_chain_length: float,
     c_price: float,
 ) -> NonrandomRunCalibration:
     """Conditionally randomize chain components, never individual channels."""
@@ -387,7 +387,10 @@ def calibrate_nonrandom_run(
             ]
         )
         components = [
-            sat(max(int(chain.node_count) - 2, 0), c=float(c_group)),
+            sat(
+                max(int(chain.node_count) - 2, 0),
+                c=float(theta_chain_length),
+            ),
             float(chain.edge_quality_q20),
             float(chain.quantity_conservation),
             path,

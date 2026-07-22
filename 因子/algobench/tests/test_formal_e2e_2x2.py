@@ -199,8 +199,9 @@ def _calibrated_document() -> dict[str, object]:
                 "p": 1.0,
                 "theta_bbo_ticks": 1.0,
                 "theta_marketability_ticks": 1.0,
-                "c_depth": 1.0,
-                "c_levels": 1.0,
+                "c_depth_consumption": 1.0,
+                "c_quantity_reduction": 1.0,
+                "c_level_span": 1.0,
             }
         )
     return document

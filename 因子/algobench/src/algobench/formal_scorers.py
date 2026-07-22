@@ -364,7 +364,7 @@ def score_cancel_burst_membership(
             if mean is None or std is None:
                 continue
             excess = max((local - mean) / (std + 1e-12), 0.0)
-            value = sat(excess, c=params.c_x)
+            value = sat(excess, c=params.c_z)
             if value > best:
                 best = value
                 best_anchor = bucket_end_by_event[key]
@@ -635,7 +635,7 @@ def score_queue_optimizing_run(
             continue
         scores[str(chain.chain_id)] = (
             float(chain.edge_quality_q20)
-            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
             * float(chain.quantity_conservation)
             * (sum(improvements) / len(improvements))
         )
@@ -854,7 +854,9 @@ def score_depth_consuming(
         if depth is None or submitted is None:
             return math.nan
         fast_fill_qty = submitted * speed
-        return marketable * sat(fast_fill_qty / (depth + 1e-12), c=params.c_depth)
+        return marketable * sat(
+            fast_fill_qty / (depth + 1e-12), c=params.c_depth_consumption
+        )
 
     return _row_scores(artifacts, "depth_consuming", score)
 
@@ -873,7 +875,7 @@ def score_multi_level_sweep(
             for event in trades
             if _optional_positive(event.get("price_tick")) is not None
         }
-        level_evidence = sat(max(len(levels) - 1, 0), c=params.c_levels)
+        level_evidence = sat(max(len(levels) - 1, 0), c=params.c_level_span)
         return marketable * min(1.0, speed) * level_evidence
 
     return _row_scores(artifacts, "multi_level_sweep", score)
@@ -887,7 +889,7 @@ def score_aggressive_burst(
     cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
     scores: dict[str, float] = {}
     for cluster in cluster_artifact.clusters.itertuples(index=False):
-        length = sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+        length = sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
         quality = _geometric_mean(
             [
                 float(cluster.edge_time_quality_mean),
@@ -909,7 +911,7 @@ def score_child_execution_sequence(
     cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
     scores: dict[str, float] = {}
     for cluster in cluster_artifact.clusters.itertuples(index=False):
-        length = sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+        length = sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
         relation = 0.5 + 0.5 * max(
             float(cluster.state_response),
             float(cluster.market_volume_alignment),
@@ -940,7 +942,7 @@ def score_liquidity_switching_cycle(
             scores[str(chain.chain_id)] = math.nan
             continue
         increases = [max(path[index] - path[index - 1], 0.0) for index in range(1, len(path))]
-        switch = sat(sum(increases), c=params.c_x)
+        switch = sat(sum(increases), c=params.c_marketability_gain)
         passive_start = 1.0 - path[0]
         aggressive_finish = max(path[1:], default=path[0])
         motif = _geometric_mean(
@@ -948,7 +950,7 @@ def score_liquidity_switching_cycle(
         )
         scores[str(chain.chain_id)] = (
             float(chain.edge_quality_q20)
-            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
             * motif
         )
     return _chain_output(
@@ -969,7 +971,7 @@ def score_soft_run_membership(
         scores[int(edge.cancel_order_id)] += quality
         scores[int(edge.replacement_order_id)] += quality
     for order_id, value in list(scores.items()):
-        scores[order_id] = sat(value, c=params.c_x)
+        scores[order_id] = sat(value, c=params.theta_incident_strength)
     return _chain_node_output(
         artifacts,
         "soft_run_membership",
@@ -986,7 +988,7 @@ def score_long_run_saturation(
     chain_artifact = _chain_artifact(artifacts, params)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_mean)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         for chain in chain_artifact.chains.itertuples(index=False)
     }
     return _chain_output(artifacts, "long_run_saturation", chain_artifact, scores)
@@ -1000,7 +1002,7 @@ def score_high_confidence_run(
     chain_artifact = _chain_artifact(artifacts, params)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_q20)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         for chain in chain_artifact.chains.itertuples(index=False)
     }
     return _chain_output(artifacts, "high_confidence_run", chain_artifact, scores)
@@ -1014,7 +1016,7 @@ def score_repricing_run(
     chain_artifact = _chain_artifact(artifacts, params)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_mean)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         * float(chain.repricing_edge_fraction)
         * float(chain.price_direction_consistency)
         * sat(float(chain.absolute_price_change_mean), c=params.c_price)
@@ -1037,7 +1039,7 @@ def score_bbo_following_run(
             continue
         scores[str(chain.chain_id)] = (
             float(chain.edge_quality_q20)
-            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
             * float(chain.repricing_edge_fraction)
             * math.exp(-residual / params.theta_bbo_ticks)
         )
@@ -1052,7 +1054,7 @@ def score_cost_saving_run(
     chain_artifact = _chain_artifact(artifacts, params)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_mean)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         * float(chain.quantity_conservation)
         * float(chain.completion_ratio)
         * float(chain.price_direction_consistency)
@@ -1078,11 +1080,11 @@ def score_aggressive_escalation_run(
         )
         urgency = max(
             sat(float(chain.aggressive_price_change_total), c=params.c_price),
-            sat(marketability_gain, c=params.c_x),
+            sat(marketability_gain, c=params.c_marketability_gain),
         )
         scores[str(chain.chain_id)] = (
             float(chain.edge_quality_mean)
-            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
             * float(chain.quantity_conservation)
             * float(chain.price_direction_consistency)
             * urgency
@@ -1100,7 +1102,7 @@ def score_execution_completing_run(
     chain_artifact = _chain_artifact(artifacts, params)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_mean)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         * float(chain.quantity_conservation)
         * float(chain.completion_ratio)
         for chain in chain_artifact.chains.itertuples(index=False)
@@ -1119,7 +1121,7 @@ def score_state_adaptive_run(
     state_response = _chain_state_response(artifacts, params, chain_artifact)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_q20)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         * state_response.get(str(chain.chain_id), 0.0)
         for chain in chain_artifact.chains.itertuples(index=False)
     }
@@ -1258,7 +1260,7 @@ def score_reactive_nonperiodic_run(
         nonperiodicity = _interval_nonperiodicity(intervals)
         scores[str(chain.chain_id)] = (
             float(chain.edge_quality_q20)
-            * sat(max(int(chain.node_count) - 1, 0), c=params.c_group)
+            * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
             * state_response.get(str(chain.chain_id), 0.0)
             * nonperiodicity
         )
@@ -1463,7 +1465,9 @@ def score_iceberg_like_replenishment(
                     else pd.Timestamp(new.submit_ts),
                 )
             )
-    evidence = _connected_link_evidence(links, params.c_group, "replenishment")
+    evidence = _connected_link_evidence(
+        links, params.theta_chain_length, "replenishment"
+    )
     return _run_evidence_output(
         artifacts, "iceberg_like_replenishment", evidence
     )
@@ -1480,7 +1484,7 @@ def score_ctrl_periodic_slicing(
         cv = float(cluster.interval_cv)
         periodicity = 0.0 if not math.isfinite(cv) else 1.0 / (1.0 + cv)
         scores[str(cluster.cluster_id)] = (
-            sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+            sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
             * periodicity
             * (1.0 - float(cluster.state_response))
         )
@@ -1500,7 +1504,7 @@ def score_ctrl_fixed_clip(
     for cluster in cluster_artifact.clusters.itertuples(index=False):
         repost = max((repost_by_order.get(int(value), 0.0) for value in cluster.order_ids), default=0.0)
         scores[str(cluster.cluster_id)] = (
-            sat(max(int(cluster.node_count) - 1, 0), c=params.c_group)
+            sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
             * float(cluster.quantity_stability)
             * (1.0 - float(cluster.state_response))
             * (1.0 - repost)
@@ -1518,7 +1522,7 @@ def score_ctrl_volume_participation(
     cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
     scores = {
         str(cluster.cluster_id): sat(
-            max(int(cluster.node_count) - 1, 0), c=params.c_group
+            max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length
         )
         * float(cluster.market_volume_alignment)
         for cluster in cluster_artifact.clusters.itertuples(index=False)
@@ -2382,9 +2386,8 @@ def _aggressive_cluster_artifact(
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
             p=params.p,
-            c_group=params.c_group,
-            c_depth=params.c_depth,
-            c_x=params.c_x,
+            c_depth_consumption=params.c_depth_consumption,
+            c_state_response_ratio=params.c_state_response_ratio,
         )
 
     if workspace is None:
@@ -2954,7 +2957,6 @@ def _burst_evidence(
     if isinstance(reduction_result, PairReductionResult):
         spec = BurstReductionSpec(
             signature=PairScoreSignature.from_parameters(params),
-            c_group=params.c_group,
         )
         streamed = reduction_result.burst_evidence.get(spec)
         if streamed is not None and scoring_mode == "stream":
@@ -2978,12 +2980,13 @@ def _burst_evidence(
             parent[max(root_left, root_right)] = min(root_left, root_right)
 
     def close_edges(batch: pd.DataFrame) -> pd.DataFrame:
+        horizon_multiplier = (-math.log(0.01)) ** (1.0 / params.p)
         return batch.loc[
             pd.to_numeric(batch["abs_delta_t_seconds"], errors="coerce").le(
-                params.theta_wall_seconds * params.c_group
+                params.theta_wall_seconds * horizon_multiplier
             )
             & pd.to_numeric(batch["abs_delta_event_count"], errors="coerce").le(
-                params.theta_events * params.c_group
+                params.theta_events * horizon_multiplier
             )
         ]
 
@@ -3179,7 +3182,7 @@ def _queue_improvement(
     if old_ahead <= 0.0:
         return 0.0
     fraction = max(old_ahead - new_ahead, 0.0) / old_ahead
-    return sat(fraction, c=params.c_queue)
+    return sat(fraction, c=params.c_queue_improvement)
 
 
 def _queue_order_actions(
@@ -3771,7 +3774,10 @@ def _response_action_profile(
     old_qty = _optional_positive(edge.cancel_remaining_before)
     new_qty = _optional_non_negative(edge.replacement_submit_qty)
     quantity_reduction = (
-        sat(max(old_qty - new_qty, 0.0) / old_qty, c=params.c_depth)
+        sat(
+            max(old_qty - new_qty, 0.0) / old_qty,
+            c=params.c_quantity_reduction,
+        )
         if old_qty is not None and new_qty is not None
         else 0.0
     )

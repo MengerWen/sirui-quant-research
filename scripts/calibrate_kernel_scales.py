@@ -69,22 +69,209 @@ from algobench.paths import (  # noqa: E402
 DEFAULT_SEED = 20260716
 PAIR_CANDIDATE_BATCH_SIZE = 250_000
 CALIBRATION_DIAGNOSTIC_ROWS = 100_000
-FROZEN_SCHEMA_VERSION = "formal_kernel_params_v1"
+FROZEN_SCHEMA_VERSION = "formal_kernel_params_v2"
 FROZEN_PARAMS_VERSION = "params_set01_frozen"
 FROZEN_PARAMETER_SET_IDS = (
+    "params_set01",
+    "params_set02",
+    "params_set03c",
+    "params_set04b",
+    "params_set05",
+    "params_set06",
+    "params_set07",
+    "params_set08",
+    "params_set09",
     "params_set10",
     "params_set11",
     "params_set12",
     "params_set13",
     "params_set14",
     "params_set15",
+    "params_set16",
     "params_set17",
     "params_set18",
     "params_set19",
     "params_set20",
     "params_set21",
+    "params_set22",
+    "params_set23",
+    "params_set24",
+    "params_set25",
+    "params_set26",
+    "params_set27",
+    "params_set28",
+    "params_set29",
+    "params_set30",
+    "params_set31",
+    "params_set32",
+    "params_set33",
+    "params_set34",
+    "params_set35",
+    "params_set36",
+    "params_set37",
+    "params_set38",
+    "params_set40",
+    "params_set41",
+    "params_set42",
+    "params_set43",
+    "params_set43_formal_v2",
+    "params_set44",
+    "params_set45",
+    "params_set46",
+    "params_set47",
+    "params_set50",
+    "params_set51",
+    "params_set52",
+    "params_set53",
+    "params_set54",
+    "params_set55",
+    "params_set56",
+    "params_set57",
+    "params_set58",
     "params_set58_pairing",
+    "params_set58_simple",
 )
+STABLE_PLATEAU_QUANTILES = tuple(round(value / 100, 2) for value in range(10, 91, 5))
+STABLE_PLATEAU_FRACTION = 0.95
+HALF_SATURATION_LOG2 = math.log(2.0)
+
+
+@dataclass(frozen=True)
+class StructuralScaleResult:
+    scale: float
+    x_star: float | None
+    source_level: str
+    n_events: int
+    n_stock_days: int
+    n_distinct_dates: int
+    separation: float | None = None
+    quantiles: tuple[float, ...] = STABLE_PLATEAU_QUANTILES
+    plateau_fraction: float = STABLE_PLATEAU_FRACTION
+    fallback_default_not_calibrated: bool = False
+
+
+def half_saturation_scale(x_star: float) -> float:
+    value = float(x_star)
+    if not math.isfinite(value) or value <= 0.0:
+        raise ValueError("half-saturation point must be finite and positive")
+    return value / HALF_SATURATION_LOG2
+
+
+def stable_plateau_half_saturation(
+    real: pd.Series,
+    placebo: pd.Series,
+    *,
+    separation_kind: str,
+    fallback_default: float | None = None,
+) -> StructuralScaleResult:
+    """Select the smallest positive point on the fixed 95% plateau."""
+
+    if separation_kind not in {"cdf", "survival"}:
+        raise ValueError("separation_kind must be cdf or survival")
+    real_values = _positive_finite_values(real)
+    placebo_values = _positive_finite_values(placebo)
+    if real_values.size == 0 or placebo_values.size == 0:
+        if fallback_default is None:
+            raise ValueError("stable plateau calibration requires positive distributions")
+        return _default_structural_scale(fallback_default)
+    candidates = np.unique(
+        np.quantile(real_values, np.asarray(STABLE_PLATEAU_QUANTILES, dtype="float64"))
+    )
+    candidates = candidates[np.isfinite(candidates) & (candidates > 0.0)]
+    separations: list[float] = []
+    for cutoff in candidates:
+        if separation_kind == "cdf":
+            value = float(
+                np.mean(real_values <= cutoff) - np.mean(placebo_values <= cutoff)
+            )
+        else:
+            value = float(
+                np.mean(real_values >= cutoff) - np.mean(placebo_values >= cutoff)
+            )
+        separations.append(max(value, 0.0))
+    selected, maximum = _smallest_contiguous_plateau_cutoff(
+        candidates, separations
+    )
+    return StructuralScaleResult(
+        scale=half_saturation_scale(selected),
+        x_star=selected,
+        source_level="market_placebo",
+        n_events=int(real_values.size),
+        n_stock_days=0,
+        n_distinct_dates=0,
+        separation=maximum,
+    )
+
+
+def robust_stock_day_half_saturation(
+    observations: pd.DataFrame,
+    *,
+    value_column: str,
+    fallback_default: float | None = None,
+) -> StructuralScaleResult:
+    required = {"date", "code", value_column}
+    missing = sorted(required.difference(observations.columns))
+    if missing:
+        raise KeyError(f"structural observations are missing columns: {missing}")
+    frame = observations.loc[:, ["date", "code", value_column]].copy()
+    frame[value_column] = pd.to_numeric(frame[value_column], errors="coerce")
+    frame = frame.loc[
+        frame[value_column].notna()
+        & np.isfinite(frame[value_column])
+        & frame[value_column].gt(0.0)
+    ]
+    if frame.empty:
+        if fallback_default is None:
+            raise ValueError("structural calibration has no positive observations")
+        return _default_structural_scale(fallback_default)
+    stock_day = frame.groupby(["date", "code"], sort=True)[value_column].median()
+    x_star = float(stock_day.median())
+    return StructuralScaleResult(
+        scale=half_saturation_scale(x_star),
+        x_star=x_star,
+        source_level="market_stock_day_robust_center",
+        n_events=int(len(frame)),
+        n_stock_days=int(len(stock_day)),
+        n_distinct_dates=int(frame["date"].astype(str).nunique()),
+    )
+
+
+def _default_structural_scale(value: float) -> StructuralScaleResult:
+    number = float(value)
+    if not math.isfinite(number) or number <= 0.0:
+        raise ValueError("registered structural default must be finite and positive")
+    return StructuralScaleResult(
+        scale=number,
+        x_star=None,
+        source_level="registered_default",
+        n_events=0,
+        n_stock_days=0,
+        n_distinct_dates=0,
+        fallback_default_not_calibrated=True,
+    )
+
+
+def _positive_finite_values(values: pd.Series) -> np.ndarray:
+    numeric = pd.to_numeric(values, errors="coerce").to_numpy(dtype="float64")
+    return numeric[np.isfinite(numeric) & (numeric > 0.0)]
+
+
+def _smallest_contiguous_plateau_cutoff(
+    candidates: Sequence[float], separations: Sequence[float]
+) -> tuple[float, float]:
+    if len(candidates) == 0 or len(candidates) != len(separations):
+        raise ValueError("stable plateau candidates and separations are invalid")
+    values = np.asarray(separations, dtype="float64")
+    maximum = float(np.max(values))
+    threshold = maximum * STABLE_PLATEAU_FRACTION
+    maximizer = int(np.argmax(values))
+    start = maximizer
+    while start > 0 and values[start - 1] + 1e-15 >= threshold:
+        start -= 1
+    selected = float(candidates[start])
+    if not math.isfinite(selected) or selected <= 0.0:
+        raise ValueError("stable plateau did not produce a positive cutoff")
+    return selected, maximum
 
 
 @dataclass(frozen=True)
@@ -99,6 +286,7 @@ class CalibrationResult:
     scale_mid_events: float
     scale_long_events: float
     theta_qty: float
+    theta_qty_fallback_default_not_calibrated: bool
     quantity_separation: float
     quantity_cutoff: float
     theta_price: float
@@ -178,7 +366,7 @@ def _calibration_result_from_prepared(
         real["abs_log_qty_ratio_cancelled"], errors="coerce"
     ).dropna()
     permuted_qty = prepared.permuted_abs_log_qty.dropna()
-    theta_qty, separation, cutoff = _quantity_separation_scale(
+    theta_qty, separation, cutoff, theta_qty_fallback = _quantity_separation_scale(
         real_qty, permuted_qty
     )
     price_distance = pd.to_numeric(
@@ -199,6 +387,7 @@ def _calibration_result_from_prepared(
         scale_mid_events=mid_events,
         scale_long_events=long_events,
         theta_qty=theta_qty,
+        theta_qty_fallback_default_not_calibrated=theta_qty_fallback,
         quantity_separation=separation,
         quantity_cutoff=cutoff,
         theta_price=theta_price,
@@ -766,7 +955,7 @@ def _calibration_result_from_external(
         )
         for level in (0.25, 0.5, 0.75)
     )
-    theta_qty, separation, cutoff = _sqlite_quantity_separation_scale(
+    theta_qty, separation, cutoff, theta_qty_fallback = _sqlite_quantity_separation_scale(
         connection
     )
     theta_price = _sqlite_positive_median(
@@ -796,6 +985,7 @@ def _calibration_result_from_external(
         scale_mid_events=events[1],
         scale_long_events=events[2],
         theta_qty=theta_qty,
+        theta_qty_fallback_default_not_calibrated=theta_qty_fallback,
         quantity_separation=separation,
         quantity_cutoff=cutoff,
         theta_price=theta_price,
@@ -897,21 +1087,19 @@ def _sqlite_positive_median(
 
 def _sqlite_quantity_separation_scale(
     connection: sqlite3.Connection,
-) -> tuple[float, float, float]:
+) -> tuple[float, float, float, bool]:
     real_count = int(
         connection.execute(
-            "SELECT COUNT(*) FROM quantity_values WHERE kind = 0"
+            "SELECT COUNT(*) FROM quantity_values WHERE kind = 0 AND value > 0"
         ).fetchone()[0]
     )
     permuted_count = int(
         connection.execute(
-            "SELECT COUNT(*) FROM quantity_values WHERE kind = 1"
+            "SELECT COUNT(*) FROM quantity_values WHERE kind = 1 AND value > 0"
         ).fetchone()[0]
     )
     if real_count == 0 or permuted_count == 0:
-        raise ValueError(
-            "quantity calibration requires real and permuted distributions"
-        )
+        return 1.0, 0.0, HALF_SATURATION_LOG2, True
     thresholds = sorted(
         {
             _sqlite_quantile(
@@ -919,21 +1107,12 @@ def _sqlite_quantity_separation_scale(
                 table="quantity_values",
                 column="value",
                 quantile=float(level),
+                where="kind = 0 AND value > 0",
             )
-            for level in np.linspace(0.05, 0.95, 91)
+            for level in STABLE_PLATEAU_QUANTILES
         }
     )
-    best_cutoff = max(
-        _sqlite_positive_median(
-            connection,
-            table="quantity_values",
-            column="value",
-            fallback=1.0,
-            where="kind = 0",
-        ),
-        1e-6,
-    )
-    best_separation = -math.inf
+    separations: list[float] = []
     for threshold in thresholds:
         cutoff = max(float(threshold), 1e-6)
         real_below = int(
@@ -941,7 +1120,7 @@ def _sqlite_quantity_separation_scale(
                 """
                 SELECT COUNT(*)
                 FROM quantity_values
-                WHERE kind = 0 AND value <= ?
+                WHERE kind = 0 AND value > 0 AND value <= ?
                 """,
                 (cutoff,),
             ).fetchone()[0]
@@ -951,21 +1130,19 @@ def _sqlite_quantity_separation_scale(
                 """
                 SELECT COUNT(*)
                 FROM quantity_values
-                WHERE kind = 1 AND value <= ?
+                WHERE kind = 1 AND value > 0 AND value <= ?
                 """,
                 (cutoff,),
             ).fetchone()[0]
         )
-        separation = (
-            real_below / real_count - permuted_below / permuted_count
+        separations.append(
+            max(real_below / real_count - permuted_below / permuted_count, 0.0)
         )
-        if separation > best_separation + 1e-15:
-            best_separation = separation
-            best_cutoff = cutoff
-    if not math.isfinite(best_separation):
-        best_separation = 0.0
-    theta = max(best_cutoff / math.log(2.0), 1e-6)
-    return theta, max(best_separation, 0.0), best_cutoff
+    best_cutoff, best_separation = _smallest_contiguous_plateau_cutoff(
+        thresholds, separations
+    )
+    theta = max(half_saturation_scale(best_cutoff), 1e-6)
+    return theta, best_separation, best_cutoff, False
 
 
 def _accumulator_candidate_hash(
@@ -1170,28 +1347,19 @@ def _three_quantiles(values: pd.Series) -> tuple[float, float, float]:
 
 def _quantity_separation_scale(
     real: pd.Series, permuted: pd.Series
-) -> tuple[float, float, float]:
+) -> tuple[float, float, float, bool]:
     if real.empty or permuted.empty:
         raise ValueError("quantity calibration requires real and permuted distributions")
-    combined = pd.concat([real, permuted], ignore_index=True).astype("float64")
-    thresholds = np.unique(combined.quantile(np.linspace(0.05, 0.95, 91)).to_numpy())
-    best_cutoff = max(_positive_median(real, fallback=1.0), 1e-6)
-    best_separation = -math.inf
-    real_values = real.to_numpy(dtype="float64")
-    permuted_values = permuted.to_numpy(dtype="float64")
-    for threshold in thresholds:
-        cutoff = max(float(threshold), 1e-6)
-        separation = float(
-            np.mean(real_values <= cutoff) - np.mean(permuted_values <= cutoff)
-        )
-        if separation > best_separation + 1e-15:
-            best_separation = separation
-            best_cutoff = cutoff
-    if not math.isfinite(best_separation):
-        best_separation = 0.0
-    # Freeze theta so the maximum-separation cutoff receives Kq=0.5.
-    theta = max(best_cutoff / math.log(2.0), 1e-6)
-    return theta, max(best_separation, 0.0), best_cutoff
+    result = stable_plateau_half_saturation(
+        real,
+        permuted,
+        separation_kind="cdf",
+        fallback_default=1.0,
+    )
+    if result.x_star is None:
+        return result.scale, 0.0, result.scale * HALF_SATURATION_LOG2, True
+    assert result.separation is not None
+    return result.scale, result.separation, result.x_star, False
 
 
 def _positive_median(values: pd.Series, *, fallback: float) -> float:
@@ -1208,20 +1376,26 @@ def _frozen_document(
     window_spec: FactorWindowSpec | None = None,
 ) -> dict[str, object]:
     common = {
-        "theta_time": result.scale_mid_seconds,
         "theta_wall_seconds": result.scale_mid_seconds,
         "theta_events": result.scale_mid_events,
         "theta_qty": result.theta_qty,
         "theta_price": result.theta_price,
         "theta_bbo_ticks": result.theta_bbo_ticks,
         "theta_marketability_ticks": result.theta_bbo_ticks,
-        "theta_other": result.scale_mid_seconds,
         "p": 1.0,
         "w_t": 1.0,
         "w_q": 1.0,
         "w_p": 1.0,
         "c_price": result.theta_price,
-        "c_group": 1.0,
+        "c_depth_consumption": 1.0,
+        "c_quantity_reduction": 1.0,
+        "c_queue_improvement": 1.0,
+        "c_level_span": 1.0,
+        "theta_incident_strength": 1.0,
+        "theta_chain_length": 1.0,
+        "c_marketability_gain": 1.0,
+        "c_state_response_ratio": 1.0,
+        "c_z": 1.0,
         "group_max_orders": 6,
         "same_level_theta_ticks": 1.0,
     }
@@ -1239,6 +1413,45 @@ def _frozen_document(
         "scale_mid_events": result.scale_mid_events,
         "scale_long_events": result.scale_long_events,
         "frozen_scale": "mid",
+        "stable_plateau_quantiles": list(STABLE_PLATEAU_QUANTILES),
+        "stable_plateau_fraction": STABLE_PLATEAU_FRACTION,
+        "parameter_provenance": {
+            "theta_wall_seconds": "data_calibrated_mid_quantile",
+            "theta_events": "data_calibrated_mid_quantile",
+            "theta_qty": (
+                "registered_default_not_calibrated"
+                if result.theta_qty_fallback_default_not_calibrated
+                else "data_calibrated_stable_plateau"
+            ),
+            "theta_price": "data_calibrated_positive_median",
+            "theta_bbo_ticks": "data_calibrated_positive_median_floor_one",
+            "theta_marketability_ticks": "equal_theta_bbo_ticks",
+            "c_price": "data_calibrated_positive_median",
+            "c_depth_consumption": "registered_default_not_calibrated",
+            "c_quantity_reduction": "registered_default_not_calibrated",
+            "c_queue_improvement": "registered_default_not_calibrated",
+            "c_level_span": "registered_default_not_calibrated",
+            "theta_incident_strength": "registered_default_not_calibrated",
+            "theta_chain_length": "registered_default_not_calibrated",
+            "c_marketability_gain": "registered_default_not_calibrated",
+            "c_state_response_ratio": "registered_default_not_calibrated",
+            "c_z": "fixed_one",
+        },
+        "fallback_default_not_calibrated": [
+            *(
+                ["theta_qty"]
+                if result.theta_qty_fallback_default_not_calibrated
+                else []
+            ),
+            "c_depth_consumption",
+            "c_quantity_reduction",
+            "c_queue_improvement",
+            "c_level_span",
+            "theta_incident_strength",
+            "theta_chain_length",
+            "c_marketability_gain",
+            "c_state_response_ratio",
+        ],
     }
     if window_spec is not None:
         calibration_metadata.update(

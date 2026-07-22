@@ -335,9 +335,8 @@ def build_aggressive_clusters(
     theta_events: float,
     theta_qty: float,
     p: float,
-    c_group: float,
-    c_depth: float,
-    c_x: float,
+    c_depth_consumption: float,
+    c_state_response_ratio: float,
 ) -> AggressiveClusterArtifact:
     """Cluster consecutive same-side orders with formally aggressive trades."""
 
@@ -345,9 +344,8 @@ def build_aggressive_clusters(
     event_scale = _positive(theta_events, "theta_events")
     qty_scale = _positive(theta_qty, "theta_qty")
     power = _positive(p, "p")
-    group_scale = _positive(c_group, "c_group")
-    depth_scale = _positive(c_depth, "c_depth")
-    response_scale = _positive(c_x, "c_x")
+    depth_scale = _positive(c_depth_consumption, "c_depth_consumption")
+    response_scale = _positive(c_state_response_ratio, "c_state_response_ratio")
     _require_columns(
         lifecycle,
         {
@@ -712,4 +710,3 @@ def _empty_aggressive_clusters() -> pd.DataFrame:
     result = pd.DataFrame(columns=AGGRESSIVE_CLUSTER_COLUMNS)
     result.attrs["aggressive_cluster_schema_version"] = AGGRESSIVE_CLUSTER_SCHEMA_VERSION
     return result
-
