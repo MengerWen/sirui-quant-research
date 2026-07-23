@@ -67,6 +67,7 @@ def test_q2_study_contract_is_fully_frozen():
         "worker_internal_threads": 1,
         "memory_max": "100G",
         "watchdog_timeout_seconds": 7200,
+        "watchdog_cpu_progress": True,
     }
     assert len(config.config_hash) == 64
 

@@ -95,6 +95,7 @@ class ProgressWatchdog:
     timeout_seconds: float | None
     check_interval_seconds: float
     paths: tuple[Path, ...] = ()
+    cpu_progress_min_usec: int | None = None
     clock: Callable[[], float] = time.monotonic
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _last_progress_monotonic: float = field(init=False)
@@ -105,6 +106,10 @@ class ProgressWatchdog:
     _triggered: bool = field(init=False, default=False)
     _trigger_ts: str | None = field(init=False, default=None)
     _idle_seconds_at_trigger: float | None = field(init=False, default=None)
+    _cpu_usage_baseline_usec: int | None = field(init=False, default=None)
+    _next_cpu_check: float | None = field(init=False, default=None)
+    _cpu_progress_marks: int = field(init=False, default=0)
+    _last_cpu_delta_usec: int | None = field(init=False, default=None)
 
     def __post_init__(self) -> None:
         now = self.clock()
@@ -129,6 +134,38 @@ class ProgressWatchdog:
             self._last_progress_monotonic = now
             self._last_progress_ts = _utc_now()
             self._last_progress_source = str(source)
+
+    def observe_cpu_usage(self, usage_usec: int | None) -> bool:
+        """Treat opt-in cgroup CPU growth as real compute progress."""
+
+        if (
+            not self.enabled
+            or self.cpu_progress_min_usec is None
+            or usage_usec is None
+        ):
+            return False
+        current = max(0, int(usage_usec))
+        now = self.clock()
+        with self._lock:
+            baseline = self._cpu_usage_baseline_usec
+            if baseline is None or current < baseline:
+                self._cpu_usage_baseline_usec = current
+                self._next_cpu_check = now + self.check_interval_seconds
+                self._last_cpu_delta_usec = 0
+                return False
+            if self._next_cpu_check is not None and now < self._next_cpu_check:
+                return False
+            delta = current - baseline
+            self._cpu_usage_baseline_usec = current
+            self._next_cpu_check = now + self.check_interval_seconds
+            self._last_cpu_delta_usec = delta
+            if self._triggered or delta < self.cpu_progress_min_usec:
+                return False
+            self._cpu_progress_marks += 1
+            self._last_progress_monotonic = now
+            self._last_progress_ts = _utc_now()
+            self._last_progress_source = "cgroup_cpu_usage"
+            return True
 
     def poll(self) -> bool:
         if not self.enabled:
@@ -177,6 +214,13 @@ class ProgressWatchdog:
                 "last_progress_source": self._last_progress_source,
                 "trigger_ts": self._trigger_ts,
                 "idle_seconds": idle_seconds,
+                "cpu_progress": {
+                    "enabled": self.cpu_progress_min_usec is not None,
+                    "min_delta_usec": self.cpu_progress_min_usec,
+                    "marks": self._cpu_progress_marks,
+                    "last_observed_delta_usec": self._last_cpu_delta_usec,
+                    "usage_baseline_usec": self._cpu_usage_baseline_usec,
+                },
             }
 
 
@@ -221,6 +265,20 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=[],
         help="file or directory whose metadata growth counts as progress",
+    )
+    parser.add_argument(
+        "--watchdog-cpu-progress",
+        action="store_true",
+        help=(
+            "count sustained cgroup CPU usage as progress for long-running "
+            "CPU-bound tasks"
+        ),
+    )
+    parser.add_argument(
+        "--watchdog-cpu-min-delta-seconds",
+        type=_positive_float,
+        default=1.0,
+        help="CPU seconds required before the watchdog records CPU progress",
     )
     parser.add_argument("command", nargs=argparse.REMAINDER)
     return parser
@@ -274,6 +332,21 @@ def _read_limit(path: Path) -> int | None:
 
 def _read_int(path: Path) -> int:
     return int(_read_text(path))
+
+
+def _read_cpu_usage_usec(scope: Path) -> int | None:
+    try:
+        rows = (scope / "cpu.stat").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for row in rows:
+        key, separator, value = row.partition(" ")
+        if key == "usage_usec" and separator:
+            try:
+                return int(value.strip())
+            except ValueError:
+                return None
+    return None
 
 
 def _watch_path_state(path: Path) -> tuple[object, ...]:
@@ -783,6 +856,20 @@ def _run_systemd(
             60.0,
         ),
         paths=tuple(getattr(args, "watchdog_path", ()) or ()),
+        cpu_progress_min_usec=(
+            int(
+                float(
+                    getattr(
+                        args,
+                        "watchdog_cpu_min_delta_seconds",
+                        1.0,
+                    )
+                )
+                * 1_000_000
+            )
+            if getattr(args, "watchdog_cpu_progress", False)
+            else None
+        ),
     )
     unit = f"guard-{args.name}-{run_id[:8]}.scope"
     temporary_root = scratch / "guard-tmp"
@@ -848,6 +935,7 @@ def _run_systemd(
             parent_sampled_peak = _read_int(parent / "memory.current")
             _atomic_write_text(start_file, "")
             watchdog.mark("command_started")
+            watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
             termination_reason: str | None = None
             while True:
                 scope_events_current = _read_events(scope)
@@ -871,6 +959,7 @@ def _run_systemd(
                     raise GuardError(
                         "systemd-run exited before sentinel recorded the command status"
                     )
+                watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
                 if watchdog.poll():
                     termination_reason = "no_progress_watchdog"
                     break

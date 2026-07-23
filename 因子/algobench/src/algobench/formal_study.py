@@ -47,6 +47,7 @@ EXPECTED_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
         "worker_internal_threads": 1,
         "memory_max": "100G",
         "watchdog_timeout_seconds": 7200,
+        "watchdog_cpu_progress": True,
     }
 )
 

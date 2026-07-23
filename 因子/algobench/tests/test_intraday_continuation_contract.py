@@ -36,6 +36,9 @@ def test_intraday_runner_executes_only_the_selected_formal_binding():
     assert "scripts/fetch_l1_turnover.py" not in text
     assert "scripts/build_liquidity_groups.py" not in text
     assert "q2_calibration_panel" not in text
+    assert "--watchdog-timeout 7200" in text
+    assert "--watchdog-cpu-progress" in text
+    assert "--watchdog-cpu-min-delta-seconds 1" in text
 
 
 def test_source_guard_evidence_requires_natural_success(tmp_path):

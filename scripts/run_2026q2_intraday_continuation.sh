@@ -131,6 +131,8 @@ guarded() {
     --manifest-out "$RUN_DIR/guards/$task_name.manifest_path" \
     --log "$RUN_DIR/logs/$task_name.log" \
     --watchdog-timeout 7200 \
+    --watchdog-cpu-progress \
+    --watchdog-cpu-min-delta-seconds 1 \
     --watchdog-path "$watchdog_path" -- "$@"
 }
 

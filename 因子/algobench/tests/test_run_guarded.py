@@ -163,6 +163,8 @@ def test_watchdog_defaults_to_two_hours(tmp_path) -> None:
 
     assert args.watchdog_timeout == 7200.0
     assert args.watchdog_check_interval == 60.0
+    assert args.watchdog_cpu_progress is False
+    assert args.watchdog_cpu_min_delta_seconds == 1.0
 
 
 def test_watchdog_tracks_log_and_watched_path_progress(tmp_path) -> None:
@@ -193,6 +195,44 @@ def test_watchdog_tracks_log_and_watched_path_progress(tmp_path) -> None:
     assert snapshot["triggered"] is True
     assert snapshot["termination_reason"] == "no_progress_watchdog"
     assert snapshot["idle_seconds"] == pytest.approx(10.0)
+
+
+def test_watchdog_tracks_opt_in_cgroup_cpu_progress() -> None:
+    clock = _Clock()
+    watchdog = guard.ProgressWatchdog(
+        timeout_seconds=10.0,
+        check_interval_seconds=10.0,
+        cpu_progress_min_usec=1_000_000,
+        clock=clock,
+    )
+
+    assert watchdog.observe_cpu_usage(10_000_000) is False
+    clock.value = 9.0
+    assert watchdog.observe_cpu_usage(10_900_000) is False
+    clock.value = 10.0
+    assert watchdog.observe_cpu_usage(11_000_000) is True
+    snapshot = watchdog.snapshot()
+    assert snapshot["last_progress_source"] == "cgroup_cpu_usage"
+    assert snapshot["cpu_progress"] == {
+        "enabled": True,
+        "min_delta_usec": 1_000_000,
+        "marks": 1,
+        "last_observed_delta_usec": 1_000_000,
+        "usage_baseline_usec": 11_000_000,
+    }
+    clock.value = 19.9
+    assert watchdog.poll() is False
+    clock.value = 20.0
+    assert watchdog.poll() is True
+
+
+def test_read_cpu_usage_usec(tmp_path) -> None:
+    (tmp_path / "cpu.stat").write_text(
+        "usage_usec 123456\nuser_usec 120000\nsystem_usec 3456\n",
+        encoding="utf-8",
+    )
+
+    assert guard._read_cpu_usage_usec(tmp_path) == 123456
 
 
 def test_pump_marks_guard_log_progress() -> None:
