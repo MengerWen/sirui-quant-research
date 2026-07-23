@@ -1640,6 +1640,28 @@ def freeze_window_parameter_directory(
     selection = select_study_registry(
         load_preregister_document(preregister_path)
     )
+    active_parameter_set_ids = selection.active_parameter_set_ids
+    missing_parameter_sets = sorted(
+        set(active_parameter_set_ids).difference(parameter_sets)
+    )
+    if missing_parameter_sets:
+        raise ValueError(
+            "frozen calibration is missing active parameter sets: "
+            + ", ".join(missing_parameter_sets)
+        )
+    parameter_sets = {
+        parameter_set_id: parameter_sets[parameter_set_id]
+        for parameter_set_id in active_parameter_set_ids
+    }
+    document["parameter_sets"] = parameter_sets
+    _atomic_write_text(
+        yaml_path,
+        yaml.safe_dump(
+            document,
+            allow_unicode=True,
+            sort_keys=False,
+        ),
+    )
     validate_resolved_active_parameters(
         selection, resolved_parameter_sets=parameter_sets
     )
@@ -1647,7 +1669,7 @@ def freeze_window_parameter_directory(
         "theta_time", "theta_other", "c_x", "c_group", "c_depth",
         "c_queue", "c_levels",
     }
-    for parameter_set_id in selection.active_parameter_set_ids:
+    for parameter_set_id in active_parameter_set_ids:
         values = parameter_sets[parameter_set_id]
         disabled = sorted(forbidden_legacy.intersection(values))
         if disabled:
@@ -1683,8 +1705,8 @@ def freeze_window_parameter_directory(
         "factor_window_spec_hash": window_spec.spec_hash,
         "revision": str(revision or ""),
         "candidate_hash": result.candidate_hash,
-        "active_parameter_set_count": len(selection.active_parameter_set_ids),
-        "active_parameter_set_ids": list(selection.active_parameter_set_ids),
+        "active_parameter_set_count": len(active_parameter_set_ids),
+        "active_parameter_set_ids": list(active_parameter_set_ids),
         "excluded_record_ids": list(selection.excluded_record_ids),
         "files": files,
     }

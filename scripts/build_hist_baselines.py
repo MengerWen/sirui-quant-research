@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Build strict-prior-day formal historical baselines from offline observations.
+"""Build study-selected strict-prior-day baselines from offline observations.
 
-The input root must contain normalized parquet shards named ``activity.parquet``,
-``cancel_intensity.parquet``, ``lifetime.parquet``, and
-``response_latency.parquet``.  This entry point never opens Doris or RQData and
-never reads a return, label, target, or IC column.
+The Q2 registry overlay selects the required observation kinds.  This entry
+point never opens Doris or RQData and never reads a return, label, target, or
+IC column.
 """
 
 from __future__ import annotations
@@ -57,6 +56,11 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_study import load_formal_study  # noqa: E402
+from algobench.formal_engine import (  # noqa: E402
+    PreregisterCatalog,
+    required_historical_baseline_kinds,
+)
+from algobench.formal_scorers import build_formal_scorer_registry  # noqa: E402
 
 
 _FORBIDDEN_COLUMN = re.compile(
@@ -161,6 +165,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     study = load_formal_study(args.study_config) if args.study_config else None
     if study is not None and args.evaluation_config.resolve() != study.evaluation_config:
         raise ValueError("--evaluation-config differs from --study-config")
+    baseline_kinds = BASELINE_KINDS
+    excluded_baseline_kinds: tuple[str, ...] = ()
+    if study is not None:
+        baseline_kinds = required_historical_baseline_kinds(
+            PreregisterCatalog.from_path(
+                study.registry,
+                frozen_parameters_path=None,
+            ),
+            build_formal_scorer_registry(),
+        )
+        excluded_baseline_kinds = tuple(
+            kind for kind in BASELINE_KINDS if kind not in baseline_kinds
+        )
     config = BaselineBuildConfig(
         min_stock_activity_days=args.min_stock_activity_days,
         min_group_activity_days=args.min_group_activity_days,
@@ -176,6 +193,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         research_end=(study.evaluation.end if study else RESEARCH_END),
     )
     try:
+        unexpected_observations = [
+            path
+            for kind in excluded_baseline_kinds
+            for path in Path(observation_root).rglob(f"{kind}.parquet")
+        ]
+        if unexpected_observations:
+            raise ValueError(
+                "excluded historical observations exist: "
+                + ", ".join(str(path) for path in unexpected_observations)
+            )
         summaries = []
         row_counts: dict[str, int] = {}
         paths: list[Path] = []
@@ -183,7 +210,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if window_spec is None:
                 raise ValueError("--study-config requires --window-id")
             frozen_artifacts: dict[str, tuple[Path, Path]] = {}
-            for kind in BASELINE_KINDS:
+            for kind in baseline_kinds:
                 observations = load_observation_kind(observation_root, kind)
                 frame, size_references = build_frozen_hist_baseline_kind(
                     kind,
@@ -211,7 +238,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             )
         else:
-            for kind in BASELINE_KINDS:
+            for kind in baseline_kinds:
                 observations = load_observation_kind(
                     observation_root,
                     kind,
@@ -246,10 +273,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(
             {
                 "config": asdict(config),
-                "activity_rows": row_counts["activity"],
-                "cancel_intensity_rows": row_counts["cancel_intensity"],
-                "lifetime_rows": row_counts["lifetime"],
-                "response_latency_rows": row_counts["response_latency"],
+                "baseline_kinds": list(baseline_kinds),
+                "excluded_baseline_kinds": list(excluded_baseline_kinds),
+                "row_counts": row_counts,
+                **{
+                    f"{kind}_rows": row_counts[kind]
+                    for kind in baseline_kinds
+                },
                 "written_paths": len(paths),
             },
             ensure_ascii=False,

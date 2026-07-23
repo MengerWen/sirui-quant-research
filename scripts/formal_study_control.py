@@ -30,6 +30,18 @@ from algobench.formal_preregister_loader import (  # noqa: E402
     load_preregister_document,
     select_study_registry,
 )
+from algobench.formal_derived_fragments import (  # noqa: E402
+    HIST_OBSERVATION_FRAME_TO_KIND,
+)
+from algobench.formal_engine import (  # noqa: E402
+    PreregisterCatalog,
+    required_historical_baseline_kinds,
+)
+from algobench.formal_scorers import build_formal_scorer_registry  # noqa: E402
+from algobench.historical_baselines import (  # noqa: E402
+    BASELINE_KINDS,
+    baseline_kind_statuses,
+)
 from algobench.formal_study import (  # noqa: E402
     EXPECTED_EVALUATIONS,
     load_formal_study,
@@ -60,8 +72,24 @@ def git_revision() -> str:
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     return completed.stdout.strip()
+
+
+def _historical_dependency_inventory(
+    registry: str | Path,
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    included = required_historical_baseline_kinds(
+        PreregisterCatalog.from_path(
+            registry,
+            frozen_parameters_path=None,
+        ),
+        build_formal_scorer_registry(),
+    )
+    return included, tuple(
+        kind for kind in BASELINE_KINDS if kind not in included
+    )
 
 
 def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict[str, object]:
@@ -81,12 +109,16 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
         document, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
     specs = load_formal_evaluation_specs(config.evaluation_config)
+    baseline_kinds, excluded_baseline_kinds = (
+        _historical_dependency_inventory(config.registry)
+    )
     dirty = subprocess.run(
         ["git", "status", "--porcelain"],
         cwd=REPO_ROOT,
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     ).stdout.splitlines()
     return {
         "schema_version": "formal-logic-study-preflight-v1",
@@ -112,6 +144,12 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
             "base_factor_ids": list(selection.excluded_base_factor_ids),
             "record_ids": list(selection.excluded_record_ids),
             "reason": selection.exclusion_reason,
+        },
+        "historical_calibration": {
+            "baseline_kinds": list(baseline_kinds),
+            "excluded_baseline_kinds": list(excluded_baseline_kinds),
+            "baseline_kind_status": baseline_kind_statuses(baseline_kinds),
+            "dependency_source": "study_active_scorer_registry",
         },
         "evaluation_ids": list(config.evaluation_ids),
         "factor_windows": {
@@ -235,19 +273,21 @@ def evaluation_manifest_evidence(
             raise ValueError(f"evaluation manifest output root mismatch: {path}")
         if payload.get("research_result_thresholds_applied") is not False:
             raise ValueError(f"evaluation manifest contains research thresholds: {path}")
-        if payload.get("expected_factors") != 195:
+        expected_factors = selection.expected_study_active_records
+        expected_excluded = selection.expected_excluded_records
+        if payload.get("expected_factors") != expected_factors:
             raise ValueError(f"evaluation manifest factor count mismatch: {path}")
         counts = (
             int(payload.get("evaluated_factors", -1))
             + int(payload.get("no_valid_value_factors", -1))
             + int(payload.get("failed_factors", -1))
         )
-        if counts != 195 or payload.get("failed_factors") != 0:
+        if counts != expected_factors or payload.get("failed_factors") != 0:
             raise ValueError(f"evaluation manifest completion counts mismatch: {path}")
         exclusions = payload.get("study_exclusions")
         if not isinstance(exclusions, Mapping) or exclusions.get(
             "excluded_records"
-        ) != 6:
+        ) != expected_excluded:
             raise ValueError(f"evaluation manifest exclusions mismatch: {path}")
         if set(exclusions.get("record_ids", ())) != set(
             selection.excluded_record_ids
@@ -288,6 +328,204 @@ def evaluation_manifest_evidence(
     return evidence
 
 
+def historical_calibration_evidence(
+    study_config: str | Path,
+    output_root: str | Path,
+) -> dict[str, object]:
+    """Prove the Q2 calibration published only the study-required baselines."""
+
+    config = load_formal_study(study_config)
+    root = Path(output_root).expanduser().resolve()
+    specs = load_formal_evaluation_specs(config.evaluation_config)
+    selection = select_study_registry(
+        load_preregister_document(config.registry)
+    )
+    baseline_kinds, excluded_kinds = _historical_dependency_inventory(
+        config.registry
+    )
+    expected_kind_status = baseline_kind_statuses(baseline_kinds)
+    expected_fragments = {
+        HIST_OBSERVATION_FRAME_TO_KIND[kind] for kind in baseline_kinds
+    }
+    excluded_fragments = {
+        HIST_OBSERVATION_FRAME_TO_KIND[kind] for kind in excluded_kinds
+    }
+    expected_dates = tuple(
+        day.date().isoformat()
+        for day in pd.date_range(
+            config.calibration.start, config.calibration.end, freq="D"
+        )
+    )
+    windows: dict[str, object] = {}
+    window_ids = tuple(
+        dict.fromkeys(
+            specs.evaluation(value).factor_window_id
+            for value in config.evaluation_ids
+        )
+    )
+    for window_id in window_ids:
+        window = specs.factor_windows[window_id]
+        observation_root = (
+            root / "calibration" / window_id / "historical" / "observations"
+        )
+        observation_manifest = observation_root / "MANIFEST.json"
+        observation_payload = json.loads(
+            observation_manifest.read_text(encoding="utf-8")
+        )
+        observation_tables = observation_payload.get("tables")
+        if (
+            observation_payload.get("status") != "complete"
+            or observation_payload.get("baseline_kinds")
+            != list(baseline_kinds)
+            or observation_payload.get("excluded_baseline_kinds")
+            != list(excluded_kinds)
+            or observation_payload.get("baseline_kind_status")
+            != expected_kind_status
+            or not isinstance(observation_tables, Mapping)
+            or set(observation_tables) != set(baseline_kinds)
+        ):
+            raise ValueError(
+                f"historical observation inventory mismatch: {observation_manifest}"
+            )
+        observation_rows: dict[str, int] = {}
+        for kind in baseline_kinds:
+            entry = observation_tables[kind]
+            path = observation_root / str(entry.get("path", ""))
+            rows = int(entry.get("row_count", 0))
+            if (
+                rows <= 0
+                or not path.is_file()
+                or file_sha256(path) != entry.get("sha256")
+            ):
+                raise ValueError(
+                    f"historical observation artifact mismatch: {path}"
+                )
+            observation_rows[kind] = rows
+        for kind in excluded_kinds:
+            if (observation_root / f"{kind}.parquet").exists():
+                raise ValueError(
+                    f"excluded historical observation exists: {kind}/{window_id}"
+                )
+
+        frozen_root = (
+            root
+            / "hist_baselines"
+            / "hist_baseline_v1"
+            / window.output_token
+            / "frozen"
+        )
+        frozen_manifest = frozen_root / "MANIFEST.json"
+        frozen_payload = json.loads(
+            frozen_manifest.read_text(encoding="utf-8")
+        )
+        frozen_tables = frozen_payload.get("tables")
+        if (
+            frozen_payload.get("status") != "complete"
+            or frozen_payload.get("baseline_kinds") != list(baseline_kinds)
+            or frozen_payload.get("excluded_baseline_kinds")
+            != list(excluded_kinds)
+            or frozen_payload.get("baseline_kind_status")
+            != expected_kind_status
+            or not isinstance(frozen_tables, Mapping)
+            or set(frozen_tables) != set(baseline_kinds)
+        ):
+            raise ValueError(
+                f"frozen historical baseline inventory mismatch: {frozen_manifest}"
+            )
+        baseline_rows: dict[str, int] = {}
+        for kind in baseline_kinds:
+            entry = frozen_tables[kind]
+            baseline_path = frozen_root / str(
+                entry.get("baseline_file", "")
+            )
+            reference_path = frozen_root / str(
+                entry.get("size_reference_file", "")
+            )
+            rows = int(entry.get("baseline_rows", 0))
+            if (
+                rows <= 0
+                or not baseline_path.is_file()
+                or not reference_path.is_file()
+                or file_sha256(baseline_path)
+                != entry.get("baseline_sha256")
+                or file_sha256(reference_path)
+                != entry.get("size_reference_sha256")
+            ):
+                raise ValueError(
+                    f"frozen historical baseline artifact mismatch: {kind}/{window_id}"
+                )
+            baseline_rows[kind] = rows
+        for kind in excluded_kinds:
+            for suffix in (".parquet", "_size_references.parquet"):
+                if (frozen_root / f"{kind}{suffix}").exists():
+                    raise ValueError(
+                        f"excluded frozen historical baseline exists: {kind}/{window_id}"
+                    )
+
+        bucket_root = (
+            root
+            / "derived_day_buckets"
+            / "formal_derived_day_buckets_v1"
+            / window.output_token
+        )
+        bucket_manifests = sorted(bucket_root.glob("date=*/manifest.json"))
+        observed_dates = tuple(
+            path.parent.name.removeprefix("date=")
+            for path in bucket_manifests
+        )
+        if observed_dates != expected_dates:
+            raise ValueError(
+                f"historical day-bucket date inventory mismatch: {window_id}"
+            )
+        for path in bucket_manifests:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            metadata = payload.get("metadata")
+            if not isinstance(metadata, Mapping):
+                raise ValueError(f"day-bucket metadata is missing: {path}")
+            kinds = set(metadata.get("kinds", ()))
+            entries = metadata.get("entries")
+            if (
+                not isinstance(entries, Mapping)
+                or not expected_fragments.issubset(kinds)
+                or not expected_fragments.issubset(entries)
+                or excluded_fragments.intersection(kinds)
+                or excluded_fragments.intersection(entries)
+            ):
+                raise ValueError(
+                    f"historical day-bucket observation inventory mismatch: {path}"
+                )
+        for fragment_kind in excluded_fragments:
+            if any(bucket_root.rglob(fragment_kind)):
+                raise ValueError(
+                    f"excluded historical fragment directory exists: "
+                    f"{fragment_kind}/{window_id}"
+                )
+        windows[window_id] = {
+            "factor_window_token": window.output_token,
+            "observation_manifest": str(observation_manifest),
+            "observation_manifest_sha256": file_sha256(observation_manifest),
+            "observation_rows": observation_rows,
+            "frozen_manifest": str(frozen_manifest),
+            "frozen_manifest_sha256": file_sha256(frozen_manifest),
+            "baseline_rows": baseline_rows,
+            "day_bucket_dates": list(observed_dates),
+        }
+    return {
+        "status": "complete",
+        "baseline_kinds": list(baseline_kinds),
+        "excluded_baseline_kinds": list(excluded_kinds),
+        "baseline_kind_status": expected_kind_status,
+        "dependency_source": "study_active_scorer_registry",
+        "cancel_observations_generated": False,
+        "lifetime_observations_generated": False,
+        "response_observations_generated": False,
+        "cancel_intensity_baseline_generated": False,
+        "lifetime_baseline_generated": False,
+        "response_latency_baseline_generated": False,
+        "windows": windows,
+    }
+
+
 def prepare_study_result(
     study_config: str | Path,
     output_root: str | Path,
@@ -310,6 +548,9 @@ def prepare_study_result(
     ):
         raise ValueError("evaluation manifests do not cover every frozen panel date")
     selection = select_study_registry(load_preregister_document(config.registry))
+    historical_evidence = historical_calibration_evidence(
+        config.source_path, root
+    )
     return {
         "schema_version": PRE_NOTEBOOK_SCHEMA_VERSION,
         "status": "pending_notebooks",
@@ -324,6 +565,7 @@ def prepare_study_result(
         "evaluation_dates": list(dates),
         "evaluation_manifests": evaluation_evidence,
         "study_exclusions": _study_exclusion_payload(selection),
+        "historical_calibration": historical_evidence,
         "run_dir": str(Path(run_dir).expanduser().resolve()),
         "automatic_retain_reject": False,
         "research_result_thresholds_applied": False,
@@ -395,6 +637,13 @@ def complete_study_result(
         raise ValueError("pre-Notebook result status mismatch")
     if pre_payload.get("evaluation_manifests") != evaluation_evidence:
         raise ValueError("evaluation evidence changed after pre-Notebook result")
+    historical_evidence = historical_calibration_evidence(
+        config.source_path, root
+    )
+    if pre_payload.get("historical_calibration") != historical_evidence:
+        raise ValueError(
+            "historical calibration evidence changed after pre-Notebook result"
+        )
     dates = completed_panel_dates(config.source_path, root)
     if pre_payload.get("evaluation_dates") != list(dates):
         raise ValueError("pre-Notebook evaluation date inventory mismatch")
@@ -462,12 +711,25 @@ def complete_study_result(
             "evaluation_dates": list(dates),
             "notebooks": notebook,
             "study_exclusions": _study_exclusion_payload(selection),
+            "historical_calibration": historical_evidence,
             "fallback_distribution": fallback_distribution,
             "unapproved_default_values": {"count": 0, "items": []},
             "not_executed": [
+                "f08_cancel_burst_membership",
+                "f09_conditional_lifetime_surprise",
                 "f48_nonrandom_repost",
                 "f49_nonrandom_run",
+                "f50_unexpected_response",
+                "f53_idiosyncratic_active_raw",
+                "f53_idiosyncratic_active_idio",
                 "nonrandom_placebo_v1",
+                "idiosyncratic_active_v1",
+                "hist_cancel_observations",
+                "hist_lifetime_observations",
+                "hist_response_observations",
+                "cancel_intensity_baseline",
+                "lifetime_baseline",
+                "response_latency_baseline",
                 "full_pair_candidate_store",
             ],
             "mechanical_extrapolation": {"applied": False, "items": []},
@@ -515,12 +777,14 @@ def _validate_notebook_manifest(
         raise ValueError("Notebook execution manifest revision mismatch")
     if Path(str(payload.get("output_root", ""))).resolve() != output_root:
         raise ValueError("Notebook execution manifest output root mismatch")
+    expected_count = len(expected_record_ids)
+    excluded_count = len(expected_excluded_ids)
     for key, expected in (
-        ("expected", 195),
-        ("generated", 195),
-        ("executed", 195),
+        ("expected", expected_count),
+        ("generated", expected_count),
+        ("executed", expected_count),
         ("failed", 0),
-        ("excluded", 6),
+        ("excluded", excluded_count),
     ):
         if payload.get(key) != expected:
             raise ValueError(f"Notebook execution count mismatch: {key}")
@@ -534,7 +798,7 @@ def _validate_notebook_manifest(
         raise ValueError("Notebook pre-result backreference mismatch")
     target_root = Path(str(payload.get("notebook_target_root", ""))).resolve()
     notebooks = payload.get("notebooks")
-    if not isinstance(notebooks, list) or len(notebooks) != 195:
+    if not isinstance(notebooks, list) or len(notebooks) != expected_count:
         raise ValueError("Notebook artifact inventory mismatch")
     observed_record_ids: set[str] = set()
     for item in notebooks:
@@ -580,11 +844,11 @@ def _validate_notebook_manifest(
         raise ValueError("Notebook study-active record inventory mismatch")
     return {
         "status": "complete",
-        "expected": 195,
-        "generated": 195,
-        "executed": 195,
+        "expected": expected_count,
+        "generated": expected_count,
+        "executed": expected_count,
         "failed": 0,
-        "excluded": 6,
+        "excluded": excluded_count,
         "manifest_path": str(manifest_path),
         "manifest_sha256": file_sha256(manifest_path),
         "target_root": str(target_root),
@@ -605,6 +869,7 @@ def _guard_evidence(
         raise FileNotFoundError(f"no guard manifest pointers under {pointer_root}")
     short_revision = revision[:8]
     expected_names = {
+        f"q2_l1_turnover_{short_revision}",
         f"q2_liquidity_groups_{short_revision}",
         f"q2_calibration_panel_{short_revision}",
         f"q2_evaluation_panel_{short_revision}",
@@ -618,10 +883,6 @@ def _guard_evidence(
                 f"q2_theta_{window_id}_{short_revision}",
                 f"q2_baseline_{window_id}_{short_revision}",
             }
-        )
-        expected_names.update(
-            f"q2_idio_{window_id}_{day.replace('-', '')}"
-            for day in evaluation_dates
         )
     entries: list[dict[str, object]] = []
     peaks: list[int] = []

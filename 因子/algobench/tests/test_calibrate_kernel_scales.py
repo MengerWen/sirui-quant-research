@@ -29,6 +29,10 @@ from algobench.formal_pairing import (
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import PreregisterCatalog
+from algobench.formal_preregister_loader import (
+    load_preregister_document,
+    select_study_registry,
+)
 from algobench.formal_day_buckets import merge_day_fragments
 from algobench.formal_derived_fragments import write_calibration_fragment
 from algobench.paths import formal_derived_day_bucket_window_root
@@ -617,6 +621,15 @@ def test_window_parameter_directories_are_hashed_readonly_and_cross_rejected(
             parameter_path.read_bytes()
         ).hexdigest()
         assert parameter_path.stat().st_mode & 0o222 == 0
+        frozen_document = yaml.safe_load(
+            parameter_path.read_text(encoding="utf-8")
+        )
+        selection = select_study_registry(
+            load_preregister_document(registry)
+        )
+        assert set(frozen_document["parameter_sets"]) == set(
+            selection.active_parameter_set_ids
+        )
         PreregisterCatalog.from_path(
             registry,
             frozen_parameters_path=parameter_path,

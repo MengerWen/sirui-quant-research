@@ -181,8 +181,9 @@ def merge_day_fragments(
     )
     generation = begin_artifact_generation(root)
     components: list[ArtifactComponent] = []
+    selected_kinds = tuple(sorted({fragment.kind for fragment in ordered}))
     entries: dict[str, dict[str, object]] = {
-        kind: {} for kind in DERIVED_FRAGMENT_KINDS
+        kind: {} for kind in selected_kinds
     }
     total_rows = 0
     scratch_fragment_bytes = sum(
@@ -265,7 +266,7 @@ def merge_day_fragments(
                 "return_labels_read": False,
                 "bucket_count": count,
                 "contains_raw_l2_rows": False,
-                "kinds": list(DERIVED_FRAGMENT_KINDS),
+                "kinds": list(selected_kinds),
                 "source_fragment_count": len(ordered),
                 "source_fragment_bytes": scratch_fragment_bytes,
                 "entries": entries,

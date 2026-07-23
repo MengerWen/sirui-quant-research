@@ -208,8 +208,15 @@ def test_comparison_reports_every_required_correctness_category(tmp_path: Path):
         != report["performance_observations"]["candidate"]
     )
     assert "status" not in report["performance_observations"]
-    assert report["study_exclusions"]["base_factor_ids"] == ["f48", "f49"]
-    assert len(report["study_exclusions"]["record_ids"]) == 6
+    assert report["study_exclusions"]["base_factor_ids"] == [
+        "f08",
+        "f09",
+        "f48",
+        "f49",
+        "f50",
+        "f53",
+    ]
+    assert len(report["study_exclusions"]["record_ids"]) == 27
     assert EXCLUDED_COLUMN not in report["panel_values"]["legacy"][
         "business_columns"
     ]

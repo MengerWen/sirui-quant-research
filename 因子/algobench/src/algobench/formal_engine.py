@@ -52,6 +52,7 @@ from .formal_naming import render_formal_column_for_window
 from .formal_preregister_loader import apply_study_exclusions, load_preregister_document
 from .formal_impacts import build_market_impacts
 from .historical_baselines import (
+    BASELINE_KINDS,
     HistoricalObservationPrimitives,
     build_hist_observation_primitives,
     empty_hist_observation_primitives,
@@ -644,6 +645,26 @@ class PreregisterCatalog:
         )
 
 
+def required_historical_baseline_kinds(
+    catalog: PreregisterCatalog,
+    scorer_registry: ScorerRegistry,
+) -> tuple[str, ...]:
+    """Infer historical inputs from the active, supported scorer inventory."""
+
+    required = {
+        kind
+        for specification in catalog.supported_specifications(scorer_registry)
+        for kind in scorer_registry[specification.base_logic].baseline_kinds
+    }
+    unknown = sorted(required.difference(BASELINE_KINDS))
+    if unknown:
+        raise ValueError(
+            "scorer registry requires unsupported historical baselines: "
+            + ", ".join(unknown)
+        )
+    return tuple(kind for kind in BASELINE_KINDS if kind in required)
+
+
 @dataclass(frozen=True)
 class EngineConfig:
     coverage_thresholds: CoverageThresholds = field(
@@ -759,6 +780,7 @@ class FormalStockDayResult:
     pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
     placebo_sufficient: PlaceboSufficientArtifact | None
     historical_observation_primitives: HistoricalObservationPrimitives | None = None
+    historical_observation_kinds: tuple[str, ...] = ()
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
     scorer_phase_seconds: Mapping[str, float] = field(default_factory=dict)
     cache_counts: Mapping[str, int] = field(default_factory=dict)
@@ -1150,6 +1172,13 @@ class FormalFactorEngine:
             for column in specification.formal_columns.values()
         )
 
+    @property
+    def historical_baseline_kinds(self) -> tuple[str, ...]:
+        return required_historical_baseline_kinds(
+            self.catalog,
+            self.scorer_registry,
+        )
+
     def pair_execution_plan(
         self,
         *,
@@ -1267,11 +1296,15 @@ class FormalFactorEngine:
             if reduction_plan.signatures:
                 reduction_sink = PairReducerSink(reduction_plan)
         required = set(persisted_artifacts(self.config.phase))
-        if self.config.phase == "train":
+        observation_kinds = self.historical_baseline_kinds
+        if (
+            self.config.phase == "train"
+            and "response_latency" in observation_kinds
+        ):
             # Historical observation primitives are a formal calibration
-            # artifact.  Build impacts in the same replay while prestate and
-            # lifecycle are resident; rebuilding them after the panel would
-            # duplicate the full L2 pass.
+            # artifact.  Response latency is the only observation kind that
+            # independently requires market impacts.  Other active response
+            # factors may still request impacts through their scorer graph.
             required.add(Artifact.IMPACTS)
         if active_specifications:
             required.add(Artifact.LIFECYCLE)
@@ -1605,6 +1638,7 @@ class FormalFactorEngine:
                 artifacts.lifecycle,
                 artifacts.market_impacts,
                 window_spec=self.config.window_spec,
+                included_kinds=observation_kinds,
             )
             if self.config.phase == "train"
             else None
@@ -1617,6 +1651,9 @@ class FormalFactorEngine:
             pair_candidates=artifacts.pair_candidates,
             placebo_sufficient=artifacts.placebo_sufficient,
             historical_observation_primitives=historical_observation_primitives,
+            historical_observation_kinds=(
+                observation_kinds if self.config.phase == "train" else ()
+            ),
             phase_seconds=MappingProxyType(dict(phase_seconds)),
             scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
             cache_counts=MappingProxyType(cache_counts),
@@ -1791,9 +1828,17 @@ class FormalFactorEngine:
                 else None
             ),
             historical_observation_primitives=(
-                empty_hist_observation_primitives(self.config.window_spec)
+                empty_hist_observation_primitives(
+                    self.config.window_spec,
+                    included_kinds=self.historical_baseline_kinds,
+                )
                 if self.config.phase == "train"
                 else None
+            ),
+            historical_observation_kinds=(
+                self.historical_baseline_kinds
+                if self.config.phase == "train"
+                else ()
             ),
             phase_seconds=MappingProxyType(dict(phase_seconds or {})),
             factor_window_id=self.config.window_spec.window_id,

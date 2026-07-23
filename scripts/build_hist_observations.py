@@ -36,6 +36,11 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
+from algobench.formal_engine import (  # noqa: E402
+    PreregisterCatalog,
+    required_historical_baseline_kinds,
+)
+from algobench.formal_scorers import build_formal_scorer_registry  # noqa: E402
 from algobench.formal_artifact_commit import resolve_artifact_components  # noqa: E402
 from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION  # noqa: E402
 from algobench.formal_derived_fragments import (  # noqa: E402
@@ -43,6 +48,7 @@ from algobench.formal_derived_fragments import (  # noqa: E402
     HIST_OBSERVATION_KIND_TO_FRAME,
 )
 from algobench.historical_baselines import (  # noqa: E402
+    BASELINE_KINDS,
     HIST_OBSERVATION_PRIMITIVE_COLUMNS,
     HistoricalObservationPrimitives,
     build_hist_observations,
@@ -51,6 +57,7 @@ from algobench.historical_baselines import (  # noqa: E402
 )
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
+    DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_OUTPUT_ROOT,
     formal_derived_day_bucket_window_root,
 )
@@ -92,14 +99,16 @@ def load_committed_observation_primitives(
     output_root: str | Path,
     *,
     window_spec,
+    included_kinds: Sequence[str] = BASELINE_KINDS,
 ) -> HistoricalObservationPrimitives:
     """Read each committed day-bucket component once for one exact window."""
 
     root = formal_derived_day_bucket_window_root(
         output_root, window_token=window_spec.output_token
     )
+    selected_kinds = tuple(included_kinds)
     parts: dict[str, list[pd.DataFrame]] = {
-        kind: [] for kind in HIST_OBSERVATION_KIND_TO_FRAME.values()
+        kind: [] for kind in selected_kinds
     }
     manifests = sorted(root.glob("date=*/manifest.json"))
     if not manifests:
@@ -125,8 +134,23 @@ def load_committed_observation_primitives(
             manifest_path.parent,
             expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
         )
+        excluded_fragment_kinds = {
+            fragment_kind
+            for fragment_kind, frame_kind in HIST_OBSERVATION_KIND_TO_FRAME.items()
+            if frame_kind not in selected_kinds
+        }
+        if any(
+            name.startswith(f"{fragment_kind}__")
+            for name in components
+            for fragment_kind in excluded_fragment_kinds
+        ):
+            raise ValueError(
+                f"day bucket contains excluded historical observations: {manifest_path}"
+            )
         for fragment_kind in HIST_OBSERVATION_FRAGMENT_KINDS:
             frame_kind = HIST_OBSERVATION_KIND_TO_FRAME[fragment_kind]
+            if frame_kind not in selected_kinds:
+                continue
             selected = [
                 path
                 for name, path in components.items()
@@ -143,7 +167,8 @@ def load_committed_observation_primitives(
             if values
             else pd.DataFrame(columns=HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind])
         ).loc[:, HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind]]
-        for kind, values in parts.items()
+        for kind in BASELINE_KINDS
+        for values in (parts.get(kind, []),)
     }
     return HistoricalObservationPrimitives(
         activity=frames["activity"],
@@ -151,6 +176,7 @@ def load_committed_observation_primitives(
         lifetime=frames["lifetime"],
         response_latency=frames["response_latency"],
         window_spec=window_spec,
+        included_kinds=selected_kinds,
     )
 
 
@@ -172,6 +198,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--liquidity-membership", type=Path, default=None)
     parser.add_argument("--observation-root", type=Path, default=None)
     parser.add_argument("--source-revision", default=None)
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        default=DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    )
     return parser
 
 
@@ -183,6 +214,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             window_spec = specs.factor_windows[args.window_id]
         except KeyError as exc:
             raise ValueError(f"unknown window-id: {args.window_id!r}") from exc
+        included_kinds = required_historical_baseline_kinds(
+            PreregisterCatalog.from_path(
+                args.registry,
+                frozen_parameters_path=None,
+            ),
+            build_formal_scorer_registry(),
+        )
         calibration_root = args.output_root / "calibration" / window_spec.window_id
         derived_root = args.derived_root or calibration_root / "sufficient" / "observation_primitives"
         liquidity_path = args.liquidity_membership or (
@@ -198,7 +236,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.derived_root is None:
             result = finalize_hist_observation_primitives(
                 load_committed_observation_primitives(
-                    args.output_root, window_spec=window_spec
+                    args.output_root,
+                    window_spec=window_spec,
+                    included_kinds=included_kinds,
                 ),
                 liquidity,
             )
@@ -211,12 +251,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                     + ", ".join(empty_kinds)
                 )
         else:
+            market_impacts = (
+                load_derived_kind(derived_root, "market_impacts")
+                if "response_latency" in included_kinds
+                else pd.DataFrame()
+            )
             result = build_hist_observations(
                 load_derived_kind(derived_root, "event_prestate"),
                 load_derived_kind(derived_root, "lifecycle"),
-                load_derived_kind(derived_root, "market_impacts"),
+                market_impacts,
                 liquidity,
                 window_spec=window_spec,
+                included_kinds=included_kinds,
             )
         written = write_hist_observations(
             result,
@@ -235,6 +281,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "row_counts": {
                     kind: int(len(frame)) for kind, frame in result.frames().items()
                 },
+                "baseline_kinds": list(result.included_kinds),
+                "excluded_baseline_kinds": [
+                    kind
+                    for kind in BASELINE_KINDS
+                    if kind not in result.included_kinds
+                ],
                 "written_paths": [str(path) for path in written],
             },
             ensure_ascii=False,

@@ -95,7 +95,7 @@ def test_pending_calibration_in_study_active_parameter_set_is_rejected():
         )
 
 
-def test_excluded_f48_f49_pending_parameters_do_not_block_q2():
+def test_study_excluded_pending_parameters_do_not_block_q2():
     document = load_preregister_document(Q2_REGISTRY)
     selection = select_study_registry(document)
     resolved = deepcopy(document["parameter_sets"])
@@ -111,5 +111,9 @@ def test_excluded_f48_f49_pending_parameters_do_not_block_q2():
         selection,
         resolved_parameter_sets=resolved,
     )
+    assert resolved["params_set08"]["theta_time"] == "pending_calibration"
+    assert resolved["params_set09"]["theta_time"] == "pending_calibration"
     assert resolved["params_set48"]["theta_time"] == "pending_calibration"
     assert resolved["params_set49"]["theta_time"] == "pending_calibration"
+    assert resolved["params_set50"]["theta_time"] == "pending_calibration"
+    assert resolved["params_set53"]["theta_time"] == "pending_calibration"

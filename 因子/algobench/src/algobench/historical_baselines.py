@@ -43,6 +43,39 @@ _FORBIDDEN_COLUMN = re.compile(
     re.IGNORECASE,
 )
 
+
+def _normalise_baseline_kinds(values: Sequence[str]) -> tuple[str, ...]:
+    selected = tuple(str(value).strip() for value in values)
+    if not selected:
+        raise ValueError("historical baseline kinds cannot be empty")
+    if len(selected) != len(set(selected)):
+        raise ValueError("historical baseline kinds contain duplicates")
+    unknown = sorted(set(selected).difference(BASELINE_KINDS))
+    if unknown:
+        raise ValueError(
+            "unsupported historical baseline kinds: " + ", ".join(unknown)
+        )
+    return tuple(kind for kind in BASELINE_KINDS if kind in selected)
+
+
+def baseline_kind_statuses(
+    included_kinds: Sequence[str],
+) -> dict[str, dict[str, str]]:
+    """Describe every supported kind without creating omitted placeholders."""
+
+    included = set(_normalise_baseline_kinds(included_kinds))
+    return {
+        kind: (
+            {"status": "included", "reason": "active_study_consumer"}
+            if kind in included
+            else {
+                "status": "omitted",
+                "reason": "no_active_study_consumer",
+            }
+        )
+        for kind in BASELINE_KINDS
+    }
+
 # Fixed once for hist_baseline_v1.  The exact conditional median is stored
 # separately; these bins provide a compact monotone CDF approximation.
 LIFETIME_HISTOGRAM_EDGES_SECONDS = tuple(
@@ -333,21 +366,28 @@ class HistoricalBaselineResult:
 
 @dataclass(frozen=True)
 class HistoricalObservationResult:
-    """Four window-bound, outcome-free calibration observation tables."""
+    """Selected window-bound, outcome-free calibration observation tables."""
 
     activity: pd.DataFrame
     cancel_intensity: pd.DataFrame
     lifetime: pd.DataFrame
     response_latency: pd.DataFrame
     window_spec: FactorWindowSpec
+    included_kinds: tuple[str, ...] = BASELINE_KINDS
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "included_kinds", _normalise_baseline_kinds(self.included_kinds)
+        )
 
     def frames(self) -> dict[str, pd.DataFrame]:
-        return {
+        frames = {
             "activity": self.activity,
             "cancel_intensity": self.cancel_intensity,
             "lifetime": self.lifetime,
             "response_latency": self.response_latency,
         }
+        return {kind: frames[kind] for kind in self.included_kinds}
 
 
 @dataclass(frozen=True)
@@ -359,19 +399,29 @@ class HistoricalObservationPrimitives:
     lifetime: pd.DataFrame
     response_latency: pd.DataFrame
     window_spec: FactorWindowSpec
+    included_kinds: tuple[str, ...] = BASELINE_KINDS
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "included_kinds", _normalise_baseline_kinds(self.included_kinds)
+        )
 
     def frames(self) -> dict[str, pd.DataFrame]:
-        return {
+        frames = {
             "activity": self.activity,
             "cancel_intensity": self.cancel_intensity,
             "lifetime": self.lifetime,
             "response_latency": self.response_latency,
         }
+        return {kind: frames[kind] for kind in self.included_kinds}
 
 
 def empty_hist_observation_primitives(
     window_spec: FactorWindowSpec,
+    *,
+    included_kinds: Sequence[str] = BASELINE_KINDS,
 ) -> HistoricalObservationPrimitives:
+    selected = _normalise_baseline_kinds(included_kinds)
     frames = {
         kind: pd.DataFrame(columns=columns)
         for kind, columns in HIST_OBSERVATION_PRIMITIVE_COLUMNS.items()
@@ -382,6 +432,7 @@ def empty_hist_observation_primitives(
         lifetime=frames["lifetime"],
         response_latency=frames["response_latency"],
         window_spec=window_spec,
+        included_kinds=selected,
     )
 
 
@@ -415,6 +466,7 @@ def build_hist_observations(
     liquidity_membership: pd.DataFrame,
     *,
     window_spec: FactorWindowSpec,
+    included_kinds: Sequence[str] = BASELINE_KINDS,
 ) -> HistoricalObservationResult:
     """Build normalized observations from one replay's causal derived tables.
 
@@ -428,6 +480,7 @@ def build_hist_observations(
         lifecycle,
         market_impacts,
         window_spec=window_spec,
+        included_kinds=included_kinds,
     )
     return finalize_hist_observation_primitives(
         primitives,
@@ -441,31 +494,43 @@ def build_hist_observation_primitives(
     market_impacts: pd.DataFrame,
     *,
     window_spec: FactorWindowSpec,
+    included_kinds: Sequence[str] = BASELINE_KINDS,
 ) -> HistoricalObservationPrimitives:
     """Derive compact rows while event pre-state and lifecycle are in memory."""
 
-    for name, frame in (
+    selected = _normalise_baseline_kinds(included_kinds)
+    required_inputs = [
         ("event_prestate", event_prestate),
         ("lifecycle", lifecycle),
-        ("market_impacts", market_impacts),
-    ):
+    ]
+    if "response_latency" in selected:
+        required_inputs.append(("market_impacts", market_impacts))
+    for name, frame in required_inputs:
         if not isinstance(frame, pd.DataFrame):
             raise TypeError(f"{name} must be a pandas DataFrame")
         _reject_forbidden_observation_columns(frame, name)
     events = _prepare_event_observation_source(event_prestate, window_spec)
-    frames = {
-        "activity": _build_activity_observations(events, window_spec),
-        "cancel_intensity": _build_cancel_observations(events, window_spec),
-        "lifetime": _build_lifetime_observations(lifecycle, events, window_spec),
-        "response_latency": _build_response_observations(
+    builders = {
+        "activity": lambda: _build_activity_observations(events, window_spec),
+        "cancel_intensity": lambda: _build_cancel_observations(
+            events, window_spec
+        ),
+        "lifetime": lambda: _build_lifetime_observations(
+            lifecycle, events, window_spec
+        ),
+        "response_latency": lambda: _build_response_observations(
             market_impacts, events, window_spec
         ),
     }
     normalized = {
-        kind: frame.loc[:, HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind]].reset_index(
-            drop=True
+        kind: (
+            builders[kind]()
+            .loc[:, HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind]]
+            .reset_index(drop=True)
+            if kind in selected
+            else pd.DataFrame(columns=HIST_OBSERVATION_PRIMITIVE_COLUMNS[kind])
         )
-        for kind, frame in frames.items()
+        for kind in BASELINE_KINDS
     }
     return HistoricalObservationPrimitives(
         activity=normalized["activity"],
@@ -473,6 +538,7 @@ def build_hist_observation_primitives(
         lifetime=normalized["lifetime"],
         response_latency=normalized["response_latency"],
         window_spec=window_spec,
+        included_kinds=selected,
     )
 
 
@@ -494,10 +560,16 @@ def finalize_hist_observation_primitives(
         kind: _attach_liquidity_group(frame.copy(), groups)
         for kind, frame in primitives.frames().items()
     }
-    finalized = _encode_observation_conditions(
+    selected_finalized = _encode_observation_conditions(
         raw_frames, primitives.window_spec
     )
-    for kind, frame in finalized.items():
+    finalized = {
+        kind: selected_finalized.get(
+            kind, pd.DataFrame(columns=OBSERVATION_COLUMNS[kind])
+        )
+        for kind in BASELINE_KINDS
+    }
+    for kind, frame in selected_finalized.items():
         _validate_observation_output(kind, frame, primitives.window_spec)
     return HistoricalObservationResult(
         activity=finalized["activity"],
@@ -505,6 +577,7 @@ def finalize_hist_observation_primitives(
         lifetime=finalized["lifetime"],
         response_latency=finalized["response_latency"],
         window_spec=primitives.window_spec,
+        included_kinds=primitives.included_kinds,
     )
 
 
@@ -557,6 +630,11 @@ def write_hist_observations(
         "placebo_bucket_end_exclusive": [end.isoformat() for _, end in placebo_buckets],
         "liquidity_membership_hash": liquidity_membership_hash,
         "source_revision": source_revision,
+        "baseline_kinds": list(result.included_kinds),
+        "excluded_baseline_kinds": [
+            kind for kind in BASELINE_KINDS if kind not in result.included_kinds
+        ],
+        "baseline_kind_status": baseline_kind_statuses(result.included_kinds),
         "tables": tables,
     }
     manifest["observation_bundle_hash"] = _stable_mapping_hash(manifest)
@@ -1417,15 +1495,14 @@ def write_hist_baseline_manifests(
     output_root: str | Path,
     window_spec: FactorWindowSpec | None = None,
 ) -> tuple[Path, ...]:
-    """Finalize manifests only after all four independent kinds were written."""
+    """Finalize manifests after every selected independent kind was written."""
 
     if not isinstance(config, BaselineBuildConfig):
         raise TypeError("config must be BaselineBuildConfig")
     kinds = [summary.kind for summary in summaries]
-    if len(kinds) != len(set(kinds)) or set(kinds) != set(BASELINE_KINDS):
-        raise ValueError(
-            "baseline manifests require exactly one summary for every kind"
-        )
+    selected_kinds = _normalise_baseline_kinds(kinds)
+    if len(kinds) != len(set(kinds)) or set(kinds) != set(selected_kinds):
+        raise ValueError("baseline manifests require one summary per selected kind")
     root = Path(output_root).expanduser().resolve()
     all_dates = sorted(
         {
@@ -1439,13 +1516,13 @@ def write_hist_baseline_manifests(
     for day in all_dates:
         row_counts = {
             kind: int(summary_by_kind[kind].row_counts[day])
-            for kind in BASELINE_KINDS
+            for kind in selected_kinds
             if day in summary_by_kind[kind].row_counts
         }
         version_dates = sorted(
             {
                 version
-                for kind in BASELINE_KINDS
+                for kind in selected_kinds
                 for version in summary_by_kind[kind].version_dates.get(
                     day, ()
                 )
@@ -1466,6 +1543,11 @@ def write_hist_baseline_manifests(
             "train_start": config.train_start,
             "train_end": config.train_end,
             "return_labels_read": False,
+            "baseline_kinds": list(selected_kinds),
+            "excluded_baseline_kinds": [
+                kind for kind in BASELINE_KINDS if kind not in selected_kinds
+            ],
+            "baseline_kind_status": baseline_kind_statuses(selected_kinds),
             "row_counts": row_counts,
             "config": asdict(config),
             "fallback_ladders": {
@@ -1473,10 +1555,16 @@ def write_hist_baseline_manifests(
                     {"level": level, "identity": identity}
                     for level, identity in GENERAL_FALLBACK_LADDER
                 ],
-                "response": [
-                    {"level": level, "identity": identity}
-                    for level, identity in RESPONSE_FALLBACK_LADDER
-                ],
+                **(
+                    {
+                        "response": [
+                            {"level": level, "identity": identity}
+                            for level, identity in RESPONSE_FALLBACK_LADDER
+                        ]
+                    }
+                    if "response_latency" in selected_kinds
+                    else {}
+                ),
             },
         }
         payload["fallback_ladder_hash"] = _stable_mapping_hash(
@@ -1535,12 +1623,13 @@ def write_frozen_hist_baseline_manifest(
     config: BaselineBuildConfig,
     artifacts: Mapping[str, tuple[Path, Path]],
 ) -> Path:
-    """Publish the lookup manifest only after all four kinds exist."""
+    """Publish the lookup manifest after every selected kind exists."""
 
-    if set(artifacts) != set(BASELINE_KINDS):
-        raise ValueError("frozen baseline manifest requires all baseline kinds")
+    selected_kinds = _normalise_baseline_kinds(tuple(artifacts))
+    if set(artifacts) != set(selected_kinds):
+        raise ValueError("frozen baseline manifest has duplicate or invalid kinds")
     tables: dict[str, object] = {}
-    for kind in BASELINE_KINDS:
+    for kind in selected_kinds:
         baseline_path, reference_path = artifacts[kind]
         baseline = pd.read_parquet(baseline_path)
         references = pd.read_parquet(reference_path)
@@ -1565,6 +1654,11 @@ def write_frozen_hist_baseline_manifest(
         "evaluation_start": config.research_start,
         "evaluation_end": config.research_end,
         "config": asdict(config),
+        "baseline_kinds": list(selected_kinds),
+        "excluded_baseline_kinds": [
+            kind for kind in BASELINE_KINDS if kind not in selected_kinds
+        ],
+        "baseline_kind_status": baseline_kind_statuses(selected_kinds),
         "factor_window_id": window_spec.window_id,
         "factor_window_token": window_spec.output_token,
         "factor_window_spec_hash": window_spec.spec_hash,
@@ -1573,10 +1667,16 @@ def write_frozen_hist_baseline_manifest(
                 {"level": level, "identity": identity}
                 for level, identity in GENERAL_FALLBACK_LADDER
             ],
-            "response": [
-                {"level": level, "identity": identity}
-                for level, identity in RESPONSE_FALLBACK_LADDER
-            ],
+            **(
+                {
+                    "response": [
+                        {"level": level, "identity": identity}
+                        for level, identity in RESPONSE_FALLBACK_LADDER
+                    ]
+                }
+                if "response_latency" in selected_kinds
+                else {}
+            ),
         },
         "tables": tables,
     }
@@ -1597,11 +1697,17 @@ def load_hist_baseline_bundle(
     date: str,
     code: str,
     window_spec: FactorWindowSpec | None = None,
+    required_kinds: Sequence[str] | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Load the current stock-day slice without treating missing kinds as zeros."""
 
     day = pd.Timestamp(date).date().isoformat()
     stock = str(code).zfill(6)
+    selected_kinds = (
+        BASELINE_KINDS
+        if required_kinds is None
+        else _normalise_baseline_kinds(required_kinds)
+    )
     day_bundle = _load_hist_baseline_day(
         str(Path(output_root).expanduser().resolve()),
         day,
@@ -1609,7 +1715,11 @@ def load_hist_baseline_bundle(
         window_spec.output_token if window_spec is not None else "",
         window_spec.spec_hash if window_spec is not None else "",
     )
-    selected = day_bundle.bundle_for(stock)
+    selected = {
+        kind: frame
+        for kind, frame in day_bundle.bundle_for(stock).items()
+        if kind in selected_kinds
+    }
     if selected:
         return selected
     if window_spec is None:
@@ -1619,6 +1729,7 @@ def load_hist_baseline_bundle(
         day=day,
         stock=stock,
         window_spec=window_spec,
+        required_kinds=selected_kinds,
     )
 
 
@@ -1628,6 +1739,7 @@ def _load_frozen_hist_baseline_bundle(
     day: str,
     stock: str,
     window_spec: FactorWindowSpec,
+    required_kinds: Sequence[str],
 ) -> dict[str, pd.DataFrame]:
     frames, references = _load_frozen_hist_baseline_store(
         str(output_root),
@@ -1637,9 +1749,17 @@ def _load_frozen_hist_baseline_bundle(
     )
     if not frames:
         return {}
+    selected_kinds = _normalise_baseline_kinds(required_kinds)
+    missing = sorted(set(selected_kinds).difference(frames))
+    if missing:
+        raise ValueError(
+            "frozen historical baseline manifest is missing required kinds: "
+            + ", ".join(missing)
+        )
     group = _frozen_liquidity_group(str(output_root), day, stock)
     result: dict[str, pd.DataFrame] = {}
-    for kind, frame in frames.items():
+    for kind in selected_kinds:
+        frame = frames[kind]
         level = pd.to_numeric(frame["fallback_level"], errors="coerce")
         keep = (
             (level.eq(1) & frame["code"].astype(str).str.zfill(6).eq(stock))
@@ -1709,9 +1829,18 @@ def _load_frozen_hist_baseline_store(
     frames: dict[str, pd.DataFrame] = {}
     references: dict[str, pd.DataFrame] = {}
     tables = manifest.get("tables")
-    if not isinstance(tables, Mapping) or set(tables) != set(BASELINE_KINDS):
+    if not isinstance(tables, Mapping):
         raise ValueError("frozen historical baseline manifest table inventory mismatch")
-    for kind in BASELINE_KINDS:
+    selected_kinds = _normalise_baseline_kinds(tuple(tables))
+    if (
+        manifest.get("baseline_kinds") != list(selected_kinds)
+        or manifest.get("excluded_baseline_kinds")
+        != [kind for kind in BASELINE_KINDS if kind not in selected_kinds]
+        or manifest.get("baseline_kind_status")
+        != baseline_kind_statuses(selected_kinds)
+    ):
+        raise ValueError("frozen historical baseline kind inventory mismatch")
+    for kind in selected_kinds:
         baseline_path = hist_baseline_frozen_path(
             output_root, kind, window_token=window_token
         )
@@ -2842,7 +2971,9 @@ def _encode_observation_conditions(
     result = {kind: frame.copy() for kind, frame in frames.items()}
     sources: list[pd.DataFrame] = []
     for kind in ("cancel_intensity", "lifetime", "response_latency"):
-        frame = result[kind]
+        frame = result.get(kind)
+        if frame is None:
+            continue
         if not frame.empty:
             sources.append(
                 frame.loc[:, ["date", "code", "window", "liquidity_group", "side", "_qty"]]
@@ -2871,7 +3002,9 @@ def _encode_observation_conditions(
         min_dates=3,
     )
     for kind in ("cancel_intensity", "lifetime", "response_latency"):
-        frame = result[kind]
+        frame = result.get(kind)
+        if frame is None:
+            continue
         if frame.empty:
             result[kind] = pd.DataFrame(columns=OBSERVATION_COLUMNS[kind])
             continue
@@ -2896,9 +3029,12 @@ def _encode_observation_conditions(
         result[kind] = frame.loc[:, OBSERVATION_COLUMNS[kind]].sort_values(
             ["date", "code", "intraday_bucket"], kind="mergesort"
         ).reset_index(drop=True)
-    result["activity"] = result["activity"].loc[
-        :, OBSERVATION_COLUMNS["activity"]
-    ].sort_values(["date", "code", "intraday_bucket"], kind="mergesort").reset_index(drop=True)
+    if "activity" in result:
+        result["activity"] = result["activity"].loc[
+            :, OBSERVATION_COLUMNS["activity"]
+        ].sort_values(
+            ["date", "code", "intraday_bucket"], kind="mergesort"
+        ).reset_index(drop=True)
     return result
 
 

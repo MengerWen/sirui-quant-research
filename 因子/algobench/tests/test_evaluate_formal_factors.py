@@ -268,20 +268,22 @@ def test_result_bundle_loader_requires_explicit_root_identity_and_hash(tmp_path)
         )
 
 
-def test_q2_registry_exclusions_are_manifest_only_and_leave_195_records():
+def test_q2_registry_exclusions_are_manifest_only_and_leave_174_records():
     module = _load_script()
     records, context = module._registry_context(
         module.REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml",
         "win_0930_1030",
     )
 
-    assert len(records) == context["expected_factors"] == 195
+    assert len(records) == context["expected_factors"] == 174
     exclusions = context["study_exclusions"]
     assert exclusions["base_active_records"] == 201
-    assert exclusions["study_active_records"] == 195
-    assert exclusions["excluded_records"] == 6
-    assert exclusions["base_factor_ids"] == ["f48", "f49"]
-    assert len(exclusions["record_ids"]) == 6
+    assert exclusions["study_active_records"] == 174
+    assert exclusions["excluded_records"] == 27
+    assert exclusions["base_factor_ids"] == [
+        "f08", "f09", "f48", "f49", "f50", "f53"
+    ]
+    assert len(exclusions["record_ids"]) == 27
     assert not any(record["record_id"] in exclusions["record_ids"] for record in records)
 
 

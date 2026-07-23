@@ -200,6 +200,75 @@ def test_manifest_records_schema_hash_counts_and_window_boundary(tmp_path):
     assert len(manifest["observation_bundle_hash"]) == 64
 
 
+def test_q2_subset_builds_and_publishes_only_activity_observations(
+    tmp_path,
+    monkeypatch,
+):
+    import algobench.historical_baselines as module
+
+    for name in (
+        "_build_cancel_observations",
+        "_build_lifetime_observations",
+        "_build_response_observations",
+    ):
+        monkeypatch.setattr(
+            module,
+            name,
+            lambda *args, _name=name, **kwargs: (_ for _ in ()).throw(
+                AssertionError(f"{_name} must not run")
+            ),
+        )
+    events, lifecycle, impacts, membership = _sources()
+    included = ("activity",)
+    result = build_hist_observations(
+        events,
+        lifecycle,
+        impacts,
+        membership,
+        window_spec=_window("open3m_v1"),
+        included_kinds=included,
+    )
+
+    assert tuple(result.frames()) == included
+    written = write_hist_observations(result, tmp_path / "observations")
+    assert len(written) == 2
+    for kind in ("cancel_intensity", "lifetime", "response_latency"):
+        assert not (tmp_path / "observations" / f"{kind}.parquet").exists()
+    manifest = json.loads(
+        (tmp_path / "observations" / "MANIFEST.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert manifest["baseline_kinds"] == list(included)
+    assert manifest["excluded_baseline_kinds"] == [
+        "cancel_intensity", "lifetime", "response_latency"
+    ]
+    assert manifest["baseline_kind_status"]["cancel_intensity"] == {
+        "status": "omitted",
+        "reason": "no_active_study_consumer",
+    }
+    assert set(manifest["tables"]) == set(included)
+
+    day = "2026-03-23"
+    primitives = build_hist_observation_primitives(
+        events.loc[events["date"].eq(day)],
+        lifecycle.loc[lifecycle["date"].eq(day)],
+        impacts.loc[impacts["date"].eq(day)],
+        window_spec=_window("open3m_v1"),
+        included_kinds=included,
+    )
+    fragments = write_hist_observation_fragments(
+        tmp_path / "scratch",
+        run_id="q2-no-response",
+        date=day,
+        code="000001",
+        primitives=primitives,
+    )
+    assert {fragment.kind for fragment in fragments} == {
+        "hist_activity_observations",
+    }
+
+
 def test_non_divisible_window_clips_final_bucket_without_crossing_end():
     spec = FactorWindowSpec(
         window_id="synthetic",

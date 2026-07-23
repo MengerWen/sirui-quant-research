@@ -922,8 +922,8 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
         output_root=notebook_root,
         execute=False,
     )
-    assert built.generated == 195 and built.executed == 0 and not built.failed
-    assert len(built.excluded_record_ids) == 6
+    assert built.generated == 174 and built.executed == 0 and not built.failed
+    assert len(built.excluded_record_ids) == 27
     sample = nbformat.read(built.paths[0], as_version=4)
     assert len(sample.cells) == 6
     source_text = "\n".join(cell.source for cell in sample.cells)

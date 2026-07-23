@@ -141,7 +141,8 @@ def apply_study_exclusions(document: Mapping[str, object]) -> dict[str, object]:
     filtered["records"] = [
         row
         for row in filtered["records"]
-        if str(row["base_factor_id"]) not in excluded_base_ids
+        if str(row["status"]) in STUDY_ACTIVE_STATUSES
+        and str(row["base_factor_id"]) not in excluded_base_ids
     ]
     referenced_parameter_sets = {
         str(row["params_set_id"]) for row in filtered["records"]

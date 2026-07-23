@@ -246,10 +246,13 @@ def study_exclusion_inventory(
 ) -> dict[str, object]:
     selection = select_study_registry(load_preregister_document(registry_path))
     if (
-        len(selection.excluded_records) != 6
-        or set(selection.excluded_base_factor_ids) != {"f48", "f49"}
+        len(selection.excluded_records) != 27
+        or set(selection.excluded_base_factor_ids)
+        != {"f08", "f09", "f48", "f49", "f50", "f53"}
     ):
-        raise ValueError("comparison requires the frozen Q2 f48/f49 exclusions")
+        raise ValueError(
+            "comparison requires the frozen Q2 174/27 study exclusions"
+        )
     return {
         "base_factor_ids": list(selection.excluded_base_factor_ids),
         "record_ids": list(selection.excluded_record_ids),

@@ -4,6 +4,7 @@ import gc
 import hashlib
 import importlib.util
 import json
+from dataclasses import replace
 from pathlib import Path
 import sys
 import weakref
@@ -421,6 +422,81 @@ def test_frozen_calibration_lookup_serves_unseen_q2_event_without_q2_observation
     assert int(selected["fallback_level"]) == 1
     assert selected["lifetime_median_seconds"] == pytest.approx(2.0)
     assert pd.Timestamp(selected["version_date"]) < pd.Timestamp("2026-04-01")
+
+
+def test_frozen_manifest_and_loader_support_q2_activity_only_inventory(
+    tmp_path,
+):
+    window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
+    included = ("activity",)
+    sources = {
+        "activity": _activity_observations(),
+    }
+    config = replace(
+        _config(),
+        train_start="2020-01-02",
+        train_end="2022-12-31",
+        research_start="2026-04-01",
+        research_end="2026-06-30",
+    )
+    artifacts = {}
+    for kind in included:
+        baseline, references = build_frozen_hist_baseline_kind(
+            kind, sources[kind], config=config
+        )
+        artifacts[kind] = write_frozen_hist_baseline_kind(
+            baseline,
+            references,
+            kind=kind,
+            output_root=tmp_path,
+            window_spec=window,
+        )
+    manifest_path = write_frozen_hist_baseline_manifest(
+        output_root=tmp_path,
+        window_spec=window,
+        config=config,
+        artifacts=artifacts,
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["baseline_kinds"] == list(included)
+    assert manifest["excluded_baseline_kinds"] == [
+        "cancel_intensity", "lifetime", "response_latency"
+    ]
+    for kind in ("cancel_intensity", "lifetime", "response_latency"):
+        assert manifest["baseline_kind_status"][kind] == {
+            "status": "omitted",
+            "reason": "no_active_study_consumer",
+        }
+    assert set(manifest["tables"]) == set(included)
+    assert "response" not in manifest["fallback_ladders"]
+    for kind in ("cancel_intensity", "lifetime", "response_latency"):
+        assert not (manifest_path.parent / f"{kind}.parquet").exists()
+        assert not (
+            manifest_path.parent / f"{kind}_size_references.parquet"
+        ).exists()
+
+    mapping = tmp_path / "calibration" / "liquidity"
+    mapping.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "date": ["2020-01-06"],
+            "code": ["000001"],
+            "liquidity_group": ["liq_1"],
+        }
+    ).to_parquet(
+        mapping / "liquidity_group_2026q2_dates_v1.parquet", index=False
+    )
+    historical_baselines._load_hist_baseline_day.cache_clear()
+    historical_baselines._load_frozen_hist_baseline_store.cache_clear()
+    historical_baselines._load_frozen_liquidity_mapping.cache_clear()
+    bundle = load_hist_baseline_bundle(
+        tmp_path,
+        date="2020-01-06",
+        code="000001",
+        window_spec=window,
+        required_kinds=included,
+    )
+    assert tuple(bundle) == included
 
 
 def test_baseline_builder_rejects_forbidden_future_column():

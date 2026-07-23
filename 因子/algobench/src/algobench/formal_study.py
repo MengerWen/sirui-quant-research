@@ -13,8 +13,13 @@ import pandas as pd
 import yaml
 
 from .formal_evaluation_specs import load_formal_evaluation_specs
+from .formal_engine import (
+    PreregisterCatalog,
+    required_historical_baseline_kinds,
+)
 from .formal_parameter_semantics import load_parameter_semantics
 from .formal_preregister_loader import load_preregister_document, select_study_registry
+from .formal_scorers import build_formal_scorer_registry
 
 
 STUDY_SCHEMA_VERSION = "formal-logic-eval-study-v1"
@@ -115,8 +120,19 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         selection.expected_base_active_records,
         selection.expected_excluded_records,
         selection.expected_study_active_records,
-    ) != (201, 6, 195):
+    ) != (201, 27, 174):
         raise ValueError("formal Q2 study registry counts are not frozen")
+    historical_baseline_kinds = required_historical_baseline_kinds(
+        PreregisterCatalog.from_path(
+            registry_path,
+            frozen_parameters_path=None,
+        ),
+        build_formal_scorer_registry(),
+    )
+    if historical_baseline_kinds != ("activity",):
+        raise ValueError(
+            "formal Q2 historical calibration dependencies are not activity-only"
+        )
     resources = raw.get("resources")
     if not isinstance(resources, Mapping):
         raise ValueError("formal study resources must be a mapping")

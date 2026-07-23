@@ -58,7 +58,7 @@ from .formal_day_buckets import (
 )
 from .formal_derived_fragments import (
     CALIBRATION_KIND,
-    HIST_OBSERVATION_FRAGMENT_KINDS,
+    HIST_OBSERVATION_FRAME_TO_KIND,
     PLACEBO_ANCHORS_KIND,
     PLACEBO_ORDERS_KIND,
     DerivedFragment,
@@ -127,6 +127,17 @@ PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
     "calibration": ("0001-01-01", "9999-12-31"),
     "evaluation": ("0001-01-01", "9999-12-31"),
 }
+
+
+def _engine_historical_baseline_kinds(engine: object) -> tuple[str, ...]:
+    """Default custom/test engines to the legacy all-kind dependency set."""
+
+    value = getattr(engine, "historical_baseline_kinds", None)
+    return (
+        tuple(value)
+        if value is not None
+        else tuple(HIST_OBSERVATION_FRAME_TO_KIND)
+    )
 
 
 def formal_panel_consumer_name(window_spec: FactorWindowSpec) -> str:
@@ -758,6 +769,7 @@ class FormalPanelConsumer:
             date=item.date,
             code=item.code,
             window_spec=self.window_spec,
+            required_kinds=_engine_historical_baseline_kinds(engine),
         )
         baseline_lookup_seconds = time.perf_counter() - baseline_started
         pair_root: Path | None = None
@@ -3653,6 +3665,9 @@ def _day_fingerprint(
         "factor_window_token": window_spec.output_token,
         "factor_window_spec_hash": window_spec.spec_hash,
         "scorer_registry_hash": engine.scorer_registry.registry_hash,
+        "historical_baseline_kinds": list(
+            _engine_historical_baseline_kinds(engine)
+        ),
         "formal_columns_hash": hashlib.sha256(
             "\n".join(formal_columns).encode("utf-8")
         ).hexdigest(),
@@ -3825,6 +3840,9 @@ def _completed_day_matches(
             window_token=str(
                 fingerprint.get("factor_window_token", "win_0930_1030")
             ),
+            historical_baseline_kinds=tuple(
+                fingerprint.get("historical_baseline_kinds", ())
+            ),
         )
     return (
         telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
@@ -3905,6 +3923,7 @@ def _durable_artifacts_committed(
     train_artifact_mode: str = "full",
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     window_token: str = "win_0930_1030",
+    historical_baseline_kinds: Sequence[str] = (),
 ) -> bool:
     try:
         durable = persisted_artifacts(_engine_phase(phase))
@@ -3922,7 +3941,10 @@ def _durable_artifacts_committed(
                 (PLACEBO_ANCHORS_KIND, PLACEBO_ORDERS_KIND)
             )
         if _engine_phase(phase) == "train":
-            required_bucket_kinds.extend(HIST_OBSERVATION_FRAGMENT_KINDS)
+            required_bucket_kinds.extend(
+                HIST_OBSERVATION_FRAME_TO_KIND[kind]
+                for kind in historical_baseline_kinds
+            )
         bucket_layout = bool(required_bucket_kinds) and day_bucket_committed(
             output_root,
             date=day,

@@ -53,6 +53,10 @@ HIST_OBSERVATION_KIND_TO_FRAME = {
     HIST_LIFETIME_KIND: "lifetime",
     HIST_RESPONSE_KIND: "response_latency",
 }
+HIST_OBSERVATION_FRAME_TO_KIND = {
+    frame_kind: fragment_kind
+    for fragment_kind, frame_kind in HIST_OBSERVATION_KIND_TO_FRAME.items()
+}
 DERIVED_FRAGMENT_KINDS = (
     CALIBRATION_KIND,
     PLACEBO_ANCHORS_KIND,
@@ -213,9 +217,8 @@ def write_hist_observation_fragments(
         raise TypeError("primitives must be HistoricalObservationPrimitives")
     frames = primitives.frames()
     fragments: list[DerivedFragment] = []
-    for fragment_kind in HIST_OBSERVATION_FRAGMENT_KINDS:
-        frame_kind = HIST_OBSERVATION_KIND_TO_FRAME[fragment_kind]
-        frame = frames[frame_kind]
+    for frame_kind, frame in frames.items():
+        fragment_kind = HIST_OBSERVATION_FRAME_TO_KIND[frame_kind]
         fragments.append(
             write_derived_fragment(
                 scratch_root,

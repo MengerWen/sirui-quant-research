@@ -33,6 +33,9 @@ from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
+Q2_PREREGISTER_PATH = (
+    REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+)
 DAY = "2024-01-02"
 CHANNEL = 2014
 
@@ -504,6 +507,90 @@ def test_train_pending_builds_observations_and_persisted_artifacts_not_aggregati
     assert not observation_frames["response_latency"].empty
     assert {item.status for item in result.telemetry} == {"skipped"}
     result.pair_candidates.close()
+
+
+def test_q2_train_builds_only_activity_while_response_scorers_keep_impacts(
+    monkeypatch,
+):
+    import algobench.formal_engine as engine_module
+    import algobench.historical_baselines as baseline_module
+
+    calls = {"impacts": 0}
+    original_impacts = engine_module.build_market_impacts
+
+    def counted_impacts(*args, **kwargs):
+        calls["impacts"] += 1
+        return original_impacts(*args, **kwargs)
+
+    monkeypatch.setattr(engine_module, "build_market_impacts", counted_impacts)
+    for name in (
+        "_build_cancel_observations",
+        "_build_lifetime_observations",
+        "_build_response_observations",
+    ):
+        monkeypatch.setattr(
+            baseline_module,
+            name,
+            lambda *args, _name=name, **kwargs: (_ for _ in ()).throw(
+                AssertionError(f"{_name} must not run")
+            ),
+        )
+    window = load_formal_evaluation_specs(
+        REPO_ROOT
+        / "因子"
+        / "algobench"
+        / "configs"
+        / "formal_evaluation_windows_v1.yaml"
+    ).factor_windows["open3m_v1"]
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_path(
+            Q2_PREREGISTER_PATH,
+            frozen_parameters_path=None,
+            window_spec=window,
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            phase="train",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+            event_replay_mode="fused",
+            window_spec=window,
+        ),
+    )
+
+    result = engine.run_stock_day(_synthetic_events())
+
+    assert engine.historical_baseline_kinds == ("activity",)
+    assert calls == {"impacts": 0}
+    assert tuple(result.historical_observation_primitives.frames()) == ("activity",)
+    assert "unexpected_response" not in {
+        specification.base_logic for specification in engine.specifications
+    }
+    assert {
+        "cancel_urgency",
+        "soft_repost",
+        "best_quote_response",
+        "queue_dilution_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+    }.issubset(
+        {specification.base_logic for specification in engine.specifications}
+    )
+    scorer_registry = build_formal_scorer_registry()
+    impact_response_logics = (
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+    )
+    for logic in impact_response_logics:
+        assert Artifact.IMPACTS in scorer_registry[logic].artifacts
+    assert Artifact.PAIRS in scorer_registry["queue_dilution_response"].artifacts
+    if result.pair_candidates is not None:
+        result.pair_candidates.close()
 
 
 def _single_logic_engine(

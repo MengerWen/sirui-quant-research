@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -102,22 +103,27 @@ def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
 
     selection = select_study_registry(effective)
     assert len(selection.base_active_records) == 201
-    assert len(selection.active_records) == 195
-    assert len(selection.excluded_records) == 6
-    assert selection.excluded_base_factor_ids == ("f48", "f49")
-    assert selection.excluded_record_ids == (
-        "f48_default_v1_amount",
-        "f48_default_v1_count",
-        "f48_default_v1_qty",
-        "f49_default_v1_amount",
-        "f49_default_v1_count",
-        "f49_default_v1_qty",
+    assert len(selection.active_records) == 174
+    assert len(selection.excluded_records) == 27
+    assert selection.excluded_base_factor_ids == (
+        "f08", "f09", "f48", "f49", "f50", "f53"
     )
+    assert Counter(
+        str(row["base_factor_id"]) for row in selection.excluded_records
+    ) == {
+        "f08": 6,
+        "f09": 6,
+        "f48": 3,
+        "f49": 3,
+        "f50": 3,
+        "f53": 6,
+    }
     assert {row["base_factor_id"] for row in selection.active_records}.isdisjoint(
-        {"f48", "f49"}
+        {"f08", "f09", "f48", "f49", "f50", "f53"}
     )
     assert selection.expected_base_active_records == 201
-    assert selection.expected_study_active_records == 195
+    assert selection.expected_excluded_records == 27
+    assert selection.expected_study_active_records == 174
 
 
 def test_calibration_and_evaluation_phases_preserve_requested_dates():

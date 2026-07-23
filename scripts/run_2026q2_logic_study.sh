@@ -84,13 +84,16 @@ sha256sum \
   scripts/build_liquidity_groups.py \
   scripts/build_hist_observations.py \
   scripts/build_hist_baselines.py \
-  scripts/build_idio_decomposition.py \
   scripts/evaluate_formal_factors.py \
   scripts/build_formal_notebooks.py \
   scripts/formal_study_control.py \
   因子/algobench/src/algobench/anchors/l1_io.py \
   因子/algobench/src/algobench/anchors/l1_fetch.py \
   因子/algobench/src/algobench/anchors/l1_turnover.py \
+  因子/algobench/src/algobench/formal_engine.py \
+  因子/algobench/src/algobench/formal_preregister_loader.py \
+  因子/algobench/src/algobench/formal_scorers.py \
+  因子/algobench/src/algobench/historical_baselines.py \
   > "$RUN_DIR/evidence/input_files.sha256"
 
 python scripts/formal_study_control.py preflight \
@@ -201,8 +204,15 @@ for WINDOW_ID in open1h_v1 open3m_v1; do
       --output-root "$ROOT" \
       --evaluation-config "$EVALUATION_CONFIG" \
       --window-id "$WINDOW_ID" \
+      --registry "$REGISTRY" \
       --liquidity-membership "$LIQUIDITY_MEMBERSHIP" \
       --source-revision "$REVISION"
+  for OMITTED_KIND in cancel_intensity lifetime response_latency; do
+    test ! -e "$WINDOW_CALIBRATION_ROOT/historical/observations/${OMITTED_KIND}.parquet"
+  done
+  for OMITTED_FRAGMENT in hist_cancel_observations hist_lifetime_observations hist_response_observations; do
+    test -z "$(find "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/$WINDOW_TOKEN" -type d -name "$OMITTED_FRAGMENT" -print -quit)"
+  done
   guarded "q2_theta_${WINDOW_ID}_$SHORT_REVISION" "$WINDOW_CALIBRATION_ROOT/parameters" \
     python -u scripts/calibrate_kernel_scales.py \
       --output-root "$ROOT" \
@@ -216,6 +226,10 @@ for WINDOW_ID in open1h_v1 open3m_v1; do
       --study-config "$STUDY_CONFIG" \
       --evaluation-config "$EVALUATION_CONFIG" \
       --window-id "$WINDOW_ID"
+  for OMITTED_KIND in cancel_intensity lifetime response_latency; do
+    test ! -e "$ROOT/hist_baselines/hist_baseline_v1/$WINDOW_TOKEN/frozen/${OMITTED_KIND}.parquet"
+    test ! -e "$ROOT/hist_baselines/hist_baseline_v1/$WINDOW_TOKEN/frozen/${OMITTED_KIND}_size_references.parquet"
+  done
   chmod -R a-w "$WINDOW_CALIBRATION_ROOT/historical"
   chmod -R a-w "$ROOT/hist_baselines/hist_baseline_v1/$WINDOW_TOKEN"
   chmod -R a-w "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/$WINDOW_TOKEN"
@@ -239,26 +253,6 @@ guarded "q2_evaluation_panel_$SHORT_REVISION" "$ROOT/performance/query_telemetry
     --output-root "$ROOT" \
     --derived-scratch-root "$SCRATCH_ROOT/evaluation" \
     --stock-day-progress
-
-DATES_FILE="$RUN_DIR/evidence/evaluation_dates.txt"
-python scripts/formal_study_control.py dates \
-  --study-config "$STUDY_CONFIG" \
-  --output-root "$ROOT" > "$DATES_FILE"
-
-for DAY in $(<"$DATES_FILE"); do
-  DAY_TOKEN="${DAY//-/}"
-  for WINDOW_ID in open1h_v1 open3m_v1; do
-    guarded "q2_idio_${WINDOW_ID}_${DAY_TOKEN}" "$ROOT/stage2/idiosyncratic_active_v1" \
-      python -u scripts/build_idio_decomposition.py \
-        --date "$DAY" \
-        --liquidity-groups "$LIQUIDITY_MAPPING" \
-        --liquidity-membership-hash "$LIQUIDITY_MEMBERSHIP_HASH" \
-        --output-root "$ROOT" \
-        --registry "$REGISTRY" \
-        --evaluation-config "$EVALUATION_CONFIG" \
-        --window-id "$WINDOW_ID"
-  done
-done
 
 guarded "q2_factor_evaluation_$SHORT_REVISION" "$ROOT/evaluations" \
   python -u scripts/evaluate_formal_factors.py \

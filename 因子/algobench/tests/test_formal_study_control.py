@@ -15,6 +15,7 @@ from algobench.formal_preregister_loader import (
     select_study_registry,
 )
 from algobench.formal_study import EXPECTED_EVALUATIONS, load_formal_study
+from algobench.historical_baselines import baseline_kind_statuses
 from algobench.paths import formal_panel_root
 
 
@@ -100,8 +101,8 @@ def _write_panel_and_evaluations(
                     "date_count": len(days),
                     "panel_rows": 20,
                     "label_rows": 20,
-                    "expected_factors": 195,
-                    "evaluated_factors": 194,
+                    "expected_factors": 174,
+                    "evaluated_factors": 173,
                     "no_valid_value_factors": 1,
                     "failed_factors": 0,
                     "study_exclusions": {
@@ -110,9 +111,9 @@ def _write_panel_and_evaluations(
                         ),
                         "record_ids": list(selection.excluded_record_ids),
                         "reason": selection.exclusion_reason,
-                        "excluded_records": 6,
+                        "excluded_records": 27,
                         "base_active_records": 201,
-                        "study_active_records": 195,
+                        "study_active_records": 174,
                     },
                     "result_bundles": {record_id: {} for record_id in active},
                     "research_result_thresholds_applied": False,
@@ -121,6 +122,130 @@ def _write_panel_and_evaluations(
             ),
             encoding="utf-8",
         )
+
+
+def _write_historical_calibration(output_root: Path) -> None:
+    study, _, _ = _study_inventory()
+    specs = load_formal_evaluation_specs(study.evaluation_config)
+    included = ("activity",)
+    excluded = ("cancel_intensity", "lifetime", "response_latency")
+    kind_status = baseline_kind_statuses(included)
+    calibration_dates = tuple(
+        day.date().isoformat()
+        for day in pd.date_range(
+            study.calibration.start, study.calibration.end, freq="D"
+        )
+    )
+    window_ids = tuple(
+        dict.fromkeys(
+            specs.evaluation(value).factor_window_id
+            for value in study.evaluation_ids
+        )
+    )
+    fragment_kinds = {
+        "activity": "hist_activity_observations",
+        "cancel_intensity": "hist_cancel_observations",
+        "lifetime": "hist_lifetime_observations",
+    }
+    for window_id in window_ids:
+        window = specs.factor_windows[window_id]
+        observation_root = (
+            output_root
+            / "calibration"
+            / window_id
+            / "historical"
+            / "observations"
+        )
+        observation_root.mkdir(parents=True, exist_ok=True)
+        observation_tables = {}
+        for kind in included:
+            path = observation_root / f"{kind}.parquet"
+            pd.DataFrame({"fixture": [kind]}).to_parquet(path, index=False)
+            observation_tables[kind] = {
+                "path": path.name,
+                "row_count": 1,
+                "sha256": _sha256(path),
+            }
+        (observation_root / "MANIFEST.json").write_text(
+            json.dumps(
+                {
+                    "status": "complete",
+                    "baseline_kinds": list(included),
+                    "excluded_baseline_kinds": list(excluded),
+                    "baseline_kind_status": kind_status,
+                    "tables": observation_tables,
+                },
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+
+        frozen_root = (
+            output_root
+            / "hist_baselines"
+            / "hist_baseline_v1"
+            / window.output_token
+            / "frozen"
+        )
+        frozen_root.mkdir(parents=True, exist_ok=True)
+        baseline_tables = {}
+        for kind in included:
+            baseline = frozen_root / f"{kind}.parquet"
+            references = frozen_root / f"{kind}_size_references.parquet"
+            pd.DataFrame({"fallback_level": [1]}).to_parquet(
+                baseline, index=False
+            )
+            pd.DataFrame({"fixture": [kind]}).to_parquet(
+                references, index=False
+            )
+            baseline_tables[kind] = {
+                "baseline_file": baseline.name,
+                "baseline_sha256": _sha256(baseline),
+                "baseline_rows": 1,
+                "size_reference_file": references.name,
+                "size_reference_sha256": _sha256(references),
+                "size_reference_rows": 1,
+            }
+        (frozen_root / "MANIFEST.json").write_text(
+            json.dumps(
+                {
+                    "status": "complete",
+                    "baseline_kinds": list(included),
+                    "excluded_baseline_kinds": list(excluded),
+                    "baseline_kind_status": kind_status,
+                    "tables": baseline_tables,
+                },
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+
+        bucket_root = (
+            output_root
+            / "derived_day_buckets"
+            / "formal_derived_day_buckets_v1"
+            / window.output_token
+        )
+        selected_fragments = [
+            fragment_kinds[kind] for kind in included
+        ]
+        for day in calibration_dates:
+            manifest = bucket_root / f"date={day}" / "manifest.json"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "metadata": {
+                            "kinds": selected_fragments,
+                            "entries": {
+                                kind: {"000001": {}} for kind in selected_fragments
+                            },
+                        }
+                    },
+                    sort_keys=True,
+                ),
+                encoding="utf-8",
+            )
 
 
 def _write_notebooks(
@@ -197,11 +322,11 @@ def _write_notebooks(
                 "revision": revision,
                 "output_root": str(output_root.resolve()),
                 "notebook_target_root": str(notebook_root.resolve()),
-                "expected": 195,
-                "generated": 195,
-                "executed": 195,
+                "expected": 174,
+                "generated": 174,
+                "executed": 174,
                 "failed": 0,
-                "excluded": 6,
+                "excluded": 27,
                 "excluded_record_ids": list(selection.excluded_record_ids),
                 "evaluation_manifest_hashes": hashes,
                 "formal_study_result": {
@@ -220,6 +345,7 @@ def _write_notebooks(
 def _guard_names(revision: str, days: tuple[str, ...]) -> set[str]:
     short = revision[:8]
     names = {
+        f"q2_l1_turnover_{short}",
         f"q2_liquidity_groups_{short}",
         f"q2_calibration_panel_{short}",
         f"q2_evaluation_panel_{short}",
@@ -233,9 +359,6 @@ def _guard_names(revision: str, days: tuple[str, ...]) -> set[str]:
                 f"q2_theta_{window}_{short}",
                 f"q2_baseline_{window}_{short}",
             }
-        )
-        names.update(
-            f"q2_idio_{window}_{day.replace('-', '')}" for day in days
         )
     return names
 
@@ -286,6 +409,7 @@ def test_prepare_and_complete_require_every_terminal_artifact(tmp_path: Path):
     output_root = (tmp_path / "algobench").resolve()
     run_dir = output_root / "reports" / "study_runs" / "formal-test"
     _write_panel_and_evaluations(output_root, revision=revision, days=days)
+    _write_historical_calibration(output_root)
 
     pre = control.prepare_study_result(
         STUDY_CONFIG,
@@ -341,11 +465,17 @@ def test_prepare_and_complete_require_every_terminal_artifact(tmp_path: Path):
     assert result["pair_scoring_mode"] == "stream"
     assert result["event_replay_mode"] == "fused"
     assert result["validations"]["evaluation_binding_count"] == 2
-    assert result["validations"]["notebooks"]["executed"] == 195
-    assert result["validations"]["study_exclusions"]["excluded_records"] == 6
+    assert result["validations"]["notebooks"]["executed"] == 174
+    assert result["validations"]["study_exclusions"]["excluded_records"] == 27
+    assert result["validations"]["historical_calibration"][
+        "response_observations_generated"
+    ] is False
+    assert result["validations"]["historical_calibration"][
+        "response_latency_baseline_generated"
+    ] is False
     assert result["validations"]["fallback_distribution"][
         "fallback_level_counts"
-    ] == {"1": 1, "2": 1, "6": 1}
+    ] == {"1": 3, "2": 1, "6": 1}
     assert result["validations"]["automatic_retain_reject"] is False
     assert result["performance_comparisons"]["used_for_status"] is False
     assert result["resource_usage"]["guarded_stage_count"] == len(
@@ -360,6 +490,7 @@ def test_complete_rejects_incomplete_notebook_manifest(tmp_path: Path):
     output_root = (tmp_path / "algobench").resolve()
     run_dir = output_root / "reports" / "study_runs" / "formal-test"
     _write_panel_and_evaluations(output_root, revision=revision, days=days)
+    _write_historical_calibration(output_root)
     pre_path = output_root / "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
     control.atomic_write_json(
         control.prepare_study_result(
@@ -378,7 +509,7 @@ def test_complete_rejects_incomplete_notebook_manifest(tmp_path: Path):
         notebook_root=tmp_path / "published-notebooks",
     )
     payload = json.loads(manifest.read_text(encoding="utf-8"))
-    payload["executed"] = 194
+    payload["executed"] = 173
     manifest.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
     _write_guards(output_root, run_dir, revision=revision, days=days)
 

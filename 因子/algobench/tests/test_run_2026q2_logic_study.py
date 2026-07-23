@@ -67,7 +67,6 @@ def test_runner_contains_the_frozen_dual_window_sequence():
         "scripts/calibrate_kernel_scales.py",
         "scripts/build_hist_baselines.py",
         "--phase evaluation",
-        "scripts/build_idio_decomposition.py",
         "scripts/evaluate_formal_factors.py",
         "formal_study_control.py prepare",
         "scripts/build_formal_notebooks.py",
@@ -114,15 +113,24 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert '--execute' in text
     assert 'NOTEBOOK_EXECUTION_MANIFEST.json' in text
     assert "scripts/build_nonrandom_placebo.py" not in text
+    assert "scripts/build_idio_decomposition.py" not in text
     assert "nonrandom_placebo_v1" not in text
+    assert "idiosyncratic_active_v1" not in text
+    assert "q2_idio_" not in text
     assert "panel_stage2_nonrandom" not in text
     assert "pair_candidates" not in text
-    assert "--liquidity-membership-hash" in text
     assert '--turnover-manifest "$TURNOVER_MANIFEST"' in text
     assert "l1_turnover_rate_2026q2_calibweek_v1.parquet" in text
+    assert '--registry "$REGISTRY"' in text
+    assert "for OMITTED_KIND in cancel_intensity lifetime response_latency" in text
+    assert (
+        "for OMITTED_FRAGMENT in hist_cancel_observations "
+        "hist_lifetime_observations hist_response_observations"
+    ) in text
+    assert "${OMITTED_KIND}_size_references.parquet" in text
 
 
-def test_q2_evaluation_streams_pairs_and_excludes_f48_f49_panel_columns():
+def test_q2_evaluation_streams_pairs_and_applies_174_record_inventory():
     window = load_formal_evaluation_specs(EVALUATION_CONFIG).factor_windows[
         "open3m_v1"
     ]
@@ -147,13 +155,33 @@ def test_q2_evaluation_streams_pairs_and_excludes_f48_f49_panel_columns():
     assert execution.create_parquet_sink is False
     assert execution.persist_full_pairs is False
     assert not any(
-        specification.specification_id.startswith(("f48_", "f49_"))
+        specification.specification_id.startswith(
+            ("f08_", "f09_", "f48_", "f49_", "f50_", "f53_")
+        )
         for specification in catalog.specifications
     )
     assert not any(
-        "__base_f48__" in column or "__base_f49__" in column
+        any(
+            token in column
+            for token in (
+                "__base_f08__", "__base_f09__", "__base_f48__",
+                "__base_f49__", "__base_f50__", "__base_f53__",
+            )
+        )
         for column in engine.formal_columns
     )
+    assert len(engine.formal_columns) == 174
+    assert engine.historical_baseline_kinds == ("activity",)
+    retained = {item.base_logic for item in engine.specifications}
+    assert {"cancel_urgency", "soft_repost"}.issubset(retained)
+    assert {
+        "best_quote_response",
+        "queue_dilution_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+    }.issubset(retained)
 
 
 def test_control_enumerates_only_complete_frozen_q2_window_shards(tmp_path: Path):
