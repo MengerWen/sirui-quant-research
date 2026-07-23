@@ -69,7 +69,6 @@ def test_source_guard_evidence_requires_natural_success(tmp_path):
 
 def test_handoff_links_only_calibration_dates_under_an_independent_window_root(
     tmp_path,
-    monkeypatch,
 ):
     module = _load_handoff()
     source = tmp_path / "source" / "win_0930_0933"
@@ -80,23 +79,22 @@ def test_handoff_links_only_calibration_dates_under_an_independent_window_root(
         day_root.mkdir(parents=True)
         (day_root / "manifest.json").write_text("{}", encoding="utf-8")
 
-    linked: list[tuple[Path, Path]] = []
+    imported_file_count = module._import_window_dates(source, target, dates)
 
-    def fake_link(source_path: Path, target_path: Path) -> None:
-        linked.append((source_path, target_path))
-        target_path.mkdir()
-
-    monkeypatch.setattr(module, "_create_directory_symlink", fake_link)
-    module._import_window_dates(source, target, dates)
-
+    assert imported_file_count == len(dates)
     assert target.is_dir()
     assert not target.is_symlink()
-    assert linked == [
-        (source / f"date={day}", target / f"date={day}") for day in dates
-    ]
     assert tuple(path.name for path in sorted(target.iterdir())) == tuple(
         f"date={day}" for day in dates
     )
+    for day in dates:
+        target_day = target / f"date={day}"
+        assert target_day.is_dir()
+        assert not target_day.is_symlink()
+        source_manifest = source / f"date={day}" / "manifest.json"
+        target_manifest = target_day / "manifest.json"
+        assert source_manifest.read_bytes() == target_manifest.read_bytes()
+        assert source_manifest.resolve() != target_manifest.resolve()
     q2_day = target / "date=2026-04-01"
     q2_day.mkdir()
     assert q2_day.resolve().is_relative_to(target.resolve())

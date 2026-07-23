@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from typing import Mapping, Sequence
@@ -309,16 +310,35 @@ def _import_window_dates(
     source_window_root: Path,
     target_window_root: Path,
     expected_dates: Sequence[str],
-) -> None:
-    """Keep the target window writable while linking only sunk calibration days."""
+) -> int:
+    """Copy the committed tree under an independent writable window root."""
     if target_window_root.exists() or target_window_root.is_symlink():
         raise FileExistsError(target_window_root)
     target_window_root.mkdir(parents=True)
+    imported_files = 0
     for day in expected_dates:
-        _create_directory_symlink(
-            source_window_root / f"date={day}",
-            target_window_root / f"date={day}",
-        )
+        source_day = source_window_root / f"date={day}"
+        target_day = target_window_root / f"date={day}"
+        if not source_day.is_dir() or source_day.is_symlink():
+            raise ValueError(f"source calibration day must be a real directory: {source_day}")
+        target_day.mkdir()
+        for source_path in sorted(source_day.rglob("*")):
+            relative = source_path.relative_to(source_day)
+            target_path = target_day / relative
+            if source_path.is_symlink():
+                raise ValueError(f"source calibration tree contains a symlink: {source_path}")
+            if source_path.is_dir():
+                target_path.mkdir()
+                continue
+            if not source_path.is_file():
+                raise ValueError(f"unsupported source calibration artifact: {source_path}")
+            shutil.copy2(source_path, target_path)
+            source_stat = source_path.stat()
+            target_stat = target_path.stat()
+            if source_stat.st_size != target_stat.st_size:
+                raise RuntimeError(f"calibration copy size mismatch: {target_path}")
+            imported_files += 1
+    return imported_files
 
 
 def _shared_reference_evidence(
@@ -462,11 +482,26 @@ def build_handoff(
         / "formal_derived_day_buckets_v1"
         / WINDOW_TOKEN
     )
-    _import_window_dates(
+    imported_file_count = _import_window_dates(
         source_window_root,
         target_window_root,
         expected_dates,
     )
+    if imported_file_count != len(bucket_artifacts):
+        raise RuntimeError(
+            "calibration handoff file-count mismatch: "
+            f"{imported_file_count} != {len(bucket_artifacts)}"
+        )
+    for artifact in bucket_artifacts:
+        target_path = Path(str(artifact["target_path"]))
+        if (
+            not target_path.is_file()
+            or target_path.stat().st_size != int(artifact["byte_size"])
+            or file_sha256(target_path) != artifact["sha256"]
+        ):
+            raise RuntimeError(
+                f"calibration handoff post-copy hash mismatch: {target_path}"
+            )
     inventory = config.scope_inventory
     target_registry = apply_study_exclusions(
         load_preregister_document(config.registry)
@@ -552,6 +587,10 @@ def build_handoff(
         "imports": {
             "window_id": WINDOW_ID,
             "window_token": WINDOW_TOKEN,
+            "calibration_date_import_mode": (
+                "verified_copy_immutable_committed_tree"
+            ),
+            "imported_file_count": imported_file_count,
             "dates": day_inventory,
             "artifact_count": (
                 len(bucket_artifacts)

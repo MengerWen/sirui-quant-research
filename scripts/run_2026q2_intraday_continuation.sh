@@ -162,7 +162,8 @@ test -L "$ROOT/calibration/liquidity"
 test -d "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933"
 test ! -L "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933"
 for CALIBRATION_DAY in 2026-03-23 2026-03-24 2026-03-25 2026-03-26 2026-03-27; do
-  test -L "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933/date=$CALIBRATION_DAY"
+  test -d "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933/date=$CALIBRATION_DAY"
+  test ! -L "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933/date=$CALIBRATION_DAY"
 done
 test ! -e "$ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_1030"
 
