@@ -17,6 +17,7 @@ from algobench.historical_baselines import (
     HIST_OBSERVATION_SCHEMA_VERSION,
     build_hist_observations,
     build_hist_observation_primitives,
+    empty_hist_observation_primitives,
     window_bucket_boundaries,
     write_hist_observations,
 )
@@ -250,7 +251,11 @@ def test_committed_stock_day_primitives_are_loaded_without_second_l2_replay(
         window_spec_hash=window.spec_hash,
     )
 
-    script = Path(__file__).resolve().parents[3] / "scripts" / "build_hist_observations.py"
+    script = (
+        Path(__file__).resolve().parents[3]
+        / "scripts"
+        / "build_hist_observations.py"
+    )
     spec = importlib.util.spec_from_file_location("build_hist_observations_test", script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -265,3 +270,49 @@ def test_committed_stock_day_primitives_are_loaded_without_second_l2_replay(
             expected.reset_index(drop=True),
             check_dtype=False,
         )
+
+
+def test_production_builder_rejects_empty_committed_observation_bundle(
+    tmp_path,
+    monkeypatch,
+    capsys,
+):
+    script = Path(__file__).resolve().parents[3] / "scripts" / "build_hist_observations.py"
+    spec = importlib.util.spec_from_file_location(
+        "build_hist_observations_empty_test", script
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    window = _window("open3m_v1")
+    monkeypatch.setattr(
+        module,
+        "load_committed_observation_primitives",
+        lambda *args, **kwargs: empty_hist_observation_primitives(window),
+    )
+    liquidity = tmp_path / "liquidity.parquet"
+    pd.DataFrame(
+        {
+            "code": pd.Series(dtype="object"),
+            "liquidity_group": pd.Series(dtype="object"),
+        }
+    ).to_parquet(liquidity, index=False)
+
+    assert module.main(
+        [
+            "--output-root",
+            str(tmp_path / "output"),
+            "--evaluation-config",
+            str(DEFAULT_FORMAL_EVALUATION_CONFIG),
+            "--window-id",
+            window.window_id,
+            "--liquidity-membership",
+            str(liquidity),
+        ]
+    ) == 1
+    assert (
+        "committed historical observations are empty for"
+        in capsys.readouterr().err
+    )

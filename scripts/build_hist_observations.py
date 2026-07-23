@@ -202,6 +202,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ),
                 liquidity,
             )
+            empty_kinds = sorted(
+                kind for kind, frame in result.frames().items() if frame.empty
+            )
+            if empty_kinds:
+                raise ValueError(
+                    "committed historical observations are empty for: "
+                    + ", ".join(empty_kinds)
+                )
         else:
             result = build_hist_observations(
                 load_derived_kind(derived_root, "event_prestate"),

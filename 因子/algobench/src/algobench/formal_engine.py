@@ -1267,6 +1267,12 @@ class FormalFactorEngine:
             if reduction_plan.signatures:
                 reduction_sink = PairReducerSink(reduction_plan)
         required = set(persisted_artifacts(self.config.phase))
+        if self.config.phase == "train":
+            # Historical observation primitives are a formal calibration
+            # artifact.  Build impacts in the same replay while prestate and
+            # lifecycle are resident; rebuilding them after the panel would
+            # duplicate the full L2 pass.
+            required.add(Artifact.IMPACTS)
         if active_specifications:
             required.add(Artifact.LIFECYCLE)
             for specification in active_specifications:
@@ -1600,7 +1606,7 @@ class FormalFactorEngine:
                 artifacts.market_impacts,
                 window_spec=self.config.window_spec,
             )
-            if self.config.phase == "calibration"
+            if self.config.phase == "train"
             else None
         )
         workspace.clear()

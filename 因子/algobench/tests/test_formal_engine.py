@@ -457,15 +457,22 @@ def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():
         assert pd.isna(result.row.iloc[0][column])
 
 
-def test_train_pending_builds_persisted_artifacts_but_not_impacts_or_aggregation(
+def test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation(
     monkeypatch,
 ):
     import algobench.formal_engine as module
 
+    calls = {"impacts": 0}
+    original_impacts = module.build_market_impacts
+
     def forbidden(*args, **kwargs):
         raise AssertionError("unused train-phase artifact was built")
 
-    monkeypatch.setattr(module, "build_market_impacts", forbidden)
+    def counted_impacts(*args, **kwargs):
+        calls["impacts"] += 1
+        return original_impacts(*args, **kwargs)
+
+    monkeypatch.setattr(module, "build_market_impacts", counted_impacts)
     monkeypatch.setattr(
         module.AggregationContext,
         "from_lifecycle",
@@ -481,7 +488,20 @@ def test_train_pending_builds_persisted_artifacts_but_not_impacts_or_aggregation
 
     assert result.pair_candidates is not None
     assert result.placebo_sufficient is not None
-    assert result.phase_seconds["market_impacts_build"] == 0.0
+    assert calls == {"impacts": 1}
+    assert result.phase_seconds["market_impacts_build"] >= 0.0
+    assert result.historical_observation_primitives is not None
+    observation_frames = result.historical_observation_primitives.frames()
+    assert set(observation_frames) == {
+        "activity",
+        "cancel_intensity",
+        "lifetime",
+        "response_latency",
+    }
+    assert not observation_frames["activity"].empty
+    assert not observation_frames["cancel_intensity"].empty
+    assert not observation_frames["lifetime"].empty
+    assert not observation_frames["response_latency"].empty
     assert {item.status for item in result.telemetry} == {"skipped"}
     result.pair_candidates.close()
 
