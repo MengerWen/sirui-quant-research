@@ -13,6 +13,7 @@ from algobench.formal_preregister_loader import load_preregister_document
 from algobench.formal_preregister_loader import select_study_registry
 from algobench.formal_study import (
     EXPECTED_EVALUATIONS,
+    INTRADAY_ONLY_EVALUATIONS,
     completion_payload,
     expected_evaluation_dates,
     load_formal_study,
@@ -22,6 +23,13 @@ from algobench.formal_study import (
 REPO_ROOT = Path(__file__).resolve().parents[3]
 STUDY_CONFIG = (
     REPO_ROOT / "因子" / "algobench" / "configs" / "formal_logic_eval_2026q2.yaml"
+)
+INTRADAY_STUDY_CONFIG = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_2026q2.yaml"
 )
 Q2_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
 BASE_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
@@ -61,6 +69,24 @@ def test_q2_study_contract_is_fully_frozen():
         "watchdog_timeout_seconds": 7200,
     }
     assert len(config.config_hash) == 64
+
+
+def test_q2_intraday_scope_is_dynamic_and_has_one_binding():
+    config = load_formal_study(INTRADAY_STUDY_CONFIG)
+
+    assert config.evaluation_ids == INTRADAY_ONLY_EVALUATIONS
+    assert config.formal_label_config is None
+    assert config.price_margin_end == "2026-06-30"
+    assert config.scope_inventory.base_active_records == 201
+    assert config.scope_inventory.factor_exclusion_records == 27
+    assert len(config.scope_inventory.scope_filtered_records) == 0
+    assert config.scope_inventory.final_study_active_records == 174
+    assert config.scope_inventory.scope_filtered_evaluation_ids == (
+        "interday_open1h_formal9_v1",
+    )
+    assert config.scope_inventory.scope_filtered_evaluation_bundles == 174
+    assert config.scope_inventory.final_evaluation_bundle_count == 174
+    assert config.scope_inventory.final_notebook_count == 174
 
 
 def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():

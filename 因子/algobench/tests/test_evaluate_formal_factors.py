@@ -291,3 +291,33 @@ def test_batch_evaluator_cli_returns_nonzero_on_missing_panel(tmp_path):
     module = _load_script()
     registry, _, _ = _registry(tmp_path)
     assert module.main(["--output-root", str(tmp_path), "--registry", str(registry)]) == 1
+
+
+def test_batch_evaluator_accepts_the_intraday_only_q2_binding(tmp_path):
+    module = _load_script()
+    registry, valid_column, nan_column = _registry(tmp_path)
+    _write_inputs(tmp_path, valid_column, nan_column)
+    evaluation_config = (
+        module.REPO_ROOT
+        / "因子"
+        / "algobench"
+        / "configs"
+        / "formal_evaluation_intraday_2026q2_v1.yaml"
+    )
+
+    manifests = module.evaluate_all_bindings(
+        output_root=tmp_path,
+        evaluation_config=evaluation_config,
+        registry_path=registry,
+        start="2026-04-01",
+        end="2026-04-03",
+        groups=3,
+        plots=False,
+        business_revision=module._git_revision(),
+    )
+
+    assert len(manifests) == 1
+    payload = json.loads(manifests[0].read_text(encoding="utf-8"))
+    assert payload["evaluation_id"] == "intraday_open3m_vwap0944_0945_v1"
+    assert payload["factor_window_token"] == "win_0930_0933"
+    assert payload["study_scope_inventory"]["final_evaluation_bundle_count"] == 2

@@ -10,6 +10,8 @@ from typing import Mapping
 
 import yaml
 
+from .formal_naming import render_formal_column_for_window
+
 
 STUDY_ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
 
@@ -42,6 +44,82 @@ class StudyRegistrySelection:
         return tuple(
             sorted({str(row["specification_id"]) for row in self.active_records})
         )
+
+
+@dataclass(frozen=True)
+class StudyScopeInventory:
+    """Record and evaluation-bundle inventory after applying the study scope."""
+
+    base_active_records: int
+    factor_exclusion_records: int
+    factor_excluded_record_ids: tuple[str, ...]
+    scope_filtered_records: tuple[dict[str, object], ...]
+    study_active_records: tuple[dict[str, object], ...]
+    active_evaluation_ids: tuple[str, ...]
+    active_window_tokens: tuple[str, ...]
+    scope_filtered_evaluation_ids: tuple[str, ...]
+    scope_filtered_evaluation_bundles: int
+
+    @property
+    def final_study_active_records(self) -> int:
+        return len(self.study_active_records)
+
+    @property
+    def final_evaluation_bundle_count(self) -> int:
+        return self.final_study_active_records * len(self.active_evaluation_ids)
+
+    @property
+    def final_notebook_count(self) -> int:
+        return self.final_study_active_records
+
+
+def study_scope_inventory(
+    document: Mapping[str, object],
+    *,
+    active_evaluation_ids: tuple[str, ...],
+    active_window_tokens: tuple[str, ...],
+    reference_evaluation_ids: tuple[str, ...] = (),
+) -> StudyScopeInventory:
+    """Derive final records from base registry, exclusions, and renderable windows."""
+
+    if not active_evaluation_ids or len(set(active_evaluation_ids)) != len(
+        active_evaluation_ids
+    ):
+        raise ValueError("active_evaluation_ids must be non-empty and unique")
+    if not active_window_tokens or len(set(active_window_tokens)) != len(
+        active_window_tokens
+    ):
+        raise ValueError("active_window_tokens must be non-empty and unique")
+    selection = select_study_registry(document)
+    retained: list[dict[str, object]] = []
+    scope_filtered: list[dict[str, object]] = []
+    for row in selection.active_records:
+        formal_column = str(row.get("formal_column", ""))
+        try:
+            for token in active_window_tokens:
+                render_formal_column_for_window(formal_column, token)
+        except (TypeError, ValueError):
+            scope_filtered.append(row)
+        else:
+            retained.append(row)
+    filtered_evaluations = tuple(
+        value
+        for value in reference_evaluation_ids
+        if value not in set(active_evaluation_ids)
+    )
+    return StudyScopeInventory(
+        base_active_records=len(selection.base_active_records),
+        factor_exclusion_records=len(selection.excluded_records),
+        factor_excluded_record_ids=selection.excluded_record_ids,
+        scope_filtered_records=tuple(scope_filtered),
+        study_active_records=tuple(retained),
+        active_evaluation_ids=active_evaluation_ids,
+        active_window_tokens=active_window_tokens,
+        scope_filtered_evaluation_ids=filtered_evaluations,
+        scope_filtered_evaluation_bundles=(
+            len(retained) * len(filtered_evaluations)
+        ),
+    )
 
 
 def load_preregister_document(path: str | Path) -> dict[str, object]:

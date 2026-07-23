@@ -295,6 +295,38 @@ def test_q2_execution_inventory_applies_174_record_overlay(tmp_path) -> None:
     assert published_record_ids.isdisjoint(result.excluded_record_ids)
 
 
+def test_q2_intraday_notebooks_have_only_the_selected_binding(tmp_path) -> None:
+    module = _load_module()
+    registry = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday.yaml"
+    evaluation_config = (
+        REPO_ROOT
+        / "因子"
+        / "algobench"
+        / "configs"
+        / "formal_evaluation_intraday_2026q2_v1.yaml"
+    )
+
+    result = module.generate_notebooks(
+        registry_path=registry,
+        evaluation_config=evaluation_config,
+        repo_root=REPO_ROOT,
+        output_root=tmp_path / "intraday-notebooks",
+        execute=False,
+    )
+
+    assert result.expected == result.generated == 174
+    assert len(result.excluded_record_ids) == 27
+    sample = nbformat.read(result.paths[0], as_version=4)
+    assert [
+        item["evaluation_id"]
+        for item in sample.metadata["sirui"]["evaluations"]
+    ] == ["intraday_open3m_vwap0944_0945_v1"]
+    encoded = json.dumps(sample, ensure_ascii=False)
+    assert "interday_open1h_formal9_v1" not in encoded
+    assert "formal9_d1_1030_v1" not in encoded
+    assert "win_0930_1030" not in encoded
+
+
 def _set_execution_context(module, tmp_path: Path, monkeypatch) -> tuple[Path, str]:
     output_root = (tmp_path / "formal-output").resolve()
     revision = "a" * 40

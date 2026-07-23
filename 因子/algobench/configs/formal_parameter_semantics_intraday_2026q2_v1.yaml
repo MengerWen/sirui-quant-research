@@ -1,0 +1,275 @@
+schema_version: formal-parameter-semantics-v1
+study_id: formal_logic_intraday_2026q2_v1
+
+calibration:
+  dates: ["2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27"]
+  return_labels_read: false
+  forbidden_input_name_patterns: [return, label, target, future, ic]
+  windows:
+    open3m_v1: {start_inclusive: "09:30:00", end_exclusive: "09:33:00"}
+
+structural_defaults:
+  p: 1.0
+  w_t: 1.0
+  w_q: 1.0
+  w_p: 1.0
+  same_level_theta_ticks: 1.0
+  group_max_orders: 6
+  kernel_floor: 0.01
+  epsilon: 1.0e-12
+  c_z: 1.0
+  burst_z_scale: 1.0
+  volatility_windows:
+    formal: [4, 32]
+    sensitivity: [[2, 16], [8, 64]]
+
+stable_plateau:
+  quantiles: [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
+  minimum_fraction_of_maximum: 0.95
+  select: smallest_positive_x_in_first_contiguous_plateau
+
+conditioning:
+  time_bucket_seconds: 60
+  five_minute_bucket_seconds: 300
+  side_values: [buy, sell]
+  spread_bucket: floor_log2_one_plus_spread_ticks
+  bbo_bucket: floor_log2_one_plus_bbo_ticks
+  invalid_prestate_bucket: -1
+  size_bucket: clip_floor_log2_qty_over_reference_minus3_plus3
+  imbalance_edges: [-1.0, -0.25, 0.25, 1.0]
+  response_consistency_edges: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+  placebo_intensity_bucket: floor_log2_one_plus_distinct_events
+
+thresholds:
+  activity:
+    stock_min_distinct_dates: 3
+    group_min_stock_days: 100
+    group_min_distinct_dates: 3
+  event:
+    stock_min_events: 50
+    stock_min_distinct_dates: 3
+    group_min_events: 200
+    group_min_distinct_dates: 3
+  response:
+    stock_level_enabled: false
+    group_min_events: 200
+    group_min_distinct_dates: 3
+  market_scale:
+    min_positive_events: 1000
+    min_stock_days: 200
+    min_distinct_dates: 3
+
+fallback_ladders:
+  general:
+    - {level: 1, scope: stock, time: 60s, keys: [code, time_bucket_60s, side, spread_bucket, size_bucket, bbo_bucket]}
+    - {level: 2, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket, size_bucket, bbo_bucket]}
+    - {level: 3, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket]}
+    - {level: 4, scope: liquidity_group, time: 5m, keys: [liquidity_group, time_bucket_5m, side]}
+    - {level: 5, scope: liquidity_group, time: window, keys: [liquidity_group, window_id, side]}
+    - {level: 6, scope: unavailable, time: window, keys: []}
+  response:
+    - {level: 1, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket, size_bucket, bbo_bucket, response_kind, response_direction, consistency_bucket]}
+    - {level: 2, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket, size_bucket, bbo_bucket, response_kind, response_direction]}
+    - {level: 3, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket, size_bucket, response_kind, response_direction]}
+    - {level: 4, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket, response_kind, response_direction]}
+    - {level: 5, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, spread_bucket, response_kind, response_direction]}
+    - {level: 6, scope: liquidity_group, time: 5m, keys: [liquidity_group, time_bucket_5m, side, response_kind, response_direction]}
+    - {level: 7, scope: liquidity_group, time: window, keys: [liquidity_group, window_id, side, response_kind, response_direction]}
+    - {level: 8, scope: unavailable, time: window, keys: []}
+
+legacy_aliases:
+  theta_time:
+    mode: explicit_reader_only
+    canonical: theta_wall_seconds
+    artifact_versions: [formal_kernel_params_v1]
+  theta_other:
+    mode: explicit_reader_only
+    canonical: theta_wall_seconds
+    artifact_versions: [formal_kernel_params_v1]
+  c_x:
+    mode: forbidden_ambiguous
+    replacements: [c_marketability_gain, c_state_response_ratio]
+  c_group:
+    mode: forbidden_ambiguous
+    replacements: [theta_chain_length, candidate_horizon_seconds]
+  c_depth:
+    mode: forbidden_ambiguous
+    replacements: [c_depth_consumption, c_quantity_reduction]
+
+parameters:
+  p:
+    consumers: [ScoreParameters.p, stretched_exponential_kernel]
+    formula_sources: [kernel_power]
+    raw_columns: [structural_default_p]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  w_t:
+    consumers: [ScoreParameters.w_t, pair_time_component]
+    formula_sources: [pair_geometric_weight]
+    raw_columns: [structural_default_w_t]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  w_q:
+    consumers: [ScoreParameters.w_q, pair_quantity_component]
+    formula_sources: [pair_geometric_weight]
+    raw_columns: [structural_default_w_q]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  w_p:
+    consumers: [ScoreParameters.w_p, pair_price_component]
+    formula_sources: [pair_geometric_weight]
+    raw_columns: [structural_default_w_p]
+    unit: dimensionless
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  same_level_theta_ticks:
+    consumers: [ScoreParameters.same_level_theta_ticks, same_level_kernel]
+    formula_sources: [same_price_level_distance]
+    raw_columns: [structural_default_same_level_ticks]
+    unit: ticks
+    calibrator: fixed_one
+    window_scope: shared_structural_default
+    fallback: fixed_one
+  group_max_orders:
+    consumers: [ScoreParameters.group_max_orders, bounded_group_reducer]
+    formula_sources: [candidate_group_cardinality_cap]
+    raw_columns: [structural_default_group_max_orders]
+    unit: orders
+    calibrator: fixed_six
+    window_scope: shared_structural_default
+    fallback: fixed_six
+  theta_wall_seconds:
+    consumers: [ScoreParameters.theta_wall_seconds, temporal_kernel]
+    formula_sources: [wall_clock_decay]
+    raw_columns: [wall_seconds]
+    unit: seconds
+    calibrator: positive_quantiles_25_50_75_mid
+    window_scope: isolated
+    fallback: registered_default_mark_not_calibrated
+  theta_events:
+    consumers: [ScoreParameters.theta_events, business_time_kernel]
+    formula_sources: [event_clock_decay]
+    raw_columns: [event_distance]
+    unit: events
+    calibrator: positive_quantiles_25_50_75_mid
+    window_scope: isolated
+    fallback: registered_default_mark_not_calibrated
+  theta_qty:
+    consumers: [ScoreParameters.theta_qty, quantity_kernel]
+    formula_sources: [quantity_log_distance]
+    raw_columns: [quantity_log_distance, placebo_quantity_log_distance]
+    unit: log_ratio
+    calibrator: stable_plateau_survival_separation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  theta_price:
+    consumers: [ScoreParameters.theta_price, price_kernel]
+    formula_sources: [normalised_price_distance]
+    raw_columns: [price_distance_normalised]
+    unit: tick_spread_ratio
+    calibrator: positive_median
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  theta_bbo_ticks:
+    consumers: [ScoreParameters.theta_bbo_ticks, bbo_kernel]
+    formula_sources: [bbo_distance]
+    raw_columns: [bbo_distance_ticks]
+    unit: ticks
+    calibrator: positive_median_floor_one
+    window_scope: isolated
+    fallback: liquidity_then_one_tick
+  theta_marketability_ticks:
+    consumers: [ScoreParameters.theta_marketability_ticks, marketability_kernel]
+    formula_sources: [marketability_distance]
+    raw_columns: [bbo_distance_ticks]
+    unit: ticks
+    calibrator: equal_theta_bbo_ticks
+    window_scope: isolated
+    fallback: liquidity_then_one_tick
+  c_price:
+    consumers: [ScoreParameters.c_price, price_saturation]
+    formula_sources: [positive_normalised_price_move]
+    raw_columns: [price_distance_normalised]
+    unit: tick_spread_ratio
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_queue_improvement:
+    consumers: [ScoreParameters.c_queue_improvement, queue_improvement_saturation]
+    formula_sources: [queue_position_improvement]
+    raw_columns: [queue_improvement_ratio]
+    unit: fraction
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_depth_consumption:
+    consumers: [ScoreParameters.c_depth_consumption, depth_consumption_saturation]
+    formula_sources: [visible_depth_consumption]
+    raw_columns: [consumed_depth_fraction]
+    unit: fraction
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_quantity_reduction:
+    consumers: [ScoreParameters.c_quantity_reduction, quantity_reduction_saturation]
+    formula_sources: [order_quantity_reduction]
+    raw_columns: [quantity_reduction_ratio]
+    unit: fraction
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_level_span:
+    consumers: [ScoreParameters.c_level_span, level_span_saturation]
+    formula_sources: [cross_price_level_span]
+    raw_columns: [positive_level_span]
+    unit: levels
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  theta_incident_strength:
+    consumers: [ScoreParameters.theta_incident_strength, incident_strength_kernel]
+    formula_sources: [incident_edge_strength]
+    raw_columns: [incident_edge_strength, placebo_incident_edge_strength]
+    unit: edge_weight
+    calibrator: stable_plateau_survival_separation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  theta_chain_length:
+    consumers: [ScoreParameters.theta_chain_length, chain_length_kernel]
+    formula_sources: [order_chain_length]
+    raw_columns: [chain_length, placebo_chain_length]
+    unit: orders
+    calibrator: stable_plateau_survival_separation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_marketability_gain:
+    consumers: [ScoreParameters.c_marketability_gain, marketability_gain_saturation]
+    formula_sources: [positive_marketability_gain]
+    raw_columns: [marketability_gain_ticks]
+    unit: ticks
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_state_response_ratio:
+    consumers: [ScoreParameters.c_state_response_ratio, state_response_saturation]
+    formula_sources: [positive_normalised_state_response]
+    raw_columns: [state_response_ratio]
+    unit: ratio
+    calibrator: robust_stock_day_half_saturation
+    window_scope: isolated
+    fallback: liquidity_then_registered_default
+  c_z:
+    consumers: [ScoreParameters.c_z, z_score_saturation]
+    formula_sources: [standardised_burst_strength]
+    raw_columns: [burst_z_score]
+    unit: standard_deviations
+    calibrator: fixed_one
+    window_scope: isolated
+    fallback: fixed_one

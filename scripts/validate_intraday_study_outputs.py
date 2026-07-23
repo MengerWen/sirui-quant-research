@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Validate the Q2 intraday-only panel, labels, evaluation, and exclusions."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from typing import Mapping, Sequence
+
+import pandas as pd
+import pyarrow.parquet as pq
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC = REPO_ROOT / "因子" / "algobench" / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
+from algobench.formal_naming import render_formal_column_for_window  # noqa: E402
+from algobench.formal_preregister_loader import (  # noqa: E402
+    load_preregister_document,
+    select_study_registry,
+)
+from algobench.formal_study import (  # noqa: E402
+    INTRADAY_ONLY_EVALUATIONS,
+    load_formal_study,
+)
+from algobench.historical_baselines import baseline_kind_statuses  # noqa: E402
+from algobench.intraday_label_pipeline import (  # noqa: E402
+    intraday_label_code_revision,
+)
+
+
+SCHEMA_VERSION = "formal-intraday-validation-v1"
+WINDOW_ID = "open3m_v1"
+WINDOW_TOKEN = "win_0930_0933"
+LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
+REQUIRED_BASE_FACTORS = frozenset(
+    {"f03", "f10", "f42", "f43", "f44", "f45", "f46", "f47", "ctrl03"}
+)
+EXCLUDED_BASE_FACTORS = frozenset({"f08", "f09", "f48", "f49", "f50", "f53"})
+
+
+def file_sha256(path: str | Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def git_revision() -> str:
+    completed = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return completed.stdout.strip()
+
+
+def _load_json(path: Path) -> dict[str, object]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"JSON object required: {path}")
+    return value
+
+
+def validate_outputs(
+    *,
+    output_root: str | Path,
+    study_config: str | Path,
+    revision: str,
+) -> dict[str, object]:
+    root = Path(output_root).expanduser().resolve()
+    if revision != git_revision():
+        raise ValueError("validation revision must match the current checkout")
+    config = load_formal_study(study_config)
+    if config.evaluation_ids != INTRADAY_ONLY_EVALUATIONS:
+        raise ValueError("validation requires the intraday-only study")
+    specs = load_formal_evaluation_specs(config.evaluation_config)
+    binding = specs.evaluation(INTRADAY_ONLY_EVALUATIONS[0])
+    window = specs.factor_windows[binding.factor_window_id]
+    label = specs.label_families[binding.label_family_id]
+    if (
+        window.window_id,
+        window.output_token,
+        label.family_id,
+    ) != (WINDOW_ID, WINDOW_TOKEN, LABEL_FAMILY_ID):
+        raise ValueError("intraday binding identity mismatch")
+    document = load_preregister_document(config.registry)
+    selection = select_study_registry(document)
+    active_records = config.scope_inventory.study_active_records
+    active_ids = {str(row["record_id"]) for row in active_records}
+    active_base_factors = {str(row["base_factor_id"]) for row in active_records}
+    if (
+        len(selection.base_active_records) != 201
+        or len(selection.excluded_records) != 27
+        or set(selection.excluded_base_factor_ids) != EXCLUDED_BASE_FACTORS
+        or len(config.scope_inventory.scope_filtered_records) != 0
+        or len(active_records) != 174
+        or not REQUIRED_BASE_FACTORS.issubset(active_base_factors)
+        or EXCLUDED_BASE_FACTORS.intersection(active_base_factors)
+    ):
+        raise ValueError("intraday study inventory contract mismatch")
+    expected_columns = tuple(
+        render_formal_column_for_window(
+            str(row["formal_column"]),
+            WINDOW_TOKEN,
+        )
+        for row in active_records
+    )
+    expected_column_hash = hashlib.sha256(
+        "\n".join(expected_columns).encode("utf-8")
+    ).hexdigest()
+    mapping = pd.read_parquet(
+        root / "calibration" / "liquidity" / "liquidity_group_2026q2_dates_v1.parquet",
+        columns=["date"],
+    )
+    expected_dates = tuple(
+        sorted(
+            pd.to_datetime(mapping["date"], errors="raise")
+            .dt.date.astype(str)
+            .unique()
+        )
+    )
+    panel_root = root / "panel_win09300933" / "shards"
+    panel_dates = tuple(
+        path.stem.removeprefix("date=")
+        for path in sorted(panel_root.glob("date=*.parquet"))
+    )
+    if panel_dates != expected_dates:
+        raise ValueError("intraday panel date coverage mismatch")
+    panel_rows = 0
+    panel_artifacts: list[dict[str, object]] = []
+    for day in expected_dates:
+        parquet_path = panel_root / f"date={day}.parquet"
+        telemetry_path = panel_root / f"date={day}.telemetry.json"
+        telemetry = _load_json(telemetry_path)
+        schema = pq.read_schema(parquet_path)
+        observed_factor_columns = tuple(
+            column for column in schema.names if column in set(expected_columns)
+        )
+        if (
+            telemetry.get("status") != "success"
+            or telemetry.get("date") != day
+            or telemetry.get("factor_window_id") != WINDOW_ID
+            or telemetry.get("factor_window_token") != WINDOW_TOKEN
+            or telemetry.get("factor_window_spec_hash") != window.spec_hash
+            or telemetry.get("formal_columns") != list(expected_columns)
+            or telemetry.get("formal_columns_hash") != expected_column_hash
+            or observed_factor_columns != expected_columns
+            or not {"code", "date"}.issubset(schema.names)
+            or telemetry.get("panel_parquet_sha256") != file_sha256(parquet_path)
+        ):
+            raise ValueError(f"intraday panel schema/hash mismatch: {day}")
+        rows = pq.ParquetFile(parquet_path).metadata.num_rows
+        panel_rows += rows
+        panel_artifacts.append(
+            {
+                "date": day,
+                "rows": rows,
+                "parquet": str(parquet_path),
+                "parquet_sha256": file_sha256(parquet_path),
+                "telemetry": str(telemetry_path),
+                "telemetry_sha256": file_sha256(telemetry_path),
+            }
+        )
+    label_root = root / "intraday_labels" / LABEL_FAMILY_ID / "shards"
+    label_dates = tuple(
+        path.name.removeprefix("date=").removesuffix(".manifest.json")
+        for path in sorted(label_root.glob("date=*.manifest.json"))
+    )
+    if label_dates != expected_dates:
+        raise ValueError("intraday label date coverage mismatch")
+    label_rows = 0
+    for day in expected_dates:
+        manifest_path = label_root / f"date={day}.manifest.json"
+        parquet_path = label_root / f"date={day}.parquet"
+        manifest = _load_json(manifest_path)
+        if (
+            manifest.get("status") != "success"
+            or manifest.get("date") != day
+            or manifest.get("label_family_id") != LABEL_FAMILY_ID
+            or manifest.get("factor_window_id") != WINDOW_ID
+            or manifest.get("label_spec_hash") != label.spec_hash
+            or manifest.get("code_revision") != intraday_label_code_revision()
+            or manifest.get("parquet_sha256") != file_sha256(parquet_path)
+        ):
+            raise ValueError(f"intraday label hash mismatch: {day}")
+        label_rows += int(manifest.get("output_rows", 0))
+    evaluation_manifest_path = (
+        root
+        / "evaluations"
+        / f"evaluation={INTRADAY_ONLY_EVALUATIONS[0]}"
+        / "manifest.json"
+    )
+    evaluation = _load_json(evaluation_manifest_path)
+    bundles = evaluation.get("result_bundles")
+    scope_inventory = evaluation.get("study_scope_inventory")
+    if (
+        evaluation.get("business_revision") != revision
+        or evaluation.get("factor_window_id") != WINDOW_ID
+        or evaluation.get("factor_window_token") != WINDOW_TOKEN
+        or evaluation.get("label_family_id") != LABEL_FAMILY_ID
+        or evaluation.get("expected_factors") != len(active_records)
+        or evaluation.get("failed_factors") != 0
+        or not isinstance(bundles, Mapping)
+        or set(bundles) != active_ids
+        or not isinstance(scope_inventory, Mapping)
+        or scope_inventory.get("final_intraday_study_active_records")
+        != len(active_records)
+        or scope_inventory.get("final_evaluation_bundle_count")
+        != len(active_records)
+        or scope_inventory.get("final_notebook_count") != len(active_records)
+    ):
+        raise ValueError("intraday evaluator inventory mismatch")
+    baseline_manifest_path = (
+        root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / WINDOW_TOKEN
+        / "frozen"
+        / "MANIFEST.json"
+    )
+    baseline = _load_json(baseline_manifest_path)
+    if (
+        baseline.get("baseline_kinds") != ["activity"]
+        or baseline.get("excluded_baseline_kinds")
+        != ["cancel_intensity", "lifetime", "response_latency"]
+        or baseline.get("baseline_kind_status")
+        != baseline_kind_statuses(("activity",))
+        or set(baseline.get("tables", {})) != {"activity"}
+    ):
+        raise ValueError("intraday historical baseline inventory mismatch")
+    forbidden_paths = (
+        root / "panel_win09301030",
+        root / "labels_d1_1030",
+        root / "evaluations" / "evaluation=interday_open1h_formal9_v1",
+        root / "calibration" / "open1h_v1",
+        root
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_1030",
+        root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / "win_0930_1030",
+    )
+    unexpected = [str(path) for path in forbidden_paths if path.exists()]
+    if unexpected:
+        raise ValueError(f"interday artifacts entered final output: {unexpected}")
+    handoff_path = root / "CALIBRATION_HANDOFF.json"
+    handoff = _load_json(handoff_path)
+    if (
+        handoff.get("status") != "complete"
+        or handoff.get("imports", {}).get("window_token") != WINDOW_TOKEN
+        or handoff.get("interday_calibration_artifacts", {}).get("imported")
+        is not False
+    ):
+        raise ValueError("calibration handoff comparison evidence mismatch")
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "complete",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "revision": revision,
+        "output_root": str(root),
+        "evaluation_ids": list(config.evaluation_ids),
+        "factor_window_ids": [WINDOW_ID],
+        "factor_window_tokens": [WINDOW_TOKEN],
+        "label_family_ids": [LABEL_FAMILY_ID],
+        "inventory": {
+            "base_active_records": 201,
+            "factor_exclusion_records": 27,
+            "interday_scope_filtered_records": 0,
+            "interday_scope_filtered_evaluation_bundles": (
+                config.scope_inventory.scope_filtered_evaluation_bundles
+            ),
+            "final_intraday_study_active_records": len(active_records),
+            "final_evaluation_bundle_count": len(bundles),
+            "final_notebook_count": config.scope_inventory.final_notebook_count,
+        },
+        "panel": {
+            "dates": list(expected_dates),
+            "date_count": len(expected_dates),
+            "rows": panel_rows,
+            "factor_column_count": len(expected_columns),
+            "formal_columns_hash": expected_column_hash,
+            "artifacts": panel_artifacts,
+        },
+        "labels": {
+            "dates": list(expected_dates),
+            "date_count": len(expected_dates),
+            "rows": label_rows,
+            "formal9_generated": False,
+        },
+        "evaluation": {
+            "manifest": str(evaluation_manifest_path),
+            "manifest_sha256": file_sha256(evaluation_manifest_path),
+            "result_bundle_count": len(bundles),
+            "failed_factors": 0,
+        },
+        "historical_baselines": {
+            "included": ["activity"],
+            "omitted": {
+                "cancel_intensity": {
+                    "status": "omitted",
+                    "reason": "no_active_study_consumer",
+                },
+                "lifetime": {
+                    "status": "omitted",
+                    "reason": "no_active_study_consumer",
+                },
+                "response_latency": {
+                    "status": "omitted",
+                    "reason": "no_active_study_consumer",
+                },
+            },
+            "manifest": str(baseline_manifest_path),
+            "manifest_sha256": file_sha256(baseline_manifest_path),
+        },
+        "calibration_comparison": {
+            "status": "exact_import_match",
+            "method": "source_manifest_and_per_file_sha256_handoff",
+            "handoff_manifest": str(handoff_path),
+            "handoff_manifest_sha256": file_sha256(handoff_path),
+            "source_window_token": WINDOW_TOKEN,
+            "interday_imported": False,
+        },
+        "forbidden_artifacts": {"count": 0, "paths": []},
+    }
+
+
+def atomic_write_json(payload: Mapping[str, object], path: str | Path) -> Path:
+    target = Path(path).expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f".{target.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, target)
+    return target
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--study-config", type=Path, required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--json-output", type=Path, required=True)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    payload = validate_outputs(
+        output_root=args.output_root,
+        study_config=args.study_config,
+        revision=args.revision,
+    )
+    path = atomic_write_json(payload, args.json_output)
+    print(
+        json.dumps(
+            {
+                "status": payload["status"],
+                "path": str(path),
+                "sha256": file_sha256(path),
+            },
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

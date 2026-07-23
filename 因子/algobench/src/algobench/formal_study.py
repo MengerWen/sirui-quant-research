@@ -1,4 +1,4 @@
-"""Frozen 2026Q2 dual-window study configuration and completion audit."""
+"""Frozen 2026Q2 formal-study configuration and completion audit."""
 
 from __future__ import annotations
 
@@ -18,7 +18,12 @@ from .formal_engine import (
     required_historical_baseline_kinds,
 )
 from .formal_parameter_semantics import load_parameter_semantics
-from .formal_preregister_loader import load_preregister_document, select_study_registry
+from .formal_preregister_loader import (
+    StudyScopeInventory,
+    load_preregister_document,
+    select_study_registry,
+    study_scope_inventory,
+)
 from .formal_scorers import build_formal_scorer_registry
 
 
@@ -27,6 +32,10 @@ COMPLETE_SCHEMA_VERSION = "formal-logic-study-complete-v1"
 EXPECTED_EVALUATIONS = (
     "interday_open1h_formal9_v1",
     "intraday_open3m_vwap0944_0945_v1",
+)
+INTRADAY_ONLY_EVALUATIONS = ("intraday_open3m_vwap0944_0945_v1",)
+ALLOWED_EVALUATION_SCOPES = frozenset(
+    {EXPECTED_EVALUATIONS, INTRADAY_ONLY_EVALUATIONS}
 )
 EXPECTED_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
     {
@@ -59,11 +68,13 @@ class FormalStudyConfig:
     evaluation: StudyPhase
     price_margin_end: str
     evaluation_config: Path
-    formal_label_config: Path
+    formal_label_config: Path | None
     registry: Path
     parameter_semantics: Path
     evaluation_ids: tuple[str, ...]
     resources: Mapping[str, object]
+    scope_change: Mapping[str, object]
+    scope_inventory: StudyScopeInventory
     config_hash: str
     source_path: Path
 
@@ -95,33 +106,70 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         evaluation.event_replay_mode,
     ) != ("sufficient", "stream", "fused"):
         raise ValueError("formal evaluation execution modes are not frozen")
-    if raw.get("price_margin_end") != "2026-07-10":
-        raise ValueError("formal study price_margin_end is not frozen")
     if raw.get("automatic_retain_reject") is not False:
         raise ValueError("automatic_retain_reject must be false")
     if raw.get("return_labels_read_during_calibration") is not False:
         raise ValueError("return_labels_read_during_calibration must be false")
     ids_raw = raw.get("evaluation_ids")
-    if not isinstance(ids_raw, list) or tuple(ids_raw) != EXPECTED_EVALUATIONS:
-        raise ValueError("formal study evaluation_ids differ from the frozen bindings")
+    evaluation_ids = tuple(ids_raw) if isinstance(ids_raw, list) else ()
+    if evaluation_ids not in ALLOWED_EVALUATION_SCOPES:
+        raise ValueError("formal study evaluation_ids differ from approved Q2 scopes")
+    expected_margin_end = (
+        "2026-06-30"
+        if evaluation_ids == INTRADAY_ONLY_EVALUATIONS
+        else "2026-07-10"
+    )
+    if raw.get("price_margin_end") != expected_margin_end:
+        raise ValueError("formal study price_margin_end is not frozen for its scope")
     repo_root = source.parents[3]
     evaluation_path = _repo_path(raw.get("evaluation_config"), repo_root)
-    label_path = _repo_path(raw.get("formal_label_config"), repo_root)
+    label_value = raw.get("formal_label_config")
+    label_path = (
+        _repo_path(label_value, repo_root) if label_value is not None else None
+    )
+    if evaluation_ids == EXPECTED_EVALUATIONS and label_path is None:
+        raise ValueError("dual-window study requires formal_label_config")
     registry_path = _repo_path(raw.get("registry"), repo_root)
     parameter_semantics_path = _repo_path(raw.get("parameter_semantics"), repo_root)
     specs = load_formal_evaluation_specs(evaluation_path)
-    if tuple(item.evaluation_id for item in specs.evaluations) != EXPECTED_EVALUATIONS:
+    if tuple(item.evaluation_id for item in specs.evaluations) != evaluation_ids:
         raise ValueError("formal evaluation config binding order mismatch")
     semantics = load_parameter_semantics(parameter_semantics_path)
     if set(semantics.window_ids) != set(specs.factor_windows):
         raise ValueError("parameter semantics window identities differ from evaluation config")
     selection = select_study_registry(load_preregister_document(registry_path))
+    active_window_tokens = tuple(
+        dict.fromkeys(
+            specs.factor_windows[specs.evaluation(value).factor_window_id].output_token
+            for value in evaluation_ids
+        )
+    )
+    scope_inventory = study_scope_inventory(
+        load_preregister_document(registry_path),
+        active_evaluation_ids=evaluation_ids,
+        active_window_tokens=active_window_tokens,
+        reference_evaluation_ids=EXPECTED_EVALUATIONS,
+    )
+    if len(selection.base_active_records) != 201:
+        raise ValueError("formal Q2 base-active registry count is not frozen")
+    if len(selection.excluded_records) != 27:
+        raise ValueError("formal Q2 factor-exclusion count is not frozen")
+    if selection.excluded_base_factor_ids != (
+        "f08",
+        "f09",
+        "f48",
+        "f49",
+        "f50",
+        "f53",
+    ):
+        raise ValueError("formal Q2 factor-exclusion identities are not frozen")
     if (
-        selection.expected_base_active_records,
-        selection.expected_excluded_records,
-        selection.expected_study_active_records,
-    ) != (201, 27, 174):
-        raise ValueError("formal Q2 study registry counts are not frozen")
+        scope_inventory.base_active_records
+        - scope_inventory.factor_exclusion_records
+        - len(scope_inventory.scope_filtered_records)
+        != scope_inventory.final_study_active_records
+    ):
+        raise ValueError("formal study scope inventory does not reconcile")
     historical_baseline_kinds = required_historical_baseline_kinds(
         PreregisterCatalog.from_path(
             registry_path,
@@ -138,6 +186,23 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         raise ValueError("formal study resources must be a mapping")
     if dict(resources) != dict(EXPECTED_RESOURCE_VALUES):
         raise ValueError("formal study resource limits are not frozen")
+    scope_change = raw.get("scope_change", {})
+    if not isinstance(scope_change, Mapping):
+        raise ValueError("scope_change must be a mapping")
+    if evaluation_ids == INTRADAY_ONLY_EVALUATIONS:
+        expected_scope = {
+            "reason": "scope_narrowed_to_intraday_only_without_interrupting_calibration",
+            "calibration_execution_scope": "dual_window_already_in_progress",
+            "formal_result_scope": "intraday_only",
+            "source_window_id": "open3m_v1",
+            "source_window_token": "win_0930_0933",
+            "interday_calibration_artifacts": {
+                "status": "excluded",
+                "reason": "not_selected_by_final_study_scope",
+            },
+        }
+        if dict(scope_change) != expected_scope:
+            raise ValueError("intraday scope_change contract mismatch")
     encoded = json.dumps(
         raw, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
@@ -145,13 +210,15 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         study_id=_text(raw, "study_id"),
         calibration=calibration,
         evaluation=evaluation,
-        price_margin_end="2026-07-10",
+        price_margin_end=expected_margin_end,
         evaluation_config=evaluation_path,
         formal_label_config=label_path,
         registry=registry_path,
         parameter_semantics=parameter_semantics_path,
-        evaluation_ids=EXPECTED_EVALUATIONS,
+        evaluation_ids=evaluation_ids,
         resources=MappingProxyType(dict(resources)),
+        scope_change=MappingProxyType(dict(scope_change)),
+        scope_inventory=scope_inventory,
         config_hash=hashlib.sha256(encoded).hexdigest(),
         source_path=source,
     )

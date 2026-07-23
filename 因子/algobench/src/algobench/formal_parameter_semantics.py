@@ -105,8 +105,14 @@ def validate_parameter_semantics(value: object) -> dict[str, object]:
     if calibration.get("return_labels_read") is not False:
         raise ValueError("parameter calibration must not read return labels")
     windows = calibration.get("windows")
-    if not isinstance(windows, Mapping) or set(windows) != {"open1h_v1", "open3m_v1"}:
-        raise ValueError("parameter semantics require exactly the two frozen windows")
+    approved_window_sets = (
+        {"open1h_v1", "open3m_v1"},
+        {"open3m_v1"},
+    )
+    if not isinstance(windows, Mapping) or set(windows) not in approved_window_sets:
+        raise ValueError(
+            "parameter semantics require the approved dual-window or intraday-only scope"
+        )
 
     plateau = _mapping(document, "stable_plateau")
     quantiles = plateau.get("quantiles")

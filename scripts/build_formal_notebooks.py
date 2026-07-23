@@ -31,6 +31,11 @@ from algobench.formal_preregister_loader import (  # noqa: E402
     select_study_registry,
 )
 from algobench.formal_naming import render_formal_column_for_window  # noqa: E402
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    FormalLabelSpec,
+    load_formal_evaluation_specs,
+)
+from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG  # noqa: E402
 
 
 ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
@@ -53,6 +58,33 @@ FROZEN_BINDINGS = (
         "section": "intraday",
     },
 )
+
+
+def evaluation_bindings(
+    evaluation_config: str | Path = DEFAULT_FORMAL_EVALUATION_CONFIG,
+) -> tuple[dict[str, str], ...]:
+    """Build Notebook bindings directly from the selected evaluation config."""
+
+    specs = load_formal_evaluation_specs(evaluation_config)
+    bindings: list[dict[str, str]] = []
+    sections: set[str] = set()
+    for binding in specs.evaluations:
+        label = specs.label_families[binding.label_family_id]
+        window = specs.factor_windows[binding.factor_window_id]
+        section = "interday" if isinstance(label, FormalLabelSpec) else "intraday"
+        if section in sections:
+            section = binding.evaluation_id
+        sections.add(section)
+        bindings.append(
+            {
+                "evaluation_id": binding.evaluation_id,
+                "label_family_id": binding.label_family_id,
+                "window_id": binding.factor_window_id,
+                "window_token": window.output_token,
+                "section": section,
+            }
+        )
+    return tuple(bindings)
 
 
 @dataclass(frozen=True)
@@ -204,7 +236,11 @@ def build_notebook(
     record: NotebookRecord,
     *,
     kernel_name: str = "rq",
+    binding_specs: Sequence[Mapping[str, str]] | None = None,
 ) -> nbf.NotebookNode:
+    selected_bindings = tuple(binding_specs or FROZEN_BINDINGS)
+    if not selected_bindings:
+        raise ValueError("Notebook requires at least one evaluation binding")
     bindings = [
         {
             **binding,
@@ -213,8 +249,14 @@ def build_notebook(
                 str(binding["window_token"]),
             ),
         }
-        for binding in FROZEN_BINDINGS
+        for binding in selected_bindings
     ]
+    sections = tuple(str(binding["section"]) for binding in bindings)
+    displayed_formal_column = (
+        str(bindings[0]["formal_column"])
+        if len(bindings) == 1
+        else record.formal_column
+    )
     nb = nbf.v4.new_notebook()
     nb.metadata["kernelspec"] = {
         "name": kernel_name,
@@ -222,10 +264,10 @@ def build_notebook(
         "language": "python",
     }
     nb.metadata["sirui"] = {
-        "formal_column": record.formal_column,
+        "formal_column": displayed_formal_column,
         "short_alias": record.short_alias,
         "plan_layer": record.plan_layer,
-        "labels": "formal9",
+        "labels": [binding["label_family_id"] for binding in bindings],
         "base_factor_id": record.base_factor_id,
         "decomposition": record.decomposition,
         "decomposition_pair_id": record.decomposition_pair_id,
@@ -255,10 +297,16 @@ def build_notebook(
             "- raw 低 / idio 低：主动行为弱且无显著特异成分；\n"
             "- raw 低 / idio 高：仅在严格低基准情形解释，并先检查横截面覆盖。"
         )
+    scope_description = (
+        "本页固定展示纯日内 open3m/VWAP 正式评价链。"
+        if sections == ("intraday",)
+        else "本页固定展示同一因子身份的隔日 open1h/formal9 与日内 "
+        "open3m/VWAP 两条评价链。"
+    )
     nb.cells = [
         nbf.v4.new_markdown_cell(
             f"# `{record.short_alias}`\n\n"
-            f"正式列：`{record.formal_column}`  \n"
+            f"正式列：`{displayed_formal_column}`  \n"
             f"基础逻辑：`{record.base_logic}`  \n"
             f"层级：`{record.plan_layer}`  \n"
             f"记录：`{record.record_id}` / `{record.record_version}`  \n"
@@ -270,8 +318,7 @@ def build_notebook(
             f"holdout `{record.holdout_period}`  \n"
             f"执行身份：`{record.execution_identity}`  \n"
             f"预注册来源：{record.formula_source}\n\n"
-            "本页固定展示同一因子身份的隔日 open1h/formal9 与日内 "
-            "open3m/VWAP 两条评价链。统计仅作客观呈现，不自动修改 registry status。"
+            f"{scope_description}统计仅作客观呈现，不自动修改 registry status。"
             f"{quadrant}"
         ),
         nbf.v4.new_code_cell(
@@ -321,7 +368,7 @@ def build_notebook(
             "display(run_identity)"
         ),
         nbf.v4.new_code_cell(
-            "for _section in ('interday', 'intraday'):\n"
+            f"for _section in {sections!r}:\n"
             "    _bundle = bundles[_section]\n"
             "    print(f'## {_section}: summary')\n"
             "    display(_bundle.tables['summary'].round(6))\n"
@@ -331,7 +378,7 @@ def build_notebook(
             "    display(_bundle.tables['diagnostics'].round(6))"
         ),
         nbf.v4.new_code_cell(
-            "for _section in ('interday', 'intraday'):\n"
+            f"for _section in {sections!r}:\n"
             "    _bundle = bundles[_section]\n"
             "    print(f'## {_section}: weekly RankIC stability')\n"
             "    display(_bundle.tables['weekly'].round(6))\n"
@@ -345,7 +392,7 @@ def build_notebook(
         ),
         nbf.v4.new_code_cell(
             "figures = {}\n"
-            "for _section in ('interday', 'intraday'):\n"
+            f"for _section in {sections!r}:\n"
             "    figures[_section] = fl.plot_formal_result_bundle(\n"
             "        bundles[_section], title_prefix=_section\n"
             "    )\n"
@@ -370,6 +417,7 @@ def generate_notebooks(
     execute: bool = False,
     kernel_name: str = "rq",
     timeout: int = 1800,
+    evaluation_config: str | Path = DEFAULT_FORMAL_EVALUATION_CONFIG,
 ) -> NotebookBuildResult:
     repo = Path(repo_root).resolve()
     registry = Path(registry_path).resolve()
@@ -399,9 +447,12 @@ def generate_notebooks(
         for record in records
         if only_layer is None or record.plan_layer == only_layer
     ]
+    binding_specs = evaluation_bindings(evaluation_config)
     if execute and only_layer is not None:
         raise ValueError("formal Notebook execution cannot publish a partial layer")
-    execution_context = _load_execution_context() if execute else None
+    execution_context = (
+        _load_execution_context(binding_specs) if execute else None
+    )
     if execute:
         if staging_root is None:
             raise ValueError("executed Notebooks require a caller-specified staging root")
@@ -422,7 +473,11 @@ def generate_notebooks(
         relative = Path(layers[record.plan_layer]) / f"{record.short_alias}.ipynb"
         path = write_root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        notebook = build_notebook(record, kernel_name=kernel_name)
+        notebook = build_notebook(
+            record,
+            kernel_name=kernel_name,
+            binding_specs=binding_specs,
+        )
         if execution_context is not None:
             notebook.metadata["sirui"]["template_state"] = "executing"
             notebook.metadata["sirui"]["business_revision"] = execution_context[
@@ -484,7 +539,14 @@ def generate_notebooks(
             notebook_entries.append(
                 {
                     "record_id": record.record_id,
-                    "formal_column": record.formal_column,
+                    "formal_column": (
+                        render_formal_column_for_window(
+                            record.formal_column,
+                            str(binding_specs[0]["window_token"]),
+                        )
+                        if len(binding_specs) == 1
+                        else record.formal_column
+                    ),
                     "relative_path": relative.as_posix(),
                     "sha256": digest,
                 }
@@ -505,6 +567,9 @@ def generate_notebooks(
             "excluded_record_ids": list(excluded_record_ids),
             "evaluation_manifest_hashes": execution_context[
                 "evaluation_manifest_hashes"
+            ],
+            "evaluation_ids": [
+                binding["evaluation_id"] for binding in binding_specs
             ],
             "formal_study_result": execution_context["formal_study_result"],
             "kernel_identity": {
@@ -527,7 +592,9 @@ def generate_notebooks(
     )
 
 
-def _load_execution_context() -> dict[str, object]:
+def _load_execution_context(
+    binding_specs: Sequence[Mapping[str, str]],
+) -> dict[str, object]:
     output_value = os.environ.get("SIRUI_FORMAL_OUTPUT_ROOT")
     revision = os.environ.get("SIRUI_EXPECTED_REVISION")
     hashes_value = os.environ.get("SIRUI_EVALUATION_MANIFEST_HASHES")
@@ -544,7 +611,7 @@ def _load_execution_context() -> dict[str, object]:
     parsed_hashes = json.loads(hashes_value)
     if not isinstance(parsed_hashes, Mapping):
         raise ValueError("SIRUI_EVALUATION_MANIFEST_HASHES must be a JSON mapping")
-    expected_ids = {str(binding["evaluation_id"]) for binding in FROZEN_BINDINGS}
+    expected_ids = {str(binding["evaluation_id"]) for binding in binding_specs}
     if set(parsed_hashes) != expected_ids:
         raise ValueError("evaluation manifest hash inventory mismatch")
     hashes: dict[str, str] = {}
@@ -566,7 +633,7 @@ def _load_execution_context() -> dict[str, object]:
         if Path(str(payload.get("output_root", ""))).resolve() != output_root:
             raise ValueError(f"evaluation manifest output root mismatch: {evaluation_id}")
         binding = next(
-            item for item in FROZEN_BINDINGS if item["evaluation_id"] == evaluation_id
+            item for item in binding_specs if item["evaluation_id"] == evaluation_id
         )
         if payload.get("factor_window_id") != binding["window_id"]:
             raise ValueError(f"evaluation manifest window mismatch: {evaluation_id}")
@@ -629,6 +696,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=repo / "PLAN" / "factor_preregister.yaml",
     )
+    parser.add_argument(
+        "--evaluation-config",
+        type=Path,
+        default=DEFAULT_FORMAL_EVALUATION_CONFIG,
+    )
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--only-layer")
     parser.add_argument(
@@ -666,6 +738,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         execute=args.execute,
         kernel_name=args.kernel,
         timeout=args.timeout,
+        evaluation_config=args.evaluation_config,
     )
     print(
         f"formal-notebooks expected={result.expected} generated={result.generated} "

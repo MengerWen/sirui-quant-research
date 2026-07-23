@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+RUNNER = REPO_ROOT / "scripts" / "run_2026q2_intraday_continuation.sh"
+HANDOFF = REPO_ROOT / "scripts" / "import_intraday_calibration_handoff.py"
+
+
+def _load_handoff():
+    spec = importlib.util.spec_from_file_location(
+        "import_intraday_calibration_handoff",
+        HANDOFF,
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot import {HANDOFF}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_intraday_runner_executes_only_the_selected_formal_binding():
+    text = RUNNER.read_text(encoding="utf-8")
+
+    assert "--evaluation-id intraday_open3m_vwap0944_0945_v1" in text
+    assert "formal_evaluation_intraday_2026q2_v1.yaml" in text
+    assert "factor_preregister_2026q2_intraday.yaml" in text
+    assert "build_idio_decomposition.py" not in text
+    assert "build_nonrandom_placebo.py" not in text
+    assert "--formal-label-config" not in text
+    assert "scripts/fetch_l1_turnover.py" not in text
+    assert "scripts/build_liquidity_groups.py" not in text
+    assert "q2_calibration_panel" not in text
+
+
+def test_source_guard_evidence_requires_natural_success(tmp_path):
+    module = _load_handoff()
+    revision = "a" * 40
+    run_id = "source-run"
+    source_root = tmp_path / "algobench"
+    guard_root = source_root / "reports" / "study_runs" / run_id / "guards"
+    guard_root.mkdir(parents=True)
+    manifest = tmp_path / "guard.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "git_revision": revision,
+                "exit_code": 0,
+                "termination_reason": None,
+                "guard_error": None,
+                "watchdog": {"triggered": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+    pointer = guard_root / f"q2_calibration_panel_{revision[:8]}.manifest_path"
+    pointer.write_text(str(manifest), encoding="utf-8")
+
+    evidence = module._guard_evidence(source_root, run_id, revision)
+
+    assert evidence["natural_completion"] is True
+    assert evidence["exit_code"] == 0
+
+
+def test_handoff_links_only_calibration_dates_under_an_independent_window_root(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_handoff()
+    source = tmp_path / "source" / "win_0930_0933"
+    target = tmp_path / "target" / "win_0930_0933"
+    dates = ("2026-03-23", "2026-03-24")
+    for day in dates:
+        day_root = source / f"date={day}"
+        day_root.mkdir(parents=True)
+        (day_root / "manifest.json").write_text("{}", encoding="utf-8")
+
+    linked: list[tuple[Path, Path]] = []
+
+    def fake_link(source_path: Path, target_path: Path) -> None:
+        linked.append((source_path, target_path))
+        target_path.mkdir()
+
+    monkeypatch.setattr(module, "_create_directory_symlink", fake_link)
+    module._import_window_dates(source, target, dates)
+
+    assert target.is_dir()
+    assert not target.is_symlink()
+    assert linked == [
+        (source / f"date={day}", target / f"date={day}") for day in dates
+    ]
+    assert tuple(path.name for path in sorted(target.iterdir())) == tuple(
+        f"date={day}" for day in dates
+    )
+    q2_day = target / "date=2026-04-01"
+    q2_day.mkdir()
+    assert q2_day.resolve().is_relative_to(target.resolve())
+    assert not (source / q2_day.name).exists()

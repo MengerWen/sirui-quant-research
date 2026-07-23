@@ -34,6 +34,11 @@ from algobench.formal_naming import render_formal_column_for_window  # noqa: E40
 from algobench.formal_preregister_loader import (  # noqa: E402
     load_preregister_document,
     select_study_registry,
+    study_scope_inventory,
+)
+from algobench.formal_study import (  # noqa: E402
+    ALLOWED_EVALUATION_SCOPES,
+    EXPECTED_EVALUATIONS,
 )
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
@@ -72,9 +77,9 @@ def evaluate_all_bindings(
 ) -> tuple[Path, ...]:
     specs = load_formal_evaluation_specs(evaluation_config)
     evaluation_ids = tuple(item.evaluation_id for item in specs.evaluations)
-    if evaluation_ids != FROZEN_EVALUATION_IDS:
+    if evaluation_ids not in ALLOWED_EVALUATION_SCOPES:
         raise ValueError(
-            "formal evaluator requires exactly the two frozen Q2 bindings: "
+            "formal evaluator requires an approved Q2 evaluation scope: "
             f"{evaluation_ids}"
         )
     checkout_revision = _git_revision()
@@ -119,6 +124,57 @@ def evaluate_binding(
     records, registry_context = _registry_context(
         registry_path, window.output_token
     )
+    registry_document = load_preregister_document(registry_path)
+    if registry_document.get("study_exclusions"):
+        scope_inventory = study_scope_inventory(
+            registry_document,
+            active_evaluation_ids=tuple(
+                item.evaluation_id for item in specs.evaluations
+            ),
+            active_window_tokens=tuple(
+                dict.fromkeys(
+                    specs.factor_windows[item.factor_window_id].output_token
+                    for item in specs.evaluations
+                )
+            ),
+            reference_evaluation_ids=EXPECTED_EVALUATIONS,
+        )
+        scope_payload = {
+            "base_active_records": scope_inventory.base_active_records,
+            "factor_exclusion_records": scope_inventory.factor_exclusion_records,
+            "interday_scope_filtered_records": len(
+                scope_inventory.scope_filtered_records
+            ),
+            "interday_scope_filtered_evaluation_bundles": (
+                scope_inventory.scope_filtered_evaluation_bundles
+            ),
+            "final_intraday_study_active_records": (
+                scope_inventory.final_study_active_records
+            ),
+            "final_evaluation_bundle_count": (
+                scope_inventory.final_evaluation_bundle_count
+            ),
+            "final_notebook_count": scope_inventory.final_notebook_count,
+            "active_evaluation_ids": list(scope_inventory.active_evaluation_ids),
+            "scope_filtered_evaluation_ids": list(
+                scope_inventory.scope_filtered_evaluation_ids
+            ),
+        }
+    else:
+        active_count = int(registry_context["expected_factors"])
+        scope_payload = {
+            "base_active_records": active_count,
+            "factor_exclusion_records": 0,
+            "interday_scope_filtered_records": 0,
+            "interday_scope_filtered_evaluation_bundles": 0,
+            "final_intraday_study_active_records": active_count,
+            "final_evaluation_bundle_count": active_count * len(specs.evaluations),
+            "final_notebook_count": active_count,
+            "active_evaluation_ids": [
+                item.evaluation_id for item in specs.evaluations
+            ],
+            "scope_filtered_evaluation_ids": [],
+        }
     active_columns = [
         str(record["formal_column"])
         for record in records
@@ -254,6 +310,7 @@ def evaluate_binding(
         "no_valid_value_factors": no_values,
         "failed_factors": failed,
         "study_exclusions": registry_context["study_exclusions"],
+        "study_scope_inventory": scope_payload,
         "factor_inventory": {
             "path": inventory_path.relative_to(evaluation_root).as_posix(),
             "sha256": _sha256_file(inventory_path),

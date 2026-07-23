@@ -43,7 +43,6 @@ from algobench.historical_baselines import (  # noqa: E402
     baseline_kind_statuses,
 )
 from algobench.formal_study import (  # noqa: E402
-    EXPECTED_EVALUATIONS,
     load_formal_study,
 )
 from algobench.paths import formal_panel_root  # noqa: E402
@@ -133,13 +132,30 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
         "study_config": str(config.source_path),
         "study_config_hash": config.config_hash,
         "evaluation_config_hash": file_sha256(config.evaluation_config),
-        "formal_label_config_hash": file_sha256(config.formal_label_config),
+        "formal_label_config_hash": (
+            file_sha256(config.formal_label_config)
+            if config.formal_label_config is not None
+            else None
+        ),
         "registry_overlay_hash": file_sha256(config.registry),
         "effective_registry_hash": hashlib.sha256(effective_registry).hexdigest(),
         "factor_records": len(records),
         "base_active_factor_records": len(selection.base_active_records),
         "study_active_factor_records": len(selection.active_records),
         "study_excluded_factor_records": len(selection.excluded_records),
+        "interday_scope_filtered_factor_records": len(
+            config.scope_inventory.scope_filtered_records
+        ),
+        "interday_scope_filtered_evaluation_bundles": (
+            config.scope_inventory.scope_filtered_evaluation_bundles
+        ),
+        "final_intraday_study_active_records": (
+            config.scope_inventory.final_study_active_records
+        ),
+        "final_evaluation_bundle_count": (
+            config.scope_inventory.final_evaluation_bundle_count
+        ),
+        "final_notebook_count": config.scope_inventory.final_notebook_count,
         "study_exclusions": {
             "base_factor_ids": list(selection.excluded_base_factor_ids),
             "record_ids": list(selection.excluded_record_ids),
@@ -243,7 +259,10 @@ def evaluation_manifest_evidence(
     root = Path(output_root).expanduser().resolve()
     specs = load_formal_evaluation_specs(config.evaluation_config)
     selection = select_study_registry(load_preregister_document(config.registry))
-    expected_record_ids = {str(row["record_id"]) for row in selection.active_records}
+    expected_record_ids = {
+        str(row["record_id"])
+        for row in config.scope_inventory.study_active_records
+    }
     evidence: dict[str, dict[str, object]] = {}
     for evaluation_id in config.evaluation_ids:
         path = (
@@ -273,7 +292,7 @@ def evaluation_manifest_evidence(
             raise ValueError(f"evaluation manifest output root mismatch: {path}")
         if payload.get("research_result_thresholds_applied") is not False:
             raise ValueError(f"evaluation manifest contains research thresholds: {path}")
-        expected_factors = selection.expected_study_active_records
+        expected_factors = config.scope_inventory.final_study_active_records
         expected_excluded = selection.expected_excluded_records
         if payload.get("expected_factors") != expected_factors:
             raise ValueError(f"evaluation manifest factor count mismatch: {path}")
@@ -323,7 +342,7 @@ def evaluation_manifest_evidence(
             "failed_factors": payload.get("failed_factors"),
             "observed_days": list(observed_days),
         }
-    if tuple(evidence) != EXPECTED_EVALUATIONS:
+    if tuple(evidence) != config.evaluation_ids:
         raise ValueError("formal evaluation evidence binding order mismatch")
     return evidence
 
@@ -526,6 +545,155 @@ def historical_calibration_evidence(
     }
 
 
+def calibration_handoff_evidence(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    revision: str,
+) -> dict[str, object]:
+    """Validate the immutable source-to-target intraday calibration handoff."""
+
+    config = load_formal_study(study_config)
+    root = Path(output_root).expanduser().resolve()
+    path = root / "CALIBRATION_HANDOFF.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        payload.get("schema_version") != "formal-calibration-handoff-v1"
+        or payload.get("status") != "complete"
+        or payload.get("scope_change_reason")
+        != "scope_narrowed_to_intraday_only_without_interrupting_calibration"
+        or payload.get("calibration_execution_scope")
+        != "dual_window_already_in_progress"
+        or payload.get("formal_result_scope") != "intraday_only"
+    ):
+        raise ValueError("calibration handoff scope contract mismatch")
+    source = payload.get("source")
+    target = payload.get("target")
+    imports = payload.get("imports")
+    excluded = payload.get("interday_calibration_artifacts")
+    if not all(
+        isinstance(value, Mapping)
+        for value in (source, target, imports, excluded)
+    ):
+        raise ValueError("calibration handoff sections are missing")
+    guard = source.get("guard")
+    if (
+        not isinstance(guard, Mapping)
+        or guard.get("natural_completion") is not True
+        or guard.get("exit_code") != 0
+        or guard.get("termination_reason") is not None
+        or guard.get("guard_error") is not None
+    ):
+        raise ValueError("source calibration did not finish naturally")
+    if (
+        target.get("revision") != revision
+        or Path(str(target.get("output_root", ""))).resolve() != root
+        or target.get("study_config_hash") != config.config_hash
+    ):
+        raise ValueError("calibration handoff target identity mismatch")
+    scope_inventory = target.get("study_inventory")
+    if not isinstance(scope_inventory, Mapping) or dict(
+        scope_inventory
+    ) != _scope_inventory_payload(config):
+        raise ValueError("calibration handoff study inventory mismatch")
+    if (
+        imports.get("window_id") != "open3m_v1"
+        or imports.get("window_token") != "win_0930_0933"
+        or int(imports.get("artifact_count", 0)) <= 0
+        or excluded.get("status") != "excluded"
+        or excluded.get("reason") != "not_selected_by_final_study_scope"
+        or excluded.get("imported") is not False
+    ):
+        raise ValueError("calibration handoff imported an invalid window scope")
+    expected_dates = tuple(
+        day.date().isoformat()
+        for day in pd.date_range(
+            config.calibration.start,
+            config.calibration.end,
+            freq="D",
+        )
+    )
+    dates = imports.get("dates")
+    if not isinstance(dates, list) or tuple(
+        str(value.get("date")) for value in dates if isinstance(value, Mapping)
+    ) != expected_dates:
+        raise ValueError("calibration handoff date coverage mismatch")
+    intraday_link = (
+        root
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_0933"
+    )
+    interday_path = (
+        root
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_1030"
+    )
+    if not intraday_link.is_symlink() or interday_path.exists():
+        raise ValueError("calibration handoff symlink scope mismatch")
+    if not (root / "calibration" / "liquidity").is_symlink():
+        raise ValueError("calibration liquidity handoff is not an audited symlink")
+    return {
+        "status": "complete",
+        "path": str(path),
+        "sha256": file_sha256(path),
+        "source_run_id": source.get("run_id"),
+        "source_revision": source.get("revision"),
+        "source_registry_hash": source.get("effective_registry_hash"),
+        "source_config_hash": source.get("study_config_hash"),
+        "source_window_id": source.get("window_id"),
+        "source_window_token": source.get("window_token"),
+        "source_date_coverage": list(expected_dates),
+        "source_calibration_natural_completion": True,
+        "source_scope_boundary": {
+            "path": source.get("scope_boundary_path"),
+            "sha256": source.get("scope_boundary_sha256"),
+        },
+        "imported_artifact_count": imports.get("artifact_count"),
+        "target_revision": target.get("revision"),
+        "target_study_inventory": dict(scope_inventory),
+        "interday_calibration_artifacts": dict(excluded),
+    }
+
+
+def intraday_validation_evidence(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    revision: str,
+) -> dict[str, object] | None:
+    config = load_formal_study(study_config)
+    if config.evaluation_ids != ("intraday_open3m_vwap0944_0945_v1",):
+        return None
+    root = Path(output_root).expanduser().resolve()
+    path = root / "INTRADAY_VALIDATION.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        payload.get("schema_version") != "formal-intraday-validation-v1"
+        or payload.get("status") != "complete"
+        or payload.get("revision") != revision
+        or Path(str(payload.get("output_root", ""))).resolve() != root
+        or payload.get("evaluation_ids") != list(config.evaluation_ids)
+        or payload.get("inventory") != _scope_inventory_payload(config)
+        or payload.get("forbidden_artifacts") != {"count": 0, "paths": []}
+        or payload.get("calibration_comparison", {}).get("status")
+        != "exact_import_match"
+    ):
+        raise ValueError("intraday validation evidence mismatch")
+    return {
+        "status": "complete",
+        "path": str(path),
+        "sha256": file_sha256(path),
+        "panel": payload.get("panel"),
+        "labels": payload.get("labels"),
+        "evaluation": payload.get("evaluation"),
+        "historical_baselines": payload.get("historical_baselines"),
+        "calibration_comparison": payload.get("calibration_comparison"),
+        "forbidden_artifacts": payload.get("forbidden_artifacts"),
+    }
+
+
 def prepare_study_result(
     study_config: str | Path,
     output_root: str | Path,
@@ -551,6 +719,21 @@ def prepare_study_result(
     historical_evidence = historical_calibration_evidence(
         config.source_path, root
     )
+    handoff_evidence = (
+        calibration_handoff_evidence(
+            config.source_path,
+            root,
+            revision=revision,
+        )
+        if config.evaluation_ids
+        == ("intraday_open3m_vwap0944_0945_v1",)
+        else None
+    )
+    validation_evidence = intraday_validation_evidence(
+        config.source_path,
+        root,
+        revision=revision,
+    )
     return {
         "schema_version": PRE_NOTEBOOK_SCHEMA_VERSION,
         "status": "pending_notebooks",
@@ -565,6 +748,9 @@ def prepare_study_result(
         "evaluation_dates": list(dates),
         "evaluation_manifests": evaluation_evidence,
         "study_exclusions": _study_exclusion_payload(selection),
+        "study_scope_inventory": _scope_inventory_payload(config),
+        "calibration_handoff": handoff_evidence,
+        "intraday_validation": validation_evidence,
         "historical_calibration": historical_evidence,
         "run_dir": str(Path(run_dir).expanduser().resolve()),
         "automatic_retain_reject": False,
@@ -644,6 +830,25 @@ def complete_study_result(
         raise ValueError(
             "historical calibration evidence changed after pre-Notebook result"
         )
+    handoff_evidence = (
+        calibration_handoff_evidence(
+            config.source_path,
+            root,
+            revision=revision,
+        )
+        if config.evaluation_ids
+        == ("intraday_open3m_vwap0944_0945_v1",)
+        else None
+    )
+    if pre_payload.get("calibration_handoff") != handoff_evidence:
+        raise ValueError("calibration handoff changed after pre-Notebook result")
+    validation_evidence = intraday_validation_evidence(
+        config.source_path,
+        root,
+        revision=revision,
+    )
+    if pre_payload.get("intraday_validation") != validation_evidence:
+        raise ValueError("intraday validation changed after pre-Notebook result")
     dates = completed_panel_dates(config.source_path, root)
     if pre_payload.get("evaluation_dates") != list(dates):
         raise ValueError("pre-Notebook evaluation date inventory mismatch")
@@ -653,8 +858,12 @@ def complete_study_result(
         output_root=root,
         revision=revision,
         expected_evaluation_hashes=expected_hashes,
-        expected_record_ids={str(row["record_id"]) for row in selection.active_records},
+        expected_record_ids={
+            str(row["record_id"])
+            for row in config.scope_inventory.study_active_records
+        },
         expected_excluded_ids=set(selection.excluded_record_ids),
+        expected_evaluation_ids=config.evaluation_ids,
         expected_pre_result={
             "path": str(pre_path),
             "sha256": file_sha256(pre_path),
@@ -665,6 +874,7 @@ def complete_study_result(
         output_root=root,
         revision=revision,
         evaluation_dates=dates,
+        config=config,
     )
     fallback_distribution = _fallback_distribution(root)
     notebook_path = Path(notebook_manifest).expanduser().resolve()
@@ -690,6 +900,8 @@ def complete_study_result(
                 "path": str(pre_path),
                 "sha256": file_sha256(pre_path),
             },
+            "calibration_handoff": handoff_evidence,
+            "intraday_validation": validation_evidence,
         },
         "validations": {
             "evaluation_bindings": list(evaluation_evidence),
@@ -711,6 +923,9 @@ def complete_study_result(
             "evaluation_dates": list(dates),
             "notebooks": notebook,
             "study_exclusions": _study_exclusion_payload(selection),
+            "study_scope_inventory": _scope_inventory_payload(config),
+            "calibration_handoff": handoff_evidence,
+            "intraday_validation": validation_evidence,
             "historical_calibration": historical_evidence,
             "fallback_distribution": fallback_distribution,
             "unapproved_default_values": {"count": 0, "items": []},
@@ -731,6 +946,20 @@ def complete_study_result(
                 "lifetime_baseline",
                 "response_latency_baseline",
                 "full_pair_candidate_store",
+                *(
+                    [
+                        "interday_open1h_formal9_v1",
+                        "win_0930_1030_formal_parameter_consumption",
+                        "formal9_labels",
+                        "interday_formal_panel",
+                        "interday_evaluator_bundles",
+                        "interday_comparison_validation",
+                        "interday_notebooks",
+                    ]
+                    if config.evaluation_ids
+                    == ("intraday_open3m_vwap0944_0945_v1",)
+                    else []
+                ),
             ],
             "mechanical_extrapolation": {"applied": False, "items": []},
             "research_result_thresholds_applied": False,
@@ -757,6 +986,27 @@ def _study_exclusion_payload(selection) -> dict[str, object]:
     }
 
 
+def _scope_inventory_payload(config) -> dict[str, object]:
+    inventory = config.scope_inventory
+    return {
+        "base_active_records": inventory.base_active_records,
+        "factor_exclusion_records": inventory.factor_exclusion_records,
+        "interday_scope_filtered_records": len(
+            inventory.scope_filtered_records
+        ),
+        "interday_scope_filtered_evaluation_bundles": (
+            inventory.scope_filtered_evaluation_bundles
+        ),
+        "final_intraday_study_active_records": (
+            inventory.final_study_active_records
+        ),
+        "final_evaluation_bundle_count": (
+            inventory.final_evaluation_bundle_count
+        ),
+        "final_notebook_count": inventory.final_notebook_count,
+    }
+
+
 def _validate_notebook_manifest(
     path: str | Path,
     *,
@@ -765,6 +1015,7 @@ def _validate_notebook_manifest(
     expected_evaluation_hashes: Mapping[str, str],
     expected_record_ids: set[str],
     expected_excluded_ids: set[str],
+    expected_evaluation_ids: Sequence[str],
     expected_pre_result: Mapping[str, str],
 ) -> dict[str, object]:
     manifest_path = Path(path).expanduser().resolve()
@@ -822,10 +1073,23 @@ def _validate_notebook_manifest(
             raise ValueError(f"Notebook metadata record mismatch: {record_id}")
         if metadata.get("template_state") != "executed":
             raise ValueError(f"Notebook was not fully executed: {record_id}")
+        if tuple(expected_evaluation_ids) == (
+            "intraday_open3m_vwap0944_0945_v1",
+        ):
+            encoded_notebook = json.dumps(notebook, ensure_ascii=False)
+            forbidden_tokens = (
+                "interday_open1h_formal9_v1",
+                "formal9_d1_1030_v1",
+                "win_0930_1030",
+            )
+            if any(token in encoded_notebook for token in forbidden_tokens):
+                raise ValueError(
+                    f"Notebook contains excluded interday content: {record_id}"
+                )
         evaluations = metadata.get("evaluations")
         if not isinstance(evaluations, list) or tuple(
             value.get("evaluation_id") for value in evaluations
-        ) != EXPECTED_EVALUATIONS:
+        ) != tuple(expected_evaluation_ids):
             raise ValueError(f"Notebook binding inventory mismatch: {record_id}")
         code_cells = [
             cell for cell in notebook.get("cells", ()) if cell.get("cell_type") == "code"
@@ -862,28 +1126,41 @@ def _guard_evidence(
     output_root: Path,
     revision: str,
     evaluation_dates: Sequence[str],
+    config,
 ) -> dict[str, object]:
     pointer_root = run_dir / "guards"
     pointers = sorted(pointer_root.glob("*.manifest_path"))
     if not pointers:
         raise FileNotFoundError(f"no guard manifest pointers under {pointer_root}")
     short_revision = revision[:8]
-    expected_names = {
-        f"q2_l1_turnover_{short_revision}",
-        f"q2_liquidity_groups_{short_revision}",
-        f"q2_calibration_panel_{short_revision}",
-        f"q2_evaluation_panel_{short_revision}",
-        f"q2_factor_evaluation_{short_revision}",
-        f"q2_notebooks_{short_revision}",
-    }
-    for window_id in ("open1h_v1", "open3m_v1"):
-        expected_names.update(
-            {
-                f"q2_observations_{window_id}_{short_revision}",
-                f"q2_theta_{window_id}_{short_revision}",
-                f"q2_baseline_{window_id}_{short_revision}",
-            }
-        )
+    if config.evaluation_ids == ("intraday_open3m_vwap0944_0945_v1",):
+        expected_names = {
+            f"q2_intraday_handoff_{short_revision}",
+            f"q2_observations_open3m_v1_{short_revision}",
+            f"q2_theta_open3m_v1_{short_revision}",
+            f"q2_baseline_open3m_v1_{short_revision}",
+            f"q2_intraday_evaluation_panel_{short_revision}",
+            f"q2_intraday_factor_evaluation_{short_revision}",
+            f"q2_intraday_validation_{short_revision}",
+            f"q2_intraday_notebooks_{short_revision}",
+        }
+    else:
+        expected_names = {
+            f"q2_l1_turnover_{short_revision}",
+            f"q2_liquidity_groups_{short_revision}",
+            f"q2_calibration_panel_{short_revision}",
+            f"q2_evaluation_panel_{short_revision}",
+            f"q2_factor_evaluation_{short_revision}",
+            f"q2_notebooks_{short_revision}",
+        }
+        for window_id in ("open1h_v1", "open3m_v1"):
+            expected_names.update(
+                {
+                    f"q2_observations_{window_id}_{short_revision}",
+                    f"q2_theta_{window_id}_{short_revision}",
+                    f"q2_baseline_{window_id}_{short_revision}",
+                }
+            )
     entries: list[dict[str, object]] = []
     peaks: list[int] = []
     observed_names: set[str] = set()
