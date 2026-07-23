@@ -78,6 +78,27 @@ def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
     assert effective["base_registry_sha256"] == hashlib.sha256(
         BASE_REGISTRY.read_bytes()
     ).hexdigest()
+    assert effective["liquidity_turnover_reconstruction"] == {
+        "approval": "user_instruction_2026-07-23",
+        "calibration_dates": [
+            "2026-03-23",
+            "2026-03-24",
+            "2026-03-25",
+            "2026-03-26",
+            "2026-03-27",
+        ],
+        "source_database": "l1",
+        "source_tables": ["daily_bar", "share_structure"],
+        "join_keys": ["order_book_id", "date"],
+        "numerator": "daily_bar.volume",
+        "denominator": "share_structure.circulation_a",
+        "formula": "daily_bar.volume / share_structure.circulation_a",
+        "unit": "fraction",
+        "free_circulation_allowed": False,
+        "total_turnover_allowed": False,
+        "q2_backfill_allowed": False,
+        "semantic_validation": "official_turnover_rate_example_rounding_match",
+    }
 
     selection = select_study_registry(effective)
     assert len(selection.base_active_records) == 201

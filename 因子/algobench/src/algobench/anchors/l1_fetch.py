@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+import numpy as np
 import pandas as pd
 
 from ..config import BenchConfig
@@ -135,6 +136,53 @@ def build_daily_price(raw: pd.DataFrame) -> pd.DataFrame:
     # Mirror the rq raw cache (skip_suspended=True): suspended days are absent.
     source = source[source["volume"].fillna(0) > 0].reset_index(drop=True)
     return normalize_daily_price(source)
+
+
+def build_turnover_rate(raw: pd.DataFrame) -> pd.DataFrame:
+    """Reconstruct fraction-valued turnover from same-day Doris L1 fields.
+
+    ``turnover_rate = daily_bar.volume / share_structure.circulation_a``.
+    Missing or non-positive circulating A shares remain economically undefined
+    (NaN); they are never replaced by free float or transaction amount.
+    """
+
+    required = ["order_book_id", "date", "volume", "circulation_a"]
+    _require(raw, required, "daily_bar/share_structure turnover join")
+    source = raw.loc[:, required].copy()
+    identifiers = source["order_book_id"].astype("string")
+    invalid_identifiers = ~identifiers.str.fullmatch(r"\d{6}\.XSHE", na=False)
+    if invalid_identifiers.any():
+        values = sorted(identifiers.loc[invalid_identifiers].astype(str).unique())[:5]
+        raise L1SchemaError(
+            f"l1 turnover join contains invalid XSHE order_book_id values: {values}"
+        )
+    dates = pd.to_datetime(source["date"], errors="coerce")
+    if dates.isna().any():
+        raise L1SchemaError("l1 turnover join contains invalid dates")
+    source["date"] = dates.dt.strftime("%Y-%m-%d")
+    source["code"] = identifiers.str.slice(0, 6)
+    if source.duplicated(["code", "date"]).any():
+        raise L1SchemaError(
+            "l1 turnover join contains duplicate code/date rows; "
+            "share_structure must be unique on the same-day join keys"
+        )
+
+    volume = pd.to_numeric(source["volume"], errors="coerce")
+    if volume.isna().any() or (~np.isfinite(volume)).any() or volume.lt(0).any():
+        raise L1SchemaError("l1 daily_bar volume must be finite and non-negative")
+    circulation = pd.to_numeric(source["circulation_a"], errors="coerce")
+    valid_denominator = circulation.notna() & np.isfinite(circulation) & circulation.gt(0)
+    turnover_rate = (volume / circulation.where(valid_denominator)).astype("float64")
+    result = pd.DataFrame(
+        {
+            "code": source["code"].astype(str),
+            "date": source["date"].astype(str),
+            "turnover_rate": turnover_rate,
+        }
+    )
+    return result.sort_values(["code", "date"], kind="mergesort").reset_index(
+        drop=True
+    )
 
 
 def build_adjusted_daily(

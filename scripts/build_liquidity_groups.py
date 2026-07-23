@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -17,10 +18,13 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.config import load_config  # noqa: E402
+from algobench.anchors.l1_turnover import (  # noqa: E402
+    TURNOVER_FORMULA,
+    load_l1_turnover_artifact,
+)
 from algobench.formal_reference import (  # noqa: E402
     load_formal_dates,
     load_formal_tradability,
-    load_formal_turnover,
     load_formal_universe,
 )
 from algobench.liquidity_groups import (  # noqa: E402
@@ -36,6 +40,7 @@ from algobench.paths import DEFAULT_CONFIG, DEFAULT_OUTPUT_ROOT  # noqa: E402
 def build_from_locked_reference(
     *,
     reference_output_root: str | Path,
+    turnover_manifest: str | Path,
     output_root: str | Path,
     config_path: str | Path = DEFAULT_CONFIG,
 ) -> dict[str, object]:
@@ -76,17 +81,25 @@ def build_from_locked_reference(
         validate="one_to_one",
     )
     universe["is_tradable"] = ~universe["is_suspended"].fillna(True).astype(bool)
-    turnover = load_formal_turnover(
-        cfg,
-        start_date=CALIBRATION_DATES[0],
-        end_date=CALIBRATION_DATES[-1],
-    )
+    turnover_manifest_path = Path(turnover_manifest).expanduser().resolve()
+    turnover = load_l1_turnover_artifact(turnover_manifest_path)
     result = build_liquidity_groups(
         turnover,
         universe,
         evaluation_dates=evaluation_dates,
     )
-    paths = write_liquidity_group_artifacts(result, output_root)
+    turnover_manifest_hash = hashlib.sha256(
+        turnover_manifest_path.read_bytes()
+    ).hexdigest()
+    paths = write_liquidity_group_artifacts(
+        result,
+        output_root,
+        source_provenance={
+            "formula": TURNOVER_FORMULA,
+            "manifest": str(turnover_manifest_path),
+            "manifest_sha256": turnover_manifest_hash,
+        },
+    )
     return {
         "membership": str(paths.membership),
         "evaluation_mapping": str(paths.evaluation_mapping),
@@ -94,12 +107,15 @@ def build_from_locked_reference(
         "membership_hash": result.membership_hash,
         "input_hash": result.input_hash,
         "group_counts": dict(result.group_counts),
+        "turnover_manifest": str(turnover_manifest_path),
+        "turnover_manifest_sha256": turnover_manifest_hash,
     }
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference-output-root", type=Path, required=True)
+    parser.add_argument("--turnover-manifest", type=Path, required=True)
     parser.add_argument(
         "--output-root",
         type=Path,
@@ -114,6 +130,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         payload = build_from_locked_reference(
             reference_output_root=args.reference_output_root,
+            turnover_manifest=args.turnover_manifest,
             output_root=args.output_root,
             config_path=args.config,
         )

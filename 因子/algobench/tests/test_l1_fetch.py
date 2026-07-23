@@ -17,6 +17,7 @@ from algobench.anchors.l1_fetch import (
     build_daily_price,
     build_instruments,
     build_st_status,
+    build_turnover_rate,
     build_trading_calendar,
     fetch_l1_reference,
 )
@@ -361,3 +362,44 @@ def test_sql_builders_validate_literals():
         l1_io.sql_trading_days(start="2020-01-02", end="2020-02-28", market="cn'; DROP TABLE x")
     statement = l1_io.sql_daily_bar(start="2020-01-01", end="2020-01-31")
     assert "BETWEEN '2020-01-01' AND '2020-01-31'" in statement
+
+
+def test_l1_turnover_rate_uses_same_day_circulation_a_not_amount_or_free_float():
+    raw = pd.DataFrame(
+        {
+            "order_book_id": ["000001.XSHE", "300001.XSHE"],
+            "date": ["2026-03-23", "2026-03-23"],
+            "volume": ["500000", "250000"],
+            "circulation_a": ["100000000", "50000000"],
+        }
+    )
+
+    result = build_turnover_rate(raw)
+
+    assert result.to_dict("records") == [
+        {"code": "000001", "date": "2026-03-23", "turnover_rate": 0.005},
+        {"code": "300001", "date": "2026-03-23", "turnover_rate": 0.005},
+    ]
+    statement = l1_io.sql_turnover_rate(start="2026-03-23", end="2026-03-27")
+    assert "FROM daily_bar b" in statement
+    assert "LEFT JOIN share_structure s" in statement
+    assert "b.order_book_id = s.order_book_id" in statement
+    assert "b.`date` = s.`date`" in statement
+    assert "b.volume" in statement
+    assert "s.circulation_a" in statement
+    assert "free_circulation" not in statement
+    assert "total_turnover" not in statement
+
+
+def test_l1_turnover_rate_fails_closed_on_duplicate_join_rows():
+    raw = pd.DataFrame(
+        {
+            "order_book_id": ["000001.XSHE", "000001.XSHE"],
+            "date": ["2026-03-23", "2026-03-23"],
+            "volume": ["500000", "500000"],
+            "circulation_a": ["100000000", "100000000"],
+        }
+    )
+
+    with pytest.raises(L1SchemaError, match="duplicate"):
+        build_turnover_rate(raw)

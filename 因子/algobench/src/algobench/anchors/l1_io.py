@@ -29,6 +29,7 @@ __all__ = [
     "sql_instruments_latest",
     "sql_st_status",
     "sql_trading_days",
+    "sql_turnover_rate",
 ]
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -132,6 +133,24 @@ def sql_daily_bar(*, start: str, end: str) -> str:
         "FROM daily_bar "
         f"WHERE exchange = 'XSHE' AND `date` BETWEEN '{_date(start)}' AND '{_date(end)}' "
         "ORDER BY order_book_id, `date`"
+    )
+
+
+def sql_turnover_rate(*, start: str, end: str) -> str:
+    """Daily SZSE volume and same-day circulating A shares for turnover.
+
+    The ratio is deliberately computed by the Python fetch-stage normalizer so
+    its unit and invalid-denominator handling remain explicit and testable.
+    """
+
+    return (
+        "SELECT b.order_book_id, b.`date`, b.volume, s.circulation_a "
+        "FROM daily_bar b "
+        "LEFT JOIN share_structure s "
+        "ON b.order_book_id = s.order_book_id AND b.`date` = s.`date` "
+        "WHERE b.exchange = 'XSHE' "
+        f"AND b.`date` BETWEEN '{_date(start)}' AND '{_date(end)}' "
+        "ORDER BY b.order_book_id, b.`date`"
     )
 
 

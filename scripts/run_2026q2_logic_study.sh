@@ -80,6 +80,7 @@ sha256sum \
   scripts/run_2026q2_logic_study.sh \
   scripts/run_formal_panel.py \
   scripts/calibrate_kernel_scales.py \
+  scripts/fetch_l1_turnover.py \
   scripts/build_liquidity_groups.py \
   scripts/build_hist_observations.py \
   scripts/build_hist_baselines.py \
@@ -87,6 +88,9 @@ sha256sum \
   scripts/evaluate_formal_factors.py \
   scripts/build_formal_notebooks.py \
   scripts/formal_study_control.py \
+  因子/algobench/src/algobench/anchors/l1_io.py \
+  因子/algobench/src/algobench/anchors/l1_fetch.py \
+  因子/algobench/src/algobench/anchors/l1_turnover.py \
   > "$RUN_DIR/evidence/input_files.sha256"
 
 python scripts/formal_study_control.py preflight \
@@ -143,9 +147,20 @@ EVALUATION_BINDINGS=(
 )
 
 LIQUIDITY_ROOT="$ROOT/calibration/liquidity"
+TURNOVER_INPUT_ROOT="$LIQUIDITY_ROOT/input"
+guarded "q2_l1_turnover_$SHORT_REVISION" "$TURNOVER_INPUT_ROOT" \
+  python -u scripts/fetch_l1_turnover.py \
+    --output-root "$TURNOVER_INPUT_ROOT" \
+    --start 2026-03-23 \
+    --end 2026-03-27
+TURNOVER_PARQUET="$TURNOVER_INPUT_ROOT/l1_turnover_rate_2026q2_calibweek_v1.parquet"
+TURNOVER_MANIFEST="$TURNOVER_INPUT_ROOT/MANIFEST.json"
+test -s "$TURNOVER_PARQUET"
+test -s "$TURNOVER_MANIFEST"
 guarded "q2_liquidity_groups_$SHORT_REVISION" "$LIQUIDITY_ROOT" \
   python -u scripts/build_liquidity_groups.py \
     --reference-output-root "$REFERENCE_ROOT" \
+    --turnover-manifest "$TURNOVER_MANIFEST" \
     --output-root "$LIQUIDITY_ROOT"
 LIQUIDITY_MEMBERSHIP="$LIQUIDITY_ROOT/liquidity_group_2026q2_calibweek_v1.parquet"
 LIQUIDITY_MAPPING="$LIQUIDITY_ROOT/liquidity_group_2026q2_dates_v1.parquet"

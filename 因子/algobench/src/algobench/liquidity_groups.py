@@ -209,6 +209,8 @@ def build_liquidity_groups(
 def write_liquidity_group_artifacts(
     result: LiquidityGroupResult,
     root: str | Path,
+    *,
+    source_provenance: Mapping[str, object] | None = None,
 ) -> LiquidityGroupArtifactPaths:
     target = Path(root).expanduser().resolve()
     membership_path = target / "liquidity_group_2026q2_calibweek_v1.parquet"
@@ -235,6 +237,8 @@ def write_liquidity_group_artifacts(
         "evaluation_mapping_file": mapping_path.name,
         "evaluation_mapping_file_sha256": _file_hash(mapping_path),
     }
+    if source_provenance is not None:
+        manifest["turnover_reconstruction"] = dict(source_provenance)
     _atomic_write_text(
         manifest_path,
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",

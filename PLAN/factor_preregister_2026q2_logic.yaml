@@ -22,6 +22,26 @@ study_exclusions:
   expected_excluded_records: 6
   expected_study_active_records: 195
 
+liquidity_turnover_reconstruction:
+  approval: user_instruction_2026-07-23
+  calibration_dates:
+    - "2026-03-23"
+    - "2026-03-24"
+    - "2026-03-25"
+    - "2026-03-26"
+    - "2026-03-27"
+  source_database: l1
+  source_tables: [daily_bar, share_structure]
+  join_keys: [order_book_id, date]
+  numerator: daily_bar.volume
+  denominator: share_structure.circulation_a
+  formula: daily_bar.volume / share_structure.circulation_a
+  unit: fraction
+  free_circulation_allowed: false
+  total_turnover_allowed: false
+  q2_backfill_allowed: false
+  semantic_validation: official_turnover_rate_example_rounding_match
+
 formal_calibration:
   parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_v1.yaml
   return_labels_read: false

@@ -60,6 +60,7 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     text = RUNNER.read_text(encoding="utf-8")
     ordered = (
         "formal_study_control.py preflight",
+        "python -u scripts/fetch_l1_turnover.py",
         "python -u scripts/build_liquidity_groups.py",
         "--phase calibration",
         "scripts/build_hist_observations.py",
@@ -77,6 +78,7 @@ def test_runner_contains_the_frozen_dual_window_sequence():
         position = text.index(value, position) + len(value)
     assert "for WINDOW_ID in open1h_v1 open3m_v1" in text
     assert text.count("python -u scripts/build_liquidity_groups.py") == 1
+    assert text.count("python -u scripts/fetch_l1_turnover.py") == 1
     assert text.count("python -u scripts/build_hist_observations.py") == 1
     assert "SIRUI_LIQUIDITY_MEMBERSHIP_HASH" in text
     assert "liquidity_group_2026q2_dates_v1.parquet" in text
@@ -116,6 +118,8 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert "panel_stage2_nonrandom" not in text
     assert "pair_candidates" not in text
     assert "--liquidity-membership-hash" in text
+    assert '--turnover-manifest "$TURNOVER_MANIFEST"' in text
+    assert "l1_turnover_rate_2026q2_calibweek_v1.parquet" in text
 
 
 def test_q2_evaluation_streams_pairs_and_excludes_f48_f49_panel_columns():
