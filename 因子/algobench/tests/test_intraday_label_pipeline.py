@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -69,6 +70,16 @@ def test_consumer_reads_trade_only_and_emits_raw_prices_and_audit():
     assert output.payload["target_valid_qty"] == 400.0
     assert output.payload["label_spec_hash"] == spec.spec_hash
     assert output.payload["trade_rows"] == 5
+
+
+def test_consumer_is_picklable_for_process_pool_workers():
+    spec = _spec()
+
+    restored = pickle.loads(pickle.dumps(IntradayLabelPriceConsumer(spec)))
+
+    assert restored.spec == spec
+    assert restored.spec.nw_lags == spec.nw_lags
+    assert isinstance(restored.spec.nw_lags, dict)
 
 
 def test_label_consumer_cannot_read_or_mutate_factor_event_inputs():

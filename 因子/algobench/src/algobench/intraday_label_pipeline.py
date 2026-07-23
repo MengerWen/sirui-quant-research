@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
@@ -55,6 +55,14 @@ class IntradayLabelPriceConsumer:
     def __post_init__(self) -> None:
         if not isinstance(self.spec, IntradayLabelSpec):
             raise TypeError("spec must be an IntradayLabelSpec")
+        # Loaded evaluation specs keep nw_lags immutable via MappingProxyType.
+        # This consumer crosses a ProcessPoolExecutor boundary, where a
+        # mappingproxy cannot be pickled, so snapshot only the worker copy.
+        object.__setattr__(
+            self,
+            "spec",
+            replace(self.spec, nw_lags=dict(self.spec.nw_lags)),
+        )
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
