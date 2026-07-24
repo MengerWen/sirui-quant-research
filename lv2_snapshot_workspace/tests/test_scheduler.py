@@ -100,7 +100,7 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
     assert settings.extract_workers == 2
     assert settings.parser_threads_per_stream == 4
     assert settings.compute_workers == 16
-    assert settings.compute_queue_depth == 32
+    assert settings.compute_queue_depth == 18
     assert settings.materialized_day_limit == 2
     assert settings.worker_internal_threads == 1
     fixed = SchedulerSettings.from_env(
@@ -111,6 +111,7 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
     )
     assert fixed.extract_workers == 4
     assert fixed.compute_workers == 8
+    assert fixed.compute_queue_depth == 10
     assert fixed.parser_threads_per_stream == 8
     assert fixed.materialized_day_limit == 2
     pure = SchedulerSettings.from_env(
@@ -554,6 +555,12 @@ def test_four_day_run_bounds_materialized_days_and_records_manifest(
     assert header["max_materialized_days_observed"] <= 2
     assert header["max_compute_tasks_in_flight_observed"] == 12
     assert header["max_busy_workers_observed"] == 8
+    assert header["raw_day_parent_retained_bytes_current"] == 0
+    assert header["raw_day_parent_retained_bytes_peak"] > 0
+    assert header["submitted_stock_frames"] == 48
+    assert header["completed_stock_frames_released"] == 48
+    assert header["compute_payloads_in_flight"] == 0
+    assert header["compute_payloads_in_flight_peak"] == 12
 
 
 def test_materialization_permit_survives_loader_and_consumer_failures() -> None:

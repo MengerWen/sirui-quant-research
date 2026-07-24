@@ -321,6 +321,7 @@ def run_intraday_label_build(
 
             scheduler_factory = scheduler_factory or DailyScheduler
             settings_factory = settings_factory or SchedulerSettings.from_env
+        from snapshot.io import DataTimeInterval
         from snapshot.query_plan import QueryPlan, append_query_telemetry
 
         cutoff = label_spec.target_end_exclusive.isoformat()
@@ -329,7 +330,18 @@ def run_intraday_label_build(
                 day,
                 context["codes"],
                 tables=("trade",),
-                data_time_upper_bound=f"{day} {cutoff}",
+                data_time_intervals_by_table={
+                    "trade": (
+                        DataTimeInterval(
+                            None,
+                            f"{day} {label_spec.anchor_time.isoformat()}",
+                        ),
+                        DataTimeInterval(
+                            f"{day} {label_spec.target_start_inclusive.isoformat()}",
+                            f"{day} {cutoff}",
+                        ),
+                    )
+                },
             )
             for day, context in contexts.items()
         ]
@@ -405,6 +417,23 @@ def run_intraday_label_build(
             write=False,
         )
         manifest = {**context["fingerprint"], **manifest}
+        manifest["query_data_time_intervals"] = {
+            "trade": [
+                {
+                    "start_inclusive": None,
+                    "end_exclusive": (
+                        f"{day} {label_spec.anchor_time.isoformat()}"
+                    ),
+                },
+                {
+                    "start_inclusive": (
+                        f"{day} "
+                        f"{label_spec.target_start_inclusive.isoformat()}"
+                    ),
+                    "end_exclusive": f"{day} {cutoff}",
+                },
+            ]
+        }
         _atomic_write_parquet(labels, context["shard"])
         manifest["parquet_sha256"] = _sha256_file(context["shard"])
         _atomic_write_json(manifest, context["manifest"])

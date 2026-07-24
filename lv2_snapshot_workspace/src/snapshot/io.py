@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date as date_type, datetime
+import hashlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -65,9 +67,6 @@ TABLE_COLUMNS: dict[TableName, tuple[str, ...]] = {
 _SAFE_OPTION_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 _CODE_RE = re.compile(r"^[0-9]{6}$")
 _EXACT_DATE_RE = re.compile(r"\bdate\s*=\s*'(\d{4}-\d{2}-\d{2})'", re.IGNORECASE)
-_DATA_TIME_UPPER_BOUND_RE = re.compile(
-    r"\bdata_time\s*<\s*'([^']+)'", re.IGNORECASE
-)
 _FORBIDDEN_DATE_RE = re.compile(
     r"\bdate\s*(?:<|>|BETWEEN\b|IN\s*\()", re.IGNORECASE
 )
@@ -87,6 +86,9 @@ class DorisQueryError(RuntimeError):
 @dataclass
 class StreamMetrics:
     rows: int = 0
+    read_rows: int = 0
+    retained_rows: int = 0
+    discarded_rows: int = 0
     bytes_read: int = 0
     first_row_seconds: float = 0.0
     elapsed_seconds: float = 0.0
@@ -124,6 +126,75 @@ def validate_data_time_upper_bound(date: str, value: str | None) -> str | None:
     if parsed.date().isoformat() != day:
         raise ValueError("data_time_upper_bound must fall on the query date")
     return text
+
+
+@dataclass(frozen=True, order=True)
+class DataTimeInterval:
+    """One allow-listed, second-resolution half-open Doris time interval."""
+
+    start_inclusive: str | None
+    end_exclusive: str
+
+
+def validate_data_time_intervals(
+    date: str,
+    values: Sequence[DataTimeInterval],
+) -> tuple[DataTimeInterval, ...]:
+    """Validate sorted, non-overlapping, same-day structured intervals."""
+
+    day = validate_date(date)
+    if isinstance(values, (str, bytes)):
+        raise TypeError("data_time_intervals must contain DataTimeInterval values")
+    intervals = tuple(values)
+    previous_end: str | None = None
+    for index, interval in enumerate(intervals):
+        if not isinstance(interval, DataTimeInterval):
+            raise TypeError(
+                "data_time_intervals must contain DataTimeInterval values"
+            )
+        start = (
+            None
+            if interval.start_inclusive is None
+            else validate_data_time_upper_bound(day, interval.start_inclusive)
+        )
+        end = validate_data_time_upper_bound(day, interval.end_exclusive)
+        assert end is not None
+        if start is not None and start >= end:
+            raise ValueError(
+                "data_time interval start_inclusive must precede end_exclusive"
+            )
+        if start is None and index != 0:
+            raise ValueError(
+                "only the first data_time interval may have an open start"
+            )
+        if previous_end is not None and (
+            start is None or start < previous_end
+        ):
+            raise ValueError(
+                "data_time intervals must be sorted and non-overlapping"
+            )
+        previous_end = end
+    return intervals
+
+
+def data_time_intervals_fingerprint(
+    intervals: Sequence[DataTimeInterval],
+) -> str:
+    normalized = [
+        {
+            "start_inclusive": interval.start_inclusive,
+            "end_exclusive": interval.end_exclusive,
+        }
+        for interval in intervals
+    ]
+    return hashlib.sha256(
+        json.dumps(
+            normalized,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
 
 
 def validate_code(value: str) -> str:
@@ -171,6 +242,7 @@ class DorisQuerySpec:
     codes: tuple[str, ...] | None
     columns: tuple[str, ...]
     data_time_upper_bound: str | None = None
+    data_time_intervals: tuple[DataTimeInterval, ...] = ()
 
     def __post_init__(self) -> None:
         table = validate_table(self.table)
@@ -179,11 +251,22 @@ class DorisQuerySpec:
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
         object.__setattr__(self, "columns", validate_columns(table, self.columns))
-        object.__setattr__(
-            self,
-            "data_time_upper_bound",
-            validate_data_time_upper_bound(self.date, self.data_time_upper_bound),
+        upper_bound = validate_data_time_upper_bound(
+            self.date, self.data_time_upper_bound
         )
+        if upper_bound is not None and self.data_time_intervals:
+            raise ValueError(
+                "pass data_time_upper_bound or data_time_intervals, not both"
+            )
+        intervals = (
+            (DataTimeInterval(None, upper_bound),)
+            if upper_bound is not None
+            else validate_data_time_intervals(
+                self.date, self.data_time_intervals
+            )
+        )
+        object.__setattr__(self, "data_time_upper_bound", upper_bound)
+        object.__setattr__(self, "data_time_intervals", intervals)
 
 
 def make_query_spec(
@@ -193,6 +276,7 @@ def make_query_spec(
     *,
     columns: Sequence[str] | None = None,
     data_time_upper_bound: str | None = None,
+    data_time_intervals: Sequence[DataTimeInterval] = (),
 ) -> DorisQuerySpec:
     table_name = validate_table(table)
     return DorisQuerySpec(
@@ -201,6 +285,7 @@ def make_query_spec(
         codes=None if codes is None else tuple(codes),
         columns=tuple(TABLE_COLUMNS[table_name] if columns is None else columns),
         data_time_upper_bound=data_time_upper_bound,
+        data_time_intervals=tuple(data_time_intervals),
     )
 
 
@@ -211,8 +296,8 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
         raise TypeError("build_select_sql requires a DorisQuerySpec")
     table_sql = "`order`" if spec.table == "order" else spec.table
     clauses = [f"date = '{spec.date}'"]
-    if spec.data_time_upper_bound is not None:
-        clauses.append(f"data_time < '{spec.data_time_upper_bound}'")
+    if spec.data_time_intervals:
+        clauses.append(_data_time_predicate(spec.data_time_intervals))
     if spec.codes is not None:
         if len(spec.codes) == 1:
             clauses.append(f"code = '{spec.codes[0]}'")
@@ -238,18 +323,39 @@ def _validate_generated_select(spec: DorisQuerySpec, sql: str) -> None:
     dates = _EXACT_DATE_RE.findall(statement)
     if dates != [spec.date] or _FORBIDDEN_DATE_RE.search(statement):
         raise ValueError("Doris gateway requires exactly one exact date predicate")
-    upper_bounds = _DATA_TIME_UPPER_BOUND_RE.findall(statement)
-    expected_bounds = (
-        []
-        if spec.data_time_upper_bound is None
-        else [spec.data_time_upper_bound]
+    expected_predicate = (
+        _data_time_predicate(spec.data_time_intervals)
+        if spec.data_time_intervals
+        else ""
     )
-    if upper_bounds != expected_bounds:
-        raise ValueError("Doris gateway generated an unexpected data_time bound")
+    where_clause = statement.split("\nWHERE ", 1)[1].split(
+        "\nORDER BY ", 1
+    )[0]
+    if bool(expected_predicate) != ("data_time" in where_clause):
+        raise ValueError("Doris gateway generated an unexpected data_time predicate")
+    if expected_predicate and where_clause.count(expected_predicate) != 1:
+        raise ValueError("Doris gateway generated an unexpected data_time predicate")
     if spec.table == "order" and "FROM `order`" not in statement:
         raise ValueError("the reserved order table must be backticked")
     if spec.codes is None and re.search(r"\bcode\s*(?:=|IN\s*\()", statement, re.IGNORECASE):
         raise ValueError("full-market queries must not invent a code predicate")
+
+
+def _data_time_predicate(
+    intervals: Sequence[DataTimeInterval],
+) -> str:
+    clauses = []
+    for interval in intervals:
+        if interval.start_inclusive is None:
+            clauses.append(f"data_time < '{interval.end_exclusive}'")
+        else:
+            clauses.append(
+                "("
+                f"data_time >= '{interval.start_inclusive}' AND "
+                f"data_time < '{interval.end_exclusive}'"
+                ")"
+            )
+    return "(" + " OR ".join(clauses) + ")"
 
 
 def _validate_client_option(name: str, value: str) -> str:
@@ -363,6 +469,9 @@ def iter_table_by_code(
 
     current_metrics = metrics if metrics is not None else StreamMetrics()
     current_metrics.rows = 0
+    current_metrics.read_rows = 0
+    current_metrics.retained_rows = 0
+    current_metrics.discarded_rows = 0
     current_metrics.bytes_read = 0
     current_metrics.first_row_seconds = 0.0
     current_metrics.elapsed_seconds = 0.0
@@ -398,6 +507,8 @@ def iter_table_by_code(
         )
         for code, frame in _split_frames_by_code(frames):
             current_metrics.rows += len(frame)
+            current_metrics.read_rows += len(frame)
+            current_metrics.retained_rows += len(frame)
             yield code, frame
         completed = True
     finally:

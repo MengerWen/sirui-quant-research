@@ -118,6 +118,55 @@ class FormalEvaluationSpecs:
                 )
         return max(candidates)
 
+    def consumer_required_time_intervals(
+        self,
+        evaluation_ids: Sequence[str] | None = None,
+        *,
+        build_labels: bool,
+    ) -> Mapping[str, tuple[tuple[str | None, str], ...]]:
+        """Return minimal per-table wall-time intervals for active consumers."""
+
+        bindings = self.selected_evaluations(evaluation_ids)
+        if not bindings:
+            raise ValueError("at least one evaluation must be active")
+        factor_end = max(
+            self.factor_windows[binding.factor_window_id].evidence_end_exclusive
+            for binding in bindings
+        ).isoformat()
+        label_intervals: list[tuple[str, str]] = []
+        if build_labels:
+            for family_id in dict.fromkeys(
+                binding.label_family_id for binding in bindings
+            ):
+                label = self.label_families[family_id]
+                if isinstance(label, IntradayLabelSpec):
+                    label_intervals.append(
+                        (
+                            label.target_start_inclusive.isoformat(),
+                            label.target_end_exclusive.isoformat(),
+                        )
+                    )
+        trade_intervals: list[tuple[str | None, str]] = [(None, factor_end)]
+        for start, end in sorted(label_intervals):
+            if start is not None and start >= end:
+                raise ValueError("consumer-required interval is empty")
+            previous_start, previous_end = trade_intervals[-1]
+            if start <= previous_end:
+                trade_intervals[-1] = (
+                    previous_start,
+                    max(previous_end, end),
+                )
+            else:
+                trade_intervals.append((start, end))
+        factor_interval = ((None, factor_end),)
+        return MappingProxyType(
+            {
+                "order": factor_interval,
+                "trade": tuple(trade_intervals),
+                "cancel": factor_interval,
+            }
+        )
+
     def query_bound_components(
         self, evaluation_ids: Sequence[str] | None = None
     ) -> Mapping[str, object]:

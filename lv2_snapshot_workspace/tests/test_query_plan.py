@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from snapshot import query_plan as query_plan_module
-from snapshot.io import StreamMetrics, TABLE_COLUMNS
+from snapshot.io import DataTimeInterval, StreamMetrics, TABLE_COLUMNS
 from snapshot.query_plan import (
     QueryPlan,
     QueryTelemetry,
@@ -39,6 +39,32 @@ def test_query_plan_propagates_cutoff_and_bounded_table_parallelism() -> None:
         spec.data_time_upper_bound == "2024-01-02 10:30:00"
         for spec in plan.specs()
     )
+
+
+def test_query_plan_propagates_distinct_structured_intervals_per_table() -> None:
+    factor = (DataTimeInterval(None, "2024-01-02 09:33:00"),)
+    trade = (
+        *factor,
+        DataTimeInterval(
+            "2024-01-02 09:44:00",
+            "2024-01-02 09:45:00",
+        ),
+    )
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001"],
+        data_time_intervals_by_table={
+            "order": factor,
+            "trade": trade,
+            "cancel": factor,
+        },
+    )
+    by_table = {spec.table: spec for spec in plan.specs()}
+
+    assert by_table["order"].data_time_intervals == factor
+    assert by_table["cancel"].data_time_intervals == factor
+    assert by_table["trade"].data_time_intervals == trade
+    assert all(spec.data_time_upper_bound is None for spec in plan.specs())
 
 
 @pytest.mark.parametrize("parallelism", [0, 4, True, 1.5])
@@ -131,6 +157,37 @@ def test_load_raw_day_calls_each_table_once_and_partitions_in_memory(monkeypatch
     assert raw.codes == ("000001",)
     assert raw.input_rows("000001") == 3
     assert [item.rows for item in telemetry] == [1, 1, 1]
+
+
+def test_raw_day_take_code_transfers_parent_frame_ownership() -> None:
+    plan = QueryPlan.create("2024-01-02", ["000001", "000002"])
+    raw = query_plan_module.RawDaySlice(
+        plan=plan,
+        table_frames={
+            table: {
+                code: pd.DataFrame(
+                    {
+                        column: [code if column == "code" else 1]
+                        for column in columns
+                    }
+                )
+                for code in plan.codes or ()
+            }
+            for table, columns in TABLE_COLUMNS.items()
+        },
+    )
+    before = raw.parent_retained_bytes()
+
+    frames = raw.take_code("000001")
+
+    assert sum(len(frame) for frame in frames) == 3
+    assert all(
+        "000001" not in table_frames
+        for table_frames in raw.table_frames.values()
+    )
+    assert raw.parent_retained_bytes() < before
+    with pytest.raises(RuntimeError, match="already taken"):
+        raw.take_code("000001")
 
 
 def test_parallel_table_load_is_bounded_and_emits_deterministic_telemetry(
@@ -270,11 +327,17 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
     assert payload == {
         "bytes_read": 456,
         "code_count": 5812,
+        "data_time_intervals": [],
+        "data_time_intervals_fingerprint": "",
         "date": "2024-01-02",
+        "discarded_rows": 0,
         "elapsed_seconds": 1.2,
         "first_row_seconds": 0.1,
         "peak_rss_bytes": 789,
         "planned_tables": [],
+        "query_pushdown_fallback": False,
+        "read_rows": 0,
+        "retained_rows": 0,
         "data_time_upper_bound": None,
         "table_parallelism": 1,
         "rows": 123,

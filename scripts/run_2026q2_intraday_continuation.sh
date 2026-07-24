@@ -83,6 +83,7 @@ sha256sum \
   "$EVALUATION_CONFIG" \
   "$REGISTRY" \
   scripts/run_2026q2_intraday_continuation.sh \
+  scripts/run_formal_response_canary.sh \
   scripts/record_q2_intraday_scope_boundary.py \
   scripts/import_intraday_calibration_handoff.py \
   scripts/run_formal_panel.py \
@@ -94,6 +95,9 @@ sha256sum \
   scripts/build_formal_notebooks.py \
   scripts/formal_study_control.py \
   因子/algobench/src/algobench/formal_engine.py \
+  lv2_snapshot_workspace/src/snapshot/io.py \
+  lv2_snapshot_workspace/src/snapshot/query_plan.py \
+  lv2_snapshot_workspace/src/snapshot/scheduler.py \
   因子/algobench/src/algobench/formal_preregister_loader.py \
   因子/algobench/src/algobench/formal_scorers.py \
   因子/algobench/src/algobench/historical_baselines.py \

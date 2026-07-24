@@ -89,8 +89,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--compute-queue-depth",
         type=int,
-        default=32,
-        help="fixed maximum number of submitted compute tasks",
+        default=None,
+        help=(
+            "maximum submitted compute tasks; defaults to compute workers + 2"
+        ),
     )
     parser.add_argument(
         "--parser-threads",

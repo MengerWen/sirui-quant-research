@@ -8,6 +8,7 @@ import pytest
 
 from snapshot import io as doris_io
 from snapshot.io import (
+    DataTimeInterval,
     DorisQueryError,
     DorisQuerySpec,
     StreamMetrics,
@@ -143,6 +144,70 @@ def test_same_day_data_time_upper_bound_keeps_preopen_and_excludes_cutoff() -> N
     assert sql.count("data_time < '2024-01-02 10:30:00'") == 1
     assert "data_time >=" not in sql
     assert "09:30" not in sql
+
+
+def test_structured_trade_intervals_generate_one_allow_listed_select() -> None:
+    spec = make_query_spec(
+        "2024-01-02",
+        "trade",
+        ["000001"],
+        data_time_intervals=(
+            DataTimeInterval(None, "2024-01-02 09:33:00"),
+            DataTimeInterval(
+                "2024-01-02 09:44:00",
+                "2024-01-02 09:45:00",
+            ),
+        ),
+    )
+
+    sql = build_select_sql(spec)
+
+    assert sql.count("SELECT ") == 1
+    assert sql.count(";") == 1
+    assert "UNION" not in sql
+    assert (
+        "(data_time < '2024-01-02 09:33:00' OR "
+        "(data_time >= '2024-01-02 09:44:00' AND "
+        "data_time < '2024-01-02 09:45:00'))"
+    ) in sql
+
+
+@pytest.mark.parametrize(
+    "intervals",
+    [
+        (
+            DataTimeInterval(
+                "2024-01-02 09:44:00",
+                "2024-01-02 09:45:00",
+            ),
+            DataTimeInterval(None, "2024-01-02 09:33:00"),
+        ),
+        (
+            DataTimeInterval(None, "2024-01-02 09:45:00"),
+            DataTimeInterval(
+                "2024-01-02 09:44:00",
+                "2024-01-02 09:46:00",
+            ),
+        ),
+        (
+            DataTimeInterval(
+                "2024-01-02 09:45:00",
+                "2024-01-02 09:44:00",
+            ),
+        ),
+        (DataTimeInterval(None, "2024-01-03 09:33:00"),),
+    ],
+)
+def test_structured_intervals_reject_invalid_or_non_same_day_scope(
+    intervals,
+) -> None:
+    with pytest.raises(ValueError):
+        make_query_spec(
+            "2024-01-02",
+            "trade",
+            None,
+            data_time_intervals=intervals,
+        )
 
 
 @pytest.mark.parametrize(

@@ -3,25 +3,29 @@
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
 import threading
+from types import MappingProxyType
 from typing import Callable, Iterator, Mapping, Sequence
 
 import pandas as pd
 
 from .io import (
     DorisQuerySpec,
+    DataTimeInterval,
     ParserBackend,
     PopenFactory,
     StreamMetrics,
     TABLE_COLUMNS,
     TableName,
+    data_time_intervals_fingerprint,
     iter_table_by_code,
     make_query_spec,
     process_peak_rss_bytes,
     validate_codes,
+    validate_data_time_intervals,
     validate_data_time_upper_bound,
     validate_date,
 )
@@ -35,6 +39,9 @@ class QueryPlan:
     codes: tuple[str, ...] | None
     tables: tuple[TableName, ...] = tuple(TABLE_COLUMNS)
     data_time_upper_bound: str | None = None
+    data_time_intervals_by_table: Mapping[
+        TableName, tuple[DataTimeInterval, ...]
+    ] = field(default_factory=dict)
     table_parallelism: int = 1
 
     def __post_init__(self) -> None:
@@ -51,10 +58,35 @@ class QueryPlan:
             "tables",
             tuple(dict.fromkeys(self.tables)),
         )
+        upper_bound = validate_data_time_upper_bound(
+            self.date, self.data_time_upper_bound
+        )
+        if upper_bound is not None and self.data_time_intervals_by_table:
+            raise ValueError(
+                "pass data_time_upper_bound or data_time_intervals_by_table, "
+                "not both"
+            )
+        unknown_interval_tables = sorted(
+            set(self.data_time_intervals_by_table).difference(self.tables)
+        )
+        if unknown_interval_tables:
+            raise ValueError(
+                "data_time intervals configured outside planned tables: "
+                f"{unknown_interval_tables}"
+            )
+        intervals_by_table = {
+            table: validate_data_time_intervals(
+                self.date,
+                self.data_time_intervals_by_table.get(table, ()),
+            )
+            for table in self.tables
+            if table in self.data_time_intervals_by_table
+        }
+        object.__setattr__(self, "data_time_upper_bound", upper_bound)
         object.__setattr__(
             self,
-            "data_time_upper_bound",
-            validate_data_time_upper_bound(self.date, self.data_time_upper_bound),
+            "data_time_intervals_by_table",
+            MappingProxyType(intervals_by_table),
         )
         if isinstance(self.table_parallelism, bool) or not isinstance(
             self.table_parallelism, int
@@ -71,6 +103,9 @@ class QueryPlan:
         *,
         tables: Sequence[TableName] | None = None,
         data_time_upper_bound: str | None = None,
+        data_time_intervals_by_table: Mapping[
+            TableName, Sequence[DataTimeInterval]
+        ] | None = None,
         table_parallelism: int = 1,
     ) -> "QueryPlan":
         return cls(
@@ -78,6 +113,14 @@ class QueryPlan:
             codes=None if codes is None else tuple(codes),
             tables=tuple(TABLE_COLUMNS) if tables is None else tuple(tables),
             data_time_upper_bound=data_time_upper_bound,
+            data_time_intervals_by_table=(
+                {}
+                if data_time_intervals_by_table is None
+                else {
+                    table: tuple(intervals)
+                    for table, intervals in data_time_intervals_by_table.items()
+                }
+            ),
             table_parallelism=table_parallelism,
         )
 
@@ -88,6 +131,9 @@ class QueryPlan:
                 table,
                 self.codes,
                 data_time_upper_bound=self.data_time_upper_bound,
+                data_time_intervals=self.data_time_intervals_by_table.get(
+                    table, ()
+                ),
             )
             for table in self.tables
         )
@@ -105,6 +151,12 @@ class QueryTelemetry:
     peak_rss_bytes: int
     planned_tables: tuple[str, ...] = ()
     data_time_upper_bound: str | None = None
+    data_time_intervals: tuple[DataTimeInterval, ...] = ()
+    data_time_intervals_fingerprint: str = ""
+    query_pushdown_fallback: bool = False
+    read_rows: int = 0
+    retained_rows: int = 0
+    discarded_rows: int = 0
     table_parallelism: int = 1
 
 
@@ -114,6 +166,7 @@ class RawDaySlice:
 
     plan: QueryPlan
     table_frames: dict[TableName, dict[str, pd.DataFrame]]
+    _taken_codes: set[str] = field(default_factory=set, init=False, repr=False)
 
     @property
     def date(self) -> str:
@@ -138,7 +191,35 @@ class RawDaySlice:
         )  # type: ignore[return-value]
 
     def input_rows(self, code: str) -> int:
-        return sum(len(frame) for frame in self.for_code(code))
+        stock = validate_codes((code,))[0]
+        return sum(
+            len(self.table_frames.get(table, {}).get(stock, ()))
+            for table in TABLE_COLUMNS
+        )
+
+    def take_code(
+        self, code: str
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        """Transfer one stock's frames out of the parent RawDaySlice."""
+
+        stock = validate_codes((code,))[0]
+        if stock in self._taken_codes:
+            raise RuntimeError(f"raw stock frames already taken: {stock}")
+        frames = tuple(
+            self.table_frames.get(table, {}).pop(
+                stock, pd.DataFrame(columns=TABLE_COLUMNS[table])
+            )
+            for table in TABLE_COLUMNS
+        )
+        self._taken_codes.add(stock)
+        return frames  # type: ignore[return-value]
+
+    def parent_retained_bytes(self) -> int:
+        return sum(
+            int(frame.memory_usage(index=True, deep=True).sum())
+            for frames in self.table_frames.values()
+            for frame in frames.values()
+        )
 
 
 TelemetrySink = Callable[[QueryTelemetry], None]
@@ -282,6 +363,14 @@ def _load_table(
                 peak_rss_bytes=metrics.peak_rss_bytes,
                 planned_tables=planned_tables,
                 data_time_upper_bound=spec.data_time_upper_bound,
+                data_time_intervals=spec.data_time_intervals,
+                data_time_intervals_fingerprint=(
+                    data_time_intervals_fingerprint(spec.data_time_intervals)
+                ),
+                query_pushdown_fallback=False,
+                read_rows=metrics.read_rows,
+                retained_rows=metrics.retained_rows,
+                discarded_rows=metrics.discarded_rows,
                 table_parallelism=table_parallelism,
             )
         except BaseException as exc:  # noqa: BLE001 - retry must preserve scope.
@@ -311,3 +400,5 @@ def append_query_telemetry(
     with _TELEMETRY_LOCK, path.open("a", encoding="utf-8") as stream:
         stream.write(line + "\n")
     return path
+    data_time_intervals_fingerprint,
+    validate_data_time_intervals,

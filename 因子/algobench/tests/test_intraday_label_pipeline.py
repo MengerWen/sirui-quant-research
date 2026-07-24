@@ -216,11 +216,28 @@ def test_standalone_build_uses_one_bounded_trade_plan_and_resumes(tmp_path):
     assert len(_FakeScheduler.calls) == 1
     plan = _FakeScheduler.calls[0][0]
     assert plan.tables == ("trade",)
-    assert plan.data_time_upper_bound == f"{DAY} 09:45:00"
+    assert plan.data_time_upper_bound is None
+    assert tuple(
+        (value.start_inclusive, value.end_exclusive)
+        for value in plan.data_time_intervals_by_table["trade"]
+    ) == (
+        (None, f"{DAY} 09:33:00"),
+        (f"{DAY} 09:44:00", f"{DAY} 09:45:00"),
+    )
     assert plan.codes == ("000001", "000002")
     assert first.scheduler_run.tasks[0].consumer == intraday_label_consumer_name(spec)
     shard = pd.read_parquet(first.shard_paths[0])
     assert shard[spec.return_columns[0]].tolist() == [0.25, 0.25]
+    assert first.manifests[0]["query_data_time_intervals"]["trade"] == [
+        {
+            "start_inclusive": None,
+            "end_exclusive": f"{DAY} 09:33:00",
+        },
+        {
+            "start_inclusive": f"{DAY} 09:44:00",
+            "end_exclusive": f"{DAY} 09:45:00",
+        },
+    ]
 
     _FakeScheduler.calls = []
     second = run_intraday_label_build(

@@ -53,6 +53,21 @@ def test_loads_two_frozen_windows_one_intraday_label_and_two_bindings() -> None:
     assert specs.query_data_time_upper_bound(
         ["intraday_open3m_vwap0944_0945_v1"]
     ) == time(9, 45)
+    assert specs.consumer_required_time_intervals(
+        ["intraday_open3m_vwap0944_0945_v1"],
+        build_labels=False,
+    ) == {
+        "order": ((None, "09:33:00"),),
+        "trade": ((None, "09:33:00"),),
+        "cancel": ((None, "09:33:00"),),
+    }
+    assert specs.consumer_required_time_intervals(
+        ["intraday_open3m_vwap0944_0945_v1"],
+        build_labels=True,
+    )["trade"] == (
+        (None, "09:33:00"),
+        ("09:44:00", "09:45:00"),
+    )
 
 
 def test_hashes_are_stable_under_yaml_key_reordering(tmp_path: Path) -> None:

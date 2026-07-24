@@ -233,6 +233,9 @@ class FormalMultiWindowRun:
     dates: tuple[str, ...]
     window_runs: Mapping[str, FormalPanelRun]
     query_data_time_upper_bound: str
+    query_data_time_intervals: Mapping[
+        str, tuple[tuple[str | None, str], ...]
+    ]
     consumer_order: tuple[str, ...]
     scheduler_run: object | None
     label_runs: Mapping[str, FormalLabelFamilyRun] = field(default_factory=dict)
@@ -1224,7 +1227,7 @@ def run_formal_panel(
     end: str = RESEARCH_END,
     workers: int = 2,
     compute_workers: int | None = 16,
-    compute_queue_depth: int = 32,
+    compute_queue_depth: int | None = None,
     parser_threads_per_stream: int = 4,
     materialized_day_limit: int = 2,
     worker_internal_threads: int = 1,
@@ -2147,7 +2150,7 @@ def run_formal_windows(
     end: str = RESEARCH_END,
     workers: int = 2,
     compute_workers: int | None = 16,
-    compute_queue_depth: int = 32,
+    compute_queue_depth: int | None = None,
     parser_threads_per_stream: int = 4,
     materialized_day_limit: int = 2,
     worker_internal_threads: int = 1,
@@ -2245,8 +2248,14 @@ def run_formal_windows(
             binding.label_family_id for binding in bindings
         )
     ) if build_labels else ()
-    query_cutoff = _query_cutoff_text(
-        spec_bundle.query_data_time_upper_bound(selected_ids)
+    query_wall_intervals = spec_bundle.consumer_required_time_intervals(
+        selected_ids,
+        build_labels=bool(active_label_specs),
+    )
+    query_cutoff = max(
+        end
+        for intervals in query_wall_intervals.values()
+        for _, end in intervals
     )
     start_day, end_day = resolve_phase_bounds(start, end, phase)
     worker_count = int(workers)
@@ -2692,7 +2701,9 @@ def run_formal_windows(
             QueryPlan.create(
                 day,
                 expected_codes_by_day[day],
-                data_time_upper_bound=f"{day} {query_cutoff}",
+                data_time_intervals_by_table=_dated_query_intervals(
+                    day, query_wall_intervals
+                ),
                 table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
             )
             for day in plan_days
@@ -2809,6 +2820,9 @@ def run_formal_windows(
                     consumer_name=consumer_name,
                     window_spec=window,
                     query_data_time_upper_bound=f"{day} {query_cutoff}",
+                    query_data_time_intervals_by_table=_dated_query_intervals(
+                        day, query_wall_intervals
+                    ),
                 )
                 callback_elapsed = time.perf_counter() - callback_started
                 manifest["timing_seconds"]["day_callback"] = float(
@@ -2822,6 +2836,9 @@ def run_formal_windows(
                     "evaluation_config_hash": spec_bundle.config_hash,
                     "evaluation_ids": list(selected_ids),
                     "query_data_time_upper_bound": f"{day} {query_cutoff}",
+                    "query_data_time_intervals": _query_intervals_payload(
+                        day, query_wall_intervals
+                    ),
                     "raw_extraction_shared": True,
                     "consumer_order": list(consumer_order),
                     "window_consumer_index": consumer_order.index(consumer_name),
@@ -2899,6 +2916,9 @@ def run_formal_windows(
                     "evaluation_config_hash": spec_bundle.config_hash,
                     "evaluation_ids": list(selected_ids),
                     "query_data_time_upper_bound": f"{day} {query_cutoff}",
+                    "query_data_time_intervals": _query_intervals_payload(
+                        day, query_wall_intervals
+                    ),
                     "raw_extraction_shared": True,
                     "consumer_order": list(consumer_order),
                     "label_consumer_index": consumer_order.index(consumer_name),
@@ -2992,6 +3012,16 @@ def run_formal_windows(
             "evaluation_ids": list(selected_ids),
             "dates": list(requested_dates),
             "query_data_time_upper_bound": query_cutoff,
+            "query_data_time_intervals": {
+                table: [
+                    {
+                        "start_inclusive": start,
+                        "end_exclusive": end,
+                    }
+                    for start, end in intervals
+                ]
+                for table, intervals in query_wall_intervals.items()
+            },
             "consumer_order": list(consumer_order),
             "raw_extraction_shared": True,
             "windows": {
@@ -3040,6 +3070,7 @@ def run_formal_windows(
         dates=requested_dates,
         window_runs=MappingProxyType(window_runs),
         query_data_time_upper_bound=query_cutoff,
+        query_data_time_intervals=query_wall_intervals,
         consumer_order=consumer_order,
         scheduler_run=scheduler_run,
         label_runs=MappingProxyType(label_runs),
@@ -3068,6 +3099,9 @@ def _finalize_formal_day(
     consumer_name: str = FORMAL_PANEL_CONSUMER_NAME,
     window_spec: FactorWindowSpec = default_factor_window_spec(),
     query_data_time_upper_bound: str | None = None,
+    query_data_time_intervals_by_table: Mapping[
+        str, Sequence[object]
+    ] | None = None,
 ) -> dict[str, object]:
     """Validate, publish, and release one completed scheduler day."""
 
@@ -3389,6 +3423,9 @@ def _finalize_formal_day(
         table_rows=table_rows,
         table_codes=table_codes,
         query_data_time_upper_bound=query_data_time_upper_bound,
+        query_data_time_intervals_by_table=(
+            query_data_time_intervals_by_table
+        ),
     )
     day_bucket_started = time.perf_counter()
     day_bucket_commit = merge_day_fragments(
@@ -3780,6 +3817,9 @@ def _validate_l2_query_audit(
     table_rows: Mapping[str, int],
     table_codes: Mapping[str, set[str]],
     query_data_time_upper_bound: str | None = None,
+    query_data_time_intervals_by_table: Mapping[
+        str, Sequence[object]
+    ] | None = None,
 ) -> dict[str, object]:
     """Prove one successful whole-day read per L2 table before any success write."""
 
@@ -3821,14 +3861,33 @@ def _validate_l2_query_audit(
             raise ValueError(f"L2 row telemetry mismatch for {day} {table}")
         if int(getattr(record, "code_count", -1)) != len(table_codes[table]):
             raise ValueError(f"L2 code telemetry mismatch for {day} {table}")
-        expected_upper_bound = (
-            query_data_time_upper_bound
-            or f"{day} {FORMAL_L2_DATA_TIME_CUTOFF}"
-        )
-        if getattr(record, "data_time_upper_bound", None) != expected_upper_bound:
-            raise ValueError(
-                f"L2 data_time upper bound mismatch for {day} {table}"
+        if query_data_time_intervals_by_table is not None:
+            expected_intervals = tuple(
+                query_data_time_intervals_by_table.get(table, ())
             )
+            if getattr(record, "data_time_upper_bound", None) is not None:
+                raise ValueError(
+                    f"L2 interval query retained a legacy upper bound for "
+                    f"{day} {table}"
+                )
+            if tuple(
+                getattr(record, "data_time_intervals", ())
+            ) != expected_intervals:
+                raise ValueError(
+                    f"L2 data_time intervals mismatch for {day} {table}"
+                )
+        else:
+            expected_upper_bound = (
+                query_data_time_upper_bound
+                or f"{day} {FORMAL_L2_DATA_TIME_CUTOFF}"
+            )
+            if (
+                getattr(record, "data_time_upper_bound", None)
+                != expected_upper_bound
+            ):
+                raise ValueError(
+                    f"L2 data_time upper bound mismatch for {day} {table}"
+                )
         if (
             int(getattr(record, "table_parallelism", 0))
             != FORMAL_L2_TABLE_PARALLELISM
@@ -3837,12 +3896,71 @@ def _validate_l2_query_audit(
                 f"L2 table parallelism mismatch for {day} {table}"
             )
 
+    interval_payload = (
+        {
+            table: [
+                {
+                    "start_inclusive": getattr(
+                        interval, "start_inclusive", None
+                    ),
+                    "end_exclusive": str(
+                        getattr(interval, "end_exclusive")
+                    ),
+                }
+                for interval in query_data_time_intervals_by_table.get(
+                    table, ()
+                )
+            ]
+            for table in L2_TABLES
+        }
+        if query_data_time_intervals_by_table is not None
+        else {}
+    )
     return {
         "table_rows": complete_table_rows,
         "l2_queries_per_table": queries_per_table,
         "l2_query_count": sum(queries_per_table.values()),
         "l2_data_time_upper_bound": query_data_time_upper_bound
         or f"{day} {FORMAL_L2_DATA_TIME_CUTOFF}",
+        "l2_data_time_intervals": interval_payload,
+        "l2_data_time_interval_fingerprints": {
+            table: str(
+                getattr(
+                    records_by_table[table][0],
+                    "data_time_intervals_fingerprint",
+                    "",
+                )
+            )
+            for table in L2_TABLES
+        },
+        "l2_query_pushdown_fallback": {
+            table: bool(
+                getattr(
+                    records_by_table[table][0],
+                    "query_pushdown_fallback",
+                    False,
+                )
+            )
+            for table in L2_TABLES
+        },
+        "l2_query_read_rows": {
+            table: int(
+                getattr(records_by_table[table][0], "read_rows", 0)
+            )
+            for table in L2_TABLES
+        },
+        "l2_query_retained_rows": {
+            table: int(
+                getattr(records_by_table[table][0], "retained_rows", 0)
+            )
+            for table in L2_TABLES
+        },
+        "l2_query_discarded_rows": {
+            table: int(
+                getattr(records_by_table[table][0], "discarded_rows", 0)
+            )
+            for table in L2_TABLES
+        },
         "l2_table_parallelism": FORMAL_L2_TABLE_PARALLELISM,
         "l2_replay_count": 0,
     }
@@ -4350,6 +4468,46 @@ def _query_cutoff_text(value: wall_time | str) -> str:
             "query_data_time_upper_bound must be timezone-naive Shanghai wall time"
         )
     return parsed.isoformat()
+
+
+def _dated_query_intervals(
+    day: str,
+    intervals_by_table: Mapping[
+        str, Sequence[tuple[str | None, str]]
+    ],
+) -> Mapping[str, tuple[object, ...]]:
+    from snapshot.io import DataTimeInterval
+
+    return {
+        str(table): tuple(
+            DataTimeInterval(
+                None if start is None else f"{day} {start}",
+                f"{day} {end}",
+            )
+            for start, end in intervals
+        )
+        for table, intervals in intervals_by_table.items()
+    }
+
+
+def _query_intervals_payload(
+    day: str,
+    intervals_by_table: Mapping[
+        str, Sequence[tuple[str | None, str]]
+    ],
+) -> dict[str, list[dict[str, str | None]]]:
+    return {
+        str(table): [
+            {
+                "start_inclusive": (
+                    None if start is None else f"{day} {start}"
+                ),
+                "end_exclusive": f"{day} {end}",
+            }
+            for start, end in intervals
+        ]
+        for table, intervals in intervals_by_table.items()
+    }
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:

@@ -30,7 +30,7 @@ def _load_module():
             {
                 "workers": 2,
                 "compute_workers": 16,
-                "compute_queue_depth": 32,
+                "compute_queue_depth": None,
                 "parser_threads_per_stream": 4,
                 "materialized_day_limit": 2,
                 "worker_internal_threads": 1,

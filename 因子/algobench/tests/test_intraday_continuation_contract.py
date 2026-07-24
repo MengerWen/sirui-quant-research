@@ -8,6 +8,7 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNNER = REPO_ROOT / "scripts" / "run_2026q2_intraday_continuation.sh"
+CANARY = REPO_ROOT / "scripts" / "run_formal_response_canary.sh"
 HANDOFF = REPO_ROOT / "scripts" / "import_intraday_calibration_handoff.py"
 
 
@@ -39,6 +40,24 @@ def test_intraday_runner_executes_only_the_selected_formal_binding():
     assert "--watchdog-timeout 7200" in text
     assert "--watchdog-cpu-progress" in text
     assert "--watchdog-cpu-min-delta-seconds 1" in text
+
+
+def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():
+    text = CANARY.read_text(encoding="utf-8")
+
+    assert "test ! -e \"$STUDY_ROOT\"" in text
+    assert "test ! -e \"$SCRATCH_ROOT\"" in text
+    assert "--start \"$SIRUI_CANARY_DATE\"" in text
+    assert "--end \"$SIRUI_CANARY_DATE\"" in text
+    assert "--codes \"$SIRUI_CANARY_CODES\"" in text
+    assert "--phase evaluation" in text
+    assert "--no-build-labels" in text
+    assert "--materialized-day-limit 1" in text
+    assert "--compute-queue-depth 18" in text
+    assert "import_intraday_calibration_handoff.py" in text
+    assert "factor_preregister_2026q2_intraday.yaml" in text
+    assert "--evaluation-id intraday_open3m_vwap0944_0945_v1" in text
+    assert "--specification" not in text
 
 
 def test_source_guard_evidence_requires_natural_success(tmp_path):

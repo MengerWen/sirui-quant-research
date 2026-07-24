@@ -32,7 +32,7 @@ DEFAULT_CPU_QUOTA = 16
 DEFAULT_MEM_QUOTA_GIB = 128
 DEFAULT_EXTRACT_WORKERS = 2
 DEFAULT_COMPUTE_WORKERS = 16
-DEFAULT_COMPUTE_QUEUE_DEPTH = 32
+DEFAULT_COMPUTE_QUEUE_EXTRA = 2
 DEFAULT_PARSER_THREADS_PER_STREAM = 4
 DEFAULT_WORKER_INTERNAL_THREADS = 1
 MAX_EXTRACT_WORKERS = 16
@@ -84,7 +84,7 @@ class SchedulerSettings:
     quota: ResourceQuota
     extract_workers: int = DEFAULT_EXTRACT_WORKERS
     compute_workers: int | None = DEFAULT_COMPUTE_WORKERS
-    compute_queue_depth: int = DEFAULT_COMPUTE_QUEUE_DEPTH
+    compute_queue_depth: int | None = None
     parser_threads_per_stream: int | None = DEFAULT_PARSER_THREADS_PER_STREAM
     materialized_day_limit: int = MATERIALIZED_DAY_LIMIT
     worker_internal_threads: int = DEFAULT_WORKER_INTERNAL_THREADS
@@ -119,10 +119,10 @@ class SchedulerSettings:
             self.materialized_day_limit,
             "materialized_day_limit",
         )
-        if materialized_day_limit != MATERIALIZED_DAY_LIMIT:
+        if materialized_day_limit not in {1, MATERIALIZED_DAY_LIMIT}:
             raise ValueError(
-                "materialized_day_limit is fixed at 2 for double-buffered "
-                "whole-day residency"
+                "materialized_day_limit must be 1 for a single-day canary or "
+                "2 for double-buffered production"
             )
         # Extraction is I/O-bound and overlaps the process pool.  The approved
         # worker limit caps each pool independently instead of reserving both
@@ -137,9 +137,13 @@ class SchedulerSettings:
                 f"compute_workers={compute_workers} exceeds the CPU quota "
                 f"{self.quota.cpu_cores}"
             )
-        compute_queue_depth = _positive_int(
-            self.compute_queue_depth,
-            "compute_queue_depth",
+        compute_queue_depth = (
+            compute_workers + DEFAULT_COMPUTE_QUEUE_EXTRA
+            if self.compute_queue_depth is None
+            else _positive_int(
+                self.compute_queue_depth,
+                "compute_queue_depth",
+            )
         )
         if compute_queue_depth < compute_workers:
             raise ValueError(
@@ -184,7 +188,7 @@ class SchedulerSettings:
         *,
         extract_workers: int | None = DEFAULT_EXTRACT_WORKERS,
         compute_workers: int | None = DEFAULT_COMPUTE_WORKERS,
-        compute_queue_depth: int = DEFAULT_COMPUTE_QUEUE_DEPTH,
+        compute_queue_depth: int | None = None,
         parser_threads_per_stream: int | None = DEFAULT_PARSER_THREADS_PER_STREAM,
         materialized_day_limit: int = MATERIALIZED_DAY_LIMIT,
         worker_internal_threads: int = DEFAULT_WORKER_INTERNAL_THREADS,
@@ -295,6 +299,12 @@ class DateRecord:
     day_commit_seconds: float = 0.0
     max_compute_tasks_in_flight_observed: int = 0
     max_busy_workers_observed: int = 0
+    raw_day_parent_retained_bytes_current: int = 0
+    raw_day_parent_retained_bytes_peak: int = 0
+    submitted_stock_frames: int = 0
+    completed_stock_frames_released: int = 0
+    compute_payloads_in_flight: int = 0
+    compute_payloads_in_flight_peak: int = 0
     error: str = ""
 
 
@@ -306,6 +316,12 @@ class SchedulerRun:
     max_materialized_days_observed: int = 0
     max_compute_tasks_in_flight_observed: int = 0
     max_busy_workers_observed: int = 0
+    raw_day_parent_retained_bytes_current: int = 0
+    raw_day_parent_retained_bytes_peak: int = 0
+    submitted_stock_frames: int = 0
+    completed_stock_frames_released: int = 0
+    compute_payloads_in_flight: int = 0
+    compute_payloads_in_flight_peak: int = 0
     retained_task_payload_bytes: int = 0
     day_callback_seconds: float = 0.0
     day_commit_seconds: float = 0.0
@@ -331,6 +347,20 @@ class SchedulerRun:
                 self.max_compute_tasks_in_flight_observed
             ),
             "max_busy_workers_observed": self.max_busy_workers_observed,
+            "raw_day_parent_retained_bytes_current": (
+                self.raw_day_parent_retained_bytes_current
+            ),
+            "raw_day_parent_retained_bytes_peak": (
+                self.raw_day_parent_retained_bytes_peak
+            ),
+            "submitted_stock_frames": self.submitted_stock_frames,
+            "completed_stock_frames_released": (
+                self.completed_stock_frames_released
+            ),
+            "compute_payloads_in_flight": self.compute_payloads_in_flight,
+            "compute_payloads_in_flight_peak": (
+                self.compute_payloads_in_flight_peak
+            ),
             "retained_task_payload_bytes": self.retained_task_payload_bytes,
             "day_callback_seconds": self.day_callback_seconds,
             "day_commit_seconds": self.day_commit_seconds,
@@ -422,8 +452,21 @@ class _MaterializedDay:
 
 @dataclass(frozen=True)
 class _PreparedCodeDay:
-    item: CodeDayInput
-    parent_slice_seconds: float
+    code: str
+    input_rows: int
+
+
+@dataclass(frozen=True)
+class _ConsumeDayResult:
+    records: tuple[TaskRecord, ...]
+    max_compute_tasks_in_flight: int
+    max_busy_workers: int
+    raw_day_parent_retained_bytes_current: int
+    raw_day_parent_retained_bytes_peak: int
+    submitted_stock_frames: int
+    completed_stock_frames_released: int
+    compute_payloads_in_flight: int
+    compute_payloads_in_flight_peak: int
 
 
 @dataclass(frozen=True)
@@ -553,6 +596,12 @@ class DailyScheduler:
         )
         max_compute_tasks_in_flight = 0
         max_busy_workers = 0
+        raw_day_parent_retained_bytes_current = 0
+        raw_day_parent_retained_bytes_peak = 0
+        submitted_stock_frames = 0
+        completed_stock_frames_released = 0
+        compute_payloads_in_flight = 0
+        compute_payloads_in_flight_peak = 0
         day_callback_seconds = 0.0
         day_commit_seconds = 0.0
         _configure_worker_thread_environment(
@@ -611,13 +660,18 @@ class DailyScheduler:
                                     if plan.codes is not None
                                     else raw.codes
                                 )
-                                records, compute_peak, busy_peak = self._consume_day(
+                                consume_result = self._consume_day(
                                     raw,
                                     codes,
                                     compute_executor=compute_executor,
                                     failure_path=failure_jsonl_path,
                                     progress_path=progress_jsonl_path,
                                 )
+                                records = list(consume_result.records)
+                                compute_peak = (
+                                    consume_result.max_compute_tasks_in_flight
+                                )
+                                busy_peak = consume_result.max_busy_workers
                                 max_compute_tasks_in_flight = max(
                                     max_compute_tasks_in_flight,
                                     compute_peak,
@@ -625,6 +679,26 @@ class DailyScheduler:
                                 max_busy_workers = max(
                                     max_busy_workers,
                                     busy_peak,
+                                )
+                                raw_day_parent_retained_bytes_current = (
+                                    consume_result.raw_day_parent_retained_bytes_current
+                                )
+                                raw_day_parent_retained_bytes_peak = max(
+                                    raw_day_parent_retained_bytes_peak,
+                                    consume_result.raw_day_parent_retained_bytes_peak,
+                                )
+                                submitted_stock_frames += (
+                                    consume_result.submitted_stock_frames
+                                )
+                                completed_stock_frames_released += (
+                                    consume_result.completed_stock_frames_released
+                                )
+                                compute_payloads_in_flight = (
+                                    consume_result.compute_payloads_in_flight
+                                )
+                                compute_payloads_in_flight_peak = max(
+                                    compute_payloads_in_flight_peak,
+                                    consume_result.compute_payloads_in_flight_peak,
                                 )
                                 failed_consumers = tuple(
                                     record
@@ -660,6 +734,24 @@ class DailyScheduler:
                                         compute_peak
                                     ),
                                     max_busy_workers_observed=busy_peak,
+                                    raw_day_parent_retained_bytes_current=(
+                                        consume_result.raw_day_parent_retained_bytes_current
+                                    ),
+                                    raw_day_parent_retained_bytes_peak=(
+                                        consume_result.raw_day_parent_retained_bytes_peak
+                                    ),
+                                    submitted_stock_frames=(
+                                        consume_result.submitted_stock_frames
+                                    ),
+                                    completed_stock_frames_released=(
+                                        consume_result.completed_stock_frames_released
+                                    ),
+                                    compute_payloads_in_flight=(
+                                        consume_result.compute_payloads_in_flight
+                                    ),
+                                    compute_payloads_in_flight_peak=(
+                                        consume_result.compute_payloads_in_flight_peak
+                                    ),
                                     error=(
                                         _day_failure_summary(
                                             failed_consumers,
@@ -732,6 +824,16 @@ class DailyScheduler:
                 max_compute_tasks_in_flight
             ),
             max_busy_workers_observed=max_busy_workers,
+            raw_day_parent_retained_bytes_current=(
+                raw_day_parent_retained_bytes_current
+            ),
+            raw_day_parent_retained_bytes_peak=(
+                raw_day_parent_retained_bytes_peak
+            ),
+            submitted_stock_frames=submitted_stock_frames,
+            completed_stock_frames_released=completed_stock_frames_released,
+            compute_payloads_in_flight=compute_payloads_in_flight,
+            compute_payloads_in_flight_peak=compute_payloads_in_flight_peak,
             retained_task_payload_bytes=sum(
                 _payload_retained_bytes(record.payload)
                 for record in task_records
@@ -785,43 +887,55 @@ class DailyScheduler:
         compute_executor: Executor,
         failure_path: Path | None,
         progress_path: Path | None,
-    ) -> tuple[list[TaskRecord], int, int]:
-        prepared: list[_PreparedCodeDay] = []
-        for code in codes:
-            slice_started = time.perf_counter()
-            item = _code_day_input(raw, code)
-            prepared.append(
-                _PreparedCodeDay(
-                    item=item,
-                    parent_slice_seconds=time.perf_counter() - slice_started,
-                )
+    ) -> _ConsumeDayResult:
+        prepared = [
+            _PreparedCodeDay(
+                code=str(code),
+                input_rows=raw.input_rows(str(code)),
             )
-        prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
+            for code in codes
+        ]
+        prepared.sort(key=lambda value: (-value.input_rows, value.code))
         inputs = iter(prepared)
         outcomes: list[TaskRecord] = []
         pending: dict[Future[Any], CodeTaskMetadata] = {}
         worker_intervals: list[tuple[float, float]] = []
         max_pending = self.settings.compute_queue_depth
         max_observed = 0
+        parent_retained_peak = raw.parent_retained_bytes()
+        parent_retained_current = parent_retained_peak
+        submitted_stock_frames = 0
+        completed_stock_frames_released = 0
+        compute_payloads_in_flight_peak = 0
 
         def fill_pending() -> None:
+            nonlocal compute_payloads_in_flight_peak
             nonlocal max_observed
+            nonlocal parent_retained_current
+            nonlocal submitted_stock_frames
             while len(pending) < max_pending:
                 try:
                     prepared_item = next(inputs)
                 except StopIteration:
                     return
-                item = prepared_item.item
+                slice_started = time.perf_counter()
+                item = _code_day_input(raw, prepared_item.code)
+                parent_slice_seconds = time.perf_counter() - slice_started
+                if item.input_rows != prepared_item.input_rows:
+                    raise RuntimeError(
+                        "raw stock frame row count changed before ownership "
+                        f"transfer: {prepared_item.code}"
+                    )
+                parent_retained_current = raw.parent_retained_bytes()
                 if item.input_rows == 0:
                     outcomes.extend(
                         _no_data_records(
                             item,
                             self._consumers,
-                            parent_prepare_and_submit=(
-                                prepared_item.parent_slice_seconds
-                            ),
+                            parent_prepare_and_submit=parent_slice_seconds,
                         )
                     )
+                    del item
                     continue
                 submit_started = time.perf_counter()
                 submitted_at = time.time()
@@ -834,7 +948,7 @@ class DailyScheduler:
                     progress_path,
                 )
                 parent_prepare_and_submit = (
-                    prepared_item.parent_slice_seconds
+                    parent_slice_seconds
                     + time.perf_counter()
                     - submit_started
                 )
@@ -845,12 +959,19 @@ class DailyScheduler:
                     parent_prepare_and_submit=parent_prepare_and_submit,
                 )
                 pending[future] = metadata
+                submitted_stock_frames += 1
                 max_observed = max(max_observed, len(pending))
+                compute_payloads_in_flight_peak = max(
+                    compute_payloads_in_flight_peak,
+                    len(pending),
+                )
+                del item
 
         fill_pending()
         while pending:
             completed_future = next(as_completed(tuple(pending)))
             metadata = pending.pop(completed_future)
+            completed_stock_frames_released += 1
             try:
                 worker_outcome = completed_future.result()
             except Exception as exc:
@@ -890,7 +1011,19 @@ class DailyScheduler:
                     for record in worker_outcome.records
                 )
             fill_pending()
-        return outcomes, max_observed, _max_interval_overlap(worker_intervals)
+        if submitted_stock_frames != completed_stock_frames_released:
+            raise RuntimeError("compute stock frame ownership was not fully released")
+        return _ConsumeDayResult(
+            records=tuple(outcomes),
+            max_compute_tasks_in_flight=max_observed,
+            max_busy_workers=_max_interval_overlap(worker_intervals),
+            raw_day_parent_retained_bytes_current=parent_retained_current,
+            raw_day_parent_retained_bytes_peak=parent_retained_peak,
+            submitted_stock_frames=submitted_stock_frames,
+            completed_stock_frames_released=completed_stock_frames_released,
+            compute_payloads_in_flight=len(pending),
+            compute_payloads_in_flight_peak=compute_payloads_in_flight_peak,
+        )
 
 
 def _payload_retained_bytes(value: object, _seen: set[int] | None = None) -> int:
@@ -924,7 +1057,7 @@ def _payload_retained_bytes(value: object, _seen: set[int] | None = None) -> int
 
 
 def _code_day_input(raw: RawDaySlice, code: str) -> CodeDayInput:
-    order, trade, cancel = raw.for_code(code)
+    order, trade, cancel = raw.take_code(code)
     return CodeDayInput(
         date=raw.date,
         code=code,

@@ -414,6 +414,7 @@ class _FakeScheduler:
         self.consumers.append((name, consumer))
 
     def run(self, plans, *, manifest_path=None, on_day_complete=None):
+        from snapshot.io import data_time_intervals_fingerprint
         from snapshot.query_plan import QueryTelemetry
 
         type(self).calls.append(tuple(plans))
@@ -670,6 +671,7 @@ class _MultiWindowScheduler:
         self.dependencies[str(name)] = tuple(depends_on_success_of)
 
     def run(self, plans, *, manifest_path=None, on_day_complete=None):
+        from snapshot.io import data_time_intervals_fingerprint
         from snapshot.query_plan import QueryTelemetry
 
         del manifest_path
@@ -682,18 +684,26 @@ class _MultiWindowScheduler:
         tasks = []
         dates = []
         for plan in plans:
-            for table in ("order", "trade", "cancel"):
+            for spec in plan.specs():
                 self.telemetry_sink(
                     QueryTelemetry(
                         date=plan.date,
-                        table=table,
+                        table=spec.table,
                         code_count=len(plan.codes or ()),
                         rows=len(plan.codes or ()),
                         bytes_read=100,
                         first_row_seconds=0.01,
                         elapsed_seconds=0.1,
                         peak_rss_bytes=1024,
-                        data_time_upper_bound=plan.data_time_upper_bound,
+                        data_time_upper_bound=spec.data_time_upper_bound,
+                        data_time_intervals=spec.data_time_intervals,
+                        data_time_intervals_fingerprint=(
+                            data_time_intervals_fingerprint(
+                                spec.data_time_intervals
+                            )
+                        ),
+                        read_rows=len(plan.codes or ()),
+                        retained_rows=len(plan.codes or ()),
                         table_parallelism=plan.table_parallelism,
                     )
                 )
@@ -898,7 +908,18 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
     assert plans[0].date == DAY1
     assert plans[0].codes == ("000001",)
     assert plans[0].tables == ("order", "trade", "cancel")
-    assert plans[0].data_time_upper_bound == f"{DAY1} 10:30:00"
+    assert plans[0].data_time_upper_bound is None
+    assert {
+        table: tuple(
+            (interval.start_inclusive, interval.end_exclusive)
+            for interval in intervals
+        )
+        for table, intervals in plans[0].data_time_intervals_by_table.items()
+    } == {
+        "order": ((None, f"{DAY1} 10:30:00"),),
+        "trade": ((None, f"{DAY1} 10:30:00"),),
+        "cancel": ((None, f"{DAY1} 10:30:00"),),
+    }
     assert result.query_data_time_upper_bound == "10:30:00"
     assert result.consumer_order == (
         "formal_panel_win0930_1030",
@@ -946,7 +967,9 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
     ).exists()
 
 
-def test_intraday_only_query_cutoff_includes_target_end(tmp_path, monkeypatch):
+def test_intraday_only_label_free_query_prunes_target_interval(
+    tmp_path, monkeypatch
+):
     result, _ = _run_multiwindow(
         tmp_path,
         monkeypatch,
@@ -954,9 +977,46 @@ def test_intraday_only_query_cutoff_includes_target_end(tmp_path, monkeypatch):
     )
 
     plan = _MultiWindowScheduler.calls[0][0]
-    assert plan.data_time_upper_bound == f"{DAY1} 09:45:00"
-    assert result.query_data_time_upper_bound == "09:45:00"
+    assert plan.data_time_upper_bound is None
+    assert all(
+        tuple(
+            (interval.start_inclusive, interval.end_exclusive)
+            for interval in intervals
+        )
+        == ((None, f"{DAY1} 09:33:00"),)
+        for intervals in plan.data_time_intervals_by_table.values()
+    )
+    assert result.query_data_time_upper_bound == "09:33:00"
     assert result.consumer_order == ("formal_panel_win0930_0933",)
+
+
+def test_intraday_build_labels_adds_target_interval_only_to_trade(
+    tmp_path, monkeypatch
+):
+    result, _ = _run_multiwindow(
+        tmp_path,
+        monkeypatch,
+        evaluation_ids=("intraday_open3m_vwap0944_0945_v1",),
+        build_labels=True,
+    )
+
+    plan = _MultiWindowScheduler.calls[0][0]
+    assert tuple(
+        (value.start_inclusive, value.end_exclusive)
+        for value in plan.data_time_intervals_by_table["trade"]
+    ) == (
+        (None, f"{DAY1} 09:33:00"),
+        (f"{DAY1} 09:44:00", f"{DAY1} 09:45:00"),
+    )
+    assert all(
+        tuple(
+            (value.start_inclusive, value.end_exclusive)
+            for value in plan.data_time_intervals_by_table[table]
+        )
+        == ((None, f"{DAY1} 09:33:00"),)
+        for table in ("order", "cancel")
+    )
+    assert result.query_data_time_upper_bound == "09:45:00"
 
 
 def test_multiwindow_failure_writes_no_all_complete_manifest(tmp_path, monkeypatch):
@@ -1017,8 +1077,15 @@ def test_multiwindow_builds_both_label_families_without_extra_extraction(
 
     assert len(_MultiWindowScheduler.calls) == 1
     assert len(_MultiWindowScheduler.calls[0]) == 1
-    assert _MultiWindowScheduler.calls[0][0].data_time_upper_bound == (
-        f"{DAY1} 10:30:00"
+    plan = _MultiWindowScheduler.calls[0][0]
+    assert plan.data_time_upper_bound is None
+    assert all(
+        tuple(
+            (value.start_inclusive, value.end_exclusive)
+            for value in intervals
+        )
+        == ((None, f"{DAY1} 10:30:00"),)
+        for intervals in plan.data_time_intervals_by_table.values()
     )
     assert result.consumer_order == (
         "formal_panel_win0930_1030",
@@ -1326,7 +1393,7 @@ def test_runner_forwards_compute_and_parser_workers(
             {
                 "extract_workers": 2,
                 "compute_workers": compute_workers,
-                "compute_queue_depth": 32,
+                "compute_queue_depth": None,
                 "parser_threads_per_stream": parser_threads_per_stream,
                 "materialized_day_limit": 2,
                 "worker_internal_threads": 1,
