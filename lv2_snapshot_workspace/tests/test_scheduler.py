@@ -3,6 +3,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import inspect
 import json
+import multiprocessing
 from pathlib import Path
 import threading
 import time
@@ -47,6 +48,21 @@ class _Consumer:
         return ConsumerOutput(
             artifact_paths=(f"/derived/{self.name}/{item.date}/{item.code}.parquet",),
             payload={"private_payload": item.code},
+        )
+
+
+def _append_progress_rows(
+    path: str,
+    worker: int,
+    rows: int,
+) -> None:
+    from snapshot import scheduler as worker_scheduler
+
+    target = Path(path)
+    for row in range(rows):
+        worker_scheduler._append_jsonl_payload(
+            target,
+            {"worker": worker, "row": row},
         )
 
 
@@ -498,6 +514,42 @@ def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(
     )
     assert all("payload" not in line for line in lines)
     assert "private_payload" not in manifest.read_text(encoding="utf-8")
+
+
+def test_progress_jsonl_is_process_safe_without_nul_holes(tmp_path) -> None:
+    path = tmp_path / "scheduler.progress.jsonl"
+    workers = 6
+    rows_per_worker = 40
+    context = multiprocessing.get_context("spawn")
+
+    processes = [
+        context.Process(
+            target=_append_progress_rows,
+            args=(str(path), worker, rows_per_worker),
+        )
+        for worker in range(workers)
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(timeout=30)
+        assert process.exitcode == 0
+
+    raw = path.read_bytes()
+    assert b"\0" not in raw
+    rows = [
+        json.loads(line)
+        for line in raw.decode("utf-8").splitlines()
+        if line
+    ]
+    assert len(rows) == workers * rows_per_worker
+    assert {
+        (int(row["worker"]), int(row["row"])) for row in rows
+    } == {
+        (worker, row)
+        for worker in range(workers)
+        for row in range(rows_per_worker)
+    }
 
 
 def test_four_day_run_bounds_materialized_days_and_records_manifest(
