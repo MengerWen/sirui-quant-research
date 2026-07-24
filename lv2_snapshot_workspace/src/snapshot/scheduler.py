@@ -534,6 +534,7 @@ class DailyScheduler:
         on_day_complete: (
             Callable[[DateRecord, Sequence[TaskRecord]], object] | None
         ) = None,
+        retain_successful_payloads_on_failure: bool = False,
     ) -> SchedulerRun:
         if not self._consumers:
             raise ValueError("at least one consumer must be registered")
@@ -781,7 +782,10 @@ class DailyScheduler:
                                         replace(record, payload=None)
                                         for record in records
                                     ]
-                                elif day_failed:
+                                elif (
+                                    day_failed
+                                    and not retain_successful_payloads_on_failure
+                                ):
                                     records = [
                                         replace(record, payload=None)
                                         for record in records

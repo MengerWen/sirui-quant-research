@@ -312,6 +312,7 @@ def run_attention_panel(
             manifest_path=Path(cfg.output_root)
             / "attention"
             / f"scheduler_{requested_dates[0]}_{requested_dates[-1]}.jsonl",
+            retain_successful_payloads_on_failure=True,
         )
 
     task_records = (
@@ -344,18 +345,22 @@ def run_attention_panel(
         factor_seconds = 0.0
         stock_day_factor_seconds: list[float] = []
         for code in expected_codes:
-            if date_record is not None and date_record.status == "failed":
+            task = task_records.get((day, code))
+            if task is None:
                 rows.append(
                     _error_row(
                         code,
                         day,
                         cfg,
-                        date_record.error,
+                        (
+                            date_record.error
+                            if date_record is not None
+                            else "scheduler produced no stock task record"
+                        ),
                         metadata.get(code, {}),
                     )
                 )
                 continue
-            task = task_records[(day, code)]
             if task.status == "done":
                 payload = task.payload
                 rows.append(payload["row"])

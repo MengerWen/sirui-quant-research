@@ -169,8 +169,15 @@ def test_rqdata_source_builds_one_daily_plan_and_resumes_by_fingerprint(formal_t
     assert first_loader.calls == ["2024-01-02"]
     assert all(callable(value) for value in first_loader.telemetry_sinks)
     assert first_loader.planned_tables == [("trade",)]
+    scheduler_files = (
+        formal_tmp / "labels_d1_1030" / "scheduler"
+    ).glob("*.jsonl")
     scheduler_manifest = next(
-        (formal_tmp / "labels_d1_1030" / "scheduler").glob("*.jsonl")
+        path
+        for path in scheduler_files
+        if path.read_text(encoding="utf-8").startswith(
+            '{"completed_stock_frames_released"'
+        )
     )
     scheduler_header = json.loads(
         scheduler_manifest.read_text(encoding="utf-8").splitlines()[0]
