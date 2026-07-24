@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+import heapq
 import math
 import time
 from types import MappingProxyType
@@ -27,6 +28,9 @@ _MISSING = object()
 RESPONSE_EXECUTION_MODES = frozenset(
     {"legacy", "fused_scan", "optimized"}
 )
+DEFAULT_RESPONSE_BLOCK_SIZE = 128
+DEFAULT_RESPONSE_INDEX_BUDGET_BYTES = 64 * 1024 * 1024
+_AUDIT_TOP_K = 8
 _IMPACT_COMMON_NUMERIC_COLUMNS = (
     "normal_trade_qty",
     "visible_trade_depth",
@@ -840,6 +844,30 @@ class StrengthColumn:
         result[self.sparse_positions] = self.sparse_values
         return result
 
+    def max_range(self, start: int, end: int) -> float:
+        left = max(int(start), 0)
+        right = min(int(end), self.logical_length)
+        if left >= right:
+            return 0.0
+        if self.dense is not None:
+            return float(np.max(self.dense[left:right], initial=0.0))
+        assert self.sparse_positions is not None
+        assert self.sparse_values is not None
+        sparse_left = int(
+            np.searchsorted(self.sparse_positions, left, side="left")
+        )
+        sparse_right = int(
+            np.searchsorted(self.sparse_positions, right, side="left")
+        )
+        if sparse_left >= sparse_right:
+            return 0.0
+        return float(
+            np.max(
+                self.sparse_values[sparse_left:sparse_right],
+                initial=0.0,
+            )
+        )
+
     def retained_bytes(self) -> int:
         return int(
             (0 if self.dense is None else self.dense.nbytes)
@@ -857,6 +885,282 @@ class StrengthColumn:
 
 
 @dataclass(frozen=True)
+class ResponseImpactBlockIndex:
+    block_size: int
+    block_offsets: np.ndarray
+    node_left_block: np.ndarray
+    node_right_block: np.ndarray
+    node_max_strength: np.ndarray
+    node_argmax_source_position: np.ndarray
+    rule_columns: tuple[str, ...]
+    enabled: bool
+    fallback_reason: str
+    timestamp_monotonic: bool
+    index_budget_bytes: int
+    projected_topk_tree_bytes_int32: int
+    projected_topk_tree_bytes_int64: int
+    projected_block_tree_bytes: int
+    actual_block_tree_bytes: int
+
+    @classmethod
+    def build(
+        cls,
+        *,
+        shock_timestamps: np.ndarray,
+        strengths: Mapping[str, StrengthColumn],
+        block_size: int = DEFAULT_RESPONSE_BLOCK_SIZE,
+        index_budget_bytes: int = DEFAULT_RESPONSE_INDEX_BUDGET_BYTES,
+    ) -> "ResponseImpactBlockIndex":
+        size = int(block_size)
+        budget = int(index_budget_bytes)
+        if size <= 0:
+            raise ValueError("response block_size must be positive")
+        if budget <= 0:
+            raise ValueError(
+                "response index_budget_bytes must be positive"
+            )
+        event_count = int(len(shock_timestamps))
+        rule_columns = tuple(strengths)
+        block_count = (
+            (event_count + size - 1) // size
+            if event_count
+            else 0
+        )
+        block_offsets = _readonly(
+            np.minimum(
+                np.arange(block_count + 1, dtype=np.int64) * size,
+                event_count,
+            )
+        )
+        block_leaf_capacity = _next_power_of_two(max(block_count, 1))
+        block_node_count = 2 * block_leaf_capacity - 1
+        position_dtype = (
+            np.int32
+            if event_count <= np.iinfo(np.int32).max
+            else np.int64
+        )
+        projected_block = int(
+            2 * len(rule_columns) * block_node_count * 8
+            + block_node_count * 2 * 4
+            + (block_count + 1) * 8
+        )
+        impact_leaf_capacity = _next_power_of_two(max(event_count, 1))
+        impact_node_count = 2 * impact_leaf_capacity - 1
+        projected_topk_i32 = int(
+            impact_node_count
+            * 2
+            * len(rule_columns)
+            * _AUDIT_TOP_K
+            * np.dtype(np.int32).itemsize
+        )
+        projected_topk_i64 = int(
+            impact_node_count
+            * 2
+            * len(rule_columns)
+            * _AUDIT_TOP_K
+            * np.dtype(np.int64).itemsize
+        )
+        timestamps = np.asarray(
+            shock_timestamps, dtype="datetime64[ns]"
+        )
+        timestamp_monotonic = bool(
+            len(timestamps) < 2
+            or np.all(timestamps[1:] >= timestamps[:-1])
+        )
+        fallback_reason = ""
+        if event_count == 0:
+            fallback_reason = "empty_response_context"
+        elif not timestamp_monotonic:
+            fallback_reason = "non_monotonic_timestamp"
+        elif projected_block > budget:
+            fallback_reason = "index_budget_fallback"
+        elif not _strength_contract_safe(strengths):
+            fallback_reason = "unsafe_strength_bound"
+        if fallback_reason:
+            return cls(
+                block_size=size,
+                block_offsets=block_offsets,
+                node_left_block=_readonly(
+                    np.empty(0, dtype=np.int32)
+                ),
+                node_right_block=_readonly(
+                    np.empty(0, dtype=np.int32)
+                ),
+                node_max_strength=_readonly(
+                    np.empty((2, len(rule_columns), 0), dtype=np.float64)
+                ),
+                node_argmax_source_position=_readonly(
+                    np.empty(0, dtype=position_dtype)
+                ),
+                rule_columns=rule_columns,
+                enabled=False,
+                fallback_reason=fallback_reason,
+                timestamp_monotonic=timestamp_monotonic,
+                index_budget_bytes=budget,
+                projected_topk_tree_bytes_int32=projected_topk_i32,
+                projected_topk_tree_bytes_int64=projected_topk_i64,
+                projected_block_tree_bytes=projected_block,
+                actual_block_tree_bytes=int(block_offsets.nbytes),
+            )
+        left_blocks, right_blocks = _block_node_bounds(
+            block_leaf_capacity
+        )
+        maxima = np.zeros(
+            (2, len(rule_columns), block_node_count),
+            dtype=np.float64,
+        )
+        leaf_start = block_leaf_capacity - 1
+        for block in range(block_count):
+            start = int(block_offsets[block])
+            end = int(block_offsets[block + 1])
+            node = leaf_start + block
+            for rule_position, column in enumerate(rule_columns):
+                storage = strengths[column]
+                for side_position in (0, 1):
+                    side_start = side_position * event_count + start
+                    side_end = side_position * event_count + end
+                    maxima[side_position, rule_position, node] = (
+                        storage.max_range(side_start, side_end)
+                    )
+        for node in range(leaf_start - 1, -1, -1):
+            left = node * 2 + 1
+            right = left + 1
+            maxima[:, :, node] = np.maximum(
+                maxima[:, :, left],
+                maxima[:, :, right],
+            )
+        left_blocks = _readonly(left_blocks)
+        right_blocks = _readonly(right_blocks)
+        maxima = _readonly(maxima)
+        actual_bytes = int(
+            block_offsets.nbytes
+            + left_blocks.nbytes
+            + right_blocks.nbytes
+            + maxima.nbytes
+        )
+        if actual_bytes > budget:
+            raise RuntimeError(
+                "response block index exceeded its precomputed budget"
+            )
+        return cls(
+            block_size=size,
+            block_offsets=block_offsets,
+            node_left_block=left_blocks,
+            node_right_block=right_blocks,
+            node_max_strength=maxima,
+            node_argmax_source_position=_readonly(
+                np.empty(0, dtype=position_dtype)
+            ),
+            rule_columns=rule_columns,
+            enabled=True,
+            fallback_reason="",
+            timestamp_monotonic=True,
+            index_budget_bytes=budget,
+            projected_topk_tree_bytes_int32=projected_topk_i32,
+            projected_topk_tree_bytes_int64=projected_topk_i64,
+            projected_block_tree_bytes=projected_block,
+            actual_block_tree_bytes=actual_bytes,
+        )
+
+    @property
+    def block_count(self) -> int:
+        return max(int(len(self.block_offsets)) - 1, 0)
+
+    @property
+    def node_count(self) -> int:
+        return int(len(self.node_left_block))
+
+    def retained_bytes(self) -> int:
+        return int(
+            self.block_offsets.nbytes
+            + self.node_left_block.nbytes
+            + self.node_right_block.nbytes
+            + self.node_max_strength.nbytes
+            + self.node_argmax_source_position.nbytes
+        )
+
+    def covering_nodes(
+        self,
+        left_block: int,
+        right_block: int,
+    ) -> tuple[int, ...]:
+        if not self.enabled or left_block >= right_block:
+            return ()
+        selected: list[int] = []
+        pending = [0]
+        while pending:
+            node = pending.pop()
+            left = int(self.node_left_block[node])
+            right = int(self.node_right_block[node])
+            if right <= left_block or left >= right_block:
+                continue
+            if left_block <= left and right <= right_block:
+                selected.append(node)
+                continue
+            child = node * 2 + 1
+            if child < self.node_count:
+                pending.extend((child + 1, child))
+        return tuple(selected)
+
+
+def upward_product_bound(*values: float) -> float:
+    """Multiply non-negative bounds with directed rounding toward +infinity."""
+
+    result = 1.0
+    for value in values:
+        number = float(value)
+        if not math.isfinite(number) or number < 0.0:
+            return math.nan
+        result = math.nextafter(result * number, math.inf)
+        if result >= 1.0:
+            return 1.0
+    return result
+
+
+def _next_power_of_two(value: int) -> int:
+    number = max(int(value), 1)
+    return 1 << (number - 1).bit_length()
+
+
+def _block_node_bounds(
+    leaf_capacity: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    leaves = int(leaf_capacity)
+    node_count = 2 * leaves - 1
+    left = np.empty(node_count, dtype=np.int32)
+    right = np.empty(node_count, dtype=np.int32)
+    leaf_start = leaves - 1
+    for offset in range(leaves):
+        node = leaf_start + offset
+        left[node] = offset
+        right[node] = offset + 1
+    for node in range(leaf_start - 1, -1, -1):
+        left_child = node * 2 + 1
+        right_child = left_child + 1
+        left[node] = left[left_child]
+        right[node] = right[right_child]
+    return left, right
+
+
+def _strength_contract_safe(
+    strengths: Mapping[str, StrengthColumn],
+) -> bool:
+    for storage in strengths.values():
+        values = (
+            storage.dense
+            if storage.dense is not None
+            else storage.sparse_values
+        )
+        if values is None:
+            continue
+        if np.any(~np.isfinite(values)) or np.any(values < 0.0) or np.any(
+            values > 1.0
+        ):
+            return False
+    return True
+
+
+@dataclass(frozen=True)
 class ResponseStockContext:
     code: str
     date: str
@@ -871,6 +1175,7 @@ class ResponseStockContext:
     common_numeric: Mapping[str, np.ndarray]
     attrs: Mapping[str, object]
     source_order_proven: bool
+    block_index: ResponseImpactBlockIndex
 
     @property
     def event_count(self) -> int:
@@ -941,6 +1246,7 @@ class ResponseStockContext:
         return int(
             sum(array.nbytes for array in arrays)
             + sum(value.retained_bytes() for value in self.strengths.values())
+            + self.block_index.retained_bytes()
         )
 
 
@@ -964,6 +1270,11 @@ class PairStockContext:
 
 def build_pair_stock_context(
     artifacts: "SharedArtifacts",
+    *,
+    response_block_size: int = DEFAULT_RESPONSE_BLOCK_SIZE,
+    response_index_budget_bytes: int = (
+        DEFAULT_RESPONSE_INDEX_BUDGET_BYTES
+    ),
 ) -> PairStockContext:
     """Build exactly one immutable lookup/response context for a stock-day."""
 
@@ -982,6 +1293,8 @@ def build_pair_stock_context(
         artifacts.market_impacts,
         code=str(artifacts.code),
         date=str(artifacts.date),
+        block_size=response_block_size,
+        index_budget_bytes=response_index_budget_bytes,
     )
     return PairStockContext(
         code=str(artifacts.code),
@@ -998,26 +1311,32 @@ def _build_response_stock_context(
     *,
     code: str,
     date: str,
+    block_size: int,
+    index_budget_bytes: int,
 ) -> ResponseStockContext:
     if frame.empty:
+        empty_timestamps = _readonly(
+            np.empty(0, dtype="datetime64[ns]")
+        )
+        empty_strengths = MappingProxyType(
+            {
+                column: StrengthColumn.from_values(
+                    np.empty(0, dtype=np.float64)
+                )
+                for column in MARKET_IMPACT_STRENGTH_COLUMNS
+            }
+        )
         return ResponseStockContext(
             code=code,
             date=date,
             channel_no=_readonly(np.empty(0, dtype=np.int64)),
             shock_sequences=_readonly(np.empty(0, dtype=np.int64)),
-            shock_timestamps=_readonly(np.empty(0, dtype="datetime64[ns]")),
+            shock_timestamps=empty_timestamps,
             shock_event_positions=_readonly(np.empty(0, dtype=np.int64)),
             shock_event_types=_readonly(np.empty(0, dtype="<U1")),
             trigger_offsets=_readonly(np.zeros(1, dtype=np.int64)),
             trigger_order_ids=_readonly(np.empty(0, dtype=np.int64)),
-            strengths=MappingProxyType(
-                {
-                    column: StrengthColumn.from_values(
-                        np.empty(0, dtype=np.float64)
-                    )
-                    for column in MARKET_IMPACT_STRENGTH_COLUMNS
-                }
-            ),
+            strengths=empty_strengths,
             common_numeric=MappingProxyType(
                 {
                     column: _readonly(np.empty(0, dtype=np.float64))
@@ -1026,6 +1345,12 @@ def _build_response_stock_context(
             ),
             attrs=MappingProxyType(dict(frame.attrs)),
             source_order_proven=True,
+            block_index=ResponseImpactBlockIndex.build(
+                shock_timestamps=empty_timestamps,
+                strengths=empty_strengths,
+                block_size=block_size,
+                index_budget_bytes=index_budget_bytes,
+            ),
         )
     missing = sorted(set(MARKET_IMPACT_COLUMNS).difference(frame.columns))
     if missing:
@@ -1077,6 +1402,18 @@ def _build_response_stock_context(
     for column in MARKET_IMPACT_STRENGTH_COLUMNS:
         values = frame[column].to_numpy(dtype=np.float64).reshape(-1, 2).T
         strengths[column] = StrengthColumn.from_values(values.reshape(-1))
+    shock_timestamps = _readonly(
+        pd.to_datetime(buy["shock_ts"], errors="raise").to_numpy(
+            dtype="datetime64[ns]"
+        )
+    )
+    strength_mapping = MappingProxyType(strengths)
+    block_index = ResponseImpactBlockIndex.build(
+        shock_timestamps=shock_timestamps,
+        strengths=strength_mapping,
+        block_size=block_size,
+        index_budget_bytes=index_budget_bytes,
+    )
     return ResponseStockContext(
         code=code,
         date=date,
@@ -1086,11 +1423,7 @@ def _build_response_stock_context(
             )
         ),
         shock_sequences=sequences,
-        shock_timestamps=_readonly(
-            pd.to_datetime(buy["shock_ts"], errors="raise").to_numpy(
-                dtype="datetime64[ns]"
-            )
-        ),
+        shock_timestamps=shock_timestamps,
         shock_event_positions=_readonly(
             pd.to_numeric(
                 buy["shock_event_pos"], errors="raise"
@@ -1103,7 +1436,7 @@ def _build_response_stock_context(
         trigger_order_ids=_readonly(
             np.asarray(flattened_triggers, dtype=np.int64)
         ),
-        strengths=MappingProxyType(strengths),
+        strengths=strength_mapping,
         common_numeric=MappingProxyType(
             {
                 column: _readonly(
@@ -1116,6 +1449,7 @@ def _build_response_stock_context(
         ),
         attrs=MappingProxyType(dict(frame.attrs)),
         source_order_proven=True,
+        block_index=block_index,
     )
 
 
@@ -1167,6 +1501,11 @@ class ResponseBatchEvaluator:
             cancel_anchor_count=len(context.cancel_prestate),
         )
         self._last_candidate_state: ResponseCandidateState | None = None
+        index = context.response.block_index
+        self._index_rule_positions = {
+            column: position
+            for position, column in enumerate(index.rule_columns)
+        }
         self._telemetry: dict[str, object] = {
             "response_execution_mode": mode,
             "response_code": context.code,
@@ -1182,6 +1521,90 @@ class ResponseBatchEvaluator:
             "response_selected_impact_rows": 0,
             "response_selected_impact_rows_max": 0,
             "response_fused_scan_seconds": 0.0,
+            "response_block_query_seconds": 0.0,
+            "response_block_nodes_pushed": 0,
+            "response_block_nodes_pruned": 0,
+            "response_block_leaf_scans": 0,
+            "response_block_impacts_scanned": 0,
+            "response_block_fused_fallbacks": 0,
+            "response_block_fused_fallback_seconds": 0.0,
+            "response_block_fallback_reasons": {},
+            "response_exclusion_rejects": 0,
+            "response_block_index_enabled": index.enabled,
+            "response_block_index_fallback_reason": (
+                index.fallback_reason
+            ),
+            "response_block_size": index.block_size,
+            "response_block_count": index.block_count,
+            "response_block_index_budget_bytes": (
+                index.index_budget_bytes
+            ),
+            "response_block_index_projected_bytes": (
+                index.projected_block_tree_bytes
+            ),
+            "response_block_index_actual_bytes": (
+                index.actual_block_tree_bytes
+            ),
+            "response_topk_tree_projected_bytes_int32": (
+                index.projected_topk_tree_bytes_int32
+            ),
+            "response_topk_tree_projected_bytes_int64": (
+                index.projected_topk_tree_bytes_int64
+            ),
+            "response_strength_nonzero_count_by_rule": {
+                column: int(
+                    (
+                        storage.logical_length
+                        if storage.dense is not None
+                        else len(storage.sparse_values)
+                    )
+                )
+                for column, storage in context.response.strengths.items()
+            },
+            "response_strength_density_by_rule": {
+                column: (
+                    0.0
+                    if storage.logical_length == 0
+                    else float(
+                        (
+                            np.count_nonzero(storage.dense)
+                            if storage.dense is not None
+                            else len(storage.sparse_values)
+                        )
+                        / storage.logical_length
+                    )
+                )
+                for column, storage in context.response.strengths.items()
+            },
+            "response_strength_representation_by_rule": {
+                column: storage.mode
+                for column, storage in context.response.strengths.items()
+            },
+            "response_trigger_csr_bytes": int(
+                context.response.trigger_offsets.nbytes
+                + context.response.trigger_order_ids.nbytes
+            ),
+            "response_dense_strength_bytes": int(
+                sum(
+                    0 if storage.dense is None else storage.dense.nbytes
+                    for storage in context.response.strengths.values()
+                )
+            ),
+            "response_sparse_strength_bytes": int(
+                sum(
+                    (
+                        0
+                        if storage.sparse_positions is None
+                        else storage.sparse_positions.nbytes
+                    )
+                    + (
+                        0
+                        if storage.sparse_values is None
+                        else storage.sparse_values.nbytes
+                    )
+                    for storage in context.response.strengths.values()
+                )
+            ),
         }
 
     @property
@@ -1468,11 +1891,33 @@ class ResponseBatchEvaluator:
                 int(self._telemetry["response_selected_impact_rows_max"]),
                 selected_impact_rows,
             )
-            for impact_position in impact_positions:
+            block_started = time.perf_counter()
+            ordered_positions = self._impact_positions(
+                impact_positions=impact_positions,
+                query_groups=tuple(query_groups),
+                profiles=profiles,
+                candidate_state=candidate_state,
+                edge_position=edge_position,
+                side=str(sides[edge_position]),
+                link_score=link_score,
+                action_seq=action_seq,
+                action_ts_ns=action_ts_ns,
+            )
+            for impact_position in ordered_positions:
+                self._telemetry[
+                    "response_block_impacts_scanned"
+                ] = int(
+                    self._telemetry[
+                        "response_block_impacts_scanned"
+                    ]
+                ) + 1
                 triggers = response.trigger_ids_at(impact_position)
                 if np.any(triggers == cancel_id) or np.any(
                     triggers == replacement_id
                 ):
+                    self._telemetry["response_exclusion_rejects"] = int(
+                        self._telemetry["response_exclusion_rejects"]
+                    ) + 1
                     continue
                 shock_ts_ns = int(
                     response.shock_timestamps[impact_position].astype(
@@ -1543,6 +1988,9 @@ class ResponseBatchEvaluator:
                                 rule.response_kind
                             ],
                         )
+            self._telemetry["response_block_query_seconds"] = float(
+                self._telemetry["response_block_query_seconds"]
+            ) + (time.perf_counter() - block_started)
             for group_position in query_groups:
                 best = float(
                     candidate_state.score[
@@ -1587,6 +2035,308 @@ class ResponseBatchEvaluator:
                 source_labels=self.source_labels,
             )
         return result
+
+    def _impact_positions(
+        self,
+        *,
+        impact_positions: range,
+        query_groups: tuple[int, ...],
+        profiles: Mapping[int, tuple[float, float, float]],
+        candidate_state: ResponseCandidateState,
+        edge_position: int,
+        side: str,
+        link_score: float,
+        action_seq: int,
+        action_ts_ns: int,
+    ) -> Iterator[int]:
+        if self.execution_mode != "optimized":
+            yield from impact_positions
+            return
+        index = self.context.response.block_index
+        if not index.enabled:
+            self._record_block_fallback(
+                index.fallback_reason or "index_unavailable"
+            )
+            fallback_started = time.perf_counter()
+            yield from impact_positions
+            self._telemetry[
+                "response_block_fused_fallback_seconds"
+            ] = float(
+                self._telemetry[
+                    "response_block_fused_fallback_seconds"
+                ]
+            ) + (time.perf_counter() - fallback_started)
+            return
+        left = int(impact_positions.start)
+        right = int(impact_positions.stop)
+        if left >= right:
+            return
+        size = index.block_size
+        first_full_block = (left + size - 1) // size
+        last_full_block = right // size
+        left_partial_end = min(right, first_full_block * size)
+        yield from range(left, left_partial_end)
+        right_partial_start = max(
+            left_partial_end,
+            last_full_block * size,
+        )
+        if right_partial_start < right:
+            yield from range(right_partial_start, right)
+        if first_full_block >= last_full_block:
+            return
+        side_position = 0 if side == "B" else 1 if side == "S" else -1
+        if side_position < 0:
+            self._record_block_fallback("unsupported_side")
+            fallback_started = time.perf_counter()
+            yield from range(left_partial_end, right_partial_start)
+            self._telemetry[
+                "response_block_fused_fallback_seconds"
+            ] = float(
+                self._telemetry[
+                    "response_block_fused_fallback_seconds"
+                ]
+            ) + (time.perf_counter() - fallback_started)
+            return
+        heap: list[tuple[float, int]] = []
+        for node in index.covering_nodes(
+            first_full_block,
+            last_full_block,
+        ):
+            upper = self._node_upper_bound(
+                node=node,
+                query_groups=query_groups,
+                profiles=profiles,
+                side_position=side_position,
+                link_score=link_score,
+                action_seq=action_seq,
+                action_ts_ns=action_ts_ns,
+            )
+            if not math.isfinite(upper):
+                self._record_block_fallback("unsafe_node_bound")
+                fallback_started = time.perf_counter()
+                yield from range(left_partial_end, right_partial_start)
+                self._telemetry[
+                    "response_block_fused_fallback_seconds"
+                ] = float(
+                    self._telemetry[
+                        "response_block_fused_fallback_seconds"
+                    ]
+                ) + (time.perf_counter() - fallback_started)
+                return
+            heapq.heappush(heap, (-upper, int(node)))
+            self._telemetry["response_block_nodes_pushed"] = int(
+                self._telemetry["response_block_nodes_pushed"]
+            ) + 1
+        while heap:
+            _, node = heapq.heappop(heap)
+            if self._node_is_prunable(
+                node=node,
+                query_groups=query_groups,
+                profiles=profiles,
+                candidate_state=candidate_state,
+                edge_position=edge_position,
+                side_position=side_position,
+                link_score=link_score,
+                action_seq=action_seq,
+                action_ts_ns=action_ts_ns,
+            ):
+                self._telemetry["response_block_nodes_pruned"] = int(
+                    self._telemetry["response_block_nodes_pruned"]
+                ) + 1
+                continue
+            left_child = node * 2 + 1
+            if left_child >= index.node_count:
+                self._telemetry["response_block_leaf_scans"] = int(
+                    self._telemetry["response_block_leaf_scans"]
+                ) + 1
+                block = int(index.node_left_block[node])
+                if block < index.block_count:
+                    yield from range(
+                        int(index.block_offsets[block]),
+                        int(index.block_offsets[block + 1]),
+                    )
+                continue
+            for child in (left_child, left_child + 1):
+                if (
+                    int(index.node_left_block[child])
+                    >= index.block_count
+                ):
+                    continue
+                upper = self._node_upper_bound(
+                    node=child,
+                    query_groups=query_groups,
+                    profiles=profiles,
+                    side_position=side_position,
+                    link_score=link_score,
+                    action_seq=action_seq,
+                    action_ts_ns=action_ts_ns,
+                )
+                if not math.isfinite(upper):
+                    self._record_block_fallback("unsafe_node_bound")
+                    block_left = int(index.node_left_block[child])
+                    block_right = min(
+                        int(index.node_right_block[child]),
+                        index.block_count,
+                    )
+                    fallback_started = time.perf_counter()
+                    yield from range(
+                        int(index.block_offsets[block_left]),
+                        int(index.block_offsets[block_right]),
+                    )
+                    self._telemetry[
+                        "response_block_fused_fallback_seconds"
+                    ] = float(
+                        self._telemetry[
+                            "response_block_fused_fallback_seconds"
+                        ]
+                    ) + (time.perf_counter() - fallback_started)
+                    continue
+                heapq.heappush(heap, (-upper, child))
+                self._telemetry["response_block_nodes_pushed"] = int(
+                    self._telemetry["response_block_nodes_pushed"]
+                ) + 1
+
+    def _node_is_prunable(
+        self,
+        *,
+        node: int,
+        query_groups: tuple[int, ...],
+        profiles: Mapping[int, tuple[float, float, float]],
+        candidate_state: ResponseCandidateState,
+        edge_position: int,
+        side_position: int,
+        link_score: float,
+        action_seq: int,
+        action_ts_ns: int,
+    ) -> bool:
+        for group_position in query_groups:
+            upper = self._node_group_upper_bound(
+                node=node,
+                group_position=group_position,
+                profile=profiles[group_position],
+                side_position=side_position,
+                link_score=link_score,
+                action_seq=action_seq,
+                action_ts_ns=action_ts_ns,
+            )
+            current = float(
+                candidate_state.score[
+                    group_position, edge_position
+                ]
+            )
+            if not should_prune_response_output(current, upper):
+                return False
+        return True
+
+    def _node_upper_bound(
+        self,
+        *,
+        node: int,
+        query_groups: tuple[int, ...],
+        profiles: Mapping[int, tuple[float, float, float]],
+        side_position: int,
+        link_score: float,
+        action_seq: int,
+        action_ts_ns: int,
+    ) -> float:
+        values = [
+            self._node_group_upper_bound(
+                node=node,
+                group_position=group_position,
+                profile=profiles[group_position],
+                side_position=side_position,
+                link_score=link_score,
+                action_seq=action_seq,
+                action_ts_ns=action_ts_ns,
+            )
+            for group_position in query_groups
+        ]
+        return max(values, default=0.0)
+
+    def _node_group_upper_bound(
+        self,
+        *,
+        node: int,
+        group_position: int,
+        profile: tuple[float, float, float],
+        side_position: int,
+        link_score: float,
+        action_seq: int,
+        action_ts_ns: int,
+    ) -> float:
+        response = self.context.response
+        index = response.block_index
+        block_left = int(index.node_left_block[node])
+        block_right = min(
+            int(index.node_right_block[node]),
+            index.block_count,
+        )
+        if block_left >= block_right:
+            return 0.0
+        event_left = int(index.block_offsets[block_left])
+        event_right = int(index.block_offsets[block_right])
+        timestamps_ns = response.shock_timestamps.view(np.int64)
+        causal_right = min(
+            event_right,
+            int(
+                np.searchsorted(
+                    timestamps_ns,
+                    int(action_ts_ns),
+                    side="right",
+                )
+            ),
+        )
+        if causal_right <= event_left:
+            return 0.0
+        latest = causal_right - 1
+        kernel = self.compute_groups[
+            group_position
+        ].kernel_signature
+        time_upper = time_kernels(
+            pd.Timestamp(int(timestamps_ns[latest]), unit="ns"),
+            pd.Timestamp(action_ts_ns, unit="ns"),
+            int(response.shock_sequences[latest]),
+            int(action_seq),
+            theta_wall_seconds=kernel.theta_wall_seconds,
+            theta_events=kernel.theta_events,
+            p=kernel.p,
+        ).hybrid
+        best = 0.0
+        group = self.compute_groups[group_position]
+        for rule in group.rule_specs:
+            rule_position = self._index_rule_positions.get(
+                rule.strength_column
+            )
+            if rule_position is None:
+                return math.nan
+            strength_upper = float(
+                index.node_max_strength[
+                    side_position,
+                    rule_position,
+                    node,
+                ]
+            )
+            consistency_upper = _response_consistency(
+                link_score,
+                _action_mode_value(profile, rule.action_mode),
+            )
+            upper = upward_product_bound(
+                strength_upper,
+                time_upper,
+                consistency_upper,
+            )
+            if not math.isfinite(upper):
+                return math.nan
+            best = max(best, upper)
+        return best
+
+    def _record_block_fallback(self, reason: str) -> None:
+        self._telemetry["response_block_fused_fallbacks"] = int(
+            self._telemetry["response_block_fused_fallbacks"]
+        ) + 1
+        reasons = self._telemetry["response_block_fallback_reasons"]
+        assert isinstance(reasons, dict)
+        reasons[str(reason)] = int(reasons.get(str(reason), 0)) + 1
 
     def _update_local_best(
         self,

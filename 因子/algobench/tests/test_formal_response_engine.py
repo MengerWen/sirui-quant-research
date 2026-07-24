@@ -7,12 +7,14 @@ import pandas as pd
 import pytest
 
 from algobench.formal_engine import SharedArtifacts
+from algobench.formal_impacts import MARKET_IMPACT_STRENGTH_COLUMNS
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
 from algobench.formal_response_engine import (
     CancelColumnarLookup,
     PairStockContext,
     ResponseBatchEvaluator,
     ResponseCandidateState,
+    ResponseImpactBlockIndex,
     ResponseLocalBestState,
     ResponseReductionPlan,
     ResponseScoreBatch,
@@ -20,6 +22,7 @@ from algobench.formal_response_engine import (
     build_pair_stock_context,
     compare_response_batches_exact,
     should_prune_response_output,
+    upward_product_bound,
     update_best_response,
 )
 from algobench.formal_scorers import (
@@ -139,6 +142,12 @@ def test_response_modes_and_telemetry_are_explicit():
             == telemetry["response_edge_output_upper_bound_pruned"]
             == 0
         )
+        if mode == "optimized":
+            assert telemetry["response_block_index_enabled"] is False
+            assert (
+                telemetry["response_block_index_fallback_reason"]
+                == "empty_response_context"
+            )
 
     with pytest.raises(ValueError, match="response execution mode"):
         ResponseBatchEvaluator(
@@ -242,3 +251,63 @@ def test_response_batch_comparator_fails_closed_with_context():
             date="2024-01-02",
             output_identity="f42",
         )
+
+
+def test_block_index_is_low_memory_budgeted_and_has_no_topk_payload():
+    event_count = 260
+    timestamps = np.arange(
+        event_count,
+        dtype="timedelta64[ms]",
+    ) + np.datetime64("2024-01-02T09:30:00", "ms")
+    strengths = MappingProxyType(
+        {
+            column: StrengthColumn.from_values(
+                np.zeros(event_count * 2, dtype=np.float64)
+            )
+            for column in MARKET_IMPACT_STRENGTH_COLUMNS
+        }
+    )
+
+    index = ResponseImpactBlockIndex.build(
+        shock_timestamps=timestamps,
+        strengths=strengths,
+        block_size=128,
+        index_budget_bytes=64 * 1024 * 1024,
+    )
+
+    assert index.enabled
+    assert index.block_count == 3
+    assert index.node_count == 7
+    assert index.node_argmax_source_position.size == 0
+    assert index.actual_block_tree_bytes == index.retained_bytes()
+    assert index.actual_block_tree_bytes <= (
+        index.projected_block_tree_bytes
+    )
+    assert index.actual_block_tree_bytes <= index.index_budget_bytes
+    assert index.projected_topk_tree_bytes_int32 > (
+        index.projected_block_tree_bytes
+    )
+    assert index.projected_topk_tree_bytes_int64 > (
+        index.projected_topk_tree_bytes_int32
+    )
+    assert index.covering_nodes(0, index.block_count)
+    assert not index.node_max_strength.flags.writeable
+
+    fallback = ResponseImpactBlockIndex.build(
+        shock_timestamps=timestamps,
+        strengths=strengths,
+        block_size=128,
+        index_budget_bytes=index.projected_block_tree_bytes - 1,
+    )
+    assert not fallback.enabled
+    assert fallback.fallback_reason == "index_budget_fallback"
+    assert fallback.node_max_strength.size == 0
+
+
+def test_upward_product_bound_never_rounds_below_plain_product():
+    values = (0.1, 0.2, 0.3)
+    bound = upward_product_bound(*values)
+
+    assert bound >= values[0] * values[1] * values[2]
+    assert not should_prune_response_output(bound, bound)
+    assert np.isnan(upward_product_bound(0.5, np.nan))
