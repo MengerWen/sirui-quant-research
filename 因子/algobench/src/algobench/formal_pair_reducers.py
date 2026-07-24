@@ -501,6 +501,10 @@ class PairReducerSink:
         self._pandas_dataframe_copy_estimated_bytes = 0
         self._base_projection_seconds = 0.0
         self._market_impact_index_retained_bytes = 0
+        self._pair_stock_context: object | None = None
+        self._pair_stock_context_retained_bytes = 0
+        self._response_stock_context_retained_bytes = 0
+        self._market_impacts_dataframe_retained_bytes = 0
         self._signature_metrics = {
             signature: {
                 "derive_seconds": 0.0,
@@ -527,24 +531,43 @@ class PairReducerSink:
     def set_telemetry_enabled(self, enabled: bool) -> None:
         self._telemetry_enabled = bool(enabled)
 
-    def bind_context(self, artifacts: object) -> None:
-        from .formal_scorers import (
-            build_market_impact_index,
-            build_pair_stream_transform,
-        )
+    @property
+    def pair_stock_context(self) -> object | None:
+        return self._pair_stock_context
 
-        if is_dataclass(artifacts) and hasattr(artifacts, "market_impact_index"):
-            impact_index = build_market_impact_index(
-                getattr(artifacts, "market_impacts", pd.DataFrame())
+    def bind_context(self, artifacts: object) -> None:
+        from .formal_response_engine import (
+            PairStockContext,
+            build_pair_stock_context,
+        )
+        from .formal_scorers import build_pair_stream_transform
+
+        if is_dataclass(artifacts) and hasattr(artifacts, "pair_stock_context"):
+            context = getattr(artifacts, "pair_stock_context", None)
+            if not isinstance(context, PairStockContext):
+                context = build_pair_stock_context(artifacts)
+            self._pair_stock_context = context
+            self._pair_stock_context_retained_bytes = int(
+                context.retained_bytes()
             )
-            self._market_impact_index_retained_bytes = (
-                int(impact_index.retained_bytes())
-                if impact_index is not None
+            self._response_stock_context_retained_bytes = int(
+                context.response.retained_bytes()
+            )
+            market_impacts = getattr(
+                artifacts, "market_impacts", pd.DataFrame()
+            )
+            self._market_impacts_dataframe_retained_bytes = (
+                int(
+                    market_impacts.memory_usage(
+                        index=True, deep=True
+                    ).sum()
+                )
+                if isinstance(market_impacts, pd.DataFrame)
                 else 0
             )
             artifacts = replace(
                 artifacts,
-                market_impact_index=impact_index,
+                pair_stock_context=context,
             )
 
         self._transforms = {
@@ -748,6 +771,24 @@ class PairReducerSink:
             "retained_bytes": int(self.retained_bytes()),
             "market_impact_index_retained_bytes": int(
                 self._market_impact_index_retained_bytes
+            ),
+            "pair_stock_context_retained_bytes": int(
+                self._pair_stock_context_retained_bytes
+            ),
+            "response_stock_context_retained_bytes": int(
+                self._response_stock_context_retained_bytes
+            ),
+            "market_impacts_dataframe_retained_bytes": int(
+                self._market_impacts_dataframe_retained_bytes
+            ),
+            "pair_response_simultaneous_retained_bytes": int(
+                self._pair_stock_context_retained_bytes
+                + self._market_impacts_dataframe_retained_bytes
+            ),
+            "pair_stock_context_identity": (
+                id(self._pair_stock_context)
+                if self._pair_stock_context is not None
+                else 0
             ),
             "signatures": {
                 _signature_label(signature): {

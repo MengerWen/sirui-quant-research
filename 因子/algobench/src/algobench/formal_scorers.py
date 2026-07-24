@@ -68,6 +68,7 @@ from .formal_pair_reducers import (
     PairScoreSignature,
     pair_transform_identity,
 )
+from .formal_response_engine import PairStockContext, ResponseStockContext
 
 
 @dataclass(frozen=True)
@@ -1166,7 +1167,13 @@ def score_two_sided_quote_management(
     never claims that the buy and sell legs belong to one account.
     """
 
-    if artifacts.market_impacts.attrs.get("common_shock_controlled") is not True:
+    context = artifacts.pair_stock_context
+    impact_attrs = (
+        context.response.attrs
+        if isinstance(context, PairStockContext)
+        else artifacts.market_impacts.attrs
+    )
+    if impact_attrs.get("common_shock_controlled") is not True:
         return _all_nan_output(
             artifacts, "two_sided_quote_management", "pair_cancel_ts"
         )
@@ -3168,7 +3175,12 @@ def params_or_positive(value: object, name: str) -> float:
     return number
 
 
-def _lifecycle_by_order(artifacts: SharedArtifacts) -> dict[int, object]:
+def _lifecycle_by_order(
+    artifacts: SharedArtifacts,
+) -> Mapping[int, object]:
+    context = artifacts.pair_stock_context
+    if isinstance(context, PairStockContext):
+        return context.lifecycle
     return {
         int(row.order_id): row for row in artifacts.lifecycle.itertuples(index=False)
     }
@@ -3176,7 +3188,10 @@ def _lifecycle_by_order(artifacts: SharedArtifacts) -> dict[int, object]:
 
 def _cancel_prestate_map(
     artifacts: SharedArtifacts,
-) -> dict[tuple[int, int], pd.Series]:
+) -> Mapping[tuple[int, int], object]:
+    context = artifacts.pair_stock_context
+    if isinstance(context, PairStockContext):
+        return context.cancel_prestate
     frame = artifacts.event_prestate
     required = {"event_leg", "action_order_id", "seq"}
     if frame.empty or not required.issubset(frame.columns):
@@ -3878,39 +3893,80 @@ def _response_candidates_for_edge(
     params: ScoreParameters,
     rules: tuple[tuple[str, str, str], ...],
 ) -> list[dict[str, object]]:
-    frame = artifacts.market_impacts
-    required = {
-        "shock_seq",
-        "shock_ts",
-        "response_side",
-        "trigger_order_ids",
-        *(column for column, _, _ in rules),
-    }
-    if frame.empty or not required.issubset(frame.columns):
-        return []
     side = str(edge.side)
     old_submit_seq = int(old.submit_seq)
-    impact_index = artifacts.market_impact_index
-    if isinstance(impact_index, MarketImpactIndex):
-        selected = impact_index.between(
+    context = artifacts.pair_stock_context
+    response_context = (
+        context.response
+        if isinstance(context, PairStockContext)
+        else None
+    )
+    frame = artifacts.market_impacts
+    if isinstance(response_context, ResponseStockContext):
+        if not set(column for column, _, _ in rules).issubset(
+            response_context.strengths
+        ):
+            return []
+        selected_positions = response_context.between(
             side,
             lower_exclusive=old_submit_seq,
             upper_exclusive=int(action_seq),
         )
     else:
-        selected = frame.loc[
-            frame["response_side"].astype(str).eq(side)
-            & pd.to_numeric(frame["shock_seq"], errors="coerce").gt(old_submit_seq)
-            & pd.to_numeric(frame["shock_seq"], errors="coerce").lt(int(action_seq))
-        ]
+        required = {
+            "shock_seq",
+            "shock_ts",
+            "response_side",
+            "trigger_order_ids",
+            *(column for column, _, _ in rules),
+        }
+        if frame.empty or not required.issubset(frame.columns):
+            return []
+        impact_index = artifacts.market_impact_index
+        if isinstance(impact_index, MarketImpactIndex):
+            selected = impact_index.between(
+                side,
+                lower_exclusive=old_submit_seq,
+                upper_exclusive=int(action_seq),
+            )
+        else:
+            selected = frame.loc[
+                frame["response_side"].astype(str).eq(side)
+                & pd.to_numeric(
+                    frame["shock_seq"], errors="coerce"
+                ).gt(old_submit_seq)
+                & pd.to_numeric(
+                    frame["shock_seq"], errors="coerce"
+                ).lt(int(action_seq))
+            ]
     excluded_ids = {int(edge.cancel_order_id), int(edge.replacement_order_id)}
     candidates: list[dict[str, object]] = []
-    for impact in selected.itertuples(index=False):
-        trigger_ids = _integer_collection(getattr(impact, "trigger_order_ids", ()))
+    if isinstance(response_context, ResponseStockContext):
+        impacts = (
+            (
+                response_context.trigger_ids_at(position),
+                pd.Timestamp(response_context.shock_timestamps[position]),
+                int(response_context.shock_sequences[position]),
+                position,
+            )
+            for position in selected_positions
+        )
+    else:
+        impacts = (
+            (
+                _integer_collection(
+                    getattr(impact, "trigger_order_ids", ())
+                ),
+                pd.Timestamp(impact.shock_ts),
+                int(impact.shock_seq),
+                impact,
+            )
+            for impact in selected.itertuples(index=False)
+        )
+    for trigger_values, shock_ts, shock_seq, impact_source in impacts:
+        trigger_ids = {int(value) for value in trigger_values}
         if trigger_ids & excluded_ids:
             continue
-        shock_ts = pd.Timestamp(impact.shock_ts)
-        shock_seq = int(impact.shock_seq)
         if shock_ts > action_ts:
             continue
         time_score = _hybrid_kernel(
@@ -3923,7 +3979,15 @@ def _response_candidates_for_edge(
         if math.isnan(time_score):
             continue
         for strength_column, action_mode, response_kind in rules:
-            strength = _optional_non_negative(getattr(impact, strength_column, None))
+            strength = _optional_non_negative(
+                response_context.strength_at(
+                    strength_column,
+                    side,
+                    int(impact_source),
+                )
+                if isinstance(response_context, ResponseStockContext)
+                else getattr(impact_source, strength_column, None)
+            )
             action = _optional_non_negative(action_profile.get(action_mode))
             if strength is None or action is None or strength <= 0.0 or action <= 0.0:
                 continue
@@ -3993,6 +4057,11 @@ def _unified_response_rules() -> tuple[tuple[str, str, str], ...]:
 
 
 def _response_surface_observable(artifacts: SharedArtifacts) -> bool:
+    context = artifacts.pair_stock_context
+    if isinstance(context, PairStockContext):
+        return set(column for column, _, _ in _unified_response_rules()).issubset(
+            context.response.strengths
+        )
     required = {
         "shock_seq",
         "shock_ts",
@@ -4462,7 +4531,11 @@ def _first_cancel_after_last_fill(row: object) -> dict[str, object] | None:
 
 def _prestate_for_order(
     artifacts: SharedArtifacts, order_id: int
-) -> pd.Series | None:
+) -> object | None:
+    context = artifacts.pair_stock_context
+    if isinstance(context, PairStockContext):
+        value = context.order_prestate.get(int(order_id))
+        return value if value is not None else None
     if order_id not in artifacts.order_prestate.index:
         return None
     value = artifacts.order_prestate.loc[order_id]

@@ -373,6 +373,7 @@ class SharedArtifacts:
     pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     market_impact_index: object | None = None
+    pair_stock_context: object | None = None
     placebo_sufficient: PlaceboSufficientArtifact | None = None
     historical_baselines: Mapping[str, pd.DataFrame] = field(
         default_factory=lambda: MappingProxyType({})
@@ -910,6 +911,7 @@ def build_shared_artifacts(
     pair_scoring_mode: str = "store",
     required_artifacts: Iterable[Artifact | str] | None = None,
     window_spec: FactorWindowSpec | None = None,
+    retain_market_impacts_dataframe: bool = True,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -931,6 +933,7 @@ def build_shared_artifacts(
 
     identity: dict[str, str] = {}
     replay_result: FormalEventReplayResult | None = None
+    pair_stock_context: object | None = None
 
     def shared_replay() -> FormalEventReplayResult:
         nonlocal replay_result
@@ -997,6 +1000,7 @@ def build_shared_artifacts(
     def build_pairs(
         graph: ArtifactGraph,
     ) -> PairCandidateStore | ReducedPairCandidateSource:
+        nonlocal pair_stock_context
         lifecycle = graph.get(Artifact.LIFECYCLE)
         event_prestate = graph.get(Artifact.PRESTATE)
         from .formal_pair_reducers import PairReducerSink
@@ -1013,10 +1017,13 @@ def build_shared_artifacts(
                 "volatility_jump_response",
                 "unexpected_response",
             }
-            needs_impacts = any(
+            needs_impacts = Artifact.IMPACTS in selected or any(
                 spec.base_logic in impact_logics
                 for sink in reduction_sinks
                 for spec in sink.plan.transform_specs
+            )
+            market_impacts = (
+                graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
             )
             transform_context = SharedArtifacts(
                 code=identity["code"],
@@ -1025,9 +1032,7 @@ def build_shared_artifacts(
                 event_prestate=event_prestate,
                 order_prestate=graph.get(Artifact.ORDER_PRESTATE),
                 pair_candidates=None,
-                market_impacts=(
-                    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
-                ),
+                market_impacts=market_impacts,
                 historical_baselines=MappingProxyType(
                     {
                         str(kind): frame.copy()
@@ -1039,6 +1044,16 @@ def build_shared_artifacts(
                 factor_window_token=window.output_token,
                 factor_window_spec_hash=window.spec_hash,
                 factor_window_spec=window,
+            )
+            from .formal_response_engine import build_pair_stock_context
+
+            pair_stock_context = build_pair_stock_context(transform_context)
+            released_market_impacts = market_impacts.iloc[0:0].copy()
+            released_market_impacts.attrs.update(market_impacts.attrs)
+            transform_context = replace(
+                transform_context,
+                market_impacts=released_market_impacts,
+                pair_stock_context=pair_stock_context,
             )
             for sink in reduction_sinks:
                 sink.bind_context(transform_context)
@@ -1107,9 +1122,9 @@ def build_shared_artifacts(
     lifecycle = graph.get(Artifact.LIFECYCLE)
     event_prestate = graph.get(Artifact.PRESTATE)
     market_impacts = graph.peek(Artifact.IMPACTS, pd.DataFrame())
-    from .formal_scorers import build_market_impact_index
+    from .formal_response_engine import build_pair_stock_context
 
-    return SharedArtifacts(
+    artifacts = SharedArtifacts(
         code=identity["code"],
         date=identity["date"],
         lifecycle=lifecycle,
@@ -1117,7 +1132,6 @@ def build_shared_artifacts(
         order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
         pair_candidates=graph.peek(Artifact.PAIRS),
         market_impacts=market_impacts,
-        market_impact_index=build_market_impact_index(market_impacts),
         placebo_sufficient=graph.peek(Artifact.PLACEBO),
         historical_baselines=MappingProxyType(
             {
@@ -1130,6 +1144,17 @@ def build_shared_artifacts(
         factor_window_token=window.output_token,
         factor_window_spec_hash=window.spec_hash,
         factor_window_spec=window,
+    )
+    if pair_stock_context is None:
+        pair_stock_context = build_pair_stock_context(artifacts)
+    retained_market_impacts = market_impacts
+    if not retain_market_impacts_dataframe:
+        retained_market_impacts = market_impacts.iloc[0:0].copy()
+        retained_market_impacts.attrs.update(market_impacts.attrs)
+    return replace(
+        artifacts,
+        market_impacts=retained_market_impacts,
+        pair_stock_context=pair_stock_context,
     )
 
 
@@ -1356,6 +1381,7 @@ class FormalFactorEngine:
                 pair_execution_plan=pair_execution,
                 pair_scoring_mode=self.config.pair_scoring_mode,
                 window_spec=self.config.window_spec,
+                retain_market_impacts_dataframe=self.config.phase == "train",
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (

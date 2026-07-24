@@ -258,6 +258,22 @@ def build_market_impacts(
         return _empty_impacts(short_window=short_window, normal_window=normal_window)
     if result.duplicated(["channel_no", "shock_seq", "response_side"]).any():
         raise ValueError("market-impact identity rows must be unique")
+    if result["response_side"].astype(str).tolist() != ["B", "S"] * event_count:
+        raise RuntimeError("market impacts lost B,S source interleave order")
+    for response_side in ("B", "S"):
+        side_sequences = pd.to_numeric(
+            result.loc[
+                result["response_side"].astype(str).eq(response_side),
+                "shock_seq",
+            ],
+            errors="raise",
+        ).to_numpy(dtype=np.int64)
+        if len(side_sequences) > 1 and np.any(
+            side_sequences[1:] <= side_sequences[:-1]
+        ):
+            raise RuntimeError(
+                f"market impact {response_side} source order is not strict"
+            )
     strengths = result.loc[:, list(MARKET_IMPACT_STRENGTH_COLUMNS)].apply(
         pd.to_numeric, errors="raise"
     )
@@ -272,6 +288,7 @@ def build_market_impacts(
     )
     result.attrs["volatility_short_events"] = short_window
     result.attrs["volatility_normal_events"] = normal_window
+    result.attrs["source_side_order_proven"] = True
     return result
 
 
@@ -557,4 +574,5 @@ def _empty_impacts(*, short_window: int, normal_window: int) -> pd.DataFrame:
     result.attrs["source_schema_version"] = "event_prestate_v1"
     result.attrs["volatility_short_events"] = short_window
     result.attrs["volatility_normal_events"] = normal_window
+    result.attrs["source_side_order_proven"] = True
     return result

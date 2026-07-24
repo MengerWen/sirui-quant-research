@@ -3,11 +3,16 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from types import SimpleNamespace
 
 from algobench.formal_impacts import (
     MARKET_IMPACT_SCHEMA_VERSION,
     MARKET_IMPACT_STRENGTH_COLUMNS,
     build_market_impacts,
+)
+from algobench.formal_response_engine import (
+    build_pair_stock_context,
+    market_impacts_from_response_context,
 )
 
 
@@ -249,7 +254,60 @@ def test_columnar_market_impacts_preserve_full_reference_frame_contract():
         "source_schema_version": "event_prestate_v1",
         "volatility_short_events": 2,
         "volatility_normal_events": 4,
+        "source_side_order_proven": True,
     }
+
+    context = build_pair_stock_context(
+        SimpleNamespace(
+            code="000001",
+            date=DAY,
+            lifecycle=pd.DataFrame(
+                {
+                    "order_id": [11, 22, 33],
+                    "submit_seq": [1, 2, 3],
+                    "submit_ts": pd.to_datetime(
+                        [
+                            f"{DAY} 09:30:00.010",
+                            f"{DAY} 09:30:00.020",
+                            f"{DAY} 09:30:00.030",
+                        ]
+                    ),
+                }
+            ),
+            event_prestate=_transition_prestate(),
+            order_prestate=pd.DataFrame(
+                {"qty_ahead_pre": [10.0, 20.0, 30.0]},
+                index=pd.Index([11, 22, 33], name="order_id"),
+            ),
+            market_impacts=impacts,
+        )
+    )
+    response = context.response
+    assert response.source_order_proven is True
+    assert response.trigger_offsets.tolist() == [0, 1, 3, 4]
+    assert response.trigger_order_ids.tolist() == [11, 22, 11, 33]
+    assert int(response.trigger_offsets[-1]) == len(
+        response.trigger_order_ids
+    )
+    assert all(
+        not array.flags.writeable
+        for array in (
+            response.shock_sequences,
+            response.shock_timestamps,
+            response.trigger_offsets,
+            response.trigger_order_ids,
+        )
+    )
+    for storage in response.strengths.values():
+        dense_values = storage.to_dense()
+        sparse_bytes = int(np.count_nonzero(dense_values != 0.0)) * (
+            np.dtype(np.int32).itemsize + np.dtype(np.float64).itemsize
+        )
+        dense_bytes = storage.logical_length * np.dtype(np.float64).itemsize
+        assert (storage.mode == "sparse") == (sparse_bytes < dense_bytes)
+    assert_frame = market_impacts_from_response_context(response)
+    pd.testing.assert_frame_equal(assert_frame, impacts, check_exact=True)
+    assert assert_frame.attrs == impacts.attrs
 
 
 def test_market_impact_rejects_non_unique_stock_day_identity():
