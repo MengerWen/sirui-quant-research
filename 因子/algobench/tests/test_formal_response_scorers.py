@@ -27,6 +27,7 @@ from algobench.formal_placebo import (
     PlaceboSufficientArtifact,
     sufficient_fingerprint,
 )
+from algobench.formal_scoring_workspace import ScoringWorkspace
 from algobench.formal_scorers import (
     score_active_revision_cycle,
     score_two_sided_quote_management,
@@ -844,3 +845,31 @@ def test_state_adaptive_and_reactive_nonperiodic_runs_reuse_chain_impact_evidenc
     assert adaptive > 0.0
     assert adaptive_without_shock == pytest.approx(0.0)
     assert reactive_irregular > reactive_periodic
+
+
+def test_f38_f41_f51_share_response_primitives_not_scorer_outputs():
+    artifacts = _chain_artifacts((0.0, 1.0, 5.0), shocks=True)
+    workspace = ScoringWorkspace()
+
+    with workspace.activate():
+        score_state_adaptive_run(
+            artifacts,
+            _params("state_adaptive_run"),
+        )
+        score_reactive_nonperiodic_run(
+            artifacts,
+            _params("reactive_nonperiodic_run"),
+        )
+        score_active_revision_cycle(
+            artifacts,
+            _params("active_revision_cycle"),
+        )
+
+    counts = workspace.cache_counts
+    assert counts["response_primitive_cache_miss"] > 0
+    assert counts["response_primitive_cache_hit"] >= (
+        counts["response_primitive_cache_miss"]
+    )
+    assert counts["scorer_output_cache_hit"] == 0
+    assert counts["scorer_output_cache_miss"] == 0
+    assert workspace.phase_seconds["response_query"] >= 0.0

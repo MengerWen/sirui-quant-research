@@ -71,7 +71,9 @@ from .formal_pair_reducers import (
 from .formal_response_engine import (
     RESPONSE_EVALUATOR_IMPACT,
     PairStockContext,
+    ResponseQueryResult,
     ResponseStockContext,
+    response_query_cache_key,
     response_reduction_semantics,
 )
 
@@ -1229,7 +1231,8 @@ def score_two_sided_quote_management(
             if (
                 buy_response is None
                 or sell_response is None
-                or int(buy_response["shock_seq"]) == int(sell_response["shock_seq"])
+                or int(buy_response.shock_seq)
+                == int(sell_response.shock_seq)
             ):
                 continue
             buy_change = _optional_signed(buy.directed_price_change_ticks)
@@ -1244,8 +1247,8 @@ def score_two_sided_quote_management(
                 [
                     buy_quality,
                     sell_quality,
-                    float(buy_response["score"]),
-                    float(sell_response["score"]),
+                    float(buy_response.score),
+                    float(sell_response.score),
                     synchrony,
                     symmetry,
                 ]
@@ -4036,39 +4039,74 @@ def _best_unified_response_candidate(
     *,
     lifecycle: dict[int, object],
     cancel_rows: dict[tuple[int, int], pd.Series],
-) -> dict[str, object] | None:
-    if not _response_surface_observable(artifacts):
-        return None
-    old = lifecycle.get(int(edge.cancel_order_id))
-    if old is None or pd.isna(edge.edge_score):
-        return None
-    action_seq, action_ts = _response_action_anchor(edge)
-    profile = _response_action_profile(
-        artifacts, edge, params, cancel_rows=cancel_rows
+) -> ResponseQueryResult | None:
+    rules = _unified_response_rules()
+    context_identity = (
+        artifacts.pair_stock_context
+        if isinstance(artifacts.pair_stock_context, PairStockContext)
+        else artifacts
     )
-    candidates = _response_candidates_for_edge(
-        artifacts,
+    cache_key = response_query_cache_key(
+        context_identity,
         edge,
-        old,
-        action_seq=action_seq,
-        action_ts=action_ts,
-        link_score=float(edge.edge_score),
-        action_profile=profile,
-        params=params,
-        rules=_unified_response_rules(),
+        params,
+        rules,
     )
-    return (
-        max(
-            candidates,
-            key=lambda value: (
-                float(value["score"]),
-                int(value["shock_seq"]),
-                str(value["response_kind"]),
-            ),
+    workspace = current_scoring_workspace()
+    if workspace is not None:
+        found, cached = workspace.lookup(
+            "response_primitive",
+            cache_key,
         )
-        if candidates
-        else None
-    )
+        if found:
+            return cached
+    started = time.perf_counter()
+    result: ResponseQueryResult | None = None
+    if _response_surface_observable(artifacts):
+        old = lifecycle.get(int(edge.cancel_order_id))
+        if old is not None and not pd.isna(edge.edge_score):
+            action_seq, action_ts = _response_action_anchor(edge)
+            profile = _response_action_profile(
+                artifacts,
+                edge,
+                params,
+                cancel_rows=cancel_rows,
+            )
+            candidates = _response_candidates_for_edge(
+                artifacts,
+                edge,
+                old,
+                action_seq=action_seq,
+                action_ts=action_ts,
+                link_score=float(edge.edge_score),
+                action_profile=profile,
+                params=params,
+                rules=rules,
+            )
+            if candidates:
+                best = max(
+                    candidates,
+                    key=lambda value: (
+                        float(value["score"]),
+                        int(value["shock_seq"]),
+                        str(value["response_kind"]),
+                    ),
+                )
+                result = ResponseQueryResult(
+                    score=float(best["score"]),
+                    shock_seq=int(best["shock_seq"]),
+                    shock_ts=pd.Timestamp(best["shock_ts"]),
+                    response_kind=str(best["response_kind"]),
+                    action_seq=int(best["action_seq"]),
+                    action_ts=pd.Timestamp(best["action_ts"]),
+                )
+    if workspace is not None:
+        workspace.add_phase(
+            "response_query",
+            time.perf_counter() - started,
+        )
+        workspace.store("response_primitive", cache_key, result)
+    return result
 
 
 def _best_unified_response_for_edge(
@@ -4091,7 +4129,7 @@ def _best_unified_response_for_edge(
     )
     # A complete response surface with no eligible causal shock is observed
     # absence, not missing data.
-    return float(candidate["score"]) if candidate is not None else 0.0
+    return float(candidate.score) if candidate is not None else 0.0
 
 
 def _two_sided_leg_quality(
@@ -4133,58 +4171,24 @@ def _chain_state_response(
     params: ScoreParameters,
     chain_artifact: ChainArtifact,
 ) -> dict[str, float]:
-    rules = (
-        ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
-        ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
-        ("opponent_bbo_away_strength", "aggressive", "opponent_bbo_away"),
-        ("opponent_bbo_toward_strength", "retreat", "opponent_bbo_toward"),
-        ("queue_dilution_strength", "queue", "queue_dilution"),
-        (
-            "aggressive_trade_pressure_strength",
-            "aggressive",
-            "trade_pressure_aggressive",
-        ),
-        ("retreat_trade_pressure_strength", "retreat", "trade_pressure_retreat"),
-        ("spread_narrowing_strength", "aggressive", "spread_narrowing"),
-        ("spread_widening_strength", "retreat", "spread_widening"),
-        (
-            "aggressive_imbalance_flip_strength",
-            "aggressive",
-            "imbalance_flip_aggressive",
-        ),
-        (
-            "retreat_imbalance_flip_strength",
-            "retreat",
-            "imbalance_flip_retreat",
-        ),
-        ("volatility_jump_strength", "retreat", "volatility_jump"),
-    )
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
     by_chain: dict[str, list[float]] = {}
     for edge in chain_artifact.edges.itertuples(index=False):
         chain_id = str(edge.chain_id)
-        old = lifecycle.get(int(edge.cancel_order_id))
-        action_seq, action_ts = _response_action_anchor(edge)
-        if old is None or pd.isna(edge.edge_score):
+        if pd.isna(edge.edge_score):
             by_chain.setdefault(chain_id, []).append(0.0)
             continue
-        profile = _response_action_profile(
-            artifacts, edge, params, cancel_rows=cancel_rows
-        )
-        candidates = _response_candidates_for_edge(
+        best = _best_unified_response_candidate(
             artifacts,
             edge,
-            old,
-            action_seq=action_seq,
-            action_ts=action_ts,
-            link_score=float(edge.edge_score),
-            action_profile=profile,
-            params=params,
-            rules=rules,
+            params,
+            lifecycle=lifecycle,
+            cancel_rows=cancel_rows,
         )
-        best = max((float(value["score"]) for value in candidates), default=0.0)
-        by_chain.setdefault(chain_id, []).append(best)
+        by_chain.setdefault(chain_id, []).append(
+            0.0 if best is None else float(best.score)
+        )
     return {
         chain_id: sum(values) / len(values) if values else 0.0
         for chain_id, values in by_chain.items()

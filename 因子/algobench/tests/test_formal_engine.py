@@ -809,6 +809,7 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
         "chain",
         "cluster",
         "response",
+        "response_query",
         "other_scorer",
         "aggregation",
     }

@@ -202,6 +202,7 @@ class ScoringWorkspace:
             "matching",
             "chain",
             "cluster",
+            "response_primitive",
             "scorer_output",
             "aggregation",
         )
@@ -223,6 +224,7 @@ class ScoringWorkspace:
             "chain",
             "cluster",
             "response",
+            "response_query",
             "other_scorer",
             "aggregation",
         )
@@ -244,6 +246,7 @@ class ScoringWorkspace:
             "matching",
             "chain",
             "cluster",
+            "response_primitive",
             "scorer_output",
             "aggregation",
         )

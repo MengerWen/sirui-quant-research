@@ -142,6 +142,7 @@ def test_retained_bytes_reports_dataframe_payload_without_copying():
         "matching",
         "chain",
         "cluster",
+        "response_primitive",
         "scorer_output",
         "aggregation",
     }

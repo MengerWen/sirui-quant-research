@@ -90,6 +90,26 @@ class ResponseOutputSpec:
 
 
 @dataclass(frozen=True)
+class ResponseQueryCacheKey:
+    context_identity: int
+    edge_identity: tuple[object, ...]
+    pair_score_bits: int
+    kernel_signature: ResponseKernelSignature
+    action_profile_signature: ResponseActionProfileSignature
+    rule_specs: tuple[ResponseRuleSpec, ...]
+
+
+@dataclass(frozen=True)
+class ResponseQueryResult:
+    score: float
+    shock_seq: int
+    shock_ts: pd.Timestamp
+    response_kind: str
+    action_seq: int
+    action_ts: pd.Timestamp
+
+
+@dataclass(frozen=True)
 class ResponseReductionPlan:
     kernel_signatures: tuple[ResponseKernelSignature, ...] = ()
     rule_specs: tuple[ResponseRuleSpec, ...] = ()
@@ -489,6 +509,66 @@ def response_reduction_semantics(
         ),
         tuple(ResponseRuleSpec(*rule) for rule in raw_rules),
     )
+
+
+def response_query_cache_key(
+    context: object,
+    edge: object,
+    params: object,
+    rules: tuple[tuple[str, str, str], ...],
+) -> ResponseQueryCacheKey:
+    """Identity for exact response primitives, independent of final scorer."""
+
+    return ResponseQueryCacheKey(
+        context_identity=id(context),
+        edge_identity=(
+            int(getattr(edge, "cancel_order_id")),
+            int(getattr(edge, "cancel_seq")),
+            int(getattr(edge, "replacement_order_id")),
+            int(getattr(edge, "replacement_submit_seq")),
+            str(getattr(edge, "side")),
+            str(getattr(edge, "sequence_mode")),
+            _timestamp_identity(getattr(edge, "cancel_ts")),
+            _timestamp_identity(getattr(edge, "replacement_submit_ts")),
+            _float_identity(
+                getattr(edge, "directed_price_change_ticks")
+            ),
+            _float_identity(
+                getattr(edge, "cancel_remaining_before")
+            ),
+            _float_identity(
+                getattr(edge, "replacement_submit_qty")
+            ),
+        ),
+        pair_score_bits=_float_identity(getattr(edge, "edge_score")),
+        kernel_signature=ResponseKernelSignature.from_parameters(params),
+        action_profile_signature=ResponseActionProfileSignature(
+            semantics="replacement_action_profile_v1",
+            c_price=float(getattr(params, "c_price")),
+            c_quantity_reduction=float(
+                getattr(params, "c_quantity_reduction")
+            ),
+            c_queue_improvement=float(
+                getattr(params, "c_queue_improvement")
+            ),
+        ),
+        rule_specs=tuple(ResponseRuleSpec(*rule) for rule in rules),
+    )
+
+
+def _float_identity(value: object) -> int:
+    try:
+        number = np.float64(value)
+    except (TypeError, ValueError):
+        number = np.float64(np.nan)
+    return int(number.view(np.uint64))
+
+
+def _timestamp_identity(value: object) -> int:
+    try:
+        return int(pd.Timestamp(value).value)
+    except (TypeError, ValueError):
+        return int(pd.NaT.value)
 
 
 def _readonly(values: np.ndarray) -> np.ndarray:
