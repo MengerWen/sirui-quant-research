@@ -27,6 +27,29 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 SENTINEL = Path(__file__).with_name("_guard_sentinel.py")
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ZERO_EVENTS = {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0}
+CPU_STAT_KEYS = (
+    "usage_usec",
+    "user_usec",
+    "system_usec",
+    "nr_periods",
+    "nr_throttled",
+    "throttled_usec",
+)
+IO_STAT_KEYS = ("rbytes", "wbytes", "rios", "wios", "dbytes", "dios")
+RESOURCE_USAGE_KEYS = (
+    "wall_seconds",
+    "cpu_usage_seconds",
+    "cpu_user_seconds",
+    "cpu_system_seconds",
+    "cpu_throttled_seconds",
+    "average_effective_cores",
+    "io_read_bytes",
+    "io_write_bytes",
+    "io_read_operations",
+    "io_write_operations",
+    "memory_peak_bytes",
+    "memory_current_end_bytes",
+)
 WATCHDOG_EXIT_CODE = 124
 DEFAULT_WATCHDOG_TIMEOUT_SECONDS = 7200.0
 DEFAULT_PROCESS_WAIT_SECONDS = 30.0
@@ -347,6 +370,134 @@ def _read_cpu_usage_usec(scope: Path) -> int | None:
             except ValueError:
                 return None
     return None
+
+
+def _parse_cpu_stat(text: str) -> dict[str, int]:
+    values: dict[str, int] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise ValueError(f"invalid cpu.stat row: {raw_line!r}")
+        key, raw_value = parts
+        if key in CPU_STAT_KEYS:
+            values[key] = int(raw_value)
+    return values
+
+
+def _parse_io_stat(text: str) -> dict[str, int]:
+    totals = {key: 0 for key in IO_STAT_KEYS}
+    saw_device = False
+    for raw_line in text.splitlines():
+        parts = raw_line.strip().split()
+        if not parts:
+            continue
+        if ":" not in parts[0]:
+            raise ValueError(f"invalid io.stat device row: {raw_line!r}")
+        saw_device = True
+        for token in parts[1:]:
+            key, separator, raw_value = token.partition("=")
+            if not separator:
+                raise ValueError(f"invalid io.stat counter: {token!r}")
+            if key in totals:
+                totals[key] += int(raw_value)
+    return totals if saw_device else {}
+
+
+def _read_optional_stat(
+    path: Path,
+    parser: Callable[[str], dict[str, int]],
+) -> dict[str, int] | None:
+    try:
+        return parser(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _read_cgroup_resource_snapshot(
+    scope: Path,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+) -> dict[str, Any]:
+    return {
+        "monotonic": float(clock()),
+        "cpu": _read_optional_stat(scope / "cpu.stat", _parse_cpu_stat),
+        "io": _read_optional_stat(scope / "io.stat", _parse_io_stat),
+        "memory_peak_bytes": _read_optional_int(scope / "memory.peak"),
+        "memory_current_bytes": _read_optional_int(scope / "memory.current"),
+    }
+
+
+def _counter_delta(
+    start: dict[str, int] | None,
+    end: dict[str, int] | None,
+    key: str,
+) -> int | None:
+    if start is None or end is None or key not in start or key not in end:
+        return None
+    delta = int(end[key]) - int(start[key])
+    return delta if delta >= 0 else None
+
+
+def _resource_usage_delta(
+    start: dict[str, Any],
+    end: dict[str, Any],
+) -> dict[str, Any]:
+    wall_seconds = max(
+        0.0,
+        float(end["monotonic"]) - float(start["monotonic"]),
+    )
+    cpu = {
+        key: _counter_delta(start.get("cpu"), end.get("cpu"), key)
+        for key in CPU_STAT_KEYS
+    }
+    io = {
+        key: _counter_delta(start.get("io"), end.get("io"), key)
+        for key in IO_STAT_KEYS
+    }
+
+    def seconds(key: str) -> float | None:
+        value = cpu[key]
+        return None if value is None else value / 1_000_000.0
+
+    cpu_usage_seconds = seconds("usage_usec")
+    return {
+        "wall_seconds": wall_seconds,
+        "cpu_usage_seconds": cpu_usage_seconds,
+        "cpu_user_seconds": seconds("user_usec"),
+        "cpu_system_seconds": seconds("system_usec"),
+        "cpu_throttled_seconds": seconds("throttled_usec"),
+        "average_effective_cores": (
+            cpu_usage_seconds / wall_seconds
+            if cpu_usage_seconds is not None and wall_seconds > 0
+            else None
+        ),
+        "io_read_bytes": io["rbytes"],
+        "io_write_bytes": io["wbytes"],
+        "io_read_operations": io["rios"],
+        "io_write_operations": io["wios"],
+        "memory_peak_bytes": end.get("memory_peak_bytes"),
+        "memory_current_end_bytes": end.get("memory_current_bytes"),
+    }
+
+
+def _unavailable_resource_usage(
+    *,
+    wall_seconds: float | None = None,
+    memory_peak_bytes: int | None = None,
+    memory_current_end_bytes: int | None = None,
+) -> dict[str, Any]:
+    result = {key: None for key in RESOURCE_USAGE_KEYS}
+    result.update(
+        {
+            "wall_seconds": wall_seconds,
+            "memory_peak_bytes": memory_peak_bytes,
+            "memory_current_end_bytes": memory_current_end_bytes,
+        }
+    )
+    return result
 
 
 def _watch_path_state(path: Path) -> tuple[object, ...]:
@@ -801,16 +952,20 @@ def _scope_snapshot(
     scope: Path,
     parent: Path,
     *,
+    resource_start: dict[str, Any],
     scope_events_start: dict[str, int],
     parent_events_start: dict[str, int],
     scope_sampled_peak: int,
     parent_sampled_peak: int,
 ) -> dict[str, Any]:
+    resource_end = _read_cgroup_resource_snapshot(scope)
     scope_memory_peak = _read_optional_int(scope / "memory.peak")
     peak_source = "memory.peak"
     if scope_memory_peak is None:
         scope_memory_peak = scope_sampled_peak
         peak_source = "sampled"
+    resource_usage = _resource_usage_delta(resource_start, resource_end)
+    resource_usage["memory_peak_bytes"] = scope_memory_peak
     scope_events_end = _read_events(scope)
     parent_events_end = _read_events(parent, local=True)
     parent_current = _read_optional_int(parent / "memory.current")
@@ -819,6 +974,7 @@ def _scope_snapshot(
     return {
         "scope_memory_peak_bytes": scope_memory_peak,
         "peak_source": peak_source,
+        "resource_usage": resource_usage,
         "scope_events_end": scope_events_end,
         "parent_events_end": parent_events_end,
         "parent_sampled_peak": parent_sampled_peak,
@@ -933,6 +1089,7 @@ def _run_systemd(
             psi_start = _read_psi()
             scope_sampled_peak = _read_int(scope / "memory.current")
             parent_sampled_peak = _read_int(parent / "memory.current")
+            resource_start = _read_cgroup_resource_snapshot(scope)
             _atomic_write_text(start_file, "")
             watchdog.mark("command_started")
             watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
@@ -968,6 +1125,7 @@ def _run_systemd(
             snapshot = _scope_snapshot(
                 scope,
                 parent,
+                resource_start=resource_start,
                 scope_events_start=scope_events_start,
                 parent_events_start=parent_events_start,
                 scope_sampled_peak=scope_sampled_peak,
@@ -1019,6 +1177,7 @@ def _run_systemd(
                         "scope_memory_peak_bytes"
                     ],
                     "peak_source": snapshot["peak_source"],
+                    "resource_usage": snapshot["resource_usage"],
                     "scope": snapshot["scope"],
                     "parent_peak_bytes": snapshot[
                         "parent_sampled_peak"
@@ -1090,6 +1249,7 @@ def _run_systemd(
                     "scope_memory_peak_bytes"
                 ],
                 "peak_source": snapshot["peak_source"],
+                "resource_usage": snapshot["resource_usage"],
                 "scope": snapshot["scope"],
                 "parent_peak_bytes": snapshot["parent_sampled_peak"],
                 "parent_events_start": parent_events_start,
@@ -1192,6 +1352,7 @@ def _run_fallback(
         start_new_session=True,
         on_progress=watchdog.mark if watchdog.enabled else None,
     )
+    command_started_monotonic = time.monotonic()
     _ACTIVE_STOP = lambda: _stop_process_group(managed.process.pid)
     watchdog.mark("command_started")
     killed = False
@@ -1233,6 +1394,10 @@ def _run_fallback(
             child_exit_code = 137
         parent_events_end = _read_events(parent, local=True)
         parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
+        wall_seconds = max(
+            0.0,
+            time.monotonic() - command_started_monotonic,
+        )
         return {
             "mode": "fallback",
             "exit_code": child_exit_code,
@@ -1240,6 +1405,10 @@ def _run_fallback(
             "killed_by_guard": killed,
             "scope_memory_peak_bytes": peak_rss,
             "peak_source": "sampled",
+            "resource_usage": _unavailable_resource_usage(
+                wall_seconds=wall_seconds,
+                memory_peak_bytes=peak_rss,
+            ),
             "scope": {
                 "events_source": "unavailable:fallback",
                 "events_start": dict(ZERO_EVENTS),
@@ -1303,6 +1472,7 @@ def _manifest_base(
         "memory_max": args.memory_max,
         "scope_memory_peak_bytes": 0,
         "peak_source": None,
+        "resource_usage": _unavailable_resource_usage(),
         "scope": {
             "events_source": "memory.events",
             "events_start": dict(ZERO_EVENTS),
@@ -1344,6 +1514,14 @@ def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
             "killed_by_guard": outcome["killed_by_guard"],
             "scope_memory_peak_bytes": outcome["scope_memory_peak_bytes"],
             "peak_source": outcome["peak_source"],
+            "resource_usage": outcome.get(
+                "resource_usage",
+                _unavailable_resource_usage(
+                    memory_peak_bytes=outcome.get(
+                        "scope_memory_peak_bytes"
+                    )
+                ),
+            ),
             "scope": outcome["scope"],
             "guard_error": outcome.get("internal_error"),
             "termination_reason": outcome.get("termination_reason"),

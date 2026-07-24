@@ -65,6 +65,20 @@ def _fake_cgroup(
     (root / "memory.high").write_text(f"{high}\n", encoding="utf-8")
     (root / "memory.max").write_text(f"{maximum}\n", encoding="utf-8")
     (root / "memory.current").write_text("1048576\n", encoding="utf-8")
+    (root / "memory.peak").write_text("1048576\n", encoding="utf-8")
+    (root / "cpu.stat").write_text(
+        "usage_usec 0\n"
+        "user_usec 0\n"
+        "system_usec 0\n"
+        "nr_periods 0\n"
+        "nr_throttled 0\n"
+        "throttled_usec 0\n",
+        encoding="utf-8",
+    )
+    (root / "io.stat").write_text(
+        "8:0 rbytes=0 wbytes=0 rios=0 wios=0 dbytes=0 dios=0\n",
+        encoding="utf-8",
+    )
     (root / "memory.events").write_text(
         "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n",
         encoding="utf-8",
@@ -103,6 +117,20 @@ def _outcome(
         "parent_events_delta": zeros,
         "psi_start": "some avg10=0.00",
         "psi_end": "some avg10=0.00",
+        "resource_usage": {
+            "wall_seconds": 12.5,
+            "cpu_usage_seconds": 25.0,
+            "cpu_user_seconds": 20.0,
+            "cpu_system_seconds": 5.0,
+            "cpu_throttled_seconds": 0.25,
+            "average_effective_cores": 2.0,
+            "io_read_bytes": 1024,
+            "io_write_bytes": 2048,
+            "io_read_operations": 3,
+            "io_write_operations": 4,
+            "memory_peak_bytes": 123456,
+            "memory_current_end_bytes": 1024,
+        },
         "internal_error": None,
         "termination_reason": (
             "no_progress_watchdog"
@@ -233,6 +261,80 @@ def test_read_cpu_usage_usec(tmp_path) -> None:
     )
 
     assert guard._read_cpu_usage_usec(tmp_path) == 123456
+
+
+def test_cgroup_cpu_and_io_stats_are_parsed_and_differenced() -> None:
+    cpu_start = guard._parse_cpu_stat(
+        "usage_usec 1000000\n"
+        "user_usec 700000\n"
+        "system_usec 300000\n"
+        "nr_periods 10\n"
+        "nr_throttled 2\n"
+        "throttled_usec 100000\n"
+    )
+    cpu_end = guard._parse_cpu_stat(
+        "usage_usec 9000000\n"
+        "user_usec 6200000\n"
+        "system_usec 2800000\n"
+        "nr_periods 30\n"
+        "nr_throttled 5\n"
+        "throttled_usec 350000\n"
+    )
+    io_start = guard._parse_io_stat(
+        "8:0 rbytes=100 wbytes=200 rios=2 wios=3 dbytes=0 dios=0\n"
+        "8:16 rbytes=50 wbytes=75 rios=1 wios=2 dbytes=0 dios=0\n"
+    )
+    io_end = guard._parse_io_stat(
+        "8:0 rbytes=1100 wbytes=2200 rios=12 wios=23 dbytes=4 dios=1\n"
+        "8:16 rbytes=550 wbytes=775 rios=6 wios=7 dbytes=6 dios=2\n"
+    )
+
+    usage = guard._resource_usage_delta(
+        {
+            "monotonic": 20.0,
+            "cpu": cpu_start,
+            "io": io_start,
+            "memory_peak_bytes": 1000,
+            "memory_current_bytes": 900,
+        },
+        {
+            "monotonic": 24.0,
+            "cpu": cpu_end,
+            "io": io_end,
+            "memory_peak_bytes": 5000,
+            "memory_current_bytes": 1200,
+        },
+    )
+
+    assert usage == {
+        "wall_seconds": pytest.approx(4.0),
+        "cpu_usage_seconds": pytest.approx(8.0),
+        "cpu_user_seconds": pytest.approx(5.5),
+        "cpu_system_seconds": pytest.approx(2.5),
+        "cpu_throttled_seconds": pytest.approx(0.25),
+        "average_effective_cores": pytest.approx(2.0),
+        "io_read_bytes": 1500,
+        "io_write_bytes": 2700,
+        "io_read_operations": 15,
+        "io_write_operations": 25,
+        "memory_peak_bytes": 5000,
+        "memory_current_end_bytes": 1200,
+    }
+
+
+def test_missing_cgroup_resource_files_produce_null_metrics(tmp_path) -> None:
+    snapshot = guard._read_cgroup_resource_snapshot(
+        tmp_path,
+        clock=lambda: 10.0,
+    )
+    usage = guard._resource_usage_delta(snapshot, snapshot)
+
+    assert usage["wall_seconds"] == pytest.approx(0.0)
+    assert usage["cpu_usage_seconds"] is None
+    assert usage["average_effective_cores"] is None
+    assert usage["io_read_bytes"] is None
+    assert usage["memory_peak_bytes"] is None
+    assert usage["memory_current_end_bytes"] is None
 
 
 def test_pump_marks_guard_log_progress() -> None:
@@ -583,6 +685,11 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
     assert manifest["argv"][-2:] == ["-c", "raise SystemExit(7)"]
     assert manifest["scope_memory_peak_bytes"] == 123456
     assert manifest["peak_source"] == "memory.peak"
+    assert manifest["resource_usage"]["wall_seconds"] == pytest.approx(12.5)
+    assert manifest["resource_usage"]["average_effective_cores"] == pytest.approx(
+        2.0
+    )
+    assert manifest["resource_usage"]["io_write_bytes"] == 2048
     assert manifest["scope"]["events_source"] == "memory.events"
     assert (
         manifest["parent_slice"]["events_source"] == "memory.events.local"
