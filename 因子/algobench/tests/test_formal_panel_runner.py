@@ -155,6 +155,41 @@ def test_event_replay_mode_is_part_of_day_fingerprint():
     }
 
 
+def test_response_execution_mode_is_part_of_day_fingerprint():
+    identity = {"version": "universe-v1", "fingerprint": "universe-hash"}
+    legacy_engine = _FakeEngine()
+    legacy_engine.config = SimpleNamespace(
+        config_hash="engine-config",
+        response_execution_mode="legacy",
+    )
+    optimized_engine = _FakeEngine()
+    optimized_engine.config = SimpleNamespace(
+        config_hash="engine-config",
+        response_execution_mode="optimized",
+    )
+
+    legacy = _day_fingerprint(
+        date=DAY1,
+        phase="evaluation",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=legacy_engine,
+        formal_columns=FORMAL_COLUMNS,
+    )
+    optimized = _day_fingerprint(
+        date=DAY1,
+        phase="evaluation",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=optimized_engine,
+        formal_columns=FORMAL_COLUMNS,
+    )
+
+    assert legacy["response_execution_mode"] == "legacy"
+    assert optimized["response_execution_mode"] == "optimized"
+    assert legacy["fingerprint"] != optimized["fingerprint"]
+
+
 @dataclass(frozen=True)
 class _FakeConfig:
     output_root: Path

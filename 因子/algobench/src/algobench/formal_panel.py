@@ -84,6 +84,7 @@ from .formal_pair_execution import (
 )
 from .formal_pair_stream import ReducedPairCandidateSource
 from .formal_placebo import read_placebo_sufficient, write_placebo_sufficient
+from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
     DEFAULT_FORMAL_EVALUATION_CONFIG,
@@ -690,6 +691,7 @@ class FormalPanelConsumer:
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
     event_replay_mode: str = "legacy"
+    response_execution_mode: str = "legacy"
     derived_scratch_root: Path | None = None
     derived_run_id: str = ""
     profile_code: str = ""
@@ -721,6 +723,19 @@ class FormalPanelConsumer:
                 + ", ".join(EVENT_REPLAY_MODES)
             )
         object.__setattr__(self, "event_replay_mode", replay_mode)
+        response_mode = str(
+            self.response_execution_mode
+        ).strip().lower()
+        if response_mode not in RESPONSE_EXECUTION_MODES:
+            raise ValueError(
+                "response_execution_mode must be one of: "
+                + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+            )
+        object.__setattr__(
+            self,
+            "response_execution_mode",
+            response_mode,
+        )
         profile_code = str(self.profile_code).strip()
         profile_date = str(self.profile_date).strip()
         profile_output = self.profile_output
@@ -818,6 +833,7 @@ class FormalPanelConsumer:
             self.train_artifact_mode,
             self.pair_scoring_mode,
             self.event_replay_mode,
+            self.response_execution_mode,
             self.window_spec,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
@@ -1121,6 +1137,7 @@ def _cached_engine(
     train_artifact_mode: str,
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
+    response_execution_mode: str = "legacy",
     window_spec: FactorWindowSpec = default_factor_window_spec(),
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
@@ -1138,6 +1155,7 @@ def _cached_engine(
             train_artifact_mode=train_artifact_mode,
             pair_scoring_mode=pair_scoring_mode,
             event_replay_mode=event_replay_mode,
+            response_execution_mode=response_execution_mode,
             window_spec=window_spec,
         ),
     )
@@ -1246,6 +1264,7 @@ def run_formal_panel(
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
+    response_execution_mode: str = "legacy",
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     query_data_time_upper_bound: wall_time | str | None = None,
@@ -1278,6 +1297,12 @@ def run_formal_panel(
         raise ValueError(
             "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
         )
+    response_mode = str(response_execution_mode).strip().lower()
+    if response_mode not in RESPONSE_EXECUTION_MODES:
+        raise ValueError(
+            "response_execution_mode must be one of: "
+            + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+        )
     current_engine = engine or FormalFactorEngine.from_defaults(
         config=EngineConfig(
             output_root=root,
@@ -1285,6 +1310,7 @@ def run_formal_panel(
             train_artifact_mode=artifact_mode,
             pair_scoring_mode=scoring_mode,
             event_replay_mode=replay_mode,
+            response_execution_mode=response_mode,
         )
     )
     window_spec = getattr(
@@ -1511,6 +1537,7 @@ def run_formal_panel(
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
                 event_replay_mode=replay_mode,
+                response_execution_mode=response_mode,
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_id,
                 profile_code=profile_code,
@@ -2170,6 +2197,7 @@ def run_formal_windows(
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
+    response_execution_mode: str = "legacy",
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     profile_code: str = "",
@@ -2277,6 +2305,12 @@ def run_formal_windows(
         raise ValueError(
             "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
         )
+    response_mode = str(response_execution_mode).strip().lower()
+    if response_mode not in RESPONSE_EXECUTION_MODES:
+        raise ValueError(
+            "response_execution_mode must be one of: "
+            + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+        )
     bucket_count = int(derived_bucket_count)
     if bucket_count <= 0:
         raise ValueError("derived_bucket_count must be positive")
@@ -2371,6 +2405,7 @@ def run_formal_windows(
                     train_artifact_mode=artifact_mode,
                     pair_scoring_mode=scoring_mode,
                     event_replay_mode=replay_mode,
+                    response_execution_mode=response_mode,
                     window_spec=window,
                 ),
             )
@@ -2732,6 +2767,7 @@ def run_formal_windows(
                 train_artifact_mode=artifact_mode,
                 pair_scoring_mode=scoring_mode,
                 event_replay_mode=replay_mode,
+                response_execution_mode=response_mode,
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_ids[window.window_id],
                 profile_code=profile_code,
@@ -3775,6 +3811,9 @@ def _day_fingerprint(
         "engine_config_hash": engine.config.config_hash,
         "event_replay_mode": str(
             getattr(engine.config, "event_replay_mode", "legacy")
+        ),
+        "response_execution_mode": str(
+            getattr(engine.config, "response_execution_mode", "legacy")
         ),
         "train_artifact_mode": str(train_artifact_mode),
         "train_artifact_schema": artifact_schema,

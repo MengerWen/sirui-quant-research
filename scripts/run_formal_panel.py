@@ -39,6 +39,9 @@ from algobench.formal_day_buckets import (  # noqa: E402
     DEFAULT_DERIVED_BUCKET_COUNT,
 )
 from algobench.formal_event_replay import EVENT_REPLAY_MODES  # noqa: E402
+from algobench.formal_response_engine import (  # noqa: E402
+    RESPONSE_EXECUTION_MODES,
+)
 from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
@@ -153,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=EVENT_REPLAY_MODES,
         default="legacy",
         help="prestate/lifecycle replay path; legacy remains the safe default",
+    )
+    parser.add_argument(
+        "--response-execution-mode",
+        choices=tuple(sorted(RESPONSE_EXECUTION_MODES)),
+        default="legacy",
+        help="response evaluator path; legacy remains the safe default",
     )
     parser.add_argument(
         "--codes",
@@ -293,6 +302,7 @@ def main(argv: list[str] | None = None) -> int:
         train_artifact_mode=args.train_artifact_mode,
         pair_scoring_mode=args.pair_scoring_mode,
         event_replay_mode=args.event_replay_mode,
+        response_execution_mode=args.response_execution_mode,
         derived_scratch_root=args.derived_scratch_root,
         derived_bucket_count=args.derived_bucket_count,
         profile_code=args.profile_code or "",

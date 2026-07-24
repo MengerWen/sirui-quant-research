@@ -10,6 +10,7 @@ source scripts/server-env.sh
 : "${SIRUI_CANARY_SCRATCH_ROOT:?fresh absolute canary scratch root is required}"
 : "${SIRUI_CANARY_DATE:?one explicit YYYY-MM-DD canary date is required}"
 : "${SIRUI_CANARY_CODES:?one or more comma-separated SZSE codes are required}"
+: "${SIRUI_RESPONSE_EXECUTION_MODE:?legacy or optimized is required}"
 : "${SIRUI_EXPECTED_REVISION:?expected git revision is required}"
 : "${SIRUI_SOURCE_CALIBRATION_OUTPUT_ROOT:?frozen calibration root is required}"
 : "${SIRUI_SOURCE_CALIBRATION_RUN_ID:?frozen calibration run id is required}"
@@ -34,6 +35,7 @@ case "$SCRATCH_ROOT" in /*) ;; *) echo "canary scratch must be absolute" >&2; ex
 [[ "$RUN_ID" =~ ^formal_response_canary_[0-9]{8}T[0-9]{6}Z_${SHORT_REVISION}$ ]]
 [[ "$SIRUI_CANARY_DATE" =~ ^2026-(04|05|06)-[0-9]{2}$ ]]
 [[ "$SIRUI_CANARY_CODES" =~ ^[0-9]{6}(,[0-9]{6})*$ ]]
+[[ "$SIRUI_RESPONSE_EXECUTION_MODE" =~ ^(legacy|optimized)$ ]]
 test ! -e "$STUDY_ROOT"
 test ! -e "$SCRATCH_ROOT"
 test -d "$SIRUI_SOURCE_CALIBRATION_OUTPUT_ROOT"
@@ -69,6 +71,7 @@ python -u scripts/run_formal_panel.py \
   --train-artifact-mode sufficient \
   --pair-scoring-mode stream \
   --event-replay-mode fused \
+  --response-execution-mode "$SIRUI_RESPONSE_EXECUTION_MODE" \
   --evaluation-config "$EVALUATION_CONFIG" \
   --evaluation-id intraday_open3m_vwap0944_0945_v1 \
   --registry "$REGISTRY" \
