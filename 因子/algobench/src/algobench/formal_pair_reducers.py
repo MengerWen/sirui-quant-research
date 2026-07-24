@@ -674,7 +674,10 @@ class PairReducerSink:
                         index=True, deep=True
                     ).sum()
                 )
-                if isinstance(market_impacts, pd.DataFrame)
+                if (
+                    isinstance(market_impacts, pd.DataFrame)
+                    and not market_impacts.empty
+                )
                 else 0
             )
             artifacts = replace(

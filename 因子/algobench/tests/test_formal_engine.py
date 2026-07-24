@@ -1089,6 +1089,14 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     assert result.pair_reduction_telemetry[
         "response_candidate_list_count"
     ] == 0
+    assert result.pair_reduction_telemetry[
+        "market_impacts_dataframe_retained_bytes"
+    ] == 0
+    assert result.pair_reduction_telemetry[
+        "pair_response_simultaneous_retained_bytes"
+    ] == result.pair_reduction_telemetry[
+        "pair_stock_context_retained_bytes"
+    ]
     assert result.exactness_evidence["schema_version"] == (
         "formal-shared-artifact-exactness-v1"
     )
