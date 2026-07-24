@@ -1,5 +1,14 @@
 # 2026Q2 日内正式因子 Scorer 与 Response 全流程性能优化 Implementation Plan
 
+> **2026-07-24 superseded note（执行优先级最高）：** 本文件的 Tasks 0–11
+> 及“删除中等股票重复验收”的 scope change 继续有效；剩余 Tasks 12–14 已由
+> `PLAN/2026-07-24-Task12核对与单日正式测速最高效率续跑实施计划.md`
+> 完整取代。后续不得为每个 canary 复制 calibration handoff，不得使用
+> `run_single_day_benchmark.sh` 执行本轮正式单日，也不得把 `/tmp` 输出的三股
+> exactness wall 当作正式性能。正式 2026-04-01 output 必须写 S3FS，scratch 才写
+> `/tmp`；compact summaries 成功复制到本地后，服务器 runtime、canary、正式单日
+> raw results 均按新计划删除。Q2 用户 Gate 保持不变，未经另行批准不得启动 Q2。
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 >
 > **给实施 Codex：** 必须在用户指定仓库的 `main` 分支中使用 `executing-plans` 技能逐任务实施，不新建 workspace、worktree 或分支。每个任务必须先完成相应的结构/回归检查、确认失败原因、完成最小实现、运行指定测试并独立提交。任何真实样本 exactness、schema、inventory、calibration handoff、错误持久化或资源检查失败时必须暂停。不得在完整单日中跳过重股票，不得通过缩小正式研究范围、改变数学定义或关闭正式因子换取速度。完成 3 只真实小股票旧新算法比较，以及新算法完整 2026-04-01 单日验收后，必须等待用户明确批准，才能启动 2026Q2 三个月正式运行。
@@ -2418,7 +2427,7 @@ python -m pytest lv2_snapshot_workspace/tests -q
 git commit -am "test: close formal response integration regressions"
 ```
 
-### Task 12：服务器部署并比较少量真实小股票
+### Task 12：服务器部署并比较少量真实小股票（已由新计划取代，禁止按本节执行）
 
 **Files:**
 
@@ -2494,7 +2503,7 @@ git add PLAN/evidence/<small-stock-comparison-summary>.json
 git commit -m "docs: record real small-stock legacy optimized comparison"
 ```
 
-### Task 13：完整 2026-04-01 单日真实验收
+### Task 13：完整 2026-04-01 单日真实验收（已由新计划取代，禁止按本节执行）
 
 **Files:**
 
@@ -2622,7 +2631,7 @@ git add PLAN/evidence/<20260401-full-summary>.json \
 git commit -m "docs: record full 20260401 scorer acceptance"
 ```
 
-### Task 14：用户 Gate 和 Q2 启动准备
+### Task 14：用户 Gate 和 Q2 启动准备（已由新计划取代，Gate 本身保留）
 
 **Files:**
 
@@ -2652,7 +2661,8 @@ git commit -m "docs: record full 20260401 scorer acceptance"
 - 不运行 labels；
 - 不启动 Q2；
 - 不归档停止 run；
-- 不删除 canary artifacts。
+- raw canary 的旧“不得删除”要求已 superseded；新计划要求先固化 compact
+  summary，再删除服务器 raw canary/runtime/full-day artifacts。
 
 **Step 3: 只有批准后更新 launcher**
 

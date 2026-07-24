@@ -1,6 +1,15 @@
 # Formal zero-pair / streaming rollout checklist
 
-更新时间：2026-07-22
+更新时间：2026-07-24
+
+> **当前 response acceptance 执行覆盖：**
+> `2026-07-24-Task12核对与单日正式测速最高效率续跑实施计划.md` 是本轮
+> Task 12–14 的唯一执行顺序。三股 exactness 直接读取同一最小 runtime，不创建
+> calibration handoff copy；其 output/scratch 位于 `/tmp` 且只证明正确性。
+> 完整 2026-04-01 optimized 单日的 output 必须位于 S3FS，scratch 位于 `/tmp`，
+> 不得使用旧 `run_single_day_benchmark.sh`。compact evidence 回传并验证后，服务
+> 器 raw canary、runtime 和 full-day 结果必须删除。下文 2020–2022 训练期记录仅是
+> 历史证据，不覆盖本轮命令、存储或清理规则；Q2 仍停在用户 Gate。
 
 ## 当前结论
 

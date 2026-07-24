@@ -1,5 +1,15 @@
 # 正式因子服务器执行顺序
 
+> **2026-07-24 response acceptance 覆盖规则：** 本轮 2026Q2 日内 response
+> 剩余验收只执行
+> `2026-07-24-Task12核对与单日正式测速最高效率续跑实施计划.md`。原 RUNBOOK
+> 中的训练 benchmark、完整 handoff copy、旧 canary 保留和旧单日 wrapper 命令
+> 均不得用于本轮 Task 12/13。三股 legacy/optimized 只在 `/tmp` 临时根核对；
+> 正式 2026-04-01 optimized output 写
+> `/home/wenjie/hdd-store` 的 S3FS，scratch 写 `/tmp`。两份 compact JSON
+> 回传本地并验证后删除本轮服务器 raw results、runtime 和旧无效 canary。
+> 中等股票重复验收继续删除；正式 Q2 未获批准，必须停在用户 Gate。
+
 本 RUNBOOK 把“本地代码完成”“服务器 smoke”“服务器正式验收”“参数人工冻结”“全量生产”分成五道门。第 8 步以后按**人工启动块**计数：每个编号中的 bash block 整块复制执行，以尽量少的人工启动完成尽量多的可还原工作；块内仍保留有依赖顺序的原子命令和 fail-closed 校验，不用后台并发掩盖失败。业务代码不得依赖示例服务器路径。每个新 shell 先把 `SIRUI_REPO_ROOT` 指向实际 checkout，`cd` 到仓库根后再 `source scripts/server-env.sh`；不得在 `因子/algobench` 等子目录直接使用相对 `source`。
 
 ## 当前证据边界（2026-07-22）
