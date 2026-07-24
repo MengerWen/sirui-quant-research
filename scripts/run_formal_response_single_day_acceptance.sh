@@ -40,9 +40,13 @@ test ! -e "$STUDY_ROOT"
 test ! -e "$SCRATCH_ROOT"
 test -d "$RUNTIME_ROOT"
 
-OUTPUT_FILESYSTEM="$(stat -f -c %T "$(dirname "$STUDY_ROOT")")"
-SCRATCH_FILESYSTEM="$(stat -f -c %T /tmp)"
-RUNTIME_FILESYSTEM="$(stat -f -c %T "$RUNTIME_ROOT")"
+filesystem_type() {
+  findmnt -n -o FSTYPE -T "$1" | head -n 1
+}
+
+OUTPUT_FILESYSTEM="$(filesystem_type "$(dirname "$STUDY_ROOT")")"
+SCRATCH_FILESYSTEM="$(filesystem_type /tmp)"
+RUNTIME_FILESYSTEM="$(filesystem_type "$RUNTIME_ROOT")"
 test "$OUTPUT_FILESYSTEM" = "fuse.s3fs"
 test "$SCRATCH_FILESYSTEM" = "tmpfs"
 test "$RUNTIME_FILESYSTEM" = "fuse.s3fs"
@@ -115,8 +119,8 @@ done < <(
 )
 
 mkdir -p "$STUDY_ROOT" "$SCRATCH_ROOT"
-test "$(stat -f -c %T "$STUDY_ROOT")" = "fuse.s3fs"
-test "$(stat -f -c %T "$SCRATCH_ROOT")" = "tmpfs"
+test "$(filesystem_type "$STUDY_ROOT")" = "fuse.s3fs"
+test "$(filesystem_type "$SCRATCH_ROOT")" = "tmpfs"
 export SIRUI_OUTPUT_ROOT="$STUDY_ROOT"
 export SIRUI_SCRATCH_ROOT="$SCRATCH_ROOT"
 

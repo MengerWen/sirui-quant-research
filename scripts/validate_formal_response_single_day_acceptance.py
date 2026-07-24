@@ -152,7 +152,7 @@ def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> None:
 
 def _filesystem_type(path: Path) -> str:
     completed = subprocess.run(
-        ["stat", "-f", "-c", "%T", str(path)],
+        ["findmnt", "-n", "-o", "FSTYPE", "-T", str(path)],
         check=True,
         capture_output=True,
         text=True,

@@ -55,6 +55,8 @@ def test_launcher_is_one_optimized_formal_storage_run() -> None:
     assert '[[ "$SCRATCH_ROOT" == /tmp/* ]]' in text
     assert 'test "$OUTPUT_FILESYSTEM" = "fuse.s3fs"' in text
     assert 'test "$RUNTIME_FILESYSTEM" = "fuse.s3fs"' in text
+    assert "findmnt -n -o FSTYPE -T" in text
+    assert "stat -f -c %T" not in text
     assert "--memory-max 100G" in text
     assert "--workers 2" in text
     assert "--compute-workers 16" in text
