@@ -1,0 +1,262 @@
+{
+  "schema_version": "formal-response-performance-baseline-v1",
+  "created_at": "2026-07-24T15:27:48.5974568+08:00",
+  "status": "frozen",
+  "purpose": "Freeze the pre-implementation identity, formal inventory, consumer-required input intervals, stopped-run evidence, and response-index capacity assumptions.",
+  "implementation_identity": {
+    "branch": "codex/formal-response-performance",
+    "worktree_initial_revision": "bb560498e4d2b8a7b68690f9ce37d9f77a033887",
+    "code_baseline_revision": "a4f9d35eb14992301d4a4f2c6c8926586742d4db",
+    "post_baseline_changes_reviewed": [
+      {
+        "revision": "31fa6d0",
+        "scope": "planning documentation only"
+      },
+      {
+        "revision": "1438739",
+        "scope": "planning documentation only"
+      },
+      {
+        "revision": "5c6b8d7",
+        "scope": "planning documentation only"
+      },
+      {
+        "revision": "3a62f37",
+        "scope": "ignore pre-existing pytest temporary workspaces"
+      },
+      {
+        "revision": "bb56049",
+        "scope": "planning documentation only"
+      }
+    ],
+    "server_checkout_observed_at_freeze": {
+      "hostname": "dataserver-1",
+      "revision": "3a62f3725805763f83741ef704f4a4b37b635919",
+      "branch": "main",
+      "dirty_paths": []
+    },
+    "stopped_run": {
+      "run_id": "formal_2026q2_intraday_20260723T194346Z_a4f9d35e",
+      "revision": "a4f9d35eb14992301d4a4f2c6c8926586742d4db",
+      "formal_result_eligible": false,
+      "resume_allowed": false,
+      "merge_allowed": false
+    }
+  },
+  "formal_hashes": {
+    "study_config_hash": "b0a6c2985c74233f51212f1e2d512a4141b7b18dc8871699226b6e93a9421e17",
+    "evaluation_config_normalized_hash": "e2fd5fa497ff819544067bed0eeefb4b948f2eb285aad8003ec2ba2e7ccf0172",
+    "stopped_run_evaluation_config_hash": "798caf81143977c0cd1d0f6ba598213087e0cc31cefe289801e7ae6f7dd6b4d3",
+    "effective_registry_hash": "4b56e9b3605f43a35f2aeeb6dbf830c2634d58dfd14ef0b726394e90c2cec010",
+    "registry_overlay_hash": "79b6cf6f1ba29a1f78fc7b312cf0983e4d109e729db6a570347b645270bfcb0e",
+    "rendered_catalog_hash": "e6a89c826b620436bd2aebdd4122a96b705f423ab465b2f3405197f6eaef1633",
+    "scorer_registry_hash": "217ec79837b4b8d961cad1a66637acce16174d22f9876066ce91f27a9bd7165b"
+  },
+  "dynamic_inventory": {
+    "loader": "algobench.formal_study.load_formal_study + PreregisterCatalog.supported_specifications",
+    "base_active_records": 201,
+    "excluded_records": 27,
+    "study_active_records": 174,
+    "active_specifications": 58,
+    "active_pair_transform_specifications": 15,
+    "active_response_specifications": 9,
+    "active_response_transform_specifications": 9,
+    "excluded_base_factor_ids": [
+      "f08",
+      "f09",
+      "f48",
+      "f49",
+      "f50",
+      "f53"
+    ],
+    "active_response_specification_ids": [
+      "f42_own_bbo_v1",
+      "f42_opposite_bbo_v1",
+      "f43_default_v1",
+      "f43_formal_v2",
+      "f44_default_v1",
+      "f45_narrowing_v1",
+      "f45_widening_v1",
+      "f46_default_v1",
+      "f47_default_v1"
+    ],
+    "counts_are_production_constants": false
+  },
+  "consumer_required_intervals": {
+    "interval_semantics": {
+      "start": "inclusive",
+      "end": "exclusive",
+      "preopen_rows": "retained because they are below 09:33:00"
+    },
+    "build_labels_false": {
+      "order": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "09:33:00"
+        }
+      ],
+      "trade": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "09:33:00"
+        }
+      ],
+      "cancel": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "09:33:00"
+        }
+      ]
+    },
+    "build_labels_true": {
+      "order": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "09:33:00"
+        }
+      ],
+      "trade": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "09:33:00"
+        },
+        {
+          "start_inclusive": "09:44:00",
+          "end_exclusive": "09:45:00"
+        }
+      ],
+      "cancel": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "09:33:00"
+        }
+      ]
+    }
+  },
+  "legacy_20260401_query_baseline": {
+    "query_contract": "all three L2 tables used data_time < 09:45:00",
+    "order_rows": 28246543,
+    "trade_rows": 16620706,
+    "cancel_rows": 5690590,
+    "total_rows": 50557839,
+    "query_telemetry_sha256": "d0d60571babf504aaa1fbc2344798c1d0f79a1f273b88f53f5e4347b087ffa0a",
+    "new_interval_query_rows": null,
+    "new_interval_retained_rows": null,
+    "new_interval_discarded_rows": null,
+    "new_counts_status": "deferred until the first server canary; no extra L2 read is permitted for baseline completion"
+  },
+  "stopped_run_audit": {
+    "observation": {
+      "date_in_progress": "2026-04-01",
+      "elapsed_observation": "greater_than_5h38m",
+      "elapsed_is_complete_wall_time": false,
+      "compute_workers": 16,
+      "factor_completion_lines": 0,
+      "label_completion_lines": 1,
+      "completed_factor_stock_day_shards": 0,
+      "completed_daily_factor_shards": 0
+    },
+    "resource_snapshot": {
+      "cpu_usage_usec": 331699268942,
+      "memory_current_bytes": 44302086144,
+      "memory_peak_bytes": 44324732928,
+      "memory_max_bytes": 107374182400,
+      "pids_current": 62,
+      "oom_observed": false
+    },
+    "evaluation_guard": {
+      "start_ts": "2026-07-23T20:22:22.096925Z",
+      "end_ts": "2026-07-24T02:17:55.772612Z",
+      "exit_code": 143,
+      "termination_reason": "guard_signal",
+      "guard_error": "received signal 15",
+      "watchdog_triggered": false,
+      "sha256": "e124539fe2105e836312e545b3c94388c61b2325b729b9fe95f4d2b1a33f2cab"
+    },
+    "guard_sha256": {
+      "handoff": "b523a106ac2816ef667f62c6b6260dbd7d68722977cec12560a78f8caa496e20",
+      "observations": "b78288d446412bc07da5f0638e8d1811fec91d6a1317db5aaea8b7bc026f06f9",
+      "theta": "12ad97da6cc5665ff8fde148b4b3b15fcec52a42ca5ba6a101c58838fb7aa991",
+      "baseline": "e7e6ff8747053801b27a8752bda2bf7babe9000e5cfa65faf7335ceac36e9161",
+      "evaluation_panel": "e124539fe2105e836312e545b3c94388c61b2325b729b9fe95f4d2b1a33f2cab"
+    }
+  },
+  "diagnostic_evidence_sha256": {
+    "stock_002528": {
+      "run_id": "intraday_002528_20260401_9b8fb221",
+      "day_telemetry": "870adb14499fe617bf87b6d96115e496b4b6bfcaddcc02f7384bf85232ecb178",
+      "query_telemetry": "966180f60eaf3982dc9d59cee1bdf1835c03e798288f9ca2961cde6479a1f985"
+    },
+    "calibration_source_run": {
+      "run_id": "formal_2026q2_dual_20260723T093811Z_c7fecb61",
+      "query_telemetry": "4ec7686d5ea5f015b2767941152879ec0d6ae3f753bd2316da08f8cefc6503be",
+      "open3m_daily_telemetry": {
+        "2026-03-23": "f6cb8444bca0ac919a8d9ccd0e94012f98eaddd158186ce96c28c4c07bd7f913",
+        "2026-03-24": "18e059b2b681182ebef67923557c9c1d65fc49949974c1cd72c26fb59c3274a1",
+        "2026-03-25": "25772ac4dd4320bbc3aa03e768b9a921f980150088721bebfd2a52f74a98b03a",
+        "2026-03-26": "30484c5ba368d58ba06997a7597f15dcf539d81a682ae2544e337573364394ad",
+        "2026-03-27": "dcf7d1e1da57c303f767269d0099c538b3b4dc058c5bff085214a42c23490105"
+      }
+    }
+  },
+  "calibration_handoff_sha256": {
+    "calibration_handoff": "ab98aaa3f6be0b6a9f4b2fa843cc962e7f3f316900fb5cf90b72ec0dd4a17840",
+    "run_identity": "92e360538434b59cf2aac0eda38362d5fe84bea45e5a91681f1da7a1f3adf8c1",
+    "parameter_manifest": "fabceae843a801f29ba709918e62554dbee834e2b6a35b28efc493420d91ad26",
+    "params_frozen": "77cef841266c48a46f176c4cc78cc8ad490eaf7763ee2df061f818bea1ae126d"
+  },
+  "response_index_capacity_baseline": {
+    "assumptions": {
+      "impact_count_per_side_stress_scale": 280160,
+      "side_count": 2,
+      "rule_count": 12,
+      "top_k": 8,
+      "top_k_leaf_capacity": 524288,
+      "top_k_node_count_per_side": 1048575
+    },
+    "full_node_top_k_projected_bytes": {
+      "int32_references": {
+        "bytes": 805305600,
+        "mib": 767.999267578125
+      },
+      "int64_references": {
+        "bytes": 1610611200,
+        "mib": 1535.99853515625
+      },
+      "formula": "node_count * side_count * rule_count * K * reference_dtype_bytes",
+      "allowed_to_build": false
+    },
+    "block_tree_projection_model": {
+      "formula": "node_max_strength(float64) + optional node_argmax(int32) + shared node bounds(int32) + block offsets(int64)",
+      "block_size_64": {
+        "block_count": 4378,
+        "leaf_capacity": 8192,
+        "node_count": 16383,
+        "projected_bytes": 4884400,
+        "projected_mib": 4.6581268310546875
+      },
+      "block_size_128": {
+        "block_count": 2189,
+        "leaf_capacity": 4096,
+        "node_count": 8191,
+        "projected_bytes": 2442056,
+        "projected_mib": 2.3289260864257812
+      },
+      "block_size_256": {
+        "block_count": 1095,
+        "leaf_capacity": 2048,
+        "node_count": 4095,
+        "projected_bytes": 1220888,
+        "projected_mib": 1.1643295288085938
+      }
+    },
+    "proposed_default_block_size": 128,
+    "proposed_per_stock_index_budget_bytes": 67108864,
+    "budget_behavior": "fused exact-scan fallback; never build the index above budget"
+  },
+  "verification": {
+    "command": "python -m pytest 因子/algobench/tests/test_intraday_continuation_contract.py -q",
+    "result": "3 passed",
+    "elapsed_seconds": 1.32
+  }
+}
