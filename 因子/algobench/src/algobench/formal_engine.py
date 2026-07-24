@@ -1159,9 +1159,34 @@ def build_shared_artifacts(
     pair_candidates = graph.peek(Artifact.PAIRS)
     exactness_evidence: dict[str, object] = {}
     if capture_exactness_evidence:
+        pair_fingerprint = (
+            None
+            if pair_candidates is None
+            else getattr(
+                pair_candidates,
+                "_logical_fingerprint",
+                None,
+            )
+            or getattr(
+                pair_candidates,
+                "logical_fingerprint",
+                None,
+            )
+        )
         artifact_identities = {
             "input_events": frame_exactness_identity(events),
-            "canonical_events": frame_exactness_identity(canonical_events),
+            "canonical_events": {
+                **frame_exactness_identity(canonical_events.frame),
+                "context_rows": int(
+                    len(canonical_events.context_positions)
+                ),
+                "evidence_rows": int(
+                    len(canonical_events.evidence_positions)
+                ),
+                "future_rows": int(
+                    len(canonical_events.future_positions)
+                ),
+            },
             "evidence_events": frame_exactness_identity(
                 windows.evidence_events
             ),
@@ -1177,11 +1202,9 @@ def build_shared_artifacts(
                     if pair_candidates is None
                     else pair_candidates.stats.candidate_row_count
                 ),
-                "logical_fingerprint": str(
-                    ""
-                    if pair_candidates is None
-                    else pair_candidates.logical_fingerprint or ""
-                ),
+                    "logical_fingerprint": str(
+                        pair_fingerprint or ""
+                    ),
             },
         }
         exactness_evidence = {

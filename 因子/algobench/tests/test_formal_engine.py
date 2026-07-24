@@ -1044,6 +1044,7 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
             output_root=tmp_path / "stream",
             pair_scoring_mode="stream",
             response_execution_mode="optimized",
+            capture_exactness_evidence=True,
         ),
     )
     result = engine.run_stock_day(
@@ -1088,6 +1089,23 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     assert result.pair_reduction_telemetry[
         "response_candidate_list_count"
     ] == 0
+    assert result.exactness_evidence["schema_version"] == (
+        "formal-shared-artifact-exactness-v1"
+    )
+    assert result.exactness_evidence["artifacts_sha256"]
+    canonical = result.exactness_evidence["artifacts"][
+        "canonical_events"
+    ]
+    assert canonical["rows"] == len(_synthetic_events())
+    assert canonical["context_rows"] + canonical["evidence_rows"] + canonical[
+        "future_rows"
+    ] == canonical["rows"]
+    assert result.pair_reduction_telemetry[
+        "response_winner_exactness_sha256"
+    ]
+    assert result.pair_reduction_telemetry[
+        "response_winner_exactness_evidence"
+    ]
     transform_metrics = result.pair_reduction_telemetry["transforms"]
     assert transform_metrics
     assert any(metrics["response"] for metrics in transform_metrics.values())
