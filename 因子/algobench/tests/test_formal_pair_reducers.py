@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import json
 
 import pandas as pd
 from pandas.testing import assert_frame_equal
@@ -271,3 +272,71 @@ def test_plan_deduplicates_identical_signatures_and_fixed_burst_horizon():
     assert len(plan.group_specs) == 2
     assert len(plan.burst_specs) == 1
     assert plan.telemetry_counts["pair_reduction_signature_count"] == 1
+
+
+def test_response_plan_groups_only_by_semantic_dependencies():
+    own = replace(
+        PARAMS,
+        registered_logic="best_quote_response_own_bbo",
+        c_price=2.0,
+        c_quantity_reduction=3.0,
+        c_queue_improvement=4.0,
+    )
+    unrelated_change = replace(
+        own,
+        theta_bbo_ticks=99.0,
+        theta_chain_length=88.0,
+        group_max_orders=9,
+    )
+    related_change = replace(own, c_price=2.5)
+    plan = PairReductionPlan.from_parameter_specs(
+        [
+            ("best_quote_response", own),
+            ("best_quote_response", unrelated_change),
+            ("best_quote_response", related_change),
+        ]
+    )
+
+    assert len(plan.transform_specs) == 3
+    assert len(plan.response_plan.outputs) == 3
+    assert len(plan.response_plan.kernel_signatures) == 1
+    assert len(plan.response_plan.rule_specs) == 2
+    assert len(plan.response_plan.compute_groups) == 2
+    manifest = plan.response_plan.manifest
+    assert manifest["response_output_count"] == 3
+    assert manifest["response_compute_group_count"] == 2
+    assert len(manifest["output_to_compute_group"]) == 3
+    assert len(set(manifest["output_to_compute_group"].values())) == 2
+    json.dumps(manifest, sort_keys=True)
+
+
+def test_response_plan_keeps_rule_and_kernel_semantics_distinct():
+    own = replace(
+        PARAMS,
+        registered_logic="best_quote_response_own_bbo",
+    )
+    opposite = replace(
+        PARAMS,
+        registered_logic="best_quote_response_opposite_bbo",
+    )
+    slower = replace(own, theta_wall_seconds=2.0)
+    plan = PairReductionPlan.from_parameter_specs(
+        [
+            ("best_quote_response", own),
+            ("best_quote_response", opposite),
+            ("best_quote_response", slower),
+        ]
+    )
+
+    assert len(plan.response_plan.outputs) == 3
+    assert len(plan.response_plan.kernel_signatures) == 2
+    assert len(plan.response_plan.rule_specs) == 4
+    assert len(plan.response_plan.compute_groups) == 3
+    assert {
+        rule.response_kind for rule in plan.response_plan.rule_specs
+    } == {
+        "own_bbo_aggressive",
+        "own_bbo_retreat",
+        "opponent_bbo_away",
+        "opponent_bbo_toward",
+    }

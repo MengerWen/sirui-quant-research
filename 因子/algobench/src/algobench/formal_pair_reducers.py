@@ -20,6 +20,13 @@ from .formal_pairing import (
     reduce_local_best,
     score_candidate_components,
 )
+from .formal_response_engine import (
+    ResponseComputeGroup,
+    ResponseKernelSignature,
+    ResponseOutputSpec,
+    ResponseReductionPlan,
+    response_reduction_semantics,
+)
 
 
 GROUP_PAIR_LOGICS = frozenset(
@@ -134,6 +141,9 @@ class PairReductionPlan:
     group_specs: tuple[GroupReductionSpec, ...] = ()
     burst_specs: tuple[BurstReductionSpec, ...] = ()
     transform_specs: tuple[TransformReductionSpec, ...] = ()
+    response_plan: ResponseReductionPlan = field(
+        default_factory=ResponseReductionPlan
+    )
 
     @classmethod
     def from_parameter_specs(
@@ -180,11 +190,69 @@ class PairReductionPlan:
                         signature=common,
                     )
                 )
+        ordered_transforms = tuple(sorted(transforms))
+        response_outputs: list[ResponseOutputSpec] = []
+        for transform in ordered_transforms:
+            if not _is_response_logic(transform.base_logic):
+                continue
+            evaluator, action_profile, rules = response_reduction_semantics(
+                transform.base_logic,
+                transform.params,
+            )
+            kernel = ResponseKernelSignature.from_parameters(transform.params)
+            compute_group = ResponseComputeGroup(
+                base_logic=transform.base_logic,
+                evaluator=evaluator,
+                pair_score_signature=transform.signature.cache_key,
+                kernel_signature=kernel,
+                action_profile_signature=action_profile,
+                rule_specs=rules,
+            )
+            response_outputs.append(
+                ResponseOutputSpec(
+                    output_identity=transform.identity,
+                    base_logic=transform.base_logic,
+                    registered_logic=str(
+                        getattr(transform.params, "registered_logic", "")
+                    ),
+                    compute_group=compute_group,
+                )
+            )
+        response_outputs_tuple = tuple(sorted(response_outputs))
+        response_plan = ResponseReductionPlan(
+            kernel_signatures=tuple(
+                sorted(
+                    {
+                        output.compute_group.kernel_signature
+                        for output in response_outputs_tuple
+                    }
+                )
+            ),
+            rule_specs=tuple(
+                sorted(
+                    {
+                        rule
+                        for output in response_outputs_tuple
+                        for rule in output.compute_group.rule_specs
+                    }
+                )
+            ),
+            compute_groups=tuple(
+                sorted(
+                    {
+                        output.compute_group
+                        for output in response_outputs_tuple
+                    }
+                )
+            ),
+            outputs=response_outputs_tuple,
+        )
         return cls(
             signatures=tuple(sorted(signatures)),
             group_specs=tuple(sorted(groups)),
             burst_specs=tuple(sorted(bursts)),
-            transform_specs=tuple(sorted(transforms)),
+            transform_specs=ordered_transforms,
+            response_plan=response_plan,
         )
 
     @property
@@ -195,6 +263,11 @@ class PairReductionPlan:
                 "pair_reduction_group_count": len(self.group_specs),
                 "pair_reduction_burst_count": len(self.burst_specs),
                 "pair_reduction_transform_count": len(self.transform_specs),
+                **{
+                    name: int(value)
+                    for name, value in self.response_plan.manifest.items()
+                    if name.endswith("_count")
+                },
             }
         )
 
@@ -790,6 +863,7 @@ class PairReducerSink:
                 if self._pair_stock_context is not None
                 else 0
             ),
+            "response_plan": dict(self.plan.response_plan.manifest),
             "signatures": {
                 _signature_label(signature): {
                     **{name: float(value) for name, value in metrics.items()},

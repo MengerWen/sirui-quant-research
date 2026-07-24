@@ -27,6 +27,280 @@ _IMPACT_COMMON_NUMERIC_COLUMNS = (
     "short_volatility",
     "normal_volatility",
 )
+RESPONSE_EVALUATOR_IMPACT = "market_impact_exact_v1"
+RESPONSE_EVALUATOR_QUEUE_LEGACY = "queue_dilution_legacy_v1"
+RESPONSE_EVALUATOR_UNEXPECTED = "unexpected_response_v1"
+
+
+@dataclass(frozen=True, order=True)
+class ResponseKernelSignature:
+    theta_wall_seconds: float
+    theta_events: float
+    p: float
+
+    @classmethod
+    def from_parameters(cls, params: object) -> "ResponseKernelSignature":
+        return cls(
+            theta_wall_seconds=float(
+                getattr(params, "theta_wall_seconds")
+            ),
+            theta_events=float(getattr(params, "theta_events")),
+            p=float(getattr(params, "p")),
+        )
+
+
+@dataclass(frozen=True, order=True)
+class ResponseRuleSpec:
+    strength_column: str
+    action_mode: str
+    response_kind: str
+
+
+@dataclass(frozen=True, order=True)
+class ResponseActionProfileSignature:
+    semantics: str
+    c_price: float = 0.0
+    c_quantity_reduction: float = 0.0
+    c_queue_improvement: float = 0.0
+    calibration: str = ""
+
+
+@dataclass(frozen=True, order=True)
+class ResponseComputeGroup:
+    base_logic: str
+    evaluator: str
+    pair_score_signature: tuple[object, ...]
+    kernel_signature: ResponseKernelSignature
+    action_profile_signature: ResponseActionProfileSignature
+    rule_specs: tuple[ResponseRuleSpec, ...]
+
+
+@dataclass(frozen=True, order=True)
+class ResponseOutputSpec:
+    output_identity: tuple[object, ...]
+    base_logic: str
+    registered_logic: str
+    compute_group: ResponseComputeGroup
+
+
+@dataclass(frozen=True)
+class ResponseReductionPlan:
+    kernel_signatures: tuple[ResponseKernelSignature, ...] = ()
+    rule_specs: tuple[ResponseRuleSpec, ...] = ()
+    compute_groups: tuple[ResponseComputeGroup, ...] = ()
+    outputs: tuple[ResponseOutputSpec, ...] = ()
+
+    @property
+    def manifest(self) -> Mapping[str, object]:
+        group_ids = {
+            group: f"response_compute_group_{position:03d}"
+            for position, group in enumerate(self.compute_groups)
+        }
+        output_rows = []
+        output_to_group: dict[str, str] = {}
+        for position, output in enumerate(self.outputs):
+            output_id = (
+                f"response_output_{position:03d}:"
+                f"{output.base_logic}:{output.registered_logic}"
+            )
+            compute_group_id = group_ids[output.compute_group]
+            output_rows.append(
+                {
+                    "output_id": output_id,
+                    "base_logic": output.base_logic,
+                    "registered_logic": output.registered_logic,
+                    "output_identity": output.output_identity,
+                    "compute_group_id": compute_group_id,
+                }
+            )
+            output_to_group[output_id] = compute_group_id
+        return {
+            "response_output_count": len(self.outputs),
+            "response_kernel_signature_count": len(
+                self.kernel_signatures
+            ),
+            "response_rule_count": len(self.rule_specs),
+            "response_compute_group_count": len(self.compute_groups),
+            "outputs": output_rows,
+            "output_to_compute_group": output_to_group,
+        }
+
+
+def response_reduction_semantics(
+    base_logic: str,
+    params: object,
+) -> tuple[
+    str,
+    ResponseActionProfileSignature,
+    tuple[ResponseRuleSpec, ...],
+]:
+    """Return only parameters and rules that affect response traversal."""
+
+    logic = str(base_logic)
+    registered_logic = str(getattr(params, "registered_logic", ""))
+    if (
+        logic == "queue_dilution_response"
+        and registered_logic != "queue_dilution_response_formal"
+    ):
+        return (
+            RESPONSE_EVALUATOR_QUEUE_LEGACY,
+            ResponseActionProfileSignature(
+                semantics=RESPONSE_EVALUATOR_QUEUE_LEGACY,
+                c_queue_improvement=float(
+                    getattr(params, "c_queue_improvement")
+                ),
+            ),
+            (),
+        )
+    rules_by_logic: dict[str, tuple[tuple[str, str, str], ...]] = {
+        "depletion_or_large_trade_response": (
+            (
+                "aggressive_trade_pressure_strength",
+                "aggressive",
+                "trade_pressure_aggressive",
+            ),
+            (
+                "retreat_trade_pressure_strength",
+                "retreat",
+                "trade_pressure_retreat",
+            ),
+        ),
+        "imbalance_flip_response": (
+            (
+                "aggressive_imbalance_flip_strength",
+                "aggressive",
+                "imbalance_flip_aggressive",
+            ),
+            (
+                "retreat_imbalance_flip_strength",
+                "retreat",
+                "imbalance_flip_retreat",
+            ),
+        ),
+        "volatility_jump_response": (
+            ("volatility_jump_strength", "retreat", "volatility_jump"),
+        ),
+        "queue_dilution_response": (
+            ("queue_dilution_strength", "queue", "queue_dilution"),
+        ),
+    }
+    if logic == "best_quote_response":
+        if registered_logic == "best_quote_response_own_bbo":
+            raw_rules = (
+                (
+                    "own_bbo_aggressive_strength",
+                    "aggressive",
+                    "own_bbo_aggressive",
+                ),
+                (
+                    "own_bbo_retreat_strength",
+                    "retreat",
+                    "own_bbo_retreat",
+                ),
+            )
+        elif registered_logic == "best_quote_response_opposite_bbo":
+            raw_rules = (
+                (
+                    "opponent_bbo_away_strength",
+                    "aggressive",
+                    "opponent_bbo_away",
+                ),
+                (
+                    "opponent_bbo_toward_strength",
+                    "retreat",
+                    "opponent_bbo_toward",
+                ),
+            )
+        else:
+            raise ValueError(
+                "best_quote_response requires own_bbo or opposite_bbo logic"
+            )
+    elif logic == "spread_regime_response":
+        if registered_logic == "spread_narrowing_response":
+            raw_rules = (
+                (
+                    "spread_narrowing_strength",
+                    "aggressive",
+                    "spread_narrowing",
+                ),
+            )
+        elif registered_logic == "spread_widening_response":
+            raw_rules = (
+                (
+                    "spread_widening_strength",
+                    "retreat",
+                    "spread_widening",
+                ),
+            )
+        else:
+            raise ValueError(
+                "spread_regime_response requires narrowing or widening logic"
+            )
+    elif logic == "unexpected_response":
+        raw_rules = (
+            (
+                "own_bbo_aggressive_strength",
+                "aggressive",
+                "own_bbo_aggressive",
+            ),
+            (
+                "own_bbo_retreat_strength",
+                "retreat",
+                "own_bbo_retreat",
+            ),
+            (
+                "opponent_bbo_away_strength",
+                "aggressive",
+                "opponent_bbo_away",
+            ),
+            (
+                "opponent_bbo_toward_strength",
+                "retreat",
+                "opponent_bbo_toward",
+            ),
+            ("queue_dilution_strength", "queue", "queue_dilution"),
+            *rules_by_logic["depletion_or_large_trade_response"],
+            (
+                "spread_narrowing_strength",
+                "aggressive",
+                "spread_narrowing",
+            ),
+            (
+                "spread_widening_strength",
+                "retreat",
+                "spread_widening",
+            ),
+            *rules_by_logic["imbalance_flip_response"],
+            *rules_by_logic["volatility_jump_response"],
+        )
+    elif logic in rules_by_logic:
+        raw_rules = rules_by_logic[logic]
+    else:
+        raise ValueError(f"unsupported response reduction logic: {logic!r}")
+    evaluator = (
+        RESPONSE_EVALUATOR_UNEXPECTED
+        if logic == "unexpected_response"
+        else RESPONSE_EVALUATOR_IMPACT
+    )
+    return (
+        evaluator,
+        ResponseActionProfileSignature(
+            semantics="replacement_action_profile_v1",
+            c_price=float(getattr(params, "c_price")),
+            c_quantity_reduction=float(
+                getattr(params, "c_quantity_reduction")
+            ),
+            c_queue_improvement=float(
+                getattr(params, "c_queue_improvement")
+            ),
+            calibration=(
+                str(getattr(params, "calibration"))
+                if evaluator == RESPONSE_EVALUATOR_UNEXPECTED
+                else ""
+            ),
+        ),
+        tuple(ResponseRuleSpec(*rule) for rule in raw_rules),
+    )
 
 
 def _readonly(values: np.ndarray) -> np.ndarray:

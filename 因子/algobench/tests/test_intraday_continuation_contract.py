@@ -5,11 +5,29 @@ import json
 from pathlib import Path
 import sys
 
+from algobench.formal_engine import (
+    PreregisterCatalog,
+    required_historical_baseline_kinds,
+)
+from algobench.formal_pair_reducers import (
+    TRANSFORM_PAIR_LOGICS,
+    _is_response_logic,
+)
+from algobench.formal_scorers import build_formal_scorer_registry
+from algobench.formal_study import load_formal_study
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNNER = REPO_ROOT / "scripts" / "run_2026q2_intraday_continuation.sh"
 CANARY = REPO_ROOT / "scripts" / "run_formal_response_canary.sh"
 HANDOFF = REPO_ROOT / "scripts" / "import_intraday_calibration_handoff.py"
+STUDY_CONFIG = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_2026q2.yaml"
+)
 
 
 def _load_handoff():
@@ -58,6 +76,39 @@ def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():
     assert "factor_preregister_2026q2_intraday.yaml" in text
     assert "--evaluation-id intraday_open3m_vwap0944_0945_v1" in text
     assert "--specification" not in text
+
+
+def test_intraday_active_response_inventory_is_dynamic_and_baseline_free():
+    study = load_formal_study(STUDY_CONFIG)
+    registry = build_formal_scorer_registry()
+    catalog = PreregisterCatalog.from_path(
+        study.registry,
+        frozen_parameters_path=None,
+    )
+    specifications = catalog.supported_specifications(registry)
+    pair_transforms = tuple(
+        specification
+        for specification in specifications
+        if specification.base_logic in TRANSFORM_PAIR_LOGICS
+        and specification.matching != "match_na"
+    )
+    response_transforms = tuple(
+        specification
+        for specification in pair_transforms
+        if _is_response_logic(specification.base_logic)
+    )
+
+    assert len(specifications) == 58
+    assert sum(len(item.record_ids) for item in specifications) == 174
+    assert len(pair_transforms) == 15
+    assert len(response_transforms) == 9
+    assert all(
+        not specification.specification_id.startswith("f50_")
+        for specification in specifications
+    )
+    assert required_historical_baseline_kinds(catalog, registry) == (
+        "activity",
+    )
 
 
 def test_source_guard_evidence_requires_natural_success(tmp_path):
