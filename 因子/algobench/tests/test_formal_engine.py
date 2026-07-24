@@ -800,7 +800,45 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
     assert result.cache_counts["chain_cache_hit"] > 0
     assert result.cache_counts["cluster_cache_hit"] > 0
     assert result.cache_counts["aggregation_cache_hit"] > 0
-    assert result.cache_counts["scorer_output_cache_miss"] > 0
+    computed_count = sum(
+        item.status == "computed" for item in result.telemetry
+    )
+    assert (
+        result.cache_counts["aggregation_position_map_build_count"]
+        == 1
+    )
+    assert (
+        result.cache_counts["aggregation_score_alignment_count"]
+        == computed_count
+    )
+    assert (
+        result.cache_counts["aggregation_aligned_vector_reuse_count"]
+        == computed_count
+    )
+    assert (
+        result.cache_counts["horizon_mask_cache_miss"]
+        + result.cache_counts["horizon_mask_cache_hit"]
+        == computed_count
+    )
+    assert result.cache_counts["horizon_mask_cache_hit"] > 0
+    # This synthetic inventory has no duplicate scorer-output key: its
+    # outputs must bypass cache lookup/storage and therefore avoid cloning.
+    assert (
+        result.cache_counts[
+            "scorer_output_cache_bypass_request_count"
+        ]
+        > 0
+    )
+    assert (
+        result.cache_counts[
+            "scorer_output_cache_eligible_request_count"
+        ]
+        == 0
+    )
+    assert result.cache_counts["scorer_output_cache_miss"] == 0
+    assert result.cache_counts["scorer_output_cache_hit"] == 0
+    assert result.cache_counts["scorer_output_clone_count"] == 0
+    assert result.retained_bytes_by_cache["scorer_output"] == 0
     assert set(result.scorer_phase_seconds) == {
         "pair_batch_read",
         "pair_column_derive",

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -144,6 +145,34 @@ def test_aggregation_context_freezes_reused_stock_day_arrays():
     assert not context.amount_weight.flags.writeable
     assert not context.count_base_mask.flags.writeable
     assert not context.lifecycle_quality_mask.flags.writeable
+    assert dict(context.order_position) == {1: 0, 2: 1, 3: 2, 4: 3}
+    with pytest.raises(TypeError):
+        context.order_position[1] = 3
+
+    aligned = context.aligned_scores({1: 0.2, 4: 1.0})
+    assert not aligned.flags.writeable
+    assert aligned[0] == pytest.approx(0.2)
+    assert np.isnan(aligned[1:3]).all()
+    assert aligned[3] == pytest.approx(1.0)
+    direct = context.reduce_aligned(
+        aligned,
+        horizon_observable_mask=np.ones(4, dtype=bool),
+        coverage_thresholds=CoverageThresholds(
+            count=0.0,
+            qty=0.0,
+            amount=0.0,
+        ),
+    )
+    wrapped = context.reduce(
+        {1: 0.2, 4: 1.0},
+        horizon_observable_mask=np.ones(4, dtype=bool),
+        coverage_thresholds=CoverageThresholds(
+            count=0.0,
+            qty=0.0,
+            amount=0.0,
+        ),
+    )
+    assert direct == wrapped
 
 
 def test_horizon_is_kernel_floor_duration_and_observability_stops_at_1030():

@@ -121,6 +121,7 @@ class AggregationContext:
     """Read-only stock-day arrays reused across every specification."""
 
     order_id: np.ndarray
+    order_position: Mapping[int, int]
     submit_qty: np.ndarray
     amount_weight: np.ndarray
     count_base_mask: np.ndarray
@@ -196,6 +197,12 @@ class AggregationContext:
             values.setflags(write=False)
         return cls(
             order_id=order_id,
+            order_position=MappingProxyType(
+                {
+                    int(order_id_value): position
+                    for position, order_id_value in enumerate(order_id)
+                }
+            ),
             submit_qty=submit_qty,
             amount_weight=amount_weight,
             count_base_mask=count_base,
@@ -212,16 +219,22 @@ class AggregationContext:
         scores: Mapping[int, float] | pd.Series,
     ) -> np.ndarray:
         score_series = _score_series(scores)
-        positions = {
-            int(order_id): position
-            for position, order_id in enumerate(self.order_id)
-        }
-        unknown = set(score_series.index) - set(positions)
+        unknown = set(score_series.index) - set(self.order_position)
         if unknown:
             raise KeyError(f"scores reference unknown order ids: {sorted(unknown)}")
         aligned = np.full(len(self.order_id), np.nan, dtype=np.float64)
-        for order_id, value in score_series.items():
-            aligned[positions[int(order_id)]] = float(value)
+        positions = np.fromiter(
+            (
+                self.order_position[int(order_id)]
+                for order_id in score_series.index
+            ),
+            dtype=np.intp,
+            count=len(score_series),
+        )
+        aligned[positions] = score_series.to_numpy(
+            dtype=np.float64,
+            copy=False,
+        )
         aligned.setflags(write=False)
         return aligned
 
@@ -232,12 +245,32 @@ class AggregationContext:
         horizon_observable_mask: np.ndarray | pd.Series,
         coverage_thresholds: CoverageThresholds,
     ) -> AggregationResult:
+        return self.reduce_aligned(
+            self.aligned_scores(scores),
+            horizon_observable_mask=horizon_observable_mask,
+            coverage_thresholds=coverage_thresholds,
+        )
+
+    def reduce_aligned(
+        self,
+        aligned_scores: np.ndarray,
+        *,
+        horizon_observable_mask: np.ndarray | pd.Series,
+        coverage_thresholds: CoverageThresholds,
+    ) -> AggregationResult:
+        """Reduce one already-aligned score vector without repeating lookup."""
+
         if not isinstance(coverage_thresholds, CoverageThresholds):
             raise TypeError("coverage_thresholds must be CoverageThresholds")
         horizon = np.asarray(horizon_observable_mask, dtype=bool)
         if horizon.shape != self.order_id.shape:
             raise ValueError("horizon observable mask must match lifecycle rows")
-        score = self.aligned_scores(scores)
+        score = np.asarray(aligned_scores, dtype=np.float64)
+        if score.shape != self.order_id.shape:
+            raise ValueError("aligned score vector must match lifecycle rows")
+        invalid = np.isfinite(score) & ((score < 0.0) | (score > 1.0))
+        if np.any(invalid):
+            raise ValueError("scores must be inside [0, 1]")
         score_available = np.isfinite(score)
         quality = self.lifecycle_quality_mask & horizon
         determinable = quality & score_available
@@ -396,22 +429,40 @@ def factor_observability(
     if not isinstance(spec, HorizonSpec):
         raise TypeError("spec must be HorizonSpec")
     window = _factor_window_spec(window_spec)
-    timestamps = pd.to_datetime(anchors, errors="coerce")
-    horizon = pd.Timedelta(seconds=spec.horizon_seconds)
-
-    def observable(anchor: pd.Timestamp) -> bool:
-        if pd.isna(anchor):
-            return False
-        anchor = pd.Timestamp(anchor)
-        wall_time = anchor.time()
-        if not window.evidence_start <= wall_time < window.evidence_end_exclusive:
-            return False
-        observation_end = anchor.normalize() + _time_offset(
-            window.evidence_end_exclusive
-        )
-        return bool(anchor + horizon <= observation_end)
-
-    values = [observable(value) for value in timestamps]
+    timestamps = pd.Series(
+        pd.to_datetime(anchors, errors="coerce"),
+        index=anchors.index,
+    )
+    if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
+        # Formal inputs are exchange-local wall timestamps.  Drop only the
+        # timezone metadata so the evidence-window comparison retains those
+        # wall-clock semantics.
+        timestamps = timestamps.dt.tz_localize(None)
+    timestamp_values = timestamps.to_numpy(dtype="datetime64[ns]")
+    timestamp_ns = timestamp_values.view(np.int64)
+    valid = ~np.isnat(timestamp_values)
+    day_ns = (
+        timestamp_values.astype("datetime64[D]")
+        .astype("datetime64[ns]")
+        .view(np.int64)
+    )
+    evidence_start_ns = int(
+        pd.Timedelta(_time_offset(window.evidence_start)).value
+    )
+    evidence_end_ns = int(
+        pd.Timedelta(_time_offset(window.evidence_end_exclusive)).value
+    )
+    horizon_ns = int(
+        pd.Timedelta(seconds=spec.horizon_seconds).value
+    )
+    window_start_ns = day_ns + evidence_start_ns
+    window_end_ns = day_ns + evidence_end_ns
+    values = (
+        valid
+        & (timestamp_ns >= window_start_ns)
+        & (timestamp_ns < window_end_ns)
+        & (timestamp_ns <= window_end_ns - horizon_ns)
+    )
     return pd.Series(
         pd.array(values, dtype="boolean"),
         index=anchors.index,

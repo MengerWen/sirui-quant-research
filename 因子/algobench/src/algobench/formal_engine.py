@@ -89,7 +89,6 @@ from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .formal_scoring_workspace import (
     ScoringWorkspace,
     aggregation_cache_key,
-    clone_scorer_output,
     scorer_output_cache_key,
 )
 from .paths import (
@@ -407,6 +406,13 @@ class ScorerOutput:
 
 
 ScoreFunction = Callable[[SharedArtifacts, ScoreParameters], pd.Series | ScorerOutput]
+
+
+@dataclass(frozen=True)
+class _PlannedScorerRun:
+    params: ScoreParameters
+    horizon: HorizonSpec
+    cache_key: tuple[object, ...]
 
 
 @dataclass(frozen=True)
@@ -1465,6 +1471,50 @@ class FormalFactorEngine:
             )
             phase_seconds["aggregation_total"] += aggregation_context_seconds
             workspace.add_phase("aggregation", aggregation_context_seconds)
+            workspace.record_count(
+                "aggregation_position_map_build_count"
+            )
+        planned_scorers: dict[str, _PlannedScorerRun] = {}
+        for specification in active_specifications:
+            registration = self.scorer_registry[
+                specification.base_logic
+            ]
+            params = ScoreParameters.from_mapping(
+                specification.parameters,
+                registered_scale=specification.scale,
+                registered_sequence=specification.sequence,
+                registered_matching=specification.matching,
+                registered_calibration=specification.calibration,
+                registered_logic=specification.logic,
+            )
+            horizon = HorizonSpec(
+                logic=specification.specification_id,
+                anchor_column=registration.horizon_anchor_column,
+                theta_wall_seconds=params.theta_wall_seconds,
+                p=params.p,
+                kernel_floor=self.config.kernel_floor,
+            )
+            planned_scorers[specification.specification_id] = (
+                _PlannedScorerRun(
+                    params=params,
+                    horizon=horizon,
+                    cache_key=scorer_output_cache_key(
+                        base_logic=specification.base_logic,
+                        params=params,
+                        scorer_variant=(
+                            f"{registration.scorer.__module__}."
+                            f"{registration.scorer.__qualname__}",
+                            registration.horizon_anchor_column,
+                        ),
+                    ),
+                )
+            )
+        scorer_cache_plan = workspace.plan_scorer_output_cache(
+            [
+                plan.cache_key
+                for plan in planned_scorers.values()
+            ]
+        )
         row: dict[str, object] = {
             "date": artifacts.date,
             "code": artifacts.code,
@@ -1501,47 +1551,24 @@ class FormalFactorEngine:
                 )
                 continue
 
-            params = ScoreParameters.from_mapping(
-                specification.parameters,
-                registered_scale=specification.scale,
-                registered_sequence=specification.sequence,
-                registered_matching=specification.matching,
-                registered_calibration=specification.calibration,
-                registered_logic=specification.logic,
-            )
-            horizon = HorizonSpec(
-                logic=specification.specification_id,
-                anchor_column=registration.horizon_anchor_column,
-                theta_wall_seconds=params.theta_wall_seconds,
-                p=params.p,
-                kernel_floor=self.config.kernel_floor,
-            )
-            scorer_key = scorer_output_cache_key(
-                base_logic=specification.base_logic,
-                params=params,
-                scorer_variant=(
-                    f"{registration.scorer.__module__}."
-                    f"{registration.scorer.__qualname__}",
-                    registration.horizon_anchor_column,
-                ),
-            )
+            planned_scorer = planned_scorers[
+                specification.specification_id
+            ]
+            params = planned_scorer.params
+            horizon = planned_scorer.horizon
+            scorer_key = planned_scorer.cache_key
             scorer_started = time.perf_counter()
             scorer_phase_before = sum(workspace.phase_seconds.values())
             try:
-                scorer_found, cached_output = workspace.lookup(
-                    "scorer_output",
-                    scorer_key,
-                )
-                if scorer_found:
-                    raw_output = clone_scorer_output(cached_output)
-                else:
+                def compute_scorer_output() -> pd.Series | ScorerOutput:
                     with workspace.activate():
-                        raw_output = registration.scorer(artifacts, params)
-                    workspace.store(
-                        "scorer_output",
-                        scorer_key,
-                        clone_scorer_output(raw_output),
-                    )
+                        return registration.scorer(artifacts, params)
+
+                raw_output = workspace.scorer_output(
+                    scorer_cache_plan,
+                    scorer_key,
+                    compute_scorer_output,
+                )
             except HistoricalBaselineBlocked as exc:
                 scorer_seconds = time.perf_counter() - scorer_started
                 phase_seconds["scorer_total"] += scorer_seconds
@@ -1583,10 +1610,18 @@ class FormalFactorEngine:
             else:
                 scores = _validated_scores(raw_output)
                 anchors = None
+            score_by_order = aggregation_context.aligned_scores(scores)
+            workspace.record_count(
+                "aggregation_score_alignment_count"
+            )
             if registration.horizon_anchor_column in artifacts.lifecycle.columns:
                 horizon_anchors = artifacts.lifecycle[
                     registration.horizon_anchor_column
                 ]
+                horizon_source_key: tuple[object, ...] = (
+                    "lifecycle",
+                    registration.horizon_anchor_column,
+                )
             else:
                 if anchors is None:
                     raise ValueError(
@@ -1596,17 +1631,37 @@ class FormalFactorEngine:
                 horizon_anchors = artifacts.lifecycle["order_id"].map(
                     anchors
                 )
-            observable = factor_observability(
-                horizon_anchors,
-                horizon,
-                window_spec=self.config.window_spec,
-            ).to_numpy(dtype=bool)
-            aggregation_key = aggregation_cache_key(scores, observable)
+                horizon_source_key = ("scorer_output", scorer_key)
+            horizon_key = (
+                horizon_source_key,
+                horizon.horizon_seconds,
+                self.config.window_spec.spec_hash,
+            )
+
+            def build_horizon_mask() -> object:
+                values = factor_observability(
+                    horizon_anchors,
+                    horizon,
+                    window_spec=self.config.window_spec,
+                ).to_numpy(dtype=bool)
+                values.setflags(write=False)
+                return values
+
+            observable = workspace.get_or_compute(
+                "horizon_mask",
+                horizon_key,
+                build_horizon_mask,
+                phase="aggregation",
+            )
+            aggregation_key = aggregation_cache_key(
+                score_by_order,
+                observable,
+            )
             result = workspace.get_or_compute(
                 "aggregation",
                 aggregation_key,
-                lambda: aggregation_context.reduce(
-                    scores,
+                lambda: aggregation_context.reduce_aligned(
+                    score_by_order,
                     horizon_observable_mask=observable,
                     coverage_thresholds=self.config.coverage_thresholds,
                 ),
@@ -1625,7 +1680,9 @@ class FormalFactorEngine:
                 horizon.horizon_seconds
             )
 
-            score_by_order = aggregation_context.aligned_scores(scores)
+            workspace.record_count(
+                "aggregation_aligned_vector_reuse_count"
+            )
             quality = aggregation_context.lifecycle_quality_mask
             telemetry.append(
                 FactorTelemetry(

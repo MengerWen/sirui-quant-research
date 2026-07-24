@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pandas as pd
 
-from algobench.formal_engine import ScoreParameters
+from algobench.formal_engine import ScoreParameters, ScorerOutput
 from algobench.formal_scoring_workspace import (
     ScoringWorkspace,
     chain_cache_key,
@@ -126,6 +126,53 @@ def test_scorer_output_key_uses_complete_parameters_and_workspace_counts_hits():
     assert workspace.cache_counts["scorer_output_cache_hit"] == 1
 
 
+def test_scorer_cache_plan_bypasses_unique_and_clones_reused_outputs():
+    workspace = ScoringWorkspace()
+    unique_key = ("unique",)
+    duplicate_key = ("duplicate",)
+    plan = workspace.plan_scorer_output_cache(
+        [unique_key, duplicate_key, duplicate_key]
+    )
+    unique = ScorerOutput(
+        scores=pd.Series({1: 0.25}, dtype="float64"),
+    )
+    first = ScorerOutput(
+        scores=pd.Series({1: 0.5}, dtype="float64"),
+    )
+
+    unique_result = workspace.scorer_output(
+        plan,
+        unique_key,
+        lambda: unique,
+    )
+    first_result = workspace.scorer_output(
+        plan,
+        duplicate_key,
+        lambda: first,
+    )
+    first_result.scores.iloc[0] = 0.75
+    reused = workspace.scorer_output(
+        plan,
+        duplicate_key,
+        lambda: ScorerOutput(
+            scores=pd.Series({1: 1.0}, dtype="float64")
+        ),
+    )
+
+    assert unique_result is unique
+    assert first_result is first
+    assert reused is not first
+    assert reused.scores.iloc[0] == 0.5
+    counts = workspace.cache_counts
+    assert counts["scorer_output_cache_eligible_key_count"] == 1
+    assert counts["scorer_output_cache_eligible_request_count"] == 2
+    assert counts["scorer_output_cache_bypass_request_count"] == 1
+    assert counts["scorer_output_cache_miss"] == 1
+    assert counts["scorer_output_cache_hit"] == 1
+    assert counts["scorer_output_cache_reused_count"] == 1
+    assert counts["scorer_output_clone_count"] == 2
+
+
 def test_retained_bytes_reports_dataframe_payload_without_copying():
     workspace = ScoringWorkspace()
     frame = pd.DataFrame({"order_id": [1, 2], "label": ["a", "longer"]})
@@ -144,5 +191,6 @@ def test_retained_bytes_reports_dataframe_payload_without_copying():
         "cluster",
         "response_primitive",
         "scorer_output",
+        "horizon_mask",
         "aggregation",
     }

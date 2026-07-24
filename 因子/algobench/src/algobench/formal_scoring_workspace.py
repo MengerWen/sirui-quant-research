@@ -10,10 +10,11 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass
 import hashlib
 import time
-from typing import Callable, Iterator, Mapping, TypeVar
+from types import MappingProxyType
+from typing import Callable, Iterable, Iterator, Mapping, TypeVar
 
 import numpy as np
 import pandas as pd
@@ -109,12 +110,19 @@ def scorer_output_cache_key(
 
 
 def aggregation_cache_key(
-    scores: pd.Series,
+    scores: pd.Series | np.ndarray,
     horizon_observable: np.ndarray,
 ) -> tuple[str, str]:
-    numeric = pd.to_numeric(scores, errors="coerce").astype("float64")
-    index = np.asarray([int(value) for value in numeric.index], dtype="<i8")
-    values = numeric.to_numpy(dtype="<f8", copy=True)
+    if isinstance(scores, pd.Series):
+        numeric = pd.to_numeric(scores, errors="coerce").astype("float64")
+        index = np.asarray(
+            [int(value) for value in numeric.index],
+            dtype="<i8",
+        )
+        values = numeric.to_numpy(dtype="<f8", copy=True)
+    else:
+        index = np.empty(0, dtype="<i8")
+        values = np.asarray(scores, dtype="<f8").copy()
     # Canonicalize every missing score to one stable IEEE NaN payload.
     values[np.isnan(values)] = np.nan
     observable = np.asarray(horizon_observable, dtype=np.uint8)
@@ -134,6 +142,40 @@ def transform_cache_identity(
         f"{transform.__module__}.{transform.__qualname__}",
         score_parameters_signature(params),
     )
+
+
+@dataclass(frozen=True)
+class ScorerOutputCachePlan:
+    """Cache only scorer keys that can actually be reused this stock-day."""
+
+    key_counts: Mapping[object, int]
+
+    @classmethod
+    def from_keys(
+        cls,
+        keys: Iterable[object],
+    ) -> "ScorerOutputCachePlan":
+        counts = Counter(keys)
+        return cls(key_counts=MappingProxyType(dict(counts)))
+
+    def should_cache(self, key: object) -> bool:
+        return self.key_counts.get(key, 0) > 1
+
+    @property
+    def eligible_key_count(self) -> int:
+        return sum(count > 1 for count in self.key_counts.values())
+
+    @property
+    def eligible_request_count(self) -> int:
+        return sum(
+            count for count in self.key_counts.values() if count > 1
+        )
+
+    @property
+    def bypass_request_count(self) -> int:
+        return sum(
+            count for count in self.key_counts.values() if count == 1
+        )
 
 
 class ScoringWorkspace:
@@ -163,6 +205,52 @@ class ScoringWorkspace:
     def store(self, namespace: str, key: object, value: T) -> T:
         self._caches[namespace][key] = value
         return value
+
+    def plan_scorer_output_cache(
+        self,
+        keys: Iterable[object],
+    ) -> ScorerOutputCachePlan:
+        plan = ScorerOutputCachePlan.from_keys(keys)
+        self._counts["scorer_output_cache_eligible_key_count"] = (
+            plan.eligible_key_count
+        )
+        self._counts["scorer_output_cache_eligible_request_count"] = (
+            plan.eligible_request_count
+        )
+        self._counts["scorer_output_cache_bypass_request_count"] = (
+            plan.bypass_request_count
+        )
+        return plan
+
+    def scorer_output(
+        self,
+        plan: ScorerOutputCachePlan,
+        key: object,
+        compute: Callable[[], T],
+    ) -> T:
+        """Compute unique outputs directly; clone only reusable outputs."""
+
+        if not plan.should_cache(key):
+            return compute()
+        found, cached = self.lookup("scorer_output", key)
+        if found:
+            self._counts["scorer_output_cache_reused_count"] += 1
+            self._counts["scorer_output_clone_count"] += 1
+            return clone_scorer_output(cached)  # type: ignore[return-value]
+        value = compute()
+        self.store(
+            "scorer_output",
+            key,
+            clone_scorer_output(value),
+        )
+        self._counts["scorer_output_clone_count"] += 1
+        return value
+
+    def record_count(self, name: str, value: int = 1) -> None:
+        amount = int(value)
+        if amount < 0:
+            raise ValueError("count increments must be non-negative")
+        self._counts[str(name)] += amount
 
     def get_or_compute(
         self,
@@ -204,15 +292,33 @@ class ScoringWorkspace:
             "cluster",
             "response_primitive",
             "scorer_output",
+            "horizon_mask",
             "aggregation",
         )
-        return {
+        result = {
             f"{namespace}_cache_{outcome}": int(
                 self._counts[f"{namespace}_cache_{outcome}"]
             )
             for namespace in expected
             for outcome in ("hit", "miss")
         }
+        metrics = (
+            "aggregation_position_map_build_count",
+            "aggregation_score_alignment_count",
+            "aggregation_aligned_vector_reuse_count",
+            "scorer_output_cache_eligible_key_count",
+            "scorer_output_cache_eligible_request_count",
+            "scorer_output_cache_bypass_request_count",
+            "scorer_output_cache_reused_count",
+            "scorer_output_clone_count",
+        )
+        result.update(
+            {
+                name: int(self._counts[name])
+                for name in metrics
+            }
+        )
+        return result
 
     @property
     def phase_seconds(self) -> Mapping[str, float]:
@@ -248,6 +354,7 @@ class ScoringWorkspace:
             "cluster",
             "response_primitive",
             "scorer_output",
+            "horizon_mask",
             "aggregation",
         )
         return {
