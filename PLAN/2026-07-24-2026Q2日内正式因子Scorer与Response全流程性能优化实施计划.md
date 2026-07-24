@@ -2,9 +2,9 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 >
-> **给实施 Codex：** 必须在独立 worktree 中使用 `executing-plans` 技能逐任务实施。每个任务必须先写失败测试、确认失败原因、完成最小实现、运行指定测试并独立提交。任何 exactness、schema、inventory、calibration handoff、错误持久化或资源检查失败时必须暂停。不得跳过重股票，不得通过缩小研究范围、改变数学定义或关闭正式因子换取速度。完成 002528、001257 和 2026-04-01 单日验收后，必须等待用户明确批准，才能启动 2026Q2 三个月正式运行。
+> **给实施 Codex：** 必须在独立 worktree 中使用 `executing-plans` 技能逐任务实施。每个任务必须先完成相应的结构/回归检查、确认失败原因、完成最小实现、运行指定测试并独立提交。任何真实样本 exactness、schema、inventory、calibration handoff、错误持久化或资源检查失败时必须暂停。不得在完整单日中跳过重股票，不得通过缩小正式研究范围、改变数学定义或关闭正式因子换取速度。完成少量真实小/中股票旧新算法比较，以及新算法完整 2026-04-01 单日验收后，必须等待用户明确批准，才能启动 2026Q2 三个月正式运行。
 
-**Goal:** 在不改变 2026Q2 日内正式研究的因子数学定义、冻结参数、候选边语义、study exclusions、输出 schema 和校准 handoff 的前提下，消除 response/scorer 的重复 Python 扫描与隐藏错误，使 002528、001257 和完整 2026-04-01 能在统一正式生产路径中自然完成，并产生可解释、可审计的真实性能证据。
+**Goal:** 在不改变 2026Q2 日内正式研究的因子数学定义、冻结参数、候选边语义、study exclusions、输出 schema 和校准 handoff 的前提下，消除 response/scorer 的重复 Python 扫描与隐藏错误；用少量真实小股票和中等股票证明旧新算法结果一致，再只用新算法跑完整 2026-04-01，取得真实完成时间、CPU、内存和阶段占用证据。
 
 **Architecture:** 保留现有 bounded extraction、fused replay、stream pair generation、零全量 pair 落盘、在线 reducer、按日原子提交和 calibration handoff。新增每股票只构造一次的列式 `ResponseStockContext`，按真正影响 response 结果的参数和规则生成 `ResponseReductionPlan`，让 f42–f47 及下游统一 response 消费者共享同一批 edge/action/impact primitives；先提供精确 fused-scan 实现，再利用正式参数固定 `p=1` 的可分离 kernel 增加带排除回退的 exact range-max fast path。scheduler 必须即时持久化 factor failure 和 worker progress，不再把异常隐藏到整日收尾。
 
@@ -228,6 +228,8 @@ event rows=280,160
 
 约 4 小时仍无 factor completion、无可信 stage breakdown，随后人工停止。
 
+该记录只用于说明旧实现存在严重长尾和隐藏错误风险。本计划不再安排 001257 的独立 canary，也不对 001257 单独做旧算法/新算法比较。001257 只会作为完整 2026-04-01 权威股票集合中的普通成员，被新算法自然处理，不能在完整单日中跳过。
+
 #### 无正式 scorer 的 pair 对照
 
 2026-03-25 calibration telemetry：
@@ -322,6 +324,33 @@ response variants
 - OOM；
 - worker 数量不足。
 
+### 0.6 用户指定的测试范围
+
+本计划的验收口径固定如下，后续任务不得自行扩大：
+
+1. **正确性比较只使用少量真实股票。**
+   - 小股票组共抽 3 只，必须包含 `002528`，另 2 只从同日规模相近的小股票中选择；
+   - 中等股票组共抽 3 只，必须包含 `002811`，另 2 只从同日规模相近的中等股票中选择；
+   - “规模”以 2026-04-01 权威输入清单中的 `order + trade + cancel` 事件行数为主，不凭主观印象判断；
+   - 候选清单和选择规则必须在运行结果出来前写入 evidence manifest 并冻结，禁止看完结果后换股票。
+2. **每只入选股票只比较两条完整路径：旧算法 `legacy` 与最终新算法 `optimized`。**
+   - 两边都运行完整 active factor/scorer 路径；
+   - 比较全部动态 active specs/records、response source/anchor、NaN mask、local-best identity、aggregation 和最终 schema；
+   - 不要求把所有小股票、中等股票或全市场逐只跑一遍旧算法。
+3. **不新增“人工构造的小测试”作为数学正确性证据。**
+   - 不新增 synthetic/adversarial/random property scorer fixture；
+   - 不用人工拼出的 edge、shock、tie、exclusion case 证明新旧算法一致；
+   - 项目原有 pytest 可以继续用于接口、调度、错误持久化和一般软件回归，但它们不替代真实股票旧新比较，也不新增 response 数学样例。
+4. **不安排 001257 或其他重股票的独立验收。**
+   - 不跑 001257 legacy；
+   - 不跑 001257 shadow；
+   - 不设“重股票 canary”Gate。
+5. **完整 2026-04-01 只跑最终新算法。**
+   - 不跑完整旧算法；
+   - 不在完整单日启用 legacy shadow；
+   - 目标是测量真实 wall time、CPU、峰值 RSS、I/O、各阶段耗时和 stock-tail，并检查权威股票集合、输出 schema、active inventory、失败数和原子完成状态；
+   - 正确性证据来自前面的少量真实小/中股票旧新比较，完整单日不再重复付出旧算法成本。
+
 ---
 
 ## 1. 不可变契约
@@ -394,12 +423,13 @@ range-max 设计只能利用这一冻结事实，不能反向修改参数以适�
 
 不得：
 
-- 跳过 001257；
-- 跳过其他重股票；
+- 在完整 2026-04-01 新算法运行中跳过 001257 或其他 expected code；
 - 降低股票 universe；
 - 将重股票标成 no-evidence；
 - 只运行部分 response variants 后发布正式结果；
 - 用 `computed specifications=0` 代替正式验收。
+
+本计划不安排 001257 独立 canary；这不等于允许完整单日跳过它。
 
 ### 1.4 正式工件边界
 
@@ -616,7 +646,7 @@ prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
 
 - 先消除重复 map、Series、Timestamp、set、dict 和 DataFrame；
 - 多 response variants 可在一次 edge/impact traversal 中同时计算；
-- 易于用 legacy 路径做 exact shadow；
+- 易于在冻结的真实小/中股票上与 legacy 做 exact 比较；
 - 可作为任何后续 fast path 的正确性 reference。
 
 缺点：
@@ -642,11 +672,10 @@ prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
 ```text
 legacy
 → fused_scan
-→ range_index_shadow
-→ range_index_active
+→ optimized（range index + exact fallback）
 ```
 
-逐级推进。
+这是实现内部的逐级推进，不代表服务器要为每只股票运行三份完整任务；服务器验收只比较 legacy 与最终 optimized。
 
 ### 最终决定
 
@@ -806,7 +835,7 @@ fused scan 必须：
 6. 不创建 candidate dict/list；
 7. 使用与 legacy 完全一致的 clip 与 tie；
 8. 输出直接交给 bounded local-best reducer；
-9. 支持 legacy/fused shadow。
+9. 支持在冻结真实股票上导出与 legacy 可逐项比较的中间结果。
 
 ### 4.4 `p=1` exact range-max
 
@@ -978,7 +1007,7 @@ response_range_query_seconds
 response_range_fast_path_hits
 response_range_fallbacks
 response_range_exclusion_rejects
-response_range_shadow_mismatches
+response_real_sample_mismatches
 
 response_dataframe_build_count
 response_dataframe_copy_count
@@ -1075,58 +1104,58 @@ response 稳定后才允许：
 - 没有重新运行 calibration；
 - 使用新 output root。
 
-### Gate A：legacy 与 fused-scan exactness
+### Gate A：冻结少量真实小/中股票样本
 
-覆盖：
-
-- 所有 f42–f47 active variants；
-- f38、f41、f51；
-- empty/no-shock；
-- contradiction；
-- trigger exclusion；
-- timestamp/sequence edge cases；
-- clip/tie；
-- 多 batches；
-- batch boundary；
-- 不同 pair signatures；
-- current frozen parameters。
-
-要求：
+在任何旧新比较开始前，先从 2026-04-01 权威输入清单读取每只股票的：
 
 ```text
-score exact
-source exact
-anchor exact
-NaN mask exact
-local-best identity exact
-aggregation exact
+order rows
+trade rows
+cancel rows
+event rows
 ```
 
-不接受只比较最终日级三列而忽略中间 candidate identity。
+然后冻结：
 
-### Gate B：range-index exactness
+- 小股票 3 只：`002528` + 2 只事件行数规模相近的真实小股票；
+- 中等股票 3 只：`002811` + 2 只事件行数接近当日股票规模中位区间的真实中等股票。
 
-必须同时比较：
+选择规则、候选排序、最终代码和输入行数必须先写入 evidence manifest，之后才能运行算法。不得根据耗时、是否报错或比较结果临时换样本。
+
+### Gate B：少量真实股票 legacy 与 optimized exactness
+
+只对 Gate A 冻结的 6 只真实股票分别运行：
 
 ```text
 legacy
-fused_scan
-range_index
+optimized
 ```
 
-要求：
+每条路径都必须运行完整 active factor/scorer，覆盖：
 
-- synthetic adversarial fixtures 全部 exact；
-- 随机 property cases 全部 exact；
-- 002528 全 58 specs exact；
-- 001257 shadow 不允许 mismatch；
-- mismatch 时 fail-closed；
-- fallback count 可见；
-- 不允许 tolerance-based approximate equality 掩盖 tie/NaN 差异。
+- 所有动态 active specs/records；
+- f42–f47；
+- f38、f41、f51；
+- score；
+- response source；
+- response anchor；
+- NaN mask；
+- local-best identity；
+- aggregation；
+- 最终 schema/hash。
+
+要求逐只 exact；不得只比较最终日级三列而忽略中间 winner identity，也不得用 tolerance-based approximate equality 掩盖 tie/NaN 差异。任何 mismatch 都必须 fail-closed。
+
+本 Gate 明确不包含：
+
+- 人工构造的 scorer/response 数学测试；
+- synthetic/adversarial/random property fixtures；
+- 001257 或其他重股票的独立 legacy/shadow 比较；
+- 全 2026-04-01 的旧算法或 shadow 运行。
 
 ### Gate C：可观测性和失败持久化
 
-构造 factor consumer 失败，验证：
+通过项目现有 scheduler/failure regression suite 验证：
 
 - 立即出现 `consumer_failed`；
 - traceback 完整；
@@ -1138,38 +1167,41 @@ range_index
 - day 状态 failed；
 - 进程被终止后 failure 文件仍可读。
 
-构造长任务，验证：
+通过选中真实股票的生产日志验证：
 
 - start/progress heartbeat 可见；
 - worker PID/code/current phase 可见；
 - watchdog 可区分“CPU 有进展”和“业务阶段无完成”。
 
-### Gate D：服务器 canary
+不得为了本 Gate 新增人工 response/scorer 数学样例；这里验证的是调度、日志和失败持久化机制。
+
+### Gate D：服务器真实样本比较顺序
 
 顺序固定：
 
 ```text
-002528
-→ 001257
-→ 2026-04-01 完整单日
+冻结 3 只小股票（含 002528）
+→ 逐只运行 legacy 与 optimized 并比较
+→ 冻结 3 只中等股票（含 002811）
+→ 逐只运行 legacy 与 optimized 并比较
+→ 2026-04-01 完整单日只运行 optimized
 ```
 
-不得因为 002528 成功而跳过 001257。
-
-每个 canary：
+每个入选真实股票：
 
 - 只运行 factors；
 - 不 build labels；
 - 新 output root；
 - 新 guard；
 - 记录完整 resource samples；
-- 运行 legacy/fused/range shadow 所需最小模式；
+- 只保留一次完整 legacy 和一次完整 optimized 结果用于比较；
 - 不写入正式 Q2 output root。
 
 ### Gate E：完整单日
 
 2026-04-01 必须：
 
+- 只启用最终 `optimized` 路径，不运行 legacy、shadow 或三模式重复计算；
 - 自然完成，不能人工拼接；
 - 2,881 expected universe 或当前动态权威值完整；
 - 58 specs/174 records 动态正确；
@@ -1182,8 +1214,9 @@ range_index
 - daily factor shard 和 manifest 原子完成；
 - 无 partial label artifact；
 - schema/coverage/hash 验证通过；
-- exactness evidence 完整；
 - wall/CPU/RSS/stage/stock-tail 指标完整。
+
+完整单日不承担旧新数值比较：数学正确性沿用 Gate B 的少量真实小/中股票 exactness 证据；Gate E 验证的是新算法在全量真实数据上的可完成性、输出完整性和资源表现。
 
 本计划不预设“合格 wall time”。由用户查看真实结果后决定是否启动 2026Q2。
 
@@ -1259,26 +1292,9 @@ git commit -m "docs: freeze formal response performance baseline"
 - Test: `lv2_snapshot_workspace/tests/test_scheduler.py`
 - Test: `因子/algobench/tests/test_formal_panel_runner.py`
 
-**Step 1: 写失败测试**
+**Step 1: 核对现有失败处理回归覆盖**
 
-新增测试：
-
-```text
-test_consumer_failure_is_emitted_before_later_consumer_runs
-test_factor_failure_skips_same_stock_label_consumer
-test_failure_jsonl_survives_incomplete_day
-test_failed_factor_publishes_no_daily_complete_manifest
-```
-
-测试必须复现旧行为：
-
-```text
-factor raises
-→ label prints complete
-→ log has no exception
-```
-
-并确认新断言先失败。
+先运行并阅读现有 scheduler/panel failure tests，确认它们覆盖 consumer failure、同股票后续 consumer、failure JSONL 和 day atomicity。若现有覆盖不足，本任务先通过代码审查和现有真实失败记录约束实现，不新增人工 factor/scorer 失败小样例；上线后的真实样本运行必须验证日志、failure JSONL 和 shard/manifest 状态。
 
 **Step 2: 定义 failure event**
 
@@ -1355,16 +1371,18 @@ git commit -m "fix: persist stock factor failures immediately"
 - Test: `因子/algobench/tests/test_formal_pair_reducers.py`
 - Test: `因子/algobench/tests/test_formal_engine.py`
 
-**Step 1: 写失败测试**
+**Step 1: 冻结 telemetry schema**
 
-新增：
+从现有 002528/002811 真实运行字段和 scheduler 事件中定义需要补齐的 schema：
 
 ```text
-test_worker_events_include_pid_code_consumer_and_elapsed
-test_response_telemetry_is_per_transform_not_only_per_signature
-test_dataframe_materialization_counter_tracks_dataframe_and_copy
-test_worker_profile_targets_only_requested_code_date
+worker pid/code/consumer/elapsed
+per-transform response timing
+DataFrame materialization/copy count
+profile target code/date
 ```
+
+不为这些字段新造人工 scorer 输入；Task 12–13 用真实股票检查字段是否完整、值是否自洽。
 
 **Step 2: 增加 progress sink**
 
@@ -1430,19 +1448,19 @@ git commit -am "perf: expose worker and response progress telemetry"
 - Test: `因子/algobench/tests/test_formal_response_engine.py`
 - Test: `因子/algobench/tests/test_formal_scorers.py`
 
-**Step 1: 写 context invariants 测试**
+**Step 1: 写 context 结构和接口回归检查**
 
-覆盖：
+只检查软件结构，不把人工数据当数学正确性证据：
 
-- empty impacts；
-- B/S side；
-- strictly increasing shock seq；
-- interleaved source rows；
-- trigger IDs；
-- lifecycle/cancel key；
-- read-only arrays；
-- retained bytes；
-- timestamp ns round trip。
+- 每只股票只构建一次 context；
+- 数组为 read-only；
+- retained bytes 可统计；
+- timestamp 使用现有 ns dtype；
+- lifecycle/cancel/trigger 字段和现有生产接口一致；
+- scorer/reducer 共享同一个 context identity；
+- context 不被落盘到正式输出。
+
+不得为这一步新增人工 edge、shock、tie 或 exclusion scorer 样例。新旧数学结果是否一致，统一在 Task 12–13 的真实股票比较中证明。
 
 **Step 2: 实现 context builder**
 
@@ -1459,7 +1477,7 @@ def build_response_stock_context(
 
 **Step 3: Legacy adapter**
 
-提供只用于 shadow/tests 的 adapter，使 legacy scorer 可从 context 重建等价 view。不得在正式 fast path 中重新创建完整 DataFrame。
+提供只用于 Task 12–13 真实股票旧新比较的 adapter，使 legacy scorer 可从 context 重建等价 view。不得在正式 fast path 中重新创建完整 DataFrame。
 
 **Step 4: 证明 source order**
 
@@ -1469,7 +1487,7 @@ def build_response_stock_context(
 B, S, B, S, ...
 ```
 
-交错生成。测试证明每 side positions 已有序后，才允许移除每查询 `np.sort()`；否则保留排序或改用稳定 positions。
+交错生成。通过生产数据 invariant/运行期断言证明每 side positions 已有序后，才允许移除每查询 `np.sort()`；否则保留排序或改用稳定 positions。
 
 **Step 5: 运行测试**
 
@@ -1499,9 +1517,9 @@ git commit -m "perf: build one columnar response context per stock"
 - Test: `因子/algobench/tests/test_formal_pair_reducers.py`
 - Test: `因子/algobench/tests/test_intraday_continuation_contract.py`
 
-**Step 1: 写失败测试**
+**Step 1: 从当前正式 registry 验证 plan 输入**
 
-验证当前 active inventory：
+直接读取当前正式 active inventory，验证：
 
 - 6 pair signatures；
 - 15 transforms；
@@ -1551,21 +1569,16 @@ git commit -am "perf: plan response transforms by semantic dependencies"
 - Test: `因子/algobench/tests/test_formal_response_scorers.py`
 - Test: `因子/algobench/tests/test_formal_layer2_scorers.py`
 
-**Step 1: 写 adversarial known-answer tests**
+**Step 1: 写模式和状态结构回归检查**
 
-至少包括：
+只检查：
 
-- two edges share same action interval；
-- two variants share same strength；
-- candidate clip tie；
-- later shock wins tie；
-- response kind lexical tie；
-- excluded winner falls to second candidate；
-- all candidates excluded；
-- action profile zero；
-- no shock；
-- invalid lifecycle；
-- batch split 不改变结果。
+- mode 配置能在 `legacy` 与 `optimized` 间明确切换；
+- best-state 使用有界预分配数组，不创建无界 candidate list；
+- mismatch 比较器遇到差异时 fail-closed；
+- telemetry 能记录当前 code/date/output/edge 和执行模式。
+
+不得新增 adversarial/known-answer response 数学样例；数值 exactness 由 Task 12–13 的真实股票旧新完整运行承担。
 
 **Step 2: 实现 fused scan**
 
@@ -1587,17 +1600,17 @@ def update_best_response(
 
 该函数必须与 legacy key 完全一致。
 
-**Step 3: 增加三模式**
+**Step 3: 增加实现模式**
 
 ```text
 response_execution_mode=legacy
 response_execution_mode=fused_scan
-response_execution_mode=shadow
+response_execution_mode=optimized
 ```
 
-默认仍为 legacy，直到 Gate A 完成。
+默认仍为 legacy，直到 Gate B 的真实小/中股票 exactness 完成。
 
-**Step 4: shadow fail-closed**
+**Step 4: 真实股票比较器 fail-closed**
 
 比较：
 
@@ -1608,7 +1621,7 @@ response_execution_mode=shadow
 - NaN masks；
 - local-best outputs。
 
-任何 mismatch 抛出带 code/date/output/edge 的异常。
+任何 mismatch 抛出带 code/date/output/edge 的异常。比较器只在 Task 12–13 的入选真实股票上运行；完整 2026-04-01 不启用 shadow。
 
 **Step 5: 运行测试**
 
@@ -1634,9 +1647,9 @@ git commit -am "perf: fuse exact response scans across formal variants"
 - Test: `因子/algobench/tests/test_formal_response_scorers.py`
 - Test: `因子/algobench/tests/test_formal_chain_scorers.py`
 
-**Step 1: 写调用次数失败测试**
+**Step 1: 定义真实运行中的调用次数断言**
 
-验证：
+Task 12–13 的真实股票 telemetry 必须验证：
 
 - `_lifecycle_by_order()` 不再为每个 downstream scorer 重建；
 - `_cancel_prestate_map()` 不再重复；
@@ -1679,28 +1692,15 @@ git commit -am "perf: reuse exact response queries in downstream scorers"
 
 - Modify: `因子/algobench/src/algobench/formal_response_engine.py`
 - Test: `因子/algobench/tests/test_formal_response_engine.py`
-- Test: `因子/algobench/tests/test_formal_response_range_properties.py`
 
-**Step 1: 写公式等价测试**
+**Step 1: 实现正式 `p=1` 分离公式和运行期保护**
 
-对随机合法：
+在现有生产实现上按冻结的 `p=1` 语义实现分离公式，并保留以下运行期保护：
 
-```text
-shock_ts
-action_ts
-shock_seq
-action_seq
-theta_wall
-theta_events
-```
-
-比较：
-
-```text
-time_kernels(...).hybrid
-```
-
-与分离公式，要求 exact 或在已证明的 IEEE 计算顺序下逐值一致。
+- 参数不是 `p=1` 时拒绝启用 range fast path；
+- timestamp/segment 不满足单调性时进入 exact fallback；
+- fallback 原因和次数必须写入 telemetry；
+- 新路径不得修改现有 winner key、clip、exclusion 或 NaN 语义。
 
 若直接重排浮点运算导致 bitwise 差异，range index 必须：
 
@@ -1719,45 +1719,35 @@ K：
 - 不影响结果；
 - 全部冲突时 exact fallback。
 
-**Step 3: 写 exclusion property tests**
+**Step 3: 接入运行期 fallback 与 telemetry**
 
-随机生成：
+实际生产股票运行时必须记录：
 
-- trigger tuples；
-- 两个 excluded IDs；
-- ties；
-- clipped scores；
-- empty ranges。
+- range fast hits；
+- exclusion fallback；
+- non-monotonic fallback；
+- top-K exhausted fallback；
+- fallback 后的 fused exact scan 时间。
 
-对每次 query 比较 brute-force fused scan。
+这些结构和控制流可由现有接口回归测试检查；不得新增随机 property、人工非单调 timestamp 或人工 exclusion 数学样例。最终结果 exactness 由 Task 12–13 的真实股票 legacy/optimized 比较确认。
 
-**Step 4: timestamp/segment 验证**
-
-构造非单调 timestamp，确认：
-
-- 不使用非法 fast path；
-- 进入 exact fallback；
-- telemetry 计数；
-- 结果 exact。
-
-**Step 5: 模式**
+**Step 4: 模式**
 
 ```text
-range_index_shadow
-range_index_active
+response_execution_mode=optimized
 ```
 
 active 模式也必须保留 fallback。
 
-**Step 6: 运行测试**
+**Step 5: 运行结构回归测试**
 
 ```powershell
-python -m pytest \
-  因子/algobench/tests/test_formal_response_engine.py \
-  因子/algobench/tests/test_formal_response_range_properties.py -q
+python -m pytest 因子/algobench/tests/test_formal_response_engine.py -q
 ```
 
-**Step 7: Commit**
+本测试只证明接口、模式和 fallback 控制流没有软件回归，不宣称证明 response 数学正确。
+
+**Step 6: Commit**
 
 ```bash
 git commit -am "perf: add exact p1 range index for response shocks"
@@ -1773,9 +1763,9 @@ git commit -am "perf: add exact p1 range index for response shocks"
 - Test: `因子/algobench/tests/test_formal_pair_reducers.py`
 - Test: `因子/algobench/tests/test_formal_response_engine.py`
 
-**Step 1: 写 materialization budget 测试**
+**Step 1: 定义真实运行 materialization budget**
 
-对 response-only batch：
+Task 12–13 的真实股票运行中要求：
 
 ```text
 pandas_dataframe_build_count=0
@@ -1825,9 +1815,9 @@ git commit -am "perf: remove pandas objects from response reduction"
 - Test: `因子/algobench/tests/test_formal_scoring_workspace.py`
 - Test: `因子/algobench/tests/test_formal_engine.py`
 
-**Step 1: 写失败测试**
+**Step 1: 定义真实运行中的 cache/aggregation 断言**
 
-验证：
+Task 12–13 的真实股票 telemetry 和输出比较必须验证：
 
 - position map 只构建一次；
 - scores 只对齐一次；
@@ -1886,7 +1876,7 @@ git commit -am "perf: reuse aggregation alignment and scorer outputs"
 - Test: `因子/algobench/tests/test_intraday_continuation_contract.py`
 - Test: `lv2_snapshot_workspace/tests/test_scheduler.py`
 
-**Step 1: canary contract 测试**
+**Step 1: 冻结 canary contract**
 
 canary 必须要求：
 
@@ -1908,6 +1898,8 @@ computed specs=0
 partial factor list
 reuse stopped output
 ```
+
+只运行项目现有的 runner/scheduler 回归测试确认参数解析和 day atomicity，不新增人工 response/scorer 输入。
 
 **Step 2: 独立 canary launcher**
 
@@ -1957,7 +1949,6 @@ git commit -am "feat: add audited label-free formal scorer canary"
 ```powershell
 python -m pytest `
   因子/algobench/tests/test_formal_response_engine.py `
-  因子/algobench/tests/test_formal_response_range_properties.py `
   因子/algobench/tests/test_formal_response_scorers.py `
   因子/algobench/tests/test_formal_layer2_scorers.py `
   因子/algobench/tests/test_formal_chain_scorers.py `
@@ -1981,6 +1972,8 @@ python -m pytest 因子/algobench/tests -q
 python -m pytest lv2_snapshot_workspace/tests -q
 ```
 
+上述本地 pytest 只承担接口、调度、错误持久化和软件回归检查，不作为新旧算法数学正确性证据。不得为本计划新增人工构造的 response/scorer 计算样例。
+
 **Step 4: static checks**
 
 确认：
@@ -2000,17 +1993,18 @@ python -m pytest lv2_snapshot_workspace/tests -q
 如无修改，不创建空 commit。如修复测试：
 
 ```bash
-git commit -am "test: close formal response exactness gaps"
+git commit -am "test: close formal response integration regressions"
 ```
 
-### Task 12：服务器部署和 002528 canary
+### Task 12：服务器部署并比较少量真实小股票
 
 **Files:**
 
-- Create: server evidence only，写入新的 canary output root
+- Create: `PLAN/evidence/<small-stock-comparison-summary>.json`
+- Create: server evidence only，legacy 与 optimized 分别写入新的 comparison output root
 - Modify: none on server checkout
 
-**Step 1: 本地提交完成**
+**Step 1: 本地提交完成并完成服务器只读预检**
 
 记录：
 
@@ -2018,114 +2012,102 @@ git commit -am "test: close formal response exactness gaps"
 candidate SHA
 git status
 test summary
-```
-
-**Step 2: 服务器只读预检**
-
-```text
-hostname
-date
-git status
-current SHA
+hostname/date
+server current SHA/dirty status
 heavy processes
-memory
-disk
+memory/disk
 calibration hashes
 ```
 
-若 server checkout 不 clean，停止并报告。
+若 server checkout 不 clean，停止并报告。服务器只允许 fetch 并 checkout detached exact SHA 或受控 branch，不得 commit。
 
-**Step 3: 部署精确 SHA**
+**Step 2: 先冻结 3 只真实小股票**
 
-服务器：
+从 2026-04-01 权威输入 inventory 读取各股票 `order/trade/cancel/event rows`，固定：
 
-- fetch；
-- checkout detached exact SHA 或受控 branch；
-- 不 commit；
-- 验证 SHA。
+- `002528`；
+- 与 `002528` 事件行数规模相近的 2 只股票。
 
-**Step 4: 运行 002528**
+先把选择规则、候选排序、最终代码、输入行数和输入 hash 写入 evidence manifest，再运行算法。不得看完耗时或结果后换股票。
 
-三组必要模式：
+**Step 3: 每只股票只运行 legacy 与 optimized**
 
-```text
-legacy evidence
-fused_scan shadow
-range_index shadow/active
-```
+两条路径都：
 
-不得重复运行不必要的 extraction；允许新 canary 只读同一来源。
+- 使用同一份只读输入及相同参数/handoff；
+- `build_labels=false`；
+- 运行完整 active factor/scorer；
+- 使用独立 output root 和 guard；
+- 不运行额外 fused/range/shadow 第三份完整计算。
 
-**Step 5: 验收**
+**Step 4: 逐只验收**
 
 比较：
 
-- all 58 spec outputs；
-- 174 records；
-- telemetry；
-- candidate identities；
-- daily aggregations；
+- 动态 active specs/records；
+- f42–f47 和 f38/f41/f51；
+- scores/NaN masks；
+- local-best candidate identities；
 - response source/anchor；
-- wall/CPU/RSS；
-- range hit/fallback；
+- daily aggregations；
+- schema/hash；
 - error/progress log。
 
-**Step 6: Commit evidence summary**
+同时记录 legacy 与 optimized 的 wall/CPU/RSS，但性能数值只作样本参考。任何结果 mismatch 都必须停止，不得进入 Task 13。
+
+**Step 5: Commit evidence summary**
 
 只在本地提交证据摘要，不提交服务器大工件：
 
 ```bash
-git add PLAN/evidence/<002528-summary>.json
-git commit -m "docs: record 002528 response canary"
+git add PLAN/evidence/<small-stock-comparison-summary>.json
+git commit -m "docs: record real small-stock legacy optimized comparison"
 ```
 
-### Task 13：服务器 001257 重股票 canary
+### Task 13：服务器比较少量真实中等股票
 
 **Files:**
 
-- Create: `PLAN/evidence/<001257-summary>.json`
+- Create: `PLAN/evidence/<medium-stock-comparison-summary>.json`
 
-**Step 1: 必须在 002528 exactness 通过后启动**
+**Step 1: Task 12 全部 exact 后冻结 3 只中等股票**
 
-如果 002528 shadow mismatch，禁止运行 001257。
+从同一份 2026-04-01 权威输入 inventory 固定：
 
-**Step 2: 新 output root**
+- `002811`；
+- 与 `002811` 规模相近、且位于当日事件行数中位区间的 2 只股票。
 
-不得复用：
+同样先写选择规则、候选排序、最终代码、输入行数和输入 hash，后运行，禁止结果导向换样本。
 
-```text
-intraday_001257_20260401_9b8fb221_v5
-```
+**Step 2: 每只股票只运行 legacy 与 optimized**
 
-**Step 3: 运行 label-free full active scorer**
+要求与 Task 12 相同：
 
-记录：
+- 相同输入、参数和 handoff；
+- `build_labels=false`；
+- 完整 active factor/scorer；
+- 两条独立 output roots/guards；
+- 不运行第三条完整 shadow 路径。
 
-- worker start；
-- response progress；
-- current output/transform；
+**Step 3: 逐只验收和记录**
+
+必须 exact 比较 Task 12 列出的全部输出及中间 winner identity，并记录：
+
+- worker start/complete/failure；
 - events/pairs/batches；
-- impact interval stats；
+- response 与各阶段耗时；
 - range fast/fallback；
+- wall/CPU/RSS/I/O；
 - failure JSONL；
-- CPU/RSS；
-- natural completion/guard status。
+- guard status。
 
-**Step 4: 不设虚假固定 threshold**
+本 Task 不运行 001257，也不另选其他重股票做 canary。任何 mismatch 或隐藏错误都必须停止，不得进入完整单日。
 
-必须如实报告：
-
-- 是否自然完成；
-- 实际 wall；
-- 相比旧“>4小时未完成”的右删失关系；
-- exactness；
-- 长尾剩余在哪里。
-
-**Step 5: Commit**
+**Step 4: Commit**
 
 ```bash
-git add PLAN/evidence/<001257-summary>.json
-git commit -m "docs: record 001257 response canary"
+git add PLAN/evidence/<medium-stock-comparison-summary>.json
+git commit -m "docs: record real medium-stock legacy optimized comparison"
 ```
 
 ### Task 14：完整 2026-04-01 单日真实验收
@@ -2137,9 +2119,9 @@ git commit -m "docs: record 001257 response canary"
 - Modify: `PLAN/RUNBOOK_服务器执行顺序.md`
 - Modify: `PLAN/单日真实性能测量_服务器执行说明.md`
 
-**Step 1: 用户边界**
+**Step 1: 启动边界**
 
-只有 002528、001257 都：
+只有 Task 12–13 冻结的 6 只真实小/中股票都：
 
 - exact；
 - 无 hidden failure；
@@ -2148,15 +2130,18 @@ git commit -m "docs: record 001257 response canary"
 
 才启动完整单日。
 
-**Step 2: factors only**
+**Step 2: 只跑最终新算法的 factors**
 
 单日性能验收先：
 
 ```text
 build_labels=false
+response_execution_mode=optimized
+legacy=false
+shadow=false
 ```
 
-避免 label progress 混淆 factor completion。
+避免 label progress 混淆 factor completion，也避免为了“验证正确性”再次支付完整旧算法成本。完整单日不得运行 legacy、fused shadow 或 range shadow。
 
 **Step 3: 新正式 canary root**
 
@@ -2165,7 +2150,10 @@ build_labels=false
 - resume stopped process；
 - merge stopped outputs；
 - 覆盖 calibration；
-- 使用旧 panel shard。
+- 使用旧 panel shard；
+- 为避开慢股票而改变 expected universe。
+
+完整单日必须按权威 universe 自然处理所有 expected codes；因此其中会自然包含 001257，但不为它另起独立测试，也不允许跳过它。
 
 **Step 4: 监控**
 
@@ -2196,19 +2184,33 @@ build_labels=false
 - NaN/blocked；
 - hash；
 - no partial files；
-- exactness；
 - manifest natural completion；
 - guard exit 0。
 
-**Step 6: 比较表述**
+本步骤不做逐股票 legacy/optimized 数值比较。旧新算法正确性由 Task 12–13 的真实样本 exactness 证明；这里检查的是全市场新算法输出完整性、失败状态和资源表现。
+
+**Step 6: 性能与资源报告**
+
+至少报告：
+
+- 完整 wall time；
+- CPU seconds 和 average effective cores；
+- peak/current RSS 和 memory max；
+- I/O bytes；
+- extraction、replay、prestate/lifecycle/impacts、pair、response、scorer、aggregation、commit 各阶段耗时；
+- 每股票耗时分布和最慢股票列表；
+- range hit/fallback 分布；
+- worker utilization、failure/hidden failure/pending 数。
+
+**Step 7: 比较表述**
 
 允许：
 
 ```text
 old run >5h38m and incomplete
 new run actual completed wall
-002528 old/new
-001257 old right-censored/new actual
+selected real small stocks legacy/optimized
+selected real medium stocks legacy/optimized
 stage/resource distributions
 ```
 
@@ -2217,9 +2219,10 @@ stage/resource distributions
 - 把旧 5h38m 当完整 wall；
 - 把机械线性外推当实测；
 - 声称固定倍数加速而无完成基线；
-- 只凭轻股票宣布解决。
+- 声称完整单日做过 legacy/new 比较；
+- 只凭小股票宣布解决。
 
-**Step 7: Commit**
+**Step 8: Commit**
 
 ```bash
 git add PLAN/evidence/<20260401-full-summary>.json \
@@ -2240,9 +2243,9 @@ git commit -m "docs: record full 20260401 scorer acceptance"
 
 必须包含：
 
-- exactness；
-- 002528；
-- 001257；
+- 6 只冻结真实小/中股票的 legacy/optimized exactness；
+- 小股票组（含 002528）；
+- 中等股票组（含 002811）；
 - 2026-04-01；
 - CPU/RSS；
 - per-response variant；
@@ -2288,7 +2291,7 @@ git commit -am "docs: prepare approved q2 intraday scorer rollout"
 触发条件：
 
 - fused/range 已启用；
-- 001257/完整单日仍由 fallback linear scan 主导；
+- 完整 2026-04-01 仍由 fallback linear scan 主导；
 - telemetry 证明 Python loop 是主要剩余时间；
 - range fallback 原因主要是 exclusions/非单调，而不是逻辑错误。
 
@@ -2324,7 +2327,7 @@ git commit -am "docs: prepare approved q2 intraday scorer rollout"
 - exclusion-aware segment tree；
 - query-time merge。
 
-必须继续保留 brute-force oracle。
+必须继续保留 fused exact fallback，并在冻结真实小/中股票上与 legacy 比较；不新增人工 brute-force fixture。
 
 ### 7.3 非 response transforms 的列式化
 
@@ -2456,7 +2459,7 @@ local-best identities
 aggregation
 coverage
 schema/hash
-legacy/fused/range mismatch count
+selected-stock legacy/optimized mismatch count
 ```
 
 ### 9.4 response
@@ -2517,8 +2520,7 @@ day callback/commit
 - active inventory 不等于动态期望；
 - exclusions 漂移；
 - calibration/parameter/handoff hash 不匹配；
-- legacy/fused mismatch；
-- fused/range mismatch；
+- 任一冻结真实小/中股票 legacy/optimized mismatch；
 - trigger exclusion 近似处理；
 - NaN mask 漂移；
 - tie winner 漂移；
@@ -2531,7 +2533,7 @@ day callback/commit
 - output root 已存在且身份不同；
 - 发生 OOM；
 - guard/watchdog 证据不完整；
-- 001257 被跳过；
+- 完整 2026-04-01 中 001257 或其他 expected code 被跳过；
 - 完整单日使用 `computed specifications=0`；
 - 实现引入未批准的数学/参数/schema 变化。
 
@@ -2544,7 +2546,7 @@ day callback/commit
 - 一次构建 response context 消除重复 map/Series/set/Timestamp；
 - fused variants 大幅减少相同 edge/impact 的重复扫描；
 - range index 在 fast-path 命中时把长 impact interval 扫描变为 O(1)/O(log N)；
-- 001257 的超长尾有机会显著下降；
+- 完整单日中的重股票长尾有机会显著下降；
 - 即使仍慢，也能明确知道当前 stock/transform/impact interval；
 - factor failure 不再被误报为“CPU-bound 且 errors=0”；
 - aggregation/cache 次级成本下降；
@@ -2553,7 +2555,7 @@ day callback/commit
 不能预先承诺：
 
 - 固定倍数加速；
-- 001257 的具体完成时间；
+- 任一股票的具体完成时间；
 - 2026-04-01 的具体 wall；
 - Q2 总时长；
 - range fast-path 命中率；
@@ -2571,16 +2573,16 @@ Task 1  即时持久化 factor failure，禁止失败后 label complete
 Task 2  worker-native progress/telemetry/profiler
 Task 3  每股票一个列式 ResponseStockContext
 Task 4  按真实语义生成 ResponseReductionPlan
-Task 5  fused exact-scan reference + shadow
+Task 5  fused exact-scan reference + 真实样本比较器
 Task 6  f38/f41/f51 复用 response query
 Task 7  p=1 exact range index + top-K/fallback
 Task 8  移除 response 热路径 Pandas/candidate objects
 Task 9  aggregation/cache 次级优化
 Task 10 label-free canary + 可控 materialization
 Task 11 全量本地测试和禁区检查
-Task 12 002528 服务器 canary
-Task 13 001257 服务器 canary
-Task 14 完整 2026-04-01 单日验收
+Task 12 少量真实小股票（含 002528）legacy/optimized 比较
+Task 13 少量真实中等股票（含 002811）legacy/optimized 比较
+Task 14 完整 2026-04-01 只跑 optimized，测时间和资源
 Task 15 用户 Gate 后才准备 Q2 正式启动
 ```
 
@@ -2594,11 +2596,11 @@ Task 15 用户 Gate 后才准备 Q2 正式启动
 
 而是：
 统一正式生产路径
-+ 数学和 schema exact
++ 冻结的少量真实小/中股票 legacy/optimized 数学和 schema exact
 + factor failure 即时可见
-+ 002528 自然完成
-+ 001257 自然完成
-+ 2026-04-01 全 active inventory 自然完成
++ 不新增人工 scorer 正确性样例、不做 001257 独立测试
++ 2026-04-01 仅用 optimized 跑完全部 expected codes 和 active inventory
++ 完整单日 wall/CPU/RSS/I/O/stage/stock-tail 证据齐全
 + 完整证据可审计
 + 用户批准是否启动 Q2
 ```
