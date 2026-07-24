@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -86,6 +87,7 @@ def compare_response_canaries(
             "factor_telemetry_identity",
             "response_winner_identity",
             "query_interval_identity",
+            "runtime_bundle_identity",
         )
     }
     mismatches = [
@@ -95,6 +97,10 @@ def compare_response_canaries(
     ]
     optimized_invariants = _optimized_invariants(optimized)
     legacy_invariants = _legacy_invariants(legacy)
+    common_invariants = {
+        "legacy": _common_invariants(legacy),
+        "optimized": _common_invariants(optimized),
+    }
     log_invariants = {
         "legacy": _log_invariants(legacy["logs"]),
         "optimized": _log_invariants(optimized["logs"]),
@@ -108,6 +114,12 @@ def compare_response_canaries(
         *[
             f"legacy:{name}"
             for name, passed in legacy_invariants.items()
+            if not passed
+        ],
+        *[
+            f"{mode}:common:{name}"
+            for mode, values in common_invariants.items()
+            for name, passed in values.items()
             if not passed
         ],
         *[
@@ -145,6 +157,7 @@ def compare_response_canaries(
         "correctness_difference_count": len(mismatches),
         "legacy_invariants": legacy_invariants,
         "optimized_invariants": optimized_invariants,
+        "common_invariants": common_invariants,
         "log_invariants": log_invariants,
         "failed_invariants": failed_invariants,
         "interval_projection": interval_projection,
@@ -164,6 +177,10 @@ def compare_response_canaries(
         "logs": {
             "legacy": legacy["logs"],
             "optimized": optimized["logs"],
+        },
+        "guards": {
+            "legacy": legacy["guard"],
+            "optimized": optimized["guard"],
         },
     }
 
@@ -225,6 +242,26 @@ def _collect(
             "response telemetry code set differs from panel code set"
         )
     query_intervals = telemetry.get("l2_data_time_intervals", {})
+    execution_contract = {
+        "phase": telemetry.get("phase"),
+        "engine_phase": telemetry.get("engine_phase"),
+        "pending_calibration_specification_count": telemetry.get(
+            "pending_calibration_specification_count"
+        ),
+        "computed_specification_count": telemetry.get(
+            "computed_specification_count"
+        ),
+        "skipped_specification_count": telemetry.get(
+            "skipped_specification_count"
+        ),
+        "evaluation_day_bucket_exists": (
+            resolved
+            / "derived_day_buckets"
+            / "formal_derived_day_buckets_v1"
+            / window_token
+            / f"date={date}"
+        ).exists(),
+    }
     return {
         "codes": codes,
         "panel_schema": {
@@ -309,6 +346,9 @@ def _collect(
             "query_count": telemetry.get("l2_query_count"),
             "table_rows": telemetry.get("table_rows", {}),
         },
+        "runtime_bundle_identity": _runtime_bundle_identity(resolved),
+        "execution_contract": execution_contract,
+        "guard": _guard_evidence(resolved),
         "response_telemetry": stock_response,
         "performance_observations": {
             "timing_seconds": telemetry.get("timing_seconds", {}),
@@ -403,6 +443,127 @@ def _optimized_invariants(
             )
         )
     return checks
+
+
+def _common_invariants(
+    evidence: Mapping[str, object],
+) -> dict[str, bool]:
+    runtime = evidence.get("runtime_bundle_identity")
+    execution = evidence.get("execution_contract")
+    guard = evidence.get("guard")
+    runtime = runtime if isinstance(runtime, Mapping) else {}
+    execution = execution if isinstance(execution, Mapping) else {}
+    guard = guard if isinstance(guard, Mapping) else {}
+    resource = guard.get("resource_usage")
+    resource = resource if isinstance(resource, Mapping) else {}
+    required_resource_fields = (
+        "wall_seconds",
+        "cpu_usage_seconds",
+        "cpu_user_seconds",
+        "cpu_system_seconds",
+        "cpu_throttled_seconds",
+        "average_effective_cores",
+        "io_read_bytes",
+        "io_write_bytes",
+        "io_read_operations",
+        "io_write_operations",
+        "memory_peak_bytes",
+        "memory_current_end_bytes",
+    )
+    computed = execution.get("computed_specification_count")
+    skipped = execution.get("skipped_specification_count")
+    return {
+        "runtime_complete": runtime.get("status") == "complete",
+        "runtime_pending_parameters_zero": (
+            runtime.get("pending_parameter_set_count") == 0
+        ),
+        "pending_calibration_zero": (
+            execution.get("pending_calibration_specification_count") == 0
+        ),
+        "computed_specifications_positive": (
+            isinstance(computed, int)
+            and not isinstance(computed, bool)
+            and computed > 0
+        ),
+        "not_all_skipped": (
+            isinstance(computed, int)
+            and not isinstance(computed, bool)
+            and computed > 0
+            and isinstance(skipped, int)
+            and not isinstance(skipped, bool)
+            and skipped >= 0
+        ),
+        "evaluation_engine_phase_score": (
+            execution.get("phase") == "evaluation"
+            and execution.get("engine_phase") == "score"
+        ),
+        "evaluation_day_bucket_absent": (
+            execution.get("evaluation_day_bucket_exists") is False
+        ),
+        "guard_normal": (
+            guard.get("exit_code") == 0
+            and guard.get("killed_by_guard") is False
+            and guard.get("termination_reason") is None
+            and guard.get("guard_error") is None
+            and guard.get("watchdog_triggered") is False
+        ),
+        "guard_resource_usage_complete": all(
+            name in resource and resource[name] is not None
+            for name in required_resource_fields
+        ),
+    }
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _runtime_bundle_identity(root: Path) -> dict[str, object]:
+    path = root / "RUNTIME_BUNDLE.json"
+    payload = _json_object(path)
+    return {
+        "schema_version": payload.get("schema_version"),
+        "status": payload.get("status"),
+        "manifest_sha256": _file_sha256(path),
+        "source_run_id": payload.get("source_run_id"),
+        "source_revision": payload.get("source_revision"),
+        "target_revision": payload.get("target_revision"),
+        "factor_window_id": payload.get("factor_window_id"),
+        "factor_window_token": payload.get("factor_window_token"),
+        "factor_window_spec_hash": payload.get(
+            "factor_window_spec_hash"
+        ),
+        "pending_parameter_set_count": payload.get(
+            "pending_parameter_set_count"
+        ),
+        "params_frozen": payload.get("params_frozen"),
+        "parameter_manifest": payload.get("parameter_manifest"),
+        "baseline_manifest": payload.get("baseline_manifest"),
+    }
+
+
+def _guard_evidence(root: Path) -> dict[str, object]:
+    pointer = root.parent / "guards" / "panel.manifest_path"
+    manifest_path = Path(pointer.read_text(encoding="utf-8").strip())
+    payload = _json_object(manifest_path)
+    watchdog = payload.get("watchdog")
+    watchdog = watchdog if isinstance(watchdog, Mapping) else {}
+    return {
+        "pointer": str(pointer),
+        "manifest": str(manifest_path),
+        "manifest_sha256": _file_sha256(manifest_path),
+        "exit_code": payload.get("exit_code"),
+        "killed_by_guard": payload.get("killed_by_guard"),
+        "termination_reason": payload.get("termination_reason"),
+        "guard_error": payload.get("guard_error"),
+        "watchdog_enabled": watchdog.get("enabled"),
+        "watchdog_triggered": watchdog.get("triggered"),
+        "resource_usage": payload.get("resource_usage"),
+    }
 
 
 def _interval_projection_comparison(

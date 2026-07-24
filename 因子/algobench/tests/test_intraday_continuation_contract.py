@@ -74,23 +74,33 @@ def test_intraday_runner_executes_only_the_selected_formal_binding():
 def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():
     text = CANARY.read_text(encoding="utf-8")
 
+    assert "SIRUI_RUNTIME_BUNDLE_ROOT" in text
+    assert "SIRUI_SOURCE_CALIBRATION_OUTPUT_ROOT" not in text
+    assert "SIRUI_SOURCE_CALIBRATION_RUN_ID" not in text
+    assert "SIRUI_SOURCE_CALIBRATION_REVISION" not in text
     assert "test ! -e \"$STUDY_ROOT\"" in text
     assert "test ! -e \"$SCRATCH_ROOT\"" in text
+    assert '[[ "$STUDY_ROOT" == /tmp/* ]]' in text
+    assert '[[ "$SCRATCH_ROOT" == /tmp/* ]]' in text
     assert "--start \"$SIRUI_CANARY_DATE\"" in text
     assert "--end \"$SIRUI_CANARY_DATE\"" in text
     assert "--codes \"$SIRUI_CANARY_CODES\"" in text
     assert "--phase evaluation" in text
     assert "--no-build-labels" in text
+    assert "--capture-exactness-evidence" in text
     assert "--materialized-day-limit 1" in text
     assert "--compute-queue-depth 18" in text
-    assert "import_intraday_calibration_handoff.py" in text
-    assert text.index(
-        'ln -s "$REFERENCE_ROOT/anchors/raw/reference" '
-        '"$ROOT/anchors/raw/reference"'
-    ) < text.index("python scripts/import_intraday_calibration_handoff.py")
+    assert "--frozen-parameters-root \"$SIRUI_RUNTIME_BUNDLE_ROOT\"" in text
+    assert "import_intraday_calibration_handoff.py" not in text
+    assert "CALIBRATION_HANDOFF.json" not in text
+    assert "anchors/raw/reference" not in text
+    assert "RUNTIME_BUNDLE.json" in text
+    assert "pending_parameter_set_count" in text
     assert "factor_preregister_2026q2_intraday.yaml" in text
     assert "--evaluation-id intraday_open3m_vwap0944_0945_v1" in text
     assert "--specification" not in text
+    assert "date=$SIRUI_CANARY_DATE" in text
+    assert "test ! -e \"$EVALUATION_BUCKET\"" in text
 
 
 def test_response_acceptance_scope_is_small_only_and_uses_open3m_panel():

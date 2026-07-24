@@ -389,21 +389,19 @@ def _parse_cpu_stat(text: str) -> dict[str, int]:
 
 def _parse_io_stat(text: str) -> dict[str, int]:
     totals = {key: 0 for key in IO_STAT_KEYS}
-    saw_device = False
     for raw_line in text.splitlines():
         parts = raw_line.strip().split()
         if not parts:
             continue
         if ":" not in parts[0]:
             raise ValueError(f"invalid io.stat device row: {raw_line!r}")
-        saw_device = True
         for token in parts[1:]:
             key, separator, raw_value = token.partition("=")
             if not separator:
                 raise ValueError(f"invalid io.stat counter: {token!r}")
             if key in totals:
                 totals[key] += int(raw_value)
-    return totals if saw_device else {}
+    return totals
 
 
 def _read_optional_stat(

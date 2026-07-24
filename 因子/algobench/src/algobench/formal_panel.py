@@ -2139,6 +2139,7 @@ def run_formal_panel(
             "status": "success",
             "date": day,
             "phase": phase,
+            "engine_phase": _engine_phase(phase),
             "expected_codes": list(context["expected_codes"]),
             "available_codes": list(available_codes),
             "available_codes_hash": _codes_hash(available_codes),
