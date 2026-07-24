@@ -1900,6 +1900,12 @@ def _frozen_liquidity_group(output_root: str, day: str, stock: str) -> str:
     try:
         value = mapping.loc[(day, stock), "liquidity_group"]
     except KeyError as exc:
+        dates = mapping.index.get_level_values("date")
+        codes = mapping.index.get_level_values("code")
+        if day in dates and stock not in codes:
+            # Stocks entering the evaluation universe after the calibration
+            # week have no frozen turnover history by construction.
+            return "unobservable"
         raise ValueError(
             f"missing frozen liquidity group for evaluation target {day}/{stock}"
         ) from exc
