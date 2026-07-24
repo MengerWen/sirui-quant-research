@@ -33,7 +33,10 @@ from algobench.formal_preregister_loader import (
     load_preregister_document,
     select_study_registry,
 )
-from algobench.formal_day_buckets import merge_day_fragments
+from algobench.formal_day_buckets import (
+    DAY_BUCKET_SCHEMA_VERSION,
+    merge_day_fragments,
+)
 from algobench.formal_derived_fragments import write_calibration_fragment
 from algobench.paths import formal_derived_day_bucket_window_root
 
@@ -713,6 +716,142 @@ def test_windowed_calibrator_reads_committed_day_bucket_sufficient(tmp_path):
     )
 
     assert actual == expected
+
+
+def test_window_cli_reads_explicit_candidate_source_and_writes_target_only(
+    tmp_path,
+    monkeypatch,
+):
+    specs = load_formal_evaluation_specs()
+    window = specs.factor_windows["open3m_v1"]
+    source = tmp_path / window.output_token
+    expected_dates = tuple(
+        day.date().isoformat()
+        for day in pd.date_range("2026-03-23", "2026-03-27", freq="D")
+    )
+    for day in expected_dates:
+        manifest = source / f"date={day}" / "manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(
+            json.dumps(
+                {
+                    "artifact_schema_version": DAY_BUCKET_SCHEMA_VERSION,
+                    "metadata": {
+                        "date": day,
+                        "factor_window_id": window.window_id,
+                        "factor_window_token": window.output_token,
+                        "factor_window_spec_hash": window.spec_hash,
+                        "return_labels_read": False,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+    source_inventory_before = {
+        path.relative_to(source).as_posix(): path.read_bytes()
+        for path in source.rglob("*")
+        if path.is_file()
+    }
+    target = tmp_path / "target"
+    captured = {}
+    result = calibration.calibrate_from_candidates(_candidates(), seed=7)
+
+    def fake_write(candidate_root, **kwargs):
+        captured["candidate_root"] = Path(candidate_root)
+        captured.update(kwargs)
+        return result
+
+    monkeypatch.setattr(
+        calibration,
+        "write_calibration_outputs_from_root",
+        fake_write,
+    )
+    monkeypatch.setattr(
+        calibration,
+        "freeze_window_parameter_directory",
+        lambda parameter_root, **kwargs: captured.setdefault(
+            "parameter_root",
+            Path(parameter_root),
+        ),
+    )
+
+    assert calibration.main(
+        [
+            "--window-id",
+            window.window_id,
+            "--candidate-root",
+            str(source),
+            "--output-root",
+            str(target),
+            "--registry",
+            str(REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday.yaml"),
+        ]
+    ) == 0
+
+    assert captured["candidate_root"] == source
+    assert captured["yaml_path"] == (
+        target
+        / "calibration"
+        / window.window_id
+        / "parameters"
+        / "params_frozen.yaml"
+    )
+    assert captured["parameter_root"] == (
+        target / "calibration" / window.window_id / "parameters"
+    )
+    assert {
+        path.relative_to(source).as_posix(): path.read_bytes()
+        for path in source.rglob("*")
+        if path.is_file()
+    } == source_inventory_before
+    assert not (target / "derived_day_buckets").exists()
+
+
+def test_window_cli_rejects_incomplete_explicit_candidate_date_coverage(
+    tmp_path,
+    monkeypatch,
+):
+    specs = load_formal_evaluation_specs()
+    window = specs.factor_windows["open3m_v1"]
+    source = tmp_path / window.output_token
+    for day in ("2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26"):
+        manifest = source / f"date={day}" / "manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(
+            json.dumps(
+                {
+                    "artifact_schema_version": DAY_BUCKET_SCHEMA_VERSION,
+                    "metadata": {
+                        "date": day,
+                        "factor_window_id": window.window_id,
+                        "factor_window_token": window.output_token,
+                        "factor_window_spec_hash": window.spec_hash,
+                        "return_labels_read": False,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+    monkeypatch.setattr(
+        calibration,
+        "write_calibration_outputs_from_root",
+        lambda *_args, **_kwargs: pytest.fail(
+            "calibration must not start with incomplete source coverage"
+        ),
+    )
+
+    assert calibration.main(
+        [
+            "--window-id",
+            window.window_id,
+            "--candidate-root",
+            str(source),
+            "--output-root",
+            str(tmp_path / "target"),
+            "--registry",
+            str(REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday.yaml"),
+        ]
+    ) == 1
 
 
 def test_writes_frozen_overlay_markdown_and_distribution_plot(tmp_path):

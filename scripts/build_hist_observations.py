@@ -184,6 +184,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
     parser.add_argument(
+        "--source-output-root",
+        type=Path,
+        default=None,
+        help=(
+            "read-only output root containing committed day buckets; "
+            "defaults to --output-root"
+        ),
+    )
+    parser.add_argument(
         "--evaluation-config",
         type=Path,
         default=DEFAULT_FORMAL_EVALUATION_CONFIG,
@@ -232,11 +241,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         observation_root = args.observation_root or (
             calibration_root / "historical" / "observations"
         )
+        source_output_root = args.source_output_root or args.output_root
         liquidity = pd.read_parquet(liquidity_path)
         if args.derived_root is None:
             result = finalize_hist_observation_primitives(
                 load_committed_observation_primitives(
-                    args.output_root,
+                    source_output_root,
                     window_spec=window_spec,
                     included_kinds=included_kinds,
                 ),

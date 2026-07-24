@@ -578,6 +578,40 @@ def _validate_candidate_root_window(
             )
 
 
+def _validate_candidate_source_date_coverage(
+    root: str | Path,
+    *,
+    window_spec: FactorWindowSpec,
+) -> None:
+    source = Path(root).expanduser().resolve()
+    expected_dates = tuple(
+        day.date().isoformat()
+        for day in pd.date_range(TRAIN_START, TRAIN_END, freq="D")
+    )
+    observed_dates: set[str] = set()
+    for manifest_path in sorted(source.rglob("manifest.json")):
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if payload.get("artifact_schema_version") not in {
+            PAIR_CANDIDATE_SCHEMA_VERSION,
+            CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+            DAY_BUCKET_SCHEMA_VERSION,
+        }:
+            continue
+        metadata = payload.get("metadata")
+        if not isinstance(metadata, dict):
+            raise ValueError(
+                f"candidate source metadata is missing: {manifest_path}"
+            )
+        day = str(metadata.get("date", "")).strip()
+        if day:
+            observed_dates.add(day)
+    if tuple(sorted(observed_dates)) != expected_dates:
+        raise ValueError(
+            "candidate source calibration date coverage mismatch: "
+            f"expected {expected_dates}, found {tuple(sorted(observed_dates))}"
+        )
+
+
 def _prepare_sufficient_root(
     root: str | Path,
     *,
@@ -1737,7 +1771,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--candidate-root",
         default=None,
-        help="legacy free pair root; cannot be combined with --window-id",
+        help=(
+            "read-only candidate source; with --window-id it must be the "
+            "matching committed window root"
+        ),
     )
     parser.add_argument(
         "--yaml-output",
@@ -1770,7 +1807,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         window_spec = None
         if args.window_id is not None:
             free_paths = {
-                "candidate-root": args.candidate_root,
                 "yaml-output": args.yaml_output,
                 "report-output": args.report_output,
                 "plot-output": args.plot_output,
@@ -1792,10 +1828,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 / window_spec.window_id
                 / "parameters"
             )
-            candidate_root = formal_derived_day_bucket_window_root(
-                args.output_root,
-                window_token=window_spec.output_token,
+            candidate_root = (
+                Path(args.candidate_root).expanduser().resolve()
+                if args.candidate_root is not None
+                else formal_derived_day_bucket_window_root(
+                    args.output_root,
+                    window_token=window_spec.output_token,
+                )
             )
+            if args.candidate_root is not None:
+                _validate_candidate_root_window(candidate_root, window_spec)
+                _validate_candidate_source_date_coverage(
+                    candidate_root,
+                    window_spec=window_spec,
+                )
             yaml_output = calibration_root / "params_frozen.yaml"
             report_output = calibration_root / "PARAMETER_CALIBRATION.md"
             plot_output = calibration_root / "parameter_distributions.png"

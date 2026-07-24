@@ -341,6 +341,104 @@ def test_committed_stock_day_primitives_are_loaded_without_second_l2_replay(
         )
 
 
+def test_production_builder_reads_source_root_and_writes_only_target_root(
+    tmp_path,
+    monkeypatch,
+):
+    events, lifecycle, impacts, membership = _sources()
+    day = "2026-03-23"
+    window = _window("open3m_v1")
+    primitives = build_hist_observation_primitives(
+        events.loc[events["date"].eq(day)],
+        lifecycle.loc[lifecycle["date"].eq(day)],
+        impacts.loc[impacts["date"].eq(day)],
+        window_spec=window,
+        included_kinds=("activity",),
+    )
+    source = tmp_path / "source"
+    scratch = tmp_path / "scratch"
+    fragments = write_hist_observation_fragments(
+        scratch,
+        run_id="hist-source-output-separation",
+        date=day,
+        code="000001",
+        primitives=primitives,
+        artifact_metadata={
+            "factor_window_id": window.window_id,
+            "factor_window_token": window.output_token,
+            "factor_window_spec_hash": window.spec_hash,
+            "return_labels_read": False,
+        },
+    )
+    merge_day_fragments(
+        fragments,
+        output_root=source,
+        scratch_root=scratch,
+        date=day,
+        window_token=window.output_token,
+        window_id=window.window_id,
+        window_spec_hash=window.spec_hash,
+    )
+    source_inventory_before = {
+        path.relative_to(source).as_posix(): path.read_bytes()
+        for path in source.rglob("*")
+        if path.is_file()
+    }
+    liquidity = tmp_path / "liquidity.parquet"
+    membership.to_parquet(liquidity, index=False)
+    target = tmp_path / "target"
+
+    script = (
+        Path(__file__).resolve().parents[3]
+        / "scripts"
+        / "build_hist_observations.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "build_hist_observations_source_test",
+        script,
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(
+        module,
+        "required_historical_baseline_kinds",
+        lambda *_args, **_kwargs: ("activity",),
+    )
+
+    assert module.main(
+        [
+            "--source-output-root",
+            str(source),
+            "--output-root",
+            str(target),
+            "--evaluation-config",
+            str(DEFAULT_FORMAL_EVALUATION_CONFIG),
+            "--window-id",
+            window.window_id,
+            "--liquidity-membership",
+            str(liquidity),
+        ]
+    ) == 0
+
+    observation_root = (
+        target
+        / "calibration"
+        / window.window_id
+        / "historical"
+        / "observations"
+    )
+    assert (observation_root / "activity.parquet").is_file()
+    assert (observation_root / "MANIFEST.json").is_file()
+    assert not (target / "derived_day_buckets").exists()
+    assert {
+        path.relative_to(source).as_posix(): path.read_bytes()
+        for path in source.rglob("*")
+        if path.is_file()
+    } == source_inventory_before
+
+
 def test_production_builder_rejects_empty_committed_observation_bundle(
     tmp_path,
     monkeypatch,
