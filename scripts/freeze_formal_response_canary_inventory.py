@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 import json
-import math
 from pathlib import Path
 import subprocess
 import sys
@@ -42,7 +41,7 @@ from snapshot.query_plan import QueryPlan, load_raw_day  # noqa: E402
 
 SCHEMA_VERSION = "formal-response-canary-selection-v1"
 INVENTORY_SCHEMA_VERSION = "formal-response-canary-inventory-v1"
-TARGETS = {"small": "002528", "medium": "002811"}
+TARGET_CODE = "002528"
 OLD_END = "09:45:00"
 FACTOR_END = "09:33:00"
 
@@ -59,8 +58,8 @@ def freeze_selection(
     evaluation_config: Path,
 ) -> dict[str, object]:
     day = validate_date(date)
-    if group not in TARGETS:
-        raise ValueError("group must be small or medium")
+    if group != "small":
+        raise ValueError("group must be small")
     if DB_NAME != "l2":
         raise ValueError("canary inventory requires the l2 database")
     if inventory_input is None:
@@ -100,7 +99,7 @@ def freeze_selection(
         if len(inventory_rows) != len(raw_rows):
             raise ValueError("inventory input contains a non-object row")
 
-    target = TARGETS[group]
+    target = TARGET_CODE
     excluded = set(validate_codes(exclude_codes)) if exclude_codes else set()
     if target in excluded:
         raise ValueError("target stock cannot be excluded")
@@ -110,7 +109,6 @@ def freeze_selection(
     ranked = _rank_candidates(
         inventory_rows,
         target=target,
-        group=group,
         exclude_codes=excluded,
     )
     selected_codes = validate_codes(
@@ -151,11 +149,6 @@ def freeze_selection(
             "target plus the first two distinct codes sorted by absolute "
             "difference in retained <09:33 total rows, then retained rows, "
             "then code"
-            if group == "small"
-            else "target plus the first two distinct codes inside the "
-            "positive-row 40th-60th percentile rank band, sorted by "
-            "absolute difference in retained <09:33 total rows, then "
-            "distance to the median rank, then code"
         ),
         "old_query_end_exclusive": OLD_END,
         "factor_end_exclusive": FACTOR_END,
@@ -259,7 +252,6 @@ def _rank_candidates(
     rows: Sequence[Mapping[str, object]],
     *,
     target: str,
-    group: str,
     exclude_codes: set[str] | frozenset[str] = frozenset(),
 ) -> list[dict[str, object]]:
     positive = sorted(
@@ -270,54 +262,25 @@ def _rank_candidates(
         ),
         key=lambda item: (item[1], item[0]),
     )
-    positions = {
-        code: position for position, (code, _) in enumerate(positive)
-    }
     target_rows = next(
         count for code, count in positive if code == target
     )
-    median_position = (len(positive) - 1) / 2.0
-    lower = math.floor((len(positive) - 1) * 0.40)
-    upper = math.ceil((len(positive) - 1) * 0.60)
     candidates = [
         {
             "code": code,
             "new_retained_total_rows": count,
             "absolute_row_difference": abs(count - target_rows),
-            "rank": positions[code],
-            "absolute_median_rank_difference": abs(
-                positions[code] - median_position
-            ),
-            "inside_median_rank_band": (
-                lower <= positions[code] <= upper
-            ),
         }
         for code, count in positive
         if code != target
         and code not in exclude_codes
-        and (
-            group == "small"
-            or lower <= positions[code] <= upper
-        )
     ]
     return sorted(
         candidates,
-        key=(
-            (
-                lambda row: (
-                    int(row["absolute_row_difference"]),
-                    int(row["new_retained_total_rows"]),
-                    str(row["code"]),
-                )
-            )
-            if group == "small"
-            else (
-                lambda row: (
-                    int(row["absolute_row_difference"]),
-                    float(row["absolute_median_rank_difference"]),
-                    str(row["code"]),
-                )
-            )
+        key=lambda row: (
+            int(row["absolute_row_difference"]),
+            int(row["new_retained_total_rows"]),
+            str(row["code"]),
         ),
     )
 
@@ -456,7 +419,7 @@ def _atomic_write_json(value: Mapping[str, object], path: Path) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--group", choices=tuple(TARGETS), required=True)
+    parser.add_argument("--group", choices=("small",), required=True)
     parser.add_argument("--date", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--inventory-output", type=Path)

@@ -51,7 +51,7 @@ params_all_scorers_single_day_audit_only.yaml
 - 首轮五股全 active scorer 运行触发时间守卫后停止，失败 manifest 永久保留，
   没有将部分结果冒充通过：
   `/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/zero_pair_five_all_shadow_3ef45f5_20260721T171714Z_bda8d3c0f6fb4ce68140b589a2e19634.json`；
-- 随后完成单股 `002811` 的真实 active scorer 审计：57 computed、7 skipped、
+- 随后完成冻结基线 p50 单股的真实 active scorer 审计：57 computed、7 skipped、
   0 pending，6 个 reduction signature、1 个 group、1 个 burst、15 个 transform；
   output root 为
   `/home/wenjie/hdd-store/outputs/sirui/algobench-zero-pair-final/20260722T021800Z-3ef45f5-one-all-shadow`；
@@ -64,8 +64,8 @@ scorer 性能或正确性结论。完整单日 scorer 门仍须等待正式参�
 
 ## Gate B 五股证据
 
-固定股票：`000725,300803,002503,300773,002811`。前四只是计划指定的重股票，
-`002811` 是冻结基线 p50 股票。
+固定样本由四只计划指定的重股票与一只冻结基线 p50 股票组成；该历史五股证据
+不作为当前 response 优化验收的启动门。
 
 - shadow root：`20260721T152900Z-c11eba7-five-shadow`；
 - sufficient root：`20260721T153200Z-c11eba7-five-sufficient-stream`；

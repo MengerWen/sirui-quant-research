@@ -2,9 +2,11 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 >
-> **给实施 Codex：** 必须在独立 worktree 中使用 `executing-plans` 技能逐任务实施。每个任务必须先完成相应的结构/回归检查、确认失败原因、完成最小实现、运行指定测试并独立提交。任何真实样本 exactness、schema、inventory、calibration handoff、错误持久化或资源检查失败时必须暂停。不得在完整单日中跳过重股票，不得通过缩小正式研究范围、改变数学定义或关闭正式因子换取速度。完成少量真实小/中股票旧新算法比较，以及新算法完整 2026-04-01 单日验收后，必须等待用户明确批准，才能启动 2026Q2 三个月正式运行。
+> **给实施 Codex：** 必须在用户指定仓库的 `main` 分支中使用 `executing-plans` 技能逐任务实施，不新建 workspace、worktree 或分支。每个任务必须先完成相应的结构/回归检查、确认失败原因、完成最小实现、运行指定测试并独立提交。任何真实样本 exactness、schema、inventory、calibration handoff、错误持久化或资源检查失败时必须暂停。不得在完整单日中跳过重股票，不得通过缩小正式研究范围、改变数学定义或关闭正式因子换取速度。完成 3 只真实小股票旧新算法比较，以及新算法完整 2026-04-01 单日验收后，必须等待用户明确批准，才能启动 2026Q2 三个月正式运行。
 
-**Goal:** 在不改变 2026Q2 日内正式研究的因子数学定义、冻结参数、候选边语义、study exclusions、输出 schema 和校准 handoff 的前提下，消除无消费者的 L2 行保留、response/scorer 的重复 Python 扫描、过大的索引结构和隐藏错误；用少量真实小股票和中等股票证明旧新算法结果一致，再只用新算法跑完整 2026-04-01，取得真实完成时间、CPU、内存和阶段占用证据。
+> **2026-07-24 用户明确批准的 scope change：** 删除原 Task 13 的三只真实中等规模股票重复验收，不选择、不冻结、不运行、不生成其证据，也不以其他样本替代。该删除不改变因子数学语义、Task 12 的 fail-closed exactness 标准或完整 2026-04-01 全市场验收标准。原 Task 14、Task 15 顺次重编号为 Task 13、Task 14；正式 Q2 启动前的用户 Gate 保持不变。
+
+**Goal:** 在不改变 2026Q2 日内正式研究的因子数学定义、冻结参数、候选边语义、study exclusions、输出 schema 和校准 handoff 的前提下，消除无消费者的 L2 行保留、response/scorer 的重复 Python 扫描、过大的索引结构和隐藏错误；用 3 只冻结的真实小股票证明旧新算法结果一致，再只用新算法跑完整 2026-04-01，取得真实完成时间、CPU、内存和阶段占用证据。
 
 **Architecture:** 保留现有单日单表一次只读查询、bounded extraction、fused replay、stream pair generation、零全量 pair 落盘、在线 reducer、按日原子提交和 calibration handoff；把统一的 `09:45` 物化范围改为由 active consumer 推导的精确时间区间，使 factor-only 只保留 `<09:33`，未来带标签生产只额外保留 trade 的 `[09:44,09:45)`。新增每股票只构造一次的紧凑列式 `PairStockContext/ResponseStockContext`，按真正影响 response 结果的参数和规则生成 `ResponseReductionPlan`，让 f42–f47 及下游消费者共享 edge/action/impact primitives；先提供保持 legacy 运算顺序的 fused-scan reference，再以严格 local-best 上界剪枝和低内存分块安全上界树跳过不可能获胜的 edge/impact block。scheduler 必须即时持久化 factor failure/progress、按所有权释放已完成股票的原始 frame，并避免无收益的过深 compute queue。
 
@@ -87,7 +89,7 @@ git log -8 --oneline
 
 - HEAD 等于 `a4f9d35...`，或实施者已逐项审查之后的差异；
 - 已知 `.pytest_tmp*` 目录属于既有未跟踪测试残留，不得删除、覆盖或提交；
-- 从新的独立 worktree 和 `codex/formal-response-performance` 分支开始；
+- 在用户指定仓库的 `main` checkout 中实施，禁止新建 workspace、worktree 或分支；
 - 不得在服务器 checkout 中 commit。
 
 ### 0.3 已冻结的真实性能证据
@@ -191,19 +193,6 @@ pair_score_reduce≈97.1%
 ```
 
 `ctrl03` 在隔离诊断中因 activity baseline 未加载而跳过；正式研究中必须 active。
-
-#### 002811 历史 active-scorer 审计
-
-```text
-computed=57
-skipped=7
-pair score consume=52.950秒
-response transform=52.033秒
-Arrow→Pandas telemetry=0
-peak RSS=452,399,104 B
-```
-
-response 占 pair-score consume 约 98.3%。这说明 response 热点并非 002528 的偶然现象。
 
 #### 001257 重股票诊断
 
@@ -340,13 +329,12 @@ response variants
 
 1. **正确性比较只使用少量真实股票。**
    - 小股票组共抽 3 只，必须包含 `002528`，另 2 只从同日规模相近的小股票中选择；
-   - 中等股票组共抽 3 只，必须包含 `002811`，另 2 只从同日规模相近的中等股票中选择；
    - “规模”以 2026-04-01 权威输入清单中的 `order + trade + cancel` 事件行数为主，不凭主观印象判断；
    - 候选清单和选择规则必须在运行结果出来前写入 evidence manifest 并冻结，禁止看完结果后换股票。
 2. **每只入选股票只比较两条完整路径：旧算法 `legacy` 与最终新算法 `optimized`。**
    - 两边都运行完整 active factor/scorer 路径；
    - 比较全部动态 active specs/records、response source/anchor、NaN mask、local-best identity、aggregation 和最终 schema；
-   - 不要求把所有小股票、中等股票或全市场逐只跑一遍旧算法。
+   - 不要求把其他小股票或全市场逐只跑一遍旧算法。
 3. **不新增“人工构造的小测试”作为数学正确性证据。**
    - 不新增 synthetic/adversarial/random property scorer fixture；
    - 不用人工拼出的 edge、shock、tie、exclusion case 证明新旧算法一致；
@@ -360,7 +348,7 @@ response variants
    - 不在完整单日启用 legacy shadow；
    - `build_labels=false`，输入契约为完整权威股票集合、每表每天一次查询、保留全部 `<09:33` 的 factor/context 行，不读取或保留只服务 label target 的 `09:33–09:45` 行；
    - 目标是测量真实 wall time、CPU、峰值 RSS、I/O、各阶段耗时和 stock-tail，并检查权威股票集合、输出 schema、active inventory、失败数和原子完成状态；
-   - 正确性证据来自前面的少量真实小/中股票旧新比较，完整单日不再重复付出旧算法成本。
+   - 正确性证据来自前面的 3 只真实小股票旧新比较，完整单日不再重复付出旧算法成本。
 
 ---
 
@@ -409,7 +397,7 @@ intraday label（仅 build_labels=true）：
 
 因此：
 
-- `build_labels=false` 的小/中股票比较和完整 2026-04-01 验收，三表均只查询/保留 `<09:33`；
+- `build_labels=false` 的小股票比较和完整 2026-04-01 验收，三表均只查询/保留 `<09:33`；
 - 未来 `build_labels=true` 的正式生产，order/cancel 只查询/保留 `<09:33`，trade 在同一个单日 SELECT 中查询/保留 `<09:33 OR [09:44,09:45)`；
 - 每张表每天仍只能有一个成功 SELECT，不增加 L2 replay；
 - `<09:30` 的 preopen/context 行属于 `<09:33`，必须继续保留；
@@ -701,7 +689,7 @@ LPT 的优点是通常有利于最终 makespan，缺点是首批 16 个 worker �
 
 - 需要把 `DorisQuerySpec/QueryPlan` 从统一 upper bound 扩展为 allow-listed per-table intervals；
 - query audit、manifest 和恢复兼容性需要同步升级；
-- 必须在真实小/中股票上比较裁剪前后的完整 factor/label primitive，不能凭时间名称推断。
+- 必须在冻结的 3 只真实小股票上比较裁剪前后的完整 factor/label primitive，不能凭时间名称推断。
 
 结论：这是本计划的 required input optimization，不是可选微调。若服务器 Doris 不接受 trade 的结构化 OR predicate，允许保持单 SELECT 到 `09:45`，但 parser 必须在物化前只保留 consumer-required intervals；不得回退为把无消费者行送入 worker。
 
@@ -726,7 +714,7 @@ LPT 的优点是通常有利于最终 makespan，缺点是首批 16 个 worker �
 
 - 先消除重复 map、Series、Timestamp、set、dict 和 DataFrame；
 - 多 response variants 可在一次 edge/impact traversal 中同时计算；
-- 易于在冻结的真实小/中股票上与 legacy 做 exact 比较；
+- 易于在冻结的真实小股票上与 legacy 做 exact 比较；
 - 可作为任何后续 fast path 的正确性 reference。
 
 缺点：
@@ -1304,7 +1292,7 @@ response 稳定后才允许：
 
 - local source revision；
 - server deployed revision；
-- branch/worktree clean；
+- `main` checkout clean，且未新建 workspace/worktree；
 - study config hash；
 - registry hash；
 - scorer registry hash；
@@ -1317,7 +1305,7 @@ response 稳定后才允许：
 - factor-only 为三表 `<09:33`，不再由 inactive label target 把 cutoff 抬到 `09:45`；
 - 使用新 output root。
 
-### Gate A：冻结少量真实小/中股票样本
+### Gate A：冻结 3 只真实小股票样本
 
 在任何旧新比较开始前，先从 2026-04-01 权威输入清单读取每只股票的：
 
@@ -1328,10 +1316,7 @@ cancel rows
 event rows
 ```
 
-然后冻结：
-
-- 小股票 3 只：`002528` + 2 只事件行数规模相近的真实小股票；
-- 中等股票 3 只：`002811` + 2 只事件行数接近当日股票规模中位区间的真实中等股票。
+然后冻结小股票 3 只：`002528` + 2 只事件行数规模相近的真实小股票。
 
 选股规模以 consumer-required factor interval 中实际保留的 `<09:33` order/trade/cancel/event rows 为准；同时在 manifest 记录旧统一 `09:45` query rows，便于量化输入裁剪收益，但不得再用无消费者 future rows 决定股票规模。
 
@@ -1339,7 +1324,7 @@ event rows
 
 ### Gate B：少量真实股票 legacy 与 optimized exactness
 
-只对 Gate A 冻结的 6 只真实股票分别运行：
+只对 Gate A 冻结的 3 只真实股票分别运行：
 
 ```text
 legacy
@@ -1410,8 +1395,6 @@ optimized 还必须证明：
 ```text
 冻结 3 只小股票（含 002528）
 → 逐只运行 legacy 与 optimized 并比较
-→ 冻结 3 只中等股票（含 002811）
-→ 逐只运行 legacy 与 optimized 并比较
 → 2026-04-01 完整单日只运行 optimized
 ```
 
@@ -1449,7 +1432,7 @@ optimized 还必须证明：
 - block index 总 bytes、context bytes、parent raw retained bytes 和释放计数完整；
 - wall/CPU/RSS/stage/stock-tail 指标完整。
 
-完整单日不承担旧新数值比较：数学正确性沿用 Gate B 的少量真实小/中股票 exactness 证据；Gate E 验证的是新算法在全量真实数据上的可完成性、输出完整性和资源表现。
+完整单日不承担旧新数值比较：数学正确性沿用 Gate B 的 3 只真实小股票 exactness 证据；Gate E 验证的是新算法在全量真实数据上的可完成性、输出完整性和资源表现。
 
 本计划不预设“合格 wall time”。由用户查看真实结果后决定是否启动 2026Q2。
 
@@ -1457,7 +1440,7 @@ optimized 还必须证明：
 
 ## 6. 逐任务实施步骤
 
-### Task 0：冻结新分支、证据和动态 inventory
+### Task 0：冻结 main 身份、证据和动态 inventory
 
 **Files:**
 
@@ -1465,12 +1448,14 @@ optimized 还必须证明：
 - Modify: none
 - Test: `因子/algobench/tests/test_intraday_continuation_contract.py`
 
-**Step 1: 创建独立 worktree**
+**Step 1: 固定实施 checkout**
 
-从 `a4f9d35...` 创建：
+使用用户指定仓库：
 
 ```text
-branch=codex/formal-response-performance
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+branch=main
+new workspace/worktree=false
 ```
 
 **Step 2: 记录身份**
@@ -1631,7 +1616,7 @@ git commit -m "fix: persist stock factor failures immediately"
 
 **Step 1: 冻结 telemetry schema**
 
-从现有 002528/002811 真实运行字段和 scheduler 事件中定义需要补齐的 schema：
+从现有真实运行字段和 scheduler 事件中定义需要补齐的 schema：
 
 ```text
 worker pid/code/consumer/elapsed
@@ -1644,7 +1629,7 @@ zero-action/edge-upper/block-upper/fallback counts
 context/index projected and actual bytes
 ```
 
-不为这些字段新造人工 scorer 输入；Task 12–13 用真实股票检查字段是否完整、值是否自洽。
+不为这些字段新造人工 scorer 输入；Task 12 用真实股票检查字段是否完整、值是否自洽。
 
 **Step 2: 增加 progress sink**
 
@@ -1859,7 +1844,7 @@ python -m pytest \
   -q
 ```
 
-这些测试验证 interval SQL 生成、单表单 SELECT、consumer projection、所有权释放、参数和原子性；不得新造 response/scorer 数学样例。interval 对最终因子结果的 exactness 仍由 Task 12–13 同一真实股票的旧统一读取投影与新 interval 输入 hash/输出比较证明。
+这些测试验证 interval SQL 生成、单表单 SELECT、consumer projection、所有权释放、参数和原子性；不得新造 response/scorer 数学样例。interval 对最终因子结果的 exactness 仍由 Task 12 同一真实股票的旧统一读取投影与新 interval 输入 hash/输出比较证明。
 
 **Step 8: Commit**
 
@@ -1896,7 +1881,7 @@ git commit -am "perf: prune unused l2 intervals and release stock frames"
 - scorer/reducer 共享同一个 context identity；
 - context 不被落盘到正式输出。
 
-不得为这一步新增人工 edge、shock、tie 或 exclusion scorer 样例。新旧数学结果是否一致，统一在 Task 12–13 的真实股票比较中证明。
+不得为这一步新增人工 edge、shock、tie 或 exclusion scorer 样例。新旧数学结果是否一致，统一在 Task 12 的真实股票比较中证明。
 
 **Step 2: 实现 context builder**
 
@@ -1926,7 +1911,7 @@ optimized 模式完成 context/invariant 后必须释放完整 market-impact Dat
 
 **Step 4: Legacy adapter**
 
-提供只用于 Task 12–13 真实股票旧新比较的 adapter，使 legacy scorer 可从 context 重建等价 view。不得在正式 fast path 中重新创建完整 DataFrame。
+提供只用于 Task 12 真实股票旧新比较的 adapter，使 legacy scorer 可从 context 重建等价 view。不得在正式 fast path 中重新创建完整 DataFrame。
 
 **Step 5: 证明 source order**
 
@@ -2035,7 +2020,7 @@ git commit -am "perf: plan response transforms by semantic dependencies"
 - mismatch 比较器遇到差异时 fail-closed；
 - telemetry 能记录当前 code/date/output/edge 和执行模式。
 
-不得新增 adversarial/known-answer response 数学样例；数值 exactness 由 Task 12–13 的真实股票旧新完整运行承担。
+不得新增 adversarial/known-answer response 数学样例；数值 exactness 由 Task 12 的真实股票旧新完整运行承担。
 
 **Step 2: 实现 fused scan**
 
@@ -2077,7 +2062,7 @@ queue consistency
 - 全部 outputs 被跳过才不查询 impacts；
 - best-state update 仍使用 legacy 完整 local-best tie key。
 
-Task 12–13 真实股票必须验证：
+Task 12 真实股票必须验证：
 
 ```text
 edges_seen
@@ -2096,7 +2081,7 @@ response_execution_mode=fused_scan
 response_execution_mode=optimized
 ```
 
-默认仍为 legacy，直到 Gate B 的真实小/中股票 exactness 完成。
+默认仍为 legacy，直到 Gate B 的 3 只真实小股票 exactness 完成。
 
 **Step 5: 真实股票比较器 fail-closed**
 
@@ -2109,7 +2094,7 @@ response_execution_mode=optimized
 - NaN masks；
 - local-best outputs。
 
-任何 mismatch 抛出带 code/date/output/edge 的异常。比较器只在 Task 12–13 的入选真实股票上运行；完整 2026-04-01 不启用 shadow。
+任何 mismatch 抛出带 code/date/output/edge 的异常。比较器只在 Task 12 的入选真实股票上运行；完整 2026-04-01 不启用 shadow。
 
 **Step 6: 运行测试**
 
@@ -2137,7 +2122,7 @@ git commit -am "perf: fuse response scans and prune impossible edges"
 
 **Step 1: 定义真实运行中的调用次数断言**
 
-Task 12–13 的真实股票 telemetry 必须验证：
+Task 12 的真实股票 telemetry 必须验证：
 
 - `_lifecycle_by_order()` 不再为每个 downstream scorer 重建；
 - `_cancel_prestate_map()` 不再重复；
@@ -2229,7 +2214,7 @@ edge/action consistency
 - projected/actual index bytes；
 - strength density/representation。
 
-这些结构和控制流可由现有接口回归测试检查；不得新增随机 property、人工非单调 timestamp 或人工 exclusion 数学样例。最终结果 exactness 由 Task 12–13 的真实股票 legacy/optimized 比较确认。
+这些结构和控制流可由现有接口回归测试检查；不得新增随机 property、人工非单调 timestamp 或人工 exclusion 数学样例。最终结果 exactness 由 Task 12 的真实股票 legacy/optimized 比较确认。
 
 **Step 5: 模式**
 
@@ -2265,7 +2250,7 @@ git commit -am "perf: add low-memory exact response block index"
 
 **Step 1: 定义真实运行 materialization budget**
 
-Task 12–13 的真实股票运行中要求：
+Task 12 的真实股票运行中要求：
 
 ```text
 pandas_dataframe_build_count=0
@@ -2317,7 +2302,7 @@ git commit -am "perf: remove pandas objects from response reduction"
 
 **Step 1: 定义真实运行中的 cache/aggregation 断言**
 
-Task 12–13 的真实股票 telemetry 和输出比较必须验证：
+Task 12 的真实股票 telemetry 和输出比较必须验证：
 
 - position map 只构建一次；
 - scores 只对齐一次；
@@ -2490,7 +2475,7 @@ calibration hashes
 - schema/hash；
 - error/progress log。
 
-同时记录 legacy 与 optimized 的 wall/CPU/RSS，但性能数值只作样本参考。任何结果 mismatch 都必须停止，不得进入 Task 13。
+同时记录 legacy 与 optimized 的 wall/CPU/RSS，但性能数值只作样本参考。任何结果 mismatch、guard 异常或 hidden failure 都必须停止，不得进入 Task 13 完整单日验收。
 
 还必须比较 interval projection：
 
@@ -2509,55 +2494,7 @@ git add PLAN/evidence/<small-stock-comparison-summary>.json
 git commit -m "docs: record real small-stock legacy optimized comparison"
 ```
 
-### Task 13：服务器比较少量真实中等股票
-
-**Files:**
-
-- Create: `PLAN/evidence/<medium-stock-comparison-summary>.json`
-
-**Step 1: Task 12 全部 exact 后冻结 3 只中等股票**
-
-从同一份 2026-04-01 权威输入 inventory 固定：
-
-- `002811`；
-- 与 `002811` 规模相近、且位于当日事件行数中位区间的 2 只股票。
-
-同样先写选择规则、候选排序、最终代码、`<09:33` 输入行数、旧 read rows、新 retained/discarded rows和 input hash，后运行，禁止结果导向换样本。
-
-**Step 2: 每只股票只运行 legacy 与 optimized**
-
-要求与 Task 12 相同：
-
-- 相同输入、参数和 handoff；
-- `build_labels=false`；
-- 完整 active factor/scorer；
-- 两条独立 output roots/guards；
-- 不运行第三条完整 shadow 路径。
-
-**Step 3: 逐只验收和记录**
-
-必须 exact 比较 Task 12 列出的全部输出及中间 winner identity，并记录：
-
-- worker start/complete/failure；
-- events/pairs/batches；
-- response 与各阶段耗时；
-- zero-action/edge-upper/block-node/leaf/fused fallback；
-- strength density/representation；
-- context/block-index projected/actual bytes；
-- wall/CPU/RSS/I/O；
-- failure JSONL；
-- guard status。
-
-本 Task 不运行 001257，也不另选其他重股票做 canary。任何 mismatch 或隐藏错误都必须停止，不得进入完整单日。
-
-**Step 4: Commit**
-
-```bash
-git add PLAN/evidence/<medium-stock-comparison-summary>.json
-git commit -m "docs: record real medium-stock legacy optimized comparison"
-```
-
-### Task 14：完整 2026-04-01 单日真实验收
+### Task 13：完整 2026-04-01 单日真实验收
 
 **Files:**
 
@@ -2568,12 +2505,13 @@ git commit -m "docs: record real medium-stock legacy optimized comparison"
 
 **Step 1: 启动边界**
 
-只有 Task 12–13 冻结的 6 只真实小/中股票都：
+只有 Task 12 冻结的 3 只真实小股票都：
 
 - exact；
 - 无 hidden failure；
 - telemetry 完整；
 - guard 正常；
+- comparator mismatch 为零；
 
 才启动完整单日。
 
@@ -2637,7 +2575,7 @@ query_intervals(order/trade/cancel)=(-∞,09:33)
 - manifest natural completion；
 - guard exit 0。
 
-本步骤不做逐股票 legacy/optimized 数值比较。旧新算法正确性由 Task 12–13 的真实样本 exactness 证明；这里检查的是全市场新算法输出完整性、失败状态和资源表现。
+本步骤不做逐股票 legacy/optimized 数值比较。旧新算法正确性由 Task 12 的 3 只真实小股票 exactness 证明；这里检查的是全市场新算法输出完整性、失败状态和资源表现。
 
 **Step 6: 性能与资源报告**
 
@@ -2663,7 +2601,6 @@ query_intervals(order/trade/cancel)=(-∞,09:33)
 old run >5h38m and incomplete
 new run actual completed wall
 selected real small stocks legacy/optimized
-selected real medium stocks legacy/optimized
 stage/resource distributions
 ```
 
@@ -2685,7 +2622,7 @@ git add PLAN/evidence/<20260401-full-summary>.json \
 git commit -m "docs: record full 20260401 scorer acceptance"
 ```
 
-### Task 15：用户 Gate 和 Q2 启动准备
+### Task 14：用户 Gate 和 Q2 启动准备
 
 **Files:**
 
@@ -2696,9 +2633,8 @@ git commit -m "docs: record full 20260401 scorer acceptance"
 
 必须包含：
 
-- 6 只冻结真实小/中股票的 legacy/optimized exactness；
-- 小股票组（含 002528）；
-- 中等股票组（含 002811）；
+- 3 只冻结真实小股票（含 002528）的 legacy/optimized exactness；
+- Task 12 comparator mismatch 为零、guard 正常；
 - 2026-04-01；
 - CPU/RSS；
 - per-response variant；
@@ -2739,7 +2675,7 @@ git commit -am "docs: prepare approved q2 intraday scorer rollout"
 
 ## 7. Evidence-triggered 后续优化
 
-以下不在默认实施路径中。只有 Task 14 证明仍有瓶颈时才允许进入。
+以下不在默认实施路径中。只有 Task 13 证明仍有瓶颈时才允许进入。
 
 ### 7.1 原生编译 response kernel
 
@@ -2783,7 +2719,7 @@ git commit -am "docs: prepare approved q2 intraday scorer rollout"
 - 用经证明的向上/向下浮点区间判断 candidate identity 是否无歧义；
 - 近 tie、浮点界重叠、exclusion 复杂时回到默认 block/fused exact path。
 
-仍然禁止每个完整 node 保存固定 top-K。高级索引不得把重结合后的 score 直接发布；final candidate 必须用 legacy 运算顺序重算。必须继续保留 block/fused exact fallback，并在冻结真实小/中股票上与 legacy 比较；不新增人工 brute-force fixture。
+仍然禁止每个完整 node 保存固定 top-K。高级索引不得把重结合后的 score 直接发布；final candidate 必须用 legacy 运算顺序重算。必须继续保留 block/fused exact fallback，并在冻结真实小股票上与 legacy 比较；不新增人工 brute-force fixture。
 
 ### 7.3 `PairScorePlan` 与非 response reducers 列式化
 
@@ -3018,7 +2954,7 @@ day callback/commit
 - active inventory 不等于动态期望；
 - exclusions 漂移；
 - calibration/parameter/handoff hash 不匹配；
-- 任一冻结真实小/中股票 legacy/optimized mismatch；
+- 任一冻结真实小股票 legacy/optimized mismatch；
 - trigger exclusion 近似处理；
 - edge/node upper bound 可能低估 legacy score；
 - `upper == current best` 时被错误剪枝；
@@ -3095,9 +3031,8 @@ Task 9  移除 response 热路径 Pandas/candidate objects
 Task 10 aggregation/cache 次级优化
 Task 11 全量本地测试和禁区检查
 Task 12 少量真实小股票（含 002528）legacy/optimized 比较
-Task 13 少量真实中等股票（含 002811）legacy/optimized 比较
-Task 14 完整 2026-04-01 只跑 optimized，测时间和资源
-Task 15 用户 Gate 后才准备 Q2 正式启动
+Task 13 完整 2026-04-01 只跑 optimized，测时间和资源
+Task 14 用户 Gate 后才准备 Q2 正式启动
 ```
 
 最终完成定义：
@@ -3110,7 +3045,7 @@ Task 15 用户 Gate 后才准备 Q2 正式启动
 
 而是：
 统一正式生产路径
-+ 冻结的少量真实小/中股票 legacy/optimized 数学和 schema exact
++ 冻结的 3 只真实小股票 legacy/optimized 数学和 schema exact
 + factor failure 即时可见
 + factor-only/label 输入区间精确且每表每天一次查询
 + 无 full-node top-K 大索引、无 unsafe 浮点剪枝

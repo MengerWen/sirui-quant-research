@@ -20,7 +20,18 @@ from algobench.formal_study import load_formal_study
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNNER = REPO_ROOT / "scripts" / "run_2026q2_intraday_continuation.sh"
 CANARY = REPO_ROOT / "scripts" / "run_formal_response_canary.sh"
+CANARY_COMPARATOR = (
+    REPO_ROOT / "scripts" / "compare_formal_response_canaries.py"
+)
+CANARY_SELECTION = (
+    REPO_ROOT / "scripts" / "freeze_formal_response_canary_inventory.py"
+)
 HANDOFF = REPO_ROOT / "scripts" / "import_intraday_calibration_handoff.py"
+PERFORMANCE_PLAN = (
+    REPO_ROOT
+    / "PLAN"
+    / "2026-07-24-2026Q2日内正式因子Scorer与Response全流程性能优化实施计划.md"
+)
 STUDY_CONFIG = (
     REPO_ROOT
     / "因子"
@@ -80,6 +91,27 @@ def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():
     assert "factor_preregister_2026q2_intraday.yaml" in text
     assert "--evaluation-id intraday_open3m_vwap0944_0945_v1" in text
     assert "--specification" not in text
+
+
+def test_response_acceptance_scope_is_small_only_and_uses_open3m_panel():
+    comparator = CANARY_COMPARATOR.read_text(encoding="utf-8")
+    selection = CANARY_SELECTION.read_text(encoding="utf-8")
+
+    assert 'window_token: str = "win_0930_0933"' in comparator
+    assert 'default="win_0930_0933"' in comparator
+    assert 'choices=("small",)' in selection
+    assert "002811" not in selection
+    assert '"medium"' not in selection
+
+
+def test_response_performance_plan_has_no_medium_canary_gate():
+    text = PERFORMANCE_PLAN.read_text(encoding="utf-8")
+
+    assert "002811" not in text
+    assert "medium-stock-comparison" not in text
+    assert "### Task 13：完整 2026-04-01 单日真实验收" in text
+    assert "### Task 14：用户 Gate 和 Q2 启动准备" in text
+    assert "### Task 15：" not in text
 
 
 def test_intraday_active_response_inventory_is_dynamic_and_baseline_free():

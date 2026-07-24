@@ -55,7 +55,7 @@ def compare_response_canaries(
     optimized_root: str | Path,
     *,
     date: str,
-    window_token: str = "win_0930_1030",
+    window_token: str = "win_0930_0933",
     selection_manifest: str | Path | None = None,
 ) -> dict[str, object]:
     legacy = _collect(
@@ -634,7 +634,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--legacy-root", type=Path, required=True)
     parser.add_argument("--optimized-root", type=Path, required=True)
     parser.add_argument("--date", required=True)
-    parser.add_argument("--window-token", default="win_0930_1030")
+    parser.add_argument("--window-token", default="win_0930_0933")
     parser.add_argument("--json-output", type=Path, required=True)
     parser.add_argument("--selection-manifest", type=Path)
     return parser
