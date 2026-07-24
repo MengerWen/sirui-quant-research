@@ -58,7 +58,20 @@ mkdir -p "$ROOT/anchors/raw"
 ln -s "$REFERENCE_ROOT/anchors/raw/reference" "$ROOT/anchors/raw/reference"
 test -s "$ROOT/CALIBRATION_HANDOFF.json"
 
-python -u scripts/run_formal_panel.py \
+mkdir -p "$STUDY_ROOT/guards" "$STUDY_ROOT/logs"
+GUARD_POINTER="$STUDY_ROOT/guards/panel.manifest_path"
+GUARD_LOG="$STUDY_ROOT/logs/panel.log"
+python scripts/run_guarded.py \
+  --name "formal_response_${SIRUI_RESPONSE_EXECUTION_MODE}_${SHORT_REVISION}" \
+  --memory-max 100G \
+  --manifest-out "$GUARD_POINTER" \
+  --log "$GUARD_LOG" \
+  --watchdog-timeout 7200 \
+  --watchdog-check-interval 30 \
+  --watchdog-cpu-progress \
+  --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \
+  --watchdog-path "$ROOT/formal_multiwindow" -- \
+  python -u scripts/run_formal_panel.py \
   --start "$SIRUI_CANARY_DATE" \
   --end "$SIRUI_CANARY_DATE" \
   --phase evaluation \
@@ -72,6 +85,7 @@ python -u scripts/run_formal_panel.py \
   --pair-scoring-mode stream \
   --event-replay-mode fused \
   --response-execution-mode "$SIRUI_RESPONSE_EXECUTION_MODE" \
+  --capture-exactness-evidence \
   --evaluation-config "$EVALUATION_CONFIG" \
   --evaluation-id intraday_open3m_vwap0944_0945_v1 \
   --registry "$REGISTRY" \
@@ -82,10 +96,22 @@ python -u scripts/run_formal_panel.py \
   --derived-scratch-root "$SCRATCH_ROOT/evaluation" \
   --stock-day-progress
 
+test -s "$GUARD_POINTER"
+GUARD_MANIFEST="$(cat "$GUARD_POINTER")"
+test -s "$GUARD_MANIFEST"
+jq -e '
+  (.exit_code == 0)
+  and (.killed_by_guard == false)
+  and (.termination_reason == null)
+  and (.guard_error == null)
+  and (.watchdog.enabled == true)
+  and (.watchdog.triggered == false)
+' "$GUARD_MANIFEST" >/dev/null
+
 COMPLETE_MANIFESTS=(
   "$ROOT/formal_multiwindow/formal_multiwindow_runner_v1/"complete_*.json
 )
 test "${#COMPLETE_MANIFESTS[@]}" -eq 1
 test -s "${COMPLETE_MANIFESTS[0]}"
 test ! -e "$ROOT/intraday_labels"
-echo "FORMAL_RESPONSE_CANARY_COMPLETE root=$ROOT date=$SIRUI_CANARY_DATE"
+echo "FORMAL_RESPONSE_CANARY_COMPLETE root=$ROOT date=$SIRUI_CANARY_DATE guard=$GUARD_MANIFEST"

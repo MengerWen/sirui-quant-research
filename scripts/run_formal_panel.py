@@ -164,6 +164,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="response evaluator path; legacy remains the safe default",
     )
     parser.add_argument(
+        "--capture-exactness-evidence",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=(
+            "hash raw inputs, shared artifacts, and response winners for "
+            "small real-stock legacy/optimized canaries"
+        ),
+    )
+    parser.add_argument(
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
@@ -303,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         pair_scoring_mode=args.pair_scoring_mode,
         event_replay_mode=args.event_replay_mode,
         response_execution_mode=args.response_execution_mode,
+        capture_exactness_evidence=args.capture_exactness_evidence,
         derived_scratch_root=args.derived_scratch_root,
         derived_bucket_count=args.derived_bucket_count,
         profile_code=args.profile_code or "",

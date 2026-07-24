@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 
+from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PairCandidateBatchView,
@@ -551,6 +552,7 @@ class PairReducerSink:
         plan: PairReductionPlan,
         *,
         response_execution_mode: str = "legacy",
+        capture_exactness_evidence: bool = False,
     ) -> None:
         response_mode = str(response_execution_mode).strip().lower()
         if response_mode not in RESPONSE_EXECUTION_MODES:
@@ -560,6 +562,9 @@ class PairReducerSink:
             )
         self.plan = plan
         self.response_execution_mode = response_mode
+        self.capture_exactness_evidence = bool(
+            capture_exactness_evidence
+        )
         self.locals = {
             signature: LocalBestPairReducer(signature)
             for signature in plan.signatures
@@ -932,7 +937,7 @@ class PairReducerSink:
         return dict(self._phase_seconds)
 
     def telemetry_details(self) -> dict[str, object]:
-        return {
+        details: dict[str, object] = {
             "accepted_batch_count": int(self._accepted_batch_count),
             "accepted_pair_rows": int(self._accepted_pair_rows),
             "arrow_to_pandas_count": int(self._arrow_to_pandas_count),
@@ -1029,6 +1034,22 @@ class PairReducerSink:
                 for spec, metrics in self._transform_metrics.items()
             },
         }
+        if self.capture_exactness_evidence:
+            winner_evidence = {
+                _transform_label(spec): _response_winner_exactness_evidence(
+                    reducer.result
+                )
+                for spec, reducer in self.transform_reducers.items()
+                if _is_response_logic(spec.base_logic)
+                and reducer.result is not None
+            }
+            details["response_winner_exactness_evidence"] = (
+                winner_evidence
+            )
+            details["response_winner_exactness_sha256"] = (
+                identities_sha256(winner_evidence)
+            )
+        return details
 
     def _record_dataframe_copy(self, frame: pd.DataFrame) -> None:
         self._pandas_dataframe_copy_count += 1
@@ -1218,6 +1239,42 @@ def _signature_label(signature: PairScoreSignature) -> str:
 def _transform_label(spec: TransformReductionSpec) -> str:
     digest = hashlib.sha256(repr(spec.identity).encode("utf-8")).hexdigest()[:12]
     return f"{spec.base_logic}_{digest}"
+
+
+def _response_winner_exactness_evidence(
+    frame: pd.DataFrame,
+) -> dict[str, object]:
+    identity_columns = [
+        column
+        for column in (
+            "channel_no",
+            "cancel_order_id",
+            "cancel_seq",
+            "replacement_order_id",
+            "replacement_submit_seq",
+            "sequence_mode",
+        )
+        if column in frame.columns
+    ]
+    response_columns = [
+        column
+        for column in (
+            *identity_columns,
+            "edge_score",
+            "response_action_ts",
+            "response_source",
+        )
+        if column in frame.columns
+    ]
+    return {
+        "all_winner_values": frame_exactness_identity(frame),
+        "local_best_identity": frame_exactness_identity(
+            frame.loc[:, identity_columns]
+        ),
+        "response_source_anchor_score": frame_exactness_identity(
+            frame.loc[:, response_columns]
+        ),
+    }
 
 
 def _readonly_array(values: np.ndarray) -> np.ndarray:

@@ -41,6 +41,7 @@ from .formal_engine import (
     PreregisterCatalog,
     SHARED_ARTIFACT_PHASES,
 )
+from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_event_replay import EVENT_REPLAY_MODES
 from .formal_evaluation_specs import (
     EvaluationBinding,
@@ -471,6 +472,56 @@ def _pair_candidate_payload_for_day(
     return projected
 
 
+def _stock_response_telemetry_for_day(
+    payload: Mapping[str, object],
+    *,
+    code: str,
+) -> dict[str, object]:
+    raw = payload.get("pair_reduction_telemetry", {})
+    telemetry = raw if isinstance(raw, Mapping) else {}
+    evaluator_raw = telemetry.get("response_evaluator", {})
+    evaluator = (
+        dict(evaluator_raw)
+        if isinstance(evaluator_raw, Mapping)
+        else {}
+    )
+    transforms_raw = telemetry.get("transforms", {})
+    transforms = (
+        {
+            str(identity): dict(metrics)
+            for identity, metrics in transforms_raw.items()
+            if isinstance(metrics, Mapping)
+            and bool(metrics.get("response", False))
+        }
+        if isinstance(transforms_raw, Mapping)
+        else {}
+    )
+    scalar_names = (
+        "response_dataframe_build_count",
+        "response_dataframe_copy_count",
+        "response_dataframe_copy_bytes",
+        "response_candidate_dict_count",
+        "response_candidate_list_count",
+        "response_bounded_output_dataframe_build_count",
+        "pair_stock_context_retained_bytes",
+        "response_stock_context_retained_bytes",
+        "market_impacts_dataframe_retained_bytes",
+        "pair_response_simultaneous_retained_bytes",
+    )
+    return {
+        "code": str(code),
+        "response_execution_mode": str(
+            telemetry.get("response_execution_mode", "")
+        ),
+        **{
+            name: telemetry.get(name, 0)
+            for name in scalar_names
+        },
+        "response_evaluator": evaluator,
+        "response_transforms": transforms,
+    }
+
+
 def _aggregate_pair_candidate_telemetry(
     stocks: Sequence[Mapping[str, object]],
 ) -> dict[str, object]:
@@ -692,6 +743,7 @@ class FormalPanelConsumer:
     pair_scoring_mode: str = "store"
     event_replay_mode: str = "legacy"
     response_execution_mode: str = "legacy"
+    capture_exactness_evidence: bool = False
     derived_scratch_root: Path | None = None
     derived_run_id: str = ""
     profile_code: str = ""
@@ -735,6 +787,11 @@ class FormalPanelConsumer:
             self,
             "response_execution_mode",
             response_mode,
+        )
+        object.__setattr__(
+            self,
+            "capture_exactness_evidence",
+            bool(self.capture_exactness_evidence),
         )
         profile_code = str(self.profile_code).strip()
         profile_date = str(self.profile_date).strip()
@@ -795,6 +852,18 @@ class FormalPanelConsumer:
                 frame, expected_code=item.code, table=table
             )
         input_validation_seconds = time.perf_counter() - validation_started
+        input_exactness = (
+            {
+                table: frame_exactness_identity(frame)
+                for table, frame in (
+                    ("order", item.order),
+                    ("trade", item.trade),
+                    ("cancel", item.cancel),
+                )
+            }
+            if self.capture_exactness_evidence
+            else {}
+        )
 
         event_started = time.perf_counter()
         events = events_from_tables(
@@ -811,6 +880,11 @@ class FormalPanelConsumer:
                 label="post-extraction formal events",
             )
         event_seconds = time.perf_counter() - event_started
+        event_exactness = (
+            frame_exactness_identity(events)
+            if self.capture_exactness_evidence
+            else {}
+        )
         update_worker_progress(
             event_type="consumer_progress",
             immediate=True,
@@ -835,6 +909,7 @@ class FormalPanelConsumer:
             self.event_replay_mode,
             self.response_execution_mode,
             self.window_spec,
+            self.capture_exactness_evidence,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
@@ -1054,11 +1129,47 @@ class FormalPanelConsumer:
                 f"aggregation={stock_day_phases['aggregation_total']:.3f}",
                 flush=True,
             )
+        factor_telemetry = tuple(
+            asdict(value) for value in result.telemetry
+        )
+        pair_reduction_telemetry = dict(
+            getattr(result, "pair_reduction_telemetry", {})
+        )
+        exactness_evidence: dict[str, object] = {}
+        if self.capture_exactness_evidence:
+            exactness_payload = {
+                "input_tables": input_exactness,
+                "input_tables_sha256": identities_sha256(
+                    input_exactness
+                ),
+                "factor_events": event_exactness,
+                "shared_artifacts": dict(
+                    getattr(result, "exactness_evidence", {})
+                ),
+                "response_winners": pair_reduction_telemetry.get(
+                    "response_winner_exactness_evidence", {}
+                ),
+                "response_winners_sha256": pair_reduction_telemetry.get(
+                    "response_winner_exactness_sha256", ""
+                ),
+                "factor_telemetry_sha256": identities_sha256(
+                    {
+                        "records": factor_telemetry,
+                    }
+                ),
+            }
+            exactness_evidence = {
+                "schema_version": "formal-stock-day-exactness-v1",
+                **exactness_payload,
+                "stock_day_sha256": identities_sha256(
+                    exactness_payload
+                ),
+            }
         return ConsumerOutput(
             artifact_paths=tuple(artifact_paths),
             payload={
                 "row": result.row,
-                "factor_telemetry": tuple(asdict(value) for value in result.telemetry),
+                "factor_telemetry": factor_telemetry,
                 "table_rows": {
                     "order": int(len(item.order)),
                     "trade": int(len(item.trade)),
@@ -1092,9 +1203,8 @@ class FormalPanelConsumer:
                 "pair_reduction_counts": dict(
                     getattr(result, "pair_reduction_counts", {})
                 ),
-                "pair_reduction_telemetry": dict(
-                    getattr(result, "pair_reduction_telemetry", {})
-                ),
+                "pair_reduction_telemetry": pair_reduction_telemetry,
+                "exactness_evidence": exactness_evidence,
                 "retained_bytes_by_cache": dict(
                     getattr(result, "retained_bytes_by_cache", {})
                 ),
@@ -1139,6 +1249,7 @@ def _cached_engine(
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
     window_spec: FactorWindowSpec = default_factor_window_spec(),
+    capture_exactness_evidence: bool = False,
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -1156,6 +1267,7 @@ def _cached_engine(
             pair_scoring_mode=pair_scoring_mode,
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
+            capture_exactness_evidence=capture_exactness_evidence,
             window_spec=window_spec,
         ),
     )
@@ -1265,6 +1377,7 @@ def run_formal_panel(
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
+    capture_exactness_evidence: bool = False,
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     query_data_time_upper_bound: wall_time | str | None = None,
@@ -1311,6 +1424,9 @@ def run_formal_panel(
             pair_scoring_mode=scoring_mode,
             event_replay_mode=replay_mode,
             response_execution_mode=response_mode,
+            capture_exactness_evidence=bool(
+                capture_exactness_evidence
+            ),
         )
     )
     window_spec = getattr(
@@ -1538,6 +1654,9 @@ def run_formal_panel(
                 pair_scoring_mode=scoring_mode,
                 event_replay_mode=replay_mode,
                 response_execution_mode=response_mode,
+                capture_exactness_evidence=bool(
+                    capture_exactness_evidence
+                ),
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_id,
                 profile_code=profile_code,
@@ -1651,6 +1770,8 @@ def run_formal_panel(
         factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
         pending_calibration_count = 0
         pair_candidate_stocks: list[dict[str, object]] = []
+        stock_response_telemetry: list[dict[str, object]] = []
+        stock_day_exactness_evidence: list[dict[str, object]] = []
         artifact_commit_contract_complete = True
         day_error = ""
         for code in context["expected_codes"]:
@@ -1771,6 +1892,20 @@ def run_formal_panel(
                         f"invalid pair candidate telemetry for {day} {code}: {exc}"
                     )
                     break
+                stock_response_telemetry.append(
+                    _stock_response_telemetry_for_day(
+                        payload,
+                        code=code,
+                    )
+                )
+                raw_exactness = payload.get("exactness_evidence", {})
+                if isinstance(raw_exactness, Mapping) and raw_exactness:
+                    stock_day_exactness_evidence.append(
+                        {
+                            "code": code,
+                            **dict(raw_exactness),
+                        }
+                    )
                 for value in payload.get("factor_telemetry", ()):
                     factor_counts[str(value.get("specification_id", ""))][
                         str(value.get("status", "unknown"))
@@ -1978,6 +2113,12 @@ def run_formal_panel(
             "l2_data_time_upper_bound": l2_audit[
                 "l2_data_time_upper_bound"
             ],
+            "l2_data_time_intervals": l2_audit[
+                "l2_data_time_intervals"
+            ],
+            "l2_data_time_interval_fingerprints": l2_audit[
+                "l2_data_time_interval_fingerprints"
+            ],
             "l2_table_parallelism": l2_audit["l2_table_parallelism"],
             "l2_replay_count": 0,
             "parquet_sha256": availability_sha256,
@@ -2015,6 +2156,12 @@ def run_formal_panel(
             "l2_query_count": l2_audit["l2_query_count"],
             "l2_data_time_upper_bound": l2_audit[
                 "l2_data_time_upper_bound"
+            ],
+            "l2_data_time_intervals": l2_audit[
+                "l2_data_time_intervals"
+            ],
+            "l2_data_time_interval_fingerprints": l2_audit[
+                "l2_data_time_interval_fingerprints"
             ],
             "l2_table_parallelism": l2_audit["l2_table_parallelism"],
             "l2_replay_count": 0,
@@ -2078,6 +2225,14 @@ def run_formal_panel(
                 pair_reduction_scalars,
                 pair_reduction_signatures,
                 pair_reduction_transforms,
+            ),
+            "stock_response_telemetry": sorted(
+                stock_response_telemetry,
+                key=lambda value: str(value["code"]),
+            ),
+            "stock_day_exactness_evidence": sorted(
+                stock_day_exactness_evidence,
+                key=lambda value: str(value["code"]),
             ),
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
@@ -2198,6 +2353,7 @@ def run_formal_windows(
     pair_scoring_mode: str = "store",
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
+    capture_exactness_evidence: bool = False,
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     profile_code: str = "",
@@ -2406,6 +2562,9 @@ def run_formal_windows(
                     pair_scoring_mode=scoring_mode,
                     event_replay_mode=replay_mode,
                     response_execution_mode=response_mode,
+                    capture_exactness_evidence=bool(
+                        capture_exactness_evidence
+                    ),
                     window_spec=window,
                 ),
             )
@@ -2768,6 +2927,9 @@ def run_formal_windows(
                 pair_scoring_mode=scoring_mode,
                 event_replay_mode=replay_mode,
                 response_execution_mode=response_mode,
+                capture_exactness_evidence=bool(
+                    capture_exactness_evidence
+                ),
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_ids[window.window_id],
                 profile_code=profile_code,
@@ -3174,6 +3336,8 @@ def _finalize_formal_day(
     factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
     pending_calibration_count = 0
     pair_candidate_stocks: list[dict[str, object]] = []
+    stock_response_telemetry: list[dict[str, object]] = []
+    stock_day_exactness_evidence: list[dict[str, object]] = []
     artifact_commit_contract_complete = True
     derived_fragments: list[DerivedFragment] = []
 
@@ -3292,6 +3456,20 @@ def _finalize_formal_day(
             pair_candidate_stocks.append(
                 _pair_candidate_payload_for_day(payload, code=code)
             )
+            stock_response_telemetry.append(
+                _stock_response_telemetry_for_day(
+                    payload,
+                    code=code,
+                )
+            )
+            raw_exactness = payload.get("exactness_evidence", {})
+            if isinstance(raw_exactness, Mapping) and raw_exactness:
+                stock_day_exactness_evidence.append(
+                    {
+                        "code": code,
+                        **dict(raw_exactness),
+                    }
+                )
             derived_fragments.extend(
                 DerivedFragment.from_payload(value)
                 for value in payload.get("derived_fragments", ())
@@ -3518,6 +3696,12 @@ def _finalize_formal_day(
         "l2_data_time_upper_bound": l2_audit[
             "l2_data_time_upper_bound"
         ],
+        "l2_data_time_intervals": l2_audit[
+            "l2_data_time_intervals"
+        ],
+        "l2_data_time_interval_fingerprints": l2_audit[
+            "l2_data_time_interval_fingerprints"
+        ],
         "l2_table_parallelism": l2_audit["l2_table_parallelism"],
         "l2_replay_count": 0,
         "parquet_sha256": availability_sha256,
@@ -3558,6 +3742,12 @@ def _finalize_formal_day(
         "l2_query_count": l2_audit["l2_query_count"],
         "l2_data_time_upper_bound": l2_audit[
             "l2_data_time_upper_bound"
+        ],
+        "l2_data_time_intervals": l2_audit[
+            "l2_data_time_intervals"
+        ],
+        "l2_data_time_interval_fingerprints": l2_audit[
+            "l2_data_time_interval_fingerprints"
         ],
         "l2_table_parallelism": l2_audit["l2_table_parallelism"],
         "l2_replay_count": 0,
@@ -3617,6 +3807,14 @@ def _finalize_formal_day(
             pair_reduction_scalars,
             pair_reduction_signatures,
             pair_reduction_transforms,
+        ),
+        "stock_response_telemetry": sorted(
+            stock_response_telemetry,
+            key=lambda value: str(value["code"]),
+        ),
+        "stock_day_exactness_evidence": sorted(
+            stock_day_exactness_evidence,
+            key=lambda value: str(value["code"]),
         ),
         "resource_configuration": {
             "cpu_quota": int(scheduler_settings.quota.cpu_cores)
@@ -4314,6 +4512,29 @@ def _validate_day_panel(
         raise ValueError(f"formal column contract missing columns: {missing[:10]}")
 
 
+_PAIR_REDUCTION_SCALAR_FIELDS = (
+    "accepted_batch_count",
+    "accepted_pair_rows",
+    "arrow_to_pandas_count",
+    "pandas_dataframe_build_count",
+    "pandas_dataframe_copy_count",
+    "pandas_dataframe_copy_estimated_bytes",
+    "response_dataframe_build_count",
+    "response_dataframe_copy_count",
+    "response_dataframe_copy_bytes",
+    "response_candidate_dict_count",
+    "response_candidate_list_count",
+    "response_bounded_output_dataframe_build_count",
+    "base_projection_seconds",
+    "retained_bytes",
+    "market_impact_index_retained_bytes",
+    "pair_stock_context_retained_bytes",
+    "response_stock_context_retained_bytes",
+    "market_impacts_dataframe_retained_bytes",
+    "pair_response_simultaneous_retained_bytes",
+)
+
+
 def _accumulate_pair_reduction_telemetry(
     payload: object,
     *,
@@ -4323,17 +4544,7 @@ def _accumulate_pair_reduction_telemetry(
 ) -> None:
     if not isinstance(payload, Mapping):
         return
-    for name in (
-        "accepted_batch_count",
-        "accepted_pair_rows",
-        "arrow_to_pandas_count",
-        "pandas_dataframe_build_count",
-        "pandas_dataframe_copy_count",
-        "pandas_dataframe_copy_estimated_bytes",
-        "base_projection_seconds",
-        "retained_bytes",
-        "market_impact_index_retained_bytes",
-    ):
+    for name in _PAIR_REDUCTION_SCALAR_FIELDS:
         value = payload.get(name, 0)
         if isinstance(value, (int, float)):
             scalars[name] += value
@@ -4397,26 +4608,16 @@ def _pair_reduction_telemetry_payload(
     signatures: Mapping[str, Mapping[str, int | float]],
     transforms: Mapping[str, Mapping[str, object]],
 ) -> dict[str, object]:
+    scalar_payload = {
+        name: (
+            float(scalars.get(name, 0.0))
+            if name.endswith("_seconds")
+            else int(scalars.get(name, 0))
+        )
+        for name in _PAIR_REDUCTION_SCALAR_FIELDS
+    }
     return {
-        "accepted_batch_count": int(scalars.get("accepted_batch_count", 0)),
-        "accepted_pair_rows": int(scalars.get("accepted_pair_rows", 0)),
-        "arrow_to_pandas_count": int(scalars.get("arrow_to_pandas_count", 0)),
-        "pandas_dataframe_build_count": int(
-            scalars.get("pandas_dataframe_build_count", 0)
-        ),
-        "pandas_dataframe_copy_count": int(
-            scalars.get("pandas_dataframe_copy_count", 0)
-        ),
-        "pandas_dataframe_copy_estimated_bytes": int(
-            scalars.get("pandas_dataframe_copy_estimated_bytes", 0)
-        ),
-        "base_projection_seconds": float(
-            scalars.get("base_projection_seconds", 0.0)
-        ),
-        "retained_bytes": int(scalars.get("retained_bytes", 0)),
-        "market_impact_index_retained_bytes": int(
-            scalars.get("market_impact_index_retained_bytes", 0)
-        ),
+        **scalar_payload,
         "signatures": {
             str(signature): {
                 name: (int(value) if name == "retained_bytes" else float(value))

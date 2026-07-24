@@ -200,6 +200,7 @@ def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monk
     assert defaults.pair_scoring_mode == "store"
     assert defaults.event_replay_mode == "legacy"
     assert defaults.response_execution_mode == "legacy"
+    assert defaults.capture_exactness_evidence is False
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
@@ -220,12 +221,14 @@ def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monk
             "shadow",
             "--response-execution-mode",
             "optimized",
+            "--capture-exactness-evidence",
         ]
     ) == 0
     assert captured["train_artifact_mode"] == "shadow"
     assert captured["pair_scoring_mode"] == "shadow"
     assert captured["event_replay_mode"] == "shadow"
     assert captured["response_execution_mode"] == "optimized"
+    assert captured["capture_exactness_evidence"] is True
 
 
 def test_cli_forwards_required_derived_scratch_and_bucket_count(

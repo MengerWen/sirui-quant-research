@@ -26,6 +26,7 @@ import yaml
 
 from .event_prestate import build_event_prestate
 from .event_windows import canonicalize_event_block, split_event_windows
+from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_event_replay import (
     EVENT_REPLAY_MODES,
     FormalEventReplayResult,
@@ -387,6 +388,9 @@ class SharedArtifacts:
     factor_window_spec: FactorWindowSpec = field(
         default_factory=default_factor_window_spec
     )
+    exactness_evidence: Mapping[str, object] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 @dataclass(frozen=True)
@@ -689,6 +693,7 @@ class EngineConfig:
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
     response_execution_mode: str = "legacy"
+    capture_exactness_evidence: bool = False
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
 
@@ -759,6 +764,11 @@ class EngineConfig:
             "response_execution_mode",
             response_execution_mode,
         )
+        object.__setattr__(
+            self,
+            "capture_exactness_evidence",
+            bool(self.capture_exactness_evidence),
+        )
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -810,6 +820,7 @@ class FormalStockDayResult:
     retained_bytes_by_cache: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
+    exactness_evidence: Mapping[str, object] = field(default_factory=dict)
     factor_window_id: str = "open1h_v1"
     factor_window_token: str = "win_0930_1030"
     factor_window_spec_hash: str = ""
@@ -934,6 +945,7 @@ def build_shared_artifacts(
     required_artifacts: Iterable[Artifact | str] | None = None,
     window_spec: FactorWindowSpec | None = None,
     retain_market_impacts_dataframe: bool = True,
+    capture_exactness_evidence: bool = False,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -1144,6 +1156,41 @@ def build_shared_artifacts(
     lifecycle = graph.get(Artifact.LIFECYCLE)
     event_prestate = graph.get(Artifact.PRESTATE)
     market_impacts = graph.peek(Artifact.IMPACTS, pd.DataFrame())
+    pair_candidates = graph.peek(Artifact.PAIRS)
+    exactness_evidence: dict[str, object] = {}
+    if capture_exactness_evidence:
+        artifact_identities = {
+            "input_events": frame_exactness_identity(events),
+            "canonical_events": frame_exactness_identity(canonical_events),
+            "evidence_events": frame_exactness_identity(
+                windows.evidence_events
+            ),
+            "event_prestate": frame_exactness_identity(event_prestate),
+            "lifecycle": frame_exactness_identity(lifecycle),
+            "order_prestate": frame_exactness_identity(
+                graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame())
+            ),
+            "market_impacts": frame_exactness_identity(market_impacts),
+            "pair_candidates": {
+                "rows": int(
+                    0
+                    if pair_candidates is None
+                    else pair_candidates.stats.candidate_row_count
+                ),
+                "logical_fingerprint": str(
+                    ""
+                    if pair_candidates is None
+                    else pair_candidates.logical_fingerprint or ""
+                ),
+            },
+        }
+        exactness_evidence = {
+            "schema_version": "formal-shared-artifact-exactness-v1",
+            "artifacts": artifact_identities,
+            "artifacts_sha256": identities_sha256(
+                artifact_identities
+            ),
+        }
     from .formal_response_engine import build_pair_stock_context
 
     artifacts = SharedArtifacts(
@@ -1152,7 +1199,7 @@ def build_shared_artifacts(
         lifecycle=lifecycle,
         event_prestate=event_prestate,
         order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
-        pair_candidates=graph.peek(Artifact.PAIRS),
+        pair_candidates=pair_candidates,
         market_impacts=market_impacts,
         placebo_sufficient=graph.peek(Artifact.PLACEBO),
         historical_baselines=MappingProxyType(
@@ -1166,6 +1213,7 @@ def build_shared_artifacts(
         factor_window_token=window.output_token,
         factor_window_spec_hash=window.spec_hash,
         factor_window_spec=window,
+        exactness_evidence=MappingProxyType(exactness_evidence),
     )
     if pair_stock_context is None:
         pair_stock_context = build_pair_stock_context(artifacts)
@@ -1346,6 +1394,9 @@ class FormalFactorEngine:
                     response_execution_mode=(
                         self.config.response_execution_mode
                     ),
+                    capture_exactness_evidence=(
+                        self.config.capture_exactness_evidence
+                    ),
                 )
         required = set(persisted_artifacts(self.config.phase))
         observation_kinds = self.historical_baseline_kinds
@@ -1409,6 +1460,9 @@ class FormalFactorEngine:
                 pair_scoring_mode=self.config.pair_scoring_mode,
                 window_spec=self.config.window_spec,
                 retain_market_impacts_dataframe=self.config.phase == "train",
+                capture_exactness_evidence=(
+                    self.config.capture_exactness_evidence
+                ),
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (
@@ -1787,6 +1841,7 @@ class FormalFactorEngine:
             retained_bytes_by_cache=MappingProxyType(retained_bytes),
             pair_reduction_counts=MappingProxyType(pair_reduction_counts),
             pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
+            exactness_evidence=artifacts.exactness_evidence,
             factor_window_id=self.config.window_spec.window_id,
             factor_window_token=self.config.window_spec.output_token,
             factor_window_spec_hash=self.config.window_spec.spec_hash,

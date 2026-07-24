@@ -1,0 +1,144 @@
+"""Stable, non-raw identities used by real-stock exactness canaries."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from typing import Mapping
+
+import numpy as np
+import pandas as pd
+
+
+EXACTNESS_IDENTITY_SCHEMA_VERSION = "formal-exactness-identity-v1"
+
+
+def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
+    """Hash ordered dataframe values and null masks without retaining raw rows."""
+
+    if not isinstance(frame, pd.DataFrame):
+        raise TypeError("frame exactness identity requires a pandas DataFrame")
+    values_digest = hashlib.sha256()
+    null_digest = hashlib.sha256()
+    columns = [str(column) for column in frame.columns]
+    values_digest.update(
+        json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode(
+            "utf-8"
+        )
+    )
+    null_digest.update(
+        json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode(
+            "utf-8"
+        )
+    )
+    dtypes: dict[str, str] = {}
+    for column in frame.columns:
+        label = str(column)
+        series = frame[column]
+        dtypes[label] = str(series.dtype)
+        values_digest.update(label.encode("utf-8"))
+        values_digest.update(b"\0")
+        values_digest.update(str(series.dtype).encode("utf-8"))
+        values_digest.update(b"\0")
+        normalized = _hashable_series(series)
+        hashes = pd.util.hash_pandas_object(
+            normalized,
+            index=False,
+            categorize=False,
+        ).to_numpy(dtype="<u8", copy=False)
+        values_digest.update(hashes.tobytes())
+        nulls = np.packbits(
+            series.isna().to_numpy(dtype=np.uint8, copy=False),
+            bitorder="little",
+        )
+        null_digest.update(label.encode("utf-8"))
+        null_digest.update(b"\0")
+        null_digest.update(nulls.tobytes())
+    return {
+        "schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
+        "rows": int(len(frame)),
+        "columns": columns,
+        "dtypes": dtypes,
+        "values_sha256": values_digest.hexdigest(),
+        "null_mask_sha256": null_digest.hexdigest(),
+    }
+
+
+def identities_sha256(values: Mapping[str, object]) -> str:
+    """Hash a mapping of already non-raw identities in stable key order."""
+
+    encoded = json.dumps(
+        values,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _hashable_series(series: pd.Series) -> pd.Series:
+    if not (
+        pd.api.types.is_object_dtype(series.dtype)
+        or pd.api.types.is_string_dtype(series.dtype)
+    ):
+        return series
+    return series.map(_canonical_cell)
+
+
+def _canonical_cell(value: object) -> str:
+    return json.dumps(
+        _canonical_value(value),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def _canonical_value(value: object) -> object:
+    if value is None or value is pd.NA:
+        return {"kind": "null"}
+    if isinstance(value, (np.bool_, bool)):
+        return {"kind": "bool", "value": bool(value)}
+    if isinstance(value, (np.integer, int)):
+        return {"kind": "int", "value": int(value)}
+    if isinstance(value, (np.floating, float)):
+        number = float(value)
+        if math.isnan(number):
+            rendered = "nan"
+        elif math.isinf(number):
+            rendered = "inf" if number > 0 else "-inf"
+        else:
+            rendered = number.hex()
+        return {"kind": "float", "value": rendered}
+    if isinstance(value, (pd.Timestamp, np.datetime64)):
+        timestamp = pd.Timestamp(value)
+        return {
+            "kind": "timestamp",
+            "value": "nat" if pd.isna(timestamp) else int(timestamp.value),
+        }
+    if isinstance(value, Mapping):
+        return {
+            "kind": "mapping",
+            "value": {
+                str(key): _canonical_value(item)
+                for key, item in sorted(
+                    value.items(), key=lambda pair: str(pair[0])
+                )
+            },
+        }
+    if isinstance(value, (list, tuple)):
+        return {
+            "kind": "sequence",
+            "value": [_canonical_value(item) for item in value],
+        }
+    if isinstance(value, np.ndarray):
+        return {
+            "kind": "array",
+            "dtype": str(value.dtype),
+            "shape": list(value.shape),
+            "value": [_canonical_value(item) for item in value.reshape(-1)],
+        }
+    if isinstance(value, bytes):
+        return {"kind": "bytes", "value": value.hex()}
+    return {"kind": type(value).__name__, "value": str(value)}
