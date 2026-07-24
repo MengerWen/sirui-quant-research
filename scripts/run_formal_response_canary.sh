@@ -45,6 +45,9 @@ mkdir -p "$STUDY_ROOT" "$SCRATCH_ROOT"
 export SIRUI_OUTPUT_ROOT="$STUDY_ROOT"
 export SIRUI_SCRATCH_ROOT="$SCRATCH_ROOT"
 
+mkdir -p "$ROOT/anchors/raw"
+ln -s "$REFERENCE_ROOT/anchors/raw/reference" "$ROOT/anchors/raw/reference"
+
 python scripts/import_intraday_calibration_handoff.py \
   --source-output-root "$SIRUI_SOURCE_CALIBRATION_OUTPUT_ROOT" \
   --source-run-id "$SIRUI_SOURCE_CALIBRATION_RUN_ID" \
@@ -54,8 +57,6 @@ python scripts/import_intraday_calibration_handoff.py \
   --target-revision "$REVISION" \
   --manifest-out "$ROOT/CALIBRATION_HANDOFF.json"
 
-mkdir -p "$ROOT/anchors/raw"
-ln -s "$REFERENCE_ROOT/anchors/raw/reference" "$ROOT/anchors/raw/reference"
 test -s "$ROOT/CALIBRATION_HANDOFF.json"
 
 mkdir -p "$STUDY_ROOT/guards" "$STUDY_ROOT/logs"

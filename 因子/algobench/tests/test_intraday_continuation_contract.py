@@ -73,6 +73,10 @@ def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():
     assert "--materialized-day-limit 1" in text
     assert "--compute-queue-depth 18" in text
     assert "import_intraday_calibration_handoff.py" in text
+    assert text.index(
+        'ln -s "$REFERENCE_ROOT/anchors/raw/reference" '
+        '"$ROOT/anchors/raw/reference"'
+    ) < text.index("python scripts/import_intraday_calibration_handoff.py")
     assert "factor_preregister_2026q2_intraday.yaml" in text
     assert "--evaluation-id intraday_open3m_vwap0944_0945_v1" in text
     assert "--specification" not in text
