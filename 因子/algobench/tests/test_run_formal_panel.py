@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 from types import SimpleNamespace
 import sys
@@ -305,3 +307,132 @@ def test_cli_repeated_evaluation_ids_select_multiwindow_runner(monkeypatch) -> N
     assert captured["evaluation_ids"] == ids
     assert captured["evaluation_config"] == module.DEFAULT_FORMAL_EVALUATION_CONFIG
     assert captured["build_labels"] is True
+
+
+def _write_parameter_manifest(
+    module,
+    root: Path,
+    *,
+    status: str = "complete",
+    file_sha256: str | None = None,
+    factor_window_spec_hash: str | None = None,
+) -> Path:
+    specs = module.load_formal_evaluation_specs()
+    window = specs.factor_windows["open3m_v1"]
+    parameter_root = root / "calibration" / window.window_id / "parameters"
+    parameter_root.mkdir(parents=True)
+    parameter_path = parameter_root / "params_frozen.yaml"
+    parameter_path.write_text("not: loaded\n", encoding="utf-8")
+    digest = hashlib.sha256(parameter_path.read_bytes()).hexdigest()
+    manifest = {
+        "status": status,
+        "return_labels_read": False,
+        "factor_window_id": window.window_id,
+        "factor_window_token": window.output_token,
+        "factor_window_spec_hash": (
+            factor_window_spec_hash
+            if factor_window_spec_hash is not None
+            else window.spec_hash
+        ),
+        "files": {
+            "params_frozen.yaml": {
+                "sha256": file_sha256 if file_sha256 is not None else digest,
+            }
+        },
+    }
+    (parameter_root / "PARAMETER_MANIFEST.json").write_text(
+        json.dumps(manifest),
+        encoding="utf-8",
+    )
+    return parameter_path
+
+
+def _evaluation_arguments(root: Path) -> list[str]:
+    return [
+        "--phase",
+        "evaluation",
+        "--evaluation-id",
+        "intraday_open3m_vwap0944_0945_v1",
+        "--frozen-parameters-root",
+        str(root),
+        "--no-build-labels",
+    ]
+
+
+def _stub_panel_execution(module, monkeypatch) -> None:
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            dates=(),
+            window_runs={},
+            label_runs={},
+            failed_dates=(),
+        ),
+    )
+
+
+def test_cli_evaluation_rejects_missing_frozen_parameters_before_runner(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    _stub_panel_execution(module, monkeypatch)
+
+    with pytest.raises(
+        ValueError,
+        match=r"missing frozen parameters.*open3m_v1.*params_frozen\.yaml",
+    ):
+        module.main(_evaluation_arguments(tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("variant", "expected"),
+    [
+        ("missing_manifest", "PARAMETER_MANIFEST"),
+        ("incomplete_manifest", "manifest window mismatch"),
+        ("hash_mismatch", "SHA-256 mismatch"),
+        ("window_mismatch", "manifest window mismatch"),
+        ("writable", "read-only frozen parameters"),
+    ],
+)
+def test_cli_evaluation_rejects_invalid_frozen_parameter_bundle_before_runner(
+    tmp_path,
+    monkeypatch,
+    variant,
+    expected,
+) -> None:
+    module = _load_module()
+    _stub_panel_execution(module, monkeypatch)
+    if variant == "incomplete_manifest":
+        parameter_path = _write_parameter_manifest(
+            module,
+            tmp_path,
+            status="incomplete",
+        )
+    elif variant == "hash_mismatch":
+        parameter_path = _write_parameter_manifest(
+            module,
+            tmp_path,
+            file_sha256="0" * 64,
+        )
+    elif variant == "window_mismatch":
+        parameter_path = _write_parameter_manifest(
+            module,
+            tmp_path,
+            factor_window_spec_hash="wrong",
+        )
+    else:
+        parameter_path = _write_parameter_manifest(module, tmp_path)
+    if variant == "missing_manifest":
+        (parameter_path.parent / "PARAMETER_MANIFEST.json").unlink()
+    elif variant != "writable":
+        parameter_path.chmod(0o444)
+
+    try:
+        with pytest.raises(ValueError, match=expected):
+            module.main(_evaluation_arguments(tmp_path))
+    finally:
+        if parameter_path.exists():
+            parameter_path.chmod(0o666)

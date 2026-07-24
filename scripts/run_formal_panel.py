@@ -39,6 +39,7 @@ from algobench.formal_day_buckets import (  # noqa: E402
     DEFAULT_DERIVED_BUCKET_COUNT,
 )
 from algobench.formal_event_replay import EVENT_REPLAY_MODES  # noqa: E402
+from algobench.formal_engine import PreregisterCatalog  # noqa: E402
 from algobench.formal_response_engine import (  # noqa: E402
     RESPONSE_EXECUTION_MODES,
 )
@@ -68,6 +69,51 @@ def _parse_profile_code(value: str) -> str:
         return assert_szse_codes((value,), label="--profile-code")[0]
     except ValueError as exc:
         raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def _validate_selected_frozen_parameters(
+    *,
+    phase: str,
+    frozen_parameters_root: Path | None,
+    preregister_path: Path,
+    specs,
+    selected_window_ids: set[str],
+) -> dict[str, Path] | None:
+    strict_phase = str(phase).strip().lower() in {
+        "evaluation",
+        "validation",
+        "holdout",
+    }
+    if frozen_parameters_root is None:
+        if strict_phase:
+            raise ValueError(
+                f"{phase} requires --frozen-parameters-root"
+            )
+        return None
+    frozen_by_window = {
+        window_id: (
+            frozen_parameters_root
+            / "calibration"
+            / window_id
+            / "parameters"
+            / "params_frozen.yaml"
+        )
+        for window_id in selected_window_ids
+    }
+    if not strict_phase:
+        return frozen_by_window
+    for window_id, parameter_path in sorted(frozen_by_window.items()):
+        if not parameter_path.is_file():
+            raise ValueError(
+                "missing frozen parameters for "
+                f"{window_id}: {parameter_path.name} at {parameter_path}"
+            )
+        PreregisterCatalog.from_path(
+            preregister_path,
+            frozen_parameters_path=parameter_path,
+            window_spec=specs.factor_windows[window_id],
+        )
+    return frozen_by_window
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -321,23 +367,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.evaluation_ids:
         specs = load_formal_evaluation_specs(args.evaluation_config)
-        frozen_by_window = None
-        if args.frozen_parameters_root is not None:
-            selected_window_ids = {
-                specs.evaluation(evaluation_id).factor_window_id
-                for evaluation_id in args.evaluation_ids
-            }
-            frozen_by_window = {
-                window_id: (
-                    args.frozen_parameters_root
-                    / "calibration"
-                    / window_id
-                    / "parameters"
-                    / "params_frozen.yaml"
-                )
-                for window_id, window in specs.factor_windows.items()
-                if window_id in selected_window_ids
-            }
+        selected_window_ids = {
+            specs.evaluation(evaluation_id).factor_window_id
+            for evaluation_id in args.evaluation_ids
+        }
+        frozen_by_window = _validate_selected_frozen_parameters(
+            phase=args.phase,
+            frozen_parameters_root=args.frozen_parameters_root,
+            preregister_path=args.registry,
+            specs=specs,
+            selected_window_ids=selected_window_ids,
+        )
         result = run_formal_windows(
             cfg,
             evaluation_config=args.evaluation_config,

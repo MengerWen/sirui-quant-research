@@ -1342,7 +1342,7 @@ def _engine_phase(phase: str) -> str:
     if token == "calibration":
         return "train"
     if token == "evaluation":
-        return "all"
+        return "score"
     if token in {"validation", "holdout"}:
         return "score"
     if token not in {"all", "train", "score"}:
@@ -3641,18 +3641,21 @@ def _finalize_formal_day(
             query_data_time_intervals_by_table
         ),
     )
-    day_bucket_started = time.perf_counter()
-    day_bucket_commit = merge_day_fragments(
-        derived_fragments,
-        output_root=root,
-        scratch_root=derived_scratch_root,
-        date=day,
-        bucket_count=derived_bucket_count,
-        window_token=window_spec.output_token,
-        window_id=window_spec.window_id,
-        window_spec_hash=window_spec.spec_hash,
-    )
-    day_bucket_seconds = time.perf_counter() - day_bucket_started
+    day_bucket_commit = None
+    day_bucket_seconds = 0.0
+    if derived_fragments:
+        day_bucket_started = time.perf_counter()
+        day_bucket_commit = merge_day_fragments(
+            derived_fragments,
+            output_root=root,
+            scratch_root=derived_scratch_root,
+            date=day,
+            bucket_count=derived_bucket_count,
+            window_token=window_spec.output_token,
+            window_id=window_spec.window_id,
+            window_spec_hash=window_spec.spec_hash,
+        )
+        day_bucket_seconds = time.perf_counter() - day_bucket_started
     panel = pd.concat(rows, ignore_index=True)
     panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
         drop=True
@@ -3851,18 +3854,30 @@ def _finalize_formal_day(
         ),
         "retained_task_payload_bytes": 0,
         "derived_bucket_count": int(derived_bucket_count),
-        "derived_day_bucket_manifest": str(
-            day_bucket_commit.manifest_path
+        "derived_day_bucket_manifest": (
+            str(day_bucket_commit.manifest_path)
+            if day_bucket_commit is not None
+            else None
         ),
-        "derived_day_bucket_component_count": int(
-            day_bucket_commit.component_count
+        "derived_day_bucket_component_count": (
+            int(day_bucket_commit.component_count)
+            if day_bucket_commit is not None
+            else 0
         ),
-        "derived_day_bucket_row_count": int(day_bucket_commit.row_count),
-        "derived_scratch_peak_files": int(
-            day_bucket_commit.scratch_fragment_count
+        "derived_day_bucket_row_count": (
+            int(day_bucket_commit.row_count)
+            if day_bucket_commit is not None
+            else 0
         ),
-        "derived_scratch_peak_bytes": int(
-            day_bucket_commit.scratch_fragment_bytes
+        "derived_scratch_peak_files": (
+            int(day_bucket_commit.scratch_fragment_count)
+            if day_bucket_commit is not None
+            else 0
+        ),
+        "derived_scratch_peak_bytes": (
+            int(day_bucket_commit.scratch_fragment_bytes)
+            if day_bucket_commit is not None
+            else 0
         ),
         "derived_scratch_orphan_files": 0,
         "pending_calibration_specification_count": (

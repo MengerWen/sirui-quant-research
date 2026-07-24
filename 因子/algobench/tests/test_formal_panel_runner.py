@@ -15,6 +15,7 @@ from algobench.formal_panel import (
     FormalPanelConsumer,
     _aggregate_pair_candidate_telemetry,
     _day_fingerprint,
+    _engine_phase,
     _pair_candidate_payload_for_day,
     _universe_identity,
     assert_szse_codes,
@@ -22,6 +23,7 @@ from algobench.formal_panel import (
     run_formal_panel,
     run_formal_windows,
 )
+from algobench.formal_artifact_graph import persisted_artifacts
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_pair_execution import plan_pair_execution
 from algobench.formal_labels import PriceBatch, prepare_rqdata_price_frame
@@ -188,6 +190,24 @@ def test_response_execution_mode_is_part_of_day_fingerprint():
     assert legacy["response_execution_mode"] == "legacy"
     assert optimized["response_execution_mode"] == "optimized"
     assert legacy["fingerprint"] != optimized["fingerprint"]
+
+
+def test_evaluation_phase_is_score_only() -> None:
+    assert _engine_phase("calibration") == "train"
+    assert _engine_phase("evaluation") == "score"
+    assert persisted_artifacts(_engine_phase("evaluation")) == frozenset()
+
+    execution = plan_pair_execution(
+        phase=_engine_phase("evaluation"),
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        has_active_pair_specs=True,
+    ).require_valid()
+
+    assert execution.create_parquet_sink is False
+    assert execution.create_calibration_sink is False
+    assert execution.create_reducer_sink is True
+    assert execution.persist_full_pairs is False
 
 
 @dataclass(frozen=True)
@@ -1188,12 +1208,15 @@ def _run(
     compute_workers: int | None = None,
     parser_threads_per_stream: int = 8,
     dates: tuple[str, ...] = (DAY1, DAY2),
+    phase: str = "all",
+    train_artifact_mode: str = "full",
+    pair_scoring_mode: str = "store",
 ):
     return run_formal_panel(
         _FakeConfig(output_root=tmp_path),
         start=min(dates),
         end=max(dates),
-        phase="all",
+        phase=phase,
         workers=2,
         compute_workers=compute_workers,
         parser_threads_per_stream=parser_threads_per_stream,
@@ -1204,6 +1227,8 @@ def _run(
         scheduler_factory=_FakeScheduler,
         settings_factory=_settings_factory,
         engine=_FakeEngine(),
+        train_artifact_mode=train_artifact_mode,
+        pair_scoring_mode=pair_scoring_mode,
         derived_scratch_root=tmp_path / "derived-scratch",
     )
 
@@ -1408,6 +1433,30 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
     assert second.processed_dates == ()
     assert second.skipped_dates == (DAY1, DAY2)
     assert _FakeScheduler.calls == []
+
+
+def test_evaluation_runner_does_not_commit_empty_training_day_bucket(
+    tmp_path,
+) -> None:
+    result = _run(
+        tmp_path,
+        resume=False,
+        dates=(DAY1,),
+        phase="evaluation",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+    )
+
+    assert result.processed_dates == (DAY1,)
+    telemetry = json.loads(
+        formal_panel_telemetry_path(tmp_path, DAY1).read_text(encoding="utf-8")
+    )
+    assert telemetry["derived_day_bucket_manifest"] is None
+    assert telemetry["derived_day_bucket_component_count"] == 0
+    assert telemetry["derived_day_bucket_row_count"] == 0
+    assert telemetry["derived_scratch_peak_files"] == 0
+    assert telemetry["derived_scratch_peak_bytes"] == 0
+    assert not (tmp_path / "derived_day_buckets").exists()
 
 
 @pytest.mark.parametrize(
