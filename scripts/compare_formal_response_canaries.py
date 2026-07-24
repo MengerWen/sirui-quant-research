@@ -461,14 +461,16 @@ def _common_invariants(
         "cpu_usage_seconds",
         "cpu_user_seconds",
         "cpu_system_seconds",
-        "cpu_throttled_seconds",
         "average_effective_cores",
+        "memory_peak_bytes",
+        "memory_current_end_bytes",
+    )
+    optional_resource_fields = (
+        "cpu_throttled_seconds",
         "io_read_bytes",
         "io_write_bytes",
         "io_read_operations",
         "io_write_operations",
-        "memory_peak_bytes",
-        "memory_current_end_bytes",
     )
     computed = execution.get("computed_specification_count")
     skipped = execution.get("skipped_specification_count")
@@ -510,7 +512,8 @@ def _common_invariants(
         "guard_resource_usage_complete": all(
             name in resource and resource[name] is not None
             for name in required_resource_fields
-        ),
+        )
+        and all(name in resource for name in optional_resource_fields),
     }
 
 

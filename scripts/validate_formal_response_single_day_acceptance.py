@@ -66,6 +66,15 @@ RESOURCE_USAGE_FIELDS = (
     "memory_peak_bytes",
     "memory_current_end_bytes",
 )
+REQUIRED_RESOURCE_USAGE_FIELDS = (
+    "wall_seconds",
+    "cpu_usage_seconds",
+    "cpu_user_seconds",
+    "cpu_system_seconds",
+    "average_effective_cores",
+    "memory_peak_bytes",
+    "memory_current_end_bytes",
+)
 RESPONSE_COUNTER_FIELDS = (
     "response_edges_zero_action_skipped",
     "response_edge_output_upper_bound_pruned",
@@ -259,7 +268,10 @@ def _validate_guard(pointer: Path, *, revision: str) -> dict[str, object]:
     )
     _require(isinstance(resource, Mapping), "guard resource usage missing")
     for name in RESOURCE_USAGE_FIELDS:
+        _require(name in resource, f"guard resource field missing: {name}")
         value = resource.get(name)
+        if value is None and name not in REQUIRED_RESOURCE_USAGE_FIELDS:
+            continue
         _require(
             isinstance(value, (int, float)) and not isinstance(value, bool),
             f"guard resource field missing: {name}",
@@ -815,6 +827,17 @@ def validate_acceptance(
                     "physical cgroup I/O; FUSE/S3 network traffic may not be "
                     "fully represented"
                 ),
+                "unavailable_cgroup_counters": [
+                    name
+                    for name in (
+                        "cpu_throttled_seconds",
+                        "io_read_bytes",
+                        "io_write_bytes",
+                        "io_read_operations",
+                        "io_write_operations",
+                    )
+                    if guard["resource_usage"].get(name) is None
+                ],
                 "logical_output_scope": "S3FS-visible files and logical bytes",
             },
         },

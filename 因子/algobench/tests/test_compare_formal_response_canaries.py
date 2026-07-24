@@ -45,12 +45,12 @@ def _resource_usage() -> dict[str, object]:
         "cpu_usage_seconds": 10.0,
         "cpu_user_seconds": 8.0,
         "cpu_system_seconds": 2.0,
-        "cpu_throttled_seconds": 0.1,
+        "cpu_throttled_seconds": None,
         "average_effective_cores": 2.0,
-        "io_read_bytes": 100,
-        "io_write_bytes": 200,
-        "io_read_operations": 3,
-        "io_write_operations": 4,
+        "io_read_bytes": None,
+        "io_write_bytes": None,
+        "io_read_operations": None,
+        "io_write_operations": None,
         "memory_peak_bytes": 1024,
         "memory_current_end_bytes": 128,
     }
@@ -282,7 +282,7 @@ def test_comparator_fails_closed_on_runtime_phase_bucket_or_resource_drift(
     ).mkdir(parents=True)
     guard_path = optimized.parent / "guards" / "panel.json"
     guard = json.loads(guard_path.read_text(encoding="utf-8"))
-    guard["resource_usage"]["io_write_bytes"] = None
+    guard["resource_usage"]["cpu_usage_seconds"] = None
     _write_json(guard_path, guard)
 
     report = comparison.compare_response_canaries(
