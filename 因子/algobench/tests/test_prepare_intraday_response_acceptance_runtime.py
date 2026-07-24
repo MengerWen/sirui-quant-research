@@ -149,6 +149,17 @@ def _write_source(
         json.dumps({"status": "complete"}),
         encoding="utf-8",
     )
+    reference_root = root / "anchors" / "raw" / "reference"
+    reference_root.mkdir(parents=True)
+    (reference_root / "manifest.md").write_text(
+        "accepted L1 reference\n",
+        encoding="utf-8",
+    )
+    (reference_root / "batch_manifest.jsonl").write_text(
+        '{"status":"accepted"}\n',
+        encoding="utf-8",
+    )
+    (reference_root / "preflight.parquet").write_bytes(b"preflight")
     for day in pd.date_range("2026-03-23", "2026-03-27", freq="D"):
         date = day.date().isoformat()
         scratch = root.parent / f"scratch-{date}"
@@ -376,6 +387,17 @@ def test_runtime_bundle_reads_committed_source_without_copying_day_buckets(
     assert manifest["pending_parameter_set_count"] == 0
     assert manifest["copied_source_day_bucket_files"] == 0
     assert manifest["contains_raw_l2_rows"] is False
+    assert manifest["source_reference"]["path"] == str(
+        source / "anchors" / "raw" / "reference"
+    )
+    assert {
+        row["relative_path"]
+        for row in manifest["source_reference"]["artifacts"]
+    } == {
+        "anchors/raw/reference/manifest.md",
+        "anchors/raw/reference/batch_manifest.jsonl",
+        "anchors/raw/reference/preflight.parquet",
+    }
     assert len(manifest["source_day_manifests"]) == 5
     assert all(
         set(day["selected_component_kinds"])

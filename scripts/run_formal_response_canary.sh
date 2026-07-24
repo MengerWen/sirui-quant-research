@@ -94,17 +94,31 @@ test "$(sha256sum "$LIQUIDITY_DATES_PATH" | awk '{print $1}')" = \
   "$LIQUIDITY_DATES_HASH"
 LIQUIDITY_ROOT="$(dirname "$LIQUIDITY_DATES_PATH")"
 
+REFERENCE_ROOT="$(jq -er '.source_reference.path' "$RUNTIME_MANIFEST")"
+test -d "$REFERENCE_ROOT"
+test "$(jq -er '.source_reference.artifacts | length' "$RUNTIME_MANIFEST")" -eq 3
+while IFS=$'\t' read -r path expected_hash
+do
+  test -s "$path"
+  test "$(sha256sum "$path" | awk '{print $1}')" = "$expected_hash"
+done < <(
+  jq -er '.source_reference.artifacts[] | [.path, .sha256] | @tsv' \
+    "$RUNTIME_MANIFEST"
+)
+
 mkdir -p "$STUDY_ROOT" "$SCRATCH_ROOT"
 export SIRUI_OUTPUT_ROOT="$STUDY_ROOT"
 export SIRUI_SCRATCH_ROOT="$SCRATCH_ROOT"
 
 mkdir -p \
   "$ROOT/hist_baselines/hist_baseline_v1/win_0930_0933" \
-  "$ROOT/calibration"
+  "$ROOT/calibration" \
+  "$ROOT/anchors/raw"
 ln -s \
   "$RUNTIME_ROOT/hist_baselines/hist_baseline_v1/win_0930_0933/frozen" \
   "$ROOT/hist_baselines/hist_baseline_v1/win_0930_0933/frozen"
 ln -s "$LIQUIDITY_ROOT" "$ROOT/calibration/liquidity"
+ln -s "$REFERENCE_ROOT" "$ROOT/anchors/raw/reference"
 ln -s "$RUNTIME_MANIFEST" "$ROOT/RUNTIME_BUNDLE.json"
 
 mkdir -p "$STUDY_ROOT/guards" "$STUDY_ROOT/logs"

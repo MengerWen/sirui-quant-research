@@ -75,6 +75,8 @@ def test_launcher_is_one_optimized_formal_storage_run() -> None:
     assert "build_labels" not in text
     assert "build_factor" not in text
     assert "notebook" not in text
+    assert 'ln -s "$REFERENCE_ROOT" "$ROOT/anchors/raw/reference"' in text
+    assert ".source_reference.artifacts" in text
 
 
 def _resource_usage() -> dict[str, object]:

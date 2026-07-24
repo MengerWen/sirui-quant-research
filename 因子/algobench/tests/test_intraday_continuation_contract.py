@@ -93,7 +93,8 @@ def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():
     assert "--frozen-parameters-root \"$SIRUI_RUNTIME_BUNDLE_ROOT\"" in text
     assert "import_intraday_calibration_handoff.py" not in text
     assert "CALIBRATION_HANDOFF.json" not in text
-    assert "anchors/raw/reference" not in text
+    assert 'ln -s "$REFERENCE_ROOT" "$ROOT/anchors/raw/reference"' in text
+    assert ".source_reference.artifacts" in text
     assert "RUNTIME_BUNDLE.json" in text
     assert "pending_parameter_set_count" in text
     assert "factor_preregister_2026q2_intraday.yaml" in text

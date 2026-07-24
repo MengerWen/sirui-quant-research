@@ -389,6 +389,17 @@ def _validate_source(
         if not path.is_file():
             raise FileNotFoundError(path)
     tracked_paths.extend(liquidity_paths)
+    reference_root = source_root / "anchors" / "raw" / "reference"
+    if not reference_root.is_dir():
+        raise FileNotFoundError(reference_root)
+    reference_paths = tuple(
+        reference_root / name
+        for name in ("manifest.md", "batch_manifest.jsonl", "preflight.parquet")
+    )
+    for path in reference_paths:
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    tracked_paths.extend(reference_paths)
     evidence = {
         "source_identity_path": str(identity_path),
         "source_identity_sha256": file_sha256(identity_path),
@@ -400,6 +411,14 @@ def _validate_source(
         "source_liquidity_artifacts": [
             _path_record(path, root=source_root) for path in liquidity_paths
         ],
+        "source_reference": {
+            "path": str(reference_root),
+            "resolved_path": str(reference_root.resolve()),
+            "artifacts": [
+                _path_record(path, root=source_root)
+                for path in reference_paths
+            ],
+        },
         "source_window_root": str(window_root),
     }
     return evidence, tuple(dict.fromkeys(tracked_paths))
@@ -744,6 +763,7 @@ def prepare_runtime_bundle(
         "source_liquidity_artifacts": source_evidence[
             "source_liquidity_artifacts"
         ],
+        "source_reference": source_evidence["source_reference"],
         "pending_parameter_set_count": runtime_validation[
             "pending_parameter_set_count"
         ],
