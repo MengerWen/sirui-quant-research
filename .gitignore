@@ -12,6 +12,7 @@ secrets/
 **/*.py[cod]
 **/.pytest_cache/
 .pytest_tmp/
+**/.pytest_tmp*/
 **/*.egg-info/
 **/tests/_tmp*/
 
