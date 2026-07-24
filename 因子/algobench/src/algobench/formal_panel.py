@@ -505,6 +505,7 @@ def _stock_response_telemetry_for_day(
         "response_bounded_output_dataframe_build_count",
         "pair_stock_context_retained_bytes",
         "response_stock_context_retained_bytes",
+        "market_impact_index_retained_bytes",
         "market_impacts_dataframe_retained_bytes",
         "pair_response_simultaneous_retained_bytes",
     )
@@ -2119,6 +2120,13 @@ def run_formal_panel(
             "l2_data_time_interval_fingerprints": l2_audit[
                 "l2_data_time_interval_fingerprints"
             ],
+            "l2_query_read_rows": l2_audit["l2_query_read_rows"],
+            "l2_query_retained_rows": l2_audit[
+                "l2_query_retained_rows"
+            ],
+            "l2_query_discarded_rows": l2_audit[
+                "l2_query_discarded_rows"
+            ],
             "l2_table_parallelism": l2_audit["l2_table_parallelism"],
             "l2_replay_count": 0,
             "parquet_sha256": availability_sha256,
@@ -3706,6 +3714,11 @@ def _finalize_formal_day(
         "l2_data_time_interval_fingerprints": l2_audit[
             "l2_data_time_interval_fingerprints"
         ],
+        "l2_query_read_rows": l2_audit["l2_query_read_rows"],
+        "l2_query_retained_rows": l2_audit["l2_query_retained_rows"],
+        "l2_query_discarded_rows": l2_audit[
+            "l2_query_discarded_rows"
+        ],
         "l2_table_parallelism": l2_audit["l2_table_parallelism"],
         "l2_replay_count": 0,
         "parquet_sha256": availability_sha256,
@@ -3729,6 +3742,7 @@ def _finalize_formal_day(
         "factor_window_spec_hash": window_spec.spec_hash,
         "date": day,
         "phase": phase,
+        "engine_phase": _engine_phase(phase),
         "expected_codes": expected_codes,
         "available_codes": list(available_codes),
         "available_codes_hash": _codes_hash(available_codes),
