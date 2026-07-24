@@ -1005,6 +1005,7 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
         config=EngineConfig(
             output_root=tmp_path / "stream",
             pair_scoring_mode="stream",
+            response_execution_mode="optimized",
         ),
     )
     result = engine.run_stock_day(
@@ -1033,6 +1034,22 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
         "pair_reduction_pandas_dataframe_copy_estimated_bytes"
     ] > 0
     assert result.pair_reduction_telemetry["signatures"]
+    assert (
+        result.pair_reduction_telemetry["response_execution_mode"]
+        == "optimized"
+    )
+    assert result.pair_reduction_telemetry[
+        "response_dataframe_build_count"
+    ] == 0
+    assert result.pair_reduction_telemetry[
+        "response_dataframe_copy_count"
+    ] == 0
+    assert result.pair_reduction_telemetry[
+        "response_candidate_dict_count"
+    ] == 0
+    assert result.pair_reduction_telemetry[
+        "response_candidate_list_count"
+    ] == 0
     transform_metrics = result.pair_reduction_telemetry["transforms"]
     assert transform_metrics
     assert any(metrics["response"] for metrics in transform_metrics.values())
@@ -1040,6 +1057,7 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
         {
             "base_logic",
             "response",
+            "array_reduction",
             "calls",
             "edges",
             "seconds",

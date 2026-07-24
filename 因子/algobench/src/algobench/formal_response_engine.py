@@ -193,6 +193,195 @@ class ResponseScoreBatch:
         return result
 
 
+@dataclass(frozen=True)
+class ScoredPairArrays:
+    columns: Mapping[str, np.ndarray]
+
+    @property
+    def num_rows(self) -> int:
+        if not self.columns:
+            return 0
+        return int(len(next(iter(self.columns.values()))))
+
+    def array(self, column: str) -> np.ndarray:
+        try:
+            return self.columns[str(column)]
+        except KeyError as exc:
+            raise KeyError(
+                f"scored pair arrays missing column: {column}"
+            ) from exc
+
+    def retained_bytes(self) -> int:
+        return int(sum(value.nbytes for value in self.columns.values()))
+
+
+class ResponseArrayLocalBestReducer:
+    """Bounded array reducer; only its final per-anchor winners materialize."""
+
+    def __init__(self) -> None:
+        self._context: PairStockContext | None = None
+        self._score = np.empty(0, dtype=np.float64)
+        self._abs_delta_t = np.empty(0, dtype=np.float64)
+        self._replacement_seq = np.empty(0, dtype=np.int64)
+        self._replacement_id = np.empty(0, dtype=np.int64)
+        self._populated = np.empty(0, dtype=bool)
+        self._winner_columns: dict[str, np.ndarray] = {}
+        self._response_action_ts_ns = np.empty(0, dtype=np.int64)
+        self._response_source_code = np.empty(0, dtype=np.int32)
+        self._source_labels: tuple[str, ...] = ()
+        self.result: pd.DataFrame | None = None
+        self.bounded_output_dataframe_build_count = 0
+
+    def bind_context(self, context: "PairStockContext") -> None:
+        self._context = context
+        count = len(context.cancel_prestate)
+        self._score = np.full(count, -math.inf, dtype=np.float64)
+        self._abs_delta_t = np.full(count, math.inf, dtype=np.float64)
+        self._replacement_seq = np.full(
+            count, np.iinfo(np.int64).max, dtype=np.int64
+        )
+        self._replacement_id = np.full(
+            count, np.iinfo(np.int64).max, dtype=np.int64
+        )
+        self._populated = np.zeros(count, dtype=bool)
+        self._response_action_ts_ns = np.full(
+            count, np.iinfo(np.int64).min, dtype=np.int64
+        )
+        self._response_source_code = np.full(
+            count, -1, dtype=np.int32
+        )
+        self._winner_columns.clear()
+
+    def begin(self, *, schema: object, metadata: Mapping[str, object]) -> None:
+        del schema, metadata
+
+    def consume_response(
+        self,
+        source: ScoredPairArrays,
+        response: ResponseScoreBatch,
+    ) -> None:
+        if self._context is None:
+            raise RuntimeError(
+                "response array reducer has no bound stock context"
+            )
+        if source.num_rows != len(response.edge_score):
+            raise ValueError("response/source arrays have different lengths")
+        if not self._winner_columns:
+            anchor_count = len(self._score)
+            self._winner_columns = {
+                name: np.empty(anchor_count, dtype=values.dtype)
+                for name, values in source.columns.items()
+            }
+        elif set(self._winner_columns) != set(source.columns):
+            raise ValueError(
+                "response source array columns changed across batches"
+            )
+        self._source_labels = response.source_labels
+        cancel_ids = source.array("cancel_order_id")
+        cancel_sequences = source.array("cancel_seq")
+        replacement_ids = source.array("replacement_order_id")
+        replacement_sequences = source.array(
+            "replacement_submit_seq"
+        )
+        abs_delta_t = source.array("abs_delta_t_seconds")
+        for edge_position in np.flatnonzero(response.selected_mask):
+            score = float(response.edge_score[edge_position])
+            if not math.isfinite(score):
+                continue
+            anchor = self._context.cancel_prestate.position(
+                (
+                    int(cancel_ids[edge_position]),
+                    int(cancel_sequences[edge_position]),
+                )
+            )
+            if anchor is None:
+                continue
+            candidate = (
+                score,
+                -float(abs_delta_t[edge_position]),
+                -int(replacement_sequences[edge_position]),
+                -int(replacement_ids[edge_position]),
+            )
+            existing = (
+                float(self._score[anchor]),
+                -float(self._abs_delta_t[anchor]),
+                -int(self._replacement_seq[anchor]),
+                -int(self._replacement_id[anchor]),
+            )
+            if candidate <= existing:
+                continue
+            self._score[anchor] = score
+            self._abs_delta_t[anchor] = float(
+                abs_delta_t[edge_position]
+            )
+            self._replacement_seq[anchor] = int(
+                replacement_sequences[edge_position]
+            )
+            self._replacement_id[anchor] = int(
+                replacement_ids[edge_position]
+            )
+            self._populated[anchor] = True
+            self._response_action_ts_ns[anchor] = int(
+                response.response_action_ts_ns[edge_position]
+            )
+            self._response_source_code[anchor] = int(
+                response.response_source_code[edge_position]
+            )
+            for name, values in source.columns.items():
+                self._winner_columns[name][anchor] = values[edge_position]
+
+    def finish(self, *, stats: object) -> pd.DataFrame:
+        del stats
+        positions = np.flatnonzero(self._populated)
+        if len(positions):
+            order = np.lexsort(
+                (
+                    self._replacement_id[positions],
+                    self._winner_columns["cancel_seq"][positions],
+                    self._winner_columns["cancel_order_id"][positions],
+                )
+            )
+            positions = positions[order]
+        payload = {
+            name: values[positions]
+            for name, values in self._winner_columns.items()
+        }
+        if "edge_score" in payload:
+            payload["edge_score"] = self._score[positions]
+        payload["response_action_ts"] = pd.to_datetime(
+            self._response_action_ts_ns[positions],
+            unit="ns",
+        )
+        payload["response_source"] = np.asarray(
+            [
+                self._source_labels[
+                    int(self._response_source_code[position])
+                ]
+                for position in positions
+            ],
+            dtype=object,
+        )
+        self.result = pd.DataFrame(payload)
+        self.bounded_output_dataframe_build_count += 1
+        return self.result
+
+    def abort(self, exc: BaseException) -> None:
+        del exc
+        self.result = None
+
+    def retained_bytes(self) -> int:
+        return int(
+            self._score.nbytes
+            + self._abs_delta_t.nbytes
+            + self._replacement_seq.nbytes
+            + self._replacement_id.nbytes
+            + self._populated.nbytes
+            + self._response_action_ts_ns.nbytes
+            + self._response_source_code.nbytes
+            + sum(value.nbytes for value in self._winner_columns.values())
+        )
+
+
 @dataclass
 class ResponseCandidateState:
     """Bounded per-batch best impact state; no candidate objects are retained."""
@@ -1641,7 +1830,9 @@ class ResponseBatchEvaluator:
     def evaluate(
         self,
         view: object,
-        scored_by_signature: Mapping[object, pd.DataFrame],
+        scored_by_signature: Mapping[
+            object, ScoredPairArrays | pd.DataFrame
+        ],
     ) -> Mapping[tuple[object, ...], ResponseScoreBatch]:
         del view
         if self.execution_mode == "legacy" or not self.compute_groups:
@@ -1684,10 +1875,14 @@ class ResponseBatchEvaluator:
 
     def _evaluate_signature_frame(
         self,
-        frame: pd.DataFrame,
+        frame: ScoredPairArrays | pd.DataFrame,
         group_positions: tuple[int, ...],
     ) -> Mapping[ResponseComputeGroup, ResponseScoreBatch]:
-        edge_count = int(len(frame))
+        edge_count = (
+            frame.num_rows
+            if isinstance(frame, ScoredPairArrays)
+            else int(len(frame))
+        )
         candidate_state = ResponseCandidateState.allocate(
             compute_group_count=len(self.compute_groups),
             edge_count=edge_count,
@@ -1712,40 +1907,80 @@ class ResponseBatchEvaluator:
             (len(self.compute_groups), edge_count),
             dtype=bool,
         )
-        cancel_ids = pd.to_numeric(
-            frame["cancel_order_id"], errors="raise"
-        ).to_numpy(dtype=np.int64)
-        cancel_sequences = pd.to_numeric(
-            frame["cancel_seq"], errors="raise"
-        ).to_numpy(dtype=np.int64)
-        cancel_timestamps = pd.to_datetime(
-            frame["cancel_ts"], errors="raise"
-        ).astype("int64").to_numpy(dtype=np.int64)
-        replacement_ids = pd.to_numeric(
-            frame["replacement_order_id"], errors="raise"
-        ).to_numpy(dtype=np.int64)
-        replacement_sequences = pd.to_numeric(
-            frame["replacement_submit_seq"], errors="raise"
-        ).to_numpy(dtype=np.int64)
-        replacement_timestamps = pd.to_datetime(
-            frame["replacement_submit_ts"], errors="raise"
-        ).astype("int64").to_numpy(dtype=np.int64)
-        directed_changes = pd.to_numeric(
-            frame["directed_price_change_ticks"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        cancel_remaining = pd.to_numeric(
-            frame["cancel_remaining_before"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        replacement_quantities = pd.to_numeric(
-            frame["replacement_submit_qty"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        link_scores = pd.to_numeric(
-            frame["edge_score"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        abs_delta_t = pd.to_numeric(
-            frame["abs_delta_t_seconds"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        sides = frame["side"].astype(str).to_numpy()
+        if isinstance(frame, ScoredPairArrays):
+            cancel_ids = np.asarray(
+                frame.array("cancel_order_id"), dtype=np.int64
+            )
+            cancel_sequences = np.asarray(
+                frame.array("cancel_seq"), dtype=np.int64
+            )
+            cancel_timestamps = np.asarray(
+                frame.array("cancel_ts")
+            ).astype("datetime64[ns]").view(np.int64)
+            replacement_ids = np.asarray(
+                frame.array("replacement_order_id"), dtype=np.int64
+            )
+            replacement_sequences = np.asarray(
+                frame.array("replacement_submit_seq"), dtype=np.int64
+            )
+            replacement_timestamps = np.asarray(
+                frame.array("replacement_submit_ts")
+            ).astype("datetime64[ns]").view(np.int64)
+            directed_changes = np.asarray(
+                frame.array("directed_price_change_ticks"),
+                dtype=np.float64,
+            )
+            cancel_remaining = np.asarray(
+                frame.array("cancel_remaining_before"),
+                dtype=np.float64,
+            )
+            replacement_quantities = np.asarray(
+                frame.array("replacement_submit_qty"),
+                dtype=np.float64,
+            )
+            link_scores = np.asarray(
+                frame.array("edge_score"), dtype=np.float64
+            )
+            abs_delta_t = np.asarray(
+                frame.array("abs_delta_t_seconds"),
+                dtype=np.float64,
+            )
+            sides = np.asarray(frame.array("side")).astype(str)
+        else:
+            cancel_ids = pd.to_numeric(
+                frame["cancel_order_id"], errors="raise"
+            ).to_numpy(dtype=np.int64)
+            cancel_sequences = pd.to_numeric(
+                frame["cancel_seq"], errors="raise"
+            ).to_numpy(dtype=np.int64)
+            cancel_timestamps = pd.to_datetime(
+                frame["cancel_ts"], errors="raise"
+            ).astype("int64").to_numpy(dtype=np.int64)
+            replacement_ids = pd.to_numeric(
+                frame["replacement_order_id"], errors="raise"
+            ).to_numpy(dtype=np.int64)
+            replacement_sequences = pd.to_numeric(
+                frame["replacement_submit_seq"], errors="raise"
+            ).to_numpy(dtype=np.int64)
+            replacement_timestamps = pd.to_datetime(
+                frame["replacement_submit_ts"], errors="raise"
+            ).astype("int64").to_numpy(dtype=np.int64)
+            directed_changes = pd.to_numeric(
+                frame["directed_price_change_ticks"], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            cancel_remaining = pd.to_numeric(
+                frame["cancel_remaining_before"], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            replacement_quantities = pd.to_numeric(
+                frame["replacement_submit_qty"], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            link_scores = pd.to_numeric(
+                frame["edge_score"], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            abs_delta_t = pd.to_numeric(
+                frame["abs_delta_t_seconds"], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            sides = frame["side"].astype(str).to_numpy()
         response = self.context.response
         for edge_position in range(edge_count):
             cancel_id = int(cancel_ids[edge_position])

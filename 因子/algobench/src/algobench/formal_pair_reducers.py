@@ -9,6 +9,7 @@ import time
 from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
 
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 
@@ -21,12 +22,15 @@ from .formal_pairing import (
     score_candidate_components,
 )
 from .formal_response_engine import (
+    RESPONSE_EVALUATOR_IMPACT,
     RESPONSE_EXECUTION_MODES,
     ResponseBatchEvaluator,
+    ResponseArrayLocalBestReducer,
     ResponseComputeGroup,
     ResponseKernelSignature,
     ResponseOutputSpec,
     ResponseReductionPlan,
+    ScoredPairArrays,
     response_reduction_semantics,
 )
 
@@ -567,8 +571,18 @@ class PairReducerSink:
         self.bursts = {
             spec: _BurstReducer(spec) for spec in plan.burst_specs
         }
+        self._array_response_identities = {
+            output.output_identity
+            for output in plan.response_plan.outputs
+            if output.compute_group.evaluator
+            == RESPONSE_EVALUATOR_IMPACT
+        } if response_mode != "legacy" else set()
         self.transform_reducers = {
-            spec: LocalBestPairReducer(spec.signature)
+            spec: (
+                ResponseArrayLocalBestReducer()
+                if spec.identity in self._array_response_identities
+                else LocalBestPairReducer(spec.signature)
+            )
             for spec in plan.transform_specs
         }
         self._transforms: dict[
@@ -586,6 +600,11 @@ class PairReducerSink:
         self._pandas_dataframe_build_count = 0
         self._pandas_dataframe_copy_count = 0
         self._pandas_dataframe_copy_estimated_bytes = 0
+        self._response_dataframe_build_count = 0
+        self._response_dataframe_copy_count = 0
+        self._response_dataframe_copy_bytes = 0
+        self._response_candidate_dict_count = 0
+        self._response_candidate_list_count = 0
         self._base_projection_seconds = 0.0
         self._market_impact_index_retained_bytes = 0
         self._pair_stock_context: object | None = None
@@ -663,6 +682,9 @@ class PairReducerSink:
                     plan=self.plan.response_plan,
                     execution_mode=self.response_execution_mode,
                 )
+            for reducer in self.transform_reducers.values():
+                if isinstance(reducer, ResponseArrayLocalBestReducer):
+                    reducer.bind_context(context)
 
         self._transforms = {
             spec: build_pair_stream_transform(
@@ -671,6 +693,7 @@ class PairReducerSink:
                 base_logic=spec.base_logic,
             )
             for spec in self.plan.transform_specs
+            if spec.identity not in self._array_response_identities
         }
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
@@ -681,9 +704,11 @@ class PairReducerSink:
         self.consume_view(PairCandidateBatchView.create(batch, metadata={}))
 
     def consume_view(self, view: PairCandidateBatchView) -> None:
-        if self.plan.transform_specs and len(self._transforms) != len(
-            self.plan.transform_specs
-        ):
+        expected_dataframe_transforms = (
+            len(self.plan.transform_specs)
+            - len(self._array_response_identities)
+        )
+        if len(self._transforms) != expected_dataframe_transforms:
             raise RuntimeError("pair transform reducers have no bound artifact context")
         self._accepted_batch_count += 1
         self._accepted_pair_rows += int(view.num_rows)
@@ -724,10 +749,22 @@ class PairReducerSink:
                 base_frame,
                 signature,
             )
+        array_response_signatures = {
+            spec.signature
+            for spec in self.plan.transform_specs
+            if spec.identity in self._array_response_identities
+        }
+        response_scored_arrays = {
+            signature: self._score_view_signature_arrays(
+                view,
+                signature,
+            )
+            for signature in array_response_signatures
+        }
         response_batches = (
             self._response_evaluator.evaluate(
                 view,
-                scored_by_signature,
+                response_scored_arrays,
             )
             if self._response_evaluator is not None
             else {}
@@ -760,7 +797,6 @@ class PairReducerSink:
         for spec, reducer in self.transform_reducers.items():
             if spec in self._transform_errors:
                 continue
-            transform = self._transforms[spec]
             transform_label = _transform_label(spec)
             is_response = _is_response_logic(spec.base_logic)
             if is_response:
@@ -773,19 +809,46 @@ class PairReducerSink:
                 )
             try:
                 started = time.perf_counter()
-                transform_input = scored_by_signature[spec.signature]
-                self._record_dataframe_copy(transform_input)
                 response_batch = response_batches.get(spec.identity)
-                transformed = (
-                    response_batch.to_frame(transform_input)
-                    if response_batch is not None
-                    else transform(transform_input.copy())
-                )
-                reducer.consume_scored(transformed)
+                if response_batch is not None:
+                    transform_input = response_scored_arrays[
+                        spec.signature
+                    ]
+                    if not isinstance(
+                        reducer,
+                        ResponseArrayLocalBestReducer,
+                    ):
+                        raise TypeError(
+                            "response batch requires an array reducer"
+                        )
+                    reducer.consume_response(
+                        transform_input,
+                        response_batch,
+                    )
+                    transform_edge_count = transform_input.num_rows
+                else:
+                    transform = self._transforms[spec]
+                    transform_input_frame = scored_by_signature[
+                        spec.signature
+                    ]
+                    self._record_dataframe_copy(
+                        transform_input_frame
+                    )
+                    transformed = transform(
+                        transform_input_frame.copy()
+                    )
+                    if not isinstance(reducer, LocalBestPairReducer):
+                        raise TypeError(
+                            "legacy transform requires a dataframe reducer"
+                        )
+                    reducer.consume_scored(transformed)
+                    transform_edge_count = len(transform_input_frame)
                 elapsed = time.perf_counter() - started
                 self._signature_metrics[spec.signature]["transform_seconds"] += elapsed
                 self._transform_metrics[spec]["calls"] += 1
-                self._transform_metrics[spec]["edges"] += int(len(transform_input))
+                self._transform_metrics[spec]["edges"] += int(
+                    transform_edge_count
+                )
                 self._transform_metrics[spec]["seconds"] += elapsed
                 if is_response:
                     self._signature_metrics[spec.signature]["response_seconds"] += elapsed
@@ -882,6 +945,36 @@ class PairReducerSink:
             "pandas_dataframe_copy_estimated_bytes": int(
                 self._pandas_dataframe_copy_estimated_bytes
             ),
+            "response_dataframe_build_count": int(
+                self._response_dataframe_build_count
+            ),
+            "response_dataframe_copy_count": int(
+                self._response_dataframe_copy_count
+            ),
+            "response_dataframe_copy_bytes": int(
+                self._response_dataframe_copy_bytes
+            ),
+            "response_candidate_dict_count": int(
+                self._response_candidate_dict_count
+            ),
+            "response_candidate_list_count": int(
+                self._response_candidate_list_count
+            ),
+            "response_object_counter_scope": (
+                "fused_array_execution"
+                if self.response_execution_mode != "legacy"
+                else "legacy_not_instrumented"
+            ),
+            "response_bounded_output_dataframe_build_count": int(
+                sum(
+                    reducer.bounded_output_dataframe_build_count
+                    for reducer in self.transform_reducers.values()
+                    if isinstance(
+                        reducer,
+                        ResponseArrayLocalBestReducer,
+                    )
+                )
+            ),
             "base_projection_seconds": float(self._base_projection_seconds),
             "retained_bytes": int(self.retained_bytes()),
             "market_impact_index_retained_bytes": int(
@@ -924,6 +1017,10 @@ class PairReducerSink:
                 _transform_label(spec): {
                     "base_logic": spec.base_logic,
                     "response": _is_response_logic(spec.base_logic),
+                    "array_reduction": isinstance(
+                        self.transform_reducers[spec],
+                        ResponseArrayLocalBestReducer,
+                    ),
                     "calls": int(metrics["calls"]),
                     "edges": int(metrics["edges"]),
                     "seconds": float(metrics["seconds"]),
@@ -987,6 +1084,120 @@ class PairReducerSink:
         )
         return scored
 
+    def _score_view_signature_arrays(
+        self,
+        view: PairCandidateBatchView,
+        signature: PairScoreSignature,
+    ) -> ScoredPairArrays:
+        sequence = signature.sequence.removeprefix("seq_")
+        allowed = (
+            {"cancel_first", "replace_first"}
+            if sequence == "both"
+            else {sequence}
+        )
+        if not allowed.issubset({"cancel_first", "replace_first"}):
+            raise ValueError(
+                f"unsupported sequence mode: {signature.sequence!r}"
+            )
+        sequence_values = np.asarray(view.array("sequence_mode"))
+        mask = np.isin(sequence_values, tuple(sorted(allowed)))
+        quantity_column = (
+            "abs_log_qty_ratio_cancelled"
+            if signature.quantity_component == "cancelled"
+            else "abs_log_qty_ratio_residual"
+        )
+        requested = [
+            "abs_delta_t_seconds",
+            "abs_delta_event_count",
+            quantity_column,
+        ]
+        if signature.include_price:
+            requested.append("price_distance_spread_units")
+        columns: dict[str, np.ndarray] = {
+            column: _readonly_array(view.array(column)[mask])
+            for column in PAIR_CANDIDATE_BASE_COLUMNS
+        }
+        for column in requested:
+            columns[column] = _readonly_array(
+                view.array(column)[mask]
+            )
+        wall_distance = np.asarray(
+            columns["abs_delta_t_seconds"], dtype=np.float64
+        )
+        event_distance = np.asarray(
+            columns["abs_delta_event_count"], dtype=np.float64
+        )
+        quantity_distance = np.asarray(
+            columns[quantity_column], dtype=np.float64
+        )
+        with np.errstate(over="ignore", invalid="ignore"):
+            wall = np.exp(
+                -np.power(
+                    wall_distance / signature.theta_wall_seconds,
+                    signature.p,
+                )
+            )
+            event = np.exp(
+                -np.power(
+                    event_distance / signature.theta_events,
+                    signature.p,
+                )
+            )
+            time_similarity = np.sqrt(wall * event)
+            quantity_similarity = np.exp(
+                -quantity_distance / signature.theta_qty
+            )
+        if signature.include_price:
+            price_distance = np.asarray(
+                columns["price_distance_spread_units"],
+                dtype=np.float64,
+            )
+            with np.errstate(over="ignore", invalid="ignore"):
+                price_similarity = np.exp(
+                    -price_distance / signature.theta_price
+                )
+        else:
+            price_similarity = np.full(
+                len(wall_distance), np.nan, dtype=np.float64
+            )
+        edge_score = np.full(
+            len(wall_distance), np.nan, dtype=np.float64
+        )
+        valid = np.isfinite(time_similarity) & np.isfinite(
+            quantity_similarity
+        )
+        if signature.include_price:
+            valid &= np.isfinite(price_similarity)
+        with np.errstate(invalid="ignore"):
+            edge_score[valid] = (
+                np.power(
+                    time_similarity[valid],
+                    signature.w_t,
+                )
+                * np.power(
+                    quantity_similarity[valid],
+                    signature.w_q,
+                )
+            )
+            if signature.include_price:
+                edge_score[valid] *= np.power(
+                    price_similarity[valid],
+                    signature.w_p,
+                )
+        columns.update(
+            {
+                "time_similarity": _readonly_array(time_similarity),
+                "quantity_similarity": _readonly_array(
+                    quantity_similarity
+                ),
+                "price_similarity": _readonly_array(price_similarity),
+                "edge_score": _readonly_array(edge_score),
+            }
+        )
+        return ScoredPairArrays(
+            columns=MappingProxyType(columns)
+        )
+
 
 def _score_record_batch(
     batch: pa.RecordBatch, signature: PairScoreSignature
@@ -1007,6 +1218,12 @@ def _signature_label(signature: PairScoreSignature) -> str:
 def _transform_label(spec: TransformReductionSpec) -> str:
     digest = hashlib.sha256(repr(spec.identity).encode("utf-8")).hexdigest()[:12]
     return f"{spec.base_logic}_{digest}"
+
+
+def _readonly_array(values: np.ndarray) -> np.ndarray:
+    result = np.ascontiguousarray(values)
+    result.setflags(write=False)
+    return result
 
 
 def _emit_pair_progress(*, immediate: bool, **details: object) -> None:

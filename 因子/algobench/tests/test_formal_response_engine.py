@@ -14,10 +14,12 @@ from algobench.formal_response_engine import (
     PairStockContext,
     ResponseBatchEvaluator,
     ResponseCandidateState,
+    ResponseArrayLocalBestReducer,
     ResponseImpactBlockIndex,
     ResponseLocalBestState,
     ResponseReductionPlan,
     ResponseScoreBatch,
+    ScoredPairArrays,
     StrengthColumn,
     build_pair_stock_context,
     compare_response_batches_exact,
@@ -311,3 +313,56 @@ def test_upward_product_bound_never_rounds_below_plain_product():
     assert bound >= values[0] * values[1] * values[2]
     assert not should_prune_response_output(bound, bound)
     assert np.isnan(upward_product_bound(0.5, np.nan))
+
+
+def test_response_array_reducer_materializes_only_bounded_winners():
+    context = build_pair_stock_context(_empty_artifacts())
+    source = ScoredPairArrays(
+        columns=MappingProxyType(
+            {
+                "cancel_order_id": np.asarray(
+                    [7, 3], dtype=np.int64
+                ),
+                "cancel_seq": np.asarray([71, 31], dtype=np.int64),
+                "replacement_order_id": np.asarray(
+                    [8, 4], dtype=np.int64
+                ),
+                "replacement_submit_seq": np.asarray(
+                    [72, 32], dtype=np.int64
+                ),
+                "abs_delta_t_seconds": np.asarray(
+                    [0.2, 0.1], dtype=np.float64
+                ),
+                "sequence_mode": np.asarray(
+                    ["cancel_first", "cancel_first"],
+                    dtype=object,
+                ),
+                "edge_score": np.asarray(
+                    [0.9, 0.8], dtype=np.float64
+                ),
+            }
+        )
+    )
+    response = ResponseScoreBatch(
+        cancel_order_id=source.array("cancel_order_id"),
+        replacement_order_id=source.array("replacement_order_id"),
+        edge_score=np.asarray([0.4, 0.5], dtype=np.float64),
+        response_action_ts_ns=np.asarray([20, 10], dtype=np.int64),
+        response_source_code=np.asarray([0, 0], dtype=np.int32),
+        selected_mask=np.asarray([True, True], dtype=bool),
+        source_labels=("own_bbo_aggressive",),
+    )
+    reducer = ResponseArrayLocalBestReducer()
+    reducer.bind_context(context)
+
+    reducer.consume_response(source, response)
+    assert reducer.bounded_output_dataframe_build_count == 0
+    result = reducer.finish(stats=None)
+
+    assert reducer.bounded_output_dataframe_build_count == 1
+    assert result["cancel_order_id"].tolist() == [3, 7]
+    assert result["edge_score"].tolist() == [0.5, 0.4]
+    assert result["response_source"].tolist() == [
+        "own_bbo_aggressive",
+        "own_bbo_aggressive",
+    ]

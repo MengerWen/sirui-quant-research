@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 import json
 
+import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
 
@@ -16,6 +17,7 @@ from algobench.formal_pair_reducers import (
 )
 from algobench.formal_pairing import (
     PairCandidateBatchConfig,
+    PairCandidateBatchView,
     build_pair_candidate_store,
     iter_scored_pair_frames,
     reduce_local_best,
@@ -340,3 +342,65 @@ def test_response_plan_keeps_rule_and_kernel_semantics_distinct():
         "opponent_bbo_away",
         "opponent_bbo_toward",
     }
+
+
+def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path):
+    _, _, store, _ = _store(
+        tmp_path,
+        replacements=5,
+        include_groups=False,
+    )
+    signature = PairScoreSignature.from_parameters(
+        PARAMS,
+        include_price=False,
+    )
+    sink = PairReducerSink(
+        PairReductionPlan(signatures=(signature,)),
+        response_execution_mode="optimized",
+    )
+    batch = next(store.iter_record_batches())
+    view = PairCandidateBatchView.create(batch, metadata={})
+    base = pd.DataFrame(
+        {
+            column: view.array(column)
+            for column in (
+                "channel_no",
+                "cancel_order_id",
+                "cancel_seq",
+                "cancel_ts",
+                "replacement_order_id",
+                "replacement_submit_seq",
+                "replacement_submit_ts",
+                "side",
+                "sequence_mode",
+                "cancel_event_qty",
+                "cancel_remaining_before",
+                "replacement_submit_qty",
+                "old_price_tick",
+                "directed_price_change_ticks",
+                "cancel_spread_ticks_pre",
+            )
+        }
+    )
+
+    expected = sink._score_view_signature(view, base, signature)
+    actual = sink._score_view_signature_arrays(view, signature)
+
+    assert actual.num_rows == len(expected)
+    for column in (
+        "cancel_order_id",
+        "cancel_seq",
+        "replacement_order_id",
+        "replacement_submit_seq",
+        "abs_delta_t_seconds",
+        "abs_delta_event_count",
+        "time_similarity",
+        "quantity_similarity",
+        "price_similarity",
+        "edge_score",
+    ):
+        np.testing.assert_array_equal(
+            actual.array(column),
+            expected[column].to_numpy(),
+        )
+        assert not actual.array(column).flags.writeable
