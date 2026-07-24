@@ -143,6 +143,56 @@ def test_cli_rejects_non_szse_canary_codes():
         module.build_parser().parse_args(["--codes", "600000"])
 
 
+def test_cli_forwards_complete_worker_profile_target(tmp_path, monkeypatch):
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_panel",
+        lambda cfg, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=(),
+                processed_dates=(),
+                skipped_dates=(),
+                failed_dates=(),
+            )
+        ),
+    )
+    profile_output = tmp_path / "worker.pstats"
+
+    assert module.main(
+        [
+            "--profile-code",
+            "725",
+            "--profile-date",
+            "2024-01-02",
+            "--profile-output",
+            str(profile_output),
+        ]
+    ) == 0
+
+    assert captured["profile_code"] == "000725"
+    assert captured["profile_date"] == "2024-01-02"
+    assert captured["profile_output"] == profile_output
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--profile-code", "000725"],
+        ["--profile-date", "2024-01-02"],
+        ["--profile-output", "profile.pstats"],
+    ],
+)
+def test_cli_rejects_incomplete_worker_profile_target(arguments):
+    module = _load_module()
+
+    with pytest.raises(ValueError, match="must be provided together"):
+        module.main(arguments)
+
+
 def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monkeypatch):
     module = _load_module()
     defaults = module.build_parser().parse_args([])

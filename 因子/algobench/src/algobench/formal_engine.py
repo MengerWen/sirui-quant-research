@@ -1619,8 +1619,26 @@ class FormalFactorEngine:
                 "pair_reduction_accepted_batch_count": int(
                     pair_reduction_telemetry.get("accepted_batch_count", 0)
                 ),
+                "pair_reduction_accepted_pair_rows": int(
+                    pair_reduction_telemetry.get("accepted_pair_rows", 0)
+                ),
                 "pair_reduction_arrow_to_pandas_count": int(
                     pair_reduction_telemetry.get("arrow_to_pandas_count", 0)
+                ),
+                "pair_reduction_pandas_dataframe_build_count": int(
+                    pair_reduction_telemetry.get(
+                        "pandas_dataframe_build_count", 0
+                    )
+                ),
+                "pair_reduction_pandas_dataframe_copy_count": int(
+                    pair_reduction_telemetry.get(
+                        "pandas_dataframe_copy_count", 0
+                    )
+                ),
+                "pair_reduction_pandas_dataframe_copy_estimated_bytes": int(
+                    pair_reduction_telemetry.get(
+                        "pandas_dataframe_copy_estimated_bytes", 0
+                    )
                 ),
             }
             if reduction_sink is not None
@@ -1628,8 +1646,13 @@ class FormalFactorEngine:
                 "pair_reduction_signature_count": 0,
                 "pair_reduction_group_count": 0,
                 "pair_reduction_burst_count": 0,
+                "pair_reduction_transform_count": 0,
                 "pair_reduction_accepted_batch_count": 0,
+                "pair_reduction_accepted_pair_rows": 0,
                 "pair_reduction_arrow_to_pandas_count": 0,
+                "pair_reduction_pandas_dataframe_build_count": 0,
+                "pair_reduction_pandas_dataframe_copy_count": 0,
+                "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0,
             }
         )
         historical_observation_primitives = (

@@ -9,6 +9,7 @@ from concurrent.futures import (
     ThreadPoolExecutor,
     as_completed,
 )
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 import json
@@ -45,6 +46,10 @@ _WORKER_THREAD_ENVIRONMENT = (
     "NUMEXPR_NUM_THREADS",
     "VECLIB_MAXIMUM_THREADS",
     "BLIS_NUM_THREADS",
+)
+WORKER_PROGRESS_HEARTBEAT_SECONDS = 40.0
+_ACTIVE_WORKER_PROGRESS: ContextVar["_WorkerProgressReporter | None"] = (
+    ContextVar("_ACTIVE_WORKER_PROGRESS", default=None)
 )
 
 
@@ -305,6 +310,7 @@ class SchedulerRun:
     day_callback_seconds: float = 0.0
     day_commit_seconds: float = 0.0
     failure_jsonl_path: str = ""
+    progress_jsonl_path: str = ""
 
     def write_manifest(self, path: str | Path) -> Path:
         target = assert_allowed_derived_artifact(path, kind="manifest")
@@ -329,6 +335,7 @@ class SchedulerRun:
             "day_callback_seconds": self.day_callback_seconds,
             "day_commit_seconds": self.day_commit_seconds,
             "failure_jsonl_path": self.failure_jsonl_path,
+            "progress_jsonl_path": self.progress_jsonl_path,
             "scheduler_phase_fields": [
                 "parent_prepare_and_submit",
                 "queue_wait",
@@ -480,6 +487,7 @@ class DailyScheduler:
         *,
         manifest_path: str | Path | None = None,
         failure_path: str | Path | None = None,
+        progress_path: str | Path | None = None,
         on_day_complete: (
             Callable[[DateRecord, Sequence[TaskRecord]], object] | None
         ) = None,
@@ -494,8 +502,14 @@ class DailyScheduler:
             manifest_path=manifest_path,
             failure_path=failure_path,
         )
+        progress_jsonl_path = _resolve_progress_jsonl_path(
+            manifest_path=manifest_path,
+            progress_path=progress_path,
+        )
         if failure_jsonl_path is not None:
             _prepare_append_only_jsonl(failure_jsonl_path)
+        if progress_jsonl_path is not None:
+            _prepare_append_only_jsonl(progress_jsonl_path)
         if not plan_list:
             result = SchedulerRun(
                 self.settings,
@@ -504,6 +518,11 @@ class DailyScheduler:
                 failure_jsonl_path=(
                     str(failure_jsonl_path)
                     if failure_jsonl_path is not None
+                    else ""
+                ),
+                progress_jsonl_path=(
+                    str(progress_jsonl_path)
+                    if progress_jsonl_path is not None
                     else ""
                 ),
             )
@@ -597,6 +616,7 @@ class DailyScheduler:
                                     codes,
                                     compute_executor=compute_executor,
                                     failure_path=failure_jsonl_path,
+                                    progress_path=progress_jsonl_path,
                                 )
                                 max_compute_tasks_in_flight = max(
                                     max_compute_tasks_in_flight,
@@ -723,6 +743,11 @@ class DailyScheduler:
                 if failure_jsonl_path is not None
                 else ""
             ),
+            progress_jsonl_path=(
+                str(progress_jsonl_path)
+                if progress_jsonl_path is not None
+                else ""
+            ),
         )
         if tracker.active != 0:
             raise RuntimeError("materialized-day permit leaked after scheduler run")
@@ -759,6 +784,7 @@ class DailyScheduler:
         *,
         compute_executor: Executor,
         failure_path: Path | None,
+        progress_path: Path | None,
     ) -> tuple[list[TaskRecord], int, int]:
         prepared: list[_PreparedCodeDay] = []
         for code in codes:
@@ -805,6 +831,7 @@ class DailyScheduler:
                     tuple(self._consumers),
                     submitted_at,
                     failure_path,
+                    progress_path,
                 )
                 parent_prepare_and_submit = (
                     prepared_item.parent_slice_seconds
@@ -833,6 +860,7 @@ class DailyScheduler:
                         self._consumers,
                         exc,
                         failure_path=failure_path,
+                        progress_path=progress_path,
                     )
                 )
             else:
@@ -911,10 +939,19 @@ def _run_code_consumers(
     consumers: tuple[RegisteredConsumer, ...],
     submitted_at: float,
     failure_path: Path | None,
+    progress_path: Path | None,
 ) -> _WorkerOutcome:
     worker_started_at = time.time()
     records: list[TaskRecord] = []
     statuses: dict[str, str] = {}
+    _append_worker_progress(
+        progress_path,
+        event_type="stock_task_start",
+        item=item,
+        consumer="",
+        elapsed_seconds=0.0,
+        status="running",
+    )
     for consumer in consumers:
         failed_dependencies = tuple(
             dependency
@@ -939,10 +976,32 @@ def _run_code_consumers(
                 )
             )
             statuses[consumer.name] = "skipped_dependency_failed"
+            _append_worker_progress(
+                progress_path,
+                event_type="consumer_skipped",
+                item=item,
+                consumer=consumer.name,
+                elapsed_seconds=0.0,
+                status="skipped_dependency_failed",
+                details={"failed_dependencies": list(failed_dependencies)},
+            )
             continue
         started = time.perf_counter()
+        reporter = _WorkerProgressReporter(
+            path=progress_path,
+            item=item,
+            consumer=consumer.name,
+            started_at=started,
+        )
+        reporter.start()
+        token = _ACTIVE_WORKER_PROGRESS.set(reporter)
+        reporter.emit(
+            event_type="consumer_start",
+            elapsed_seconds=0.0,
+            status="running",
+        )
         try:
-            output = consumer.handler(item)
+            output = _call_consumer_with_optional_profile(consumer, item)
             if not isinstance(output, ConsumerOutput):
                 raise TypeError("consumer must return ConsumerOutput")
         except Exception as exc:  # one consumer/stock must not affect the rest
@@ -951,6 +1010,13 @@ def _run_code_consumers(
                 consumer=consumer.name,
                 exc=exc,
                 failure_path=failure_path,
+            )
+            reporter.emit(
+                event_type="consumer_failed",
+                elapsed_seconds=time.perf_counter() - started,
+                status="failed",
+                exception_type=type(exc).__name__,
+                exception_message=str(exc),
             )
             records.append(
                 TaskRecord(
@@ -967,6 +1033,11 @@ def _run_code_consumers(
             )
             statuses[consumer.name] = "failed"
         else:
+            reporter.emit(
+                event_type="consumer_complete",
+                elapsed_seconds=time.perf_counter() - started,
+                status="done",
+            )
             records.append(
                 TaskRecord(
                     consumer=consumer.name,
@@ -981,7 +1052,23 @@ def _run_code_consumers(
                 )
             )
             statuses[consumer.name] = "done"
+        finally:
+            _ACTIVE_WORKER_PROGRESS.reset(token)
+            reporter.stop()
     worker_finished_at = time.time()
+    _append_worker_progress(
+        progress_path,
+        event_type="stock_task_complete",
+        item=item,
+        consumer="",
+        elapsed_seconds=max(0.0, worker_finished_at - worker_started_at),
+        status=(
+            "failed"
+            if any(value == "failed" for value in statuses.values())
+            else "done"
+        ),
+        details={"consumer_statuses": statuses},
+    )
     return _WorkerOutcome(
         records=tuple(records),
         queue_wait=max(0.0, worker_started_at - submitted_at),
@@ -1020,6 +1107,7 @@ def _worker_failure_records(
     exc: BaseException,
     *,
     failure_path: Path | None,
+    progress_path: Path | None,
 ) -> list[TaskRecord]:
     error = _safe_error(exc)
     for consumer in consumers:
@@ -1029,6 +1117,26 @@ def _worker_failure_records(
             exc=exc,
             failure_path=failure_path,
         )
+        _append_worker_progress(
+            progress_path,
+            event_type="consumer_failed",
+            item=item,
+            consumer=consumer.name,
+            elapsed_seconds=0.0,
+            status="failed",
+            exception_type=type(exc).__name__,
+            exception_message=str(exc),
+        )
+    _append_worker_progress(
+        progress_path,
+        event_type="stock_task_complete",
+        item=item,
+        consumer="",
+        elapsed_seconds=0.0,
+        status="failed",
+        exception_type=type(exc).__name__,
+        exception_message=str(exc),
+    )
     return [
         TaskRecord(
             consumer=consumer.name,
@@ -1097,6 +1205,22 @@ def _resolve_failure_jsonl_path(
     return manifest.with_name(f"{manifest.stem}.failures.jsonl")
 
 
+def _resolve_progress_jsonl_path(
+    *,
+    manifest_path: str | Path | None,
+    progress_path: str | Path | None,
+) -> Path | None:
+    if progress_path is not None:
+        return Path(progress_path)
+    configured = os.environ.get("SIRUI_PROGRESS_JSONL", "").strip()
+    if configured:
+        return Path(configured)
+    if manifest_path is None:
+        return None
+    manifest = Path(manifest_path)
+    return manifest.with_name(f"{manifest.stem}.progress.jsonl")
+
+
 def _prepare_append_only_jsonl(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
@@ -1154,6 +1278,207 @@ def _persist_consumer_failure(
             )
     finally:
         os.close(descriptor)
+
+
+def update_worker_progress(
+    *,
+    event_type: str = "response_progress",
+    immediate: bool = False,
+    **details: object,
+) -> None:
+    """Update the active child-worker heartbeat without routing via the parent."""
+
+    reporter = _ACTIVE_WORKER_PROGRESS.get()
+    if reporter is None:
+        return
+    reporter.update(
+        event_type=event_type,
+        immediate=immediate,
+        details=details,
+    )
+
+
+class _WorkerProgressReporter:
+    def __init__(
+        self,
+        *,
+        path: Path | None,
+        item: CodeDayInput,
+        consumer: str,
+        started_at: float,
+    ) -> None:
+        self.path = path
+        self.item = item
+        self.consumer = consumer
+        self.started_at = started_at
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._state: dict[str, object] = {
+            "event_type": "consumer_progress",
+            "details": {},
+        }
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if self.path is None:
+            return
+        self._thread = threading.Thread(
+            target=self._heartbeat_loop,
+            name=f"progress-{self.consumer}-{self.item.code}",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
+
+    def update(
+        self,
+        *,
+        event_type: str,
+        immediate: bool,
+        details: Mapping[str, object],
+    ) -> None:
+        with self._lock:
+            self._state = {
+                "event_type": str(event_type),
+                "details": dict(details),
+            }
+        if immediate:
+            self.emit(
+                event_type=event_type,
+                elapsed_seconds=time.perf_counter() - self.started_at,
+                status="running",
+                details=details,
+            )
+
+    def emit(
+        self,
+        *,
+        event_type: str,
+        elapsed_seconds: float,
+        status: str,
+        exception_type: str = "",
+        exception_message: str = "",
+        details: Mapping[str, object] | None = None,
+    ) -> None:
+        _append_worker_progress(
+            self.path,
+            event_type=event_type,
+            item=self.item,
+            consumer=self.consumer,
+            elapsed_seconds=elapsed_seconds,
+            status=status,
+            exception_type=exception_type,
+            exception_message=exception_message,
+            details=details,
+        )
+
+    def _heartbeat_loop(self) -> None:
+        while not self._stop.wait(WORKER_PROGRESS_HEARTBEAT_SECONDS):
+            with self._lock:
+                state = dict(self._state)
+            self.emit(
+                event_type=str(state["event_type"]),
+                elapsed_seconds=time.perf_counter() - self.started_at,
+                status="running",
+                details=state.get("details", {}),
+            )
+
+
+def _append_worker_progress(
+    path: Path | None,
+    *,
+    event_type: str,
+    item: CodeDayInput | CodeTaskMetadata,
+    consumer: str,
+    elapsed_seconds: float,
+    status: str,
+    exception_type: str = "",
+    exception_message: str = "",
+    details: Mapping[str, object] | None = None,
+) -> None:
+    if path is None:
+        return
+    payload = {
+        "schema_version": "worker-progress-event-v1",
+        "timestamp": datetime.now(timezone.utc)
+        .isoformat()
+        .replace("+00:00", "Z"),
+        "event_type": str(event_type),
+        "pid": os.getpid(),
+        "date": str(item.date),
+        "code": str(item.code),
+        "consumer": str(consumer),
+        "input_rows": int(item.input_rows),
+        "elapsed_seconds": float(elapsed_seconds),
+        "status": str(status),
+        "exception_type": str(exception_type),
+        "exception_message": str(exception_message),
+        "details": dict(details or {}),
+    }
+    _append_jsonl_payload(path, payload)
+
+
+def _append_jsonl_payload(path: Path, payload: Mapping[str, object]) -> None:
+    encoded = (
+        json.dumps(dict(payload), ensure_ascii=False, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        written = os.write(descriptor, encoded)
+        if written != len(encoded):
+            raise OSError("JSONL append did not write a complete line")
+    finally:
+        os.close(descriptor)
+
+
+def _call_consumer_with_optional_profile(
+    consumer: RegisteredConsumer,
+    item: CodeDayInput,
+) -> ConsumerOutput:
+    profile_code = str(getattr(consumer.handler, "profile_code", "")).strip()
+    profile_date = str(getattr(consumer.handler, "profile_date", "")).strip()
+    profile_output = getattr(consumer.handler, "profile_output", None)
+    configured = (bool(profile_code), bool(profile_date), profile_output is not None)
+    if any(configured) and not all(configured):
+        raise ValueError(
+            "worker profiler requires profile_code, profile_date, and profile_output"
+        )
+    if not all(configured) or (
+        str(item.code) != profile_code or str(item.date) != profile_date
+    ):
+        return consumer.handler(item)
+
+    import cProfile
+
+    output_root = Path(profile_output)
+    if output_root.suffix == ".pstats":
+        target = output_root
+    else:
+        safe_consumer = consumer.name.replace("-", "_")
+        target = output_root / (
+            f"profile_{item.date}_{item.code}_{safe_consumer}_{os.getpid()}.pstats"
+        )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        raise FileExistsError(f"worker profile output already exists: {target}")
+    update_worker_progress(
+        event_type="consumer_progress",
+        immediate=True,
+        phase="worker_profile",
+        profile_output=str(target),
+    )
+    profiler = cProfile.Profile()
+    try:
+        return profiler.runcall(consumer.handler, item)
+    finally:
+        profiler.dump_stats(str(target))
 
 
 def _day_failure_summary(

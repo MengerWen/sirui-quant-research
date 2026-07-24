@@ -244,6 +244,18 @@ class _DateFilteredConsumer:
     handler: object
     active_dates: frozenset[str]
 
+    @property
+    def profile_code(self) -> str:
+        return str(getattr(self.handler, "profile_code", ""))
+
+    @property
+    def profile_date(self) -> str:
+        return str(getattr(self.handler, "profile_date", ""))
+
+    @property
+    def profile_output(self) -> object:
+        return getattr(self.handler, "profile_output", None)
+
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput
 
@@ -677,6 +689,9 @@ class FormalPanelConsumer:
     event_replay_mode: str = "legacy"
     derived_scratch_root: Path | None = None
     derived_run_id: str = ""
+    profile_code: str = ""
+    profile_date: str = ""
+    profile_output: Path | None = None
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
 
     def __post_init__(self) -> None:
@@ -703,6 +718,33 @@ class FormalPanelConsumer:
                 + ", ".join(EVENT_REPLAY_MODES)
             )
         object.__setattr__(self, "event_replay_mode", replay_mode)
+        profile_code = str(self.profile_code).strip()
+        profile_date = str(self.profile_date).strip()
+        profile_output = self.profile_output
+        profiler_fields = (
+            bool(profile_code),
+            bool(profile_date),
+            profile_output is not None,
+        )
+        if any(profiler_fields) and not all(profiler_fields):
+            raise ValueError(
+                "worker profiler requires profile_code, profile_date, and "
+                "profile_output"
+            )
+        if all(profiler_fields):
+            normalized_code = assert_szse_codes(
+                (profile_code,), label="worker profiler code"
+            )[0]
+            normalized_date = _normalise_date(profile_date)
+            if not normalized_date:
+                raise ValueError("worker profiler date is invalid")
+            object.__setattr__(self, "profile_code", normalized_code)
+            object.__setattr__(self, "profile_date", normalized_date)
+            object.__setattr__(
+                self,
+                "profile_output",
+                Path(profile_output).expanduser().resolve(),
+            )
         durable = persisted_artifacts(_engine_phase(self.phase))
         if Artifact.PAIRS in durable or Artifact.PLACEBO in durable:
             if self.derived_scratch_root is None:
@@ -718,7 +760,7 @@ class FormalPanelConsumer:
                 raise ValueError("derived_run_id is required")
 
     def __call__(self, item):
-        from snapshot.scheduler import ConsumerOutput
+        from snapshot.scheduler import ConsumerOutput, update_worker_progress
 
         from .data import events_from_tables
 
@@ -749,8 +791,21 @@ class FormalPanelConsumer:
             assert_szse_codes(
                 events["code"].astype(str).unique(),
                 label="post-extraction formal events",
-        )
+            )
         event_seconds = time.perf_counter() - event_started
+        update_worker_progress(
+            event_type="consumer_progress",
+            immediate=True,
+            phase="event_conversion",
+            event_rows=int(len(events)),
+            input_rows=int(
+                getattr(
+                    item,
+                    "input_rows",
+                    len(item.order) + len(item.trade) + len(item.cancel),
+                )
+            ),
+        )
 
         engine = _cached_engine(
             str(Path(self.output_root).resolve()),
@@ -1191,6 +1246,9 @@ def run_formal_panel(
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     query_data_time_upper_bound: wall_time | str | None = None,
+    profile_code: str = "",
+    profile_date: str = "",
+    profile_output: str | Path | None = None,
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -1452,6 +1510,11 @@ def run_formal_panel(
                 event_replay_mode=replay_mode,
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_id,
+                profile_code=profile_code,
+                profile_date=profile_date,
+                profile_output=(
+                    Path(profile_output) if profile_output is not None else None
+                ),
                 window_spec=window_spec,
             ),
         )
@@ -1549,6 +1612,7 @@ def run_formal_panel(
         pair_reduction_counts: Counter[str] = Counter()
         pair_reduction_scalars: Counter[str] = Counter()
         pair_reduction_signatures: dict[str, Counter[str]] = defaultdict(Counter)
+        pair_reduction_transforms: dict[str, dict[str, object]] = {}
         scorer_phase_totals: Counter[str] = Counter()
         table_rows: Counter[str] = Counter()
         table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
@@ -1655,6 +1719,7 @@ def run_formal_panel(
                     payload.get("pair_reduction_telemetry", {}),
                     scalars=pair_reduction_scalars,
                     signatures=pair_reduction_signatures,
+                    transforms=pair_reduction_transforms,
                 )
                 for name, value in payload.get(
                     "scorer_phase_seconds", {}
@@ -1982,6 +2047,7 @@ def run_formal_panel(
             "pair_reduction_telemetry": _pair_reduction_telemetry_payload(
                 pair_reduction_scalars,
                 pair_reduction_signatures,
+                pair_reduction_transforms,
             ),
             "resource_configuration": {
                 "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
@@ -2103,6 +2169,9 @@ def run_formal_windows(
     event_replay_mode: str = "legacy",
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
+    profile_code: str = "",
+    profile_date: str = "",
+    profile_output: str | Path | None = None,
 ) -> FormalMultiWindowRun:
     """Build multiple formal windows from one extracted stock-day slice.
 
@@ -2654,6 +2723,11 @@ def run_formal_windows(
                 event_replay_mode=replay_mode,
                 derived_scratch_root=scratch_root,
                 derived_run_id=derived_run_ids[window.window_id],
+                profile_code=profile_code,
+                profile_date=profile_date,
+                profile_output=(
+                    Path(profile_output) if profile_output is not None else None
+                ),
                 window_spec=window,
             )
             scheduler.register(
@@ -3021,6 +3095,7 @@ def _finalize_formal_day(
     pair_reduction_counts: Counter[str] = Counter()
     pair_reduction_scalars: Counter[str] = Counter()
     pair_reduction_signatures: dict[str, Counter[str]] = defaultdict(Counter)
+    pair_reduction_transforms: dict[str, dict[str, object]] = {}
     scorer_phase_totals: Counter[str] = Counter()
     table_rows: Counter[str] = Counter()
     table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
@@ -3131,6 +3206,7 @@ def _finalize_formal_day(
                 payload.get("pair_reduction_telemetry", {}),
                 scalars=pair_reduction_scalars,
                 signatures=pair_reduction_signatures,
+                transforms=pair_reduction_transforms,
             )
             for name, value in payload.get(
                 "scorer_phase_seconds", {}
@@ -3467,6 +3543,7 @@ def _finalize_formal_day(
         "pair_reduction_telemetry": _pair_reduction_telemetry_payload(
             pair_reduction_scalars,
             pair_reduction_signatures,
+            pair_reduction_transforms,
         ),
         "resource_configuration": {
             "cpu_quota": int(scheduler_settings.quota.cpu_cores)
@@ -4085,47 +4162,97 @@ def _accumulate_pair_reduction_telemetry(
     *,
     scalars: Counter[str],
     signatures: dict[str, Counter[str]],
+    transforms: dict[str, dict[str, object]],
 ) -> None:
     if not isinstance(payload, Mapping):
         return
     for name in (
         "accepted_batch_count",
+        "accepted_pair_rows",
         "arrow_to_pandas_count",
+        "pandas_dataframe_build_count",
+        "pandas_dataframe_copy_count",
+        "pandas_dataframe_copy_estimated_bytes",
         "base_projection_seconds",
         "retained_bytes",
+        "market_impact_index_retained_bytes",
     ):
         value = payload.get(name, 0)
         if isinstance(value, (int, float)):
             scalars[name] += value
     raw_signatures = payload.get("signatures", {})
-    if not isinstance(raw_signatures, Mapping):
+    if isinstance(raw_signatures, Mapping):
+        for signature, metrics in raw_signatures.items():
+            if not isinstance(metrics, Mapping):
+                continue
+            target = signatures[str(signature)]
+            for name in (
+                "derive_seconds",
+                "score_seconds",
+                "local_best_seconds",
+                "group_seconds",
+                "burst_seconds",
+                "transform_seconds",
+                "response_seconds",
+                "retained_bytes",
+            ):
+                value = metrics.get(name, 0)
+                if isinstance(value, (int, float)):
+                    target[name] += value
+    raw_transforms = payload.get("transforms", {})
+    if not isinstance(raw_transforms, Mapping):
         return
-    for signature, metrics in raw_signatures.items():
+    for identity, metrics in raw_transforms.items():
         if not isinstance(metrics, Mapping):
             continue
-        target = signatures[str(signature)]
-        for name in (
-            "derive_seconds",
-            "score_seconds",
-            "local_best_seconds",
-            "group_seconds",
-            "burst_seconds",
-            "transform_seconds",
-            "response_seconds",
-            "retained_bytes",
+        key = str(identity)
+        base_logic = str(metrics.get("base_logic", ""))
+        response = bool(metrics.get("response", False))
+        target = transforms.setdefault(
+            key,
+            {
+                "base_logic": base_logic,
+                "response": response,
+                "calls": 0,
+                "edges": 0,
+                "seconds": 0.0,
+                "errors": 0,
+            },
+        )
+        if (
+            str(target["base_logic"]) != base_logic
+            or bool(target["response"]) != response
         ):
+            raise ValueError(
+                f"pair reduction transform identity collision: {key}"
+            )
+        for name in ("calls", "edges", "errors"):
             value = metrics.get(name, 0)
             if isinstance(value, (int, float)):
-                target[name] += value
+                target[name] = int(target[name]) + int(value)
+        value = metrics.get("seconds", 0.0)
+        if isinstance(value, (int, float)):
+            target["seconds"] = float(target["seconds"]) + float(value)
 
 
 def _pair_reduction_telemetry_payload(
     scalars: Mapping[str, int | float],
     signatures: Mapping[str, Mapping[str, int | float]],
+    transforms: Mapping[str, Mapping[str, object]],
 ) -> dict[str, object]:
     return {
         "accepted_batch_count": int(scalars.get("accepted_batch_count", 0)),
+        "accepted_pair_rows": int(scalars.get("accepted_pair_rows", 0)),
         "arrow_to_pandas_count": int(scalars.get("arrow_to_pandas_count", 0)),
+        "pandas_dataframe_build_count": int(
+            scalars.get("pandas_dataframe_build_count", 0)
+        ),
+        "pandas_dataframe_copy_count": int(
+            scalars.get("pandas_dataframe_copy_count", 0)
+        ),
+        "pandas_dataframe_copy_estimated_bytes": int(
+            scalars.get("pandas_dataframe_copy_estimated_bytes", 0)
+        ),
         "base_projection_seconds": float(
             scalars.get("base_projection_seconds", 0.0)
         ),
@@ -4139,6 +4266,17 @@ def _pair_reduction_telemetry_payload(
                 for name, value in sorted(metrics.items())
             }
             for signature, metrics in sorted(signatures.items())
+        },
+        "transforms": {
+            str(identity): {
+                "base_logic": str(metrics.get("base_logic", "")),
+                "response": bool(metrics.get("response", False)),
+                "calls": int(metrics.get("calls", 0)),
+                "edges": int(metrics.get("edges", 0)),
+                "seconds": float(metrics.get("seconds", 0.0)),
+                "errors": int(metrics.get("errors", 0)),
+            }
+            for identity, metrics in sorted(transforms.items())
         },
     }
 

@@ -60,6 +60,13 @@ def _parse_codes(value: str) -> tuple[str, ...]:
         raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
+def _parse_profile_code(value: str) -> str:
+    try:
+        return assert_szse_codes((value,), label="--profile-code")[0]
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", default=RESEARCH_START)
@@ -151,6 +158,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="audited canary codes, comma-separated (for example 000725,300059)",
     )
     parser.add_argument(
+        "--profile-code",
+        type=_parse_profile_code,
+        help="single SZSE code to profile inside its factor worker",
+    )
+    parser.add_argument(
+        "--profile-date",
+        help="single YYYY-MM-DD stock-day to profile inside its factor worker",
+    )
+    parser.add_argument(
+        "--profile-output",
+        type=Path,
+        help=(
+            "new .pstats file or directory for worker-native cProfile output; "
+            "requires --profile-code and --profile-date"
+        ),
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=ALGOBENCH_ROOT / "configs" / "attention_ic_1d3d.yaml",
@@ -198,6 +222,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    profiler_fields = (
+        args.profile_code is not None,
+        args.profile_date is not None,
+        args.profile_output is not None,
+    )
+    if any(profiler_fields) and not all(profiler_fields):
+        raise ValueError(
+            "--profile-code, --profile-date, and --profile-output must be "
+            "provided together"
+        )
     if args.study_config is not None:
         study = load_formal_study(args.study_config)
         selected_phase = getattr(study, args.phase, None)
@@ -259,6 +293,9 @@ def main(argv: list[str] | None = None) -> int:
         event_replay_mode=args.event_replay_mode,
         derived_scratch_root=args.derived_scratch_root,
         derived_bucket_count=args.derived_bucket_count,
+        profile_code=args.profile_code or "",
+        profile_date=args.profile_date or "",
+        profile_output=args.profile_output,
     )
     if args.evaluation_ids:
         specs = load_formal_evaluation_specs(args.evaluation_config)

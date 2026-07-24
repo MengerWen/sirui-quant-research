@@ -199,9 +199,14 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
     assert sink.retained_bytes() > 0
     details = sink.result.telemetry_details
     assert details["accepted_batch_count"] == store.stats.batch_count
+    assert details["accepted_pair_rows"] == store.stats.candidate_row_count
     assert details["arrow_to_pandas_count"] == 0
+    assert details["pandas_dataframe_build_count"] == store.stats.batch_count
+    assert details["pandas_dataframe_copy_count"] > 0
+    assert details["pandas_dataframe_copy_estimated_bytes"] > 0
     assert details["retained_bytes"] == sink.retained_bytes()
     assert len(details["signatures"]) == 1
+    assert details["transforms"] == {}
     signature_metrics = next(iter(details["signatures"].values()))
     assert {
         "derive_seconds",

@@ -3,6 +3,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import inspect
 import json
+from pathlib import Path
 import threading
 import time
 
@@ -23,9 +24,20 @@ from snapshot.scheduler import (
 
 
 class _Consumer:
-    def __init__(self, name: str, *, fail_code: str = "") -> None:
+    def __init__(
+        self,
+        name: str,
+        *,
+        fail_code: str = "",
+        profile_code: str = "",
+        profile_date: str = "",
+        profile_output: Path | None = None,
+    ) -> None:
         self.name = name
         self.fail_code = fail_code
+        self.profile_code = profile_code
+        self.profile_date = profile_date
+        self.profile_output = profile_output
         self.calls: list[tuple[str, str, int]] = []
 
     def __call__(self, item: CodeDayInput) -> ConsumerOutput:
@@ -448,6 +460,41 @@ def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(
     assert all(row["exception_type"] == "RuntimeError" for row in failures)
     assert all("synthetic flaky failure" in row["traceback"] for row in failures)
     assert lines[0]["failure_jsonl_path"] == str(failure_path)
+    progress_path = tmp_path / "scheduler_manifest.progress.jsonl"
+    assert result.progress_jsonl_path == str(progress_path)
+    progress = [
+        json.loads(line)
+        for line in progress_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert lines[0]["progress_jsonl_path"] == str(progress_path)
+    assert {
+        "stock_task_start",
+        "consumer_start",
+        "consumer_complete",
+        "consumer_failed",
+        "consumer_skipped",
+        "stock_task_complete",
+    }.issubset({row["event_type"] for row in progress})
+    assert all(
+        {
+            "schema_version",
+            "timestamp",
+            "event_type",
+            "pid",
+            "date",
+            "code",
+            "consumer",
+            "input_rows",
+            "elapsed_seconds",
+            "status",
+            "details",
+        }.issubset(row)
+        for row in progress
+    )
+    assert all(
+        row["schema_version"] == "worker-progress-event-v1"
+        for row in progress
+    )
     assert all("payload" not in line for line in lines)
     assert "private_payload" not in manifest.read_text(encoding="utf-8")
 
@@ -590,7 +637,7 @@ def test_compute_executor_submit_error_releases_materialization_permit(
     assert releases == 1
 
 
-def test_default_process_pool_executes_picklable_consumer() -> None:
+def test_default_process_pool_executes_picklable_consumer(tmp_path) -> None:
     settings = SchedulerSettings(
         quota=ResourceQuota(cpu_cores=4, memory_gib=64),
         extract_workers=1,
@@ -600,10 +647,39 @@ def test_default_process_pool_executes_picklable_consumer() -> None:
         settings,
         loader=lambda plan, **_kwargs: _raw_day(plan),
     )
-    scheduler.register("process_consumer", _Consumer("process_consumer"))
+    profile_path = tmp_path / "profile.pstats"
+    scheduler.register(
+        "process_consumer",
+        _Consumer(
+            "process_consumer",
+            profile_code="000001",
+            profile_date="2024-01-02",
+            profile_output=profile_path,
+        ),
+    )
 
-    result = scheduler.run([QueryPlan.create("2024-01-02", ["000001"])])
+    manifest = tmp_path / "scheduler.jsonl"
+    result = scheduler.run(
+        [QueryPlan.create("2024-01-02", ["000001"])],
+        manifest_path=manifest,
+    )
 
     assert len(result.tasks) == 1
     assert result.tasks[0].status == "done"
     assert result.tasks[0].payload == {"private_payload": "000001"}
+    assert profile_path.is_file()
+    assert profile_path.stat().st_size > 0
+    progress = [
+        json.loads(line)
+        for line in (tmp_path / "scheduler.progress.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    profile_events = [
+        row
+        for row in progress
+        if row["details"].get("phase") == "worker_profile"
+    ]
+    assert len(profile_events) == 1
+    assert profile_events[0]["pid"] != 0
+    assert profile_events[0]["details"]["profile_output"] == str(profile_path)

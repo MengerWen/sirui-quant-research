@@ -494,7 +494,11 @@ class PairReducerSink:
             "pair_score_reduce": 0.0,
         }
         self._accepted_batch_count = 0
+        self._accepted_pair_rows = 0
         self._arrow_to_pandas_count = 0
+        self._pandas_dataframe_build_count = 0
+        self._pandas_dataframe_copy_count = 0
+        self._pandas_dataframe_copy_estimated_bytes = 0
         self._base_projection_seconds = 0.0
         self._market_impact_index_retained_bytes = 0
         self._signature_metrics = {
@@ -508,6 +512,15 @@ class PairReducerSink:
                 "response_seconds": 0.0,
             }
             for signature in plan.signatures
+        }
+        self._transform_metrics = {
+            spec: {
+                "calls": 0,
+                "edges": 0,
+                "seconds": 0.0,
+                "errors": 0,
+            }
+            for spec in plan.transform_specs
         }
         self.result: PairReductionResult | None = None
 
@@ -556,6 +569,25 @@ class PairReducerSink:
         ):
             raise RuntimeError("pair transform reducers have no bound artifact context")
         self._accepted_batch_count += 1
+        self._accepted_pair_rows += int(view.num_rows)
+        response_outputs = tuple(
+            _transform_label(spec)
+            for spec in self.plan.transform_specs
+            if _is_response_logic(spec.base_logic)
+        )
+        if response_outputs:
+            _emit_pair_progress(
+                immediate=(
+                    self._accepted_batch_count == 1
+                    or self._accepted_batch_count % 32 == 0
+                ),
+                phase="response",
+                batch_index=self._accepted_batch_count,
+                batch_count_if_known=None,
+                accepted_pairs_batch=int(view.num_rows),
+                accepted_pairs_total=int(self._accepted_pair_rows),
+                response_output_identities=response_outputs,
+            )
         derive_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
@@ -566,6 +598,7 @@ class PairReducerSink:
                 for column in PAIR_CANDIDATE_BASE_COLUMNS
             }
         )
+        self._pandas_dataframe_build_count += 1
         self._base_projection_seconds += time.perf_counter() - base_started
         scored_by_signature: dict[PairScoreSignature, pd.DataFrame] = {}
         for signature in self.plan.signatures:
@@ -603,18 +636,34 @@ class PairReducerSink:
             if spec in self._transform_errors:
                 continue
             transform = self._transforms[spec]
+            transform_label = _transform_label(spec)
+            is_response = _is_response_logic(spec.base_logic)
+            if is_response:
+                _emit_pair_progress(
+                    immediate=False,
+                    phase="response",
+                    batch_index=self._accepted_batch_count,
+                    accepted_pairs_total=int(self._accepted_pair_rows),
+                    transform_output_identity=transform_label,
+                )
             try:
                 started = time.perf_counter()
-                transformed = transform(scored_by_signature[spec.signature].copy())
+                transform_input = scored_by_signature[spec.signature]
+                self._record_dataframe_copy(transform_input)
+                transformed = transform(transform_input.copy())
                 reducer.consume_scored(transformed)
                 elapsed = time.perf_counter() - started
                 self._signature_metrics[spec.signature]["transform_seconds"] += elapsed
-                if _is_response_logic(spec.base_logic):
+                self._transform_metrics[spec]["calls"] += 1
+                self._transform_metrics[spec]["edges"] += int(len(transform_input))
+                self._transform_metrics[spec]["seconds"] += elapsed
+                if is_response:
                     self._signature_metrics[spec.signature]["response_seconds"] += elapsed
             except Exception as exc:
                 # A factor-specific blocked condition must not abort production
                 # for unrelated signatures.  The scorer re-raises it later.
                 self._transform_errors[spec] = exc
+                self._transform_metrics[spec]["errors"] += 1
         if reduce_started is not None:
             self._phase_seconds["pair_score_reduce"] += (
                 time.perf_counter() - reduce_started
@@ -684,7 +733,17 @@ class PairReducerSink:
     def telemetry_details(self) -> dict[str, object]:
         return {
             "accepted_batch_count": int(self._accepted_batch_count),
+            "accepted_pair_rows": int(self._accepted_pair_rows),
             "arrow_to_pandas_count": int(self._arrow_to_pandas_count),
+            "pandas_dataframe_build_count": int(
+                self._pandas_dataframe_build_count
+            ),
+            "pandas_dataframe_copy_count": int(
+                self._pandas_dataframe_copy_count
+            ),
+            "pandas_dataframe_copy_estimated_bytes": int(
+                self._pandas_dataframe_copy_estimated_bytes
+            ),
             "base_projection_seconds": float(self._base_projection_seconds),
             "retained_bytes": int(self.retained_bytes()),
             "market_impact_index_retained_bytes": int(
@@ -698,7 +757,24 @@ class PairReducerSink:
                 }
                 for signature, metrics in self._signature_metrics.items()
             },
+            "transforms": {
+                _transform_label(spec): {
+                    "base_logic": spec.base_logic,
+                    "response": _is_response_logic(spec.base_logic),
+                    "calls": int(metrics["calls"]),
+                    "edges": int(metrics["edges"]),
+                    "seconds": float(metrics["seconds"]),
+                    "errors": int(metrics["errors"]),
+                }
+                for spec, metrics in self._transform_metrics.items()
+            },
         }
+
+    def _record_dataframe_copy(self, frame: pd.DataFrame) -> None:
+        self._pandas_dataframe_copy_count += 1
+        self._pandas_dataframe_copy_estimated_bytes += int(
+            frame.memory_usage(index=True, deep=True).sum()
+        )
 
     def _score_view_signature(
         self,
@@ -719,10 +795,12 @@ class PairReducerSink:
         if signature.include_price:
             requested.append("price_distance_spread_units")
         started = time.perf_counter()
+        self._record_dataframe_copy(base_frame)
         frame = base_frame.copy()
         for column in requested:
             frame[column] = view.array(column)
         filtered = filter_candidate_sequence(frame, signature.sequence)
+        self._record_dataframe_copy(filtered)
         self._signature_metrics[signature]["derive_seconds"] += (
             time.perf_counter() - started
         )
@@ -740,6 +818,7 @@ class PairReducerSink:
             quantity_component=signature.quantity_component,
             include_price=signature.include_price,
         )
+        self._record_dataframe_copy(scored)
         self._signature_metrics[signature]["score_seconds"] += (
             time.perf_counter() - started
         )
@@ -760,6 +839,23 @@ def _score_record_batch(
 def _signature_label(signature: PairScoreSignature) -> str:
     digest = hashlib.sha256(repr(signature.cache_key).encode("utf-8")).hexdigest()[:12]
     return f"signature_{digest}"
+
+
+def _transform_label(spec: TransformReductionSpec) -> str:
+    digest = hashlib.sha256(repr(spec.identity).encode("utf-8")).hexdigest()[:12]
+    return f"{spec.base_logic}_{digest}"
+
+
+def _emit_pair_progress(*, immediate: bool, **details: object) -> None:
+    try:
+        from snapshot.scheduler import update_worker_progress
+    except ImportError:
+        return
+    update_worker_progress(
+        event_type="response_progress",
+        immediate=immediate,
+        **details,
+    )
 
 
 def _is_response_logic(base_logic: str) -> bool:

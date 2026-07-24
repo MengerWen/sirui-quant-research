@@ -984,6 +984,15 @@ def test_invalid_sufficient_store_plan_fails_before_artifact_creation(
 def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     tmp_path, monkeypatch
 ):
+    from snapshot import scheduler as scheduler_module
+
+    progress_events = []
+    monkeypatch.setattr(
+        scheduler_module,
+        "update_worker_progress",
+        lambda **payload: progress_events.append(payload),
+    )
+
     def reject_reopen(*args, **kwargs):
         del args, kwargs
         raise AssertionError("stream mode reopened the pair candidate parquet")
@@ -1010,7 +1019,50 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
         "pair_reduction_arrow_to_pandas_count"
     ] == 0
     assert result.pair_reduction_telemetry["arrow_to_pandas_count"] == 0
+    assert result.pair_reduction_counts[
+        "pair_reduction_accepted_pair_rows"
+    ] == result.pair_reduction_telemetry["accepted_pair_rows"]
+    assert result.pair_reduction_counts[
+        "pair_reduction_pandas_dataframe_build_count"
+    ] > 0
+    assert result.pair_reduction_counts[
+        "pair_reduction_pandas_dataframe_copy_count"
+    ] > 0
+    assert result.pair_reduction_counts[
+        "pair_reduction_pandas_dataframe_copy_estimated_bytes"
+    ] > 0
     assert result.pair_reduction_telemetry["signatures"]
+    transform_metrics = result.pair_reduction_telemetry["transforms"]
+    assert transform_metrics
+    assert any(metrics["response"] for metrics in transform_metrics.values())
+    assert all(
+        {
+            "base_logic",
+            "response",
+            "calls",
+            "edges",
+            "seconds",
+            "errors",
+        }
+        == set(metrics)
+        for metrics in transform_metrics.values()
+    )
+    assert all(metrics["seconds"] >= 0.0 for metrics in transform_metrics.values())
+    response_progress = [
+        event
+        for event in progress_events
+        if event["event_type"] == "response_progress"
+    ]
+    assert response_progress
+    assert any(
+        event.get("accepted_pairs_total", 0) > 0
+        for event in response_progress
+    )
+    assert any(
+        event.get("response_output_identities")
+        or event.get("transform_output_identity")
+        for event in response_progress
+    )
     if result.pair_candidates is not None:
         result.pair_candidates.close(remove_owned_staging=True)
 
