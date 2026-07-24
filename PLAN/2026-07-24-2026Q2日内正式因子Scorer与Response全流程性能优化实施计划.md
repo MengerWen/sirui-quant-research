@@ -4,9 +4,9 @@
 >
 > **给实施 Codex：** 必须在独立 worktree 中使用 `executing-plans` 技能逐任务实施。每个任务必须先完成相应的结构/回归检查、确认失败原因、完成最小实现、运行指定测试并独立提交。任何真实样本 exactness、schema、inventory、calibration handoff、错误持久化或资源检查失败时必须暂停。不得在完整单日中跳过重股票，不得通过缩小正式研究范围、改变数学定义或关闭正式因子换取速度。完成少量真实小/中股票旧新算法比较，以及新算法完整 2026-04-01 单日验收后，必须等待用户明确批准，才能启动 2026Q2 三个月正式运行。
 
-**Goal:** 在不改变 2026Q2 日内正式研究的因子数学定义、冻结参数、候选边语义、study exclusions、输出 schema 和校准 handoff 的前提下，消除 response/scorer 的重复 Python 扫描与隐藏错误；用少量真实小股票和中等股票证明旧新算法结果一致，再只用新算法跑完整 2026-04-01，取得真实完成时间、CPU、内存和阶段占用证据。
+**Goal:** 在不改变 2026Q2 日内正式研究的因子数学定义、冻结参数、候选边语义、study exclusions、输出 schema 和校准 handoff 的前提下，消除无消费者的 L2 行保留、response/scorer 的重复 Python 扫描、过大的索引结构和隐藏错误；用少量真实小股票和中等股票证明旧新算法结果一致，再只用新算法跑完整 2026-04-01，取得真实完成时间、CPU、内存和阶段占用证据。
 
-**Architecture:** 保留现有 bounded extraction、fused replay、stream pair generation、零全量 pair 落盘、在线 reducer、按日原子提交和 calibration handoff。新增每股票只构造一次的列式 `ResponseStockContext`，按真正影响 response 结果的参数和规则生成 `ResponseReductionPlan`，让 f42–f47 及下游统一 response 消费者共享同一批 edge/action/impact primitives；先提供精确 fused-scan 实现，再利用正式参数固定 `p=1` 的可分离 kernel 增加带排除回退的 exact range-max fast path。scheduler 必须即时持久化 factor failure 和 worker progress，不再把异常隐藏到整日收尾。
+**Architecture:** 保留现有单日单表一次只读查询、bounded extraction、fused replay、stream pair generation、零全量 pair 落盘、在线 reducer、按日原子提交和 calibration handoff；把统一的 `09:45` 物化范围改为由 active consumer 推导的精确时间区间，使 factor-only 只保留 `<09:33`，未来带标签生产只额外保留 trade 的 `[09:44,09:45)`。新增每股票只构造一次的紧凑列式 `PairStockContext/ResponseStockContext`，按真正影响 response 结果的参数和规则生成 `ResponseReductionPlan`，让 f42–f47 及下游消费者共享 edge/action/impact primitives；先提供保持 legacy 运算顺序的 fused-scan reference，再以严格 local-best 上界剪枝和低内存分块安全上界树跳过不可能获胜的 edge/impact block。scheduler 必须即时持久化 factor failure/progress、按所有权释放已完成股票的原始 frame，并避免无收益的过深 compute queue。
 
 **Tech Stack:** Python 3.14（服务器）/本地项目 Python、NumPy、Pandas、PyArrow/Parquet、`concurrent.futures`、pytest、Doris/MySQL 只读查询、Linux cgroup/systemd scope、现有 guard/benchmark/evidence 工具；本计划默认不引入 GPU、Numba、Cython、Rust 或新的运行时依赖。
 
@@ -307,6 +307,8 @@ response variants
 
 次要根因：
 
+- `build_labels=false` 时仍按 label target 把三张 L2 表统一读取、转换并复制到 `09:45`；
+- `events_from_tables()` 在窗口切分前转换所有 future rows，`future_forbidden` 又复制 `09:33` 之后的行；
 - 每 transform 重建 lifecycle/cancel-prestate map；
 - 每 signature/transform 创建和复制 Pandas DataFrame；
 - `MarketImpactIndex.between()` 每查询执行索引、排序和 `DataFrame.iloc`；
@@ -315,6 +317,14 @@ response variants
 - f38、f41、f51 等下游 scorer 再次消费 unified response；
 - aggregation 对齐、observability 和 full-vector hash 在重股票上重复执行；
 - scorer-output cache 在 002528 为 `0 hit / 57 miss`，仍克隆并保留输出。
+
+原方案复审后发现的新增风险：
+
+- 每个 range-tree 节点保存固定 top-K candidate references，会产生 `O(impact_count × rule_count × K)` 的额外内存；
+- 以 001257 的约 28 万 event 量级作压力估算，K=8 的完整双侧 12-rule segment tree 仅 int32 references 即可能约 768 MiB/股票，int64 约 1.5 GiB/股票；
+- 16 个 worker 同时处理重股票时，仅该索引就可能增加约 12–24 GiB，不能作为默认正式结构；
+- `p=1` 数学分离若改变浮点运算结合顺序，真实样本未出现 mismatch 仍不足以证明 bitwise exact；
+- scheduler 预先为所有股票建立 `_PreparedCodeDay` 并持续保留 DataFrame 引用，`compute_queue_depth=32` 还会让额外 pending payload 长时间存活。
 
 不是主要根因：
 
@@ -348,6 +358,7 @@ response variants
 5. **完整 2026-04-01 只跑最终新算法。**
    - 不跑完整旧算法；
    - 不在完整单日启用 legacy shadow；
+   - `build_labels=false`，输入契约为完整权威股票集合、每表每天一次查询、保留全部 `<09:33` 的 factor/context 行，不读取或保留只服务 label target 的 `09:33–09:45` 行；
    - 目标是测量真实 wall time、CPU、峰值 RSS、I/O、各阶段耗时和 stock-tail，并检查权威股票集合、输出 schema、active inventory、失败数和原子完成状态；
    - 正确性证据来自前面的少量真实小/中股票旧新比较，完整单日不再重复付出旧算法成本。
 
@@ -360,7 +371,6 @@ response variants
 以下内容必须与 `a4f9d35e` 完全一致：
 
 - evidence window `09:30:00 <= ts < 09:33:00`；
-- L2 query upper bound `09:45:00`；
 - evaluation label `vwap0944_0945`；
 - order/trade/cancel 标准化；
 - event replay 与 hard-boundary 语义；
@@ -384,6 +394,28 @@ response variants
 - NaN/blocked/fail-closed 语义；
 - output column names、order、dtype 和 schema hash。
 
+原实现的“所有表统一 `data_time < 09:45`”是数据访问实现，不是因子数学定义。本计划将其替换为以下不可变的 consumer-required interval contract：
+
+```text
+factor/context（无论是否 build labels）：
+  order  : data_time < 09:33
+  trade  : data_time < 09:33
+  cancel : data_time < 09:33
+
+intraday label（仅 build_labels=true）：
+  anchor trades : data_time < 09:33
+  target trades : 09:44 <= data_time < 09:45
+```
+
+因此：
+
+- `build_labels=false` 的小/中股票比较和完整 2026-04-01 验收，三表均只查询/保留 `<09:33`；
+- 未来 `build_labels=true` 的正式生产，order/cancel 只查询/保留 `<09:33`，trade 在同一个单日 SELECT 中查询/保留 `<09:33 OR [09:44,09:45)`；
+- 每张表每天仍只能有一个成功 SELECT，不增加 L2 replay；
+- `<09:30` 的 preopen/context 行属于 `<09:33`，必须继续保留；
+- 不允许把 label target minute 提供给 factor consumer，也不允许把 `09:33–09:44` 无消费者 trade 或 `09:33–09:45` 无消费者 order/cancel 留到 event conversion；
+- manifest 必须记录每表规范化 interval 列表、SQL/query fingerprint、读取/保留/丢弃行数，不能再只记录一个模糊的统一 upper bound。
+
 ### 1.2 参数和校准不得改变
 
 不得：
@@ -405,7 +437,7 @@ calibrator=fixed_one
 window_scope=shared_structural_default
 ```
 
-range-max 设计只能利用这一冻结事实，不能反向修改参数以适应算法。
+任何 fast path 可以利用这一冻结事实，但不得反向修改参数以适应算法。本计划默认的分块安全上界树不依赖重新结合 `p=1` 浮点公式；只有 evidence 表明仍需进一步加速，且具备安全浮点误差界和 exact fallback 时，才允许启用可分离 `p=1` 高级索引。
 
 ### 1.3 study scope 不得改变
 
@@ -469,7 +501,10 @@ formal_2026q2_intraday_20260723T194346Z_a4f9d35e
 - 修改 pair window；
 - 近似 response；
 - 随机抽样 impacts；
-- 固定 top-K 且无精确 fallback；
+- 在每个完整 range-tree 节点保存固定 top-K candidates；
+- 仅凭 tolerance 或少量样本把浮点重排称为 exact；
+- 将 float64 strength/score 降为 float32；
+- 将 Doris 原始 order/trade/cancel 行写入磁盘缓存；
 - 新建与正式 pipeline 分离的 benchmark-only scorer；
 - 将 Pandas 微优化包装成根因解决；
 - 启动三个月正式运行。
@@ -481,8 +516,9 @@ formal_2026q2_intraday_20260723T194346Z_a4f9d35e
 ### 2.1 当前数据流
 
 ```text
-L2 order/trade/cancel
+L2 order/trade/cancel（当前三表统一 data_time < 09:45）
 → event conversion
+→ window split（复制 context/evidence/future_forbidden）
 → fused replay
 → event prestate
 → lifecycle
@@ -515,6 +551,23 @@ response_seconds
 而不是 `scorer_total`。
 
 只观察 `scorer_total` 会系统性漏掉主要成本。
+
+当前 `formal_panel.py` 即使在：
+
+```text
+build_labels=false
+```
+
+时，也先把 `active_label_specs` 置空，再无条件调用包含 label target 的 `query_data_time_upper_bound()`，得到 `09:45`。随后 `FormalPanelConsumer` 对完整三表调用 `events_from_tables()`，`event_windows` 才把 `>=09:33` 行标成并复制为 `future_forbidden`。
+
+因此现有完整单日的 50,557,839 行不仅包含正式因子需要的输入，还包含大量：
+
+```text
+09:33–09:45 order/cancel
+09:33–09:44 trade
+```
+
+这些行既不参与 factor，也不参与当前 label-free 验收。
 
 ### 2.2 当前 response 热路径
 
@@ -608,10 +661,13 @@ as_completed(tuple(pending))
 但 scheduler 会：
 
 ```python
+prepared.append(_PreparedCodeDay(item=_code_day_input(raw, code), ...))
 prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
 ```
 
-即 heavy-first/LPT。其优点是通常有利于最终 makespan，缺点是首批 16 个 worker 可能全部处理重股票，长期没有轻股票 completion。
+这不仅是 heavy-first/LPT；`prepared` 为所有股票持有 `CodeDayInput`，`RawDaySlice.table_frames` 也继续持有相同 DataFrame。即使某股票已完成，其父进程引用仍可能直到整日结束才释放。`compute_queue_depth=32` 还使 16 个运行中任务之外的 pending payload 和序列化状态长时间存活。
+
+LPT 的优点是通常有利于最终 makespan，缺点是首批 16 个 worker 可能全部处理重股票，长期没有轻股票 completion。
 
 本计划不取消生产 LPT；可观测性通过：
 
@@ -621,9 +677,33 @@ prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
 
 解决，而不是牺牲正式 makespan。
 
+但本计划必须把调度列表改为只保存轻量：
+
+```text
+(code, input_rows)
+```
+
+在 submit 时才取得该股票 frame 的所有权，并在任务完成/失败后从父进程容器移除引用。默认 queue depth 调整为 `compute_workers` 或 `compute_workers + 2`，除非真实 telemetry 证明更深 queue 能提高吞吐。
+
 ---
 
 ## 3. 路线比较和架构决定
+
+### 路线 0：先移除无消费者的 L2 行
+
+优点：
+
+- 从源头减少输入行数、父进程常驻内存、进程间 payload、event conversion 和 future-frame copy；
+- 不改变 factor evidence、preopen context 或 label target；
+- 未来带标签生产仍保持每表每天一个 SELECT。
+
+缺点：
+
+- 需要把 `DorisQuerySpec/QueryPlan` 从统一 upper bound 扩展为 allow-listed per-table intervals；
+- query audit、manifest 和恢复兼容性需要同步升级；
+- 必须在真实小/中股票上比较裁剪前后的完整 factor/label primitive，不能凭时间名称推断。
+
+结论：这是本计划的 required input optimization，不是可选微调。若服务器 Doris 不接受 trade 的结构化 OR predicate，允许保持单 SELECT 到 `09:45`，但 parser 必须在物化前只保留 consumer-required intervals；不得回退为把无消费者行送入 worker。
 
 ### 路线 A：仅优化 Pandas copy/增加 batch size
 
@@ -640,7 +720,7 @@ prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
 
 结论：只能作为配套优化，不能作为主路线。
 
-### 路线 B：共享列式上下文 + fused exact scan
+### 路线 B：共享紧凑列式上下文 + fused exact scan
 
 优点：
 
@@ -655,24 +735,30 @@ prepared.sort(key=lambda value: (-value.item.input_rows, value.item.code))
 
 结论：推荐作为必须完成的基础架构。
 
-### 路线 C：直接实现 `p=1` exact range-max
+### 路线 C：严格 local-best 上界剪枝 + 分块安全上界树
 
 优点：
 
-- 有机会把每条 edge 的 impact 区间扫描降为 O(1)/O(log N)；
+- 在查询 impact 前即可跳过数学上不可能击败当前 local-best 的 edge/rule；
+- 对剩余查询按 block 的安全理论上界整块剪枝，只有可能获胜的 block 才按 legacy 运算顺序精算；
+- exclusion 直接在叶 block 检查，不需要每节点保存 K 个候选；
+- 索引内存为 `O(block_count × rule_count)`，不再是 `O(impact_count × rule_count × K)`；
+- 不依赖改变 `p=1` 浮点结合顺序；
 - 最可能消除重股票非线性长尾。
 
 缺点：
 
-- trigger exclusions、timestamp/sequence、score clip 和 tie-breaking 容易产生细微偏差；
-- 如果没有 fused-scan reference，定位错误困难。
+- 安全上界必须向上包住浮点误差；低估上界会导致错误剪枝；
+- bound 与 current best 相等时仍需下降检查 tie；
+- 当 current best 很低、strength 很稠密或时间衰减弱时，可能退化为扫描很多 block；
+- 仍必须以 fused-scan 作为 exact fallback/reference。
 
-结论：不能直接替换 legacy。必须建立在路线 B 上，以：
+结论：推荐作为默认正式 fast path，但不能直接替换 legacy。必须建立在路线 B 上，以：
 
 ```text
 legacy
 → fused_scan
-→ optimized（range index + exact fallback）
+→ optimized（edge upper-bound pruning + block bound tree + fused exact fallback）
 ```
 
 这是实现内部的逐级推进，不代表服务器要为每只股票运行三份完整任务；服务器验收只比较 legacy 与最终 optimized。
@@ -682,12 +768,28 @@ legacy
 采用：
 
 ```text
+路线 0 先删除无消费者输入
 路线 B 为必需基础
-+ 路线 C 为高收益 exact fast path
++ 路线 C 为默认低内存 exact fast path
 + 路线 A 中的低风险 copy/aggregation 清理
 ```
 
-任何 range-index exactness 失败时：
+禁止把旧的“每节点 top-K range tree”作为默认实现。以 001257 量级作压力估算：
+
+```text
+N≈280,160 impacts/side
+12 rules
+2 sides
+K=8
+full binary tree
+
+int32 candidate references ≈768 MiB/stock
+int64 candidate references ≈1.5 GiB/stock
+```
+
+而 block size=128 时，约 2,189 blocks/side；保存 12-rule 的 node max/argmax 和少量边界元数据，索引应为 MiB 级。实现前必须以公式和实际 dtype 输出 `projected_index_bytes`，超过配置的 per-stock index budget 时 fail-closed 或只使用 fused scan。
+
+任何 optimized exactness 失败时：
 
 - 自动 fail-closed；
 - 保留 fused-scan；
@@ -698,7 +800,7 @@ legacy
 
 ## 4. 目标架构
 
-### 4.1 `ResponseStockContext`
+### 4.1 `PairStockContext` 与 `ResponseStockContext`
 
 新增文件：
 
@@ -710,34 +812,48 @@ legacy
 
 ```python
 @dataclass(frozen=True)
-class ResponseStockContext:
+class PairStockContext:
     order_ids: np.ndarray
-    lifecycle_by_order: Mapping[int, int]
+    order_row_positions: np.ndarray
     submit_seq: np.ndarray
     submit_ts_ns: np.ndarray
-    side: np.ndarray
+    order_side_codes: np.ndarray
 
-    cancel_keys: Mapping[tuple[int, int], int]
+    cancel_order_ids: np.ndarray
+    cancel_seq: np.ndarray
+    cancel_row_positions: np.ndarray
     cancel_prestate_arrays: Mapping[str, np.ndarray]
 
-    impact_by_side: Mapping[str, "ResponseImpactSideView"]
+    response: "ResponseStockContext | None"
+    retained_bytes: int
+
+
+@dataclass(frozen=True)
+class ResponseStockContext:
+    impact_by_side: tuple["ResponseImpactSideView", "ResponseImpactSideView"]
+    rule_names: tuple[str, ...]
     retained_bytes: int
 
 
 @dataclass(frozen=True)
 class ResponseImpactSideView:
-    positions: np.ndarray
+    source_positions: np.ndarray
     shock_seq: np.ndarray
     shock_ts_ns: np.ndarray
-    trigger_order_ids: tuple[tuple[int, ...], ...]
-    strengths: Mapping[str, np.ndarray]
+    trigger_offsets: np.ndarray
+    trigger_order_ids: np.ndarray
+    strengths: tuple["DenseOrSparseStrengthView", ...]
 ```
 
 要求：
 
 - 每股票只构造一次；
+- 所有 15 个 pair transforms 共享 `PairStockContext` 中的 lifecycle/cancel/order lookup；
 - 数组 dtype 固定；
 - 数组只读；
+- order lookup 使用排序 int64 arrays + 批量 `searchsorted`，或经 retained-bytes 证明更小的紧凑开放寻址表；不得默认创建 boxed-int Python dict；
+- cancel identity 使用排序双列/结构化数组或经边界证明可逆的 packed key；不得默认使用 `dict[tuple[int,int], ...]`；
+- trigger IDs 使用 CSR：连续 int64 `trigger_order_ids` + int32/int64 offsets；不得保留 `tuple[tuple[int,...], ...]`；
 - `shock_seq` 严格递增；
 - source-order/tie 语义可恢复；
 - retained bytes 可审计；
@@ -745,13 +861,32 @@ class ResponseImpactSideView:
 - 不在 edge loop 中调用 `pd.Timestamp()`；
 - 不在 edge loop 中反复规范化 trigger IDs。
 
+每个 strength column 必须根据真实 density 选择最省 retained bytes 的 exact 表示：
+
+```text
+dense:  float64 values[N]
+sparse: int32/int64 source_positions[M] + float64 positive_values[M]
+```
+
+当前 legacy 明确跳过 `strength <= 0`，因此 sparse 只省略严格等于 0 的项，不得省略正数、做阈值截断或降为 float32。builder 必须记录每列 nonzero count/density 和 dense/sparse 两种估算字节，按较小者选择。
+
 `SharedArtifacts` 可增加：
 
 ```python
-response_context: ResponseStockContext | None
+pair_context: PairStockContext | None
 ```
 
 但不得把 context 写入正式持久化 schema。
+
+optimized 模式不得长期同时持有：
+
+```text
+完整 market_impacts Pandas DataFrame
++ 完整列式 ResponseStockContext
++ block index
+```
+
+推荐直接从 event-prestate/impact primitives 构造最终列式 context：event metadata 每个 shock 只存一次，B/S 作为 strength 的二维维度，不重复 date/code/schema/trigger object columns。若实现阶段必须先创建 DataFrame，则 context 构建完成、必要 invariant/hash 验证完成后必须释放 optimized 不再消费的 DataFrame；只有少量真实股票 legacy/optimized 比较可以保留 legacy adapter，且 retained bytes 必须单独记账。
 
 ### 4.2 `ResponseReductionPlan`
 
@@ -829,109 +964,135 @@ fused scan 必须：
 
 1. 每个 edge 解析一次 old/replacement/action anchor；
 2. 每个 action mode 计算一次 action profile；
-3. 每个 kernel signature 计算一次 time component；
-4. 每个 impact row 一次加载全部所需 strength columns；
-5. 在标量/数组状态中维护各 output 的 best candidate；
-6. 不创建 candidate dict/list；
-7. 使用与 legacy 完全一致的 clip 与 tie；
-8. 输出直接交给 bounded local-best reducer；
-9. 支持在冻结真实股票上导出与 legacy 可逐项比较的中间结果。
+3. 在任何 impact query 前计算 action-mode/output 的严格 upper bound；
+4. 每个 kernel signature 计算一次 time component；
+5. 每个 impact row 一次加载全部所需 strength columns；
+6. 在标量/数组状态中维护各 output 的 best candidate；
+7. 不创建 candidate dict/list；
+8. 使用与 legacy 完全一致的 clip、浮点运算顺序和 tie；
+9. 输出直接交给 bounded local-best reducer；
+10. 支持在冻结真实股票上导出与 legacy 可逐项比较的中间结果。
 
-### 4.4 `p=1` exact range-max
+#### 4.3.1 edge/action 严格上界剪枝
 
-正式参数：
-
-```text
-p=1
-```
-
-当前 hybrid kernel：
+当前正式 response：
 
 ```text
-wall = exp(-(Δwall / theta_wall))
-event = exp(-(Δevent / theta_events))
-hybrid = sqrt(wall × event)
-```
-
-即：
-
-```text
-hybrid =
-exp(
-  -0.5 × Δwall / theta_wall
-  -0.5 × Δevent / theta_events
-)
-```
-
-对固定 action 且 shock 在 action 之前：
-
-```text
-hybrid(shock, action)
-= action_constant(action)
-× shock_weight(shock)
-```
-
-同时：
-
-```text
+score = strength × time_score × consistency
+strength ∈ [0,1]
+time_score ∈ [0,1]
 consistency = clip(link_score × action_profile, 0, 1)
 ```
 
-对固定 edge/rule 不随 shock 改变。
-
-因此每个：
+因此每个 edge/rule 有：
 
 ```text
-side
-× kernel signature
-× strength column
+score <= consistency
 ```
 
-可以预计算：
+每个 output 的 cheap upper bound 是它实际 rules 对应 consistency 的最大值。只有：
 
 ```text
-impact_value = strength × shock_weight
+current_local_best_score > edge_output_upper_bound
 ```
 
-并建立 range-max index。
+时才允许剪掉该 edge/output；相等时仍可能由 `abs_delta_t_seconds`、replacement seq/order 等 local-best tie key 获胜，必须继续查询。
 
-建议接口：
+还必须：
+
+- action profile 严格等于 0 时跳过该 action mode 的 rules；
+- NaN/invalid action 不得被错误当成 0；
+- 当前 local-best state 跨 batches 持续存在，不能每 batch 重置后再声称完成剪枝；
+- 允许按 upper bound 从高到低处理同一 cancel anchor 的 edges，但在线 best update 必须使用完整 legacy local-best key，不能依赖处理顺序；
+- 只有当所有 outputs/rules 均被剪掉时，才整条 edge 不执行 impact query。
+
+### 4.4 低内存分块安全上界树
+
+默认 optimized index 不保存每节点 top-K，也不预先持有完整：
+
+```text
+strength × shock_weight
+```
+
+数组。建议结构：
 
 ```python
-class ExactResponseRangeIndex:
-    def query(
-        self,
-        *,
-        side: str,
-        lower_exclusive: int,
-        upper_exclusive: int,
-        kernel: ResponseKernelSignature,
-        strength_column: str,
-        excluded_order_ids: tuple[int, int],
-        action_ts_ns: int,
-        response_kind: str,
-    ) -> ResponseCandidate | None:
-        ...
+@dataclass(frozen=True)
+class ResponseImpactBlockIndex:
+    block_size: int
+    block_offsets: np.ndarray
+    node_left_block: np.ndarray
+    node_right_block: np.ndarray
+    node_max_strength: np.ndarray
+    node_argmax_source_position: np.ndarray
+    retained_bytes: int
 ```
 
-### 4.5 exclusion、timestamp 和 tie 的精确处理
+其中：
 
-不得使用“只取 top-1，冲突就当无结果”。
+- `block_size` 初始候选为 128，只是性能参数，不影响结果；
+- tree 建在 blocks 上，不建在每个 impact leaf 上；
+- `node_max_strength` 维度为 `side × rule × node`，使用 float64；
+- `node_argmax_source_position` 仅在能减少查询重算时保留，优先 int32，超界才用 int64；
+- shock seq/ts 单调时，node 的最新 causal shock 可由 block/node 右边界取得，不重复存一份时间数组；
+- partial boundary blocks 始终 exact scan；
+- full blocks 通过树节点的安全 upper bound best-first 展开。
 
-允许的 exact 设计：
+对给定 edge/rule/node：
 
 ```text
-range index 返回按当前 score/tie 顺序排序的 top-K
-→ 逐个检查 trigger-order exclusion
-→ 找到第一个 eligible 即为 exact winner
-→ 如果 top-K 全部冲突，则 fallback 到 fused exact scan
+consistency_upper = clip(link_score × action_profile, 0, 1)
+time_upper = legacy_hybrid_kernel(
+    node_latest_causal_shock,
+    action,
+)
+node_score_upper = upward_bound(
+    node_max_strength × time_upper × consistency_upper
+)
 ```
 
-理由：
+`max_strength` 和 `latest shock` 可以来自不同 impact，这只会让 bound 偏松，不会低估。trigger exclusions 在 bound 阶段忽略，同样只会偏松。
 
-- 如果 top-K 中存在 eligible candidate，它前面的 candidates 都更优但被排除，因此该 eligible candidate 是精确 winner；
-- 如果 top-K 全部冲突，不能假定第 K+1 不存在，必须 exact fallback；
-- K 只影响 fast-path 命中率，不影响数学结果。
+查询顺序：
+
+```text
+1. exact scan 两端 partial blocks，建立 current best
+2. 将完整覆盖区间分解为 O(log block_count) 个 tree nodes
+3. 按 node_score_upper 从高到低弹出
+4. upper < current best：停止该 node/剩余更低 nodes
+5. upper == current best：继续，保留 tie 获胜可能
+6. internal node：展开 children
+7. leaf block：按 legacy 运算顺序、exclusion 和完整 winner key exact scan
+8. 无法证明安全 bound/单调性时：fallback 到 fused exact scan
+```
+
+该结构不依赖 `p=1` 分离，正式 `p=1` 仍保持不变；未来参数不是 p=1 时也不能因此静默改变结果。
+
+context build 时必须计算：
+
+```text
+projected_topk_tree_bytes_int32
+projected_topk_tree_bytes_int64
+projected_block_tree_bytes
+actual_block_tree_bytes
+block_size
+block_count
+```
+
+并设置显式 per-stock index budget。超过 budget 时不得 OOM 或偷偷缩小 K；直接只用 fused scan 并记录 `index_budget_fallback`。
+
+### 4.5 exclusion、timestamp、浮点上界和 tie 的精确处理
+
+不得使用“只取 top-1，冲突就当无结果”，也不得用有限 top-K exhausted 后假定没有候选。block leaf 必须检查该 block 内全部可能候选；node upper bound 无法排除时必须继续下降或 fused exact fallback。
+
+安全上界必须用向 `+∞` 扩张的浮点运算实现，例如集中封装：
+
+```python
+def upward_product_bound(*values: float) -> float:
+    ...
+```
+
+每次乘法后使用经代码审查证明足够的 `math.nextafter(value, math.inf)`/等价界，或使用更保守但已证明不会低估的 bound。若不能证明 bound 覆盖 legacy float64 结果，禁止剪枝并进入 fused scan。不得用经验 epsilon 直接减去或比较。
 
 还必须覆盖：
 
@@ -949,9 +1110,21 @@ range index 返回按当前 score/tie 顺序排序的 top-K
 如果 timestamp 与 seq 的单调性未被当前 artifact contract 保证，则：
 
 - 在 context build 时验证；
-- 可证明单调时使用一维 range index；
-- 不可证明时按 monotonic segment 建 index，或 exact fallback；
+- 可证明单调时使用 block tree；
+- 不可证明时按 monotonic segment 建 block tree，或 exact fallback；
 - 不得静默假设。
+
+optimized winner 的最终 score 必须对入选 candidate 重新使用 legacy 的：
+
+```text
+wall exp
+event exp
+sqrt(wall × event)
+strength × time_score × consistency
+clip
+```
+
+运算顺序。不得因为数学上 `p=1` 可分离而把重结合后的浮点值直接作为最终发布 score。
 
 ### 4.6 下游 response 复用
 
@@ -966,7 +1139,8 @@ f51 active_revision_cycle
 推荐复用层级：
 
 ```text
-ResponseStockContext
+PairStockContext
+→ ResponseStockContext
 → edge/action profile primitives
 → exact best-candidate query
 ```
@@ -987,6 +1161,8 @@ chain scorer 可以复用每条 chain edge 的 best unified response candidate�
 每股票必须至少记录：
 
 ```text
+pair_context_build_seconds
+pair_context_retained_bytes
 response_context_build_seconds
 response_context_retained_bytes
 response_plan_kernel_signature_count
@@ -995,6 +1171,9 @@ response_output_count
 
 response_edges_seen
 response_edges_unavailable
+response_edges_zero_action_skipped
+response_edge_output_upper_bound_pruned
+response_queries_avoided
 response_query_count
 response_selected_impact_rows
 response_selected_impact_rows_max
@@ -1003,11 +1182,26 @@ response_selected_impact_rows_p95
 response_selected_impact_rows_p99
 
 response_fused_scan_seconds
-response_range_query_seconds
-response_range_fast_path_hits
-response_range_fallbacks
-response_range_exclusion_rejects
+response_block_query_seconds
+response_block_nodes_pushed
+response_block_nodes_pruned
+response_block_leaf_scans
+response_block_impacts_scanned
+response_block_fused_fallbacks
+response_block_fallback_reasons
+response_exclusion_rejects
 response_real_sample_mismatches
+
+response_strength_nonzero_count_by_rule
+response_strength_density_by_rule
+response_strength_representation_by_rule
+response_trigger_csr_bytes
+response_dense_strength_bytes
+response_sparse_strength_bytes
+response_block_index_projected_bytes
+response_block_index_actual_bytes
+response_topk_tree_projected_bytes_int32
+response_topk_tree_projected_bytes_int64
 
 response_dataframe_build_count
 response_dataframe_copy_count
@@ -1025,6 +1219,22 @@ response_variant_candidates
 - 要么改名为真实语义；
 - 要么补齐所有 conversion/materialization 计数；
 - 不得继续用固定 0 表示“零 Pandas”。
+
+每个日期还必须记录输入和父进程所有权：
+
+```text
+query_intervals_by_table
+query_rows_by_table
+retained_rows_by_table
+discarded_unconsumed_rows_by_table
+factor_rows_by_table
+label_rows_by_table
+raw_day_parent_retained_bytes_current
+raw_day_parent_retained_bytes_peak
+compute_queue_depth
+compute_payloads_in_flight
+completed_stock_frames_released
+```
 
 ### 4.8 failure 和 progress 目标
 
@@ -1102,6 +1312,9 @@ response 稳定后才允许：
 - exclusions 正确；
 - calibration handoff/hash 全部匹配；
 - 没有重新运行 calibration；
+- query interval contract 与 `build_labels` 一致；
+- 每表每天仍为一次成功 SELECT；
+- factor-only 为三表 `<09:33`，不再由 inactive label target 把 cutoff 抬到 `09:45`；
 - 使用新 output root。
 
 ### Gate A：冻结少量真实小/中股票样本
@@ -1120,7 +1333,9 @@ event rows
 - 小股票 3 只：`002528` + 2 只事件行数规模相近的真实小股票；
 - 中等股票 3 只：`002811` + 2 只事件行数接近当日股票规模中位区间的真实中等股票。
 
-选择规则、候选排序、最终代码和输入行数必须先写入 evidence manifest，之后才能运行算法。不得根据耗时、是否报错或比较结果临时换样本。
+选股规模以 consumer-required factor interval 中实际保留的 `<09:33` order/trade/cancel/event rows 为准；同时在 manifest 记录旧统一 `09:45` query rows，便于量化输入裁剪收益，但不得再用无消费者 future rows 决定股票规模。
+
+选择规则、候选排序、最终代码、读取行数、保留行数、丢弃行数和 input hash 必须先写入 evidence manifest，之后才能运行算法。不得根据耗时、是否报错或比较结果临时换样本。
 
 ### Gate B：少量真实股票 legacy 与 optimized exactness
 
@@ -1144,7 +1359,17 @@ optimized
 - aggregation；
 - 最终 schema/hash。
 
+legacy 与 optimized 必须接收完全相同的 `<09:33` factor input arrays/hash；不得让 legacy 读取 `09:45`、optimized 读取 `09:33` 后直接比较 wall time或输出。
+
 要求逐只 exact；不得只比较最终日级三列而忽略中间 winner identity，也不得用 tolerance-based approximate equality 掩盖 tie/NaN 差异。任何 mismatch 都必须 fail-closed。
+
+optimized 还必须证明：
+
+- block upper-bound 剪枝只使用严格 `< current best` 的安全条件；
+- final winner 使用 legacy 运算顺序重算；
+- zero-action、edge upper-bound、node upper-bound、exclusion 和 fused fallback 计数自洽；
+- 实际 block index bytes 未超过预算；
+- optimized 模式未同时长期持有完整 impact DataFrame、context 和第二份 weighted-impact arrays。
 
 本 Gate 明确不包含：
 
@@ -1172,6 +1397,9 @@ optimized
 - start/progress heartbeat 可见；
 - worker PID/code/current phase 可见；
 - watchdog 可区分“CPU 有进展”和“业务阶段无完成”。
+- 完成/失败股票的父进程 frames 被释放；
+- peak in-flight 不超过配置 queue depth；
+- queue depth 接近 compute workers，且没有由 parent submit starvation 造成的空闲核。
 
 不得为了本 Gate 新增人工 response/scorer 数学样例；这里验证的是调度、日志和失败持久化机制。
 
@@ -1191,6 +1419,7 @@ optimized
 
 - 只运行 factors；
 - 不 build labels；
+- 三表查询/保留范围均为 `<09:33`；
 - 新 output root；
 - 新 guard；
 - 记录完整 resource samples；
@@ -1202,6 +1431,8 @@ optimized
 2026-04-01 必须：
 
 - 只启用最终 `optimized` 路径，不运行 legacy、shadow 或三模式重复计算；
+- `build_labels=false`，三表使用 factor-only `<09:33` interval contract；
+- 每表每天仅一次成功 SELECT，query/retained/discarded rows 和 interval fingerprint 完整；
 - 自然完成，不能人工拼接；
 - 2,881 expected universe 或当前动态权威值完整；
 - 58 specs/174 records 动态正确；
@@ -1214,6 +1445,8 @@ optimized
 - daily factor shard 和 manifest 原子完成；
 - 无 partial label artifact；
 - schema/coverage/hash 验证通过；
+- top-K full range tree 未构建；
+- block index 总 bytes、context bytes、parent raw retained bytes 和释放计数完整；
 - wall/CPU/RSS/stage/stock-tail 指标完整。
 
 完整单日不承担旧新数值比较：数学正确性沿用 Gate B 的少量真实小/中股票 exactness 证据；Gate E 验证的是新算法在全量真实数据上的可完成性、输出完整性和资源表现。
@@ -1267,7 +1500,32 @@ active response transform specs
 
 不得在脚本中写死 174 或 58。
 
-**Step 4: 运行 contract 测试**
+**Step 4: 冻结输入区间和索引内存压力基线**
+
+在 evidence 中记录：
+
+```text
+build_labels=false:
+  order/trade/cancel = (-∞, 09:33)
+
+build_labels=true:
+  order/cancel = (-∞, 09:33)
+  trade = (-∞, 09:33) ∪ [09:44, 09:45)
+```
+
+从当前 2026-04-01 telemetry 记录旧统一 `09:45` 三表行数；服务器首次新 canary 再补实际 query/retained/discarded counts。不得为了补 count 额外读取一次 L2。
+
+同时用 001257 的 280,160 event 量级和实际 dtype 计算、写入：
+
+```text
+projected_topk_tree_bytes(K=8,int32/int64)
+projected_block_tree_bytes(block_size=64/128/256)
+proposed_per_stock_index_budget
+```
+
+该计算只用于容量设计，不运行 001257 legacy/optimized。
+
+**Step 5: 运行 contract 测试**
 
 ```powershell
 python -m pytest 因子/algobench/tests/test_intraday_continuation_contract.py -q
@@ -1275,7 +1533,7 @@ python -m pytest 因子/algobench/tests/test_intraday_continuation_contract.py -
 
 预期：PASS。
 
-**Step 5: Commit**
+**Step 6: Commit**
 
 ```bash
 git add PLAN/evidence/formal_response_performance_baseline_v1.json
@@ -1380,6 +1638,10 @@ worker pid/code/consumer/elapsed
 per-transform response timing
 DataFrame materialization/copy count
 profile target code/date
+query/read/retained/discarded rows by table
+parent raw retained current/peak bytes
+zero-action/edge-upper/block-upper/fallback counts
+context/index projected and actual bytes
 ```
 
 不为这些字段新造人工 scorer 输入；Task 12–13 用真实股票检查字段是否完整、值是否自洽。
@@ -1438,25 +1700,199 @@ python -m pytest \
 git commit -am "perf: expose worker and response progress telemetry"
 ```
 
-### Task 3：建立 `ResponseStockContext`
+### Task 3：收紧 consumer-required L2 intervals、释放父进程 frames，并增加 label-free canary
+
+**Files:**
+
+- Modify: `lv2_snapshot_workspace/src/snapshot/io.py`
+- Modify: `lv2_snapshot_workspace/src/snapshot/query_plan.py`
+- Modify: `lv2_snapshot_workspace/src/snapshot/scheduler.py`
+- Modify: `因子/algobench/src/algobench/formal_evaluation_specs.py`
+- Modify: `因子/algobench/src/algobench/formal_panel.py`
+- Modify: `因子/algobench/src/algobench/intraday_label_pipeline.py`
+- Modify: `scripts/run_formal_panel.py`
+- Modify: `scripts/run_2026q2_intraday_continuation.sh`
+- Create: `scripts/run_formal_response_canary.sh`
+- Test: `lv2_snapshot_workspace/tests/test_io.py`
+- Test: `lv2_snapshot_workspace/tests/test_query_plan.py`
+- Test: `lv2_snapshot_workspace/tests/test_scheduler.py`
+- Test: `因子/algobench/tests/test_run_formal_panel.py`
+- Test: `因子/algobench/tests/test_formal_panel_runner.py`
+- Test: `因子/algobench/tests/test_intraday_label_pipeline.py`
+- Test: `因子/algobench/tests/test_intraday_continuation_contract.py`
+
+**Step 1: 定义结构化、allow-listed 时间区间**
+
+扩展 query spec，不接受调用方传任意 SQL：
+
+```python
+@dataclass(frozen=True, order=True)
+class DataTimeInterval:
+    start_inclusive: str | None
+    end_exclusive: str
+```
+
+要求：
+
+- interval 与 query date 相同、精确到秒；
+- 按时间排序、互不重叠；
+- factor-only 每表恰为一个 `(-∞,09:33)` interval；
+- build-labels 的 trade 恰为 `(-∞,09:33)` 与 `[09:44,09:45)`；
+- order/cancel 不允许出现 label target interval；
+- 每表仍生成一个 SELECT；
+- SQL 只能由结构化 interval 生成括号内的 allow-listed `<`/`>= AND <` predicate；
+- 继续禁止 SELECT *、JOIN、UNION、多日期和任意 SQL；
+- query telemetry/manifest 记录规范化 intervals 和 fingerprint。
+
+旧 `data_time_upper_bound` 只允许作为单个 `(-∞,upper)` interval 的兼容读取/manifest 解释；新正式 runner 不再用它表达多 consumer 输入。
+
+**Step 2: 让 query contract 真正依赖 `build_labels`**
+
+当前代码在 `active_label_specs=()` 后仍调用包含 label target 的统一 cutoff。改为：
+
+```text
+build_labels=false:
+  all L2 tables -> (-∞,09:33)
+
+build_labels=true:
+  order/cancel -> (-∞,09:33)
+  trade -> (-∞,09:33) ∪ [09:44,09:45)
+```
+
+若服务器 Doris 对结构化 trade OR predicate 的真实 canary 失败，允许在同一个 SELECT 中读取 `<09:45`，但 parser 必须在按 code 物化前丢弃 `09:33–09:44`；该 fallback 必须显式记录 `query_pushdown_fallback=true`、read/retained/discarded rows，不能把多余行送入 factor worker。
+
+**Step 3: 冻结 canary contract**
+
+canary 必须要求：
+
+```text
+one explicit date
+one or more explicit codes
+build_labels=false
+new output root
+new run id
+phase=evaluation
+frozen handoff
+all active specs
+query_intervals:
+  order/trade/cancel=(-∞,09:33)
+```
+
+禁止：
+
+```text
+computed specs=0
+partial factor list
+reuse stopped output
+```
+
+只运行项目现有的 runner/scheduler 回归测试确认参数解析和 day atomicity，不新增人工 response/scorer 输入。
+
+**Step 4: 独立 canary launcher**
+
+launcher 只是正式 runner 的参数化入口，不复制 engine/scorer 逻辑。
+
+**Step 5: 将 scheduler schedule 改为轻量所有权转移**
+
+禁止在排序阶段为所有 code 创建长期存活的 `CodeDayInput`。改为：
+
+```text
+prepared = [(code, input_rows), ...]
+sort by (-input_rows, code)
+submit 时 RawDaySlice.take_code(code)
+future 完成/失败后释放该 item/frame references
+```
+
+`take_code()` 必须：
+
+- 每个 code 最多成功一次；
+- 从三张 `table_frames` mapping 移除父容器强引用；
+- 保留 query/row telemetry，不保留 raw-row 副本；
+- 异常时不重新查询 L2；
+- 不影响 day fail-closed/atomicity。
+
+telemetry 记录：
+
+```text
+raw_day_parent_retained_bytes_current/peak
+submitted_stock_frames
+completed_stock_frames_released
+compute_payloads_in_flight
+```
+
+默认：
+
+```text
+compute_queue_depth = compute_workers 或 compute_workers + 2
+```
+
+不得继续无证据固定为 32。若真实运行显示 parent submit 导致 worker 空闲，才允许逐级增加，并记录 throughput/RSS 对照。
+
+**Step 6: materialization**
+
+将当前固定 2 改成明确模式：
+
+```text
+production_default=2
+single_day_canary=1
+```
+
+或在 compute 长时间无 day completion 时不继续预取更远日期。
+
+不得破坏：
+
+- extraction/compute overlap 的生产能力；
+- permit release；
+- day atomicity。
+
+**Step 7: 运行测试**
+
+```powershell
+python -m pytest \
+  lv2_snapshot_workspace/tests/test_io.py \
+  lv2_snapshot_workspace/tests/test_query_plan.py \
+  lv2_snapshot_workspace/tests/test_scheduler.py \
+  因子/algobench/tests/test_run_formal_panel.py \
+  因子/algobench/tests/test_formal_panel_runner.py \
+  因子/algobench/tests/test_intraday_label_pipeline.py \
+  因子/algobench/tests/test_intraday_continuation_contract.py \
+  -q
+```
+
+这些测试验证 interval SQL 生成、单表单 SELECT、consumer projection、所有权释放、参数和原子性；不得新造 response/scorer 数学样例。interval 对最终因子结果的 exactness 仍由 Task 12–13 同一真实股票的旧统一读取投影与新 interval 输入 hash/输出比较证明。
+
+**Step 8: Commit**
+
+```bash
+git add scripts/run_formal_response_canary.sh
+git commit -am "perf: prune unused l2 intervals and release stock frames"
+```
+
+### Task 4：建立紧凑共享 `PairStockContext/ResponseStockContext`
 
 **Files:**
 
 - Create: `因子/algobench/src/algobench/formal_response_engine.py`
 - Modify: `因子/algobench/src/algobench/formal_engine.py`
 - Modify: `因子/algobench/src/algobench/formal_pair_reducers.py`
+- Modify: `因子/algobench/src/algobench/formal_impacts.py`
 - Test: `因子/algobench/tests/test_formal_response_engine.py`
 - Test: `因子/algobench/tests/test_formal_scorers.py`
+- Test: `因子/algobench/tests/test_formal_impacts.py`
 
 **Step 1: 写 context 结构和接口回归检查**
 
 只检查软件结构，不把人工数据当数学正确性证据：
 
 - 每只股票只构建一次 context；
+- 所有 active pair transforms 共享 order/lifecycle/cancel lookup；
 - 数组为 read-only；
 - retained bytes 可统计；
 - timestamp 使用现有 ns dtype；
 - lifecycle/cancel/trigger 字段和现有生产接口一致；
+- 不存在 boxed-int lifecycle dict、tuple-key cancel dict 或 tuple-of-tuples trigger store；
+- trigger CSR offsets 与 flattened IDs 完整覆盖 source impacts；
+- 每个 strength column 的 dense/sparse 选择只依据严格零值 density 和 retained bytes；
 - scorer/reducer 共享同一个 context identity；
 - context 不被落盘到正式输出。
 
@@ -1467,19 +1903,32 @@ git commit -am "perf: expose worker and response progress telemetry"
 接口：
 
 ```python
-def build_response_stock_context(
+def build_pair_stock_context(
     artifacts: SharedArtifacts,
-) -> ResponseStockContext | None:
+) -> PairStockContext:
     ...
 ```
 
 只构建一次，并由 `SharedArtifacts`/`PairReducerSink.bind_context()` 共享。
 
-**Step 3: Legacy adapter**
+**Step 3: 构建低对象 impact representation**
+
+将 response 所需 impact metadata 存一次，B/S 进入 strength side dimension；trigger IDs 转 CSR；每列 strength 在 dense/sparse 表示间按实际 bytes 选择。禁止：
+
+```text
+float32 strength
+positive-value thresholding
+Python object trigger tuples
+为每个 kernel 复制完整 weighted-impact arrays
+```
+
+optimized 模式完成 context/invariant 后必须释放完整 market-impact DataFrame，或证明仍有 active non-context consumer。实际同时驻留 bytes 写入 telemetry。
+
+**Step 4: Legacy adapter**
 
 提供只用于 Task 12–13 真实股票旧新比较的 adapter，使 legacy scorer 可从 context 重建等价 view。不得在正式 fast path 中重新创建完整 DataFrame。
 
-**Step 4: 证明 source order**
+**Step 5: 证明 source order**
 
 当前 market impacts 以：
 
@@ -1489,26 +1938,29 @@ B, S, B, S, ...
 
 交错生成。通过生产数据 invariant/运行期断言证明每 side positions 已有序后，才允许移除每查询 `np.sort()`；否则保留排序或改用稳定 positions。
 
-**Step 5: 运行测试**
+**Step 6: 运行测试**
 
 ```powershell
 python -m pytest \
   因子/algobench/tests/test_formal_response_engine.py \
-  因子/algobench/tests/test_formal_scorers.py -q
+  因子/algobench/tests/test_formal_scorers.py \
+  因子/algobench/tests/test_formal_impacts.py -q
 ```
 
-**Step 6: Commit**
+**Step 7: Commit**
 
 ```bash
 git add 因子/algobench/src/algobench/formal_response_engine.py \
         因子/algobench/src/algobench/formal_engine.py \
         因子/algobench/src/algobench/formal_pair_reducers.py \
+        因子/algobench/src/algobench/formal_impacts.py \
         因子/algobench/tests/test_formal_response_engine.py \
-        因子/algobench/tests/test_formal_scorers.py
-git commit -m "perf: build one columnar response context per stock"
+        因子/algobench/tests/test_formal_scorers.py \
+        因子/algobench/tests/test_formal_impacts.py
+git commit -m "perf: build one compact pair response context per stock"
 ```
 
-### Task 4：生成语义最小化的 `ResponseReductionPlan`
+### Task 5：生成语义最小化的 `ResponseReductionPlan`
 
 **Files:**
 
@@ -1524,6 +1976,8 @@ git commit -m "perf: build one columnar response context per stock"
 - 6 pair signatures；
 - 15 transforms；
 - response transforms 的动态列表；
+- f50 `unexpected_response` 因 study exclusion 不得进入当前 compute plan；
+- historical response-latency baseline 不得因通用代码存在而加载；
 - 相同 response kernel/rules 去重；
 - 不相关参数变化不创建重复 response traversal；
 - 相关参数变化必须创建独立 signature。
@@ -1558,7 +2012,7 @@ python -m pytest \
 git commit -am "perf: plan response transforms by semantic dependencies"
 ```
 
-### Task 5：实现 fused exact-scan reference
+### Task 6：实现 fused exact-scan reference 和严格 edge 上界剪枝
 
 **Files:**
 
@@ -1575,6 +2029,9 @@ git commit -am "perf: plan response transforms by semantic dependencies"
 
 - mode 配置能在 `legacy` 与 `optimized` 间明确切换；
 - best-state 使用有界预分配数组，不创建无界 candidate list；
+- current local-best 跨 batches 持续存在；
+- zero-action 与 edge upper-bound 使用独立计数；
+- 只有 `current_best > upper_bound` 才剪枝，相等不剪；
 - mismatch 比较器遇到差异时 fail-closed；
 - telemetry 能记录当前 code/date/output/edge 和执行模式。
 
@@ -1600,7 +2057,38 @@ def update_best_response(
 
 该函数必须与 legacy key 完全一致。
 
-**Step 3: 增加实现模式**
+**Step 3: 实现 zero-action 和 edge/output upper-bound pruning**
+
+为每个 edge 一次计算：
+
+```text
+aggressive consistency
+retreat consistency
+queue consistency
+每个 output 的 max consistency upper bound
+```
+
+执行规则：
+
+- action profile `==0` 时跳过对应 rules；
+- action profile/edge score NaN 维持 legacy unavailable/NaN 语义；
+- `current_local_best_score > output_upper_bound` 时跳过该 output；
+- 相等时继续；
+- 全部 outputs 被跳过才不查询 impacts；
+- best-state update 仍使用 legacy 完整 local-best tie key。
+
+Task 12–13 真实股票必须验证：
+
+```text
+edges_seen
+zero_action_skipped
+edge_output_upper_bound_pruned
+impact_queries_avoided
+```
+
+计数闭合且 legacy/optimized winner exact。
+
+**Step 4: 增加实现模式**
 
 ```text
 response_execution_mode=legacy
@@ -1610,7 +2098,7 @@ response_execution_mode=optimized
 
 默认仍为 legacy，直到 Gate B 的真实小/中股票 exactness 完成。
 
-**Step 4: 真实股票比较器 fail-closed**
+**Step 5: 真实股票比较器 fail-closed**
 
 比较：
 
@@ -1623,7 +2111,7 @@ response_execution_mode=optimized
 
 任何 mismatch 抛出带 code/date/output/edge 的异常。比较器只在 Task 12–13 的入选真实股票上运行；完整 2026-04-01 不启用 shadow。
 
-**Step 5: 运行测试**
+**Step 6: 运行测试**
 
 ```powershell
 python -m pytest \
@@ -1632,13 +2120,13 @@ python -m pytest \
   因子/algobench/tests/test_formal_layer2_scorers.py -q
 ```
 
-**Step 6: Commit**
+**Step 7: Commit**
 
 ```bash
-git commit -am "perf: fuse exact response scans across formal variants"
+git commit -am "perf: fuse response scans and prune impossible edges"
 ```
 
-### Task 6：让下游 f38/f41/f51 复用 response query
+### Task 7：让下游 f38/f41/f51 复用 response query
 
 **Files:**
 
@@ -1653,6 +2141,7 @@ Task 12–13 的真实股票 telemetry 必须验证：
 
 - `_lifecycle_by_order()` 不再为每个 downstream scorer 重建；
 - `_cancel_prestate_map()` 不再重复；
+- 非 response pair transforms 也复用 `PairStockContext` 的基础 lookup；
 - 相同 edge/kernel/rules 的 best-candidate query 可复用；
 - 不同 factor 最终 score 仍独立。
 
@@ -1686,52 +2175,63 @@ python -m pytest \
 git commit -am "perf: reuse exact response queries in downstream scorers"
 ```
 
-### Task 7：实现 `p=1` exact range index
+### Task 8：实现低内存分块安全上界树
 
 **Files:**
 
 - Modify: `因子/algobench/src/algobench/formal_response_engine.py`
 - Test: `因子/algobench/tests/test_formal_response_engine.py`
 
-**Step 1: 实现正式 `p=1` 分离公式和运行期保护**
+**Step 1: 实现 block layout 和内存预算**
 
-在现有生产实现上按冻结的 `p=1` 语义实现分离公式，并保留以下运行期保护：
+实现 block size 可配置的 side/rule block tree，默认候选 128。构建前计算：
 
-- 参数不是 `p=1` 时拒绝启用 range fast path；
-- timestamp/segment 不满足单调性时进入 exact fallback；
-- fallback 原因和次数必须写入 telemetry；
-- 新路径不得修改现有 winner key、clip、exclusion 或 NaN 语义。
+```text
+top-K full-tree projected bytes（仅审计，不构建）
+block-tree projected bytes
+per-stock index budget
+```
 
-若直接重排浮点运算导致 bitwise 差异，range index 必须：
+实际结构只保存 node max strength、可选 argmax source position 和必需边界；不保存每节点 top-K，不保存 per-kernel full weighted arrays。超过 budget 时记录 `index_budget_fallback` 并使用 fused scan。
 
-- 使用能恢复当前计算顺序的表示；
-- 或把 Gate 定义为当前项目批准的严格数值等价；
-- 未经用户批准不得放宽。
+**Step 2: 实现向上包住误差的 node bound**
 
-**Step 2: 实现 top-K range tree/sparse table**
+集中实现 `upward_product_bound()`。node bound 使用：
 
-每节点保留按正式 winner key 排序的 K 个 candidate references。
+```text
+max_strength
+latest causal shock 可达到的 legacy time kernel
+edge/action consistency
+```
 
-K：
+并保证不会低估任何 node candidate。无法证明、NaN、timestamp 非单调或 segment invariant 失败时必须 fused fallback。
 
-- 是性能参数；
-- 写入 config/manifest；
-- 不影响结果；
-- 全部冲突时 exact fallback。
+**Step 3: 实现 best-first query**
 
-**Step 3: 接入运行期 fallback 与 telemetry**
+- 两端 partial blocks exact scan；
+- full interval 分解为 tree nodes；
+- upper 从高到低展开；
+- `upper < current best` 才停止；
+- `upper == current best` 继续；
+- leaf block 内检查全部正 strength candidate、CSR trigger exclusion、hard boundary 和 legacy winner key；
+- 最终 winner 用 legacy 浮点运算顺序重算。
 
-实际生产股票运行时必须记录：
+**Step 4: 接入 fallback 与 telemetry**
 
-- range fast hits；
-- exclusion fallback；
-- non-monotonic fallback；
-- top-K exhausted fallback；
-- fallback 后的 fused exact scan 时间。
+实际生产股票必须记录：
+
+- nodes pushed/pruned；
+- leaf blocks/impacts scanned；
+- zero-action/edge-upper avoided queries；
+- exclusion rejects；
+- non-monotonic、unsafe-bound、index-budget fallback；
+- fallback fused exact scan 时间；
+- projected/actual index bytes；
+- strength density/representation。
 
 这些结构和控制流可由现有接口回归测试检查；不得新增随机 property、人工非单调 timestamp 或人工 exclusion 数学样例。最终结果 exactness 由 Task 12–13 的真实股票 legacy/optimized 比较确认。
 
-**Step 4: 模式**
+**Step 5: 模式**
 
 ```text
 response_execution_mode=optimized
@@ -1739,7 +2239,7 @@ response_execution_mode=optimized
 
 active 模式也必须保留 fallback。
 
-**Step 5: 运行结构回归测试**
+**Step 6: 运行结构回归测试**
 
 ```powershell
 python -m pytest 因子/algobench/tests/test_formal_response_engine.py -q
@@ -1747,13 +2247,13 @@ python -m pytest 因子/algobench/tests/test_formal_response_engine.py -q
 
 本测试只证明接口、模式和 fallback 控制流没有软件回归，不宣称证明 response 数学正确。
 
-**Step 6: Commit**
+**Step 7: Commit**
 
 ```bash
-git commit -am "perf: add exact p1 range index for response shocks"
+git commit -am "perf: add low-memory exact response block index"
 ```
 
-### Task 8：移除 response 正式热路径的 DataFrame/candidate objects
+### Task 9：移除 response 正式热路径的 DataFrame/candidate objects
 
 **Files:**
 
@@ -1804,7 +2304,7 @@ python -m pytest \
 git commit -am "perf: remove pandas objects from response reduction"
 ```
 
-### Task 9：优化 aggregation 和零命中 scorer cache
+### Task 10：优化 aggregation 和零命中 scorer cache
 
 **Files:**
 
@@ -1864,80 +2364,6 @@ python -m pytest \
 git commit -am "perf: reuse aggregation alignment and scorer outputs"
 ```
 
-### Task 10：增加 label-free 正式 canary 和可控 materialization
-
-**Files:**
-
-- Modify: `scripts/run_formal_panel.py`
-- Modify: `scripts/run_2026q2_intraday_continuation.sh`
-- Create: `scripts/run_formal_response_canary.sh`
-- Modify: `lv2_snapshot_workspace/src/snapshot/scheduler.py`
-- Test: `因子/algobench/tests/test_run_formal_panel.py`
-- Test: `因子/algobench/tests/test_intraday_continuation_contract.py`
-- Test: `lv2_snapshot_workspace/tests/test_scheduler.py`
-
-**Step 1: 冻结 canary contract**
-
-canary 必须要求：
-
-```text
-one explicit date
-one or more explicit codes
-build_labels=false
-new output root
-new run id
-phase=evaluation
-frozen handoff
-all active specs
-```
-
-禁止：
-
-```text
-computed specs=0
-partial factor list
-reuse stopped output
-```
-
-只运行项目现有的 runner/scheduler 回归测试确认参数解析和 day atomicity，不新增人工 response/scorer 输入。
-
-**Step 2: 独立 canary launcher**
-
-launcher 只是正式 runner 的参数化入口，不复制 engine/scorer 逻辑。
-
-**Step 3: materialization**
-
-将当前固定 2 改成明确模式：
-
-```text
-production_default=2
-single_day_canary=1
-```
-
-或在 compute 长时间无 day completion 时不继续预取更远日期。
-
-不得破坏：
-
-- extraction/compute overlap 的生产能力；
-- permit release；
-- day atomicity。
-
-**Step 4: 运行测试**
-
-```powershell
-python -m pytest \
-  因子/algobench/tests/test_run_formal_panel.py \
-  因子/algobench/tests/test_intraday_continuation_contract.py \
-  lv2_snapshot_workspace/tests/test_scheduler.py -q
-```
-
-**Step 5: Commit**
-
-```bash
-git add scripts/run_formal_response_canary.sh
-git commit -am "feat: add audited label-free formal scorer canary"
-```
-
 ### Task 11：完成全量本地测试和静态禁区检查
 
 **Files:**
@@ -1957,6 +2383,9 @@ python -m pytest `
   因子/algobench/tests/test_formal_scoring_workspace.py `
   因子/algobench/tests/test_formal_engine.py `
   因子/algobench/tests/test_formal_panel_runner.py `
+  因子/algobench/tests/test_intraday_label_pipeline.py `
+  lv2_snapshot_workspace/tests/test_io.py `
+  lv2_snapshot_workspace/tests/test_query_plan.py `
   lv2_snapshot_workspace/tests/test_scheduler.py -q
 ```
 
@@ -1983,6 +2412,14 @@ python -m pytest lv2_snapshot_workspace/tests -q
 - registry 未改变；
 - no new label/return read；
 - no raw L2 persistence；
+- no arbitrary SQL/UNION/multi-date query；
+- one SELECT per table/day preserved；
+- build_labels=false 不再读取/保留 `09:33–09:45`；
+- build_labels=true 只额外保留 label target trade minute；
+- no full-node top-K range tree；
+- no float32 strength/score；
+- no Python tuple-of-tuples trigger store in optimized context；
+- no simultaneous retained full impact DataFrame + context + weighted-impact duplicate；
 - no hard-coded 174/58；
 - no new benchmark-only scorer；
 - no GPU/native dependency；
@@ -2023,7 +2460,7 @@ calibration hashes
 
 **Step 2: 先冻结 3 只真实小股票**
 
-从 2026-04-01 权威输入 inventory 读取各股票 `order/trade/cancel/event rows`，固定：
+从 2026-04-01 权威输入 inventory 读取各股票 `<09:33` 的 `order/trade/cancel/event rows`，同时记录旧统一 `<09:45` read rows 和新 interval retained/discarded rows，固定：
 
 - `002528`；
 - 与 `002528` 事件行数规模相近的 2 只股票。
@@ -2034,11 +2471,11 @@ calibration hashes
 
 两条路径都：
 
-- 使用同一份只读输入及相同参数/handoff；
+- 使用同一份 `<09:33` factor input arrays/hash 及相同参数/handoff；
 - `build_labels=false`；
 - 运行完整 active factor/scorer；
 - 使用独立 output root 和 guard；
-- 不运行额外 fused/range/shadow 第三份完整计算。
+- 不运行额外 fused/block-index/shadow 第三份完整计算。
 
 **Step 4: 逐只验收**
 
@@ -2054,6 +2491,14 @@ calibration hashes
 - error/progress log。
 
 同时记录 legacy 与 optimized 的 wall/CPU/RSS，但性能数值只作样本参考。任何结果 mismatch 都必须停止，不得进入 Task 13。
+
+还必须比较 interval projection：
+
+- 旧统一 `<09:45` 输入经 formal window 投影后的 factor/context identity；
+- 新 `<09:33` query/retained 输入 identity；
+- events/prestate/lifecycle/pair/impact/final outputs。
+
+二者不 exact 时不得把差异归因于“只是 query 优化”。
 
 **Step 5: Commit evidence summary**
 
@@ -2077,7 +2522,7 @@ git commit -m "docs: record real small-stock legacy optimized comparison"
 - `002811`；
 - 与 `002811` 规模相近、且位于当日事件行数中位区间的 2 只股票。
 
-同样先写选择规则、候选排序、最终代码、输入行数和输入 hash，后运行，禁止结果导向换样本。
+同样先写选择规则、候选排序、最终代码、`<09:33` 输入行数、旧 read rows、新 retained/discarded rows和 input hash，后运行，禁止结果导向换样本。
 
 **Step 2: 每只股票只运行 legacy 与 optimized**
 
@@ -2096,7 +2541,9 @@ git commit -m "docs: record real small-stock legacy optimized comparison"
 - worker start/complete/failure；
 - events/pairs/batches；
 - response 与各阶段耗时；
-- range fast/fallback；
+- zero-action/edge-upper/block-node/leaf/fused fallback；
+- strength density/representation；
+- context/block-index projected/actual bytes；
 - wall/CPU/RSS/I/O；
 - failure JSONL；
 - guard status。
@@ -2139,9 +2586,10 @@ build_labels=false
 response_execution_mode=optimized
 legacy=false
 shadow=false
+query_intervals(order/trade/cancel)=(-∞,09:33)
 ```
 
-避免 label progress 混淆 factor completion，也避免为了“验证正确性”再次支付完整旧算法成本。完整单日不得运行 legacy、fused shadow 或 range shadow。
+避免 label progress 混淆 factor completion，也避免为了“验证正确性”再次支付完整旧算法成本。完整单日不得运行 legacy、fused shadow 或 block-index shadow。
 
 **Step 3: 新正式 canary root**
 
@@ -2161,6 +2609,8 @@ shadow=false
 
 - process tree；
 - cgroup CPU/RSS；
+- query intervals 和 per-table read/retained/discarded rows；
+- parent raw retained current/peak bytes 和 released-stock count；
 - progress JSONL；
 - failure JSONL；
 - factor completion；
@@ -2199,7 +2649,10 @@ shadow=false
 - I/O bytes；
 - extraction、replay、prestate/lifecycle/impacts、pair、response、scorer、aggregation、commit 各阶段耗时；
 - 每股票耗时分布和最慢股票列表；
-- range hit/fallback 分布；
+- zero-action/edge-upper/block-node/leaf/fused fallback 分布；
+- strength density/dense-sparse 选择；
+- context/block index projected/actual bytes；
+- parent raw retained bytes、queue depth、in-flight/released frames；
 - worker utilization、failure/hidden failure/pending 数。
 
 **Step 7: 比较表述**
@@ -2249,7 +2702,9 @@ git commit -m "docs: record full 20260401 scorer acceptance"
 - 2026-04-01；
 - CPU/RSS；
 - per-response variant；
-- range hit/fallback；
+- query/read/retained/discarded interval rows；
+- zero-action/edge-upper/block-node/leaf/fused fallback；
+- context/index/parent raw retained bytes；
 - failure audit；
 - remaining risks；
 - estimated Q2 resource projection，明确标为 projection。
@@ -2290,10 +2745,10 @@ git commit -am "docs: prepare approved q2 intraday scorer rollout"
 
 触发条件：
 
-- fused/range 已启用；
+- fused/block index 已启用；
 - 完整 2026-04-01 仍由 fallback linear scan 主导；
 - telemetry 证明 Python loop 是主要剩余时间；
-- range fallback 原因主要是 exclusions/非单调，而不是逻辑错误。
+- block fallback 原因主要是 exclusions/非单调/loose bounds，而不是逻辑错误。
 
 候选：
 
@@ -2312,33 +2767,61 @@ git commit -am "docs: prepare approved q2 intraday scorer rollout"
 
 不得仅因为“CPU 满”就引入 native dependency。
 
-### 7.2 exclusion-aware 高级 range structure
+### 7.2 经浮点误差证明的 `p=1` 高级索引
 
 触发条件：
 
-- top-K fallback 比例高；
-- fallback 主要由 trigger exclusions 引起；
-- exact scan 仍占显著 wall。
+- 默认 block tree 的 leaf impacts scanned 仍占 response wall 的显著多数；
+- edge upper-bound 已生效；
+- block bounds 因过松而不能剪枝，不是实现错误；
+- context/index memory 仍有明确余量。
 
 候选：
 
-- 节点存储更多 ordered candidates；
-- 按 trigger-order 倒排；
-- exclusion-aware segment tree；
-- query-time merge。
+- 利用 `p=1` 数学可分离性生成候选顺序；
+- node 保存单 argmax、按冲突 winner 动态下降 children；
+- 用经证明的向上/向下浮点区间判断 candidate identity 是否无歧义；
+- 近 tie、浮点界重叠、exclusion 复杂时回到默认 block/fused exact path。
 
-必须继续保留 fused exact fallback，并在冻结真实小/中股票上与 legacy 比较；不新增人工 brute-force fixture。
+仍然禁止每个完整 node 保存固定 top-K。高级索引不得把重结合后的 score 直接发布；final candidate 必须用 legacy 运算顺序重算。必须继续保留 block/fused exact fallback，并在冻结真实小/中股票上与 legacy 比较；不新增人工 brute-force fixture。
 
-### 7.3 非 response transforms 的列式化
+### 7.3 `PairScorePlan` 与非 response reducers 列式化
 
 触发条件：
 
 - response 已不再主导；
-- telemetry 指向其他 transform copy/row loops。
+- telemetry 指向 6 pair signatures 的重复 component/copy、group reducer 或 burst reducer。
+
+候选：
+
+- 按唯一 `(sequence, theta_wall, theta_events, p)` 计算 time component；
+- 按唯一 `(quantity_component, theta_qty)` 计算 quantity component；
+- 按唯一 `theta_price` 计算 price component；
+- 六个 signatures 只组合已有只读 arrays，不各自 `base_frame.copy()`/`score_candidate_components(copy)`；
+- `_BoundedGroupReducer` 用固定容量、有完整 deterministic key 的 heap/map，finish 时才创建 DataFrame；
+- burst union-find 在真实 telemetry 证明显著时才改为 dense integer arrays。
 
 不得在 response 解决前扩大范围。
 
-### 7.4 GPU
+### 7.4 worker 回收与 memory-aware LPT
+
+触发条件：
+
+- 完成股票的父进程 frames 已释放；
+- queue depth 已接近 compute workers；
+- block/context bytes 已受控；
+- cgroup current RSS 仍随已完成重股票只升不降，或 heavy-first 同时峰值逼近 memory budget。
+
+候选：
+
+- `max_tasks_per_child` 在处理若干重股票后回收 worker；
+- 只对超过输入/estimated-context threshold 的 heavy tasks 使用短寿命 worker；
+- 在不降低 16 核 busy utilization 的前提下，对首批任务限制同时 active 的超重股票数；
+- 用 `accepted_edges × estimated_block_queries`/真实历史 telemetry 改进 raw-row LPT weight。
+
+不得仅为更早看到 completion 而降低总体并行度。任何 memory-aware 调度必须同时报告 makespan、busy cores 和 peak/current RSS。
+
+### 7.5 GPU
 
 默认不触发。只有数据已经形成：
 
@@ -2434,7 +2917,11 @@ exclusions
 ```text
 date
 code count
-order/trade/cancel rows
+query intervals by table
+query/read/retained/discarded order/trade/cancel rows
+factor rows by table
+label rows by table
+query interval fingerprint
 event rows
 lifecycle rows
 market impact rows
@@ -2465,16 +2952,24 @@ selected-stock legacy/optimized mismatch count
 ### 9.4 response
 
 ```text
-context build seconds/bytes
+pair/response context build seconds/bytes
 compute groups
 edges
+zero-action skips
+edge/output upper-bound prunes
+queries avoided
 queries
 selected impacts sum/p50/p95/p99/max
 fused scan seconds
-range seconds
-fast hits
-fallbacks
+block query seconds
+block nodes pushed/pruned
+leaf blocks/impacts scanned
+fused fallback counts/reasons
 exclusion rejects
+strength nonzero density/representation
+trigger CSR bytes
+top-K projected bytes（审计值，不构建）
+block index projected/actual bytes
 per-output seconds
 Pandas builds/copies/bytes
 ```
@@ -2490,6 +2985,9 @@ label-after-factor-failure count
 max in-flight
 max busy workers
 materialized days
+compute queue depth
+parent raw retained current/peak bytes
+submitted/in-flight/released stock frames
 ```
 
 ### 9.6 资源和阶段
@@ -2522,6 +3020,9 @@ day callback/commit
 - calibration/parameter/handoff hash 不匹配；
 - 任一冻结真实小/中股票 legacy/optimized mismatch；
 - trigger exclusion 近似处理；
+- edge/node upper bound 可能低估 legacy score；
+- `upper == current best` 时被错误剪枝；
+- final optimized score 未按 legacy 浮点顺序重算；
 - NaN mask 漂移；
 - tie winner 漂移；
 - response anchor/source 漂移；
@@ -2531,6 +3032,15 @@ day callback/commit
 - 正式 shard 在失败后可见；
 - server checkout dirty；
 - output root 已存在且身份不同；
+- `build_labels=false` 仍把 `09:33–09:45` 行送入 factor worker；
+- build-labels query interval 与冻结 anchor/target 不一致；
+- 每表每天出现多于一个 L2 SELECT；
+- 原始 L2 行被写入磁盘缓存；
+- optimized 构建完整节点 top-K range tree；
+- strength/score 被降为 float32 或按正数阈值裁剪；
+- context 使用 tuple-of-tuples trigger objects 或无预算 Python lookup 大表；
+- optimized 长期同时保留完整 impact DataFrame、context 和 weighted-impact duplicate；
+- block index actual bytes 超过 budget 且未 fused fallback；
 - 发生 OOM；
 - guard/watchdog 证据不完整；
 - 完整 2026-04-01 中 001257 或其他 expected code 被跳过；
@@ -2543,13 +3053,16 @@ day callback/commit
 
 可以合理预期：
 
-- 一次构建 response context 消除重复 map/Series/set/Timestamp；
+- consumer-required intervals 减少无用 L2 行的物化、event conversion、future copy 和 worker payload；
+- 一次构建紧凑 pair/response context 消除重复 map/Series/set/Timestamp，并降低 trigger/side/object 内存；
 - fused variants 大幅减少相同 edge/impact 的重复扫描；
-- range index 在 fast-path 命中时把长 impact interval 扫描变为 O(1)/O(log N)；
+- strict local-best upper bound 在 impact query 前跳过不可能获胜的 edge/output；
+- block upper-bound tree 在不构建大 top-K 索引的前提下整块跳过不可能获胜的 impacts；
 - 完整单日中的重股票长尾有机会显著下降；
 - 即使仍慢，也能明确知道当前 stock/transform/impact interval；
 - factor failure 不再被误报为“CPU-bound 且 errors=0”；
 - aggregation/cache 次级成本下降；
+- 完成股票的父进程 raw frames 可逐步释放，queue 不再无证据保留 32 个 payload；
 - stalled day 不再无条件持有无用的第二日数据。
 
 不能预先承诺：
@@ -2558,7 +3071,8 @@ day callback/commit
 - 任一股票的具体完成时间；
 - 2026-04-01 的具体 wall；
 - Q2 总时长；
-- range fast-path 命中率；
+- edge/block 剪枝命中率；
+- 输入 interval 能减少的具体行数；
 - GPU 级收益。
 
 所有数字必须来自新的完成运行。
@@ -2571,14 +3085,14 @@ day callback/commit
 Task 0  冻结身份、证据和动态 inventory
 Task 1  即时持久化 factor failure，禁止失败后 label complete
 Task 2  worker-native progress/telemetry/profiler
-Task 3  每股票一个列式 ResponseStockContext
-Task 4  按真实语义生成 ResponseReductionPlan
-Task 5  fused exact-scan reference + 真实样本比较器
-Task 6  f38/f41/f51 复用 response query
-Task 7  p=1 exact range index + top-K/fallback
-Task 8  移除 response 热路径 Pandas/candidate objects
-Task 9  aggregation/cache 次级优化
-Task 10 label-free canary + 可控 materialization
+Task 3  consumer-required L2 intervals + 父进程 frame 释放 + label-free canary
+Task 4  每股票一个紧凑 PairStockContext/ResponseStockContext
+Task 5  按真实语义生成 ResponseReductionPlan
+Task 6  fused exact-scan reference + 严格 edge upper-bound + 真实样本比较器
+Task 7  f38/f41/f51 复用 response query
+Task 8  低内存 block 安全上界树 + fused exact fallback
+Task 9  移除 response 热路径 Pandas/candidate objects
+Task 10 aggregation/cache 次级优化
 Task 11 全量本地测试和禁区检查
 Task 12 少量真实小股票（含 002528）legacy/optimized 比较
 Task 13 少量真实中等股票（含 002811）legacy/optimized 比较
@@ -2598,6 +3112,8 @@ Task 15 用户 Gate 后才准备 Q2 正式启动
 统一正式生产路径
 + 冻结的少量真实小/中股票 legacy/optimized 数学和 schema exact
 + factor failure 即时可见
++ factor-only/label 输入区间精确且每表每天一次查询
++ 无 full-node top-K 大索引、无 unsafe 浮点剪枝
 + 不新增人工 scorer 正确性样例、不做 001257 独立测试
 + 2026-04-01 仅用 optimized 跑完全部 expected codes 和 active inventory
 + 完整单日 wall/CPU/RSS/I/O/stage/stock-tail 证据齐全
