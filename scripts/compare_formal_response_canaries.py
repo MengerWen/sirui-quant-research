@@ -650,7 +650,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         selection_manifest=args.selection_manifest,
     )
     _atomic_write_json(report, args.json_output)
-    print(json.dumps(report, ensure_ascii=True, sort_keys=True))
+    print(
+        json.dumps(
+            {
+                "status": report["status"],
+                "correctness_difference_count": report[
+                    "correctness_difference_count"
+                ],
+                "failed_invariants": report["failed_invariants"],
+                "json_output": str(args.json_output.resolve()),
+            },
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+    )
     return int(report["status"] != "exact")
 
 

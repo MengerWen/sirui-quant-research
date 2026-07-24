@@ -507,7 +507,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         config_path=args.config,
         evaluation_config=args.evaluation_config,
     )
-    print(json.dumps(payload, ensure_ascii=True, sort_keys=True))
+    print(
+        json.dumps(
+            {
+                "status": payload["status"],
+                "group": payload["group"],
+                "selected_codes": payload["selected_codes"],
+                "selected_input_sha256": payload[
+                    "selected_input_sha256"
+                ],
+                "output": str(args.output.resolve()),
+            },
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+    )
     return 0
 
 
