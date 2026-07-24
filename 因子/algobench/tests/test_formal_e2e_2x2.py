@@ -220,7 +220,7 @@ class _SyntheticScheduler:
         self.telemetry_sink = kwargs["telemetry_sink"]
         self.consumer_name = FORMAL_PANEL_CONSUMER_NAME
 
-    def register(self, name, _consumer):
+    def register(self, name, _consumer, **_kwargs):
         self.consumer_name = str(name)
 
     def run(self, plans, *, manifest_path=None, on_day_complete=None):

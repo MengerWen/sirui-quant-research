@@ -410,7 +410,7 @@ class _FakeScheduler:
         self.consumers = []
         self.telemetry_sink = kwargs.get("telemetry_sink")
 
-    def register(self, name, consumer):
+    def register(self, name, consumer, **_kwargs):
         self.consumers.append((name, consumer))
 
     def run(self, plans, *, manifest_path=None, on_day_complete=None):
@@ -564,6 +564,7 @@ def _reset_scheduler():
     _FakeScheduler.omitted_telemetry_tables = set()
     _MultiWindowScheduler.calls = []
     _MultiWindowScheduler.registration_orders = []
+    _MultiWindowScheduler.registration_dependencies = []
     _RecordingWindowConsumer.calls = []
     SETTINGS_CALLS.clear()
 
@@ -656,14 +657,17 @@ class _RecordingWindowConsumer:
 class _MultiWindowScheduler:
     calls: list[tuple[object, ...]] = []
     registration_orders: list[tuple[str, ...]] = []
+    registration_dependencies: list[dict[str, tuple[str, ...]]] = []
 
     def __init__(self, settings, **kwargs):
         self.settings = settings
         self.telemetry_sink = kwargs["telemetry_sink"]
         self.consumers: list[tuple[str, object]] = []
+        self.dependencies: dict[str, tuple[str, ...]] = {}
 
-    def register(self, name, consumer):
+    def register(self, name, consumer, *, depends_on_success_of=()):
         self.consumers.append((str(name), consumer))
+        self.dependencies[str(name)] = tuple(depends_on_success_of)
 
     def run(self, plans, *, manifest_path=None, on_day_complete=None):
         from snapshot.query_plan import QueryTelemetry
@@ -674,6 +678,7 @@ class _MultiWindowScheduler:
         type(self).registration_orders.append(
             tuple(name for name, _ in self.consumers)
         )
+        type(self).registration_dependencies.append(dict(self.dependencies))
         tasks = []
         dates = []
         for plan in plans:
@@ -1021,6 +1026,16 @@ def test_multiwindow_builds_both_label_families_without_extra_extraction(
         "formal_labels_d1_1030",
         "intraday_label_intraday_vwap_0944_0945_from_0933_v1",
     )
+    assert _MultiWindowScheduler.registration_dependencies == [
+        {
+            "formal_panel_win0930_1030": (),
+            "formal_panel_win0930_0933": (),
+            "formal_labels_d1_1030": ("formal_panel_win0930_1030",),
+            "intraday_label_intraday_vwap_0944_0945_from_0933_v1": (
+                "formal_panel_win0930_0933",
+            ),
+        }
+    ]
     assert set(result.label_runs) == {
         "formal9_d1_1030_v1",
         "intraday_vwap_0944_0945_from_0933_v1",

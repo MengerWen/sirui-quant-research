@@ -1456,7 +1456,11 @@ def run_formal_panel(
             ),
         )
         for name, consumer in extra_consumers:
-            scheduler.register(name, consumer)
+            scheduler.register(
+                name,
+                consumer,
+                depends_on_success_of=(consumer_name,),
+            )
         scheduler_manifest = (
             formal_panel_root(root, window_token=window_spec.output_token)
             / "scheduler"
@@ -2680,9 +2684,20 @@ def run_formal_windows(
                         label_contexts[label_spec.family_id]
                     ),
                 ),
+                depends_on_success_of=(
+                    formal_panel_consumer_name(
+                        spec_bundle.factor_windows[
+                            label_spec.factor_window_id
+                        ]
+                    ),
+                ),
             )
         for name, consumer in label_consumers:
-            scheduler.register(str(name), consumer)
+            scheduler.register(
+                str(name),
+                consumer,
+                depends_on_success_of=panel_consumer_names,
+            )
 
         scheduler_manifest = (
             root

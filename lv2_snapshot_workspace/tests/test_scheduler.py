@@ -387,6 +387,7 @@ def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(
 
     good = _Consumer("good")
     flaky = _Consumer("flaky", fail_code="000001")
+    dependent = _Consumer("label")
     scheduler = DailyScheduler(
         _settings(),
         loader=loader,
@@ -395,6 +396,11 @@ def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(
     )
     scheduler.register("good", good)
     scheduler.register("flaky", flaky)
+    scheduler.register(
+        "label",
+        dependent,
+        depends_on_success_of=("flaky",),
+    )
     manifest = tmp_path / "scheduler_manifest.jsonl"
 
     result = scheduler.run(
@@ -406,17 +412,42 @@ def test_failures_and_empty_stock_days_are_isolated_and_manifest_has_no_payload(
         manifest_path=manifest,
     )
 
-    assert [record.status for record in result.dates] == ["done", "failed", "done"]
+    assert [record.status for record in result.dates] == [
+        "failed",
+        "failed",
+        "failed",
+    ]
     by_key = {
         (task.date, task.code, task.consumer): task.status for task in result.tasks
     }
     assert by_key[("2024-01-02", "000001", "good")] == "done"
     assert by_key[("2024-01-02", "000001", "flaky")] == "failed"
+    assert (
+        by_key[("2024-01-02", "000001", "label")]
+        == "skipped_dependency_failed"
+    )
     assert by_key[("2024-01-02", "000002", "good")] == "skipped_no_data"
     assert ("2024-01-03", "000001", "good") not in by_key
+    assert dependent.calls == []
 
     lines = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
     assert lines[0]["retry_scope"].startswith("whole date/table")
+    failure_path = tmp_path / "scheduler_manifest.failures.jsonl"
+    assert result.failure_jsonl_path == str(failure_path)
+    failures = [
+        json.loads(line)
+        for line in failure_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(failures) == 2
+    assert {row["date"] for row in failures} == {
+        "2024-01-02",
+        "2024-01-04",
+    }
+    assert {row["consumer"] for row in failures} == {"flaky"}
+    assert all(row["schema_version"] == "consumer-failure-event-v1" for row in failures)
+    assert all(row["exception_type"] == "RuntimeError" for row in failures)
+    assert all("synthetic flaky failure" in row["traceback"] for row in failures)
+    assert lines[0]["failure_jsonl_path"] == str(failure_path)
     assert all("payload" not in line for line in lines)
     assert "private_payload" not in manifest.read_text(encoding="utf-8")
 
@@ -508,12 +539,7 @@ def test_materialization_permit_survives_loader_and_consumer_failures() -> None:
         ]
     )
 
-    assert [record.status for record in result.dates] == [
-        "done",
-        "failed",
-        "done",
-        "done",
-    ]
+    assert [record.status for record in result.dates] == ["failed"] * 4
     assert [task.date for task in result.tasks] == [
         "2024-01-02",
         "2024-01-04",

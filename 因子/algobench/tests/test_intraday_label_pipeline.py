@@ -153,7 +153,7 @@ class _FakeScheduler:
         self.consumer = None
         self.consumer_name = ""
 
-    def register(self, name, consumer):
+    def register(self, name, consumer, **_kwargs):
         self.consumer_name = str(name)
         self.consumer = consumer
 

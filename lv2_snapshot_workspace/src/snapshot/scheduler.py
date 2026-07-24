@@ -10,12 +10,14 @@ from concurrent.futures import (
     as_completed,
 )
 from dataclasses import asdict, dataclass, field, replace
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import sys
 import threading
 import time
+import traceback
 from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
 
 import pandas as pd
@@ -227,10 +229,26 @@ class ConsumerHandler(Protocol):
 class RegisteredConsumer:
     name: str
     handler: ConsumerHandler
+    depends_on_success_of: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.name or not self.name.replace("_", "").replace("-", "").isalnum():
             raise ValueError("consumer name must contain only letters, digits, '_' or '-'")
+        if self.name in self.depends_on_success_of:
+            raise ValueError("consumer cannot depend on itself")
+
+
+@dataclass(frozen=True)
+class ConsumerFailureEvent:
+    schema_version: str
+    timestamp: str
+    date: str
+    code: str
+    consumer: str
+    pid: int
+    exception_type: str
+    exception_message: str
+    traceback: str
 
 
 @dataclass(frozen=True)
@@ -286,6 +304,7 @@ class SchedulerRun:
     retained_task_payload_bytes: int = 0
     day_callback_seconds: float = 0.0
     day_commit_seconds: float = 0.0
+    failure_jsonl_path: str = ""
 
     def write_manifest(self, path: str | Path) -> Path:
         target = assert_allowed_derived_artifact(path, kind="manifest")
@@ -309,6 +328,7 @@ class SchedulerRun:
             "retained_task_payload_bytes": self.retained_task_payload_bytes,
             "day_callback_seconds": self.day_callback_seconds,
             "day_commit_seconds": self.day_commit_seconds,
+            "failure_jsonl_path": self.failure_jsonl_path,
             "scheduler_phase_fields": [
                 "parent_prepare_and_submit",
                 "queue_wait",
@@ -427,16 +447,39 @@ class DailyScheduler:
         self.telemetry_sink = telemetry_sink
         self._consumers: list[RegisteredConsumer] = []
 
-    def register(self, name: str, handler: ConsumerHandler) -> None:
+    def register(
+        self,
+        name: str,
+        handler: ConsumerHandler,
+        *,
+        depends_on_success_of: Sequence[str] = (),
+    ) -> None:
         if any(item.name == name for item in self._consumers):
             raise ValueError(f"duplicate consumer: {name}")
-        self._consumers.append(RegisteredConsumer(name=name, handler=handler))
+        dependencies = tuple(str(value) for value in depends_on_success_of)
+        if len(dependencies) != len(set(dependencies)):
+            raise ValueError("consumer dependencies must be unique")
+        registered_names = {item.name for item in self._consumers}
+        unknown = sorted(set(dependencies).difference(registered_names))
+        if unknown:
+            raise ValueError(
+                "consumer dependencies must be registered first: "
+                + ", ".join(unknown)
+            )
+        self._consumers.append(
+            RegisteredConsumer(
+                name=name,
+                handler=handler,
+                depends_on_success_of=dependencies,
+            )
+        )
 
     def run(
         self,
         plans: Sequence[QueryPlan],
         *,
         manifest_path: str | Path | None = None,
+        failure_path: str | Path | None = None,
         on_day_complete: (
             Callable[[DateRecord, Sequence[TaskRecord]], object] | None
         ) = None,
@@ -447,8 +490,23 @@ class DailyScheduler:
         dates = [plan.date for plan in plan_list]
         if len(dates) != len(set(dates)):
             raise ValueError("scheduler accepts at most one logical plan per date")
+        failure_jsonl_path = _resolve_failure_jsonl_path(
+            manifest_path=manifest_path,
+            failure_path=failure_path,
+        )
+        if failure_jsonl_path is not None:
+            _prepare_append_only_jsonl(failure_jsonl_path)
         if not plan_list:
-            result = SchedulerRun(self.settings, (), ())
+            result = SchedulerRun(
+                self.settings,
+                (),
+                (),
+                failure_jsonl_path=(
+                    str(failure_jsonl_path)
+                    if failure_jsonl_path is not None
+                    else ""
+                ),
+            )
             if manifest_path is not None:
                 result.write_manifest(manifest_path)
             return result
@@ -538,6 +596,7 @@ class DailyScheduler:
                                     raw,
                                     codes,
                                     compute_executor=compute_executor,
+                                    failure_path=failure_jsonl_path,
                                 )
                                 max_compute_tasks_in_flight = max(
                                     max_compute_tasks_in_flight,
@@ -547,9 +606,29 @@ class DailyScheduler:
                                     max_busy_workers,
                                     busy_peak,
                                 )
+                                failed_consumers = tuple(
+                                    record
+                                    for record in records
+                                    if record.status == "failed"
+                                )
+                                blocked_consumers = tuple(
+                                    record
+                                    for record in records
+                                    if record.status
+                                    == "skipped_dependency_failed"
+                                )
+                                day_failed = bool(
+                                    failed_consumers or blocked_consumers
+                                )
                                 date_record = DateRecord(
                                     date=plan.date,
-                                    status="empty" if not codes else "done",
+                                    status=(
+                                        "empty"
+                                        if not codes
+                                        else "failed"
+                                        if day_failed
+                                        else "done"
+                                    ),
                                     code_count=len(codes),
                                     elapsed_seconds=(
                                         loaded_day.extraction_seconds
@@ -561,8 +640,19 @@ class DailyScheduler:
                                         compute_peak
                                     ),
                                     max_busy_workers_observed=busy_peak,
+                                    error=(
+                                        _day_failure_summary(
+                                            failed_consumers,
+                                            blocked_consumers,
+                                        )
+                                        if day_failed
+                                        else ""
+                                    ),
                                 )
-                                if on_day_complete is not None:
+                                if (
+                                    on_day_complete is not None
+                                    and not day_failed
+                                ):
                                     callback_started = time.perf_counter()
                                     on_day_complete(date_record, tuple(records))
                                     callback_elapsed = (
@@ -575,6 +665,11 @@ class DailyScheduler:
                                         day_callback_seconds=callback_elapsed,
                                         day_commit_seconds=callback_elapsed,
                                     )
+                                    records = [
+                                        replace(record, payload=None)
+                                        for record in records
+                                    ]
+                                elif day_failed:
                                     records = [
                                         replace(record, payload=None)
                                         for record in records
@@ -623,6 +718,11 @@ class DailyScheduler:
             ),
             day_callback_seconds=day_callback_seconds,
             day_commit_seconds=day_commit_seconds,
+            failure_jsonl_path=(
+                str(failure_jsonl_path)
+                if failure_jsonl_path is not None
+                else ""
+            ),
         )
         if tracker.active != 0:
             raise RuntimeError("materialized-day permit leaked after scheduler run")
@@ -658,6 +758,7 @@ class DailyScheduler:
         codes: Iterable[str],
         *,
         compute_executor: Executor,
+        failure_path: Path | None,
     ) -> tuple[list[TaskRecord], int, int]:
         prepared: list[_PreparedCodeDay] = []
         for code in codes:
@@ -703,6 +804,7 @@ class DailyScheduler:
                     item,
                     tuple(self._consumers),
                     submitted_at,
+                    failure_path,
                 )
                 parent_prepare_and_submit = (
                     prepared_item.parent_slice_seconds
@@ -730,6 +832,7 @@ class DailyScheduler:
                         metadata,
                         self._consumers,
                         exc,
+                        failure_path=failure_path,
                     )
                 )
             else:
@@ -807,16 +910,48 @@ def _run_code_consumers(
     item: CodeDayInput,
     consumers: tuple[RegisteredConsumer, ...],
     submitted_at: float,
+    failure_path: Path | None,
 ) -> _WorkerOutcome:
     worker_started_at = time.time()
     records: list[TaskRecord] = []
+    statuses: dict[str, str] = {}
     for consumer in consumers:
+        failed_dependencies = tuple(
+            dependency
+            for dependency in consumer.depends_on_success_of
+            if statuses.get(dependency) != "done"
+        )
+        if failed_dependencies:
+            records.append(
+                TaskRecord(
+                    consumer=consumer.name,
+                    date=item.date,
+                    code=item.code,
+                    status="skipped_dependency_failed",
+                    input_rows=item.input_rows,
+                    elapsed_seconds=0.0,
+                    peak_rss_bytes=process_peak_rss_bytes(),
+                    artifact_paths=(),
+                    error=(
+                        "dependency consumer did not succeed: "
+                        + ", ".join(failed_dependencies)
+                    ),
+                )
+            )
+            statuses[consumer.name] = "skipped_dependency_failed"
+            continue
         started = time.perf_counter()
         try:
             output = consumer.handler(item)
             if not isinstance(output, ConsumerOutput):
                 raise TypeError("consumer must return ConsumerOutput")
         except Exception as exc:  # one consumer/stock must not affect the rest
+            _persist_consumer_failure(
+                item=item,
+                consumer=consumer.name,
+                exc=exc,
+                failure_path=failure_path,
+            )
             records.append(
                 TaskRecord(
                     consumer=consumer.name,
@@ -830,6 +965,7 @@ def _run_code_consumers(
                     error=_safe_error(exc),
                 )
             )
+            statuses[consumer.name] = "failed"
         else:
             records.append(
                 TaskRecord(
@@ -844,6 +980,7 @@ def _run_code_consumers(
                     payload=output.payload,
                 )
             )
+            statuses[consumer.name] = "done"
     worker_finished_at = time.time()
     return _WorkerOutcome(
         records=tuple(records),
@@ -881,8 +1018,17 @@ def _worker_failure_records(
     item: CodeTaskMetadata,
     consumers: Sequence[RegisteredConsumer],
     exc: BaseException,
+    *,
+    failure_path: Path | None,
 ) -> list[TaskRecord]:
     error = _safe_error(exc)
+    for consumer in consumers:
+        _persist_consumer_failure(
+            item=item,
+            consumer=consumer.name,
+            exc=exc,
+            failure_path=failure_path,
+        )
     return [
         TaskRecord(
             consumer=consumer.name,
@@ -933,3 +1079,96 @@ def _max_interval_overlap(intervals: Sequence[tuple[float, float]]) -> int:
 
 def _safe_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {exc}"[:1000]
+
+
+def _resolve_failure_jsonl_path(
+    *,
+    manifest_path: str | Path | None,
+    failure_path: str | Path | None,
+) -> Path | None:
+    if failure_path is not None:
+        return Path(failure_path)
+    configured = os.environ.get("SIRUI_FAILURE_JSONL", "").strip()
+    if configured:
+        return Path(configured)
+    if manifest_path is None:
+        return None
+    manifest = Path(manifest_path)
+    return manifest.with_name(f"{manifest.stem}.failures.jsonl")
+
+
+def _prepare_append_only_jsonl(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    descriptor = os.open(path, flags, 0o600)
+    os.close(descriptor)
+
+
+def _persist_consumer_failure(
+    *,
+    item: CodeDayInput | CodeTaskMetadata,
+    consumer: str,
+    exc: BaseException,
+    failure_path: Path | None,
+) -> None:
+    traceback_text = "".join(
+        traceback.format_exception(type(exc), exc, exc.__traceback__)
+    )
+    event = ConsumerFailureEvent(
+        schema_version="consumer-failure-event-v1",
+        timestamp=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        date=str(item.date),
+        code=str(item.code),
+        consumer=str(consumer),
+        pid=os.getpid(),
+        exception_type=type(exc).__name__,
+        exception_message=str(exc),
+        traceback=traceback_text,
+    )
+    summary = " ".join(
+        str(exc).replace("\r", " ").replace("\n", " ").split()
+    )
+    print(
+        "[scheduler][consumer_failed] "
+        f"date={event.date} code={event.code} consumer={event.consumer} "
+        f"pid={event.pid} exception={event.exception_type}: {summary[:500]}",
+        file=sys.stderr,
+        flush=True,
+    )
+    if failure_path is None:
+        return
+    encoded = (
+        json.dumps(asdict(event), ensure_ascii=False, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    descriptor = os.open(failure_path, flags, 0o600)
+    try:
+        written = os.write(descriptor, encoded)
+        if written != len(encoded):
+            raise OSError(
+                "consumer failure JSONL append did not write a complete line"
+            )
+    finally:
+        os.close(descriptor)
+
+
+def _day_failure_summary(
+    failed: Sequence[TaskRecord],
+    blocked: Sequence[TaskRecord],
+) -> str:
+    failed_names = sorted(
+        {f"{record.code}:{record.consumer}" for record in failed}
+    )
+    blocked_names = sorted(
+        {f"{record.code}:{record.consumer}" for record in blocked}
+    )
+    parts = []
+    if failed_names:
+        parts.append("failed=" + ",".join(failed_names))
+    if blocked_names:
+        parts.append("dependency_blocked=" + ",".join(blocked_names))
+    return "; ".join(parts)[:1000]
