@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+import math
+import time
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -15,12 +17,16 @@ from .formal_impacts import (
     MARKET_IMPACT_SCHEMA_VERSION,
     MARKET_IMPACT_STRENGTH_COLUMNS,
 )
+from .formal_primitives import sat, time_kernels
 
 if TYPE_CHECKING:
     from .formal_engine import SharedArtifacts
 
 
 _MISSING = object()
+RESPONSE_EXECUTION_MODES = frozenset(
+    {"legacy", "fused_scan", "optimized"}
+)
 _IMPACT_COMMON_NUMERIC_COLUMNS = (
     "normal_trade_qty",
     "visible_trade_depth",
@@ -124,6 +130,188 @@ class ResponseReductionPlan:
             "outputs": output_rows,
             "output_to_compute_group": output_to_group,
         }
+
+
+@dataclass(frozen=True)
+class ResponseScoreBatch:
+    cancel_order_id: np.ndarray
+    replacement_order_id: np.ndarray
+    edge_score: np.ndarray
+    response_action_ts_ns: np.ndarray
+    response_source_code: np.ndarray
+    selected_mask: np.ndarray
+    source_labels: tuple[str, ...]
+
+    def retained_bytes(self) -> int:
+        return int(
+            self.cancel_order_id.nbytes
+            + self.replacement_order_id.nbytes
+            + self.edge_score.nbytes
+            + self.response_action_ts_ns.nbytes
+            + self.response_source_code.nbytes
+            + self.selected_mask.nbytes
+        )
+
+    def to_frame(self, source: pd.DataFrame) -> pd.DataFrame:
+        if len(source) != len(self.edge_score):
+            raise ValueError("response batch/source row count mismatch")
+        selected = np.asarray(self.selected_mask, dtype=bool)
+        result = source.loc[selected].copy()
+        result["edge_score"] = self.edge_score[selected]
+        result["response_action_ts"] = pd.to_datetime(
+            self.response_action_ts_ns[selected],
+            unit="ns",
+        )
+        result["response_source"] = [
+            self.source_labels[int(code)]
+            for code in self.response_source_code[selected]
+        ]
+        return result
+
+
+@dataclass
+class ResponseCandidateState:
+    """Bounded per-batch best impact state; no candidate objects are retained."""
+
+    score: np.ndarray
+    shock_seq: np.ndarray
+    response_kind_code: np.ndarray
+
+    @classmethod
+    def allocate(
+        cls,
+        *,
+        compute_group_count: int,
+        edge_count: int,
+    ) -> "ResponseCandidateState":
+        shape = (int(compute_group_count), int(edge_count))
+        return cls(
+            score=np.full(shape, -math.inf, dtype=np.float64),
+            shock_seq=np.full(shape, -1, dtype=np.int64),
+            response_kind_code=np.full(shape, -1, dtype=np.int32),
+        )
+
+    @property
+    def capacity(self) -> int:
+        return int(self.score.size)
+
+    def retained_bytes(self) -> int:
+        return int(
+            self.score.nbytes
+            + self.shock_seq.nbytes
+            + self.response_kind_code.nbytes
+        )
+
+
+def update_best_response(
+    current: ResponseCandidateState,
+    *,
+    compute_group_position: int,
+    edge_position: int,
+    score: float,
+    shock_seq: int,
+    response_kind_code: int,
+) -> None:
+    """Apply the legacy max key: score, shock sequence, response-kind text."""
+
+    group = int(compute_group_position)
+    edge = int(edge_position)
+    candidate = (
+        float(score),
+        int(shock_seq),
+        int(response_kind_code),
+    )
+    existing = (
+        float(current.score[group, edge]),
+        int(current.shock_seq[group, edge]),
+        int(current.response_kind_code[group, edge]),
+    )
+    if candidate > existing:
+        current.score[group, edge] = candidate[0]
+        current.shock_seq[group, edge] = candidate[1]
+        current.response_kind_code[group, edge] = candidate[2]
+
+
+@dataclass
+class ResponseLocalBestState:
+    score: np.ndarray
+    abs_delta_t_seconds: np.ndarray
+    replacement_submit_seq: np.ndarray
+    replacement_order_id: np.ndarray
+
+    @classmethod
+    def allocate(
+        cls,
+        *,
+        compute_group_count: int,
+        cancel_anchor_count: int,
+    ) -> "ResponseLocalBestState":
+        shape = (int(compute_group_count), int(cancel_anchor_count))
+        return cls(
+            score=np.full(shape, -math.inf, dtype=np.float64),
+            abs_delta_t_seconds=np.full(shape, math.inf, dtype=np.float64),
+            replacement_submit_seq=np.full(
+                shape, np.iinfo(np.int64).max, dtype=np.int64
+            ),
+            replacement_order_id=np.full(
+                shape, np.iinfo(np.int64).max, dtype=np.int64
+            ),
+        )
+
+    def update(
+        self,
+        *,
+        compute_group_position: int,
+        cancel_anchor_position: int,
+        score: float,
+        abs_delta_t_seconds: float,
+        replacement_submit_seq: int,
+        replacement_order_id: int,
+    ) -> None:
+        group = int(compute_group_position)
+        anchor = int(cancel_anchor_position)
+        candidate = (
+            float(score),
+            -float(abs_delta_t_seconds),
+            -int(replacement_submit_seq),
+            -int(replacement_order_id),
+        )
+        existing = (
+            float(self.score[group, anchor]),
+            -float(self.abs_delta_t_seconds[group, anchor]),
+            -int(self.replacement_submit_seq[group, anchor]),
+            -int(self.replacement_order_id[group, anchor]),
+        )
+        if candidate > existing:
+            self.score[group, anchor] = float(score)
+            self.abs_delta_t_seconds[group, anchor] = float(
+                abs_delta_t_seconds
+            )
+            self.replacement_submit_seq[group, anchor] = int(
+                replacement_submit_seq
+            )
+            self.replacement_order_id[group, anchor] = int(
+                replacement_order_id
+            )
+
+    def retained_bytes(self) -> int:
+        return int(
+            self.score.nbytes
+            + self.abs_delta_t_seconds.nbytes
+            + self.replacement_submit_seq.nbytes
+            + self.replacement_order_id.nbytes
+        )
+
+
+def should_prune_response_output(
+    current_local_best_score: float,
+    edge_output_upper_bound: float,
+) -> bool:
+    """Only a strict inequality proves that an edge cannot win a tie."""
+
+    return float(current_local_best_score) > float(
+        edge_output_upper_bound
+    )
 
 
 def response_reduction_semantics(
@@ -849,6 +1037,661 @@ def _build_response_stock_context(
         attrs=MappingProxyType(dict(frame.attrs)),
         source_order_proven=True,
     )
+
+
+class ResponseBatchEvaluator:
+    """Fused exact impact scan with bounded best state across stream batches."""
+
+    def __init__(
+        self,
+        *,
+        context: PairStockContext,
+        plan: ResponseReductionPlan,
+        execution_mode: str = "legacy",
+        enable_edge_pruning: bool = True,
+    ) -> None:
+        mode = str(execution_mode).strip().lower()
+        if mode not in RESPONSE_EXECUTION_MODES:
+            raise ValueError(
+                "response execution mode must be one of: "
+                + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+            )
+        self.context = context
+        self.plan = plan
+        self.execution_mode = mode
+        self.enable_edge_pruning = bool(enable_edge_pruning)
+        self.compute_groups = tuple(
+            group
+            for group in plan.compute_groups
+            if group.evaluator == RESPONSE_EVALUATOR_IMPACT
+        )
+        self._group_positions = {
+            group: position
+            for position, group in enumerate(self.compute_groups)
+        }
+        kinds = sorted(
+            {
+                rule.response_kind
+                for group in self.compute_groups
+                for rule in group.rule_specs
+            }
+            | {"no_shock", "unavailable_action"}
+        )
+        self.source_labels = tuple(kinds)
+        self._source_codes = {
+            label: position
+            for position, label in enumerate(self.source_labels)
+        }
+        self._local_best = ResponseLocalBestState.allocate(
+            compute_group_count=len(self.compute_groups),
+            cancel_anchor_count=len(context.cancel_prestate),
+        )
+        self._last_candidate_state: ResponseCandidateState | None = None
+        self._telemetry: dict[str, object] = {
+            "response_execution_mode": mode,
+            "response_code": context.code,
+            "response_date": context.date,
+            "response_current_output": "",
+            "response_current_edge": "",
+            "response_edges_seen": 0,
+            "response_edges_unavailable": 0,
+            "response_edges_zero_action_skipped": 0,
+            "response_edge_output_upper_bound_pruned": 0,
+            "response_queries_avoided": 0,
+            "response_query_count": 0,
+            "response_selected_impact_rows": 0,
+            "response_selected_impact_rows_max": 0,
+            "response_fused_scan_seconds": 0.0,
+        }
+
+    @property
+    def local_best_scores(self) -> np.ndarray:
+        return self._local_best.score
+
+    @property
+    def last_candidate_capacity(self) -> int:
+        return (
+            0
+            if self._last_candidate_state is None
+            else self._last_candidate_state.capacity
+        )
+
+    def telemetry(self) -> Mapping[str, object]:
+        return {
+            **self._telemetry,
+            "response_evaluator_retained_bytes": self.retained_bytes(),
+            "response_candidate_state_capacity": (
+                self.last_candidate_capacity
+            ),
+        }
+
+    def retained_bytes(self) -> int:
+        return int(
+            self._local_best.retained_bytes()
+            + (
+                0
+                if self._last_candidate_state is None
+                else self._last_candidate_state.retained_bytes()
+            )
+        )
+
+    def evaluate(
+        self,
+        view: object,
+        scored_by_signature: Mapping[object, pd.DataFrame],
+    ) -> Mapping[tuple[object, ...], ResponseScoreBatch]:
+        del view
+        if self.execution_mode == "legacy" or not self.compute_groups:
+            return MappingProxyType({})
+        started = time.perf_counter()
+        by_cache_key = {
+            tuple(getattr(signature, "cache_key", signature)): frame
+            for signature, frame in scored_by_signature.items()
+        }
+        batches_by_group: dict[ResponseComputeGroup, ResponseScoreBatch] = {}
+        signatures = tuple(
+            dict.fromkeys(
+                group.pair_score_signature
+                for group in self.compute_groups
+            )
+        )
+        for signature in signatures:
+            frame = by_cache_key.get(tuple(signature))
+            if frame is None:
+                raise KeyError(
+                    "response evaluator missing scored pair signature"
+                )
+            group_positions = tuple(
+                self._group_positions[group]
+                for group in self.compute_groups
+                if group.pair_score_signature == signature
+            )
+            batches_by_group.update(
+                self._evaluate_signature_frame(frame, group_positions)
+            )
+        result = {
+            output.output_identity: batches_by_group[output.compute_group]
+            for output in self.plan.outputs
+            if output.compute_group in batches_by_group
+        }
+        self._telemetry["response_fused_scan_seconds"] = float(
+            self._telemetry["response_fused_scan_seconds"]
+        ) + (time.perf_counter() - started)
+        return MappingProxyType(result)
+
+    def _evaluate_signature_frame(
+        self,
+        frame: pd.DataFrame,
+        group_positions: tuple[int, ...],
+    ) -> Mapping[ResponseComputeGroup, ResponseScoreBatch]:
+        edge_count = int(len(frame))
+        candidate_state = ResponseCandidateState.allocate(
+            compute_group_count=len(self.compute_groups),
+            edge_count=edge_count,
+        )
+        self._last_candidate_state = candidate_state
+        scores = np.full(
+            (len(self.compute_groups), edge_count),
+            np.nan,
+            dtype=np.float64,
+        )
+        anchors = np.full(
+            edge_count,
+            np.iinfo(np.int64).min,
+            dtype=np.int64,
+        )
+        sources = np.full(
+            (len(self.compute_groups), edge_count),
+            self._source_codes["unavailable_action"],
+            dtype=np.int32,
+        )
+        selected = np.zeros(
+            (len(self.compute_groups), edge_count),
+            dtype=bool,
+        )
+        cancel_ids = pd.to_numeric(
+            frame["cancel_order_id"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        cancel_sequences = pd.to_numeric(
+            frame["cancel_seq"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        cancel_timestamps = pd.to_datetime(
+            frame["cancel_ts"], errors="raise"
+        ).astype("int64").to_numpy(dtype=np.int64)
+        replacement_ids = pd.to_numeric(
+            frame["replacement_order_id"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        replacement_sequences = pd.to_numeric(
+            frame["replacement_submit_seq"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        replacement_timestamps = pd.to_datetime(
+            frame["replacement_submit_ts"], errors="raise"
+        ).astype("int64").to_numpy(dtype=np.int64)
+        directed_changes = pd.to_numeric(
+            frame["directed_price_change_ticks"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        cancel_remaining = pd.to_numeric(
+            frame["cancel_remaining_before"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        replacement_quantities = pd.to_numeric(
+            frame["replacement_submit_qty"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        link_scores = pd.to_numeric(
+            frame["edge_score"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        abs_delta_t = pd.to_numeric(
+            frame["abs_delta_t_seconds"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        sides = frame["side"].astype(str).to_numpy()
+        response = self.context.response
+        for edge_position in range(edge_count):
+            cancel_id = int(cancel_ids[edge_position])
+            cancel_seq = int(cancel_sequences[edge_position])
+            replacement_id = int(replacement_ids[edge_position])
+            replacement_seq = int(replacement_sequences[edge_position])
+            self._telemetry["response_current_edge"] = (
+                f"{cancel_id}:{cancel_seq}:{replacement_id}"
+            )
+            self._telemetry["response_edges_seen"] = int(
+                self._telemetry["response_edges_seen"]
+            ) + 1
+            action_seq = min(cancel_seq, replacement_seq)
+            action_ts_ns = (
+                int(replacement_timestamps[edge_position])
+                if replacement_seq < cancel_seq
+                else int(cancel_timestamps[edge_position])
+            )
+            anchors[edge_position] = action_ts_ns
+            old = self.context.lifecycle.get(cancel_id)
+            replacement = self.context.lifecycle.get(replacement_id)
+            link_score = float(link_scores[edge_position])
+            if (
+                old is None
+                or replacement is None
+                or not math.isfinite(link_score)
+            ):
+                for group_position in group_positions:
+                    selected[group_position, edge_position] = True
+                self._telemetry["response_edges_unavailable"] = int(
+                    self._telemetry["response_edges_unavailable"]
+                ) + 1
+                continue
+            cancel_anchor_position = self.context.cancel_prestate.position(
+                (cancel_id, cancel_seq)
+            )
+            profile_cache: dict[
+                ResponseActionProfileSignature,
+                tuple[float, float, float],
+            ] = {}
+            profiles: dict[int, tuple[float, float, float]] = {}
+            query_groups: list[int] = []
+            for group_position in group_positions:
+                group = self.compute_groups[group_position]
+                self._telemetry["response_current_output"] = (
+                    f"{group.base_logic}:{group.evaluator}"
+                )
+                action_signature = group.action_profile_signature
+                profile = profile_cache.get(action_signature)
+                if profile is None:
+                    profile = _response_action_profile_values(
+                        self.context,
+                        action_signature,
+                        cancel_id=cancel_id,
+                        cancel_seq=cancel_seq,
+                        replacement_id=replacement_id,
+                        directed_price_change=float(
+                            directed_changes[edge_position]
+                        ),
+                        cancel_remaining_before=float(
+                            cancel_remaining[edge_position]
+                        ),
+                        replacement_submit_qty=float(
+                            replacement_quantities[edge_position]
+                        ),
+                    )
+                    profile_cache[action_signature] = profile
+                profiles[group_position] = profile
+                consistencies = tuple(
+                    _response_consistency(
+                        link_score,
+                        _action_mode_value(profile, rule.action_mode),
+                    )
+                    for rule in group.rule_specs
+                )
+                upper_bound = max(consistencies, default=0.0)
+                if all(value == 0.0 for value in consistencies):
+                    selected[group_position, edge_position] = True
+                    scores[group_position, edge_position] = 0.0
+                    sources[group_position, edge_position] = (
+                        self._source_codes["no_shock"]
+                    )
+                    self._telemetry[
+                        "response_edges_zero_action_skipped"
+                    ] = int(
+                        self._telemetry[
+                            "response_edges_zero_action_skipped"
+                        ]
+                    ) + 1
+                    self._update_local_best(
+                        group_position=group_position,
+                        cancel_anchor_position=cancel_anchor_position,
+                        edge_position=edge_position,
+                        score=0.0,
+                        abs_delta_t_seconds=float(
+                            abs_delta_t[edge_position]
+                        ),
+                        replacement_submit_seq=replacement_seq,
+                        replacement_order_id=replacement_id,
+                    )
+                    continue
+                current_best = (
+                    -math.inf
+                    if cancel_anchor_position is None
+                    else float(
+                        self._local_best.score[
+                            group_position, cancel_anchor_position
+                        ]
+                    )
+                )
+                if self.enable_edge_pruning and should_prune_response_output(
+                    current_best,
+                    upper_bound,
+                ):
+                    self._telemetry[
+                        "response_edge_output_upper_bound_pruned"
+                    ] = int(
+                        self._telemetry[
+                            "response_edge_output_upper_bound_pruned"
+                        ]
+                    ) + 1
+                    continue
+                selected[group_position, edge_position] = True
+                query_groups.append(group_position)
+            if not query_groups:
+                self._telemetry["response_queries_avoided"] = int(
+                    self._telemetry["response_queries_avoided"]
+                ) + 1
+                continue
+            impact_positions = response.between(
+                str(sides[edge_position]),
+                lower_exclusive=int(old.submit_seq),
+                upper_exclusive=action_seq,
+            )
+            selected_impact_rows = len(impact_positions)
+            self._telemetry["response_query_count"] = int(
+                self._telemetry["response_query_count"]
+            ) + 1
+            self._telemetry["response_selected_impact_rows"] = int(
+                self._telemetry["response_selected_impact_rows"]
+            ) + selected_impact_rows
+            self._telemetry["response_selected_impact_rows_max"] = max(
+                int(self._telemetry["response_selected_impact_rows_max"]),
+                selected_impact_rows,
+            )
+            for impact_position in impact_positions:
+                triggers = response.trigger_ids_at(impact_position)
+                if np.any(triggers == cancel_id) or np.any(
+                    triggers == replacement_id
+                ):
+                    continue
+                shock_ts_ns = int(
+                    response.shock_timestamps[impact_position].astype(
+                        "datetime64[ns]"
+                    ).astype(np.int64)
+                )
+                if shock_ts_ns > action_ts_ns:
+                    continue
+                time_by_kernel: dict[ResponseKernelSignature, float] = {}
+                for group_position in query_groups:
+                    group = self.compute_groups[group_position]
+                    kernel = group.kernel_signature
+                    time_score = time_by_kernel.get(kernel)
+                    if time_score is None:
+                        time_score = time_kernels(
+                            pd.Timestamp(shock_ts_ns, unit="ns"),
+                            pd.Timestamp(action_ts_ns, unit="ns"),
+                            int(
+                                response.shock_sequences[
+                                    impact_position
+                                ]
+                            ),
+                            action_seq,
+                            theta_wall_seconds=(
+                                kernel.theta_wall_seconds
+                            ),
+                            theta_events=kernel.theta_events,
+                            p=kernel.p,
+                        ).hybrid
+                        time_by_kernel[kernel] = time_score
+                    profile = profiles[group_position]
+                    for rule in group.rule_specs:
+                        action = _action_mode_value(
+                            profile, rule.action_mode
+                        )
+                        if action == 0.0:
+                            continue
+                        strength = response.strength_at(
+                            rule.strength_column,
+                            str(sides[edge_position]),
+                            impact_position,
+                        )
+                        if strength <= 0.0:
+                            continue
+                        consistency = _response_consistency(
+                            link_score, action
+                        )
+                        score = min(
+                            max(
+                                strength
+                                * time_score
+                                * consistency,
+                                0.0,
+                            ),
+                            1.0,
+                        )
+                        update_best_response(
+                            candidate_state,
+                            compute_group_position=group_position,
+                            edge_position=edge_position,
+                            score=score,
+                            shock_seq=int(
+                                response.shock_sequences[
+                                    impact_position
+                                ]
+                            ),
+                            response_kind_code=self._source_codes[
+                                rule.response_kind
+                            ],
+                        )
+            for group_position in query_groups:
+                best = float(
+                    candidate_state.score[
+                        group_position, edge_position
+                    ]
+                )
+                if best == -math.inf:
+                    best = 0.0
+                    source_code = self._source_codes["no_shock"]
+                else:
+                    source_code = int(
+                        candidate_state.response_kind_code[
+                            group_position, edge_position
+                        ]
+                    )
+                scores[group_position, edge_position] = best
+                sources[group_position, edge_position] = source_code
+                self._update_local_best(
+                    group_position=group_position,
+                    cancel_anchor_position=cancel_anchor_position,
+                    edge_position=edge_position,
+                    score=best,
+                    abs_delta_t_seconds=float(
+                        abs_delta_t[edge_position]
+                    ),
+                    replacement_submit_seq=replacement_seq,
+                    replacement_order_id=replacement_id,
+                )
+        result: dict[ResponseComputeGroup, ResponseScoreBatch] = {}
+        for group_position in group_positions:
+            result[self.compute_groups[group_position]] = ResponseScoreBatch(
+                cancel_order_id=_readonly(cancel_ids.copy()),
+                replacement_order_id=_readonly(replacement_ids.copy()),
+                edge_score=_readonly(scores[group_position].copy()),
+                response_action_ts_ns=_readonly(anchors.copy()),
+                response_source_code=_readonly(
+                    sources[group_position].copy()
+                ),
+                selected_mask=_readonly(
+                    selected[group_position].copy()
+                ),
+                source_labels=self.source_labels,
+            )
+        return result
+
+    def _update_local_best(
+        self,
+        *,
+        group_position: int,
+        cancel_anchor_position: int | None,
+        edge_position: int,
+        score: float,
+        abs_delta_t_seconds: float,
+        replacement_submit_seq: int,
+        replacement_order_id: int,
+    ) -> None:
+        del edge_position
+        if cancel_anchor_position is None or not math.isfinite(score):
+            return
+        self._local_best.update(
+            compute_group_position=group_position,
+            cancel_anchor_position=cancel_anchor_position,
+            score=score,
+            abs_delta_t_seconds=abs_delta_t_seconds,
+            replacement_submit_seq=replacement_submit_seq,
+            replacement_order_id=replacement_order_id,
+        )
+
+
+def compare_response_batches_exact(
+    expected: ResponseScoreBatch,
+    actual: ResponseScoreBatch,
+    *,
+    code: str,
+    date: str,
+    output_identity: object,
+) -> None:
+    """Fail closed on any real-stock legacy/fused intermediate mismatch."""
+
+    comparisons = {
+        "cancel_order_id": np.array_equal(
+            expected.cancel_order_id, actual.cancel_order_id
+        ),
+        "replacement_order_id": np.array_equal(
+            expected.replacement_order_id,
+            actual.replacement_order_id,
+        ),
+        "edge_score": np.array_equal(
+            expected.edge_score,
+            actual.edge_score,
+            equal_nan=True,
+        ),
+        "response_action_ts_ns": np.array_equal(
+            expected.response_action_ts_ns,
+            actual.response_action_ts_ns,
+        ),
+        "response_source_code": np.array_equal(
+            expected.response_source_code,
+            actual.response_source_code,
+        ),
+        "source_labels": expected.source_labels == actual.source_labels,
+        "selected_mask": np.array_equal(
+            expected.selected_mask,
+            actual.selected_mask,
+        ),
+    }
+    failed = tuple(
+        name for name, matches in comparisons.items() if not matches
+    )
+    if not failed:
+        return
+    edge = "unavailable"
+    count = min(
+        len(expected.cancel_order_id),
+        len(actual.cancel_order_id),
+    )
+    for position in range(count):
+        if (
+            int(expected.cancel_order_id[position])
+            != int(actual.cancel_order_id[position])
+            or int(expected.replacement_order_id[position])
+            != int(actual.replacement_order_id[position])
+            or not (
+                (
+                    math.isnan(float(expected.edge_score[position]))
+                    and math.isnan(float(actual.edge_score[position]))
+                )
+                or float(expected.edge_score[position])
+                == float(actual.edge_score[position])
+            )
+        ):
+            edge = (
+                f"{int(expected.cancel_order_id[position])}:"
+                f"{int(expected.replacement_order_id[position])}"
+            )
+            break
+    raise ValueError(
+        "response exactness mismatch "
+        f"code={code} date={date} output={output_identity!r} "
+        f"edge={edge} fields={failed}"
+    )
+
+
+def _response_action_profile_values(
+    context: PairStockContext,
+    signature: ResponseActionProfileSignature,
+    *,
+    cancel_id: int,
+    cancel_seq: int,
+    replacement_id: int,
+    directed_price_change: float,
+    cancel_remaining_before: float,
+    replacement_submit_qty: float,
+) -> tuple[float, float, float]:
+    directed = (
+        directed_price_change
+        if math.isfinite(directed_price_change)
+        else None
+    )
+    aggressive = (
+        sat(max(directed, 0.0), c=signature.c_price)
+        if directed is not None
+        else 0.0
+    )
+    retreat_price = (
+        sat(max(-directed, 0.0), c=signature.c_price)
+        if directed is not None
+        else 0.0
+    )
+    old_qty = (
+        cancel_remaining_before
+        if math.isfinite(cancel_remaining_before)
+        and cancel_remaining_before > 0.0
+        else None
+    )
+    new_qty = (
+        replacement_submit_qty
+        if math.isfinite(replacement_submit_qty)
+        and replacement_submit_qty >= 0.0
+        else None
+    )
+    quantity_reduction = (
+        sat(
+            max(old_qty - new_qty, 0.0) / old_qty,
+            c=signature.c_quantity_reduction,
+        )
+        if old_qty is not None and new_qty is not None
+        else 0.0
+    )
+    cancel = context.cancel_prestate.get((cancel_id, cancel_seq))
+    replacement = context.order_prestate.get(replacement_id)
+    old_ahead = _finite_non_negative(
+        None if cancel is None else cancel.get("qty_ahead_pre")
+    )
+    new_ahead = _finite_non_negative(
+        None if replacement is None else replacement.get("qty_ahead_pre")
+    )
+    if old_ahead is None or new_ahead is None or old_ahead <= 0.0:
+        queue = 0.0
+    else:
+        queue = sat(
+            max(old_ahead - new_ahead, 0.0) / old_ahead,
+            c=signature.c_queue_improvement,
+        )
+    return aggressive, max(retreat_price, quantity_reduction), queue
+
+
+def _finite_non_negative(value: object) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) and number >= 0.0 else None
+
+
+def _action_mode_value(
+    profile: tuple[float, float, float],
+    action_mode: str,
+) -> float:
+    position = {"aggressive": 0, "retreat": 1, "queue": 2}.get(
+        str(action_mode)
+    )
+    if position is None:
+        raise ValueError(f"unknown response action mode: {action_mode!r}")
+    return float(profile[position])
+
+
+def _response_consistency(link_score: float, action: float) -> float:
+    return min(max(float(link_score) * float(action), 0.0), 1.0)
 
 
 def market_impacts_from_response_context(

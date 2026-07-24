@@ -68,7 +68,12 @@ from .formal_pair_reducers import (
     PairScoreSignature,
     pair_transform_identity,
 )
-from .formal_response_engine import PairStockContext, ResponseStockContext
+from .formal_response_engine import (
+    RESPONSE_EVALUATOR_IMPACT,
+    PairStockContext,
+    ResponseStockContext,
+    response_reduction_semantics,
+)
 
 
 @dataclass(frozen=True)
@@ -3511,80 +3516,32 @@ def build_pair_stream_transform(
 
         return transform
 
-    response_rules: dict[str, tuple[tuple[str, str, str], ...]] = {
-        "depletion_or_large_trade_response": (
-            (
-                "aggressive_trade_pressure_strength",
-                "aggressive",
-                "trade_pressure_aggressive",
-            ),
-            (
-                "retreat_trade_pressure_strength",
-                "retreat",
-                "trade_pressure_retreat",
-            ),
-        ),
-        "imbalance_flip_response": (
-            (
-                "aggressive_imbalance_flip_strength",
-                "aggressive",
-                "imbalance_flip_aggressive",
-            ),
-            (
-                "retreat_imbalance_flip_strength",
-                "retreat",
-                "imbalance_flip_retreat",
-            ),
-        ),
-        "volatility_jump_response": (
-            ("volatility_jump_strength", "retreat", "volatility_jump"),
-        ),
-    }
-    if base_logic == "best_quote_response":
-        if params.registered_logic == "best_quote_response_own_bbo":
-            rules = (
-                (
-                    "own_bbo_aggressive_strength",
-                    "aggressive",
-                    "own_bbo_aggressive",
-                ),
-                ("own_bbo_retreat_strength", "retreat", "own_bbo_retreat"),
-            )
-        elif params.registered_logic == "best_quote_response_opposite_bbo":
-            rules = (
-                (
-                    "opponent_bbo_away_strength",
-                    "aggressive",
-                    "opponent_bbo_away",
-                ),
-                (
-                    "opponent_bbo_toward_strength",
-                    "retreat",
-                    "opponent_bbo_toward",
-                ),
-            )
-        else:
+    if base_logic in {
+        "best_quote_response",
+        "depletion_or_large_trade_response",
+        "spread_regime_response",
+        "imbalance_flip_response",
+        "volatility_jump_response",
+    }:
+        evaluator, _, rule_specs = response_reduction_semantics(
+            base_logic,
+            params,
+        )
+        if evaluator != RESPONSE_EVALUATOR_IMPACT:
             raise ValueError(
-                "best_quote_response requires own_bbo or opposite_bbo registered logic"
+                f"unexpected response evaluator for {base_logic}: {evaluator}"
             )
-        return _build_response_pair_transform(artifacts, params, rules=rules)
-    if base_logic == "spread_regime_response":
-        if params.registered_logic == "spread_narrowing_response":
-            rules = (
-                ("spread_narrowing_strength", "aggressive", "spread_narrowing"),
-            )
-        elif params.registered_logic == "spread_widening_response":
-            rules = (
-                ("spread_widening_strength", "retreat", "spread_widening"),
-            )
-        else:
-            raise ValueError(
-                "spread_regime_response requires narrowing or widening logic"
-            )
-        return _build_response_pair_transform(artifacts, params, rules=rules)
-    if base_logic in response_rules:
         return _build_response_pair_transform(
-            artifacts, params, rules=response_rules[base_logic]
+            artifacts,
+            params,
+            rules=tuple(
+                (
+                    rule.strength_column,
+                    rule.action_mode,
+                    rule.response_kind,
+                )
+                for rule in rule_specs
+            ),
         )
     if base_logic == "unexpected_response":
         return _build_unexpected_response_transform(artifacts, params)

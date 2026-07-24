@@ -85,6 +85,7 @@ from .formal_placebo import (
     empty_placebo_sufficient,
     write_placebo_sufficient,
 )
+from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .formal_scoring_workspace import (
     ScoringWorkspace,
     aggregation_cache_key,
@@ -681,6 +682,7 @@ class EngineConfig:
     phase: str = "all"
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
+    response_execution_mode: str = "legacy"
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
 
@@ -738,6 +740,19 @@ class EngineConfig:
                 + ", ".join(PAIR_SCORING_MODES)
             )
         object.__setattr__(self, "pair_scoring_mode", pair_scoring_mode)
+        response_execution_mode = str(
+            self.response_execution_mode
+        ).strip().lower()
+        if response_execution_mode not in RESPONSE_EXECUTION_MODES:
+            raise ValueError(
+                "response_execution_mode must be one of: "
+                + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+            )
+        object.__setattr__(
+            self,
+            "response_execution_mode",
+            response_execution_mode,
+        )
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -754,6 +769,7 @@ class EngineConfig:
             "pair_candidate_window_events": self.pair_candidate_window_events,
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
+            "response_execution_mode": self.response_execution_mode,
             "factor_window_id": self.window_spec.window_id,
             "factor_window_token": self.window_spec.output_token,
             "factor_window_spec_hash": self.window_spec.spec_hash,
@@ -1319,7 +1335,12 @@ class FormalFactorEngine:
                 reduction_parameters
             )
             if reduction_plan.signatures:
-                reduction_sink = PairReducerSink(reduction_plan)
+                reduction_sink = PairReducerSink(
+                    reduction_plan,
+                    response_execution_mode=(
+                        self.config.response_execution_mode
+                    ),
+                )
         required = set(persisted_artifacts(self.config.phase))
         observation_kinds = self.historical_baseline_kinds
         if (

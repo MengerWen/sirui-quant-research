@@ -21,6 +21,8 @@ from .formal_pairing import (
     score_candidate_components,
 )
 from .formal_response_engine import (
+    RESPONSE_EXECUTION_MODES,
+    ResponseBatchEvaluator,
     ResponseComputeGroup,
     ResponseKernelSignature,
     ResponseOutputSpec,
@@ -540,8 +542,20 @@ class PairReducerSink:
 
     _pair_sink_kind = "score"
 
-    def __init__(self, plan: PairReductionPlan) -> None:
+    def __init__(
+        self,
+        plan: PairReductionPlan,
+        *,
+        response_execution_mode: str = "legacy",
+    ) -> None:
+        response_mode = str(response_execution_mode).strip().lower()
+        if response_mode not in RESPONSE_EXECUTION_MODES:
+            raise ValueError(
+                "response_execution_mode must be one of: "
+                + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+            )
         self.plan = plan
+        self.response_execution_mode = response_mode
         self.locals = {
             signature: LocalBestPairReducer(signature)
             for signature in plan.signatures
@@ -575,6 +589,7 @@ class PairReducerSink:
         self._base_projection_seconds = 0.0
         self._market_impact_index_retained_bytes = 0
         self._pair_stock_context: object | None = None
+        self._response_evaluator: ResponseBatchEvaluator | None = None
         self._pair_stock_context_retained_bytes = 0
         self._response_stock_context_retained_bytes = 0
         self._market_impacts_dataframe_retained_bytes = 0
@@ -642,6 +657,12 @@ class PairReducerSink:
                 artifacts,
                 pair_stock_context=context,
             )
+            if self.response_execution_mode != "legacy":
+                self._response_evaluator = ResponseBatchEvaluator(
+                    context=context,
+                    plan=self.plan.response_plan,
+                    execution_mode=self.response_execution_mode,
+                )
 
         self._transforms = {
             spec: build_pair_stream_transform(
@@ -703,6 +724,14 @@ class PairReducerSink:
                 base_frame,
                 signature,
             )
+        response_batches = (
+            self._response_evaluator.evaluate(
+                view,
+                scored_by_signature,
+            )
+            if self._response_evaluator is not None
+            else {}
+        )
         if derive_started is not None:
             self._phase_seconds["pair_score_derive"] += (
                 time.perf_counter() - derive_started
@@ -746,7 +775,12 @@ class PairReducerSink:
                 started = time.perf_counter()
                 transform_input = scored_by_signature[spec.signature]
                 self._record_dataframe_copy(transform_input)
-                transformed = transform(transform_input.copy())
+                response_batch = response_batches.get(spec.identity)
+                transformed = (
+                    response_batch.to_frame(transform_input)
+                    if response_batch is not None
+                    else transform(transform_input.copy())
+                )
                 reducer.consume_scored(transformed)
                 elapsed = time.perf_counter() - started
                 self._signature_metrics[spec.signature]["transform_seconds"] += elapsed
@@ -810,17 +844,25 @@ class PairReducerSink:
         self.result = None
 
     def retained_bytes(self) -> int:
-        return sum(
+        return (
+            sum(
             reducer.retained_bytes()
             for reducer in (
                 *self.locals.values(),
                 *self.transform_reducers.values(),
             )
-        ) + sum(
-            int(frame.memory_usage(index=True, deep=True).sum())
-            for reducer in self.groups.values()
-            for groups in (reducer.split, reducer.merge)
-            for frame in groups.values()
+            )
+            + sum(
+                int(frame.memory_usage(index=True, deep=True).sum())
+                for reducer in self.groups.values()
+                for groups in (reducer.split, reducer.merge)
+                for frame in groups.values()
+            )
+            + (
+                0
+                if self._response_evaluator is None
+                else self._response_evaluator.retained_bytes()
+            )
         )
 
     def telemetry_phase_seconds(self) -> Mapping[str, float]:
@@ -864,6 +906,12 @@ class PairReducerSink:
                 else 0
             ),
             "response_plan": dict(self.plan.response_plan.manifest),
+            "response_execution_mode": self.response_execution_mode,
+            "response_evaluator": (
+                {}
+                if self._response_evaluator is None
+                else dict(self._response_evaluator.telemetry())
+            ),
             "signatures": {
                 _signature_label(signature): {
                     **{name: float(value) for name, value in metrics.items()},

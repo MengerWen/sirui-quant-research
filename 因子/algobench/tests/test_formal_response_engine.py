@@ -4,14 +4,23 @@ from types import MappingProxyType
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from algobench.formal_engine import SharedArtifacts
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
 from algobench.formal_response_engine import (
     CancelColumnarLookup,
     PairStockContext,
+    ResponseBatchEvaluator,
+    ResponseCandidateState,
+    ResponseLocalBestState,
+    ResponseReductionPlan,
+    ResponseScoreBatch,
     StrengthColumn,
     build_pair_stock_context,
+    compare_response_batches_exact,
+    should_prune_response_output,
+    update_best_response,
 )
 from algobench.formal_scorers import (
     _cancel_prestate_map,
@@ -110,3 +119,126 @@ def test_strength_storage_selection_uses_exact_float64_retained_bytes():
     assert not sparse.sparse_positions.flags.writeable
     assert not sparse.sparse_values.flags.writeable
     assert not dense.dense.flags.writeable
+
+
+def test_response_modes_and_telemetry_are_explicit():
+    context = build_pair_stock_context(_empty_artifacts())
+
+    for mode in ("legacy", "fused_scan", "optimized"):
+        evaluator = ResponseBatchEvaluator(
+            context=context,
+            plan=ResponseReductionPlan(),
+            execution_mode=mode,
+        )
+        telemetry = evaluator.telemetry()
+        assert telemetry["response_execution_mode"] == mode
+        assert telemetry["response_code"] == "000001"
+        assert telemetry["response_date"] == "2024-01-02"
+        assert (
+            telemetry["response_edges_zero_action_skipped"]
+            == telemetry["response_edge_output_upper_bound_pruned"]
+            == 0
+        )
+
+    with pytest.raises(ValueError, match="response execution mode"):
+        ResponseBatchEvaluator(
+            context=context,
+            plan=ResponseReductionPlan(),
+            execution_mode="shadow",
+        )
+
+
+def test_response_best_states_are_bounded_and_preserve_ties_across_updates():
+    candidates = ResponseCandidateState.allocate(
+        compute_group_count=2,
+        edge_count=3,
+    )
+    update_best_response(
+        candidates,
+        compute_group_position=0,
+        edge_position=1,
+        score=0.5,
+        shock_seq=10,
+        response_kind_code=1,
+    )
+    update_best_response(
+        candidates,
+        compute_group_position=0,
+        edge_position=1,
+        score=0.5,
+        shock_seq=10,
+        response_kind_code=0,
+    )
+    assert candidates.capacity == 6
+    assert candidates.response_kind_code[0, 1] == 1
+    update_best_response(
+        candidates,
+        compute_group_position=0,
+        edge_position=1,
+        score=0.5,
+        shock_seq=10,
+        response_kind_code=2,
+    )
+    assert candidates.response_kind_code[0, 1] == 2
+
+    local = ResponseLocalBestState.allocate(
+        compute_group_count=1,
+        cancel_anchor_count=2,
+    )
+    local.update(
+        compute_group_position=0,
+        cancel_anchor_position=1,
+        score=0.4,
+        abs_delta_t_seconds=2.0,
+        replacement_submit_seq=20,
+        replacement_order_id=200,
+    )
+    first_identity = id(local.score)
+    local.update(
+        compute_group_position=0,
+        cancel_anchor_position=1,
+        score=0.4,
+        abs_delta_t_seconds=1.0,
+        replacement_submit_seq=30,
+        replacement_order_id=300,
+    )
+    assert id(local.score) == first_identity
+    assert local.abs_delta_t_seconds[0, 1] == 1.0
+    assert not should_prune_response_output(0.5, 0.5)
+    assert should_prune_response_output(0.5000000000000001, 0.5)
+
+
+def test_response_batch_comparator_fails_closed_with_context():
+    expected = ResponseScoreBatch(
+        cancel_order_id=np.asarray([1], dtype=np.int64),
+        replacement_order_id=np.asarray([2], dtype=np.int64),
+        edge_score=np.asarray([0.5], dtype=np.float64),
+        response_action_ts_ns=np.asarray([10], dtype=np.int64),
+        response_source_code=np.asarray([0], dtype=np.int32),
+        selected_mask=np.asarray([True], dtype=bool),
+        source_labels=("source",),
+    )
+    actual = ResponseScoreBatch(
+        cancel_order_id=expected.cancel_order_id.copy(),
+        replacement_order_id=expected.replacement_order_id.copy(),
+        edge_score=np.asarray([0.25], dtype=np.float64),
+        response_action_ts_ns=expected.response_action_ts_ns.copy(),
+        response_source_code=expected.response_source_code.copy(),
+        selected_mask=expected.selected_mask.copy(),
+        source_labels=expected.source_labels,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=(
+            "code=000001 date=2024-01-02 .*edge=1:2 "
+            "fields=\\('edge_score',\\)"
+        ),
+    ):
+        compare_response_batches_exact(
+            expected,
+            actual,
+            code="000001",
+            date="2024-01-02",
+            output_identity="f42",
+        )
