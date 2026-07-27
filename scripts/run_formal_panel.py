@@ -249,6 +249,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--frozen-calibration-replay",
+        action="store_true",
+        help=(
+            "allow one no-label evaluation-semantics replay day inside the "
+            "calibration interval using an explicit frozen parameter bundle"
+        ),
+    )
+    parser.add_argument(
         "--canary-bounded-debug",
         action="store_true",
         help=(
@@ -355,7 +363,22 @@ def main(argv: list[str] | None = None) -> int:
             <= date.fromisoformat(args.end)
             <= date.fromisoformat(selected_phase.end)
         )
-        if not (exact_phase_dates or subset_dates):
+        frozen_calibration_replay = (
+            args.frozen_calibration_replay
+            and args.phase == "evaluation"
+            and args.start == args.end
+            and not args.build_labels
+            and args.frozen_parameters_root is not None
+            and date.fromisoformat(study.calibration.start)
+            <= date.fromisoformat(args.start)
+            <= date.fromisoformat(study.calibration.end)
+        )
+        if args.frozen_calibration_replay and not frozen_calibration_replay:
+            raise ValueError(
+                "frozen calibration replay requires one no-label calibration "
+                "day, evaluation semantics, and a frozen parameter bundle"
+            )
+        if not (exact_phase_dates or subset_dates or frozen_calibration_replay):
             raise ValueError("panel date range differs from the frozen study phase")
         exact_phase_modes = (
             args.train_artifact_mode,

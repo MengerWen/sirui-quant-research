@@ -39,6 +39,13 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert 'die "evaluation_smoke requires exactly one day"' in text
     assert 'die "evaluation_smoke requires --build-labels"' in text
     assert 'die "evaluation_smoke requires a canary manifest"' in text
+    assert 'die "frozen_single_day date is frozen"' in text
+    assert 'die "frozen_single_day cannot build labels"' in text
+    assert (
+        'run_panel evaluation sufficient stream \\\n'
+        '      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \\\n'
+        "      --frozen-calibration-replay"
+    ) in text
     assert 'run_panel evaluation sufficient stream \\\n      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \\\n      --codes "$CANARY_CODES"' in text
 
 

@@ -304,8 +304,13 @@ PY
     if [[ "$START_DATE" != "$END_DATE" ]]; then
       die "frozen_single_day requires exactly one day"
     fi
+    [[ "$START_DATE" = 2026-03-25 ]] ||
+      die "frozen_single_day date is frozen"
+    [[ "$BUILD_LABELS" = false ]] ||
+      die "frozen_single_day cannot build labels"
     run_panel evaluation sufficient stream \
-      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"
+      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+      --frozen-calibration-replay
     ;;
   evaluation_smoke)
     [[ "$MODE" = sufficient_stream ]] ||

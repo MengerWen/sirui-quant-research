@@ -679,3 +679,57 @@ def test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle(
     assert captured["frozen_gate_bundle_hashes_by_window"]["open3m_v1"] == (
         hashlib.sha256(bundle_path.read_bytes()).hexdigest()
     )
+
+
+def test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    bundle_path, expected_gate = _write_v2_gate_bundle(
+        module, tmp_path / "frozen"
+    )
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda *_args, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=("2026-03-25",),
+                window_runs={},
+                label_runs={},
+                scheduler_run=None,
+            )
+        ),
+    )
+    arguments = _v2_study_arguments(
+        module,
+        phase="evaluation",
+        scratch=tmp_path / "scratch",
+    )
+    start = arguments.index("--start")
+    end = arguments.index("--end")
+    arguments[start + 1] = "2026-03-25"
+    arguments[end + 1] = "2026-03-25"
+    arguments.extend(
+        (
+            "--frozen-parameters-root",
+            str(bundle_path.parent),
+            "--frozen-calibration-replay",
+            "--no-build-labels",
+        )
+    )
+
+    assert module.main(arguments) == 0
+    assert captured["build_labels"] is False
+    assert captured["phase"] == "evaluation"
+    assert (
+        captured["candidate_gate_configs_by_window"]["open3m_v1"]
+        == expected_gate
+    )
+
+    arguments[arguments.index("--no-build-labels")] = "--build-labels"
+    with pytest.raises(ValueError, match="frozen calibration replay requires"):
+        module.main(arguments)
