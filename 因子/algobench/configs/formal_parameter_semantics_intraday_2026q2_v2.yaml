@@ -1,0 +1,105 @@
+schema_version: formal-parameter-semantics-v1
+study_id: formal_logic_intraday_feasibility_2026q2_v2
+
+calibration:
+  dates: ["2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27"]
+  return_labels_read: false
+  forbidden_input_name_patterns: [return, label, target, future, ic]
+  windows:
+    open3m_v1: {start_inclusive: "09:30:00", end_exclusive: "09:33:00"}
+
+stable_plateau:
+  quantiles: [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
+  minimum_fraction_of_maximum: 0.95
+  select: smallest_positive_x_in_first_contiguous_plateau
+
+thresholds:
+  activity:
+    stock_min_distinct_dates: 3
+    group_min_stock_days: 100
+    group_min_distinct_dates: 3
+  event:
+    stock_min_events: 50
+    stock_min_distinct_dates: 3
+    group_min_events: 200
+    group_min_distinct_dates: 3
+  response:
+    stock_level_enabled: false
+    group_min_events: 200
+    group_min_distinct_dates: 3
+  market_scale:
+    min_positive_events: 1000
+    min_stock_days: 200
+    min_distinct_dates: 3
+
+fallback_ladders:
+  general:
+    - {level: 1, scope: stock, time: 60s, keys: [code, time_bucket_60s, side]}
+    - {level: 2, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side]}
+    - {level: 3, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s]}
+    - {level: 4, scope: liquidity_group, time: 5m, keys: [liquidity_group, time_bucket_5m]}
+    - {level: 5, scope: liquidity_group, time: window, keys: [liquidity_group, window_id]}
+    - {level: 6, scope: unavailable, time: window, keys: []}
+  response:
+    - {level: 1, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, response_kind, response_direction]}
+    - {level: 2, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, response_kind, response_direction]}
+    - {level: 3, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, side, response_kind, response_direction]}
+    - {level: 4, scope: liquidity_group, time: 60s, keys: [liquidity_group, time_bucket_60s, response_kind, response_direction]}
+    - {level: 5, scope: liquidity_group, time: 60s, keys: [liquidity_group, side, response_kind, response_direction]}
+    - {level: 6, scope: liquidity_group, time: 5m, keys: [liquidity_group, time_bucket_5m, response_kind, response_direction]}
+    - {level: 7, scope: liquidity_group, time: window, keys: [liquidity_group, window_id, response_kind, response_direction]}
+    - {level: 8, scope: unavailable, time: window, keys: []}
+
+legacy_aliases: {}
+
+parameters:
+  pair_candidate_window_seconds:
+    consumers: [CandidateGateConfig.pair_horizon_seconds]
+    formula_sources: [absolute_cancel_replacement_time_gate]
+    raw_columns: [abs_delta_t_seconds]
+    unit: seconds
+    calibrator: fixed_three_seconds
+    window_scope: open3m_v1
+    fallback: fail_closed
+    eligibility_parameter: true
+    frozen_value: 3.0
+  pair_candidate_window_events:
+    consumers: [CandidateGateConfig.event_horizon]
+    formula_sources: [candidate_event_distance_audit_only]
+    raw_columns: [abs_delta_event_count]
+    unit: events
+    calibrator: disabled
+    window_scope: open3m_v1
+    fallback: no_event_cap
+    eligibility_parameter: false
+    frozen_value: null
+  quantity_gate_fraction:
+    consumers: [CandidateGateConfig.quantity_gate_fraction]
+    formula_sources: [best_of_cancelled_or_residual_symmetric_ratio]
+    raw_columns: [qty_gate_distance_fraction]
+    unit: fraction
+    calibrator: candidate_gate_pareto_knee_v1
+    window_scope: open3m_v1
+    fallback: fail_closed
+    eligibility_parameter: true
+    frozen_value: pending_calibration
+  limit_price_gate_ticks:
+    consumers: [CandidateGateConfig.limit_price_gate_ticks]
+    formula_sources: [ordinary_limit_tick_distance]
+    raw_columns: [price_gate_distance_ticks]
+    unit: ticks
+    calibrator: candidate_gate_pareto_knee_v1
+    window_scope: open3m_v1
+    fallback: fail_closed
+    eligibility_parameter: true
+    frozen_value: pending_calibration
+  response_lookback_seconds:
+    consumers: [CandidateGateConfig.response_lookback_seconds]
+    formula_sources: [action_preceding_response_window]
+    raw_columns: [response_shock_timestamp]
+    unit: seconds
+    calibrator: fixed_one_second
+    window_scope: open3m_v1
+    fallback: fail_closed
+    eligibility_parameter: true
+    frozen_value: 1.0

@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
@@ -16,6 +17,13 @@ from .formal_preregister_loader import StudyRegistrySelection
 
 
 PARAMETER_SEMANTICS_SCHEMA_VERSION = "formal-parameter-semantics-v1"
+INTRADAY_FEASIBILITY_STUDY_ID = (
+    "formal_logic_intraday_feasibility_2026q2_v2"
+)
+INTRADAY_FEASIBILITY_EVALUATION_ID = (
+    "intraday_open3m_vwap0944_0945_v1"
+)
+PENDING_CALIBRATION = "pending_calibration"
 REQUIRED_PARAMETER_FIELDS = frozenset(
     {
         "consumers",
@@ -204,6 +212,108 @@ def validate_resolved_active_parameters(
             )
 
 
+def load_intraday_feasibility_study_document(
+    path: str | Path,
+    *,
+    phase: str,
+) -> dict[str, object]:
+    """Load and validate the frozen open-three-minute feasibility contract."""
+
+    source = Path(path).expanduser().resolve()
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    return validate_intraday_feasibility_study_document(raw, phase=phase)
+
+
+def validate_intraday_feasibility_study_document(
+    value: object,
+    *,
+    phase: str,
+) -> dict[str, object]:
+    if phase not in {"calibration", "evaluation"}:
+        raise ValueError("intraday feasibility phase must be calibration or evaluation")
+    if not isinstance(value, Mapping):
+        raise ValueError("intraday feasibility study must be a mapping")
+    document = deepcopy(dict(value))
+    if document.get("study_id") != INTRADAY_FEASIBILITY_STUDY_ID:
+        raise ValueError("intraday feasibility study_id mismatch")
+    if document.get("evaluation_ids") != [
+        INTRADAY_FEASIBILITY_EVALUATION_ID
+    ]:
+        raise ValueError("intraday feasibility evaluation_ids mismatch")
+
+    candidate_pairing = _mapping(document, "candidate_pairing")
+    if candidate_pairing.get("pair_candidate_window_seconds") != 3.0:
+        raise ValueError("pair_candidate_window_seconds must be frozen at 3.0")
+    if candidate_pairing.get("pair_candidate_window_events") is not None:
+        raise ValueError("pair_candidate_window_events must be null")
+    if candidate_pairing.get("quantity_reference") != (
+        "best_of_cancelled_or_residual"
+    ):
+        raise ValueError("quantity_reference contract mismatch")
+    if candidate_pairing.get("price_lane_semantics") != (
+        "limit_tick_or_special_marketable_v1"
+    ):
+        raise ValueError("price_lane_semantics contract mismatch")
+    if candidate_pairing.get("sequence") != "seq_both":
+        raise ValueError("candidate pairing sequence must be seq_both")
+
+    quantity_gate = candidate_pairing.get("quantity_gate_fraction")
+    price_gate = candidate_pairing.get("limit_price_gate_ticks")
+    _validate_gate_value(
+        quantity_gate,
+        name="quantity_gate_fraction",
+        integer=False,
+    )
+    _validate_gate_value(
+        price_gate,
+        name="limit_price_gate_ticks",
+        integer=True,
+    )
+    if phase == "evaluation":
+        if quantity_gate == PENDING_CALIBRATION:
+            raise ValueError(
+                "evaluation requires frozen quantity_gate_fraction; "
+                "found pending_calibration"
+            )
+        if price_gate == PENDING_CALIBRATION:
+            raise ValueError(
+                "evaluation requires frozen limit_price_gate_ticks; "
+                "found pending_calibration"
+            )
+
+    response = _mapping(document, "response")
+    if response.get("response_lookback_seconds") != 1.0:
+        raise ValueError("response_lookback_seconds must be frozen at 1.0")
+    if response.get("action_anchor") != (
+        "first_of_cancel_or_replacement_submit"
+    ):
+        raise ValueError("response action_anchor contract mismatch")
+
+    calibration = _mapping(document, "calibration")
+    if calibration.get("return_labels_read") is not False:
+        raise ValueError("candidate calibration must not read return labels")
+    if calibration.get("placebo_enabled") is not False:
+        raise ValueError("candidate calibration must not enable placebo")
+    if calibration.get("selection_dates") != [
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+    ]:
+        raise ValueError("candidate calibration selection dates mismatch")
+    if calibration.get("stability_dates") != [
+        "2026-03-26",
+        "2026-03-27",
+    ]:
+        raise ValueError("candidate calibration stability dates mismatch")
+
+    evaluation = _mapping(document, "evaluation")
+    if evaluation.get("evaluation_ids") != [
+        INTRADAY_FEASIBILITY_EVALUATION_ID
+    ]:
+        raise ValueError("intraday feasibility evaluation binding mismatch")
+    return document
+
+
 def reject_forbidden_calibration_columns(
     columns: Sequence[object],
     *,
@@ -253,3 +363,25 @@ def _contains_pending_calibration(value: object) -> bool:
     if isinstance(value, (list, tuple)):
         return any(_contains_pending_calibration(item) for item in value)
     return False
+
+
+def _validate_gate_value(
+    value: object,
+    *,
+    name: str,
+    integer: bool,
+) -> None:
+    if value == PENDING_CALIBRATION:
+        return
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a non-negative finite value")
+    if integer:
+        if not isinstance(value, int) or value < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
+        return
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a non-negative finite value") from exc
+    if not math.isfinite(numeric) or numeric < 0.0:
+        raise ValueError(f"{name} must be a non-negative finite value")

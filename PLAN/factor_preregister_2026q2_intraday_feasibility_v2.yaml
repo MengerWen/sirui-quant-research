@@ -1,0 +1,55 @@
+base_registry: factor_preregister.yaml
+
+periods:
+  calibration: {start: "2026-03-23", end: "2026-03-27"}
+  evaluation: {start: "2026-04-01", end: "2026-06-30"}
+
+study:
+  schema_version: formal-preregister-study-overlay-v1
+  study_id: formal_logic_intraday_feasibility_2026q2_v2
+  calibration_start: "2026-03-23"
+  calibration_end: "2026-03-27"
+  evaluation_start: "2026-04-01"
+  evaluation_end: "2026-06-30"
+  price_margin_end: "2026-06-30"
+  automatic_retain_reject: false
+  return_labels_read_during_calibration: false
+
+study_scope:
+  evaluation_ids: [intraday_open3m_vwap0944_0945_v1]
+  factor_window_ids: [open3m_v1]
+  factor_window_tokens: [win_0930_0933]
+  scope_change_reason: scope_narrowed_to_intraday_only_without_interrupting_calibration
+  calibration_execution_scope: dual_window_already_in_progress
+  formal_result_scope: intraday_only
+
+study_exclusions:
+  base_factor_ids: [f08, f09, f48, f49, f50, f53]
+  reason: "user_requested_skip_f08_f09_f48_f49_f50_f53_for_2026q2_formal_run"
+  expected_base_active_records: 201
+  expected_excluded_records: 27
+
+liquidity_turnover_reconstruction:
+  approval: user_instruction_2026-07-23
+  calibration_dates:
+    - "2026-03-23"
+    - "2026-03-24"
+    - "2026-03-25"
+    - "2026-03-26"
+    - "2026-03-27"
+  source_database: l1
+  source_tables: [daily_bar, share_structure]
+  join_keys: [order_book_id, date]
+  numerator: daily_bar.volume
+  denominator: share_structure.circulation_a
+  formula: daily_bar.volume / share_structure.circulation_a
+  unit: fraction
+  free_circulation_allowed: false
+  total_turnover_allowed: false
+  q2_backfill_allowed: false
+  semantic_validation: official_turnover_rate_example_rounding_match
+
+formal_calibration:
+  parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_intraday_2026q2_v2.yaml
+  return_labels_read: false
+  window_ids: [open3m_v1]

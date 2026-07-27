@@ -38,6 +38,10 @@ from algobench.formal_engine import (  # noqa: E402
     required_historical_baseline_kinds,
 )
 from algobench.formal_scorers import build_formal_scorer_registry  # noqa: E402
+from algobench.formal_parameter_semantics import (  # noqa: E402
+    INTRADAY_FEASIBILITY_STUDY_ID,
+    load_intraday_feasibility_study_document,
+)
 from algobench.historical_baselines import (  # noqa: E402
     BASELINE_KINDS,
     baseline_kind_statuses,
@@ -91,8 +95,21 @@ def _historical_dependency_inventory(
     )
 
 
-def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict[str, object]:
+def preflight_payload(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    phase: str = "calibration",
+) -> dict[str, object]:
     config = load_formal_study(study_config)
+    feasibility_contract = (
+        load_intraday_feasibility_study_document(
+            config.source_path,
+            phase=phase,
+        )
+        if config.study_id == INTRADAY_FEASIBILITY_STUDY_ID
+        else None
+    )
     document = load_preregister_document(config.registry)
     selection = select_study_registry(document)
     document = apply_study_exclusions(document)
@@ -119,7 +136,7 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
         text=True,
         encoding="utf-8",
     ).stdout.splitlines()
-    return {
+    payload = {
         "schema_version": "formal-logic-study-preflight-v1",
         "study_id": config.study_id,
         "revision": git_revision(),
@@ -194,6 +211,15 @@ def preflight_payload(study_config: str | Path, output_root: str | Path) -> dict
         "automatic_retain_reject": False,
         "return_labels_read_during_calibration": False,
     }
+    if feasibility_contract is not None:
+        payload.update(
+            {
+                "candidate_pairing": feasibility_contract["candidate_pairing"],
+                "response": feasibility_contract["response"],
+                "execution_phase": phase,
+            }
+        )
+    return payload
 
 
 def completed_panel_dates(
@@ -1295,13 +1321,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pre-notebook-result", type=Path)
     parser.add_argument("--notebook-manifest", type=Path)
     parser.add_argument("--error")
+    parser.add_argument(
+        "--phase",
+        choices=("calibration", "evaluation"),
+        default="calibration",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "preflight":
-        payload = preflight_payload(args.study_config, args.output_root)
+        payload = preflight_payload(
+            args.study_config,
+            args.output_root,
+            phase=args.phase,
+        )
         if args.json_output is not None:
             atomic_write_json(payload, args.json_output)
         print(json.dumps(payload, ensure_ascii=True, sort_keys=True))

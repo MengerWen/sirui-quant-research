@@ -39,6 +39,18 @@ STUDY_CONFIG = (
     / "configs"
     / "formal_logic_intraday_2026q2.yaml"
 )
+FEASIBILITY_STUDY_CONFIG = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_feasibility_2026q2_v2.yaml"
+)
+FEASIBILITY_REGISTRY = (
+    REPO_ROOT
+    / "PLAN"
+    / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"
+)
 
 
 def _load_handoff():
@@ -69,6 +81,17 @@ def test_intraday_runner_executes_only_the_selected_formal_binding():
     assert "--watchdog-timeout 7200" in text
     assert "--watchdog-cpu-progress" in text
     assert "--watchdog-cpu-min-delta-seconds 1" in text
+
+
+def test_v2_feasibility_binding_is_intraday_only_and_loadable():
+    study = load_formal_study(FEASIBILITY_STUDY_CONFIG)
+
+    assert study.study_id == "formal_logic_intraday_feasibility_2026q2_v2"
+    assert study.evaluation_ids == (
+        "intraday_open3m_vwap0944_0945_v1",
+    )
+    assert study.registry == FEASIBILITY_REGISTRY.resolve()
+    assert study.scope_inventory.active_window_tokens == ("win_0930_0933",)
 
 
 def test_response_canary_is_label_free_fresh_and_uses_all_registered_specs():

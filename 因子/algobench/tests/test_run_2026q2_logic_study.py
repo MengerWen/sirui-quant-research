@@ -7,6 +7,7 @@ import sys
 
 import pandas as pd
 import pytest
+import yaml
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog
@@ -25,6 +26,13 @@ EVALUATION_CONFIG = (
     / "algobench"
     / "configs"
     / "formal_evaluation_windows_v1.yaml"
+)
+INTRADAY_FEASIBILITY_STUDY = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_feasibility_2026q2_v2.yaml"
 )
 
 
@@ -54,6 +62,25 @@ def test_runner_is_continuous_and_has_no_human_gate_tokens():
     assert "step7a_preflight.sh" not in text
     assert "step7a_canary.sh" not in text
     assert "step7a_formal.sh" not in text
+
+
+def test_intraday_feasibility_study_freezes_open3m_candidate_contract():
+    study = yaml.safe_load(
+        INTRADAY_FEASIBILITY_STUDY.read_text(encoding="utf-8")
+    )
+
+    assert study["evaluation_ids"] == [
+        "intraday_open3m_vwap0944_0945_v1"
+    ]
+    assert study["candidate_pairing"]["pair_candidate_window_seconds"] == 3.0
+    assert study["candidate_pairing"]["pair_candidate_window_events"] is None
+    assert study["candidate_pairing"]["sequence"] == "seq_both"
+    assert study["response"]["response_lookback_seconds"] == 1.0
+    assert study["calibration"]["return_labels_read"] is False
+    assert study["calibration"]["placebo_enabled"] is False
+    assert study["evaluation"]["evaluation_ids"] == [
+        "intraday_open3m_vwap0944_0945_v1"
+    ]
 
 
 def test_runner_contains_the_frozen_dual_window_sequence():

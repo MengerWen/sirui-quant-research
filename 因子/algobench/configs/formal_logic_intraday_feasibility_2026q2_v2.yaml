@@ -1,0 +1,73 @@
+schema_version: formal-logic-eval-study-v1
+study_id: formal_logic_intraday_feasibility_2026q2_v2
+evaluation_id: intraday_open3m_vwap0944_0945_v1
+factor_window_id: open3m_v1
+factor_window_token: win_0930_0933
+pair_schema: pair_candidates_v3
+candidate_gate_schema: candidate_gate_calibration_v1
+frozen_parameter_schema: formal_kernel_params_intraday_gate_v2
+
+candidate_pairing:
+  pair_candidate_window_seconds: 3.0
+  pair_candidate_window_events: null
+  quantity_gate_fraction: pending_calibration
+  limit_price_gate_ticks: pending_calibration
+  quantity_reference: best_of_cancelled_or_residual
+  price_lane_semantics: limit_tick_or_special_marketable_v1
+  sequence: seq_both
+
+response:
+  response_lookback_seconds: 1.0
+  action_anchor: first_of_cancel_or_replacement_submit
+
+calibration:
+  start: "2026-03-23"
+  end: "2026-03-27"
+  phase: calibration
+  train_artifact_mode: sufficient
+  pair_scoring_mode: stream
+  event_replay_mode: fused
+  selection_dates: ["2026-03-23", "2026-03-24", "2026-03-25"]
+  stability_dates: ["2026-03-26", "2026-03-27"]
+  return_labels_read: false
+  placebo_enabled: false
+
+evaluation:
+  start: "2026-04-01"
+  end: "2026-06-30"
+  phase: evaluation
+  train_artifact_mode: sufficient
+  pair_scoring_mode: stream
+  event_replay_mode: fused
+  evaluation_ids: [intraday_open3m_vwap0944_0945_v1]
+
+price_margin_end: "2026-06-30"
+evaluation_config: 因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml
+registry: PLAN/factor_preregister_2026q2_intraday_feasibility_v2.yaml
+parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_intraday_2026q2_v2.yaml
+evaluation_ids:
+  - intraday_open3m_vwap0944_0945_v1
+
+scope_change:
+  reason: scope_narrowed_to_intraday_only_without_interrupting_calibration
+  calibration_execution_scope: dual_window_already_in_progress
+  formal_result_scope: intraday_only
+  source_window_id: open3m_v1
+  source_window_token: win_0930_0933
+  interday_calibration_artifacts:
+    status: excluded
+    reason: not_selected_by_final_study_scope
+
+automatic_retain_reject: false
+return_labels_read_during_calibration: false
+
+resources:
+  workers: 2
+  compute_workers: 16
+  compute_queue_depth: 32
+  parser_threads: 4
+  materialized_day_limit: 2
+  worker_internal_threads: 1
+  memory_max: 100G
+  watchdog_timeout_seconds: 7200
+  watchdog_cpu_progress: true

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+import algobench.formal_parameter_semantics as parameter_semantics
 from algobench.formal_parameter_semantics import (
     load_parameter_semantics,
     validate_parameter_semantics,
@@ -25,6 +26,20 @@ SEMANTICS = (
     / "formal_parameter_semantics_v1.yaml"
 )
 Q2_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+INTRADAY_V2_SEMANTICS = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_parameter_semantics_intraday_2026q2_v2.yaml"
+)
+INTRADAY_V2_STUDY = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_feasibility_2026q2_v2.yaml"
+)
 
 
 def test_parameter_inventory_freezes_thresholds_and_fallback_ladders():
@@ -117,3 +132,51 @@ def test_study_excluded_pending_parameters_do_not_block_q2():
     assert resolved["params_set49"]["theta_time"] == "pending_calibration"
     assert resolved["params_set50"]["theta_time"] == "pending_calibration"
     assert resolved["params_set53"]["theta_time"] == "pending_calibration"
+
+
+def test_intraday_v2_semantics_register_candidate_gate_parameters():
+    config = load_parameter_semantics(INTRADAY_V2_SEMANTICS)
+    parameters = config.document["parameters"]
+
+    assert config.window_ids == ("open3m_v1",)
+    assert parameters["pair_candidate_window_seconds"] == {
+        "consumers": ["CandidateGateConfig.pair_horizon_seconds"],
+        "formula_sources": ["absolute_cancel_replacement_time_gate"],
+        "raw_columns": ["abs_delta_t_seconds"],
+        "unit": "seconds",
+        "calibrator": "fixed_three_seconds",
+        "window_scope": "open3m_v1",
+        "fallback": "fail_closed",
+        "eligibility_parameter": True,
+        "frozen_value": 3.0,
+    }
+    assert parameters["pair_candidate_window_events"]["frozen_value"] is None
+    assert parameters["pair_candidate_window_events"]["eligibility_parameter"] is False
+    assert (
+        parameters["quantity_gate_fraction"]["calibrator"]
+        == "candidate_gate_pareto_knee_v1"
+    )
+    assert (
+        parameters["limit_price_gate_ticks"]["calibrator"]
+        == "candidate_gate_pareto_knee_v1"
+    )
+    assert parameters["response_lookback_seconds"]["frozen_value"] == 1.0
+
+
+def test_intraday_v2_pending_candidate_gates_fail_closed_for_evaluation():
+    study = parameter_semantics.load_intraday_feasibility_study_document(
+        INTRADAY_V2_STUDY,
+        phase="calibration",
+    )
+    assert study["candidate_pairing"]["quantity_gate_fraction"] == (
+        "pending_calibration"
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="evaluation requires frozen quantity_gate_fraction",
+    ):
+        parameter_semantics.load_intraday_feasibility_study_document(
+            INTRADAY_V2_STUDY,
+            phase="evaluation",
+        )
