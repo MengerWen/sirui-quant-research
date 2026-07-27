@@ -48,6 +48,7 @@ from .formal_aggregation import (
     factor_observability,
 )
 from .formal_lifecycle import build_formal_lifecycle
+from .formal_candidate_gates import CandidateGateConfig
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .formal_naming import render_formal_column_for_window
 from .formal_preregister_loader import apply_study_exclusions, load_preregister_document
@@ -689,6 +690,8 @@ class EngineConfig:
     kernel_floor: float = 0.01
     pair_candidate_window_seconds: float = 3.0
     pair_candidate_window_events: int | None = None
+    quantity_gate_fraction: float | None = None
+    limit_price_gate_ticks: int | None = None
     response_lookback_seconds: float = 1.0
     phase: str = "all"
     train_artifact_mode: str = "full"
@@ -739,6 +742,23 @@ class EngineConfig:
                     "or None"
                 )
         object.__setattr__(self, "pair_candidate_window_events", pair_events)
+        gate_config = CandidateGateConfig(
+            pair_horizon_seconds=self.pair_candidate_window_seconds,
+            event_horizon=pair_events,
+            quantity_gate_fraction=self.quantity_gate_fraction,
+            limit_price_gate_ticks=self.limit_price_gate_ticks,
+            response_lookback_seconds=self.response_lookback_seconds,
+        )
+        object.__setattr__(
+            self,
+            "quantity_gate_fraction",
+            gate_config.quantity_gate_fraction,
+        )
+        object.__setattr__(
+            self,
+            "limit_price_gate_ticks",
+            gate_config.limit_price_gate_ticks,
+        )
         object.__setattr__(
             self,
             "response_lookback_seconds",
@@ -801,6 +821,8 @@ class EngineConfig:
             "kernel_floor": self.kernel_floor,
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
+            "quantity_gate_fraction": self.quantity_gate_fraction,
+            "limit_price_gate_ticks": self.limit_price_gate_ticks,
             "response_lookback_seconds": self.response_lookback_seconds,
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
@@ -866,6 +888,7 @@ def _produce_pair_candidate_source(
     source_events: pd.DataFrame | None = None,
     max_wall_seconds: float = 3.0,
     max_event_count: int | None = None,
+    candidate_gate_config: CandidateGateConfig | None = None,
     date: str,
     code: str,
     window_token: str | None = None,
@@ -900,6 +923,7 @@ def _produce_pair_candidate_source(
         source_events=source_events,
         max_wall_seconds=max_wall_seconds,
         max_event_count=max_event_count,
+        candidate_gate_config=candidate_gate_config,
         date=date,
         code=code,
     )
@@ -956,6 +980,9 @@ def build_shared_artifacts(
     event_replay_mode: str = "legacy",
     pair_candidate_window_seconds: float = 3.0,
     pair_candidate_window_events: int | None = None,
+    quantity_gate_fraction: float | None = None,
+    limit_price_gate_ticks: int | None = None,
+    response_lookback_seconds: float = 1.0,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     pair_candidate_sinks: Sequence[object] = (),
@@ -971,6 +998,13 @@ def build_shared_artifacts(
     window = window_spec or default_factor_window_spec()
     if not isinstance(window, FactorWindowSpec):
         raise TypeError("window_spec must be a FactorWindowSpec")
+    candidate_gate_config = CandidateGateConfig(
+        pair_horizon_seconds=pair_candidate_window_seconds,
+        event_horizon=pair_candidate_window_events,
+        quantity_gate_fraction=quantity_gate_fraction,
+        limit_price_gate_ticks=limit_price_gate_ticks,
+        response_lookback_seconds=response_lookback_seconds,
+    )
     phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
     phase_started = time.perf_counter()
     canonical_events = canonicalize_event_block(events, window_spec=window)
@@ -1120,6 +1154,7 @@ def build_shared_artifacts(
             source_events=windows.evidence_events,
             max_wall_seconds=pair_candidate_window_seconds,
             max_event_count=pair_candidate_window_events,
+            candidate_gate_config=candidate_gate_config,
             date=identity["date"],
             code=identity["code"],
             window_token=window.output_token,
@@ -1480,6 +1515,9 @@ class FormalFactorEngine:
                 event_replay_mode=self.config.event_replay_mode,
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
+                quantity_gate_fraction=self.config.quantity_gate_fraction,
+                limit_price_gate_ticks=self.config.limit_price_gate_ticks,
+                response_lookback_seconds=self.config.response_lookback_seconds,
                 historical_baselines=historical_baselines,
                 required_artifacts=required,
                 pair_candidate_staging_path=(

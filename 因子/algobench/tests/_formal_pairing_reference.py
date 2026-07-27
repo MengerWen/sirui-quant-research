@@ -12,6 +12,11 @@ from typing import Mapping
 
 import pandas as pd
 
+from algobench.formal_candidate_gates import (
+    CandidateGateConfig,
+    evaluate_price_gate,
+    quantity_gate_distances,
+)
 
 REFERENCE_SCHEMA_VERSION = "pair_candidates_v1"
 REFERENCE_COLUMNS = (
@@ -87,11 +92,16 @@ def reference_build_pair_candidates(
     source_events: pd.DataFrame | None = None,
     max_wall_seconds: float = 300.0,
     max_event_count: int = 100_000,
+    candidate_gate_config: CandidateGateConfig | None = None,
 ) -> pd.DataFrame:
     """Return the frozen scalar v1 candidate table from revision ``bbb9125``."""
 
     wall_limit = _positive(max_wall_seconds, "max_wall_seconds")
     event_limit = _positive_integer(max_event_count, "max_event_count")
+    gate_config = candidate_gate_config or CandidateGateConfig(
+        pair_horizon_seconds=wall_limit,
+        event_horizon=event_limit,
+    )
     _require_columns(
         lifecycle,
         {
@@ -202,8 +212,52 @@ def reference_build_pair_candidates(
                 replacement_qty = _optional_non_negative(replacement.submit_qty)
                 if replacement_qty is None or replacement_qty <= 0:
                     continue
+                quantity_gate = quantity_gate_distances(
+                    replacement_qty,
+                    cancelled_event_qty,
+                    remaining_before,
+                )
+                if not math.isfinite(quantity_gate.fraction):
+                    continue
+                if (
+                    gate_config.quantity_gate_fraction is not None
+                    and quantity_gate.fraction
+                    > gate_config.quantity_gate_fraction
+                ):
+                    continue
                 old_price = _optional_positive(old.submit_price_tick)
                 new_price = _optional_positive(replacement.submit_price_tick)
+                opponent = (
+                    getattr(replacement, "pre_best_ask_tick", math.nan)
+                    if old_side == "B"
+                    else getattr(
+                        replacement,
+                        "pre_best_bid_tick",
+                        math.nan,
+                    )
+                )
+                price_gate = evaluate_price_gate(
+                    side=old_side,
+                    cancel_ord_type=getattr(old, "ord_type", ""),
+                    replacement_ord_type=getattr(
+                        replacement, "ord_type", ""
+                    ),
+                    cancel_price_tick=old.submit_price_tick,
+                    replacement_price_tick=replacement.submit_price_tick,
+                    replacement_best_opponent_tick_pre=opponent,
+                    replacement_effective_price_tick_pre=getattr(
+                        replacement,
+                        "effective_price_tick_pre",
+                        math.nan,
+                    ),
+                    limit_price_gate_ticks=(
+                        gate_config.limit_price_gate_ticks
+                        if gate_config.limit_price_gate_ticks is not None
+                        else 2**31 - 1
+                    ),
+                )
+                if not price_gate.accepted:
+                    continue
                 spread = spread_by_cancel.get((cancel_seq, int(old.order_id)), math.nan)
                 price_values = _price_components(old_side, old_price, new_price, spread)
                 signed_event_distance = (

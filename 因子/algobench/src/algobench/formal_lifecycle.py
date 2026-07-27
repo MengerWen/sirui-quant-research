@@ -33,6 +33,9 @@ FORMAL_LIFECYCLE_COLUMNS = (
     "ord_type",
     "submit_price_tick",
     "submit_qty",
+    "pre_best_bid_tick",
+    "pre_best_ask_tick",
+    "effective_price_tick_pre",
     "amount_reference_price_tick_pre",
     "amount_reference_reason_pre",
     "count_eligible_pre",
@@ -696,6 +699,21 @@ def _materialize(
         "ord_type": ledger.ord_type,
         "submit_price_tick": ledger.submit_price_tick,
         "submit_qty": ledger.submit_qty,
+        "pre_best_bid_tick": (
+            ledger.pre_best_bid_tick
+            if ledger.pre_best_bid_tick is not None
+            else pd.NA
+        ),
+        "pre_best_ask_tick": (
+            ledger.pre_best_ask_tick
+            if ledger.pre_best_ask_tick is not None
+            else pd.NA
+        ),
+        "effective_price_tick_pre": (
+            ledger.amount_reference_price_tick_pre
+            if ledger.amount_reference_price_tick_pre is not None
+            else pd.NA
+        ),
         "amount_reference_price_tick_pre": (
             ledger.amount_reference_price_tick_pre
             if ledger.amount_reference_price_tick_pre is not None

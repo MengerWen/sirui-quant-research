@@ -265,8 +265,11 @@ def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):
                 "submit_ts": start,
                 "side": "B",
                 "ord_type": "L",
-                "submit_price_tick": 100.0,
-                "submit_qty": 100.0,
+                    "submit_price_tick": 100.0,
+                    "submit_qty": 100.0,
+                    "pre_best_bid_tick": 99.0,
+                    "pre_best_ask_tick": 1000.0,
+                    "effective_price_tick_pre": 100.0,
                 "trade_events": [],
                 "cancel_events": [
                     {
@@ -288,8 +291,11 @@ def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):
                     "submit_ts": start + pd.Timedelta(milliseconds=10 + order_id),
                     "side": "B",
                     "ord_type": "L",
-                    "submit_price_tick": 100.0 + order_id,
-                    "submit_qty": 100.0,
+                        "submit_price_tick": 100.0 + order_id,
+                        "submit_qty": 100.0,
+                        "pre_best_bid_tick": 99.0,
+                        "pre_best_ask_tick": 1000.0,
+                        "effective_price_tick_pre": 100.0 + order_id,
                     "trade_events": [],
                     "cancel_events": [],
                 }

@@ -11,6 +11,7 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
     PAIR_CANDIDATE_BASE_COLUMNS,
+    PAIR_CANDIDATE_BASE_COLUMNS_V2,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -60,6 +61,9 @@ def _order(
         "ord_type": "L",
         "submit_price_tick": price,
         "submit_qty": qty,
+        "pre_best_bid_tick": 98,
+        "pre_best_ask_tick": 102,
+        "effective_price_tick_pre": price,
         "trade_events": trades,
         "cancel_events": cancels,
     }
@@ -136,7 +140,16 @@ def test_shared_columnar_view_reproduces_pandas_hash_without_frame_conversion():
         },
     )
     canonical = pd.DataFrame(
-        {column: view.array(column) for column in PAIR_CANDIDATE_CANONICAL_COLUMNS}
+            {
+                column: view.array(column)
+                for column in (
+                    *PAIR_CANDIDATE_BASE_COLUMNS_V2,
+                    *PAIR_CANDIDATE_DERIVED_COLUMNS,
+                    "schema_version",
+                    "date",
+                    "code",
+                )
+            }
     )
     expected = (
         pd.util.hash_pandas_object(canonical, index=False)
@@ -144,7 +157,15 @@ def test_shared_columnar_view_reproduces_pandas_hash_without_frame_conversion():
         .tobytes()
     )
 
-    assert view.pandas_row_hash_bytes(PAIR_CANDIDATE_CANONICAL_COLUMNS) == expected
+    assert view.pandas_row_hash_bytes(
+        (
+            *PAIR_CANDIDATE_BASE_COLUMNS_V2,
+            *PAIR_CANDIDATE_DERIVED_COLUMNS,
+            "schema_version",
+            "date",
+            "code",
+        )
+    ) == expected
     first = view.array("abs_delta_t_seconds")
     assert view.array("abs_delta_t_seconds") is first
     assert not first.flags.writeable
@@ -301,7 +322,7 @@ def test_component_table_parquet_round_trip_preserves_schema_and_values(tmp_path
     assert tuple(restored.columns) == PAIR_CANDIDATE_CANONICAL_COLUMNS
     assert PAIR_CANDIDATE_COLUMNS == REFERENCE_COLUMNS
     assert_frame_equal(restored, original, check_like=False)
-    assert restored.attrs["pair_candidate_schema_version"] == "pair_candidates_v2"
+    assert restored.attrs["pair_candidate_schema_version"] == "pair_candidates_v3"
 
 
 @pytest.mark.parametrize("p", [0.5, 1.0, 2.0])

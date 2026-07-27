@@ -8,6 +8,7 @@ from dataclasses import dataclass
 TRAIN_ARTIFACT_MODES = ("full", "shadow", "sufficient")
 PAIR_SCORING_MODES = ("store", "shadow", "stream")
 PAIR_EXECUTION_PHASES = ("train", "all", "score", "validation", "holdout")
+ACTIVE_PAIR_SCHEMA_VERSION = "pair_candidates_v3"
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class PairExecutionPlan:
     create_reducer_sink: bool
     persist_full_pairs: bool
     require_exact_shadow_compare: bool
+    required_pair_schema_version: str = ACTIVE_PAIR_SCHEMA_VERSION
     failure_reason: str | None = None
 
     @property

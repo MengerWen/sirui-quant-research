@@ -8,6 +8,7 @@ from pandas.testing import assert_frame_equal
 import pytest
 
 import algobench.formal_pairing as pairing
+from algobench.formal_candidate_gates import CandidateGateConfig
 from algobench.formal_artifact_commit import (
     begin_artifact_generation,
     resolve_artifact_components,
@@ -49,6 +50,9 @@ def _order(
         "ord_type": "L",
         "submit_price_tick": price,
         "submit_qty": qty,
+        "pre_best_bid_tick": 98,
+        "pre_best_ask_tick": 102,
+        "effective_price_tick_pre": price,
         "trade_events": trades or [],
         "cancel_events": cancels or [],
     }
@@ -120,8 +124,8 @@ def test_frozen_reference_matches_bbb9125_random_small_inputs():
             max_event_count=50,
         )
         assert_frame_equal(
-            actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
-            expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
+            actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2)],
+            expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2)],
             check_like=False,
             check_exact=True,
         )
@@ -133,7 +137,7 @@ def test_frozen_reference_matches_bbb9125_random_small_inputs():
         )
         assert actual["schema_version"].unique().tolist() in (
             [],
-            ["pair_candidates_v2"],
+            ["pair_candidates_v3"],
         )
         assert actual["date"].tolist() == expected["date"].tolist()
         assert actual["code"].tolist() == expected["code"].tolist()
@@ -455,8 +459,8 @@ def test_columnar_builder_matches_reference_across_multiple_output_batches(tmp_p
     ):
         assert value >= 0.0
     assert_frame_equal(
-        actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
-        expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS)],
+        actual[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2)],
+        expected[list(pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2)],
         check_like=False,
         check_exact=True,
     )
@@ -628,7 +632,7 @@ def test_grouped_window_pruning_matches_reference_with_mixed_segments(tmp_path):
     )
 
     comparable = [
-        *pairing.PAIR_CANDIDATE_BASE_COLUMNS,
+        *pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2,
         *pairing.PAIR_CANDIDATE_DERIVED_COLUMNS,
         "date",
         "code",
@@ -675,6 +679,64 @@ def test_build_time_replacement_ids_do_not_read_back_parquet(
     )
 
     assert store.replacement_order_ids().tolist() == [2, 3]
+
+
+def test_quantity_and_price_gates_run_before_overlap_lookup(
+    tmp_path,
+    monkeypatch,
+):
+    lifecycle = pd.DataFrame(
+        [
+            _order(
+                1,
+                10,
+                1_000,
+                qty=100,
+                cancels=[_cancel(100, 10_000, 100, 0)],
+            ),
+            *[
+                _order(
+                    order_id,
+                    100 + order_id,
+                    10_000 + order_id,
+                    qty=10 if order_id <= 91 else 100,
+                    price=100,
+                )
+                for order_id in range(2, 102)
+            ],
+        ]
+    )
+    observed_overlap_rows: list[int] = []
+    original = pairing._overlap_from_csr
+
+    def observed(*args, replacement_positions, cancel_seq, **kwargs):
+        observed_overlap_rows.append(len(replacement_positions))
+        return original(
+            *args,
+            replacement_positions=replacement_positions,
+            cancel_seq=cancel_seq,
+            **kwargs,
+        )
+
+    monkeypatch.setattr(pairing, "_overlap_from_csr", observed)
+    store = pairing.build_pair_candidate_store(
+        lifecycle,
+        _prestate(100, 1),
+        staging_path=tmp_path / "gated.parquet",
+        candidate_gate_config=CandidateGateConfig(
+            pair_horizon_seconds=3.0,
+            quantity_gate_fraction=0.01,
+            limit_price_gate_ticks=0,
+        ),
+    )
+
+    assert observed_overlap_rows == [10]
+    assert store.stats.raw_pair_count == 100
+    assert store.stats.pair_qty_gate_rejected_count == 90
+    assert store.stats.pair_gate_accepted_count == 10
+    assert store.stats.overlap_checked_count == 10
+    assert store.stats.candidate_row_count == 10
+    assert store.stats.pair_gate_seconds >= 0.0
 
 
 def test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base():

@@ -6,6 +6,7 @@ import pandas as pd
 from pandas.testing import assert_frame_equal
 import pyarrow.parquet as pq
 import pytest
+from algobench.formal_candidate_gates import CandidateGateConfig
 
 
 def test_pair_candidate_v2_api_contract_is_exposed():
@@ -16,6 +17,9 @@ def test_pair_candidate_v2_api_contract_is_exposed():
         "PAIR_CANDIDATE_FILE_METADATA_KEYS",
         "PAIR_CANDIDATE_ARROW_SCHEMA_V1",
         "PAIR_CANDIDATE_ARROW_SCHEMA_V2",
+        "PAIR_CANDIDATE_ARROW_SCHEMA_V3",
+        "PAIR_CANDIDATE_SCHEMA_VERSION_V2",
+        "PAIR_CANDIDATE_GATE_COLUMNS",
         "PairCandidateBatchConfig",
         "PairCandidateBuildStats",
         "PairCandidateStore",
@@ -63,6 +67,45 @@ def _v2_frame() -> pd.DataFrame:
     return frame
 
 
+def _v3_metadata() -> dict[str, object]:
+    config = CandidateGateConfig(
+        pair_horizon_seconds=3.0,
+        quantity_gate_fraction=1.0,
+        limit_price_gate_ticks=10,
+    )
+    return {
+        "pair_candidate_window_seconds": 3.0,
+        "pair_candidate_window_events": None,
+        "quantity_gate_fraction": 1.0,
+        "limit_price_gate_ticks": 10,
+        "response_lookback_seconds": 1.0,
+        "factor_window_id": "open3m_v1",
+        "factor_window_spec_hash": "window-hash",
+        "candidate_gate_config_hash": config.config_hash,
+    }
+
+
+def _v3_frame() -> pd.DataFrame:
+    frame = _v2_frame().copy()
+    frame["schema_version"] = "pair_candidates_v3"
+    config_hash = str(_v3_metadata()["candidate_gate_config_hash"])
+    frame["cancel_ord_type"] = ["L", "L"]
+    frame["replacement_ord_type"] = ["L", "M"]
+    frame["replacement_best_opponent_tick_pre"] = [103.0, np.nan]
+    frame["replacement_effective_price_tick_pre"] = [101.0, np.nan]
+    frame["qty_gate_distance_fraction"] = [0.0, 1.0]
+    frame["qty_log_distance_best"] = [0.0, np.log(2.0)]
+    frame["qty_reference_selected"] = ["cancelled", "cancelled"]
+    frame["price_gate_lane"] = [
+        "limit_tick",
+        "special_or_marketable",
+    ]
+    frame["price_gate_distance_ticks"] = [1.0, np.nan]
+    frame["replacement_marketability"] = [np.nan, 1.0]
+    frame["candidate_gate_config_hash"] = config_hash
+    return frame
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -87,7 +130,10 @@ def test_v2_store_round_trip_projects_batches_and_keeps_row_schema_compact(tmp_p
     assert store.date == "2024-01-02"
     assert store.code == "000001"
     assert store.stats.candidate_row_count == 2
-    assert tuple(pq.ParquetFile(path).schema_arrow.names) == pairing.PAIR_CANDIDATE_BASE_COLUMNS
+    assert (
+        tuple(pq.ParquetFile(path).schema_arrow.names)
+        == pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2
+    )
     assert not (
         set(pairing.PAIR_CANDIDATE_DERIVED_COLUMNS)
         | set(pairing.PAIR_CANDIDATE_FILE_METADATA_KEYS)
@@ -124,9 +170,14 @@ def test_v2_store_round_trip_projects_batches_and_keeps_row_schema_compact(tmp_p
     assert pd.concat(cancel_first)["replacement_order_id"].tolist() == [2]
 
     restored = store.to_frame(include_derived=True, include_file_metadata=True)
+    canonical_v2 = (
+        *pairing.PAIR_CANDIDATE_BASE_COLUMNS_V2,
+        *pairing.PAIR_CANDIDATE_DERIVED_COLUMNS,
+        *pairing.PAIR_CANDIDATE_FILE_METADATA_KEYS,
+    )
     assert_frame_equal(
-        restored[list(pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS)],
-        frame[list(pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        restored[list(canonical_v2)],
+        frame[list(canonical_v2)],
         check_like=False,
         check_dtype=True,
         check_exact=True,
@@ -176,19 +227,55 @@ def test_v2_projection_avoids_legacy_pandas_path_and_derives_only_on_demand(
     assert physical[0].column(0).to_pylist() == [2, 3]
 
 
-def test_store_finalize_moves_owned_staging_and_close_never_deletes_final(tmp_path):
+def test_v3_metadata_and_row_gate_hash_mismatch_fail_closed(tmp_path):
+    valid = tmp_path / "valid-v3.parquet"
+    tampered = tmp_path / "tampered-v3.parquet"
+    pairing.write_pair_candidates(
+        _v3_frame(),
+        valid,
+        artifact_metadata=_v3_metadata(),
+    )
+    table = pq.read_table(valid)
+    metadata = dict(table.schema.metadata or {})
+    metadata[
+        b"algobench.pair_candidates.candidate_gate_config_hash"
+    ] = b"0" * 64
+    pq.write_table(table.replace_schema_metadata(metadata), tampered)
+
+    with pytest.raises(
+        ValueError,
+        match="candidate_gate_config_hash mismatch",
+    ):
+        pairing.read_pair_candidate_store(tampered)
+
+
+def test_v2_reader_does_not_invent_v3_gate_columns(tmp_path):
+    path = tmp_path / "v2.parquet"
+    pairing.write_pair_candidates(_v2_frame(), path)
+    store = pairing.read_pair_candidate_store(path)
+
+    with pytest.raises(KeyError, match="does not provide"):
+        list(
+            store.iter_record_batches(
+                columns=["candidate_gate_config_hash"]
+            )
+        )
+
+
+def test_v2_store_is_read_only_and_cannot_be_finalized_as_v3(tmp_path):
     staging = tmp_path / "staging.parquet"
     final = tmp_path / "final.parquet"
     pairing.write_pair_candidates(_v2_frame(), staging)
     store = pairing.read_pair_candidate_store(staging)
     store._owns_path = True
 
-    pairing.write_pair_candidates(store, final)
-    assert final.is_file()
-    assert not staging.exists()
+    with pytest.raises(ValueError, match="only pair_candidates_v3"):
+        pairing.write_pair_candidates(store, final)
+    assert staging.is_file()
+    assert not final.exists()
 
     store.close()
-    assert final.is_file()
+    assert not staging.exists()
 
 
 def test_failed_v2_write_does_not_replace_existing_final(tmp_path):

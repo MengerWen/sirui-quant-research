@@ -151,10 +151,11 @@ def test_event_replay_mode_is_part_of_day_fingerprint():
         "create_parquet_sink": False,
         "create_calibration_sink": True,
         "create_reducer_sink": False,
-        "persist_full_pairs": False,
-        "require_exact_shadow_compare": False,
-        "failure_reason": None,
-    }
+            "persist_full_pairs": False,
+            "require_exact_shadow_compare": False,
+            "required_pair_schema_version": "pair_candidates_v3",
+            "failure_reason": None,
+        }
 
 
 def test_response_execution_mode_is_part_of_day_fingerprint():
@@ -574,7 +575,7 @@ class _FakeScheduler:
                             "pair_candidate_max_output_batch_rows": 7,
                             "pair_candidate_build_seconds": 0.02,
                             "pair_candidate_store_mode": "parquet",
-                            "pair_candidate_schema_version": "pair_candidates_v2",
+                            "pair_candidate_schema_version": "pair_candidates_v3",
                             "pair_candidate_persisted_column_count": 15,
                             "pair_candidate_derived_column_count": 6,
                             "pair_candidate_segment_rejected_count": 3,
@@ -1309,8 +1310,8 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         assert telemetry["pair_candidate_max_stock_arrow_bytes"] == 1200
         assert telemetry["pair_candidate_max_output_batch_rows"] == 7
         assert telemetry["pair_candidate_batch_bound_respected"] is True
-        assert telemetry["pair_candidate_schema_version"] == "pair_candidates_v2"
-        assert telemetry["pair_candidate_persisted_column_count"] == 15
+        assert telemetry["pair_candidate_schema_version"] == "pair_candidates_v3"
+        assert telemetry["pair_candidate_persisted_column_count"] == 26
         assert telemetry["pair_candidate_derived_column_count"] == 6
         assert telemetry["pair_candidate_segment_rejected_count"] == 6
         assert telemetry["pair_candidate_missing_segment_rejected_count"] == 2
@@ -1361,6 +1362,7 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "create_reducer_sink": False,
             "persist_full_pairs": True,
             "require_exact_shadow_compare": False,
+            "required_pair_schema_version": "pair_candidates_v3",
             "failure_reason": None,
         }
         assert {

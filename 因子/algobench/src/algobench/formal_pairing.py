@@ -29,10 +29,13 @@ from .formal_artifact_commit import (
     ArtifactGeneration,
     resolve_artifact_components,
 )
+from .formal_candidate_gates import CandidateGateConfig
 
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
-PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v2"
+PAIR_CANDIDATE_SCHEMA_VERSION_V2 = "pair_candidates_v2"
+PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v3"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V2 = "pair_candidate_fingerprint_v2"
+PAIR_CANDIDATE_FINGERPRINT_VERSION_V3 = "pair_candidate_fingerprint_v3"
 DEFAULT_SEGMENT_ID = "continuous_0930_1030"
 PAIR_CANDIDATE_COLUMNS_V1 = (
     "schema_version",
@@ -70,7 +73,7 @@ PAIR_CANDIDATE_COLUMNS_V1 = (
     "replace_traded_before_cancel",
 )
 PAIR_CANDIDATE_COLUMNS = PAIR_CANDIDATE_COLUMNS_V1
-PAIR_CANDIDATE_BASE_COLUMNS = (
+PAIR_CANDIDATE_BASE_COLUMNS_V2 = (
     "channel_no",
     "cancel_order_id",
     "cancel_seq",
@@ -86,6 +89,23 @@ PAIR_CANDIDATE_BASE_COLUMNS = (
     "old_price_tick",
     "directed_price_change_ticks",
     "cancel_spread_ticks_pre",
+)
+PAIR_CANDIDATE_GATE_COLUMNS = (
+    "cancel_ord_type",
+    "replacement_ord_type",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
+    "qty_gate_distance_fraction",
+    "qty_log_distance_best",
+    "qty_reference_selected",
+    "price_gate_lane",
+    "price_gate_distance_ticks",
+    "replacement_marketability",
+    "candidate_gate_config_hash",
+)
+PAIR_CANDIDATE_BASE_COLUMNS = (
+    *PAIR_CANDIDATE_BASE_COLUMNS_V2,
+    *PAIR_CANDIDATE_GATE_COLUMNS,
 )
 PAIR_CANDIDATE_DERIVED_COLUMNS = (
     "abs_delta_t_seconds",
@@ -127,6 +147,12 @@ _V1_FLOAT_COLUMNS = (
     "abs_price_diff_ticks",
     "cancel_spread_ticks_pre",
     "price_distance_spread_units",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
+    "qty_gate_distance_fraction",
+    "qty_log_distance_best",
+    "price_gate_distance_ticks",
+    "replacement_marketability",
 )
 
 
@@ -146,6 +172,9 @@ PAIR_CANDIDATE_ARROW_SCHEMA_V1 = pa.schema(
     [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_COLUMNS_V1]
 )
 PAIR_CANDIDATE_ARROW_SCHEMA_V2 = pa.schema(
+    [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS_V2]
+)
+PAIR_CANDIDATE_ARROW_SCHEMA_V3 = pa.schema(
     [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS]
 )
 _DERIVED_DEPENDENCIES = {
@@ -168,6 +197,10 @@ _AUDIT_METADATA_KEYS = (
     "replace_first_traded_count",
     "segment_rejected_count",
     "missing_segment_rejected_count",
+    "pair_qty_gate_rejected_count",
+    "pair_limit_price_gate_rejected_count",
+    "pair_special_price_unobservable_rejected_count",
+    "pair_gate_accepted_count",
 )
 _STATS_METADATA_KEYS = (
     "order_count",
@@ -190,7 +223,21 @@ _STATS_METADATA_KEYS = (
     "writer_open_seconds",
     "writer_close_seconds",
     "internal_finalize_seconds",
+    "pair_gate_seconds",
     *_AUDIT_METADATA_KEYS,
+)
+PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS = (
+    "schema_version",
+    "date",
+    "code",
+    "pair_candidate_window_seconds",
+    "pair_candidate_window_events",
+    "quantity_gate_fraction",
+    "limit_price_gate_ticks",
+    "response_lookback_seconds",
+    "factor_window_id",
+    "factor_window_spec_hash",
+    "candidate_gate_config_hash",
 )
 _PAIR_METADATA_PREFIX = "algobench.pair_candidates."
 
@@ -254,10 +301,15 @@ class PairCandidateBuildStats:
     writer_open_seconds: float
     writer_close_seconds: float
     internal_finalize_seconds: float
+    pair_gate_seconds: float
     replace_first_live_count: int
     replace_first_traded_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
+    pair_qty_gate_rejected_count: int
+    pair_limit_price_gate_rejected_count: int
+    pair_special_price_unobservable_rejected_count: int
+    pair_gate_accepted_count: int
     dispatch_seconds: float = 0.0
     sink_finish_seconds: float = 0.0
     fingerprint_seconds: float = 0.0
@@ -280,10 +332,17 @@ class PairCandidateBuildStats:
             self.basic_rejected_count
             + self.segment_rejected_count
             + self.missing_segment_rejected_count
+            + self.pair_qty_gate_rejected_count
+            + self.pair_limit_price_gate_rejected_count
+            + self.pair_special_price_unobservable_rejected_count
         )
         if self.raw_pair_count != early_rejected + self.overlap_checked_count:
             raise ValueError(
                 "raw pair funnel must equal early rejects plus overlap checks"
+            )
+        if self.pair_gate_accepted_count != self.overlap_checked_count:
+            raise ValueError(
+                "pair_gate_accepted_count must equal overlap_checked_count"
             )
 
 
@@ -304,6 +363,7 @@ class PairCandidateStore:
     _pair_reduction_result: object | None = None
     _pair_scoring_mode: str = "store"
     _stream_telemetry: Mapping[str, object] = field(default_factory=dict)
+    _metadata: Mapping[str, object] = field(default_factory=dict)
 
     @property
     def stream_telemetry(self) -> Mapping[str, object]:
@@ -313,6 +373,7 @@ class PairCandidateStore:
         self.path = Path(self.path)
         if self.schema_version not in {
             PAIR_CANDIDATE_SCHEMA_VERSION_V1,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V2,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             raise ValueError(f"unsupported pair candidate schema: {self.schema_version!r}")
@@ -332,10 +393,27 @@ class PairCandidateStore:
         phase_sink: Callable[[str, float], None] | None = None,
     ) -> Iterator[pa.RecordBatch]:
         self._ensure_open()
-        requested = tuple(columns) if columns is not None else PAIR_CANDIDATE_BASE_COLUMNS
-        unknown = sorted(set(requested) - set(PAIR_CANDIDATE_CANONICAL_COLUMNS))
+        default_columns = (
+            PAIR_CANDIDATE_BASE_COLUMNS_V2
+            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+            else PAIR_CANDIDATE_BASE_COLUMNS
+        )
+        requested = tuple(columns) if columns is not None else default_columns
+        allowed_columns = (
+            (
+                *PAIR_CANDIDATE_BASE_COLUMNS_V2,
+                *PAIR_CANDIDATE_DERIVED_COLUMNS,
+                *PAIR_CANDIDATE_FILE_METADATA_KEYS,
+            )
+            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+            else PAIR_CANDIDATE_CANONICAL_COLUMNS
+        )
+        unknown = sorted(set(requested) - set(allowed_columns))
         if unknown:
-            raise KeyError(f"unknown pair candidate columns: {unknown}")
+            raise KeyError(
+                f"{self.schema_version} does not provide pair candidate "
+                f"columns: {unknown}"
+            )
         size = self.batch_size if batch_size is None else _positive_integer(
             batch_size, "batch_size"
         )
@@ -346,13 +424,22 @@ class PairCandidateStore:
             column for column in requested if column in PAIR_CANDIDATE_FILE_METADATA_KEYS
         )
         physical = set(requested) - set(needs_metadata)
-        if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        if self.schema_version in {
+            PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+            PAIR_CANDIDATE_SCHEMA_VERSION,
+        }:
             physical -= set(needs_derived)
             for column in needs_derived:
                 physical.update(_DERIVED_DEPENDENCIES[column])
         physical_order = tuple(
             column
-            for column in PAIR_CANDIDATE_COLUMNS_V1
+            for column in (
+                PAIR_CANDIDATE_BASE_COLUMNS
+                if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+                else PAIR_CANDIDATE_BASE_COLUMNS_V2
+                if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+                else PAIR_CANDIDATE_COLUMNS_V1
+            )
             if column in physical
         )
         parquet = pq.ParquetFile(self.path)
@@ -374,7 +461,10 @@ class PairCandidateStore:
                     time.perf_counter() - read_started,
                 )
             derive_started = time.perf_counter()
-            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+            if self.schema_version in {
+                PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+                PAIR_CANDIDATE_SCHEMA_VERSION,
+            }:
                 derived = (
                     derive_pair_candidate_columns(batch, columns=needs_derived)
                     if needs_derived
@@ -423,7 +513,15 @@ class PairCandidateStore:
         batch_size: int | None = None,
         phase_sink: Callable[[str, float], None] | None = None,
     ) -> Iterator[pd.DataFrame]:
-        requested = list(columns) if columns is not None else list(PAIR_CANDIDATE_BASE_COLUMNS)
+        requested = (
+            list(columns)
+            if columns is not None
+            else list(
+                PAIR_CANDIDATE_BASE_COLUMNS_V2
+                if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+                else PAIR_CANDIDATE_BASE_COLUMNS
+            )
+        )
         if include_derived:
             requested.extend(
                 column
@@ -482,7 +580,11 @@ class PairCandidateStore:
     ) -> pd.DataFrame:
         """Materialize a compatibility/testing view; never use in production."""
 
-        columns = list(PAIR_CANDIDATE_BASE_COLUMNS)
+        columns = list(
+            PAIR_CANDIDATE_BASE_COLUMNS_V2
+            if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+            else PAIR_CANDIDATE_BASE_COLUMNS
+        )
         if include_derived:
             columns.extend(PAIR_CANDIDATE_DERIVED_COLUMNS)
         if include_file_metadata:
@@ -495,11 +597,20 @@ class PairCandidateStore:
             for batch in self.iter_record_batches(columns=columns)
         ]
         if frames:
-            return _normalise_canonical_frame(
+            result = _normalise_canonical_frame(
                 pd.concat(frames, ignore_index=True),
                 columns=columns,
             )
-        return _empty_canonical_frame(columns)
+        else:
+            result = _empty_canonical_frame(columns)
+        result.attrs.update(
+            {
+                f"pair_candidate_{key}": value
+                for key, value in self._metadata.items()
+            }
+        )
+        result.attrs["pair_candidate_schema_version"] = self.schema_version
+        return result
 
     def close(self, *, remove_owned_staging: bool = True) -> None:
         if self._closed:
@@ -584,7 +695,11 @@ class _OrderColumns:
     submit_seq: np.ndarray
     submit_ts_ns: np.ndarray
     side_code: np.ndarray
+    ord_type_code: np.ndarray
     submit_price_tick: np.ndarray
+    pre_best_bid_tick: np.ndarray
+    pre_best_ask_tick: np.ndarray
+    effective_price_tick_pre: np.ndarray
     submit_qty: np.ndarray
     channel_no: np.ndarray
     canonical_position: np.ndarray
@@ -736,10 +851,15 @@ class _CandidateBatchResult:
     basic_rejected_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
+    qty_gate_rejected_count: int
+    limit_price_gate_rejected_count: int
+    special_price_unobservable_rejected_count: int
+    gate_accepted_count: int
     overlap_checked_count: int
     replace_first_live_count: int
     replace_first_traded_count: int
     overlap_lookup_seconds: float
+    gate_seconds: float
     arrow_encode_seconds: float
 
 
@@ -822,6 +942,65 @@ def _prepare_order_columns(lifecycle: pd.DataFrame) -> _OrderColumns:
         dtype=np.int8,
         count=len(work),
     )
+    ord_type_values = (
+        work["ord_type"]
+        if "ord_type" in work
+        else pd.Series("", index=work.index)
+    )
+    ord_type_code = np.fromiter(
+        (
+            1
+            if str(value).strip().upper() == "L"
+            else 2
+            if str(value).strip().upper() == "M"
+            else 3
+            if str(value).strip().upper() == "U"
+            else 0
+            for value in ord_type_values
+        ),
+        dtype=np.int8,
+        count=len(work),
+    )
+    submit_price_tick = pd.to_numeric(
+        work["submit_price_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, copy=True)
+    pre_best_bid_tick = pd.to_numeric(
+        work.get(
+            "pre_best_bid_tick",
+            pd.Series(np.nan, index=work.index),
+        ),
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=True)
+    pre_best_ask_tick = pd.to_numeric(
+        work.get(
+            "pre_best_ask_tick",
+            pd.Series(np.nan, index=work.index),
+        ),
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=True)
+    effective_price_tick_pre = pd.to_numeric(
+        work.get(
+            "effective_price_tick_pre",
+            work.get(
+                "amount_reference_price_tick_pre",
+                pd.Series(np.nan, index=work.index),
+            ),
+        ),
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=True)
+    effective_price_tick_pre[
+        (ord_type_code == 1)
+        & (
+            ~np.isfinite(effective_price_tick_pre)
+            | (effective_price_tick_pre <= 0)
+        )
+    ] = submit_price_tick[
+        (ord_type_code == 1)
+        & (
+            ~np.isfinite(effective_price_tick_pre)
+            | (effective_price_tick_pre <= 0)
+        )
+    ]
     return _OrderColumns(
         date=dates[0] if dates else "",
         code=codes[0] if codes else "",
@@ -829,9 +1008,11 @@ def _prepare_order_columns(lifecycle: pd.DataFrame) -> _OrderColumns:
         submit_seq=work["submit_seq"].to_numpy(dtype=np.int64, copy=True),
         submit_ts_ns=work["submit_ts"].to_numpy(dtype="datetime64[ns]").astype(np.int64),
         side_code=side_code,
-        submit_price_tick=pd.to_numeric(
-            work["submit_price_tick"], errors="coerce"
-        ).to_numpy(dtype=np.float64, copy=True),
+        ord_type_code=ord_type_code,
+        submit_price_tick=submit_price_tick,
+        pre_best_bid_tick=pre_best_bid_tick,
+        pre_best_ask_tick=pre_best_ask_tick,
+        effective_price_tick_pre=effective_price_tick_pre,
         submit_qty=pd.to_numeric(work["submit_qty"], errors="coerce").to_numpy(
             dtype=np.float64, copy=True
         ),
@@ -1476,8 +1657,9 @@ def build_pair_candidates(
     source_events: pd.DataFrame | None = None,
     max_wall_seconds: float = 3.0,
     max_event_count: int | None = None,
+    candidate_gate_config: CandidateGateConfig | None = None,
 ) -> pd.DataFrame:
-    """Materialize the canonical v2 view for tests and explicitly small inputs."""
+    """Materialize the canonical v3 view for tests and small inputs."""
 
     with TemporaryDirectory(prefix="algobench-pair-candidates-") as temporary:
         store = build_pair_candidate_store(
@@ -1487,6 +1669,7 @@ def build_pair_candidates(
             source_events=source_events,
             max_wall_seconds=max_wall_seconds,
             max_event_count=max_event_count,
+            candidate_gate_config=candidate_gate_config,
         )
         try:
             return store.to_frame(
@@ -1916,6 +2099,200 @@ def _timedelta_total_seconds_abs(delta_ns: np.ndarray) -> np.ndarray:
     )
 
 
+@dataclass(frozen=True)
+class _CandidateGateArrays:
+    accepted: np.ndarray
+    qty_gate_distance_fraction: np.ndarray
+    qty_log_distance_best: np.ndarray
+    qty_reference_selected: np.ndarray
+    price_gate_lane: np.ndarray
+    price_gate_distance_ticks: np.ndarray
+    replacement_marketability: np.ndarray
+    qty_rejected_count: int
+    limit_price_rejected_count: int
+    special_price_unobservable_rejected_count: int
+
+
+def _evaluate_candidate_gates_vectorized(
+    orders: _OrderColumns,
+    cancels: _CancelColumns,
+    *,
+    cancel_index: np.ndarray,
+    old: np.ndarray,
+    replacement: np.ndarray,
+    config: CandidateGateConfig,
+) -> _CandidateGateArrays:
+    """Evaluate the causal quantity/price lanes without per-edge objects."""
+
+    replacement_qty = orders.submit_qty[replacement].astype(
+        np.float64, copy=False
+    )
+    cancel_qty = cancels.cancel_event_qty[cancel_index].astype(
+        np.float64, copy=False
+    )
+    residual_qty = cancels.remaining_before[cancel_index].astype(
+        np.float64, copy=False
+    )
+    replacement_valid = np.isfinite(replacement_qty) & (replacement_qty > 0)
+
+    def ratio_distance(reference: np.ndarray) -> np.ndarray:
+        valid = replacement_valid & np.isfinite(reference) & (reference > 0)
+        result = np.full(reference.shape, np.inf, dtype=np.float64)
+        result[valid] = (
+            np.maximum(replacement_qty[valid], reference[valid])
+            / np.minimum(replacement_qty[valid], reference[valid])
+            - 1.0
+        )
+        return result
+
+    cancelled_distance = ratio_distance(cancel_qty)
+    residual_distance = ratio_distance(residual_qty)
+    choose_cancelled = cancelled_distance <= residual_distance
+    qty_distance = np.minimum(cancelled_distance, residual_distance)
+    selected_reference = np.where(
+        choose_cancelled,
+        cancel_qty,
+        residual_qty,
+    )
+    qty_reference = np.where(
+        choose_cancelled,
+        "cancelled",
+        "residual",
+    ).astype(object)
+    qty_reference[~np.isfinite(qty_distance)] = ""
+    qty_log_distance = np.full(qty_distance.shape, np.inf, dtype=np.float64)
+    quantity_observable = (
+        np.isfinite(qty_distance)
+        & np.isfinite(selected_reference)
+        & (selected_reference > 0)
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        qty_log_distance[quantity_observable] = np.abs(
+            np.log(
+                replacement_qty[quantity_observable]
+                / selected_reference[quantity_observable]
+            )
+        )
+    quantity_accepted = quantity_observable
+    if config.quantity_gate_fraction is not None:
+        quantity_accepted &= (
+            qty_distance <= config.quantity_gate_fraction
+        )
+
+    side_code = orders.side_code[old]
+    old_kind = orders.ord_type_code[old]
+    new_kind = orders.ord_type_code[replacement]
+    recognised = (
+        (side_code != 0)
+        & np.isin(old_kind, (1, 2, 3))
+        & np.isin(new_kind, (1, 2, 3))
+    )
+    replacement_price = orders.submit_price_tick[replacement].astype(
+        np.float64, copy=False
+    )
+    old_price = orders.submit_price_tick[old].astype(
+        np.float64, copy=False
+    )
+    opponent = np.where(
+        side_code == 1,
+        orders.pre_best_ask_tick[replacement],
+        orders.pre_best_bid_tick[replacement],
+    ).astype(np.float64, copy=False)
+    effective = np.where(
+        new_kind == 1,
+        replacement_price,
+        orders.effective_price_tick_pre[replacement],
+    ).astype(np.float64, copy=False)
+    opponent_valid = np.isfinite(opponent) & (opponent > 0)
+    effective_valid = np.isfinite(effective) & (effective > 0)
+    non_market_observable = opponent_valid & effective_valid
+    immediately_marketable = non_market_observable & np.where(
+        side_code == 1,
+        effective >= opponent,
+        effective <= opponent,
+    )
+    market_order = new_kind == 2
+    special_lane = recognised & (
+        market_order
+        | (old_kind != new_kind)
+        | (new_kind == 3)
+        | immediately_marketable
+    )
+    limit_lane = (
+        recognised
+        & (old_kind == 1)
+        & (new_kind == 1)
+        & non_market_observable
+        & ~immediately_marketable
+    )
+
+    old_price_valid = np.isfinite(old_price) & (old_price > 0)
+    replacement_price_valid = (
+        np.isfinite(replacement_price) & (replacement_price > 0)
+    )
+    limit_distance = np.full(old_price.shape, np.nan, dtype=np.float64)
+    limit_observable = limit_lane & old_price_valid & replacement_price_valid
+    limit_distance[limit_observable] = np.abs(
+        replacement_price[limit_observable]
+        - old_price[limit_observable]
+    )
+    limit_accepted = limit_observable.copy()
+    if config.limit_price_gate_ticks is not None:
+        limit_accepted &= (
+            limit_distance <= config.limit_price_gate_ticks
+        )
+
+    marketability = np.full(old_price.shape, np.nan, dtype=np.float64)
+    marketability[market_order & recognised] = 1.0
+    special_non_market = (
+        special_lane & ~market_order & non_market_observable
+    )
+    adverse_gap = np.where(
+        side_code == 1,
+        np.maximum(opponent - effective, 0.0),
+        np.maximum(effective - opponent, 0.0),
+    )
+    with np.errstate(over="ignore", invalid="ignore"):
+        marketability[special_non_market] = np.exp(
+            -adverse_gap[special_non_market]
+        )
+    special_accepted = (
+        special_lane
+        & np.isfinite(marketability)
+        & (marketability > 0.0)
+        & (marketability <= 1.0)
+    )
+    price_accepted = limit_accepted | special_accepted
+    accepted = quantity_accepted & price_accepted
+    price_lane = np.full(old_price.shape, "", dtype=object)
+    price_lane[limit_lane] = "limit_tick"
+    price_lane[special_lane] = "special_or_marketable"
+
+    quantity_rejected = ~quantity_accepted
+    limit_rejected = (
+        quantity_accepted & limit_lane & ~limit_accepted
+    )
+    special_unobservable = (
+        quantity_accepted
+        & ~limit_rejected
+        & ~price_accepted
+    )
+    return _CandidateGateArrays(
+        accepted=accepted,
+        qty_gate_distance_fraction=qty_distance,
+        qty_log_distance_best=qty_log_distance,
+        qty_reference_selected=qty_reference,
+        price_gate_lane=price_lane,
+        price_gate_distance_ticks=limit_distance,
+        replacement_marketability=marketability,
+        qty_rejected_count=int(np.count_nonzero(quantity_rejected)),
+        limit_price_rejected_count=int(np.count_nonzero(limit_rejected)),
+        special_price_unobservable_rejected_count=int(
+            np.count_nonzero(special_unobservable)
+        ),
+    )
+
+
 def _candidate_record_batch(
     orders: _OrderColumns,
     cancels: _CancelColumns,
@@ -1928,6 +2305,7 @@ def _candidate_record_batch(
     cancel_spreads: np.ndarray,
     wall_limit_ns: int,
     event_limit: int | None,
+    candidate_gate_config: CandidateGateConfig,
 ) -> _CandidateBatchResult:
     cancel_index = np.asarray(cancel_positions, dtype=np.int64)
     replacement = np.asarray(replacement_positions, dtype=np.int64)
@@ -1967,25 +2345,77 @@ def _candidate_record_batch(
     eligible_positions = np.flatnonzero(
         basic & ~missing_segment & ~segment_mismatch
     )
-    overlap_checked_count = int(len(eligible_positions))
     if not len(eligible_positions):
         return _CandidateBatchResult(
-            batch=_empty_v2_record_batch(),
+            batch=_empty_v3_record_batch(),
             accepted_cancel_positions=np.empty(0, dtype=np.int64),
             accepted_replacement_positions=np.empty(0, dtype=np.int64),
             basic_rejected_count=basic_rejected,
             segment_rejected_count=segment_rejected,
             missing_segment_rejected_count=missing_segment_rejected,
+            qty_gate_rejected_count=0,
+            limit_price_gate_rejected_count=0,
+            special_price_unobservable_rejected_count=0,
+            gate_accepted_count=0,
             overlap_checked_count=0,
             replace_first_live_count=0,
             replace_first_traded_count=0,
             overlap_lookup_seconds=0.0,
+            gate_seconds=0.0,
             arrow_encode_seconds=0.0,
         )
 
     cancel_index = cancel_index[eligible_positions]
     replacement = replacement[eligible_positions]
     old = old[eligible_positions]
+    gate_started = time.perf_counter()
+    gates = _evaluate_candidate_gates_vectorized(
+        orders,
+        cancels,
+        cancel_index=cancel_index,
+        old=old,
+        replacement=replacement,
+        config=candidate_gate_config,
+    )
+    gate_seconds = time.perf_counter() - gate_started
+    gate_positions = np.flatnonzero(gates.accepted)
+    gate_accepted_count = int(len(gate_positions))
+    if not gate_accepted_count:
+        return _CandidateBatchResult(
+            batch=_empty_v3_record_batch(),
+            accepted_cancel_positions=np.empty(0, dtype=np.int64),
+            accepted_replacement_positions=np.empty(0, dtype=np.int64),
+            basic_rejected_count=basic_rejected,
+            segment_rejected_count=segment_rejected,
+            missing_segment_rejected_count=missing_segment_rejected,
+            qty_gate_rejected_count=gates.qty_rejected_count,
+            limit_price_gate_rejected_count=(
+                gates.limit_price_rejected_count
+            ),
+            special_price_unobservable_rejected_count=(
+                gates.special_price_unobservable_rejected_count
+            ),
+            gate_accepted_count=0,
+            overlap_checked_count=0,
+            replace_first_live_count=0,
+            replace_first_traded_count=0,
+            overlap_lookup_seconds=0.0,
+            gate_seconds=gate_seconds,
+            arrow_encode_seconds=0.0,
+        )
+
+    cancel_index = cancel_index[gate_positions]
+    replacement = replacement[gate_positions]
+    old = old[gate_positions]
+    qty_gate_distance = gates.qty_gate_distance_fraction[gate_positions]
+    qty_log_distance = gates.qty_log_distance_best[gate_positions]
+    qty_reference = gates.qty_reference_selected[gate_positions]
+    price_gate_lane = gates.price_gate_lane[gate_positions]
+    price_gate_distance = gates.price_gate_distance_ticks[gate_positions]
+    replacement_marketability = gates.replacement_marketability[
+        gate_positions
+    ]
+    overlap_checked_count = gate_accepted_count
     overlap_started = time.perf_counter()
     live, traded = _overlap_from_csr(
         orders,
@@ -2011,25 +2441,29 @@ def _candidate_record_batch(
         )
         & (live | traded)
     )
-    replacement_qty = orders.submit_qty[replacement]
-    accepted = (
-        (cancel_first | replace_first)
-        & np.isfinite(replacement_qty)
-        & (replacement_qty > 0)
-    )
+    accepted = cancel_first | replace_first
     accepted_positions = np.flatnonzero(accepted)
     if not len(accepted_positions):
         return _CandidateBatchResult(
-            batch=_empty_v2_record_batch(),
+            batch=_empty_v3_record_batch(),
             accepted_cancel_positions=np.empty(0, dtype=np.int64),
             accepted_replacement_positions=np.empty(0, dtype=np.int64),
             basic_rejected_count=basic_rejected,
             segment_rejected_count=segment_rejected,
             missing_segment_rejected_count=missing_segment_rejected,
+            qty_gate_rejected_count=gates.qty_rejected_count,
+            limit_price_gate_rejected_count=(
+                gates.limit_price_rejected_count
+            ),
+            special_price_unobservable_rejected_count=(
+                gates.special_price_unobservable_rejected_count
+            ),
+            gate_accepted_count=gate_accepted_count,
             overlap_checked_count=overlap_checked_count,
             replace_first_live_count=0,
             replace_first_traded_count=0,
             overlap_lookup_seconds=overlap_seconds,
+            gate_seconds=gate_seconds,
             arrow_encode_seconds=0.0,
         )
     encode_started = time.perf_counter()
@@ -2040,6 +2474,14 @@ def _candidate_record_batch(
     replace_first = replace_first[accepted_positions]
     live = live[accepted_positions]
     traded = traded[accepted_positions]
+    qty_gate_distance = qty_gate_distance[accepted_positions]
+    qty_log_distance = qty_log_distance[accepted_positions]
+    qty_reference = qty_reference[accepted_positions]
+    price_gate_lane = price_gate_lane[accepted_positions]
+    price_gate_distance = price_gate_distance[accepted_positions]
+    replacement_marketability = replacement_marketability[
+        accepted_positions
+    ]
 
     old_price = orders.submit_price_tick[old].astype(np.float64, copy=True)
     new_price = orders.submit_price_tick[replacement].astype(np.float64, copy=False)
@@ -2056,6 +2498,23 @@ def _candidate_record_batch(
     directed[~valid_prices] = np.nan
     side = np.where(orders.side_code[old] == 1, "B", "S")
     sequence_mode = np.where(cancel_first, "cancel_first", "replace_first")
+    ord_type_labels = np.asarray(("", "L", "M", "U"), dtype=object)
+    cancel_ord_type = ord_type_labels[orders.ord_type_code[old]]
+    replacement_ord_type = ord_type_labels[
+        orders.ord_type_code[replacement]
+    ]
+    replacement_best_opponent = np.where(
+        orders.side_code[replacement] == 1,
+        orders.pre_best_ask_tick[replacement],
+        orders.pre_best_bid_tick[replacement],
+    ).astype(np.float64, copy=False)
+    replacement_effective_price = orders.effective_price_tick_pre[
+        replacement
+    ].astype(np.float64, copy=False)
+    candidate_gate_hash = np.repeat(
+        candidate_gate_config.config_hash,
+        len(cancel_index),
+    )
 
     arrays = [
         pa.array(orders.channel_no[old], type=pa.int64()),
@@ -2079,10 +2538,37 @@ def _candidate_record_batch(
         pa.array(old_price, type=pa.float64()),
         pa.array(directed, type=pa.float64()),
         pa.array(cancel_spreads[cancel_index], type=pa.float64()),
+        pa.array(cancel_ord_type, type=pa.string()),
+        pa.array(replacement_ord_type, type=pa.string()),
+        pa.array(
+            replacement_best_opponent,
+            type=pa.float64(),
+            from_pandas=True,
+        ),
+        pa.array(
+            replacement_effective_price,
+            type=pa.float64(),
+            from_pandas=True,
+        ),
+        pa.array(qty_gate_distance, type=pa.float64()),
+        pa.array(qty_log_distance, type=pa.float64()),
+        pa.array(qty_reference, type=pa.string()),
+        pa.array(price_gate_lane, type=pa.string()),
+        pa.array(
+            price_gate_distance,
+            type=pa.float64(),
+            from_pandas=True,
+        ),
+        pa.array(
+            replacement_marketability,
+            type=pa.float64(),
+            from_pandas=True,
+        ),
+        pa.array(candidate_gate_hash, type=pa.string()),
     ]
     batch = pa.RecordBatch.from_arrays(
         arrays,
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
     )
     return _CandidateBatchResult(
         batch=batch,
@@ -2091,18 +2577,27 @@ def _candidate_record_batch(
         basic_rejected_count=basic_rejected,
         segment_rejected_count=segment_rejected,
         missing_segment_rejected_count=missing_segment_rejected,
+        qty_gate_rejected_count=gates.qty_rejected_count,
+        limit_price_gate_rejected_count=(
+            gates.limit_price_rejected_count
+        ),
+        special_price_unobservable_rejected_count=(
+            gates.special_price_unobservable_rejected_count
+        ),
+        gate_accepted_count=gate_accepted_count,
         overlap_checked_count=overlap_checked_count,
         replace_first_live_count=int(np.count_nonzero(replace_first & live)),
         replace_first_traded_count=int(np.count_nonzero(replace_first & traded)),
         overlap_lookup_seconds=overlap_seconds,
+        gate_seconds=gate_seconds,
         arrow_encode_seconds=time.perf_counter() - encode_started,
     )
 
 
-def _empty_v2_record_batch() -> pa.RecordBatch:
+def _empty_v3_record_batch() -> pa.RecordBatch:
     return pa.RecordBatch.from_arrays(
-        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V2],
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V3],
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
     )
 
 
@@ -2114,12 +2609,13 @@ def build_pair_candidate_store(
     source_events: pd.DataFrame | None = None,
     max_wall_seconds: float = 3.0,
     max_event_count: int | None = None,
+    candidate_gate_config: CandidateGateConfig | None = None,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
     additional_sinks: Sequence[object] = (),
 ) -> PairCandidateStore:
-    """Build legal candidates with bounded NumPy batches and stream v2 Parquet."""
+    """Build legal gated candidates with bounded NumPy v3 batches."""
 
     # Imported lazily to keep the public pairing types available to the stream
     # module while it orchestrates the existing enumeration primitives.
@@ -2141,6 +2637,7 @@ def build_pair_candidate_store(
         source_events=source_events,
         max_wall_seconds=max_wall_seconds,
         max_event_count=max_event_count,
+        candidate_gate_config=candidate_gate_config,
         batch_config=batch_config,
         date=date,
         code=code,
@@ -2440,14 +2937,14 @@ def write_pair_candidates(
     *,
     artifact_metadata: Mapping[str, object] | None = None,
 ) -> Path:
-    """Atomically persist a v1 compatibility frame or finalize a v2 store."""
+    """Persist v1/v2 audit frames or finalize a gated v3 store."""
 
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(frame, PairCandidateStore):
         frame._ensure_open()
         if frame.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
-            raise ValueError("only pair_candidates_v2 stores may be finalized")
+            raise ValueError("only pair_candidates_v3 stores may be finalized")
         if frame._artifact_root is not None:
             artifact_root = frame._artifact_root.resolve()
             accepted_targets = {
@@ -2516,27 +3013,53 @@ def write_pair_candidates(
             temporary.unlink(missing_ok=True)
         return target
 
-    missing = sorted(set(PAIR_CANDIDATE_BASE_COLUMNS) - set(frame.columns))
+    version = _single_file_value(frame, "schema_version")
+    if not version:
+        version = str(
+            frame.attrs.get(
+                "pair_candidate_schema_version",
+                PAIR_CANDIDATE_SCHEMA_VERSION,
+            )
+        )
+    if version == PAIR_CANDIDATE_SCHEMA_VERSION_V2:
+        base_columns = PAIR_CANDIDATE_BASE_COLUMNS_V2
+        schema = PAIR_CANDIDATE_ARROW_SCHEMA_V2
+    elif version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        base_columns = PAIR_CANDIDATE_BASE_COLUMNS
+        schema = PAIR_CANDIDATE_ARROW_SCHEMA_V3
+    else:
+        raise ValueError(
+            f"columnar pair frame has unsupported schema version: {version!r}"
+        )
+    missing = sorted(set(base_columns) - set(frame.columns))
     if missing:
-        raise ValueError(f"pair candidate v2 frame is missing base columns: {missing}")
+        raise ValueError(
+            f"pair candidate {version} frame is missing base columns: {missing}"
+        )
     date = _single_file_value(frame, "date")
     code = _single_file_value(frame, "code")
-    version = _single_file_value(frame, "schema_version")
-    if version and version != PAIR_CANDIDATE_SCHEMA_VERSION:
-        raise ValueError(f"v2 frame has unsupported schema version: {version!r}")
-    _write_v2_frame(
+    metadata = {
+        key: frame.attrs.get(f"pair_candidate_{key}")
+        for key in PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS
+        if f"pair_candidate_{key}" in frame.attrs
+    }
+    metadata.update(dict(artifact_metadata or {}))
+    _write_columnar_frame(
         frame,
         target,
+        schema_version=version,
+        base_columns=base_columns,
+        arrow_schema=schema,
         date=date,
         code=code,
         batch_config=PairCandidateBatchConfig(),
-        artifact_metadata=artifact_metadata,
+        artifact_metadata=metadata,
     )
     return target
 
 
 def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
-    """Open a v1 or v2 Parquet artifact as a bounded canonical store."""
+    """Open an explicitly versioned pair artifact without schema promotion."""
 
     requested = Path(path)
     artifact_root: Path | None = None
@@ -2564,8 +3087,18 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         version = metadata.get("schema_version", "")
         if version != PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError(
-                "v2 pair candidate metadata must declare "
+                "v3 pair candidate metadata must declare "
                 f"{PAIR_CANDIDATE_SCHEMA_VERSION!r}; got {version!r}"
+            )
+        _validate_v3_metadata(metadata, parquet=parquet)
+        date = metadata.get("date", "")
+        code = metadata.get("code", "")
+    elif names == PAIR_CANDIDATE_BASE_COLUMNS_V2:
+        version = metadata.get("schema_version", "")
+        if version != PAIR_CANDIDATE_SCHEMA_VERSION_V2:
+            raise ValueError(
+                "v2 pair candidate metadata must declare "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION_V2!r}; got {version!r}"
             )
         date = metadata.get("date", "")
         code = metadata.get("code", "")
@@ -2588,6 +3121,16 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         "overlap_checked_count",
         default=row_count,
     )
+    qty_rejected = _metadata_int(
+        metadata, "pair_qty_gate_rejected_count"
+    )
+    limit_rejected = _metadata_int(
+        metadata, "pair_limit_price_gate_rejected_count"
+    )
+    special_rejected = _metadata_int(
+        metadata,
+        "pair_special_price_unobservable_rejected_count",
+    )
     stats = PairCandidateBuildStats(
         order_count=_metadata_int(metadata, "order_count"),
         valid_cancel_count=_metadata_int(metadata, "valid_cancel_count"),
@@ -2598,6 +3141,9 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
                 basic_rejected
                 + segment_rejected
                 + missing_segment_rejected
+                + qty_rejected
+                + limit_rejected
+                + special_rejected
                 + overlap_checked
             ),
         ),
@@ -2640,6 +3186,9 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         internal_finalize_seconds=_metadata_float(
             metadata, "internal_finalize_seconds"
         ),
+        pair_gate_seconds=_metadata_float(
+            metadata, "pair_gate_seconds"
+        ),
         replace_first_live_count=_metadata_int(
             metadata, "replace_first_live_count"
         ),
@@ -2648,6 +3197,14 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         ),
         segment_rejected_count=segment_rejected,
         missing_segment_rejected_count=missing_segment_rejected,
+        pair_qty_gate_rejected_count=qty_rejected,
+        pair_limit_price_gate_rejected_count=limit_rejected,
+        pair_special_price_unobservable_rejected_count=special_rejected,
+        pair_gate_accepted_count=_metadata_int(
+            metadata,
+            "pair_gate_accepted_count",
+            default=overlap_checked,
+        ),
     )
     return PairCandidateStore(
         path=source,
@@ -2658,6 +3215,7 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
         batch_size=250_000,
         _artifact_root=artifact_root,
         _generation_id=generation_id,
+        _metadata=MappingProxyType(dict(metadata)),
     )
 
 
@@ -2681,7 +3239,7 @@ def pair_candidate_fingerprint(
     *,
     batch_size: int = 250_000,
 ) -> str:
-    """Hash pair content with an explicit v2 canonical or legacy-v1 contract."""
+    """Hash pair content under its declared immutable schema contract."""
 
     schema_version = _pair_candidate_source_schema(source)
     if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V1:
@@ -2700,21 +3258,27 @@ def pair_candidate_fingerprint(
         )
         return digest.hexdigest()
 
+    fingerprint_version = (
+        PAIR_CANDIDATE_FINGERPRINT_VERSION_V2
+        if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+        else PAIR_CANDIDATE_FINGERPRINT_VERSION_V3
+    )
+    canonical_columns = _canonical_columns_for_schema(schema_version)
     digest = hashlib.sha256()
-    digest.update(f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8"))
+    digest.update(f"{fingerprint_version}\0".encode("utf-8"))
     for frame in _iter_pair_candidate_fingerprint_frames(
         source,
         batch_size=batch_size,
     ):
         digest.update(
             pd.util.hash_pandas_object(
-                frame.loc[:, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+                frame.loc[:, list(canonical_columns)],
                 index=False,
             )
             .to_numpy(dtype="<u8")
             .tobytes()
         )
-    return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:{digest.hexdigest()}"
+    return f"{fingerprint_version}:{digest.hexdigest()}"
 
 
 def update_pair_candidate_fingerprint(
@@ -2763,8 +3327,18 @@ def _pair_candidate_source_schema(
         "schema_version",
         pd.Series(dtype="object"),
     ).dropna().astype(str).unique().tolist()
+    if not versions:
+        declared = source.attrs.get("pair_candidate_schema_version")
+        if declared in {
+            PAIR_CANDIDATE_SCHEMA_VERSION_V1,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+            PAIR_CANDIDATE_SCHEMA_VERSION,
+        }:
+            return str(declared)
     if versions == [PAIR_CANDIDATE_SCHEMA_VERSION]:
         return PAIR_CANDIDATE_SCHEMA_VERSION
+    if versions == [PAIR_CANDIDATE_SCHEMA_VERSION_V2]:
+        return PAIR_CANDIDATE_SCHEMA_VERSION_V2
     if versions in ([], [PAIR_CANDIDATE_SCHEMA_VERSION_V1]):
         return PAIR_CANDIDATE_SCHEMA_VERSION_V1
     raise ValueError(f"unsupported pair candidate schema versions: {versions}")
@@ -2775,16 +3349,21 @@ def _iter_pair_candidate_fingerprint_frames(
     *,
     batch_size: int,
 ) -> Iterator[pd.DataFrame]:
+    schema_version = _pair_candidate_source_schema(source)
+    canonical_columns = _canonical_columns_for_schema(schema_version)
     if isinstance(source, pd.DataFrame):
         missing = sorted(
-            set(PAIR_CANDIDATE_CANONICAL_COLUMNS).difference(source.columns)
+            set(canonical_columns).difference(source.columns)
         )
         if missing:
-            raise KeyError(f"v2 pair candidate fingerprint missing columns: {missing}")
+            raise KeyError(
+                f"{schema_version} pair candidate fingerprint missing "
+                f"columns: {missing}"
+            )
         size = _positive_integer(batch_size, "batch_size")
         for start in range(0, len(source), size):
             yield source.iloc[start : start + size].loc[
-                :, list(PAIR_CANDIDATE_CANONICAL_COLUMNS)
+                :, list(canonical_columns)
             ]
         return
     owns_store = not isinstance(source, PairCandidateStore)
@@ -2796,12 +3375,28 @@ def _iter_pair_candidate_fingerprint_frames(
     assert isinstance(store, PairCandidateStore)
     try:
         yield from store.iter_frames(
-            columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
+            columns=canonical_columns,
             batch_size=batch_size,
         )
     finally:
         if owns_store:
             store.close(remove_owned_staging=False)
+
+
+def _canonical_columns_for_schema(
+    schema_version: str,
+) -> tuple[str, ...]:
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        return PAIR_CANDIDATE_CANONICAL_COLUMNS
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2:
+        return (
+            *PAIR_CANDIDATE_BASE_COLUMNS_V2,
+            *PAIR_CANDIDATE_DERIVED_COLUMNS,
+            *PAIR_CANDIDATE_FILE_METADATA_KEYS,
+        )
+    raise ValueError(
+        f"schema {schema_version!r} has no columnar canonical contract"
+    )
 
 
 def read_pair_candidates(
@@ -3036,6 +3631,12 @@ def _normalise_canonical_frame(
         "old_price_tick",
         "directed_price_change_ticks",
         "cancel_spread_ticks_pre",
+        "replacement_best_opponent_tick_pre",
+        "replacement_effective_price_tick_pre",
+        "qty_gate_distance_fraction",
+        "qty_log_distance_best",
+        "price_gate_distance_ticks",
+        "replacement_marketability",
     ):
         if column in result:
             result[column] = pd.to_numeric(result[column], errors="coerce").astype(
@@ -3047,6 +3648,11 @@ def _normalise_canonical_frame(
     for column in (
         "side",
         "sequence_mode",
+        "cancel_ord_type",
+        "replacement_ord_type",
+        "qty_reference_selected",
+        "price_gate_lane",
+        "candidate_gate_config_hash",
         *PAIR_CANDIDATE_FILE_METADATA_KEYS,
     ):
         if column in result:
@@ -3106,6 +3712,96 @@ def _decoded_parquet_metadata(parquet: pq.ParquetFile) -> dict[str, str]:
     return values
 
 
+def _validate_v3_metadata(
+    metadata: Mapping[str, object],
+    *,
+    parquet: pq.ParquetFile | None = None,
+) -> None:
+    missing = sorted(
+        set(PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS) - set(metadata)
+    )
+    if missing:
+        raise ValueError(
+            f"pair_candidates_v3 metadata is missing required keys: {missing}"
+        )
+    try:
+        event_horizon = _optional_metadata_integer(
+            metadata["pair_candidate_window_events"],
+            "pair_candidate_window_events",
+        )
+        quantity_gate = _optional_metadata_float(
+            metadata["quantity_gate_fraction"],
+            "quantity_gate_fraction",
+        )
+        price_gate = _optional_metadata_integer(
+            metadata["limit_price_gate_ticks"],
+            "limit_price_gate_ticks",
+        )
+        config = CandidateGateConfig(
+            pair_horizon_seconds=float(
+                metadata["pair_candidate_window_seconds"]
+            ),
+            event_horizon=event_horizon,
+            quantity_gate_fraction=quantity_gate,
+            limit_price_gate_ticks=price_gate,
+            response_lookback_seconds=float(
+                metadata["response_lookback_seconds"]
+            ),
+        )
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "pair_candidates_v3 metadata contains an invalid gate config"
+        ) from exc
+    declared = str(metadata["candidate_gate_config_hash"])
+    if declared != config.config_hash:
+        raise ValueError(
+            "pair_candidates_v3 candidate_gate_config_hash mismatch"
+        )
+    if parquet is not None and parquet.metadata.num_rows:
+        observed: set[str] = set()
+        for batch in parquet.iter_batches(
+            batch_size=250_000,
+            columns=["candidate_gate_config_hash"],
+        ):
+            observed.update(
+                str(value)
+                for value in batch.column(0).to_pylist()
+                if value is not None
+            )
+            if len(observed) > 1:
+                break
+        if observed != {declared}:
+            raise ValueError(
+                "pair_candidates_v3 row candidate gate hash does not "
+                "match file metadata"
+            )
+
+
+def _optional_metadata_float(value: object, name: str) -> float | None:
+    if value is None or str(value).strip().lower() in {
+        "",
+        "none",
+        "null",
+    }:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be numeric or null") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be finite or null")
+    return number
+
+
+def _optional_metadata_integer(value: object, name: str) -> int | None:
+    number = _optional_metadata_float(value, name)
+    if number is None:
+        return None
+    if not number.is_integer():
+        raise ValueError(f"{name} must be an integer or null")
+    return int(number)
+
+
 def _metadata_int(
     metadata: Mapping[str, str],
     key: str,
@@ -3146,10 +3842,13 @@ def _unique_staging_path(target: Path) -> Path:
     return target.with_name(f".pair-{os.getpid()}-{uuid4().hex[:12]}.tmp")
 
 
-def _write_v2_frame(
+def _write_columnar_frame(
     frame: pd.DataFrame,
     target: Path,
     *,
+    schema_version: str,
+    base_columns: Sequence[str],
+    arrow_schema: pa.Schema,
     date: str,
     code: str,
     batch_config: PairCandidateBatchConfig,
@@ -3157,17 +3856,17 @@ def _write_v2_frame(
 ) -> None:
     base = _normalise_canonical_frame(
         frame,
-        columns=PAIR_CANDIDATE_BASE_COLUMNS,
+        columns=base_columns,
     )
     table = pa.Table.from_pandas(
         base,
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        schema=arrow_schema,
         preserve_index=False,
         safe=True,
     )
     metadata_values: dict[str, object] = {
         **dict(artifact_metadata or {}),
-        "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "schema_version": schema_version,
         "date": date,
         "code": code,
         "order_count": 0,
@@ -3190,8 +3889,12 @@ def _write_v2_frame(
         "writer_open_seconds": 0.0,
         "writer_close_seconds": 0.0,
         "internal_finalize_seconds": 0.0,
+        "pair_gate_seconds": 0.0,
         **{key: 0 for key in _AUDIT_METADATA_KEYS},
+        "pair_gate_accepted_count": len(base),
     }
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        _validate_v3_metadata(metadata_values)
     table = table.replace_schema_metadata(_pair_metadata_bytes(metadata_values))
     temporary = _unique_staging_path(target)
     try:
@@ -3245,6 +3948,8 @@ def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
     expected = (
         PAIR_CANDIDATE_BASE_COLUMNS
         if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        else PAIR_CANDIDATE_BASE_COLUMNS_V2
+        if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
         else PAIR_CANDIDATE_COLUMNS_V1
     )
     if names != expected:
@@ -3257,6 +3962,7 @@ def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
         metadata = _decoded_parquet_metadata(parquet)
         if metadata.get("schema_version") != store.schema_version:
             raise ValueError("pair candidate metadata schema version mismatch")
+        _validate_v3_metadata(metadata, parquet=parquet)
         if metadata.get("date", "") != store.date or metadata.get("code", "") != store.code:
             raise ValueError("pair candidate file metadata date/code mismatch")
         for key, value in (("date", store.date), ("code", store.code)):

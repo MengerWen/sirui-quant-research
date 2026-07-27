@@ -148,6 +148,11 @@ def formal_panel_consumer_name(window_spec: FactorWindowSpec) -> str:
     return f"formal_panel_{window_spec.output_token.replace('win_', 'win', 1)}"
 
 _PAIR_CANDIDATE_COUNTER_FIELDS = (
+    "pair_raw_time_window_count",
+    "pair_qty_gate_rejected_count",
+    "pair_limit_price_gate_rejected_count",
+    "pair_special_price_unobservable_rejected_count",
+    "pair_gate_accepted_count",
     "pair_candidate_raw_pair_count",
     "pair_candidate_basic_rejected_count",
     "pair_candidate_overlap_checked_count",
@@ -285,6 +290,26 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             else store.logical_fingerprint
         )
         return {
+            "pair_raw_time_window_count": int(stats.raw_pair_count),
+            "pair_qty_gate_rejected_count": int(
+                stats.pair_qty_gate_rejected_count
+            ),
+            "pair_limit_price_gate_rejected_count": int(
+                stats.pair_limit_price_gate_rejected_count
+            ),
+            "pair_special_price_unobservable_rejected_count": int(
+                stats.pair_special_price_unobservable_rejected_count
+            ),
+            "pair_gate_accepted_count": int(
+                stats.pair_gate_accepted_count
+            ),
+            "pair_no_event_cap": bool(
+                getattr(store, "_metadata", {}).get(
+                    "pair_candidate_window_events"
+                )
+                is None
+            ),
+            "pair_gate_seconds": float(stats.pair_gate_seconds),
             "pair_candidate_raw_pair_count": int(stats.raw_pair_count),
             "pair_candidate_basic_rejected_count": int(
                 stats.basic_rejected_count
@@ -351,6 +376,13 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
     # Test doubles and legacy no-data callers may still expose an empty frame.
     if store is None or (isinstance(store, pd.DataFrame) and store.empty):
         return {
+            "pair_raw_time_window_count": 0,
+            "pair_qty_gate_rejected_count": 0,
+            "pair_limit_price_gate_rejected_count": 0,
+            "pair_special_price_unobservable_rejected_count": 0,
+            "pair_gate_accepted_count": 0,
+            "pair_no_event_cap": True,
+            "pair_gate_seconds": 0.0,
             "pair_candidate_raw_pair_count": 0,
             "pair_candidate_basic_rejected_count": 0,
             "pair_candidate_overlap_checked_count": 0,
@@ -392,6 +424,21 @@ def _pair_candidate_payload_for_day(
     *,
     code: str,
 ) -> dict[str, object]:
+    normalized = dict(payload)
+    normalized.setdefault(
+        "pair_raw_time_window_count",
+        normalized.get("pair_candidate_raw_pair_count", 0),
+    )
+    normalized.setdefault("pair_qty_gate_rejected_count", 0)
+    normalized.setdefault("pair_limit_price_gate_rejected_count", 0)
+    normalized.setdefault(
+        "pair_special_price_unobservable_rejected_count",
+        0,
+    )
+    normalized.setdefault(
+        "pair_gate_accepted_count",
+        normalized.get("pair_candidate_overlap_checked_count", 0),
+    )
     required = {
         *_PAIR_CANDIDATE_COUNTER_FIELDS,
         "pair_candidate_build_seconds",
@@ -400,32 +447,32 @@ def _pair_candidate_payload_for_day(
         "pair_candidate_persisted_column_count",
         "pair_candidate_derived_column_count",
     }
-    missing = sorted(required.difference(payload))
+    missing = sorted(required.difference(normalized))
     if missing:
         raise KeyError(f"missing fields {missing}")
     projected = {"code": str(code)}
     for name in _PAIR_CANDIDATE_COUNTER_FIELDS:
-        value = int(payload[name])
+        value = int(normalized[name])
         if value < 0:
             raise ValueError(f"{name} must be non-negative")
         projected[name] = value
-    build_seconds = float(payload["pair_candidate_build_seconds"])
+    build_seconds = float(normalized["pair_candidate_build_seconds"])
     if build_seconds < 0:
         raise ValueError("pair_candidate_build_seconds must be non-negative")
     projected.update(
         {
             "pair_candidate_build_seconds": build_seconds,
             "pair_candidate_store_mode": str(
-                payload["pair_candidate_store_mode"]
+                normalized["pair_candidate_store_mode"]
             ),
             "pair_candidate_schema_version": str(
-                payload["pair_candidate_schema_version"]
+                normalized["pair_candidate_schema_version"]
             ),
             "pair_candidate_persisted_column_count": int(
-                payload["pair_candidate_persisted_column_count"]
+                normalized["pair_candidate_persisted_column_count"]
             ),
             "pair_candidate_derived_column_count": int(
-                payload["pair_candidate_derived_column_count"]
+                normalized["pair_candidate_derived_column_count"]
             ),
             "pair_candidate_enumerated": bool(
                 payload.get("pair_candidate_enumerated", True)
@@ -433,7 +480,7 @@ def _pair_candidate_payload_for_day(
             "pair_candidate_materialized": bool(
                 payload.get(
                     "pair_candidate_materialized",
-                    str(payload["pair_candidate_store_mode"]) == "parquet",
+                    str(normalized["pair_candidate_store_mode"]) == "parquet",
                 )
             ),
             "pair_candidate_logical_fingerprint": str(
@@ -468,7 +515,7 @@ def _pair_candidate_payload_for_day(
         projected["pair_candidate_schema_version"]
         != PAIR_CANDIDATE_SCHEMA_VERSION
     ):
-        raise ValueError("pair candidate schema must be pair_candidates_v2")
+        raise ValueError("pair candidate schema must be pair_candidates_v3")
     return projected
 
 
@@ -4036,14 +4083,36 @@ def _day_fingerprint(
         "expected_codes_hash": _codes_hash(expected_codes),
         "universe_version": universe_identity["version"],
         "universe_fingerprint": universe_identity["fingerprint"],
-        "engine_config_hash": engine.config.config_hash,
-        "pair_candidate_window_seconds": (
-            engine.config.pair_candidate_window_seconds
-        ),
-        "pair_candidate_window_events": (
-            engine.config.pair_candidate_window_events
-        ),
-        "response_lookback_seconds": engine.config.response_lookback_seconds,
+            "engine_config_hash": engine.config.config_hash,
+            "pair_candidate_window_seconds": (
+                getattr(
+                    engine.config,
+                    "pair_candidate_window_seconds",
+                    3.0,
+                )
+            ),
+            "pair_candidate_window_events": (
+                getattr(
+                    engine.config,
+                    "pair_candidate_window_events",
+                    None,
+                )
+            ),
+            "quantity_gate_fraction": getattr(
+                engine.config,
+                "quantity_gate_fraction",
+                None,
+            ),
+            "limit_price_gate_ticks": getattr(
+                engine.config,
+                "limit_price_gate_ticks",
+                None,
+            ),
+            "response_lookback_seconds": getattr(
+                engine.config,
+                "response_lookback_seconds",
+                1.0,
+            ),
         "event_replay_mode": str(
             getattr(engine.config, "event_replay_mode", "legacy")
         ),

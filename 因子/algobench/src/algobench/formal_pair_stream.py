@@ -193,7 +193,7 @@ class PairStreamSummarySink:
         if self._begun:
             raise RuntimeError("pair stream summary sink has already begun")
         missing = sorted(
-            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V2.names)
+            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V3.names)
             - set(schema.names)
         )
         if missing:
@@ -201,12 +201,12 @@ class PairStreamSummarySink:
         schema_version = str(metadata.get("schema_version", ""))
         if schema_version != pairing.PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError(
-                "pair stream summary requires pair_candidates_v2 batches"
+                "pair stream summary requires pair_candidates_v3 batches"
             )
         self._metadata = dict(metadata)
         self._fingerprint_hasher = hashlib.sha256()
         self._fingerprint_hasher.update(
-            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode(
+            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V3}\0".encode(
                 "utf-8"
             )
         )
@@ -249,7 +249,7 @@ class PairStreamSummarySink:
             ),
             replacement_order_ids=self._replacement_order_ids,
             logical_fingerprint=(
-                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:"
+                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V3}:"
                 f"{self._fingerprint_hasher.hexdigest()}"
             ),
         )
@@ -442,7 +442,7 @@ class _PairSinkDispatcher:
 
 
 class ParquetPairCandidateSink:
-    """Production sink that writes the existing pair_candidates_v2 artifact."""
+    """Production sink that writes a gated pair_candidates_v3 artifact."""
 
     _publishes_on_finish = True
     _pair_sink_kind = "parquet"
@@ -479,11 +479,15 @@ class ParquetPairCandidateSink:
             if self._build_target.is_uncommitted_unique_component
             else pairing._unique_staging_path(target)
         )
-        self._metadata = {
-            "schema_version": str(metadata["schema_version"]),
-            "date": str(metadata["date"]),
-            "code": str(metadata["code"]),
-        }
+        missing = sorted(
+            set(pairing.PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS)
+            - set(metadata)
+        )
+        if missing:
+            raise KeyError(
+                f"pair_candidates_v3 stream metadata is missing: {missing}"
+            )
+        self._metadata = dict(metadata)
         writer_schema = schema.with_metadata(
             pairing._pair_metadata_bytes(self._metadata)
         )
@@ -569,6 +573,7 @@ class ParquetPairCandidateSink:
             _generation_id=(
                 generation_root.name if generation_root is not None else None
             ),
+            _metadata=MappingProxyType(dict(self._metadata)),
         )
 
     def abort(self, exc: BaseException) -> None:
@@ -592,6 +597,7 @@ def produce_pair_candidate_stream(
     source_events: pd.DataFrame | None = None,
     max_wall_seconds: float = 3.0,
     max_event_count: int | None = None,
+    candidate_gate_config: pairing.CandidateGateConfig | None = None,
     batch_config: pairing.PairCandidateBatchConfig = pairing.PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
@@ -606,6 +612,21 @@ def produce_pair_candidate_stream(
         if max_event_count is None
         else pairing._positive_integer(max_event_count, "max_event_count")
     )
+    gate_config = candidate_gate_config or pairing.CandidateGateConfig(
+        pair_horizon_seconds=wall_limit,
+        event_horizon=event_limit,
+    )
+    if not isinstance(gate_config, pairing.CandidateGateConfig):
+        raise TypeError(
+            "candidate_gate_config must be a CandidateGateConfig or None"
+        )
+    if (
+        gate_config.pair_horizon_seconds != wall_limit
+        or gate_config.event_horizon != event_limit
+    ):
+        raise ValueError(
+            "candidate gate horizon does not match pair enumeration window"
+        )
     if not isinstance(batch_config, pairing.PairCandidateBatchConfig):
         raise TypeError("batch_config must be PairCandidateBatchConfig")
     orders = pairing._prepare_order_columns(lifecycle)
@@ -638,6 +659,16 @@ def produce_pair_candidate_stream(
         "code": artifact_code,
         "pair_candidate_window_seconds": wall_limit,
         "pair_candidate_window_events": event_limit,
+        "quantity_gate_fraction": gate_config.quantity_gate_fraction,
+        "limit_price_gate_ticks": gate_config.limit_price_gate_ticks,
+        "response_lookback_seconds": gate_config.response_lookback_seconds,
+        "factor_window_id": str(
+            lifecycle.attrs.get("factor_window_id", "")
+        ),
+        "factor_window_spec_hash": str(
+            lifecycle.attrs.get("factor_window_spec_hash", "")
+        ),
+        "candidate_gate_config_hash": gate_config.config_hash,
     }
     dispatcher = _PairSinkDispatcher(
         sinks,
@@ -655,6 +686,11 @@ def produce_pair_candidate_stream(
     replace_first_traded_count = 0
     segment_rejected_count = 0
     missing_segment_rejected_count = 0
+    qty_gate_rejected_count = 0
+    limit_price_gate_rejected_count = 0
+    special_price_unobservable_rejected_count = 0
+    gate_accepted_count = 0
+    gate_seconds = 0.0
     window_enumeration_seconds = 0.0
     overlap_lookup_seconds = 0.0
     arrow_encode_seconds = 0.0
@@ -676,7 +712,7 @@ def produce_pair_candidate_stream(
 
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
-        dispatcher.begin(schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V2, metadata=metadata)
+        dispatcher.begin(schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V3, metadata=metadata)
         prepare_seconds = time.perf_counter() - started
         if not segment_lookup.suspended:
             wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
@@ -712,12 +748,22 @@ def produce_pair_candidate_stream(
                     cancel_spreads=cancel_spreads,
                     wall_limit_ns=wall_limit_ns,
                     event_limit=event_limit,
+                    candidate_gate_config=gate_config,
                 )
                 basic_rejected_count += candidate.basic_rejected_count
                 segment_rejected_count += candidate.segment_rejected_count
                 missing_segment_rejected_count += candidate.missing_segment_rejected_count
+                qty_gate_rejected_count += candidate.qty_gate_rejected_count
+                limit_price_gate_rejected_count += (
+                    candidate.limit_price_gate_rejected_count
+                )
+                special_price_unobservable_rejected_count += (
+                    candidate.special_price_unobservable_rejected_count
+                )
+                gate_accepted_count += candidate.gate_accepted_count
                 overlap_checked_count += candidate.overlap_checked_count
                 overlap_lookup_seconds += candidate.overlap_lookup_seconds
+                gate_seconds += candidate.gate_seconds
                 arrow_encode_seconds += candidate.arrow_encode_seconds
                 batch = candidate.batch
                 if batch.num_rows == 0:
@@ -764,10 +810,19 @@ def produce_pair_candidate_stream(
             writer_open_seconds=0.0,
             writer_close_seconds=0.0,
             internal_finalize_seconds=0.0,
+            pair_gate_seconds=gate_seconds,
             replace_first_live_count=replace_first_live_count,
             replace_first_traded_count=replace_first_traded_count,
             segment_rejected_count=segment_rejected_count,
             missing_segment_rejected_count=missing_segment_rejected_count,
+            pair_qty_gate_rejected_count=qty_gate_rejected_count,
+            pair_limit_price_gate_rejected_count=(
+                limit_price_gate_rejected_count
+            ),
+            pair_special_price_unobservable_rejected_count=(
+                special_price_unobservable_rejected_count
+            ),
+            pair_gate_accepted_count=gate_accepted_count,
             dispatch_seconds=dispatch_seconds,
         )
         results, sink_finish_seconds = dispatcher.finish(stats=stats)

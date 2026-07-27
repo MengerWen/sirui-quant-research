@@ -20,7 +20,7 @@ from algobench.formal_pair_stream import (
     produce_pair_candidate_stream,
 )
 from algobench.formal_pairing import (
-    PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    PAIR_CANDIDATE_ARROW_SCHEMA_V3,
     PairCandidateBatchConfig,
     PairCandidateBuildStats,
     build_pair_candidate_store,
@@ -51,6 +51,9 @@ def _inputs(replacements: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "ord_type": "L",
                 "submit_price_tick": 100.0,
                 "submit_qty": 100.0,
+                "pre_best_bid_tick": 99.0,
+                "pre_best_ask_tick": 1000.0,
+                "effective_price_tick_pre": 100.0,
                 "trade_events": [],
                 "cancel_events": [
                     {
@@ -74,6 +77,9 @@ def _inputs(replacements: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
                     "ord_type": "L",
                     "submit_price_tick": 100.0 + order_id,
                     "submit_qty": 50.0 + order_id,
+                    "pre_best_bid_tick": 99.0,
+                    "pre_best_ask_tick": 1000.0,
+                    "effective_price_tick_pre": 100.0 + order_id,
                     "trade_events": [],
                     "cancel_events": [],
                 }
@@ -411,19 +417,20 @@ def test_summary_retained_bytes_scale_with_unique_order_ids_not_edges():
     recording = _RecordingSink()
     produce_pair_candidate_stream(lifecycle, prestate, sinks=(recording,))
     batch = recording.batches[0]
+    assert recording.metadata is not None
 
     one = PairStreamSummarySink()
     one.begin(
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
-        metadata={"schema_version": "pair_candidates_v2", "date": DAY, "code": "000001"},
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        metadata=recording.metadata,
     )
     one.consume(batch)
     one_bytes = one.retained_bytes()
 
     repeated = PairStreamSummarySink()
     repeated.begin(
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
-        metadata={"schema_version": "pair_candidates_v2", "date": DAY, "code": "000001"},
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        metadata=recording.metadata,
     )
     for _ in range(100):
         repeated.consume(batch)
@@ -436,9 +443,10 @@ def test_summary_abort_clears_mutable_state():
     recording = _RecordingSink()
     produce_pair_candidate_stream(lifecycle, prestate, sinks=(recording,))
     summary = PairStreamSummarySink()
+    assert recording.metadata is not None
     summary.begin(
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
-        metadata={"schema_version": "pair_candidates_v2", "date": DAY, "code": "000001"},
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        metadata=recording.metadata,
     )
     summary.consume(recording.batches[0])
 
