@@ -157,7 +157,7 @@ def test_runner_contains_the_frozen_dual_window_sequence():
     assert "${OMITTED_KIND}_size_references.parquet" in text
 
 
-def test_q2_evaluation_streams_pairs_and_applies_174_record_inventory():
+def test_q2_evaluation_streams_pairs_and_applies_current_record_inventory():
     window = load_formal_evaluation_specs(EVALUATION_CONFIG).factor_windows[
         "open3m_v1"
     ]
@@ -197,7 +197,7 @@ def test_q2_evaluation_streams_pairs_and_applies_174_record_inventory():
         )
         for column in engine.formal_columns
     )
-    assert len(engine.formal_columns) == 174
+    assert len(engine.formal_columns) == 165
     assert engine.historical_baseline_kinds == ("activity",)
     retained = {item.base_logic for item in engine.specifications}
     assert {"cancel_urgency", "soft_repost"}.issubset(retained)

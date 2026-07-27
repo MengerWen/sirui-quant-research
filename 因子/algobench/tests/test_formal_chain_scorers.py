@@ -6,8 +6,13 @@ import pandas as pd
 import pytest
 
 from algobench.formal_aggregation import HorizonSpec, factor_observability
+from algobench.formal_candidate_gates import CandidateGateConfig
 from algobench.formal_engine import ScoreParameters, ScorerOutput, SharedArtifacts
-from algobench.formal_pairing import PAIR_CANDIDATE_COLUMNS, PAIR_CANDIDATE_SCHEMA_VERSION
+from algobench.formal_pairing import (
+    PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_GATE_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+)
 from algobench.formal_scorers import (
     FORMAL_SCORER_LOGICS,
     build_formal_scorer_registry,
@@ -32,6 +37,13 @@ from algobench.formal_scorers import (
 
 
 DAY = "2024-01-02"
+GATE_CONFIG = CandidateGateConfig(
+    quantity_gate_fraction=1.0,
+    limit_price_gate_ticks=10,
+)
+TEST_PAIR_COLUMNS = tuple(
+    dict.fromkeys((*PAIR_CANDIDATE_COLUMNS, *PAIR_CANDIDATE_GATE_COLUMNS))
+)
 PARAMS = ScoreParameters(
     theta_wall_seconds=20.0,
     theta_events=100.0,
@@ -146,7 +158,7 @@ def _edge(
 ) -> dict[str, object]:
     change = new_price - old_price
     directed = change if side == "B" else -change
-    values = {column: None for column in PAIR_CANDIDATE_COLUMNS}
+    values = {column: None for column in TEST_PAIR_COLUMNS}
     values.update(
         {
             "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -173,6 +185,17 @@ def _edge(
             "replacement_submit_qty": float(qty),
             "abs_log_qty_ratio_cancelled": 0.0,
             "abs_log_qty_ratio_residual": 0.0,
+            "cancel_ord_type": "L",
+            "replacement_ord_type": "L",
+            "replacement_best_opponent_tick_pre": float(new_price + 1),
+            "replacement_effective_price_tick_pre": float(new_price),
+            "qty_gate_distance_fraction": 0.0,
+            "qty_log_distance_best": 0.0,
+            "qty_reference_selected": "cancelled",
+            "price_gate_lane": "limit_tick",
+            "price_gate_distance_ticks": float(abs(change)),
+            "replacement_marketability": 0.0,
+            "candidate_gate_config_hash": GATE_CONFIG.config_hash,
             "old_price_tick": float(old_price),
             "new_price_tick": float(new_price),
             "price_change_ticks": float(change),
@@ -276,7 +299,7 @@ def _chain_artifacts(
         lifecycle=pd.DataFrame(rows),
         event_prestate=event_prestate,
         order_prestate=order_prestate,
-        pair_candidates=pd.DataFrame(edges, columns=PAIR_CANDIDATE_COLUMNS),
+        pair_candidates=pd.DataFrame(edges, columns=TEST_PAIR_COLUMNS),
     )
 
 
@@ -348,7 +371,7 @@ def _active_artifacts(intervals: list[float], recent_trade_qty: list[float]) -> 
         lifecycle=pd.DataFrame(rows),
         event_prestate=event_prestate,
         order_prestate=order_prestate,
-        pair_candidates=pd.DataFrame(columns=PAIR_CANDIDATE_COLUMNS),
+        pair_candidates=pd.DataFrame(columns=TEST_PAIR_COLUMNS),
     )
 
 
@@ -508,4 +531,4 @@ def test_registry_contains_all_prompt_scorers():
 
     assert expected.issubset(FORMAL_SCORER_LOGICS)
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 55
+    assert len(registry) == 53

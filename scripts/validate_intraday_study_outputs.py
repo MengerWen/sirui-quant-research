@@ -99,11 +99,11 @@ def validate_outputs(
     active_ids = {str(row["record_id"]) for row in active_records}
     active_base_factors = {str(row["base_factor_id"]) for row in active_records}
     if (
-        len(selection.base_active_records) != 201
-        or len(selection.excluded_records) != 27
+        len(selection.base_active_records) != 177
+        or len(selection.excluded_records) != 12
         or set(selection.excluded_base_factor_ids) != EXCLUDED_BASE_FACTORS
         or len(config.scope_inventory.scope_filtered_records) != 0
-        or len(active_records) != 174
+        or len(active_records) != 165
         or not REQUIRED_BASE_FACTORS.issubset(active_base_factors)
         or EXCLUDED_BASE_FACTORS.intersection(active_base_factors)
     ):
@@ -275,8 +275,8 @@ def validate_outputs(
         "factor_window_tokens": [WINDOW_TOKEN],
         "label_family_ids": [LABEL_FAMILY_ID],
         "inventory": {
-            "base_active_records": 201,
-            "factor_exclusion_records": 27,
+            "base_active_records": 177,
+            "factor_exclusion_records": 12,
             "interday_scope_filtered_records": 0,
             "interday_scope_filtered_evaluation_bundles": (
                 config.scope_inventory.scope_filtered_evaluation_bundles

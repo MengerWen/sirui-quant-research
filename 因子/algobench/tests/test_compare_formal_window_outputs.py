@@ -215,7 +215,7 @@ def test_comparison_reports_every_required_correctness_category(tmp_path: Path):
         "f50",
         "f53",
     ]
-    assert len(report["study_exclusions"]["record_ids"]) == 27
+    assert len(report["study_exclusions"]["record_ids"]) == 12
     assert EXCLUDED_COLUMN not in report["panel_values"]["legacy"][
         "business_columns"
     ]

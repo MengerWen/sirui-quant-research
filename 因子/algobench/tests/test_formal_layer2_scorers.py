@@ -7,10 +7,12 @@ import pandas as pd
 import pytest
 
 import algobench.formal_scorers as formal_scorers
+from algobench.formal_candidate_gates import CandidateGateConfig
 from algobench.formal_engine import ScoreParameters, ScorerOutput, SharedArtifacts
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_GATE_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     read_pair_candidate_store,
     write_pair_candidates,
@@ -34,6 +36,23 @@ from algobench.formal_scorers import (
 
 
 DAY = "2024-01-02"
+GATE_CONFIG = CandidateGateConfig(
+    quantity_gate_fraction=1.0,
+    limit_price_gate_ticks=10,
+)
+TEST_PAIR_COLUMNS = tuple(
+    dict.fromkeys((*PAIR_CANDIDATE_COLUMNS, *PAIR_CANDIDATE_GATE_COLUMNS))
+)
+PAIR_ARTIFACT_METADATA = {
+    "pair_candidate_window_seconds": GATE_CONFIG.pair_horizon_seconds,
+    "pair_candidate_window_events": GATE_CONFIG.event_horizon,
+    "quantity_gate_fraction": GATE_CONFIG.quantity_gate_fraction,
+    "limit_price_gate_ticks": GATE_CONFIG.limit_price_gate_ticks,
+    "response_lookback_seconds": GATE_CONFIG.response_lookback_seconds,
+    "factor_window_id": "open3m_v1",
+    "factor_window_spec_hash": "f" * 64,
+    "candidate_gate_config_hash": GATE_CONFIG.config_hash,
+}
 BASE_PARAMS = ScoreParameters(
     theta_wall_seconds=1.0,
     theta_events=1.0,
@@ -126,7 +145,15 @@ def _edge(
     remaining = cancel_qty if remaining_before is None else remaining_before
     price_change = new_price - old_price
     directed = price_change if side == "B" else -price_change
-    values = {column: None for column in PAIR_CANDIDATE_COLUMNS}
+    qty_cancelled = abs(
+        math.log((replacement_qty + 1e-12) / (cancel_qty + 1e-12))
+    )
+    qty_residual = abs(
+        math.log((replacement_qty + 1e-12) / (remaining + 1e-12))
+    )
+    qty_reference = "cancelled" if qty_cancelled <= qty_residual else "residual"
+    qty_reference_value = cancel_qty if qty_reference == "cancelled" else remaining
+    values = {column: None for column in TEST_PAIR_COLUMNS}
     values.update(
         {
             "schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -157,6 +184,21 @@ def _edge(
             "abs_log_qty_ratio_residual": abs(
                 math.log((replacement_qty + 1e-12) / (remaining + 1e-12))
             ),
+            "cancel_ord_type": "L",
+            "replacement_ord_type": "L",
+            "replacement_best_opponent_tick_pre": new_price + 1.0,
+            "replacement_effective_price_tick_pre": new_price,
+            "qty_gate_distance_fraction": (
+                max(replacement_qty, qty_reference_value)
+                / min(replacement_qty, qty_reference_value)
+                - 1.0
+            ),
+            "qty_log_distance_best": min(qty_cancelled, qty_residual),
+            "qty_reference_selected": qty_reference,
+            "price_gate_lane": "limit_tick",
+            "price_gate_distance_ticks": abs(price_change),
+            "replacement_marketability": 0.0,
+            "candidate_gate_config_hash": GATE_CONFIG.config_hash,
             "old_price_tick": old_price,
             "new_price_tick": new_price,
             "price_change_ticks": price_change,
@@ -201,7 +243,7 @@ def _artifacts(
         lifecycle=lifecycle,
         event_prestate=event_prestate,
         order_prestate=order_prestate,
-        pair_candidates=pd.DataFrame(edges, columns=PAIR_CANDIDATE_COLUMNS),
+        pair_candidates=pd.DataFrame(edges, columns=TEST_PAIR_COLUMNS),
     )
 
 
@@ -249,6 +291,7 @@ def test_soft_repost_store_batches_equal_legacy_frame(tmp_path):
     write_pair_candidates(
         artifacts.pair_candidates[list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
         path,
+        artifact_metadata=PAIR_ARTIFACT_METADATA,
     )
     store = read_pair_candidate_store(path)
     store.batch_size = 1
@@ -374,6 +417,7 @@ def test_grouped_pair_evidence_is_exact_across_store_batches(tmp_path):
     write_pair_candidates(
         artifacts.pair_candidates[list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
         path,
+        artifact_metadata=PAIR_ARTIFACT_METADATA,
     )
     store = read_pair_candidate_store(path)
     store.batch_size = 1

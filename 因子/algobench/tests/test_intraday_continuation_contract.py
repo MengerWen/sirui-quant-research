@@ -168,8 +168,8 @@ def test_intraday_active_response_inventory_is_dynamic_and_baseline_free():
         if _is_response_logic(specification.base_logic)
     )
 
-    assert len(specifications) == 58
-    assert sum(len(item.record_ids) for item in specifications) == 174
+    assert len(specifications) == 55
+    assert sum(len(item.record_ids) for item in specifications) == 165
     assert len(pair_transforms) == 15
     assert len(response_transforms) == 9
     assert all(

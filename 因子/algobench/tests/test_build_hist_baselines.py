@@ -184,7 +184,7 @@ def test_known_medians_strict_prior_day_and_liquidity_fallback():
     response = result.response_latency.query(
         "effective_date == '2020-01-06' and code == '000001'"
     ).iloc[0]
-    assert response["calibration"] == "calib_placebo"
+    assert response["calibration"] == "calib_histmed_response"
     assert response["response_latency_median_seconds"] == pytest.approx(15.0)
     assert response["consistency_bucket"] == 4
     assert response["history_observations"] == 2
@@ -596,7 +596,7 @@ def test_per_kind_build_matches_frozen_interleaved_output_hashes():
         "activity": "ca175478a485a800ec524265cedc40f6c418be97aa95ac7bdce84ecf1366d468",
         "cancel_intensity": "c6849fa984f7b9759946e248d42d3b9da32f2ce4144cf33dec133d69b295e94b",
         "lifetime": "37ed8faaa0ffb3a1e51f041bc89bf801f6808d6c33e2dfc926a3d322ddd12d88",
-        "response_latency": "9303b841a424a61e46d01271422a6044c4a0b3226560d782d7b324aa3330e184",
+        "response_latency": "e874d752416fc3b895ac83d8aeafc5c646c5177ae15a85395dcc5d1ddac86fd5",
     }
 
     for kind in BASELINE_KINDS:

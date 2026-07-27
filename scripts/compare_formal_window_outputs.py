@@ -235,26 +235,32 @@ def study_exclusion_inventory(
     *,
     window_token: str,
 ) -> dict[str, object]:
-    selection = select_study_registry(load_preregister_document(registry_path))
+    document = load_preregister_document(registry_path)
+    selection = select_study_registry(document)
     if (
-        len(selection.excluded_records) != 27
+        len(selection.excluded_records) != 12
         or set(selection.excluded_base_factor_ids)
         != {"f08", "f09", "f48", "f49", "f50", "f53"}
     ):
         raise ValueError(
-            "comparison requires the frozen Q2 174/27 study exclusions"
+            "comparison requires the frozen Q2 study exclusions"
         )
+    excluded_rows = tuple(
+        row
+        for row in document["records"]
+        if str(row["base_factor_id"]) in set(selection.excluded_base_factor_ids)
+    )
     return {
         "base_factor_ids": list(selection.excluded_base_factor_ids),
         "record_ids": list(selection.excluded_record_ids),
         "specification_ids": sorted(
-            {str(row["specification_id"]) for row in selection.excluded_records}
+            {str(row["specification_id"]) for row in excluded_rows}
         ),
         "formal_columns": sorted(
             render_formal_column_for_window(
                 str(row["formal_column"]), window_token
             )
-            for row in selection.excluded_records
+            for row in excluded_rows
         ),
         "reason": selection.exclusion_reason,
     }

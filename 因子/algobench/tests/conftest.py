@@ -7,7 +7,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parents[1]
-TEMP_PARENT = REPO_ROOT / ".pytest_tmp"
+TEMP_PARENT = (
+    Path(REPO_ROOT.anchor) / ".pt"
+    if os.name == "nt"
+    else REPO_ROOT / ".pytest_tmp"
+)
 TEMP_PARENT.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("SIRUI_REPO_ROOT", str(REPO_ROOT))
 os.environ.setdefault("SIRUI_OUTPUT_ROOT", str(TEMP_PARENT / "outputs"))
@@ -33,4 +37,4 @@ def pytest_configure(config) -> None:
     # that exists but is not readable by the current process.  Keep test-only
     # files under the submodule and use a short path to avoid MAX_PATH issues.
     if config.option.basetemp is None:
-        config.option.basetemp = str(TEMP_PARENT / "algobench_full")
+        config.option.basetemp = str(TEMP_PARENT / "a")

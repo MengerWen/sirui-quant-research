@@ -1,20 +1,10 @@
 from __future__ import annotations
 
-import json
-
 import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.formal_engine import (
-    HistoricalBaselineBlocked,
-    ScoreParameters,
-    ScorerOutput,
-    SharedArtifacts,
-)
-from algobench.historical_baselines import (
-    RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS,
-)
+from algobench.formal_engine import ScoreParameters, ScorerOutput, SharedArtifacts
 from algobench.formal_impacts import (
     MARKET_IMPACT_COLUMNS,
     MARKET_IMPACT_SCHEMA_VERSION,
@@ -23,13 +13,6 @@ from algobench.formal_impacts import (
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
-)
-from algobench.formal_placebo import (
-    ANCHOR_COLUMNS,
-    ORDER_COLUMNS,
-    PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-    PlaceboSufficientArtifact,
-    sufficient_fingerprint,
 )
 from algobench.formal_scoring_workspace import ScoringWorkspace
 from algobench.formal_scorers import (
@@ -42,7 +25,6 @@ from algobench.formal_scorers import (
     score_reactive_nonperiodic_run,
     score_spread_regime_response,
     score_state_adaptive_run,
-    score_unexpected_response,
     score_volatility_jump_response,
 )
 
@@ -288,49 +270,6 @@ def test_active_revision_cycle_requires_all_five_observable_rings() -> None:
     assert pd.isna(unavailable)
 
 
-def _nonempty_placebo() -> PlaceboSufficientArtifact:
-    anchor = {column: None for column in ANCHOR_COLUMNS}
-    anchor.update(
-        {
-            "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-            "date": DAY,
-            "code": "000001",
-            "channel_no": 1,
-            "cancel_order_id": 1,
-            "cancel_seq": 30,
-            "cancel_ts": _ts(1.0),
-            "old_submit_seq": 1,
-            "old_submit_ts": _ts(0.0),
-            "side": "B",
-            "state_key": "1|B|0|1|1|1|0",
-            "observable_state": True,
-        }
-    )
-    order = {column: None for column in ORDER_COLUMNS}
-    order.update(
-        {
-            "schema_version": PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-            "date": DAY,
-            "code": "000001",
-            "channel_no": 1,
-            "order_id": 2,
-            "submit_seq": 31,
-            "submit_ts": _ts(1.01),
-            "terminal_ts": pd.NaT,
-            "side": "B",
-            "state_key": "1|B|0|1|1|1|0",
-            "observable_state": True,
-        }
-    )
-    anchors = pd.DataFrame([anchor], columns=ANCHOR_COLUMNS)
-    orders = pd.DataFrame([order], columns=ORDER_COLUMNS)
-    return PlaceboSufficientArtifact(
-        anchors=anchors,
-        orders=orders,
-        fingerprint=sufficient_fingerprint(anchors, orders),
-    )
-
-
 def _two_sided_artifacts() -> SharedArtifacts:
     buy = _artifacts(
         new_price=101,
@@ -428,50 +367,14 @@ def _two_sided_artifacts() -> SharedArtifacts:
             columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
         ),
         market_impacts=impacts,
-        placebo_sufficient=_nonempty_placebo(),
     )
 
 
-def test_two_sided_experimental_scorer_rejects_weak_identification() -> None:
+def test_retired_two_sided_scorer_fails_closed() -> None:
     artifacts = _two_sided_artifacts()
     params = _params("two_sided_quote_management")
-    assert score_two_sided_quote_management(artifacts, params).scores.max() > 0.0
-
-    single = SharedArtifacts(
-        **{
-            **artifacts.__dict__,
-            "pair_candidates": artifacts.pair_candidates.iloc[:1].copy(),
-        }
-    )
-    assert score_two_sided_quote_management(single, params).scores.max() == 0.0
-
-    far_prestate = artifacts.event_prestate.copy()
-    far_prestate.loc[far_prestate["action_order_id"].eq(4), "best_ask_tick_pre"] = 120
-    far_order = far_prestate.loc[far_prestate["event_leg"].eq("order")].set_index(
-        "action_order_id", drop=False
-    )
-    far_order.index.name = "order_id"
-    far = SharedArtifacts(
-        **{
-            **artifacts.__dict__,
-            "event_prestate": far_prestate,
-            "order_prestate": far_order,
-        }
-    )
-    assert score_two_sided_quote_management(far, params).scores.max() == 0.0
-
-    common_impacts = artifacts.market_impacts.copy()
-    common_impacts.loc[:, "shock_seq"] = 20
-    common_impacts.attrs["common_shock_controlled"] = True
-    common = SharedArtifacts(**{**artifacts.__dict__, "market_impacts": common_impacts})
-    assert score_two_sided_quote_management(common, params).scores.isna().all()
-
-    uncontrolled_impacts = artifacts.market_impacts.copy()
-    uncontrolled_impacts.attrs.clear()
-    uncontrolled = SharedArtifacts(
-        **{**artifacts.__dict__, "market_impacts": uncontrolled_impacts}
-    )
-    assert score_two_sided_quote_management(uncontrolled, params).scores.isna().all()
+    with pytest.raises(RuntimeError, match="unsupported"):
+        score_two_sided_quote_management(artifacts, params)
 
 
 @pytest.mark.parametrize(
@@ -613,63 +516,6 @@ def test_spread_narrowing_and_widening_have_opposite_action_semantics():
 
     assert aggressive_narrow > aggressive_wide
     assert retreat_wide > retreat_narrow
-
-
-def _response_latency_baseline(*, response_kind: str) -> pd.DataFrame:
-    counts = [0] * (len(RESPONSE_LATENCY_HISTOGRAM_EDGES_SECONDS) - 1)
-    counts[-1] = 100
-    return pd.DataFrame(
-        [
-            {
-                "calibration": "calib_placebo",
-                "order_id": 1,
-                "response_seq": 30,
-                "response_kind": response_kind,
-                "response_direction": "aggressive",
-                "consistency_bucket": bucket,
-                "response_latency_hist_counts_json": json.dumps(counts),
-            }
-            for bucket in range(5)
-        ]
-    )
-
-
-def test_unexpected_response_requires_exact_conditional_latency_baseline():
-    params = _params("unexpected_response", calibration="calib_placebo")
-    artifacts = _artifacts(
-        new_price=102,
-        shock_column="own_bbo_aggressive_strength",
-    )
-    with pytest.raises(HistoricalBaselineBlocked, match="response_latency"):
-        score_unexpected_response(artifacts, params)
-
-    wrong_condition = _artifacts(
-        new_price=102,
-        shock_column="own_bbo_aggressive_strength",
-        response_latency_baseline=_response_latency_baseline(
-            response_kind="spread_narrowing"
-        ),
-    )
-    with pytest.raises(HistoricalBaselineBlocked, match="conditional_response"):
-        score_unexpected_response(wrong_condition, params)
-
-
-def test_unexpected_response_rewards_fast_consistent_shock_response():
-    artifacts = _artifacts(
-        new_price=102,
-        shock_column="own_bbo_aggressive_strength",
-        response_latency_baseline=_response_latency_baseline(
-            response_kind="own_bbo_aggressive"
-        ),
-    )
-    score = _old_score(
-        score_unexpected_response(
-            artifacts,
-            _params("unexpected_response", calibration="calib_placebo"),
-        )
-    )
-
-    assert score > 0.5
 
 
 def _chain_life(

@@ -10,6 +10,7 @@ from algobench.formal_impacts import (
     MARKET_IMPACT_STRENGTH_COLUMNS,
     build_market_impacts,
 )
+from algobench.formal_evaluation_specs import default_factor_window_spec
 from algobench.formal_response_engine import (
     build_pair_stock_context,
     market_impacts_from_response_context,
@@ -280,6 +281,7 @@ def test_columnar_market_impacts_preserve_full_reference_frame_contract():
                 index=pd.Index([11, 22, 33], name="order_id"),
             ),
             market_impacts=impacts,
+            factor_window_spec=default_factor_window_spec("open3m_v1"),
         )
     )
     response = context.response

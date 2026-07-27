@@ -221,14 +221,8 @@ def apply_study_exclusions(document: Mapping[str, object]) -> dict[str, object]:
     """Return the Q2-consumer document with excluded records/processors removed."""
 
     selection = select_study_registry(document)
-    excluded_base_ids = set(selection.excluded_base_factor_ids)
     filtered = deepcopy(dict(document))
-    filtered["records"] = [
-        row
-        for row in filtered["records"]
-        if str(row["status"]) in STUDY_ACTIVE_STATUSES
-        and str(row["base_factor_id"]) not in excluded_base_ids
-    ]
+    filtered["records"] = deepcopy(list(selection.active_records))
     referenced_parameter_sets = {
         str(row["params_set_id"]) for row in filtered["records"]
     }

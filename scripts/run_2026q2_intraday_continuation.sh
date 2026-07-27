@@ -294,7 +294,7 @@ guarded "q2_intraday_notebooks_$SHORT_REVISION" "$NOTEBOOK_STAGING_ROOT" \
 
 NOTEBOOK_MANIFEST="$NOTEBOOK_TARGET_ROOT/NOTEBOOK_EXECUTION_MANIFEST.json"
 test -s "$NOTEBOOK_MANIFEST"
-test "$(find "$NOTEBOOK_TARGET_ROOT" -name '*.ipynb' -type f | wc -l)" -eq 174
+test "$(find "$NOTEBOOK_TARGET_ROOT" -name '*.ipynb' -type f | wc -l)" -eq 165
 python scripts/formal_study_control.py complete \
   --study-config "$STUDY_CONFIG" \
   --output-root "$ROOT" \
@@ -321,15 +321,15 @@ assert payload["validations"]["evaluation_bindings"] == [
     "intraday_open3m_vwap0944_0945_v1"
 ]
 assert scope == {
-    "base_active_records": 201,
-    "factor_exclusion_records": 27,
+    "base_active_records": 177,
+    "factor_exclusion_records": 12,
     "interday_scope_filtered_records": 0,
-    "interday_scope_filtered_evaluation_bundles": 174,
-    "final_intraday_study_active_records": 174,
-    "final_evaluation_bundle_count": 174,
-    "final_notebook_count": 174,
+    "interday_scope_filtered_evaluation_bundles": 165,
+    "final_intraday_study_active_records": 165,
+    "final_evaluation_bundle_count": 165,
+    "final_notebook_count": 165,
 }
-assert payload["validations"]["notebooks"]["executed"] == 174
+assert payload["validations"]["notebooks"]["executed"] == 165
 assert payload["validations"]["calibration_handoff"]["status"] == "complete"
 PY
 

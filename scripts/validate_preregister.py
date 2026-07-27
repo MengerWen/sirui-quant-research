@@ -680,6 +680,39 @@ def validate_document(document: Mapping[str, Any], *, repo_root: str | Path) -> 
     )
     stats["execution_classes"] = execution_classes
     stats["execution_mappings"] = execution_mappings
+    unsupported = {
+        str(value)
+        for value in document.get("unsupported_base_factor_ids", ())
+    }
+    exclusions = document.get("study_exclusions", {})
+    excluded = (
+        {
+            str(value)
+            for value in exclusions.get("base_factor_ids", ())
+        }
+        if isinstance(exclusions, Mapping)
+        else set()
+    )
+    active_records = [
+        record
+        for record in records
+        if str(record.get("status")) in {"preregistered", "running", "retained"}
+        and str(record.get("base_factor_id")) not in unsupported
+        and str(record.get("base_factor_id")) not in excluded
+    ]
+    stats["valid"] = True
+    stats["active_placebo_dependencies"] = sum(
+        1
+        for record in active_records
+        if any(
+            "placebo" in str(dependency).casefold()
+            for dependency in record.get("dependencies", ())
+        )
+    )
+    stats["active_calib_placebo_records"] = sum(
+        str(record.get("calibration", "")).casefold() == "calib_placebo"
+        for record in active_records
+    )
     _validate_inventory(document, records, stats, errors)
     if errors:
         details = "\n".join(f"- {error}" for error in errors)

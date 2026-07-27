@@ -161,7 +161,7 @@ def _specification_ids() -> list[str]:
         "f47_test",
         "f51_test",
     ]
-    return targets + [f"f{100 + index}_test" for index in range(49)]
+    return targets + [f"f{100 + index}_test" for index in range(46)]
 
 
 def _response_row() -> dict[str, object]:
@@ -416,8 +416,8 @@ def test_validator_emits_compact_complete_summary(tmp_path, monkeypatch) -> None
     assert summary["status"] == "complete"
     assert summary["date"] == DATE
     assert summary["universe"]["expected_code_count"] == 1
-    assert summary["schema"]["active_specification_count"] == 58
-    assert summary["schema"]["formal_column_count"] == 174
+    assert summary["schema"]["active_specification_count"] == 55
+    assert summary["schema"]["formal_column_count"] == 165
     assert summary["guard"]["resource_usage"]["wall_seconds"] == 12.0
     assert summary["response"]["mode"] == "optimized"
     assert summary["cleanup"]["evaluation_training_artifacts_present"] is False

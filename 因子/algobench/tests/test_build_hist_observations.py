@@ -193,8 +193,8 @@ def test_manifest_records_schema_hash_counts_and_window_boundary(tmp_path):
     assert manifest["return_labels_read"] is False
     assert manifest["factor_window_id"] == "open3m_v1"
     assert manifest["minute_bucket_count"] == 3
-    assert manifest["placebo_bucket_count"] == 1
-    assert manifest["placebo_bucket_end_exclusive"] == ["09:33:00"]
+    assert "placebo_bucket_count" not in manifest
+    assert "placebo_bucket_end_exclusive" not in manifest
     assert manifest["tables"]["activity"]["row_count"] == 15
     assert len(manifest["tables"]["activity"]["sha256"]) == 64
     assert len(manifest["observation_bundle_hash"]) == 64

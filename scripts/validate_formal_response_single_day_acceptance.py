@@ -672,8 +672,8 @@ def validate_acceptance(
     statuses = telemetry.get("factor_status_counts")
     _require(isinstance(statuses, Mapping), "factor status inventory missing")
     active_specs = sorted(map(str, statuses))
-    _require(len(active_specs) == 58, "active specification count mismatch")
-    _require(len(formal_columns) == 174, "formal column count mismatch")
+    _require(len(active_specs) == 55, "active specification count mismatch")
+    _require(len(formal_columns) == 165, "formal column count mismatch")
     _require(
         all(column in panel.columns for column in formal_columns),
         "formal panel columns missing",

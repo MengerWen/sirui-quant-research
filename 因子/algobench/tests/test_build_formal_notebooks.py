@@ -269,7 +269,7 @@ def test_tracked_template_inventory_is_exactly_201_clean_dual_chain_notebooks() 
                 assert cell.outputs == []
 
 
-def test_q2_execution_inventory_applies_174_record_overlay(tmp_path) -> None:
+def test_q2_execution_inventory_applies_current_record_overlay(tmp_path) -> None:
     module = _load_module()
     registry = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
 
@@ -280,8 +280,8 @@ def test_q2_execution_inventory_applies_174_record_overlay(tmp_path) -> None:
         execute=False,
     )
 
-    assert result.expected == result.generated == 174
-    assert len(result.excluded_record_ids) == 27
+    assert result.expected == result.generated == 165
+    assert len(result.excluded_record_ids) == 12
     assert all(
         record_id.startswith(
             ("f08_", "f09_", "f48_", "f49_", "f50_", "f53_")
@@ -314,8 +314,8 @@ def test_q2_intraday_notebooks_have_only_the_selected_binding(tmp_path) -> None:
         execute=False,
     )
 
-    assert result.expected == result.generated == 174
-    assert len(result.excluded_record_ids) == 27
+    assert result.expected == result.generated == 165
+    assert len(result.excluded_record_ids) == 12
     sample = nbformat.read(result.paths[0], as_version=4)
     assert [
         item["evaluation_id"]

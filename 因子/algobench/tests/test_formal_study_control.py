@@ -53,6 +53,7 @@ def _write_panel_and_evaluations(
     days: tuple[str, ...],
 ) -> None:
     study, selection, active = _study_inventory()
+    active_count = len(active)
     specs = load_formal_evaluation_specs(study.evaluation_config)
     liquidity = (
         output_root
@@ -101,8 +102,8 @@ def _write_panel_and_evaluations(
                     "date_count": len(days),
                     "panel_rows": 20,
                     "label_rows": 20,
-                    "expected_factors": 174,
-                    "evaluated_factors": 173,
+                    "expected_factors": active_count,
+                    "evaluated_factors": active_count - 1,
                     "no_valid_value_factors": 1,
                     "failed_factors": 0,
                     "study_exclusions": {
@@ -111,9 +112,9 @@ def _write_panel_and_evaluations(
                         ),
                         "record_ids": list(selection.excluded_record_ids),
                         "reason": selection.exclusion_reason,
-                        "excluded_records": 27,
-                        "base_active_records": 201,
-                        "study_active_records": 174,
+                        "excluded_records": len(selection.excluded_records),
+                        "base_active_records": len(selection.base_active_records),
+                        "study_active_records": active_count,
                     },
                     "result_bundles": {record_id: {} for record_id in active},
                     "research_result_thresholds_applied": False,
@@ -256,6 +257,7 @@ def _write_notebooks(
     notebook_root: Path,
 ) -> Path:
     _, selection, active = _study_inventory()
+    active_count = len(active)
     notebooks = []
     for record_id in active:
         relative = Path(f"{record_id}.ipynb")
@@ -322,11 +324,11 @@ def _write_notebooks(
                 "revision": revision,
                 "output_root": str(output_root.resolve()),
                 "notebook_target_root": str(notebook_root.resolve()),
-                "expected": 174,
-                "generated": 174,
-                "executed": 174,
+                "expected": active_count,
+                "generated": active_count,
+                "executed": active_count,
                 "failed": 0,
-                "excluded": 27,
+                "excluded": len(selection.excluded_records),
                 "excluded_record_ids": list(selection.excluded_record_ids),
                 "evaluation_manifest_hashes": hashes,
                 "formal_study_result": {
@@ -465,8 +467,8 @@ def test_prepare_and_complete_require_every_terminal_artifact(tmp_path: Path):
     assert result["pair_scoring_mode"] == "stream"
     assert result["event_replay_mode"] == "fused"
     assert result["validations"]["evaluation_binding_count"] == 2
-    assert result["validations"]["notebooks"]["executed"] == 174
-    assert result["validations"]["study_exclusions"]["excluded_records"] == 27
+    assert result["validations"]["notebooks"]["executed"] == 165
+    assert result["validations"]["study_exclusions"]["excluded_records"] == 12
     assert result["validations"]["historical_calibration"][
         "response_observations_generated"
     ] is False

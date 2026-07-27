@@ -152,6 +152,10 @@ def test_v2_active_inventory_has_no_placebo_or_random_control() -> None:
     assert active_base_ids.isdisjoint({"f39", "f48", "f49", "f50"})
     assert "ctrl05" not in active_base_ids
     assert {"f11", "f18", "f51"}.issubset(active_base_ids)
+    stats = validator.validate_document(_v2_registry(), repo_root=REPO_ROOT)
+    assert stats["valid"] is True
+    assert stats["active_placebo_dependencies"] == 0
+    assert stats["active_calib_placebo_records"] == 0
 
 
 def test_validator_rebuilds_every_formal_name_with_formal_naming():

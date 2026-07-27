@@ -497,20 +497,18 @@ def test_train_pending_builds_observations_and_persisted_artifacts_not_aggregati
     result = engine.run_stock_day(_synthetic_events())
 
     assert result.pair_candidates is not None
-    assert calls == {"impacts": 1}
-    assert result.phase_seconds["market_impacts_build"] >= 0.0
+    assert calls == {"impacts": 0}
+    assert result.phase_seconds["market_impacts_build"] == 0.0
     assert result.historical_observation_primitives is not None
     observation_frames = result.historical_observation_primitives.frames()
     assert set(observation_frames) == {
         "activity",
         "cancel_intensity",
         "lifetime",
-        "response_latency",
     }
     assert not observation_frames["activity"].empty
     assert not observation_frames["cancel_intensity"].empty
     assert not observation_frames["lifetime"].empty
-    assert not observation_frames["response_latency"].empty
     assert {item.status for item in result.telemetry} == {"skipped"}
     result.pair_candidates.close()
 
@@ -743,11 +741,11 @@ def test_stock_day_without_evidence_orders_keeps_the_daily_row():
 
     assert result.row.loc[0, ["date", "code"]].tolist() == [DAY, "000001"]
     assert result.row.loc[0, list(result.formal_columns)].isna().all()
-    assert len(result.telemetry) == 64
+    assert len(result.telemetry) == 62
     assert {item.reason for item in result.telemetry} == {"no_evidence_orders"}
 
 
-def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_columns():
+def test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns():
     catalog = PreregisterCatalog.from_document(_synthetically_calibrated_document())
     registry = build_formal_scorer_registry()
     engine = FormalFactorEngine(catalog=catalog, scorer_registry=registry, config=EngineConfig())
@@ -756,8 +754,8 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
     supported = catalog.supported_specifications(registry)
     yaml_columns = [column for spec in supported for column in spec.formal_columns.values()]
 
-    assert len(supported) == 64
-    assert len(yaml_columns) == 192
+    assert len(supported) == 62
+    assert len(yaml_columns) == 186
     assert result.formal_columns == tuple(yaml_columns)
     assert [column for column in result.row.columns if column in yaml_columns] == yaml_columns
     assert {item.status for item in result.telemetry} == {"computed", "skipped"}
@@ -792,10 +790,10 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
         "blocked: missing_hist_baseline:cancel_intensity",
         "blocked: missing_hist_baseline:lifetime",
     }
-    unexpected = next(
-        item for item in result.telemetry if item.base_logic == "unexpected_response"
+    assert all(
+        item.base_logic != "unexpected_response"
+        for item in result.telemetry
     )
-    assert unexpected.reason == "blocked: missing_hist_baseline:response_latency"
     # Scored candidate batches are intentionally never retained; reuse starts
     # only after bounded matching/chain/cluster reduction.
     assert result.cache_counts["pair_score_cache_hit"] == 0
@@ -1226,7 +1224,7 @@ def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
     assert telemetry["output_rows"] == 2
     assert telemetry["computed_count"] == 114
-    assert telemetry["skipped_count"] == 14
+    assert telemetry["skipped_count"] == 10
     assert telemetry["config_hash"] == engine.config.config_hash
     assert telemetry["pair_candidate_window_seconds"] == 3.0
     assert telemetry["pair_candidate_window_events"] is None
@@ -1255,16 +1253,11 @@ def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path)
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
 
     assert telemetry["computed_count"] == 0
-    assert telemetry["skipped_count"] == 64
+    assert telemetry["skipped_count"] == 62
     assert {item["reason"] for item in telemetry["factors"]} == {
         "pending_calibration",
         "blocked: missing_hist_baseline:cancel_intensity",
         "blocked: missing_hist_baseline:lifetime",
         "blocked: missing_hist_baseline:activity",
-        "blocked: missing_hist_baseline:response_latency",
-        (
-            "blocked: experimental stock motif implemented, but participant identity "
-            "and panel common-shock/placebo control are not jointly identifiable"
-        ),
     }
     assert {item["horizon_seconds"] for item in telemetry["factors"]} == {None}
