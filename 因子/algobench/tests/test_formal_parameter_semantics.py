@@ -168,15 +168,63 @@ def test_intraday_v2_pending_candidate_gates_fail_closed_for_evaluation():
         INTRADAY_V2_STUDY,
         phase="calibration",
     )
-    assert study["candidate_pairing"]["quantity_gate_fraction"] == (
-        "pending_calibration"
+    pending = deepcopy(study)
+    pending["candidate_pairing"]["quantity_gate_fraction"] = "pending_calibration"
+    pending["candidate_pairing"]["limit_price_gate_ticks"] = "pending_calibration"
+    pending.pop("frozen_parameter_binding", None)
+    parameter_semantics.validate_intraday_feasibility_study_document(
+        pending,
+        phase="calibration",
     )
 
     with pytest.raises(
         ValueError,
         match="evaluation requires frozen quantity_gate_fraction",
     ):
-        parameter_semantics.load_intraday_feasibility_study_document(
-            INTRADAY_V2_STUDY,
+        parameter_semantics.validate_intraday_feasibility_study_document(
+            pending,
+            phase="evaluation",
+        )
+
+
+def test_intraday_v2_frozen_candidate_gates_require_hashed_approval_binding():
+    study = parameter_semantics.load_intraday_feasibility_study_document(
+        INTRADAY_V2_STUDY,
+        phase="calibration",
+    )
+    frozen = deepcopy(study)
+    frozen["candidate_pairing"]["quantity_gate_fraction"] = 0.2
+    frozen["candidate_pairing"]["limit_price_gate_ticks"] = 3
+
+    with pytest.raises(ValueError, match="frozen_parameter_binding"):
+        parameter_semantics.validate_intraday_feasibility_study_document(
+            frozen,
+            phase="evaluation",
+        )
+
+    frozen["frozen_parameter_binding"] = {
+        "schema_version": "intraday_candidate_gate_binding_v1",
+        "approval_record": "user_instruction_2026-07-27_complete_tasks_15_17",
+        "calibration_revision": "a" * 40,
+        "approved_quantity_gate_fraction": 0.2,
+        "approved_limit_price_gate_ticks": 3,
+        "gate_report_sha256": "b" * 64,
+        "candidate_gate_matrix_sha256": "c" * 64,
+        "candidate_hash": "d" * 64,
+        "frozen_parameters_sha256": "e" * 64,
+    }
+    validated = (
+        parameter_semantics.validate_intraday_feasibility_study_document(
+            frozen,
+            phase="evaluation",
+        )
+    )
+    assert validated["frozen_parameter_binding"]["gate_report_sha256"] == "b" * 64
+
+    mismatched = deepcopy(frozen)
+    mismatched["frozen_parameter_binding"]["approved_quantity_gate_fraction"] = 0.3
+    with pytest.raises(ValueError, match="approved quantity gate"):
+        parameter_semantics.validate_intraday_feasibility_study_document(
+            mismatched,
             phase="evaluation",
         )

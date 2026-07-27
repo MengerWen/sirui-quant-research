@@ -17,7 +17,10 @@ from .formal_engine import (
     PreregisterCatalog,
     required_historical_baseline_kinds,
 )
-from .formal_parameter_semantics import load_parameter_semantics
+from .formal_parameter_semantics import (
+    load_parameter_semantics,
+    validate_intraday_candidate_gate_binding,
+)
 from .formal_preregister_loader import (
     StudyScopeInventory,
     load_preregister_document,
@@ -83,6 +86,7 @@ class FormalStudyConfig:
     candidate_gate_schema: str | None
     frozen_parameter_schema: str | None
     candidate_pairing: Mapping[str, object]
+    frozen_parameter_binding: Mapping[str, object]
     response_lookback_seconds: float | None
     config_hash: str
     source_path: Path
@@ -223,6 +227,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     candidate_gate_schema = None
     frozen_parameter_schema = None
     response_lookback_seconds = None
+    frozen_parameter_binding: Mapping[str, object] = MappingProxyType({})
     if is_intraday_feasibility_v2:
         pair_schema = _text(raw, "pair_schema")
         candidate_gate_schema = _text(raw, "candidate_gate_schema")
@@ -247,10 +252,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             raise ValueError("intraday feasibility pair horizon must be 3 seconds")
         if pairing_raw.get("pair_candidate_window_events") is not None:
             raise ValueError("intraday feasibility event horizon must be null")
-        if pairing_raw.get("quantity_gate_fraction") != "pending_calibration":
-            raise ValueError("study quantity gate must remain pending until frozen")
-        if pairing_raw.get("limit_price_gate_ticks") != "pending_calibration":
-            raise ValueError("study price gate must remain pending until frozen")
+        frozen_parameter_binding = validate_intraday_candidate_gate_binding(raw)
         if pairing_raw.get("sequence") != "seq_both":
             raise ValueError("intraday feasibility sequence must be seq_both")
         response_lookback_seconds = float(
@@ -297,6 +299,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         candidate_gate_schema=candidate_gate_schema,
         frozen_parameter_schema=frozen_parameter_schema,
         candidate_pairing=candidate_pairing,
+        frozen_parameter_binding=frozen_parameter_binding,
         response_lookback_seconds=response_lookback_seconds,
         config_hash=hashlib.sha256(encoded).hexdigest(),
         source_path=source,

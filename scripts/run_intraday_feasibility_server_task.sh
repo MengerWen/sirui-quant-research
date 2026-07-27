@@ -296,14 +296,52 @@ PY
       --matrix-output "$GATE_REPORT_ROOT/candidate_gate_matrix.parquet" \
       --json-output "$GATE_REPORT_ROOT/candidate_gate_summary.json"
     ;;
-  frozen_single_day|evaluation_smoke|evaluation_full)
+  frozen_single_day)
     [[ "$MODE" = sufficient_stream ]] ||
       die "$TASK requires sufficient_stream"
     [[ -d "$FROZEN_PARAMETERS_ROOT" ]] ||
       die "$TASK requires a frozen parameters root"
-    if [[ "$TASK" = frozen_single_day && "$START_DATE" != "$END_DATE" ]]; then
+    if [[ "$START_DATE" != "$END_DATE" ]]; then
       die "frozen_single_day requires exactly one day"
     fi
+    run_panel evaluation sufficient stream \
+      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"
+    ;;
+  evaluation_smoke)
+    [[ "$MODE" = sufficient_stream ]] ||
+      die "evaluation_smoke requires sufficient_stream"
+    [[ -d "$FROZEN_PARAMETERS_ROOT" ]] ||
+      die "evaluation_smoke requires a frozen parameters root"
+    [[ "$START_DATE" = "$END_DATE" ]] ||
+      die "evaluation_smoke requires exactly one day"
+    [[ "$BUILD_LABELS" = true ]] ||
+      die "evaluation_smoke requires --build-labels"
+    [[ -f "$CANARY_MANIFEST" ]] ||
+      die "evaluation_smoke requires a canary manifest"
+    CANARY_CODES="$(python - "$CANARY_MANIFEST" <<'PY'
+import json, sys
+payload = json.load(open(sys.argv[1], encoding="utf-8"))
+codes = payload.get("selected_codes")
+if payload.get("status") != "complete":
+    raise SystemExit("evaluation_smoke canary manifest is incomplete")
+if not isinstance(codes, list) or len(codes) != 3 or len(set(codes)) != 3:
+    raise SystemExit("evaluation_smoke canary manifest must contain three distinct codes")
+print(",".join(codes))
+PY
+)"
+    run_panel evaluation sufficient stream \
+      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+      --codes "$CANARY_CODES"
+    ;;
+  evaluation_full)
+    [[ "$MODE" = sufficient_stream ]] ||
+      die "evaluation_full requires sufficient_stream"
+    [[ -d "$FROZEN_PARAMETERS_ROOT" ]] ||
+      die "evaluation_full requires a frozen parameters root"
+    [[ "$START_DATE" = 2026-04-01 && "$END_DATE" = 2026-06-30 ]] ||
+      die "evaluation_full dates are frozen"
+    [[ "$BUILD_LABELS" = true ]] ||
+      die "evaluation_full requires --build-labels"
     run_panel evaluation sufficient stream \
       --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"
     ;;

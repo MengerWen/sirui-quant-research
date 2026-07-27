@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
@@ -24,6 +25,13 @@ INTRADAY_FEASIBILITY_EVALUATION_ID = (
     "intraday_open3m_vwap0944_0945_v1"
 )
 PENDING_CALIBRATION = "pending_calibration"
+INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
+    "intraday_candidate_gate_binding_v1"
+)
+INTRADAY_QUANTITY_GATE_GRID = frozenset((0.05, 0.1, 0.2, 0.3, 0.5, 1.0))
+INTRADAY_PRICE_GATE_GRID = frozenset((0, 1, 2, 3, 5, 10))
+_GIT_REVISION_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 REQUIRED_PARAMETER_FIELDS = frozenset(
     {
         "consumers",
@@ -269,6 +277,7 @@ def validate_intraday_feasibility_study_document(
         name="limit_price_gate_ticks",
         integer=True,
     )
+    validate_intraday_candidate_gate_binding(document)
     if phase == "evaluation":
         if quantity_gate == PENDING_CALIBRATION:
             raise ValueError(
@@ -312,6 +321,72 @@ def validate_intraday_feasibility_study_document(
     ]:
         raise ValueError("intraday feasibility evaluation binding mismatch")
     return document
+
+
+def validate_intraday_candidate_gate_binding(
+    document: Mapping[str, object],
+) -> Mapping[str, object]:
+    """Validate either the pre-freeze pending state or a hashed approval binding."""
+
+    candidate_pairing = _mapping(document, "candidate_pairing")
+    quantity_gate = candidate_pairing.get("quantity_gate_fraction")
+    price_gate = candidate_pairing.get("limit_price_gate_ticks")
+    quantity_pending = quantity_gate == PENDING_CALIBRATION
+    price_pending = price_gate == PENDING_CALIBRATION
+    binding = document.get("frozen_parameter_binding")
+    if quantity_pending or price_pending:
+        if not (quantity_pending and price_pending):
+            raise ValueError("candidate gates cannot mix pending and frozen values")
+        if binding is not None:
+            raise ValueError(
+                "pending candidate gates cannot declare frozen_parameter_binding"
+            )
+        return MappingProxyType({})
+
+    if isinstance(quantity_gate, bool) or not isinstance(
+        quantity_gate, (int, float)
+    ):
+        raise ValueError("frozen quantity gate must be numeric")
+    if float(quantity_gate) not in INTRADAY_QUANTITY_GATE_GRID:
+        raise ValueError("frozen quantity gate is outside the approved grid")
+    if isinstance(price_gate, bool) or not isinstance(price_gate, int):
+        raise ValueError("frozen price gate must be an integer")
+    if int(price_gate) not in INTRADAY_PRICE_GATE_GRID:
+        raise ValueError("frozen price gate is outside the approved grid")
+    if not isinstance(binding, Mapping):
+        raise ValueError(
+            "frozen candidate gates require frozen_parameter_binding"
+        )
+    if binding.get("schema_version") != INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA:
+        raise ValueError("frozen_parameter_binding schema mismatch")
+    approval_record = binding.get("approval_record")
+    if not isinstance(approval_record, str) or not approval_record.strip():
+        raise ValueError("frozen_parameter_binding approval_record is required")
+    revision = binding.get("calibration_revision")
+    if not isinstance(revision, str) or not _GIT_REVISION_PATTERN.fullmatch(
+        revision
+    ):
+        raise ValueError(
+            "frozen_parameter_binding calibration_revision is invalid"
+        )
+    if binding.get("approved_quantity_gate_fraction") != float(quantity_gate):
+        raise ValueError(
+            "frozen_parameter_binding approved quantity gate mismatch"
+        )
+    if binding.get("approved_limit_price_gate_ticks") != int(price_gate):
+        raise ValueError(
+            "frozen_parameter_binding approved price gate mismatch"
+        )
+    for key in (
+        "gate_report_sha256",
+        "candidate_gate_matrix_sha256",
+        "candidate_hash",
+        "frozen_parameters_sha256",
+    ):
+        value = binding.get(key)
+        if not isinstance(value, str) or not _SHA256_PATTERN.fullmatch(value):
+            raise ValueError(f"frozen_parameter_binding {key} is invalid")
+    return MappingProxyType(dict(binding))
 
 
 def reject_forbidden_calibration_columns(

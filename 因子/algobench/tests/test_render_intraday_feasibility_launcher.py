@@ -88,3 +88,35 @@ def test_renderer_rejects_non_exact_revision_and_missing_canary_manifest() -> No
     values["business_revision"] = "b" * 40
     with pytest.raises(ValueError, match="canary requires"):
         module.LauncherContract(**values).validate()
+
+
+def test_evaluation_smoke_requires_one_day_labels_and_canary_manifest() -> None:
+    module = _module()
+    values = dict(
+        task_name="evaluation_smoke",
+        business_revision="b" * 40,
+        server_repo_path="/repo",
+        output_root="/out",
+        persistent_scratch_root="/persist",
+        hot_scratch_root="/hot",
+        study_config="study.yaml",
+        start="2026-04-01",
+        end="2026-04-01",
+        mode="sufficient_stream",
+        build_labels=True,
+        canary_manifest="/evidence/CANARY_MANIFEST.json",
+        frozen_parameters_root="/frozen",
+    )
+    module.LauncherContract(**values).validate()
+
+    without_manifest = dict(values, canary_manifest=None)
+    with pytest.raises(ValueError, match="evaluation_smoke requires --canary-manifest"):
+        module.LauncherContract(**without_manifest).validate()
+
+    without_labels = dict(values, build_labels=False)
+    with pytest.raises(ValueError, match="evaluation_smoke requires --build-labels"):
+        module.LauncherContract(**without_labels).validate()
+
+    multiple_days = dict(values, end="2026-04-02")
+    with pytest.raises(ValueError, match="evaluation_smoke requires exactly one day"):
+        module.LauncherContract(**multiple_days).validate()

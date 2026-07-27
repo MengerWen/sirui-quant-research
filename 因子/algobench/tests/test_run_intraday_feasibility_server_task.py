@@ -36,6 +36,10 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert "--resume) die" in text
     assert "--canary-debug-max-rows 10000000" in text
     assert "--canary-debug-max-bytes 536870912" in text
+    assert 'die "evaluation_smoke requires exactly one day"' in text
+    assert 'die "evaluation_smoke requires --build-labels"' in text
+    assert 'die "evaluation_smoke requires a canary manifest"' in text
+    assert 'run_panel evaluation sufficient stream \\\n      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \\\n      --codes "$CANARY_CODES"' in text
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")

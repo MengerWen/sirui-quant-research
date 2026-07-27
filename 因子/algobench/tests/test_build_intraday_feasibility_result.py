@@ -274,6 +274,16 @@ def test_candidate_and_replacement_identity_hashes_are_recomputed() -> None:
     ]
 
 
+def test_candidate_hash_validation_requires_sha256_not_git_sha() -> None:
+    module = _module()
+
+    assert module.SHA_PATTERN.fullmatch("a" * 40)
+    assert not module.SHA_PATTERN.fullmatch("a" * 64)
+    assert module.SHA256_PATTERN.fullmatch("a" * 64)
+    assert not module.SHA256_PATTERN.fullmatch("a" * 40)
+    assert not module.SHA256_PATTERN.fullmatch("g" * 64)
+
+
 def _common(tmp_path: Path) -> tuple[list[str], Path]:
     revision = subprocess.run(
         ["git", "rev-parse", "HEAD"],

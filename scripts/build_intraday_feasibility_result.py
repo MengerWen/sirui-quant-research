@@ -19,6 +19,7 @@ import yaml
 
 
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 CALIBRATION_TASKS = {
     "canary_select",
     "canary",
@@ -903,7 +904,7 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
         if (
             len(candidate_evidence_by_day) != len(telemetry)
             or any(
-                not SHA_PATTERN.fullmatch(str(value))
+                not SHA256_PATTERN.fullmatch(str(value))
                 for value in candidate_evidence_by_day.values()
             )
         ):

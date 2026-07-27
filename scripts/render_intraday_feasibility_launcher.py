@@ -68,8 +68,15 @@ class LauncherContract:
             raise ValueError("start must not be after end")
         if self.mode not in MODES:
             raise ValueError(f"unsupported mode: {self.mode!r}")
-        if self.task_name == "canary" and not self.canary_manifest:
-            raise ValueError("canary requires --canary-manifest")
+        if self.task_name in {"canary", "evaluation_smoke"} and not (
+            self.canary_manifest
+        ):
+            raise ValueError(f"{self.task_name} requires --canary-manifest")
+        if self.task_name == "evaluation_smoke":
+            if start != end:
+                raise ValueError("evaluation_smoke requires exactly one day")
+            if not self.build_labels:
+                raise ValueError("evaluation_smoke requires --build-labels")
         if self.task_name in {
             "frozen_single_day",
             "evaluation_smoke",
