@@ -244,6 +244,13 @@ def discover_candidate_parquet_files(candidate_root: str | Path) -> tuple[Path, 
         files = tuple(sorted(path for path in root.rglob("*.parquet") if path.is_file()))
     else:
         raise FileNotFoundError(f"candidate root does not exist: {root}")
+    projected = tuple(
+        path
+        for path in files
+        if "gate_calibration_candidates" in path.parts
+    )
+    if projected:
+        files = projected
     if not files:
         raise FileNotFoundError(f"no candidate parquet files under {root}")
     return files

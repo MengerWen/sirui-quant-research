@@ -60,8 +60,10 @@ from .formal_day_buckets import (
 )
 from .formal_derived_fragments import (
     CALIBRATION_KIND,
+    GATE_CALIBRATION_KIND,
     HIST_OBSERVATION_FRAME_TO_KIND,
     DerivedFragment,
+    GateCalibrationCandidateSink,
     validate_derived_scratch_root,
     write_calibration_fragment,
     write_hist_observation_fragments,
@@ -994,14 +996,32 @@ class FormalPanelConsumer:
             if pair_execution.create_calibration_sink
             else None
         )
+        gate_calibration_sink = (
+            GateCalibrationCandidateSink(
+                self.derived_scratch_root,
+                run_id=self.derived_run_id,
+                date=item.date,
+                code=item.code,
+                artifact_metadata={
+                    "factor_window_id": self.window_spec.window_id,
+                    "factor_window_token": self.window_spec.output_token,
+                    "factor_window_spec_hash": self.window_spec.spec_hash,
+                    "return_labels_read": False,
+                },
+            )
+            if pair_execution.create_calibration_sink
+            else None
+        )
         result = engine.run_stock_day(
             events,
             code=item.code,
             date=item.date,
             historical_baselines=historical_baselines,
             pair_candidate_staging_path=pair_target,
-            pair_candidate_sinks=(
-                (calibration_sink,) if calibration_sink is not None else ()
+            pair_candidate_sinks=tuple(
+                sink
+                for sink in (calibration_sink, gate_calibration_sink)
+                if sink is not None
             ),
         )
         artifact_paths: list[str] = []
@@ -1066,6 +1086,12 @@ class FormalPanelConsumer:
         derived_fragments: list[DerivedFragment] = []
         if calibration_fragment is not None:
             derived_fragments.append(calibration_fragment)
+        if gate_calibration_sink is not None:
+            if gate_calibration_sink.result is None:
+                raise RuntimeError(
+                    "gate calibration sink completed without a derived fragment"
+                )
+            derived_fragments.append(gate_calibration_sink.result)
         if result.historical_observation_primitives is not None:
             derived_fragments.extend(
                 write_hist_observation_fragments(
@@ -2238,6 +2264,10 @@ def run_formal_panel(
                 )
                 for phase, values in scheduler_phase_values.items()
             },
+            "stock_day_phase_rows": sorted(
+                (dict(row) for row in stock_phase_rows),
+                key=lambda value: str(value["code"]),
+            ),
             "top_slow_stocks": sorted(
                 (
                     {
@@ -3622,13 +3652,35 @@ def _finalize_formal_day(
                 if preflight_pair_execution.create_calibration_sink
                 else None
             )
+            empty_gate_calibration_sink = (
+                GateCalibrationCandidateSink(
+                    derived_scratch_root,
+                    run_id=derived_run_id,
+                    date=day,
+                    code=code,
+                    artifact_metadata={
+                        "factor_window_id": window_spec.window_id,
+                        "factor_window_token": window_spec.output_token,
+                        "factor_window_spec_hash": window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
+                )
+                if preflight_pair_execution.create_calibration_sink
+                else None
+            )
             empty_kwargs: dict[str, object] = {"code": code, "date": day}
             if pair_target is not None:
                 empty_kwargs["pair_candidate_staging_path"] = pair_target
-            if empty_calibration_sink is not None:
-                empty_kwargs["pair_candidate_sinks"] = (
+            empty_sinks = tuple(
+                sink
+                for sink in (
                     empty_calibration_sink,
+                    empty_gate_calibration_sink,
                 )
+                if sink is not None
+            )
+            if empty_sinks:
+                empty_kwargs["pair_candidate_sinks"] = empty_sinks
             empty = current_engine.empty_stock_day_result(**empty_kwargs)
             row = empty.row.copy()
             if (
@@ -3669,6 +3721,12 @@ def _finalize_formal_day(
                         },
                     )
                 )
+            if empty_gate_calibration_sink is not None:
+                if empty_gate_calibration_sink.result is None:
+                    raise RuntimeError(
+                        "empty gate calibration sink did not publish its fragment"
+                    )
+                derived_fragments.append(empty_gate_calibration_sink.result)
             if getattr(empty, "historical_observation_primitives", None) is not None:
                 derived_fragments.extend(
                     write_hist_observation_fragments(
@@ -3885,6 +3943,10 @@ def _finalize_formal_day(
             )
             for name, values in scheduler_phase_values.items()
         },
+        "stock_day_phase_rows": sorted(
+            (dict(stock_row) for stock_row in stock_phase_rows),
+            key=lambda value: str(value["code"]),
+        ),
         "top_slow_stocks": sorted(
             (
                 {
@@ -4534,7 +4596,9 @@ def _durable_artifacts_committed(
         ).require_valid()
         required_bucket_kinds: list[str] = []
         if Artifact.PAIRS in durable and execution.create_calibration_sink:
-            required_bucket_kinds.append(CALIBRATION_KIND)
+            required_bucket_kinds.extend(
+                (CALIBRATION_KIND, GATE_CALIBRATION_KIND)
+            )
         if _engine_phase(phase) == "train":
             required_bucket_kinds.extend(
                 HIST_OBSERVATION_FRAME_TO_KIND[kind]

@@ -26,6 +26,10 @@ from algobench.formal_panel import (
 )
 from algobench.formal_artifact_graph import persisted_artifacts
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_derived_fragments import (
+    CALIBRATION_KIND,
+    GATE_CALIBRATION_KIND,
+)
 from algobench.formal_pair_execution import plan_pair_execution
 from algobench.formal_labels import PriceBatch, prepare_rqdata_price_frame
 from algobench.paths import (
@@ -440,7 +444,9 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
         tmp_path, "000001", DAY1
     )
     assert not (calibration_root / "manifest.json").exists()
-    assert len(output.payload["derived_fragments"]) == 1
+    assert {
+        value["kind"] for value in output.payload["derived_fragments"]
+    } == {CALIBRATION_KIND, GATE_CALIBRATION_KIND}
     assert all(
         Path(value["path"]).is_file()
         for value in output.payload["derived_fragments"]
@@ -453,6 +459,9 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     assert output.payload["pair_candidate_replacement_order_id_count"] == 1
     assert len(output.payload["pair_candidate_replacement_order_ids_hash"]) == 64
     assert output.payload["pair_sink_telemetry"]["summary"][
+        "instance_count"
+    ] == 1
+    assert output.payload["pair_sink_telemetry"]["gate_calibration"][
         "instance_count"
     ] == 1
     assert "parquet" not in output.payload["pair_sink_telemetry"]
@@ -1427,6 +1436,17 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         assert [
             row["code"] for row in worker_timing["top_slow_stocks"]
         ] == ["000001", "300001"]
+        assert [
+            row["code"] for row in telemetry["stock_day_phase_rows"]
+        ] == ["000001", "300001"]
+        assert all(
+            {
+                "worker_total",
+                "raw_pair_count",
+                "accepted_pair_count",
+            }.issubset(row)
+            for row in telemetry["stock_day_phase_rows"]
+        )
         availability = pd.read_parquet(formal_l2_availability_path(tmp_path, day))
         assert availability["code"].tolist() == ["000001", "300001"]
         availability_manifest = json.loads(

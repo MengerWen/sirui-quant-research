@@ -12,6 +12,7 @@ from algobench.formal_candidate_gate_calibration import (
     DEFAULT_QUANTITY_GRID,
     GateCalibrationConfig,
     calibrate_candidate_gate_batches,
+    discover_candidate_parquet_files,
 )
 
 
@@ -175,6 +176,38 @@ def test_unstable_knee_is_not_freezable_and_never_falls_back_to_widest():
             result.matrix["knee_recommended"], "recommendation_status"
         ].iloc[0]
         == "not_freezable"
+    )
+
+
+def test_discovery_prefers_projected_gate_fragments_in_mixed_day_bucket_root(
+    tmp_path,
+):
+    projected = (
+        tmp_path
+        / "date=2026-03-23"
+        / "generations"
+        / "gen-a"
+        / "gate_calibration_candidates"
+        / "bucket=000.parquet"
+    )
+    projected.parent.mkdir(parents=True)
+    candidate_fixture().to_parquet(projected, index=False)
+    unrelated = (
+        tmp_path
+        / "date=2026-03-23"
+        / "generations"
+        / "gen-a"
+        / "calibration_sufficient"
+        / "bucket=000.parquet"
+    )
+    unrelated.parent.mkdir(parents=True)
+    pd.DataFrame({"not_a_gate_column": [1]}).to_parquet(
+        unrelated,
+        index=False,
+    )
+
+    assert discover_candidate_parquet_files(tmp_path) == (
+        projected.resolve(),
     )
 
 

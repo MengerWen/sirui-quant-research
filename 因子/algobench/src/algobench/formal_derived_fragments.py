@@ -17,8 +17,18 @@ import pyarrow.parquet as pq
 
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    GATE_CALIBRATION_ARROW_SCHEMA,
+    GATE_CALIBRATION_PERSISTED_COLUMNS,
+    GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
     REAL_COLUMNS,
     CalibrationSufficientResult,
+)
+from .formal_pair_stream import PairCandidateSink
+from .formal_pairing import (
+    PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+    PairCandidateBatchView,
+    PairCandidateBuildStats,
 )
 from .historical_baselines import (
     HIST_OBSERVATION_PRIMITIVE_COLUMNS,
@@ -29,6 +39,7 @@ from .historical_baselines import (
 
 DERIVED_FRAGMENT_SCHEMA_VERSION = "formal_derived_fragment_v1"
 CALIBRATION_KIND = "calibration_sufficient"
+GATE_CALIBRATION_KIND = "gate_calibration_candidates"
 HIST_ACTIVITY_KIND = "hist_activity_observations"
 HIST_CANCEL_KIND = "hist_cancel_observations"
 HIST_LIFETIME_KIND = "hist_lifetime_observations"
@@ -51,6 +62,7 @@ HIST_OBSERVATION_FRAME_TO_KIND = {
 }
 DERIVED_FRAGMENT_KINDS = (
     CALIBRATION_KIND,
+    GATE_CALIBRATION_KIND,
     *HIST_OBSERVATION_FRAGMENT_KINDS,
 )
 _RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -148,6 +160,147 @@ def write_calibration_fragment(
             "dropped_nontraining_rows": result.dropped_nontraining_rows,
         },
     )
+
+
+class GateCalibrationCandidateSink(PairCandidateSink):
+    """Stream only the causal columns needed by the candidate-gate study."""
+
+    _publishes_on_finish = True
+    _pair_sink_kind = "gate_calibration"
+
+    def __init__(
+        self,
+        scratch_root: str | Path,
+        *,
+        run_id: str,
+        date: str,
+        code: str,
+        artifact_metadata: Mapping[str, object] | None = None,
+    ) -> None:
+        self._scratch_root = validate_derived_scratch_root(scratch_root)
+        self._run_id = str(run_id)
+        self._date = pd.Timestamp(date).date().isoformat()
+        self._code = str(code).zfill(6)
+        self._artifact_metadata = dict(artifact_metadata or {})
+        self._target: Path | None = None
+        self._temporary: Path | None = None
+        self._writer: pq.ParquetWriter | None = None
+        self._stream_metadata: dict[str, object] = {}
+        self._hasher = hashlib.sha256()
+        self._hasher.update(
+            f"{GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION}\0".encode("utf-8")
+        )
+        self._row_count = 0
+        self.result: DerivedFragment | None = None
+
+    def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        if self._writer is not None or self._target is not None:
+            raise RuntimeError("gate calibration sink has already begun")
+        if str(metadata.get("schema_version", "")) != PAIR_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError("gate calibration sink requires pair_candidates_v3 batches")
+        missing = sorted(set(PAIR_CANDIDATE_ARROW_SCHEMA_V3.names) - set(schema.names))
+        if missing:
+            raise KeyError(f"pair stream is missing gate calibration fields: {missing}")
+        if str(metadata.get("date", "")) != self._date:
+            raise ValueError("gate calibration sink date does not match stream metadata")
+        if str(metadata.get("code", "")).zfill(6) != self._code:
+            raise ValueError("gate calibration sink code does not match stream metadata")
+        if not _RUN_ID.fullmatch(self._run_id):
+            raise ValueError("derived fragment run_id is invalid")
+        target = (
+            self._scratch_root
+            / self._run_id
+            / f"date={self._date}"
+            / f"code={self._code}"
+            / f"{GATE_CALIBRATION_KIND}.parquet"
+        )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            raise FileExistsError(f"derived fragment already exists: {target}")
+        temporary = target.parent / f".fragment-{uuid4().hex[:12]}.tmp"
+        self._target = target
+        self._temporary = temporary
+        self._stream_metadata = dict(metadata)
+        self._writer = pq.ParquetWriter(
+            temporary,
+            GATE_CALIBRATION_ARROW_SCHEMA,
+            compression="snappy",
+        )
+
+    def consume(self, batch: pa.RecordBatch) -> None:
+        self.consume_view(
+            PairCandidateBatchView.create(
+                batch,
+                metadata=self._stream_metadata,
+            )
+        )
+
+    def consume_view(self, view: PairCandidateBatchView) -> None:
+        if self._writer is None:
+            raise RuntimeError("gate calibration sink is not active")
+        arrays = [
+            pa.array(view.array(field.name), type=field.type)
+            for field in GATE_CALIBRATION_ARROW_SCHEMA
+        ]
+        projected = pa.RecordBatch.from_arrays(
+            arrays,
+            schema=GATE_CALIBRATION_ARROW_SCHEMA,
+        )
+        self._writer.write_batch(projected)
+        self._hasher.update(
+            view.pandas_row_hash_bytes(GATE_CALIBRATION_PERSISTED_COLUMNS)
+        )
+        self._row_count += projected.num_rows
+
+    def finish(self, *, stats: PairCandidateBuildStats) -> object:
+        del stats
+        if self._writer is None or self._temporary is None or self._target is None:
+            raise RuntimeError("gate calibration sink is not active")
+        descriptor = DerivedFragment(
+            kind=GATE_CALIBRATION_KIND,
+            date=self._date,
+            code=self._code,
+            schema_version=GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+            path=str(self._target),
+            row_count=self._row_count,
+            logical_fingerprint=self._hasher.hexdigest(),
+            run_id=self._run_id,
+            metadata={
+                **self._artifact_metadata,
+                "return_labels_read": False,
+                "persisted_columns": list(GATE_CALIBRATION_PERSISTED_COLUMNS),
+            },
+        )
+        self._writer.add_key_value_metadata(
+            {
+                b"sirui_derived_fragment": json.dumps(
+                    descriptor.as_payload(),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    default=str,
+                ).encode("utf-8")
+            }
+        )
+        self._writer.close()
+        self._writer = None
+        os.replace(self._temporary, self._target)
+        self._temporary = None
+        self.result = descriptor
+        return descriptor
+
+    def abort(self, exc: BaseException) -> None:
+        del exc
+        if self._writer is not None:
+            self._writer.close()
+            self._writer = None
+        if self._temporary is not None:
+            self._temporary.unlink(missing_ok=True)
+            self._temporary = None
+        self._stream_metadata.clear()
+        self.result = None
+
+    def retained_bytes(self) -> int:
+        return 0
 
 
 def write_hist_observation_fragments(
@@ -275,6 +428,7 @@ def remove_owned_fragment(
 def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
     expected = {
         CALIBRATION_KIND: tuple(REAL_COLUMNS),
+        GATE_CALIBRATION_KIND: tuple(GATE_CALIBRATION_PERSISTED_COLUMNS),
         **{
             fragment_kind: tuple(
                 HIST_OBSERVATION_PRIMITIVE_COLUMNS[frame_kind]

@@ -278,14 +278,18 @@ PY
     [[ "$BUILD_LABELS" = false ]] ||
       die "five_day_calibration cannot build labels"
     run_panel calibration sufficient stream
+    GATE_REPORT_ROOT="$ALGOBENCH_ROOT/candidate_gate_calibration/candidate_gate_calibration_v1"
     python scripts/calibrate_candidate_gates.py \
       --study-config "$STUDY_CONFIG" \
-      --candidate-root "$ALGOBENCH_ROOT/gate_calibration_candidates" \
+      --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
       --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
       --stability-dates 2026-03-26,2026-03-27 \
       --quantity-grid 0.05,0.10,0.20,0.30,0.50,1.00 \
       --price-grid 0,1,2,3,5,10 \
-      --output-root "$ALGOBENCH_ROOT"
+      --output-root "$GATE_REPORT_ROOT" \
+      --report-output "$GATE_REPORT_ROOT/candidate_gate_report.md" \
+      --matrix-output "$GATE_REPORT_ROOT/candidate_gate_matrix.parquet" \
+      --json-output "$GATE_REPORT_ROOT/candidate_gate_summary.json"
     ;;
   frozen_single_day|evaluation_smoke|evaluation_full)
     [[ "$MODE" = sufficient_stream ]] ||

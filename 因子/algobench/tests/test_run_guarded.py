@@ -296,6 +296,7 @@ def test_cgroup_cpu_and_io_stats_are_parsed_and_differenced() -> None:
             "io": io_start,
             "memory_peak_bytes": 1000,
             "memory_current_bytes": 900,
+            "swap_peak_bytes": 100,
         },
         {
             "monotonic": 24.0,
@@ -303,6 +304,7 @@ def test_cgroup_cpu_and_io_stats_are_parsed_and_differenced() -> None:
             "io": io_end,
             "memory_peak_bytes": 5000,
             "memory_current_bytes": 1200,
+            "swap_peak_bytes": 300,
         },
     )
 
@@ -319,6 +321,7 @@ def test_cgroup_cpu_and_io_stats_are_parsed_and_differenced() -> None:
         "io_write_operations": 25,
         "memory_peak_bytes": 5000,
         "memory_current_end_bytes": 1200,
+        "swap_peak_bytes": 300,
     }
 
 
@@ -335,6 +338,7 @@ def test_missing_cgroup_resource_files_produce_null_metrics(tmp_path) -> None:
     assert usage["io_read_bytes"] is None
     assert usage["memory_peak_bytes"] is None
     assert usage["memory_current_end_bytes"] is None
+    assert usage["swap_peak_bytes"] is None
 
 
 def test_pump_marks_guard_log_progress() -> None:

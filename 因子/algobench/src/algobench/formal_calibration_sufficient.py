@@ -106,6 +106,51 @@ GATE_CALIBRATION_OPTIONAL_COLUMNS = (
     "replacement_submit_ts",
     "replacement_marketability",
 )
+GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "candidate_gate_sufficient_v1"
+GATE_CALIBRATION_PERSISTED_COLUMNS = (
+    *GATE_CALIBRATION_COLUMNS,
+    "cancel_ts",
+    "replacement_submit_ts",
+    "replacement_marketability",
+)
+_GATE_CALIBRATION_INTEGER_COLUMNS = frozenset(
+    {
+        "cancel_order_id",
+        "cancel_seq",
+        "replacement_order_id",
+        "replacement_submit_seq",
+    }
+)
+_GATE_CALIBRATION_TIMESTAMP_COLUMNS = frozenset(
+    {"cancel_ts", "replacement_submit_ts"}
+)
+_GATE_CALIBRATION_FLOAT_COLUMNS = frozenset(
+    {
+        "qty_gate_distance_fraction",
+        "price_gate_distance_ticks",
+        "abs_delta_t_seconds",
+        "abs_delta_event_count",
+        "replacement_marketability",
+    }
+)
+
+
+def _gate_calibration_arrow_field(column: str) -> pa.Field:
+    if column in _GATE_CALIBRATION_INTEGER_COLUMNS:
+        return pa.field(column, pa.int64(), nullable=False)
+    if column in _GATE_CALIBRATION_TIMESTAMP_COLUMNS:
+        return pa.field(column, pa.timestamp("ns"), nullable=False)
+    if column in _GATE_CALIBRATION_FLOAT_COLUMNS:
+        return pa.field(column, pa.float64(), nullable=True)
+    return pa.field(column, pa.string(), nullable=False)
+
+
+GATE_CALIBRATION_ARROW_SCHEMA = pa.schema(
+    [
+        _gate_calibration_arrow_field(column)
+        for column in GATE_CALIBRATION_PERSISTED_COLUMNS
+    ]
+)
 
 
 def validate_gate_calibration_columns(columns: Mapping[str, object] | Any) -> None:

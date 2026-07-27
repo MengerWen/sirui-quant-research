@@ -10,6 +10,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from algobench.formal_calibration_sufficient import (
+    GATE_CALIBRATION_ARROW_SCHEMA,
+    GATE_CALIBRATION_PERSISTED_COLUMNS,
+    GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
     REAL_COLUMNS,
     CalibrationSufficientResult,
     read_calibration_sufficient,
@@ -25,7 +28,9 @@ from algobench.formal_day_buckets import (
 from algobench.formal_derived_fragments import (
     CALIBRATION_KIND,
     DERIVED_FRAGMENT_KINDS,
+    GATE_CALIBRATION_KIND,
     write_calibration_fragment,
+    write_derived_fragment,
     validate_derived_scratch_root,
 )
 from algobench.paths import (
@@ -75,7 +80,42 @@ def _fragments(scratch: Path, run_id: str, code: str):
         code=code,
         result=_calibration(code),
     )
-    return (calibration,)
+    gate_values = {
+        column: (
+            DAY
+            if column == "date"
+            else code
+            if column == "code"
+            else "cancel_first"
+            if column == "sequence_mode"
+            else "cancelled"
+            if column == "qty_reference_selected"
+            else "limit_tick"
+            if column == "price_gate_lane"
+            else pd.Timestamp(f"{DAY} 09:31:00")
+            if column in {"cancel_ts", "replacement_submit_ts"}
+            else 1
+            if pa.types.is_integer(
+                GATE_CALIBRATION_ARROW_SCHEMA.field(column).type
+            )
+            else 1.0
+        )
+        for column in GATE_CALIBRATION_PERSISTED_COLUMNS
+    }
+    gate = write_derived_fragment(
+        scratch,
+        run_id=run_id,
+        kind=GATE_CALIBRATION_KIND,
+        date=DAY,
+        code=code,
+        table=pa.Table.from_pylist(
+            [gate_values],
+            schema=GATE_CALIBRATION_ARROW_SCHEMA,
+        ),
+        schema_version=GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+        logical_fingerprint=f"gate:{code}",
+    )
+    return calibration, gate
 
 
 def test_bucket_is_stable_and_2196_stock_layout_is_bounded() -> None:
@@ -157,6 +197,14 @@ def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
     )
     assert table.num_rows == 1
     assert int(entry["row_count"]) == 1
+    gate_table, gate_entry = read_day_bucket_table(
+        output,
+        kind=GATE_CALIBRATION_KIND,
+        date=DAY,
+        code="000002",
+    )
+    assert gate_table.num_rows == 1
+    assert int(gate_entry["row_count"]) == 1
     restored_calibration, metadata = read_calibration_sufficient(
         formal_calibration_pair_sufficient_root(output, "000002", DAY)
     )

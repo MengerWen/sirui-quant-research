@@ -49,6 +49,7 @@ RESOURCE_USAGE_KEYS = (
     "io_write_operations",
     "memory_peak_bytes",
     "memory_current_end_bytes",
+    "swap_peak_bytes",
 )
 WATCHDOG_EXIT_CODE = 124
 DEFAULT_WATCHDOG_TIMEOUT_SECONDS = 7200.0
@@ -425,6 +426,7 @@ def _read_cgroup_resource_snapshot(
         "io": _read_optional_stat(scope / "io.stat", _parse_io_stat),
         "memory_peak_bytes": _read_optional_int(scope / "memory.peak"),
         "memory_current_bytes": _read_optional_int(scope / "memory.current"),
+        "swap_peak_bytes": _read_optional_int(scope / "memory.swap.peak"),
     }
 
 
@@ -478,6 +480,7 @@ def _resource_usage_delta(
         "io_write_operations": io["wios"],
         "memory_peak_bytes": end.get("memory_peak_bytes"),
         "memory_current_end_bytes": end.get("memory_current_bytes"),
+        "swap_peak_bytes": end.get("swap_peak_bytes"),
     }
 
 
