@@ -117,6 +117,29 @@ def test_validator_accepts_valid_v3_gate_and_response_canary(tmp_path: Path) -> 
     assert any("abs_delta_t" in value for value in payload["failures"])
 
 
+def test_validator_derives_abs_delta_from_real_v3_timestamp_columns(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    output, study, component = _fixture(tmp_path)
+    frame = pd.read_parquet(component).drop(columns=["abs_delta_t_seconds"])
+    frame.to_parquet(component, index=False)
+
+    payload = module.validate(output, study)
+    assert payload["status"] == "pass"
+    assert payload["pair_rows"] == 2
+    assert payload["checks"]["pair_abs_delta_t_lte_3s"] is True
+
+    invalid = pd.read_parquet(component)
+    invalid.loc[0, "replacement_submit_ts"] = pd.Timestamp(
+        "2026-03-25 09:31:03.001"
+    )
+    invalid.to_parquet(component, index=False)
+    payload = module.validate(output, study)
+    assert payload["status"] == "fail"
+    assert any("abs_delta_t" in value for value in payload["failures"])
+
+
 def test_validator_rejects_response_upper_boundary_and_placebo_path(
     tmp_path: Path,
 ) -> None:

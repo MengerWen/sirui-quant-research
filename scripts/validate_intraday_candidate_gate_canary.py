@@ -27,8 +27,8 @@ REQUIRED_PAIR_COLUMNS = {
     "price_gate_lane",
     "price_gate_distance_ticks",
     "replacement_marketability",
-    "abs_delta_t_seconds",
 }
+DERIVED_PAIR_COLUMN = "abs_delta_t_seconds"
 
 
 def _sha256(path: Path) -> str:
@@ -94,24 +94,52 @@ def _validate_pairs(
     rows = 0
     for path in files:
         parquet = pq.ParquetFile(path)
-        missing = sorted(REQUIRED_PAIR_COLUMNS - set(parquet.schema_arrow.names))
+        available = set(parquet.schema_arrow.names)
+        missing = sorted(REQUIRED_PAIR_COLUMNS - available)
         if missing:
             failures.append(f"{path}: missing pair columns {missing}")
             continue
         if _manifest_schema(path) != "pair_candidates_v3":
             failures.append(f"{path}: manifest is not pair_candidates_v3")
+        columns = set(REQUIRED_PAIR_COLUMNS)
+        if DERIVED_PAIR_COLUMN in available:
+            columns.add(DERIVED_PAIR_COLUMN)
         for batch in parquet.iter_batches(
             batch_size=250_000,
-            columns=sorted(REQUIRED_PAIR_COLUMNS),
+            columns=sorted(columns),
         ):
             frame = batch.to_pandas()
             rows += len(frame)
-            delta = pd.to_numeric(frame["abs_delta_t_seconds"], errors="coerce")
-            if delta.isna().any() or not delta.le(3.0 + 1e-12).all():
+            cancel_ts = pd.to_datetime(frame["cancel_ts"], errors="coerce")
+            replacement_ts = pd.to_datetime(
+                frame["replacement_submit_ts"], errors="coerce"
+            )
+            computed_delta = (
+                replacement_ts.sub(cancel_ts).dt.total_seconds().abs()
+            )
+            delta = (
+                pd.to_numeric(frame[DERIVED_PAIR_COLUMN], errors="coerce")
+                if DERIVED_PAIR_COLUMN in frame
+                else computed_delta
+            )
+            delta_consistent = (
+                delta.sub(computed_delta).abs().le(1e-9).all()
+                if DERIVED_PAIR_COLUMN in frame
+                else True
+            )
+            if (
+                delta.isna().any()
+                or computed_delta.isna().any()
+                or not delta.le(3.0 + 1e-12).all()
+                or not computed_delta.le(3.0 + 1e-12).all()
+                or not delta_consistent
+            ):
                 failures.append(f"{path}: abs_delta_t exceeds 3 seconds")
             cutoff = pd.Timestamp("09:33:00").time()
-            for column in ("cancel_ts", "replacement_submit_ts"):
-                timestamps = pd.to_datetime(frame[column], errors="coerce")
+            for column, timestamps in (
+                ("cancel_ts", cancel_ts),
+                ("replacement_submit_ts", replacement_ts),
+            ):
                 if timestamps.isna().any() or not timestamps.map(
                     lambda value: value.time() < cutoff
                 ).all():
