@@ -27,7 +27,12 @@ need_value() {
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --task) need_value "$@"; TASK="$2"; shift 2 ;;
-    --business-revision) need_value "$@"; BUSINESS_REVISION="$2"; shift 2 ;;
+    --business-revision)
+      [[ "$#" -ge 2 && -n "$2" ]] ||
+        die "business revision requires a non-empty value"
+      BUSINESS_REVISION="$2"
+      shift 2
+      ;;
     --study-config) need_value "$@"; STUDY_CONFIG="$2"; shift 2 ;;
     --output-root) need_value "$@"; OUTPUT_ROOT="$2"; shift 2 ;;
     --persistent-scratch-root)
