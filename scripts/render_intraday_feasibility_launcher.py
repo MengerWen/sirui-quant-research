@@ -158,6 +158,8 @@ mkdir "$OUTPUT_ROOT" "$PERSISTENT_SCRATCH_ROOT" "$HOT_SCRATCH_ROOT"
 mkdir "$OUTPUT_ROOT/logs" "$OUTPUT_ROOT/guards" "$OUTPUT_ROOT/performance"
 printf '%s\\n' "$BUSINESS_REVISION" > "$OUTPUT_ROOT/.launcher-owned"
 export SIRUI_GUARD_RUNTIME_ROOT="$HOT_SCRATCH_ROOT/guard-runtime"
+export SIRUI_HOT_SCRATCH_WARNING_BYTES=4294967296
+export SIRUI_HOT_SCRATCH_HARD_LIMIT_BYTES=8589934592
 
 python scripts/build_intraday_feasibility_result.py \
   --write-run-manifest \

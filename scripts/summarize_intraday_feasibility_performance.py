@@ -189,6 +189,10 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         raise ValueError("sink telemetry has no completed instances")
 
     resources = _mapping(guard.get("resource_usage"), "guard resources")
+    resource_evidence = _mapping(
+        guard.get("resource_evidence"),
+        "guard resource evidence",
+    )
     wall_seconds = float(_number(resources, "wall_seconds"))
     cpu_seconds = float(_number(resources, "cpu_usage_seconds"))
     peak_rss_bytes = int(
@@ -198,10 +202,19 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         _number(resources, "swap_peak_bytes", integer=True)
     )
     io_read_bytes = _number(
-        resources, "io_read_bytes", integer=True, nullable=True
+        resources, "io_read_bytes", integer=True
     )
     io_write_bytes = _number(
-        resources, "io_write_bytes", integer=True, nullable=True
+        resources, "io_write_bytes", integer=True
+    )
+    io_read_operations = int(
+        _number(resources, "io_read_operations", integer=True)
+    )
+    io_write_operations = int(
+        _number(resources, "io_write_operations", integer=True)
+    )
+    cpu_throttled_seconds = float(
+        _number(resources, "cpu_throttled_seconds")
     )
     for required in (
         "wall_seconds",
@@ -210,24 +223,81 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "swap_peak_bytes",
         "io_read_bytes",
         "io_write_bytes",
+        "io_read_operations",
+        "io_write_operations",
+        "cpu_throttled_seconds",
     ):
-        if not any(required in sample for sample in samples):
+        if not any(
+            required in sample
+            and isinstance(sample[required], (int, float))
+            and not isinstance(sample[required], bool)
+            and float(sample[required]) >= 0
+            for sample in samples
+        ):
             raise ValueError(f"resource samples omit {required}")
+        provenance = resource_evidence.get(required)
+        if (
+            not isinstance(provenance, Mapping)
+            or not provenance.get("status")
+            or not provenance.get("source")
+        ):
+            raise ValueError(f"resource provenance omits {required}")
 
     funnel = _mapping(result.get("pair_funnel"), "pair funnel")
-    raw_pairs = int(funnel.get("pair_raw_time_window_count", -1))
-    accepted_pairs = int(funnel.get("pair_gate_accepted_count", -1))
-    reject_names = (
-        "pair_qty_gate_rejected_count",
-        "pair_limit_price_gate_rejected_count",
-        "pair_special_price_unobservable_rejected_count",
+    raw_pairs = int(funnel.get("raw_enumerated_pair_count", -1))
+    accepted_pairs = int(funnel.get("gate_accepted_count", -1))
+    basic_rejected = int(funnel.get("basic_rejected_count", -1))
+    segment_rejected = int(funnel.get("segment_rejected_count", -1))
+    missing_segment_rejected = int(
+        funnel.get("missing_segment_rejected_count", -1)
     )
-    rejects = sum(int(funnel.get(name, -1)) for name in reject_names)
+    quantity_rejected = int(
+        funnel.get("quantity_gate_rejected_count", -1)
+    )
+    limit_rejected = int(
+        funnel.get("limit_price_gate_rejected_count", -1)
+    )
+    special_rejected = int(
+        funnel.get("special_price_unobservable_rejected_count", -1)
+    )
+    overlap_checked = int(funnel.get("overlap_checked_count", -1))
+    overlap_rejected = int(funnel.get("overlap_rejected_count", -1))
+    candidate_accepted = int(funnel.get("candidate_accepted_count", -1))
+    candidate_rows = int(funnel.get("candidate_rows", -1))
     pair_funnel_conserved = (
-        raw_pairs >= 0
+        funnel.get("schema_version") == "pair_candidate_funnel_v1"
+        and funnel.get("contract") == "calibration_sweep_only_v3"
+        and raw_pairs >= 0
         and accepted_pairs >= 0
-        and all(int(funnel.get(name, -1)) >= 0 for name in reject_names)
-        and raw_pairs == accepted_pairs + rejects
+        and min(
+            basic_rejected,
+            segment_rejected,
+            missing_segment_rejected,
+            quantity_rejected,
+            limit_rejected,
+            special_rejected,
+        )
+        >= 0
+        and overlap_checked >= 0
+        and overlap_rejected >= 0
+        and candidate_accepted >= 0
+        and candidate_rows >= 0
+        and raw_pairs
+        == (
+            basic_rejected
+            + segment_rejected
+            + missing_segment_rejected
+            + quantity_rejected
+            + limit_rejected
+            + special_rejected
+            + overlap_checked
+        )
+        and accepted_pairs == overlap_checked
+        and overlap_checked == overlap_rejected + candidate_accepted
+        and candidate_accepted == candidate_rows
+        and funnel.get("upstream_conserved") is True
+        and funnel.get("candidate_conserved") is True
+        and funnel.get("all_sink_rows_conserved") is True
     )
     pair_reduction_ratio = (
         1.0 - accepted_pairs / raw_pairs if raw_pairs else 0.0
@@ -248,11 +318,40 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     if len(progress_rows) != len(stock_progress):
         raise ValueError("stock-day progress contains a non-object row")
     stock_ids = {
-        (str(row.get("date", "")), str(row.get("code", "")))
+        (
+            str(row.get("date", "")),
+            str(row.get("code", "")),
+            str(
+                row.get("factor_window_id")
+                or row.get("factor_window_token")
+                or ""
+            ),
+        )
         for row in progress_rows
     }
-    if any(not day or not code for day, code in stock_ids):
+    if any(not day or not code for day, code, _window in stock_ids):
         raise ValueError("stock-day progress identity is incomplete")
+    universe = _mapping(result.get("stock_universe"), "stock universe")
+    expected_stock_count = int(universe.get("expected_stock_count", -1))
+    available_stock_count = int(universe.get("available_stock_count", -1))
+    no_evidence_stock_count = int(
+        universe.get("no_evidence_stock_count", -1)
+    )
+    progress_count = int(universe.get("stock_day_progress_count", -1))
+    progress_unique_count = int(
+        universe.get("stock_day_progress_unique_count", -1)
+    )
+    stock_universe_conserved = (
+        expected_stock_count >= 0
+        and available_stock_count >= 0
+        and no_evidence_stock_count >= 0
+        and expected_stock_count
+        == available_stock_count + no_evidence_stock_count
+        and progress_count == len(progress_rows)
+        and progress_unique_count == len(stock_ids)
+        and expected_stock_count == len(stock_ids)
+        and len(progress_rows) == len(stock_ids)
+    )
     hottest = max(
         progress_rows,
         key=lambda row: (
@@ -266,8 +365,30 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     placebo = result.get("placebo_absence", {})
     forbidden_candidates = _forbidden_candidate_paths_absent(root)
     telemetry_and_result = (result, *telemetry)
+    day_bucket_reconciliation = result.get("day_bucket_reconciliation")
+    day_bucket_rows_conserved = (
+        isinstance(day_bucket_reconciliation, list)
+        and len(day_bucket_reconciliation) == len(telemetry)
+        and all(
+            isinstance(value, Mapping)
+            and value.get("conserved") is True
+            and int(value.get("gate_candidate_row_count", -1))
+            == int(value.get("candidate_rows", -2))
+            for value in day_bucket_reconciliation
+        )
+    )
+    required_sink_names = ("calibration", "gate_calibration", "summary")
+    gate_sink_rows_match_candidates = all(
+        isinstance(sink_telemetry.get(name), Mapping)
+        and int(sink_telemetry[name].get("instance_count", 0))
+        == expected_stock_count
+        and int(sink_telemetry[name].get("consume_rows", -1))
+        == candidate_rows
+        for name in required_sink_names
+    )
     checks = {
-        "business_result_success": result.get("status") == "success",
+        "business_result_success": result.get("business_status") == "success",
+        "result_acceptance_pass": result.get("acceptance_status") == "pass",
         "guard_exit_zero": int(guard.get("exit_code", -1)) == 0,
         "guard_not_killed": guard.get("killed_by_guard") is False,
         "watchdog_not_triggered": (
@@ -277,6 +398,10 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "oom_absent": _events_clean(guard),
         "memory_within_100gib": peak_rss_bytes <= MAX_MEMORY_BYTES,
         "pair_funnel_conserved": pair_funnel_conserved,
+        "gate_sink_rows_match_candidates": gate_sink_rows_match_candidates,
+        "day_bucket_rows_match_candidates": day_bucket_rows_conserved,
+        "stock_universe_conserved": stock_universe_conserved,
+        "resource_evidence_complete": True,
         "candidate_not_truncated": not any(
             _contains_true_key(value, "candidate_truncated")
             for value in telemetry_and_result
@@ -305,6 +430,9 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "forbidden_candidate_paths_absent": forbidden_candidates,
     }
     correctness_passed = all(checks.values())
+    acceptance_failures = sorted(
+        name for name, passed in checks.items() if not passed
+    )
     if not correctness_passed or wall_seconds > HARD_STOP_SECONDS:
         decision = "hard_stop"
     elif wall_seconds > AUTO_PROCEED_SECONDS:
@@ -343,6 +471,13 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     )[:20]
     return {
         "schema_version": "intraday_feasibility_performance_summary_v1",
+        "business_status": result.get("business_status"),
+        "acceptance_status": (
+            "pass"
+            if correctness_passed and wall_seconds <= HARD_STOP_SECONDS
+            else "fail"
+        ),
+        "acceptance_failures": acceptance_failures,
         "status": (
             "pass"
             if correctness_passed and wall_seconds <= HARD_STOP_SECONDS
@@ -362,10 +497,16 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "swap_peak_bytes": swap_peak_bytes,
         "io_read_bytes": io_read_bytes,
         "io_write_bytes": io_write_bytes,
+        "io_read_operations": io_read_operations,
+        "io_write_operations": io_write_operations,
+        "cpu_throttled_seconds": cpu_throttled_seconds,
         "stock_count": len(stock_ids),
+        "expected_stock_count": expected_stock_count,
+        "available_stock_count": available_stock_count,
+        "no_evidence_stock_count": no_evidence_stock_count,
         "raw_time_window_pairs": raw_pairs,
         "gate_accepted_pairs": accepted_pairs,
-        "gate_calibration_input_rows": accepted_pairs,
+        "gate_calibration_input_rows": candidate_rows,
         "pair_reduction_ratio": pair_reduction_ratio,
         "pair_seconds": pair_seconds,
         "response_seconds": response_seconds,

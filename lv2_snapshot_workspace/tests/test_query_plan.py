@@ -190,6 +190,61 @@ def test_raw_day_take_code_transfers_parent_frame_ownership() -> None:
         raw.take_code("000001")
 
 
+def test_raw_day_retained_bytes_are_measured_once_and_remain_exact(
+    monkeypatch,
+) -> None:
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001", "000002", "000003"],
+    )
+    tables = {
+        table: {
+            "000001": pd.DataFrame(
+                {
+                    column: ["000001", "000001"]
+                    if column == "code"
+                    else [1, 2]
+                    for column in columns
+                }
+            ),
+            "000002": pd.DataFrame(columns=columns),
+        }
+        for table, columns in TABLE_COLUMNS.items()
+    }
+    measured: list[int] = []
+    original = pd.DataFrame.memory_usage
+
+    def recording_memory_usage(frame, *args, **kwargs):
+        measured.append(id(frame))
+        return original(frame, *args, **kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, "memory_usage", recording_memory_usage)
+    raw = query_plan_module.RawDaySlice(plan=plan, table_frames=tables)
+
+    assert raw.retained_accounting_measured_frame_count == 6
+    assert len(measured) == 6
+    assert len(set(measured)) == 6
+    assert raw.parent_retained_bytes() == raw.debug_recompute_parent_retained_bytes()
+    debug_measurements = len(measured)
+
+    for code in ("000002", "000003", "000001"):
+        raw.take_code(code)
+        cached = raw.parent_retained_bytes()
+        assert cached == raw.debug_recompute_parent_retained_bytes()
+        assert len(measured) >= debug_measurements
+        debug_measurements = len(measured)
+
+    assert raw.parent_retained_bytes() == 0
+    assert raw.retained_accounting_measured_frame_count == 6
+    calls_before_o1_reads = len(measured)
+    for _ in range(100):
+        assert raw.parent_retained_bytes() == 0
+    assert len(measured) == calls_before_o1_reads
+    assert raw.retained_accounting_seconds >= 0.0
+    with pytest.raises(RuntimeError, match="already taken"):
+        raw.take_code("000003")
+
+
 def test_parallel_table_load_is_bounded_and_emits_deterministic_telemetry(
     monkeypatch,
 ) -> None:

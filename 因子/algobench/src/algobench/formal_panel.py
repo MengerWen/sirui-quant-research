@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import time as wall_time
 from functools import lru_cache
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -83,6 +84,8 @@ from .formal_pair_execution import (
     PairExecutionPlan,
     plan_pair_execution,
 )
+
+
 from .formal_pair_stream import ReducedPairCandidateSource
 from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .historical_baselines import load_hist_baseline_bundle
@@ -112,6 +115,58 @@ PAIR_SINK_CONTRACT_VERSION = "pair_sink_contract_v1"
 UNIVERSE_VERSION = "doris_l1_instruments_szse_cs_pit_v2"
 L2_TABLES = ("order", "trade", "cancel")
 L2_PROVIDER = "Apache Doris"
+DEFAULT_HOT_SCRATCH_WARNING_BYTES = 4 * 1024**3
+DEFAULT_HOT_SCRATCH_HARD_LIMIT_BYTES = 8 * 1024**3
+
+
+def _hot_scratch_limits() -> tuple[int, int]:
+    warning = int(
+        os.environ.get(
+            "SIRUI_HOT_SCRATCH_WARNING_BYTES",
+            DEFAULT_HOT_SCRATCH_WARNING_BYTES,
+        )
+    )
+    hard = int(
+        os.environ.get(
+            "SIRUI_HOT_SCRATCH_HARD_LIMIT_BYTES",
+            DEFAULT_HOT_SCRATCH_HARD_LIMIT_BYTES,
+        )
+    )
+    if warning <= 0 or hard <= 0 or warning > hard:
+        raise ValueError("hot scratch warning/hard limits are invalid")
+    return warning, hard
+
+
+def _run_scheduler(
+    scheduler,
+    plans,
+    *,
+    manifest_path: Path,
+    progress_hot_root: Path,
+    on_day_complete,
+):
+    """Use hot progress persistence when supported by the scheduler runtime."""
+
+    kwargs = {
+        "manifest_path": manifest_path,
+        "on_day_complete": on_day_complete,
+    }
+    parameters = inspect.signature(scheduler.run).parameters
+    if "progress_path" in parameters:
+        kwargs.update(
+            {
+                "progress_path": manifest_path.with_name(
+                    f"{manifest_path.stem}.progress.jsonl"
+                ),
+                "progress_hot_path": (
+                    progress_hot_root
+                    / "scheduler-progress"
+                    / f"{manifest_path.stem}.progress.jsonl"
+                ),
+                "progress_checkpoint_interval_seconds": 300.0,
+            }
+        )
+    return scheduler.run(plans, **kwargs)
 L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 # Compatibility fallback for the legacy single-window audit helper.  Formal
 # single- and multi-window runners derive their query cutoff from window specs.
@@ -507,6 +562,18 @@ def _pair_candidate_payload_for_day(
         != PAIR_CANDIDATE_SCHEMA_VERSION
     ):
         raise ValueError("pair candidate schema must be pair_candidates_v3")
+    stock_funnel = _pair_candidate_funnel_payload(
+        projected,
+        sink_telemetry=projected["pair_sink_telemetry"],
+        calibration_sweep_only=False,
+    )
+    if not (
+        stock_funnel["upstream_conserved"]
+        and stock_funnel["candidate_conserved"]
+        and stock_funnel["all_sink_rows_conserved"]
+    ):
+        raise ValueError(f"pair candidate funnel is not conserved for {code}")
+    projected["pair_candidate_funnel"] = stock_funnel
     return projected
 
 
@@ -561,8 +628,148 @@ def _stock_response_telemetry_for_day(
     }
 
 
+def _pair_candidate_funnel_payload(
+    values: Mapping[str, object],
+    *,
+    sink_telemetry: Mapping[str, object],
+    calibration_sweep_only: bool,
+) -> dict[str, object]:
+    """Build the v3 calibration funnel only from upstream builder counters."""
+
+    raw = int(values["pair_candidate_raw_pair_count"])
+    basic = int(values["pair_candidate_basic_rejected_count"])
+    segment = int(values["pair_candidate_segment_rejected_count"])
+    missing_segment = int(
+        values["pair_candidate_missing_segment_rejected_count"]
+    )
+    quantity = int(values["pair_qty_gate_rejected_count"])
+    limit_price = int(values["pair_limit_price_gate_rejected_count"])
+    special_price = int(
+        values["pair_special_price_unobservable_rejected_count"]
+    )
+    gate_accepted = int(values["pair_gate_accepted_count"])
+    overlap_checked = int(values["pair_candidate_overlap_checked_count"])
+    candidate_accepted = int(values["pair_candidate_accepted_pair_count"])
+    candidate_rows = int(values["pair_candidate_rows"])
+    counters = (
+        raw,
+        basic,
+        segment,
+        missing_segment,
+        quantity,
+        limit_price,
+        special_price,
+        gate_accepted,
+        overlap_checked,
+        candidate_accepted,
+        candidate_rows,
+    )
+    if any(value < 0 for value in counters):
+        raise ValueError("pair candidate funnel counters must be non-negative")
+    if candidate_accepted > overlap_checked:
+        raise ValueError("candidate accepted count exceeds overlap checks")
+    overlap_rejected = overlap_checked - candidate_accepted
+    upstream_conserved = raw == (
+        basic
+        + segment
+        + missing_segment
+        + quantity
+        + limit_price
+        + special_price
+        + overlap_checked
+    )
+    candidate_conserved = (
+        gate_accepted == overlap_checked
+        and candidate_accepted == candidate_rows
+    )
+    sink_rows: dict[str, int] = {}
+    for name, raw_metrics in sink_telemetry.items():
+        if not isinstance(raw_metrics, Mapping):
+            raise TypeError(f"pair sink telemetry {name!r} must be a mapping")
+        consume_rows = int(raw_metrics.get("consume_rows", -1))
+        if consume_rows < 0:
+            raise ValueError(
+                f"pair sink telemetry {name}.consume_rows must be non-negative"
+            )
+        sink_rows[str(name)] = consume_rows
+    required_sinks = (
+        ("calibration", "gate_calibration", "summary")
+        if calibration_sweep_only
+        else tuple(sorted(sink_rows))
+    )
+    missing_sinks = tuple(
+        name for name in required_sinks if name not in sink_rows
+    )
+    all_sink_rows_conserved = (
+        not missing_sinks
+        and all(sink_rows[name] == candidate_rows for name in required_sinks)
+    )
+    return {
+        "schema_version": "pair_candidate_funnel_v1",
+        "contract": (
+            "calibration_sweep_only_v3"
+            if calibration_sweep_only
+            else "evaluation_v3"
+        ),
+        "raw_enumerated_pair_count": raw,
+        "basic_rejected_count": basic,
+        "segment_rejected_count": segment,
+        "missing_segment_rejected_count": missing_segment,
+        "quantity_gate_rejected_count": quantity,
+        "limit_price_gate_rejected_count": limit_price,
+        "special_price_unobservable_rejected_count": special_price,
+        "price_marketability_gate_rejected_count": (
+            limit_price + special_price
+        ),
+        "gate_accepted_count": gate_accepted,
+        "overlap_checked_count": overlap_checked,
+        "overlap_rejected_count": overlap_rejected,
+        "candidate_accepted_count": candidate_accepted,
+        "candidate_rows": candidate_rows,
+        "sink_consumed_rows": dict(sorted(sink_rows.items())),
+        "required_sinks": list(required_sinks),
+        "missing_sinks": list(missing_sinks),
+        "upstream_conserved": upstream_conserved,
+        "candidate_conserved": candidate_conserved,
+        "all_sink_rows_conserved": all_sink_rows_conserved,
+    }
+
+
+def _validate_stock_progress_contract(
+    *,
+    expected_codes: Sequence[str],
+    available_codes: Sequence[str],
+    no_evidence_codes: Sequence[str],
+    stock_phase_rows: Sequence[Mapping[str, object]],
+) -> None:
+    expected = tuple(str(code) for code in expected_codes)
+    available = tuple(str(code) for code in available_codes)
+    no_evidence = tuple(str(code) for code in no_evidence_codes)
+    progress = tuple(str(row.get("code", "")) for row in stock_phase_rows)
+    if len(expected) != len(available) + len(no_evidence):
+        raise ValueError(
+            "expected stock count must equal available plus no-evidence count"
+        )
+    if set(available).intersection(no_evidence):
+        raise ValueError("available and no-evidence stock sets overlap")
+    if len(progress) != len(set(progress)):
+        raise ValueError("stock-day progress contains duplicate stock identities")
+    if set(progress) != set(expected):
+        raise ValueError("stock-day progress differs from expected universe")
+    statuses = {
+        str(row.get("code", "")): str(row.get("evidence_status", ""))
+        for row in stock_phase_rows
+    }
+    if any(statuses.get(code) != "available" for code in available):
+        raise ValueError("available stock progress status is invalid")
+    if any(statuses.get(code) != "no_evidence" for code in no_evidence):
+        raise ValueError("no-evidence stock progress status is invalid")
+
+
 def _aggregate_pair_candidate_telemetry(
     stocks: Sequence[Mapping[str, object]],
+    *,
+    calibration_sweep_only: bool = True,
 ) -> dict[str, object]:
     sink_telemetry: dict[str, dict[str, int | float]] = {}
     integer_sink_fields = (
@@ -654,7 +861,7 @@ def _aggregate_pair_candidate_telemetry(
         }
         for stock in stocks
     }
-    return {
+    payload = {
         "pair_stream_telemetry_enabled": all(
             bool(stock.get("pair_stream_telemetry_enabled", False))
             for stock in stocks
@@ -687,6 +894,23 @@ def _aggregate_pair_candidate_telemetry(
                 separators=(",", ":"),
             ).encode("utf-8")
         ).hexdigest(),
+        "pair_raw_time_window_count": sum(
+            int(stock["pair_raw_time_window_count"]) for stock in stocks
+        ),
+        "pair_qty_gate_rejected_count": sum(
+            int(stock["pair_qty_gate_rejected_count"]) for stock in stocks
+        ),
+        "pair_limit_price_gate_rejected_count": sum(
+            int(stock["pair_limit_price_gate_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_special_price_unobservable_rejected_count": sum(
+            int(stock["pair_special_price_unobservable_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_gate_accepted_count": sum(
+            int(stock["pair_gate_accepted_count"]) for stock in stocks
+        ),
         "pair_candidate_raw_pair_count": sum(
             int(stock["pair_candidate_raw_pair_count"]) for stock in stocks
         ),
@@ -766,6 +990,21 @@ def _aggregate_pair_candidate_telemetry(
         ),
         "pair_candidate_top_20_heavy_stocks": heavy[:20],
     }
+    payload["pair_candidate_funnel"] = _pair_candidate_funnel_payload(
+        payload,
+        sink_telemetry=sink_telemetry,
+        calibration_sweep_only=calibration_sweep_only,
+    )
+    funnel = payload["pair_candidate_funnel"]
+    if not (
+        funnel["upstream_conserved"]
+        and funnel["candidate_conserved"]
+        and funnel["all_sink_rows_conserved"]
+    ):
+        raise ValueError(
+            "pair candidate funnel or sink telemetry is not conserved"
+        )
+    return payload
 
 
 @dataclass(frozen=True)
@@ -1804,9 +2043,11 @@ def run_formal_panel(
             manifests.append(manifest)
             finalized_days.add(day)
 
-        scheduler_run = scheduler.run(
+        scheduler_run = _run_scheduler(
+            scheduler,
             plans,
             manifest_path=scheduler_manifest,
+            progress_hot_root=scratch_root,
             on_day_complete=finalize_completed_day,
         )
 
@@ -1917,6 +2158,7 @@ def run_formal_panel(
                 stock_seconds.append(payload_phases["worker_total"])
                 phase_row: dict[str, object] = {
                     "code": code,
+                    "evidence_status": "available",
                     "event_rows": int(task.input_rows),
                     "order_rows": int(complete_table_rows["order"]),
                     "trade_rows": int(complete_table_rows["trade"]),
@@ -2096,6 +2338,7 @@ def run_formal_panel(
                 stock_phase_rows.append(
                     {
                         "code": code,
+                        "evidence_status": "no_evidence",
                         "event_rows": 0,
                         "order_rows": 0,
                         "trade_rows": 0,
@@ -2208,6 +2451,15 @@ def run_formal_panel(
         rows.clear()
         del panel
         day_cleanup_seconds = time.perf_counter() - day_cleanup_started
+        hot_scratch_warning_bytes, hot_scratch_hard_limit_bytes = (
+            _hot_scratch_limits()
+        )
+        _validate_stock_progress_contract(
+            expected_codes=context["expected_codes"],
+            available_codes=available_codes,
+            no_evidence_codes=no_evidence_codes,
+            stock_phase_rows=stock_phase_rows,
+        )
         manifest = {
             **context["fingerprint"],
             "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
@@ -2216,10 +2468,14 @@ def run_formal_panel(
             "phase": phase,
             "engine_phase": _engine_phase(phase),
             "expected_codes": list(context["expected_codes"]),
+            "expected_stock_count": len(context["expected_codes"]),
             "available_codes": list(available_codes),
+            "available_stock_count": len(available_codes),
             "available_codes_hash": _codes_hash(available_codes),
             "no_evidence_codes": list(no_evidence_codes),
+            "no_evidence_stock_count": len(no_evidence_codes),
             "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
+            "stock_day_progress_count": len(stock_phase_rows),
             "output_rows": output_rows,
             "panel_parquet_sha256": panel_sha256,
             "formal_columns": list(formal_columns),
@@ -2336,12 +2592,37 @@ def run_formal_panel(
                 "worker_internal_threads": getattr(
                     scheduler_run.settings, "worker_internal_threads", None
                 ),
+                "hot_scratch_warning_bytes": hot_scratch_warning_bytes,
+                "hot_scratch_hard_limit_bytes": hot_scratch_hard_limit_bytes,
             },
             "max_compute_tasks_in_flight_observed": getattr(
                 scheduler_run, "max_compute_tasks_in_flight_observed", 0
             ),
             "max_busy_workers_observed": getattr(
                 scheduler_run, "max_busy_workers_observed", 0
+            ),
+            "retained_accounting_seconds": float(
+                getattr(scheduler_run, "retained_accounting_seconds", 0.0)
+            ),
+            "retained_accounting_measured_frame_count": int(
+                getattr(
+                    scheduler_run,
+                    "retained_accounting_measured_frame_count",
+                    0,
+                )
+            ),
+            "scheduler_queue_fill_seconds": float(
+                getattr(scheduler_run, "scheduler_queue_fill_seconds", 0.0)
+            ),
+            "scheduler_initial_queue_fill_seconds": float(
+                getattr(
+                    scheduler_run,
+                    "scheduler_initial_queue_fill_seconds",
+                    0.0,
+                )
+            ),
+            "scheduler_queue_ramp_seconds": float(
+                getattr(scheduler_run, "scheduler_queue_ramp_seconds", 0.0)
             ),
             "pending_calibration_specification_count": pending_calibration_count,
             "pair_execution_plan": asdict(preflight_pair_execution),
@@ -2351,7 +2632,10 @@ def run_formal_panel(
             "skipped_specification_count": sum(
                 counts.get("skipped", 0) for counts in factor_counts.values()
             ),
-            **_aggregate_pair_candidate_telemetry(pair_candidate_stocks),
+            **_aggregate_pair_candidate_telemetry(
+                pair_candidate_stocks,
+                calibration_sweep_only=phase == "calibration",
+            ),
             "timing_seconds": {
                 "daily_extraction": float(date_record.elapsed_seconds),
                 "daily_compute": float(
@@ -3282,9 +3566,11 @@ def run_formal_windows(
                 label_manifests[family_id].append(label_manifest)
                 labels_finalized[family_id].add(day)
 
-        scheduler_run = scheduler.run(
+        scheduler_run = _run_scheduler(
+            scheduler,
             plans,
             manifest_path=scheduler_manifest,
+            progress_hot_root=scratch_root,
             on_day_complete=finalize_completed_day,
         )
 
@@ -3551,6 +3837,7 @@ def _finalize_formal_day(
             stock_seconds.append(payload_phases["worker_total"])
             phase_row: dict[str, object] = {
                 "code": code,
+                "evidence_status": "available",
                 "event_rows": int(task.input_rows),
                 "order_rows": int(complete_table_rows["order"]),
                 "trade_rows": int(complete_table_rows["trade"]),
@@ -3763,6 +4050,7 @@ def _finalize_formal_day(
             stock_phase_rows.append(
                 {
                     "code": code,
+                    "evidence_status": "no_evidence",
                     "event_rows": 0,
                     "order_rows": 0,
                     "trade_rows": 0,
@@ -3884,6 +4172,24 @@ def _finalize_formal_day(
     rows.clear()
     del panel
     day_cleanup_seconds = time.perf_counter() - day_cleanup_started
+    hot_scratch_warning_bytes, hot_scratch_hard_limit_bytes = (
+        _hot_scratch_limits()
+    )
+    derived_scratch_peak_bytes = (
+        int(day_bucket_commit.scratch_fragment_bytes)
+        if day_bucket_commit is not None
+        else 0
+    )
+    if derived_scratch_peak_bytes > hot_scratch_hard_limit_bytes:
+        raise ValueError(
+            "derived scratch peak exceeds configured hot scratch hard limit"
+        )
+    _validate_stock_progress_contract(
+        expected_codes=expected_codes,
+        available_codes=available_codes,
+        no_evidence_codes=no_evidence_codes,
+        stock_phase_rows=stock_phase_rows,
+    )
     manifest = {
         **context["fingerprint"],
         "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
@@ -3895,10 +4201,14 @@ def _finalize_formal_day(
         "phase": phase,
         "engine_phase": _engine_phase(phase),
         "expected_codes": expected_codes,
+        "expected_stock_count": len(expected_codes),
         "available_codes": list(available_codes),
+        "available_stock_count": len(available_codes),
         "available_codes_hash": _codes_hash(available_codes),
         "no_evidence_codes": list(no_evidence_codes),
+        "no_evidence_stock_count": len(no_evidence_codes),
         "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
+        "stock_day_progress_count": len(stock_phase_rows),
         "output_rows": output_rows,
         "panel_parquet_sha256": panel_sha256,
         "formal_columns": list(formal_columns),
@@ -4011,6 +4321,8 @@ def _finalize_formal_day(
             "worker_internal_threads": getattr(
                 scheduler_settings, "worker_internal_threads", None
             ),
+            "hot_scratch_warning_bytes": hot_scratch_warning_bytes,
+            "hot_scratch_hard_limit_bytes": hot_scratch_hard_limit_bytes,
         },
         "max_compute_tasks_in_flight_observed": int(
             getattr(
@@ -4021,6 +4333,29 @@ def _finalize_formal_day(
         ),
         "max_busy_workers_observed": int(
             getattr(date_record, "max_busy_workers_observed", 0)
+        ),
+        "retained_accounting_seconds": float(
+            getattr(date_record, "retained_accounting_seconds", 0.0)
+        ),
+        "retained_accounting_measured_frame_count": int(
+            getattr(
+                date_record,
+                "retained_accounting_measured_frame_count",
+                0,
+            )
+        ),
+        "scheduler_queue_fill_seconds": float(
+            getattr(date_record, "scheduler_queue_fill_seconds", 0.0)
+        ),
+        "scheduler_initial_queue_fill_seconds": float(
+            getattr(
+                date_record,
+                "scheduler_initial_queue_fill_seconds",
+                0.0,
+            )
+        ),
+        "scheduler_queue_ramp_seconds": float(
+            getattr(date_record, "scheduler_queue_ramp_seconds", 0.0)
         ),
         "retained_task_payload_bytes": 0,
         "derived_bucket_count": int(derived_bucket_count),
@@ -4045,9 +4380,10 @@ def _finalize_formal_day(
             else 0
         ),
         "derived_scratch_peak_bytes": (
-            int(day_bucket_commit.scratch_fragment_bytes)
-            if day_bucket_commit is not None
-            else 0
+            derived_scratch_peak_bytes
+        ),
+        "derived_scratch_warning_exceeded": (
+            derived_scratch_peak_bytes > hot_scratch_warning_bytes
         ),
         "derived_scratch_orphan_files": 0,
         "pending_calibration_specification_count": (
@@ -4060,7 +4396,10 @@ def _finalize_formal_day(
         "skipped_specification_count": sum(
             counts.get("skipped", 0) for counts in factor_counts.values()
         ),
-        **_aggregate_pair_candidate_telemetry(pair_candidate_stocks),
+        **_aggregate_pair_candidate_telemetry(
+            pair_candidate_stocks,
+            calibration_sweep_only=phase == "calibration",
+        ),
         "timing_seconds": {
             "daily_extraction": float(date_record.elapsed_seconds),
             "daily_compute": float(

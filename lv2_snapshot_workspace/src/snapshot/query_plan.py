@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
 import threading
+import time
 from types import MappingProxyType
 from typing import Callable, Iterator, Mapping, Sequence
 
@@ -167,6 +168,49 @@ class RawDaySlice:
     plan: QueryPlan
     table_frames: dict[TableName, dict[str, pd.DataFrame]]
     _taken_codes: set[str] = field(default_factory=set, init=False, repr=False)
+    _retained_bytes_by_code: dict[str, int] = field(
+        default_factory=dict,
+        init=False,
+        repr=False,
+    )
+    _parent_retained_bytes_current: int = field(
+        default=0,
+        init=False,
+        repr=False,
+    )
+    _retained_accounting_seconds: float = field(
+        default=0.0,
+        init=False,
+        repr=False,
+    )
+    _retained_accounting_measured_frame_count: int = field(
+        default=0,
+        init=False,
+        repr=False,
+    )
+
+    def __post_init__(self) -> None:
+        started = time.perf_counter()
+        retained_by_code: dict[str, int] = {
+            str(code): 0 for code in (self.plan.codes or ())
+        }
+        measured_frames = 0
+        for frames in self.table_frames.values():
+            for code, frame in frames.items():
+                if not isinstance(frame, pd.DataFrame):
+                    raise TypeError("RawDaySlice table values must be DataFrames")
+                retained_by_code[str(code)] = (
+                    retained_by_code.get(str(code), 0)
+                    + int(frame.memory_usage(index=True, deep=True).sum())
+                )
+                measured_frames += 1
+        current = sum(retained_by_code.values())
+        if current < 0:
+            raise RuntimeError("raw parent retained bytes cannot be negative")
+        self._retained_bytes_by_code = retained_by_code
+        self._parent_retained_bytes_current = current
+        self._retained_accounting_measured_frame_count = measured_frames
+        self._retained_accounting_seconds = time.perf_counter() - started
 
     @property
     def date(self) -> str:
@@ -211,15 +255,36 @@ class RawDaySlice:
             )
             for table in TABLE_COLUMNS
         )
+        released = self._retained_bytes_by_code.pop(stock, 0)
+        if released < 0 or released > self._parent_retained_bytes_current:
+            raise RuntimeError(
+                f"invalid raw retained-byte release for {stock}: {released}"
+            )
+        self._parent_retained_bytes_current -= released
         self._taken_codes.add(stock)
         return frames  # type: ignore[return-value]
 
     def parent_retained_bytes(self) -> int:
+        """Return cached parent ownership in O(1)."""
+
+        return self._parent_retained_bytes_current
+
+    def debug_recompute_parent_retained_bytes(self) -> int:
+        """Fully rescan retained frames for tests and explicit diagnostics only."""
+
         return sum(
             int(frame.memory_usage(index=True, deep=True).sum())
             for frames in self.table_frames.values()
             for frame in frames.values()
         )
+
+    @property
+    def retained_accounting_seconds(self) -> float:
+        return self._retained_accounting_seconds
+
+    @property
+    def retained_accounting_measured_frame_count(self) -> int:
+        return self._retained_accounting_measured_frame_count
 
 
 TelemetrySink = Callable[[QueryTelemetry], None]

@@ -613,6 +613,48 @@ def test_four_day_run_bounds_materialized_days_and_records_manifest(
     assert header["completed_stock_frames_released"] == 48
     assert header["compute_payloads_in_flight"] == 0
     assert header["compute_payloads_in_flight_peak"] == 12
+    assert header["retained_accounting_seconds"] >= 0.0
+    assert header["retained_accounting_measured_frame_count"] == 144
+    assert header["scheduler_queue_fill_seconds"] >= 0.0
+    assert header["scheduler_initial_queue_fill_seconds"] >= 0.0
+    assert header["scheduler_queue_ramp_seconds"] >= 0.0
+
+
+def test_progress_uses_hot_path_and_is_persisted_once_with_checkpoint(
+    tmp_path,
+) -> None:
+    plan = QueryPlan.create("2024-01-02", ["000001", "000002"])
+    scheduler = DailyScheduler(
+        _settings(compute_workers=1, compute_queue_depth=2),
+        loader=lambda plan, **_kwargs: _raw_day(plan),
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.register("progress", _Consumer("progress"))
+    manifest = tmp_path / "persistent" / "scheduler.jsonl"
+    persistent_progress = manifest.with_name("scheduler.progress.jsonl")
+    hot_progress = tmp_path / "hot" / "scheduler.progress.jsonl"
+
+    result = scheduler.run(
+        [plan],
+        manifest_path=manifest,
+        progress_path=persistent_progress,
+        progress_hot_path=hot_progress,
+        progress_checkpoint_interval_seconds=0.0,
+    )
+
+    checkpoint = persistent_progress.with_suffix(".checkpoint.json")
+    assert result.progress_jsonl_path == str(persistent_progress)
+    assert result.progress_hot_jsonl_path == str(hot_progress)
+    assert result.progress_checkpoint_path == str(checkpoint)
+    persisted = persistent_progress.read_bytes()
+    assert persisted
+    assert not hot_progress.exists()
+    checkpoint_payload = json.loads(checkpoint.read_text(encoding="utf-8"))
+    assert checkpoint_payload["schema_version"] == "worker-progress-checkpoint-v1"
+    assert checkpoint_payload["final"] is True
+    assert checkpoint_payload["source_size_bytes"] == len(persisted)
+    assert checkpoint_payload["persisted_size_bytes"] == persistent_progress.stat().st_size
 
 
 def test_materialization_permit_survives_loader_and_consumer_failures() -> None:

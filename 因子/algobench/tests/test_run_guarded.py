@@ -341,6 +341,85 @@ def test_missing_cgroup_resource_files_produce_null_metrics(tmp_path) -> None:
     assert usage["swap_peak_bytes"] is None
 
 
+def test_proc_io_fallback_completes_missing_cgroup_io_and_provenance() -> None:
+    usage = {
+        "wall_seconds": 4.0,
+        "cpu_usage_seconds": 8.0,
+        "cpu_user_seconds": 6.0,
+        "cpu_system_seconds": 2.0,
+        "cpu_throttled_seconds": None,
+        "average_effective_cores": 2.0,
+        "io_read_bytes": None,
+        "io_write_bytes": None,
+        "io_read_operations": None,
+        "io_write_operations": None,
+        "memory_peak_bytes": 5000,
+        "memory_current_end_bytes": 1000,
+        "swap_peak_bytes": 0,
+    }
+
+    completed, evidence = guard._complete_resource_usage(
+        usage,
+        proc_io={
+            "read_bytes": 123,
+            "write_bytes": 456,
+            "syscr": 7,
+            "syscw": 8,
+        },
+        root_cpu_throttled_usec_delta=0,
+    )
+
+    assert completed["io_read_bytes"] == 123
+    assert completed["io_write_bytes"] == 456
+    assert completed["io_read_operations"] == 7
+    assert completed["io_write_operations"] == 8
+    assert completed["cpu_throttled_seconds"] == 0.0
+    assert evidence["io_read_bytes"]["source"] == "procfs_cgroup_processes"
+    assert evidence["cpu_throttled_seconds"]["status"] == "observed_upper_bound"
+    assert evidence["cpu_throttled_seconds"]["alternative"] == (
+        "root_cgroup_upper_bound"
+    )
+
+
+def test_proc_io_accumulator_preserves_exited_process_counters() -> None:
+    accumulator = guard._ProcIoAccumulator()
+    accumulator.observe(
+        {
+            (10, 100): {
+                "read_bytes": 100,
+                "write_bytes": 200,
+                "syscr": 2,
+                "syscw": 3,
+            }
+        },
+        establish_baseline=True,
+    )
+    accumulator.observe(
+        {
+            (10, 100): {
+                "read_bytes": 150,
+                "write_bytes": 260,
+                "syscr": 4,
+                "syscw": 6,
+            },
+            (11, 200): {
+                "read_bytes": 20,
+                "write_bytes": 30,
+                "syscr": 1,
+                "syscw": 1,
+            },
+        }
+    )
+    accumulator.observe({})
+
+    assert accumulator.totals() == {
+        "read_bytes": 70,
+        "write_bytes": 90,
+        "syscr": 3,
+        "syscw": 4,
+    }
+
+
 def test_pump_marks_guard_log_progress() -> None:
     sources: list[str] = []
     source = BytesIO(b"progress\n")

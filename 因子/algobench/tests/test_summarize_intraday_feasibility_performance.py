@@ -56,6 +56,12 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
                 "status": "success",
                 "date": "2026-03-25",
                 "expected_codes": ["000001", "000002"],
+                "available_codes": ["000001", "000002"],
+                "no_evidence_codes": [],
+                "expected_stock_count": 2,
+                "available_stock_count": 2,
+                "no_evidence_stock_count": 0,
+                "stock_day_progress_count": 2,
                 "stock_day_phase_rows": stock_rows,
                 "top_slow_stocks": list(reversed(stock_rows)),
                 "stock_day_phase_timing_seconds": {
@@ -70,6 +76,10 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
                         "consume_rows": 250,
                     },
                     "gate_calibration": {
+                        "instance_count": 2,
+                        "consume_rows": 250,
+                    },
+                    "summary": {
                         "instance_count": 2,
                         "consume_rows": 250,
                     },
@@ -104,8 +114,15 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
         "swap_peak_bytes": 0,
         "io_read_bytes": 10_000,
         "io_write_bytes": 20_000,
+        "io_read_operations": 30,
+        "io_write_operations": 40,
+        "cpu_throttled_seconds": 0.0,
     }
     guard = tmp_path / "guard.json"
+    resource_evidence = {
+        name: {"status": "observed", "source": "test_fixture"}
+        for name in resources
+    }
     guard.write_text(
         json.dumps(
             {
@@ -127,6 +144,7 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
                     }
                 },
                 "resource_usage": resources,
+                "resource_evidence": resource_evidence,
             }
         ),
         encoding="utf-8",
@@ -134,6 +152,9 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
     result = {
         "schema_version": "intraday_feasibility_result_v1",
         "status": "success",
+        "business_status": "success",
+        "acceptance_status": "pass",
+        "acceptance_failures": [],
         "task": "single_day_sweep",
         "business_revision": "a" * 40,
         "guard": {
@@ -154,16 +175,57 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
         "sink_telemetry": {
             "calibration": {"instance_count": 2, "consume_rows": 250},
             "gate_calibration": {"instance_count": 2, "consume_rows": 250},
+            "summary": {"instance_count": 2, "consume_rows": 250},
         },
         "pair_funnel": {
+            "schema_version": "pair_candidate_funnel_v1",
+            "contract": "calibration_sweep_only_v3",
+            "raw_enumerated_pair_count": 1000,
+            "basic_rejected_count": 0,
+            "segment_rejected_count": 0,
+            "missing_segment_rejected_count": 0,
+            "quantity_gate_rejected_count": 500,
+            "limit_price_gate_rejected_count": 200,
+            "special_price_unobservable_rejected_count": 50,
+            "price_marketability_gate_rejected_count": 250,
+            "gate_accepted_count": 250,
+            "overlap_checked_count": 250,
+            "overlap_rejected_count": 0,
+            "candidate_accepted_count": 250,
+            "candidate_rows": 250,
+            "calibration_sink_consumed_rows": 250,
+            "gate_calibration_sink_consumed_rows": 250,
+            "summary_sink_consumed_rows": 250,
+            "upstream_conserved": True,
+            "candidate_conserved": True,
+            "all_sink_rows_conserved": True,
             "pair_raw_time_window_count": 1000,
+            "pair_candidate_basic_rejected_count": 0,
+            "pair_candidate_segment_rejected_count": 0,
+            "pair_candidate_missing_segment_rejected_count": 0,
             "pair_qty_gate_rejected_count": 500,
             "pair_limit_price_gate_rejected_count": 200,
             "pair_special_price_unobservable_rejected_count": 50,
             "pair_gate_accepted_count": 250,
+            "pair_candidate_overlap_checked_count": 250,
             "pair_candidate_accepted_pair_count": 250,
             "pair_candidate_rows": 250,
         },
+        "stock_universe": {
+            "expected_stock_count": 2,
+            "available_stock_count": 2,
+            "no_evidence_stock_count": 0,
+            "stock_day_progress_count": 2,
+            "stock_day_progress_unique_count": 2,
+        },
+        "day_bucket_reconciliation": [
+            {
+                "date": "2026-03-25",
+                "gate_candidate_row_count": 250,
+                "candidate_rows": 250,
+                "conserved": True,
+            }
+        ],
         "stage_seconds": {
             "pair_dispatch_total": 90.0,
             "pair_sink_finish": 10.0,
@@ -225,6 +287,9 @@ def test_summary_reports_observed_gate_and_performance_evidence(
     assert summary["swap_peak_bytes"] == 0
     assert summary["io_read_bytes"] == 10_000
     assert summary["io_write_bytes"] == 20_000
+    assert summary["io_read_operations"] == 30
+    assert summary["io_write_operations"] == 40
+    assert summary["cpu_throttled_seconds"] == pytest.approx(0.0)
     assert summary["stock_count"] == 2
     assert summary["raw_time_window_pairs"] == 1000
     assert summary["gate_accepted_pairs"] == 250
@@ -240,6 +305,10 @@ def test_summary_reports_observed_gate_and_performance_evidence(
     assert summary["forbidden_candidate_paths_absent"] is True
     assert summary["mechanical_extrapolations"]["five_day_wall_seconds"] == 1500.0
     assert summary["correctness_checks"]["pair_funnel_conserved"] is True
+    assert summary["correctness_checks"]["gate_sink_rows_match_candidates"] is True
+    assert summary["correctness_checks"]["stock_universe_conserved"] is True
+    assert summary["business_status"] == "success"
+    assert summary["acceptance_status"] == "pass"
 
 
 @pytest.mark.parametrize(
@@ -286,3 +355,82 @@ def test_summary_applies_sixty_and_one_hundred_twenty_minute_gates(
     )
     assert hard_stop["status"] == "fail"
     assert hard_stop["decision"] == "hard_stop"
+
+
+def test_summary_hard_stops_on_nonconserved_pair_funnel(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    output = _fixture(tmp_path)
+    result_path = output / "INTRADAY_FEASIBILITY_RESULT.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    result["pair_funnel"]["segment_rejected_count"] = 1
+    result["pair_funnel"]["upstream_conserved"] = False
+    result_path.write_text(json.dumps(result), encoding="utf-8")
+
+    summary = module.summarize(output)
+
+    assert summary["status"] == "fail"
+    assert summary["decision"] == "hard_stop"
+    assert summary["correctness_checks"]["pair_funnel_conserved"] is False
+
+
+@pytest.mark.parametrize(
+    "metric",
+    (
+        "io_read_bytes",
+        "io_write_bytes",
+        "io_read_operations",
+        "io_write_operations",
+        "cpu_throttled_seconds",
+    ),
+)
+def test_summary_fails_closed_on_null_resource_evidence(
+    tmp_path: Path,
+    metric: str,
+) -> None:
+    module = _module()
+    output = _fixture(tmp_path / metric)
+    result_path = output / "INTRADAY_FEASIBILITY_RESULT.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    guard_path = Path(result["guard"]["manifest"])
+    guard = json.loads(guard_path.read_text(encoding="utf-8"))
+    guard["resource_usage"][metric] = None
+    guard_path.write_text(json.dumps(guard), encoding="utf-8")
+    result["guard"]["manifest_sha256"] = _sha256(guard_path)
+    result_path.write_text(json.dumps(result), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=metric):
+        module.summarize(output)
+
+
+def test_summary_keeps_expected_and_available_universe_distinct(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    output = _fixture(tmp_path)
+    result_path = output / "INTRADAY_FEASIBILITY_RESULT.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    result["stock_day_progress"].append(
+        {
+            "date": "2026-03-25",
+            "code": "000003",
+            "evidence_status": "no_evidence",
+            "worker_total": 0.0,
+        }
+    )
+    result["stock_universe"] = {
+        "expected_stock_count": 3,
+        "available_stock_count": 2,
+        "no_evidence_stock_count": 1,
+        "stock_day_progress_count": 3,
+        "stock_day_progress_unique_count": 3,
+    }
+    result_path.write_text(json.dumps(result), encoding="utf-8")
+
+    summary = module.summarize(output)
+
+    assert summary["expected_stock_count"] == 3
+    assert summary["available_stock_count"] == 2
+    assert summary["no_evidence_stock_count"] == 1
+    assert summary["stock_count"] == 3

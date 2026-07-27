@@ -36,6 +36,7 @@ CPU_STAT_KEYS = (
     "throttled_usec",
 )
 IO_STAT_KEYS = ("rbytes", "wbytes", "rios", "wios", "dbytes", "dios")
+PROC_IO_KEYS = ("read_bytes", "write_bytes", "syscr", "syscw")
 RESOURCE_USAGE_KEYS = (
     "wall_seconds",
     "cpu_usage_seconds",
@@ -501,6 +502,161 @@ def _unavailable_resource_usage(
     return result
 
 
+def _parse_proc_io(text: str) -> dict[str, int]:
+    values = {key: 0 for key in PROC_IO_KEYS}
+    for raw_line in text.splitlines():
+        key, separator, raw_value = raw_line.partition(":")
+        if separator and key in values:
+            values[key] = max(0, int(raw_value.strip()))
+    return values
+
+
+def _proc_start_time(pid: int) -> int | None:
+    try:
+        text = (Path("/proc") / str(pid) / "stat").read_text(
+            encoding="utf-8"
+        )
+        closing = text.rfind(")")
+        if closing < 0:
+            return None
+        fields_from_state = text[closing + 2 :].split()
+        return int(fields_from_state[19])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _read_scope_proc_io(
+    scope: Path,
+) -> dict[tuple[int, int], dict[str, int]]:
+    try:
+        pids = {
+            int(value)
+            for value in (scope / "cgroup.procs").read_text(
+                encoding="utf-8"
+            ).split()
+        }
+    except (OSError, ValueError):
+        return {}
+    samples: dict[tuple[int, int], dict[str, int]] = {}
+    for pid in pids:
+        start_time = _proc_start_time(pid)
+        if start_time is None:
+            continue
+        try:
+            values = _parse_proc_io(
+                (Path("/proc") / str(pid) / "io").read_text(
+                    encoding="utf-8"
+                )
+            )
+        except (OSError, ValueError):
+            continue
+        samples[(pid, start_time)] = values
+    return samples
+
+
+@dataclass
+class _ProcIoAccumulator:
+    """Accumulate monotonic /proc I/O counters across process lifetimes."""
+
+    _baseline: dict[tuple[int, int], dict[str, int]] = field(
+        default_factory=dict
+    )
+    _maximum: dict[tuple[int, int], dict[str, int]] = field(
+        default_factory=dict
+    )
+
+    def observe(
+        self,
+        samples: dict[tuple[int, int], dict[str, int]],
+        *,
+        establish_baseline: bool = False,
+    ) -> None:
+        for identity, raw_values in samples.items():
+            values = {
+                key: max(0, int(raw_values.get(key, 0)))
+                for key in PROC_IO_KEYS
+            }
+            if identity not in self._baseline:
+                self._baseline[identity] = (
+                    dict(values)
+                    if establish_baseline
+                    else {key: 0 for key in PROC_IO_KEYS}
+                )
+                self._maximum[identity] = dict(values)
+                continue
+            maximum = self._maximum[identity]
+            for key in PROC_IO_KEYS:
+                maximum[key] = max(maximum[key], values[key])
+
+    def totals(self) -> dict[str, int]:
+        totals = {key: 0 for key in PROC_IO_KEYS}
+        for identity, maximum in self._maximum.items():
+            baseline = self._baseline[identity]
+            for key in PROC_IO_KEYS:
+                totals[key] += max(0, maximum[key] - baseline[key])
+        return totals
+
+
+def _complete_resource_usage(
+    usage: dict[str, Any],
+    *,
+    proc_io: dict[str, int] | None,
+    root_cpu_throttled_usec_delta: int | None = None,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    completed = dict(usage)
+    evidence: dict[str, dict[str, Any]] = {}
+    for key in RESOURCE_USAGE_KEYS:
+        if completed.get(key) is not None:
+            evidence[key] = {
+                "status": "observed",
+                "source": (
+                    "guard_monotonic_clock"
+                    if key == "wall_seconds"
+                    else "cgroup_v2"
+                ),
+            }
+        else:
+            evidence[key] = {
+                "status": "unavailable",
+                "source": None,
+            }
+
+    proc_mapping = {
+        "io_read_bytes": "read_bytes",
+        "io_write_bytes": "write_bytes",
+        "io_read_operations": "syscr",
+        "io_write_operations": "syscw",
+    }
+    if proc_io is not None:
+        for output_key, proc_key in proc_mapping.items():
+            if completed.get(output_key) is None:
+                completed[output_key] = max(0, int(proc_io.get(proc_key, 0)))
+                evidence[output_key] = {
+                    "status": "observed",
+                    "source": "procfs_cgroup_processes",
+                }
+
+    if (
+        completed.get("cpu_throttled_seconds") is None
+        and root_cpu_throttled_usec_delta is not None
+    ):
+        completed["cpu_throttled_seconds"] = (
+            max(0, int(root_cpu_throttled_usec_delta)) / 1_000_000.0
+        )
+        evidence["cpu_throttled_seconds"] = {
+            "status": "observed_upper_bound",
+            "source": "cgroup_v2_root_cpu.stat",
+            "alternative": "root_cgroup_upper_bound",
+        }
+    elif completed.get("cpu_throttled_seconds") is None:
+        evidence["cpu_throttled_seconds"] = {
+            "status": "platform_counter_unavailable",
+            "source": None,
+            "alternative": "no_scope_or_root_cgroup_counter",
+        }
+    return completed, evidence
+
+
 def _watch_path_state(path: Path) -> tuple[object, ...]:
     """Return a content-free recursive metadata fingerprint."""
 
@@ -958,6 +1114,8 @@ def _scope_snapshot(
     parent_events_start: dict[str, int],
     scope_sampled_peak: int,
     parent_sampled_peak: int,
+    proc_io: dict[str, int],
+    root_cpu_start: dict[str, int] | None,
 ) -> dict[str, Any]:
     resource_end = _read_cgroup_resource_snapshot(scope)
     scope_memory_peak = _read_optional_int(scope / "memory.peak")
@@ -967,6 +1125,19 @@ def _scope_snapshot(
         peak_source = "sampled"
     resource_usage = _resource_usage_delta(resource_start, resource_end)
     resource_usage["memory_peak_bytes"] = scope_memory_peak
+    root_cpu_end = _read_optional_stat(
+        CGROUP_ROOT / "cpu.stat",
+        _parse_cpu_stat,
+    )
+    resource_usage, resource_evidence = _complete_resource_usage(
+        resource_usage,
+        proc_io=proc_io,
+        root_cpu_throttled_usec_delta=_counter_delta(
+            root_cpu_start,
+            root_cpu_end,
+            "throttled_usec",
+        ),
+    )
     scope_events_end = _read_events(scope)
     parent_events_end = _read_events(parent, local=True)
     parent_current = _read_optional_int(parent / "memory.current")
@@ -976,6 +1147,7 @@ def _scope_snapshot(
         "scope_memory_peak_bytes": scope_memory_peak,
         "peak_source": peak_source,
         "resource_usage": resource_usage,
+        "resource_evidence": resource_evidence,
         "scope_events_end": scope_events_end,
         "parent_events_end": parent_events_end,
         "parent_sampled_peak": parent_sampled_peak,
@@ -1096,6 +1268,15 @@ def _run_systemd(
             scope_sampled_peak = _read_int(scope / "memory.current")
             parent_sampled_peak = _read_int(parent / "memory.current")
             resource_start = _read_cgroup_resource_snapshot(scope)
+            root_cpu_start = _read_optional_stat(
+                CGROUP_ROOT / "cpu.stat",
+                _parse_cpu_stat,
+            )
+            proc_io_accumulator = _ProcIoAccumulator()
+            proc_io_accumulator.observe(
+                _read_scope_proc_io(scope),
+                establish_baseline=True,
+            )
             _atomic_write_text(start_file, "")
             watchdog.mark("command_started")
             watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
@@ -1114,6 +1295,7 @@ def _run_systemd(
                     parent_sampled_peak,
                     _read_int(parent / "memory.current"),
                 )
+                proc_io_accumulator.observe(_read_scope_proc_io(scope))
                 if termination_reason is not None:
                     break
                 if exit_code_file.is_file():
@@ -1128,6 +1310,7 @@ def _run_systemd(
                     break
                 time.sleep(args.poll_interval)
 
+            proc_io_accumulator.observe(_read_scope_proc_io(scope))
             snapshot = _scope_snapshot(
                 scope,
                 parent,
@@ -1136,6 +1319,8 @@ def _run_systemd(
                 parent_events_start=parent_events_start,
                 scope_sampled_peak=scope_sampled_peak,
                 parent_sampled_peak=parent_sampled_peak,
+                proc_io=proc_io_accumulator.totals(),
+                root_cpu_start=root_cpu_start,
             )
             resource_reason = _scope_resource_termination_reason(
                 scope_events_start,
@@ -1184,6 +1369,7 @@ def _run_systemd(
                     ],
                     "peak_source": snapshot["peak_source"],
                     "resource_usage": snapshot["resource_usage"],
+                    "resource_evidence": snapshot["resource_evidence"],
                     "scope": snapshot["scope"],
                     "parent_peak_bytes": snapshot[
                         "parent_sampled_peak"
@@ -1256,6 +1442,7 @@ def _run_systemd(
                 ],
                 "peak_source": snapshot["peak_source"],
                 "resource_usage": snapshot["resource_usage"],
+                "resource_evidence": snapshot["resource_evidence"],
                 "scope": snapshot["scope"],
                 "parent_peak_bytes": snapshot["parent_sampled_peak"],
                 "parent_events_start": parent_events_start,
@@ -1479,6 +1666,10 @@ def _manifest_base(
         "scope_memory_peak_bytes": 0,
         "peak_source": None,
         "resource_usage": _unavailable_resource_usage(),
+        "resource_evidence": {
+            key: {"status": "unavailable", "source": None}
+            for key in RESOURCE_USAGE_KEYS
+        },
         "scope": {
             "events_source": "memory.events",
             "events_start": dict(ZERO_EVENTS),
@@ -1527,6 +1718,13 @@ def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
                         "scope_memory_peak_bytes"
                     )
                 ),
+            ),
+            "resource_evidence": outcome.get(
+                "resource_evidence",
+                {
+                    key: {"status": "unavailable", "source": None}
+                    for key in RESOURCE_USAGE_KEYS
+                },
             ),
             "scope": outcome["scope"],
             "guard_error": outcome.get("internal_error"),

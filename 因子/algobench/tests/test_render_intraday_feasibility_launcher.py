@@ -59,6 +59,8 @@ def test_renderer_is_exact_guarded_and_shell_safe() -> None:
         'export SIRUI_GUARD_RUNTIME_ROOT="$HOT_SCRATCH_ROOT/guard-runtime"'
         in rendered
     )
+    assert "export SIRUI_HOT_SCRATCH_WARNING_BYTES=4294967296" in rendered
+    assert "export SIRUI_HOT_SCRATCH_HARD_LIMIT_BYTES=8589934592" in rendered
     assert 'if [[ "$BUSINESS_EXIT_CODE" -ne 0 ]]' in rendered
     assert '--business-exit-code "$BUSINESS_EXIT_CODE"' in rendered
     assert "printenv" not in rendered and "\nenv\n" not in rendered

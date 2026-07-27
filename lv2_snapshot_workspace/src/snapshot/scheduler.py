@@ -306,6 +306,11 @@ class DateRecord:
     completed_stock_frames_released: int = 0
     compute_payloads_in_flight: int = 0
     compute_payloads_in_flight_peak: int = 0
+    retained_accounting_seconds: float = 0.0
+    retained_accounting_measured_frame_count: int = 0
+    scheduler_queue_fill_seconds: float = 0.0
+    scheduler_initial_queue_fill_seconds: float = 0.0
+    scheduler_queue_ramp_seconds: float = 0.0
     error: str = ""
 
 
@@ -328,6 +333,13 @@ class SchedulerRun:
     day_commit_seconds: float = 0.0
     failure_jsonl_path: str = ""
     progress_jsonl_path: str = ""
+    progress_hot_jsonl_path: str = ""
+    progress_checkpoint_path: str = ""
+    retained_accounting_seconds: float = 0.0
+    retained_accounting_measured_frame_count: int = 0
+    scheduler_queue_fill_seconds: float = 0.0
+    scheduler_initial_queue_fill_seconds: float = 0.0
+    scheduler_queue_ramp_seconds: float = 0.0
 
     def write_manifest(self, path: str | Path) -> Path:
         target = assert_allowed_derived_artifact(path, kind="manifest")
@@ -367,6 +379,17 @@ class SchedulerRun:
             "day_commit_seconds": self.day_commit_seconds,
             "failure_jsonl_path": self.failure_jsonl_path,
             "progress_jsonl_path": self.progress_jsonl_path,
+            "progress_hot_jsonl_path": self.progress_hot_jsonl_path,
+            "progress_checkpoint_path": self.progress_checkpoint_path,
+            "retained_accounting_seconds": self.retained_accounting_seconds,
+            "retained_accounting_measured_frame_count": (
+                self.retained_accounting_measured_frame_count
+            ),
+            "scheduler_queue_fill_seconds": self.scheduler_queue_fill_seconds,
+            "scheduler_initial_queue_fill_seconds": (
+                self.scheduler_initial_queue_fill_seconds
+            ),
+            "scheduler_queue_ramp_seconds": self.scheduler_queue_ramp_seconds,
             "scheduler_phase_fields": [
                 "parent_prepare_and_submit",
                 "queue_wait",
@@ -468,6 +491,11 @@ class _ConsumeDayResult:
     completed_stock_frames_released: int
     compute_payloads_in_flight: int
     compute_payloads_in_flight_peak: int
+    retained_accounting_seconds: float
+    retained_accounting_measured_frame_count: int
+    scheduler_queue_fill_seconds: float
+    scheduler_initial_queue_fill_seconds: float
+    scheduler_queue_ramp_seconds: float
 
 
 @dataclass(frozen=True)
@@ -477,6 +505,112 @@ class _WorkerOutcome:
     worker_execution: float
     worker_started_at: float
     worker_finished_at: float
+
+
+class _ProgressPersistence:
+    """Keep high-frequency progress local and publish bounded durable evidence."""
+
+    def __init__(
+        self,
+        *,
+        source: Path,
+        target: Path,
+        interval_seconds: float,
+    ) -> None:
+        interval = float(interval_seconds)
+        if interval < 0:
+            raise ValueError(
+                "progress_checkpoint_interval_seconds must be non-negative"
+            )
+        self.source = Path(source)
+        self.target = Path(target)
+        self.interval_seconds = interval
+        self.checkpoint_path = self.target.with_suffix(".checkpoint.json")
+        self._last_checkpoint = 0.0
+        self._finalized = False
+
+    def publish_checkpoint(self, *, force: bool = False) -> None:
+        if self._finalized:
+            return
+        now = time.monotonic()
+        if (
+            not force
+            and self._last_checkpoint > 0.0
+            and now - self._last_checkpoint < self.interval_seconds
+        ):
+            return
+        try:
+            stat = self.source.stat()
+        except OSError:
+            return
+        self._write_checkpoint(
+            source_size_bytes=int(stat.st_size),
+            final=False,
+            persisted_size_bytes=(
+                int(self.target.stat().st_size) if self.target.is_file() else 0
+            ),
+        )
+        self._last_checkpoint = now
+
+    def publish_final(self) -> None:
+        if self._finalized:
+            return
+        self.target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.target.with_name(
+            f".{self.target.name}.{os.getpid()}.{time.time_ns()}.tmp"
+        )
+        source_size = 0
+        with _exclusive_jsonl_lock(self.source):
+            try:
+                with self.source.open("rb") as source, temporary.open("xb") as sink:
+                    for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                        sink.write(chunk)
+                        source_size += len(chunk)
+                os.replace(temporary, self.target)
+            except BaseException:
+                temporary.unlink(missing_ok=True)
+                raise
+        persisted_size = int(self.target.stat().st_size)
+        if source_size != persisted_size:
+            raise RuntimeError(
+                "persisted progress size differs from hot progress source"
+            )
+        self._write_checkpoint(
+            source_size_bytes=source_size,
+            final=True,
+            persisted_size_bytes=persisted_size,
+        )
+        self.source.unlink(missing_ok=True)
+        self.source.with_name(f".{self.source.name}.lock").unlink(missing_ok=True)
+        self._finalized = True
+
+    def _write_checkpoint(
+        self,
+        *,
+        source_size_bytes: int,
+        final: bool,
+        persisted_size_bytes: int,
+    ) -> None:
+        payload = {
+            "schema_version": "worker-progress-checkpoint-v1",
+            "captured_at": datetime.now(timezone.utc)
+            .isoformat()
+            .replace("+00:00", "Z"),
+            "source_path": str(self.source),
+            "persistent_path": str(self.target),
+            "source_size_bytes": int(source_size_bytes),
+            "persisted_size_bytes": int(persisted_size_bytes),
+            "final": bool(final),
+        }
+        self.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.checkpoint_path.with_name(
+            f".{self.checkpoint_path.name}.{os.getpid()}.{time.time_ns()}.tmp"
+        )
+        temporary.write_text(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, self.checkpoint_path)
 
 
 class DailyScheduler:
@@ -532,6 +666,8 @@ class DailyScheduler:
         manifest_path: str | Path | None = None,
         failure_path: str | Path | None = None,
         progress_path: str | Path | None = None,
+        progress_hot_path: str | Path | None = None,
+        progress_checkpoint_interval_seconds: float = 300.0,
         on_day_complete: (
             Callable[[DateRecord, Sequence[TaskRecord]], object] | None
         ) = None,
@@ -551,10 +687,26 @@ class DailyScheduler:
             manifest_path=manifest_path,
             progress_path=progress_path,
         )
+        worker_progress_path = (
+            Path(progress_hot_path)
+            if progress_hot_path is not None
+            else progress_jsonl_path
+        )
+        progress_persistence = (
+            _ProgressPersistence(
+                source=worker_progress_path,
+                target=progress_jsonl_path,
+                interval_seconds=progress_checkpoint_interval_seconds,
+            )
+            if worker_progress_path is not None
+            and progress_jsonl_path is not None
+            and worker_progress_path.resolve() != progress_jsonl_path.resolve()
+            else None
+        )
         if failure_jsonl_path is not None:
             _prepare_append_only_jsonl(failure_jsonl_path)
-        if progress_jsonl_path is not None:
-            _prepare_append_only_jsonl(progress_jsonl_path)
+        if worker_progress_path is not None:
+            _prepare_append_only_jsonl(worker_progress_path)
         if not plan_list:
             result = SchedulerRun(
                 self.settings,
@@ -570,7 +722,19 @@ class DailyScheduler:
                     if progress_jsonl_path is not None
                     else ""
                 ),
+                progress_hot_jsonl_path=(
+                    str(worker_progress_path)
+                    if worker_progress_path is not None
+                    else ""
+                ),
+                progress_checkpoint_path=(
+                    str(progress_persistence.checkpoint_path)
+                    if progress_persistence is not None
+                    else ""
+                ),
             )
+            if progress_persistence is not None:
+                progress_persistence.publish_final()
             if manifest_path is not None:
                 result.write_manifest(manifest_path)
             return result
@@ -606,6 +770,11 @@ class DailyScheduler:
         compute_payloads_in_flight_peak = 0
         day_callback_seconds = 0.0
         day_commit_seconds = 0.0
+        retained_accounting_seconds = 0.0
+        retained_accounting_measured_frame_count = 0
+        scheduler_queue_fill_seconds = 0.0
+        scheduler_initial_queue_fill_seconds = 0.0
+        scheduler_queue_ramp_seconds = 0.0
         _configure_worker_thread_environment(
             self.settings.worker_internal_threads
         )
@@ -667,7 +836,8 @@ class DailyScheduler:
                                     codes,
                                     compute_executor=compute_executor,
                                     failure_path=failure_jsonl_path,
-                                    progress_path=progress_jsonl_path,
+                                    progress_path=worker_progress_path,
+                                    progress_persistence=progress_persistence,
                                 )
                                 records = list(consume_result.records)
                                 compute_peak = (
@@ -701,6 +871,21 @@ class DailyScheduler:
                                 compute_payloads_in_flight_peak = max(
                                     compute_payloads_in_flight_peak,
                                     consume_result.compute_payloads_in_flight_peak,
+                                )
+                                retained_accounting_seconds += (
+                                    consume_result.retained_accounting_seconds
+                                )
+                                retained_accounting_measured_frame_count += (
+                                    consume_result.retained_accounting_measured_frame_count
+                                )
+                                scheduler_queue_fill_seconds += (
+                                    consume_result.scheduler_queue_fill_seconds
+                                )
+                                scheduler_initial_queue_fill_seconds += (
+                                    consume_result.scheduler_initial_queue_fill_seconds
+                                )
+                                scheduler_queue_ramp_seconds += (
+                                    consume_result.scheduler_queue_ramp_seconds
                                 )
                                 failed_consumers = tuple(
                                     record
@@ -753,6 +938,21 @@ class DailyScheduler:
                                     ),
                                     compute_payloads_in_flight_peak=(
                                         consume_result.compute_payloads_in_flight_peak
+                                    ),
+                                    retained_accounting_seconds=(
+                                        consume_result.retained_accounting_seconds
+                                    ),
+                                    retained_accounting_measured_frame_count=(
+                                        consume_result.retained_accounting_measured_frame_count
+                                    ),
+                                    scheduler_queue_fill_seconds=(
+                                        consume_result.scheduler_queue_fill_seconds
+                                    ),
+                                    scheduler_initial_queue_fill_seconds=(
+                                        consume_result.scheduler_initial_queue_fill_seconds
+                                    ),
+                                    scheduler_queue_ramp_seconds=(
+                                        consume_result.scheduler_queue_ramp_seconds
                                     ),
                                     error=(
                                         _day_failure_summary(
@@ -809,6 +1009,9 @@ class DailyScheduler:
                             continue
                         materialized.release()
 
+        if progress_persistence is not None:
+            progress_persistence.publish_final()
+
         consumer_order = {
             item.name: index for index, item in enumerate(self._consumers)
         }
@@ -855,6 +1058,25 @@ class DailyScheduler:
                 if progress_jsonl_path is not None
                 else ""
             ),
+            progress_hot_jsonl_path=(
+                str(worker_progress_path)
+                if worker_progress_path is not None
+                else ""
+            ),
+            progress_checkpoint_path=(
+                str(progress_persistence.checkpoint_path)
+                if progress_persistence is not None
+                else ""
+            ),
+            retained_accounting_seconds=retained_accounting_seconds,
+            retained_accounting_measured_frame_count=(
+                retained_accounting_measured_frame_count
+            ),
+            scheduler_queue_fill_seconds=scheduler_queue_fill_seconds,
+            scheduler_initial_queue_fill_seconds=(
+                scheduler_initial_queue_fill_seconds
+            ),
+            scheduler_queue_ramp_seconds=scheduler_queue_ramp_seconds,
         )
         if tracker.active != 0:
             raise RuntimeError("materialized-day permit leaked after scheduler run")
@@ -892,6 +1114,7 @@ class DailyScheduler:
         compute_executor: Executor,
         failure_path: Path | None,
         progress_path: Path | None,
+        progress_persistence: "_ProgressPersistence | None" = None,
     ) -> _ConsumeDayResult:
         prepared = [
             _PreparedCodeDay(
@@ -912,16 +1135,33 @@ class DailyScheduler:
         submitted_stock_frames = 0
         completed_stock_frames_released = 0
         compute_payloads_in_flight_peak = 0
+        queue_fill_seconds = 0.0
+        initial_queue_fill_seconds = 0.0
+        queue_ramp_seconds: float | None = None
+        first_fill = True
+        ramp_started = time.perf_counter()
 
         def fill_pending() -> None:
             nonlocal compute_payloads_in_flight_peak
             nonlocal max_observed
             nonlocal parent_retained_current
             nonlocal submitted_stock_frames
+            nonlocal queue_fill_seconds
+            nonlocal initial_queue_fill_seconds
+            nonlocal queue_ramp_seconds
+            nonlocal first_fill
+            fill_started = time.perf_counter()
             while len(pending) < max_pending:
                 try:
                     prepared_item = next(inputs)
                 except StopIteration:
+                    elapsed = time.perf_counter() - fill_started
+                    queue_fill_seconds += elapsed
+                    if first_fill:
+                        initial_queue_fill_seconds = elapsed
+                        first_fill = False
+                    if queue_ramp_seconds is None:
+                        queue_ramp_seconds = time.perf_counter() - ramp_started
                     return
                 slice_started = time.perf_counter()
                 item = _code_day_input(raw, prepared_item.code)
@@ -971,6 +1211,16 @@ class DailyScheduler:
                     len(pending),
                 )
                 del item
+                if (
+                    queue_ramp_seconds is None
+                    and len(pending) >= self.settings.compute_workers
+                ):
+                    queue_ramp_seconds = time.perf_counter() - ramp_started
+            elapsed = time.perf_counter() - fill_started
+            queue_fill_seconds += elapsed
+            if first_fill:
+                initial_queue_fill_seconds = elapsed
+                first_fill = False
 
         fill_pending()
         while pending:
@@ -1016,8 +1266,16 @@ class DailyScheduler:
                     for record in worker_outcome.records
                 )
             fill_pending()
+            if progress_persistence is not None:
+                progress_persistence.publish_checkpoint()
         if submitted_stock_frames != completed_stock_frames_released:
             raise RuntimeError("compute stock frame ownership was not fully released")
+        parent_retained_current = raw.parent_retained_bytes()
+        if parent_retained_current != 0:
+            raise RuntimeError(
+                "raw parent retained bytes were not fully released: "
+                f"{parent_retained_current}"
+            )
         return _ConsumeDayResult(
             records=tuple(outcomes),
             max_compute_tasks_in_flight=max_observed,
@@ -1028,6 +1286,13 @@ class DailyScheduler:
             completed_stock_frames_released=completed_stock_frames_released,
             compute_payloads_in_flight=len(pending),
             compute_payloads_in_flight_peak=compute_payloads_in_flight_peak,
+            retained_accounting_seconds=raw.retained_accounting_seconds,
+            retained_accounting_measured_frame_count=(
+                raw.retained_accounting_measured_frame_count
+            ),
+            scheduler_queue_fill_seconds=queue_fill_seconds,
+            scheduler_initial_queue_fill_seconds=initial_queue_fill_seconds,
+            scheduler_queue_ramp_seconds=float(queue_ramp_seconds or 0.0),
         )
 
 

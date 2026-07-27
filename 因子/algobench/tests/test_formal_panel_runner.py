@@ -485,6 +485,20 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
             ],
         }
     }
+    for name in (
+        "pair_raw_time_window_count",
+        "pair_qty_gate_rejected_count",
+        "pair_limit_price_gate_rejected_count",
+        "pair_special_price_unobservable_rejected_count",
+        "pair_gate_accepted_count",
+    ):
+        assert aggregated[name] == output.payload[name]
+    funnel = aggregated["pair_candidate_funnel"]
+    assert funnel["schema_version"] == "pair_candidate_funnel_v1"
+    assert funnel["contract"] == "calibration_sweep_only_v3"
+    assert funnel["upstream_conserved"] is True
+    assert funnel["candidate_conserved"] is True
+    assert funnel["all_sink_rows_conserved"] is True
 
 
 def test_consumer_configuration_does_not_capture_run_date_collections(
