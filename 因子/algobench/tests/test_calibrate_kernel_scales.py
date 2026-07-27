@@ -33,8 +33,8 @@ calibration = _load_module()
 
 def gated_candidates() -> pd.DataFrame:
     frame = candidate_fixture()
-    frame["qty_log_distance_best"] = (
-        frame["qty_gate_distance_fraction"].astype(float) * 2.0
+    frame["qty_log_distance_best"] = np.log1p(
+        frame["qty_gate_distance_fraction"].astype(float)
     )
     frame["replacement_marketability"] = np.where(
         frame["price_gate_lane"].eq("special_or_marketable"),
@@ -97,7 +97,9 @@ def test_gated_scales_use_best_quantity_distance_and_ordinary_tick_distance():
         "price_gate_distance_ticks",
     ]
 
-    assert result.scales["theta_qty"].source_column == "qty_log_distance_best"
+    assert result.scales["theta_qty"].source_column == (
+        "log1p(qty_gate_distance_fraction)"
+    )
     assert result.scales["theta_qty"].positive_median == pytest.approx(expected_qty)
     assert result.scales["theta_qty"].value == pytest.approx(
         expected_qty / math.log(2.0)
@@ -196,7 +198,7 @@ def test_cli_reads_candidate_parquet_and_writes_observed_scale_outputs(
     payload = json.loads(json_output.read_text(encoding="utf-8"))
     assert stdout["schema_version"] == "formal_kernel_scales_intraday_gate_v2"
     assert payload["scales"]["theta_qty"]["source_column"] == (
-        "qty_log_distance_best"
+        "log1p(qty_gate_distance_fraction)"
     )
     assert "Randomness or synthetic samples used: **no**" in report_output.read_text(
         encoding="utf-8"
@@ -208,6 +210,50 @@ def test_label_bearing_candidates_are_rejected():
     frame["forward_return"] = 0.01
 
     with pytest.raises(ValueError, match="forbidden label"):
+        calibration.calibrate_gated_kernel_scales(
+            [frame],
+            quantity_gate_fraction=0.50,
+            limit_price_gate_ticks=2,
+            calibration_dates=tuple(sorted(frame["date"].unique())),
+        )
+
+
+def test_compact_gate_bucket_derives_exact_quantity_log_distance(tmp_path):
+    canonical = gated_candidates()
+    compact = canonical.drop(columns=["qty_log_distance_best"])
+    dates = tuple(sorted(canonical["date"].unique()))
+
+    expected = calibration.calibrate_gated_kernel_scales(
+        [canonical],
+        quantity_gate_fraction=0.50,
+        limit_price_gate_ticks=2,
+        calibration_dates=dates,
+    )
+    actual = calibration.calibrate_gated_kernel_scales(
+        [compact],
+        quantity_gate_fraction=0.50,
+        limit_price_gate_ticks=2,
+        calibration_dates=dates,
+    )
+
+    assert actual == expected
+    candidate_root = tmp_path / "compact"
+    candidate_root.mkdir()
+    compact.to_parquet(candidate_root / "bucket=000.parquet", index=False)
+    from_root = calibration.calibrate_gated_kernel_scales_from_root(
+        candidate_root,
+        quantity_gate_fraction=0.50,
+        limit_price_gate_ticks=2,
+        calibration_dates=dates,
+    )
+    assert from_root == expected
+
+
+def test_inconsistent_explicit_quantity_log_distance_fails_closed():
+    frame = gated_candidates()
+    frame.loc[frame.index[0], "qty_log_distance_best"] += 0.01
+
+    with pytest.raises(ValueError, match="quantity log distance disagrees"):
         calibration.calibrate_gated_kernel_scales(
             [frame],
             quantity_gate_fraction=0.50,

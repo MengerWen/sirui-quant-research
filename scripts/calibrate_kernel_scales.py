@@ -144,7 +144,7 @@ def calibrate_gated_kernel_scales(
     if set(registered_defaults) != set(REGISTERED_SCALE_DEFAULTS):
         raise ValueError("registered defaults must cover the frozen scale inventory")
 
-    values: dict[str, list[float]] = {
+    values: dict[str, list[np.ndarray]] = {
         name: [] for name in REGISTERED_SCALE_DEFAULTS
     }
     candidate_rows = 0
@@ -226,7 +226,10 @@ def calibrate_gated_kernel_scales(
     source_contract = {
         "theta_wall_seconds": ("abs_delta_t_seconds", "all_accepted"),
         "theta_events": ("abs_delta_event_count", "all_accepted"),
-        "theta_qty": ("qty_log_distance_best", "all_accepted"),
+        "theta_qty": (
+            "log1p(qty_gate_distance_fraction)",
+            "all_accepted",
+        ),
         "theta_price_ticks": ("price_gate_distance_ticks", "ordinary_limit_only"),
         "theta_bbo_ticks": (
             "bbo_distance_ticks_or_price_gate_distance_ticks",
@@ -238,7 +241,7 @@ def calibrate_gated_kernel_scales(
         ),
     }
     estimates = {
-        name: observed_positive_half_saturation(
+        name: _observed_positive_half_saturation_chunks(
             values[name],
             source_column=source_contract[name][0],
             lane_filter=source_contract[name][1],
@@ -285,10 +288,6 @@ def iter_kernel_candidate_batches(
                 if column in parquet.schema_arrow.names
             )
         )
-        if "qty_log_distance_best" not in optional:
-            raise KeyError(
-                f"candidate table is missing gated quantity scale column: {path}"
-            )
         yield from parquet.iter_batches(
             columns=[*GATE_CALIBRATION_COLUMNS, *optional],
             batch_size=batch_size,
@@ -394,16 +393,20 @@ def _batch_frame(batch: pa.RecordBatch | pa.Table | pd.DataFrame) -> pd.DataFram
 
 
 def _normalize_candidate_frame(frame: pd.DataFrame) -> pd.DataFrame:
-    required = {*GATE_CALIBRATION_COLUMNS, "qty_log_distance_best"}
+    required = set(GATE_CALIBRATION_COLUMNS)
     missing = sorted(required - set(frame))
     if missing:
         raise KeyError(f"candidate table is missing kernel scale columns: {missing}")
     optional = [
         column
-        for column in ("replacement_marketability", "bbo_distance_ticks")
+        for column in (
+            "qty_log_distance_best",
+            "replacement_marketability",
+            "bbo_distance_ticks",
+        )
         if column in frame
     ]
-    work = frame.loc[:, [*GATE_CALIBRATION_COLUMNS, "qty_log_distance_best", *optional]].copy()
+    work = frame.loc[:, [*GATE_CALIBRATION_COLUMNS, *optional]].copy()
     work["date"] = pd.to_datetime(work["date"], errors="coerce").dt.date.astype(str)
     if work["date"].eq("NaT").any():
         raise ValueError("candidate table contains invalid dates")
@@ -423,19 +426,85 @@ def _normalize_candidate_frame(frame: pd.DataFrame) -> pd.DataFrame:
         "price_gate_distance_ticks",
         "abs_delta_t_seconds",
         "abs_delta_event_count",
-        "qty_log_distance_best",
         *optional,
     ):
         work[column] = pd.to_numeric(work[column], errors="coerce")
+    quantity_distance = work["qty_gate_distance_fraction"].to_numpy(
+        dtype=np.float64
+    )
+    if bool(np.any(np.isfinite(quantity_distance) & (quantity_distance < 0.0))):
+        raise ValueError("candidate table contains negative quantity gate distance")
+    with np.errstate(divide="ignore", invalid="ignore"):
+        derived_quantity_log_distance = np.log1p(quantity_distance)
+    if "qty_log_distance_best" in work:
+        explicit_quantity_log_distance = work[
+            "qty_log_distance_best"
+        ].to_numpy(dtype=np.float64)
+        comparable = (
+            np.isfinite(explicit_quantity_log_distance)
+            & np.isfinite(derived_quantity_log_distance)
+        )
+        mismatch = comparable & ~np.isclose(
+            explicit_quantity_log_distance,
+            derived_quantity_log_distance,
+            rtol=1e-12,
+            atol=1e-15,
+        )
+        mismatch |= np.isinf(explicit_quantity_log_distance) ^ np.isinf(
+            derived_quantity_log_distance
+        )
+        if bool(np.any(mismatch)):
+            raise ValueError(
+                "candidate quantity log distance disagrees with "
+                "log1p(qty_gate_distance_fraction)"
+            )
+    work["qty_log_distance_best"] = derived_quantity_log_distance
     lanes = set(work["price_gate_lane"].dropna().astype(str))
     if not lanes.issubset({"limit_tick", "special_or_marketable"}):
         raise ValueError("candidate table contains unsupported price lane")
     return work
 
 
-def _extend(target: list[float], series: pd.Series, mask: np.ndarray) -> None:
-    target.extend(
-        pd.to_numeric(series, errors="coerce").to_numpy(dtype=np.float64)[mask]
+def _extend(
+    target: list[np.ndarray],
+    series: pd.Series,
+    mask: np.ndarray,
+) -> None:
+    selected = pd.to_numeric(series, errors="coerce").to_numpy(
+        dtype=np.float64
+    )[mask]
+    positive = selected[np.isfinite(selected) & (selected > 0.0)]
+    if positive.size:
+        target.append(np.asarray(positive, dtype=np.float64))
+
+
+def _observed_positive_half_saturation_chunks(
+    chunks: Sequence[np.ndarray],
+    *,
+    source_column: str,
+    lane_filter: str,
+    fallback_default: float,
+) -> ScaleEstimate:
+    if not chunks:
+        return observed_positive_half_saturation(
+            (),
+            source_column=source_column,
+            lane_filter=lane_filter,
+            fallback_default=fallback_default,
+        )
+    positive = (
+        np.asarray(chunks[0], dtype=np.float64)
+        if len(chunks) == 1
+        else np.concatenate(chunks)
+    )
+    median = float(np.median(positive))
+    return ScaleEstimate(
+        value=half_saturation_scale(median),
+        positive_median=median,
+        positive_sample_count=int(positive.size),
+        source_column=source_column,
+        lane_filter=lane_filter,
+        fallback_default_not_calibrated=False,
     )
 
 

@@ -128,7 +128,7 @@ def test_freeze_writes_gate_hash_candidate_hash_revision_dates_and_no_label(
     assert persisted["calibration"]["return_labels_read"] is False
     assert persisted["calibration"]["randomness_used"] is False
     assert persisted["scale_evidence"]["theta_qty"]["source_column"] == (
-        "qty_log_distance_best"
+        "log1p(qty_gate_distance_fraction)"
     )
     assert persisted["scale_evidence"]["theta_price_ticks"]["lane_filter"] == (
         "ordinary_limit_only"
@@ -188,7 +188,7 @@ def test_freeze_rejects_candidate_root_that_differs_from_gate_report(tmp_path):
     _, candidate_root, gate_result, gate_report = _fixture(tmp_path)
     path = candidate_root / "components.parquet"
     frame = gated_candidates()
-    frame.loc[0, "qty_gate_distance_fraction"] = 0.999
+    frame.loc[0, "replacement_order_id"] += 1
     frame.to_parquet(path, index=False)
 
     with pytest.raises(ValueError, match="hash"):
