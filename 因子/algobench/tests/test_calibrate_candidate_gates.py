@@ -59,6 +59,8 @@ def test_cli_writes_matrix_summary_and_report_without_label_options(tmp_path, ca
             str(summary),
             "--report-output",
             str(report),
+            "--workers",
+            "1",
         ]
     ) == 0
 
@@ -90,6 +92,7 @@ def test_cli_surface_has_no_label_return_or_evaluation_period_arguments():
         "report_output",
         "matrix_output",
         "json_output",
+        "workers",
     }.issubset(destinations)
     assert not destinations.intersection(
         {"label", "labels", "return", "returns", "evaluation_start", "evaluation_end"}

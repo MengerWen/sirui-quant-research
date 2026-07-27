@@ -9,7 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
-from typing import Sequence
+from typing import Mapping, Sequence
 
 import yaml
 
@@ -59,6 +59,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--report-output")
     parser.add_argument("--matrix-output")
     parser.add_argument("--json-output")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="bounded parquet-bucket process workers",
+    )
     return parser
 
 
@@ -72,7 +78,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         quantity_grid=tuple(float(value) for value in _csv_strings(args.quantity_grid)),
         price_grid=tuple(int(value) for value in _csv_strings(args.price_grid)),
     )
-    result = calibrate_candidate_gate_parquet(args.candidate_root, config=config)
+    result = calibrate_candidate_gate_parquet(
+        args.candidate_root,
+        config=config,
+        process_workers=args.workers,
+        progress_callback=_print_progress,
+    )
     output_root = formal_candidate_gate_calibration_root(args.output_root)
     matrix_output = Path(args.matrix_output or output_root / "candidate_gate_matrix.parquet")
     json_output = Path(args.json_output or output_root / "candidate_gate_summary.json")
@@ -153,6 +164,20 @@ def _csv_strings(value: str) -> tuple[str, ...]:
     if not parsed:
         raise ValueError("comma-separated argument must not be empty")
     return parsed
+
+
+def _print_progress(value: Mapping[str, object]) -> None:
+    print(
+        "[candidate-gate-calibration] "
+        f"files={value['files_completed']}/{value['files_total']} "
+        f"partitions={value['partitions_completed']} "
+        f"rows={value['candidate_rows_seen']} "
+        f"elapsed={float(value['elapsed_seconds']):.3f}s "
+        f"worker_peak_rss={value['peak_worker_rss_bytes']} "
+        f"file={value['file']}",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

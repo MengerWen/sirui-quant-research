@@ -222,8 +222,13 @@ def test_partition_compact_parquet_calibration_matches_in_memory_contract(tmp_pa
             path.parent.mkdir(parents=True, exist_ok=True)
             code_frame.to_parquet(path, index=False)
 
+    progress: list[dict[str, object]] = []
     expected = calibrate_candidate_gate_batches([frame])
-    actual = calibrate_candidate_gate_parquet(root)
+    actual = calibrate_candidate_gate_parquet(
+        root,
+        process_workers=2,
+        progress_callback=lambda value: progress.append(dict(value)),
+    )
     volatile = {
         "pair_enumeration_seconds",
         "gate_filter_seconds",
@@ -245,9 +250,15 @@ def test_partition_compact_parquet_calibration_matches_in_memory_contract(tmp_pa
     )
     assert actual.summary["candidate_hash"] == expected.summary["candidate_hash"]
     assert actual.summary["aggregation_mode"] == "partition_compact"
+    assert actual.summary["candidate_files_processed"] == 10
+    assert actual.summary["process_workers"] == 2
     assert actual.summary["candidate_partitions_processed"] == 10
     assert actual.summary["peak_partition_rows"] == 23
     assert actual.summary["retained_global_winner_anchor_count"] == 0
+    assert len(progress) == 10
+    assert progress[-1]["files_completed"] == 10
+    assert progress[-1]["files_total"] == 10
+    assert progress[-1]["candidate_rows_seen"] == len(frame)
 
 
 def test_partition_compact_parquet_calibration_rejects_split_stock_partition(

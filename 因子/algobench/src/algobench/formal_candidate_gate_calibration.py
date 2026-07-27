@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from array import array
 from collections import Counter, defaultdict
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from dataclasses import dataclass, field
 import hashlib
 import json
 import math
 from pathlib import Path
 import time
-from typing import Iterable, Iterator, Mapping, Sequence
+from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -256,6 +257,8 @@ class _CompactCalibrationState:
         }
     )
     peak_rss_bytes: int = 0
+    candidate_files_processed: int = 0
+    process_workers: int = 1
     candidate_partitions_processed: int = 0
     peak_partition_rows: int = 0
 
@@ -273,6 +276,13 @@ class _CompactCalibrationState:
             f"{self.hash_count}\0{self.hash_sum:016x}\0{self.hash_xor:016x}"
         )
         return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
+@dataclass(frozen=True)
+class _CandidateFileCalibration:
+    path: str
+    state: _CompactCalibrationState
+    partition_identities: tuple[tuple[str, str], ...]
 
 
 def calibrate_candidate_gate_batches(
@@ -345,6 +355,8 @@ def calibrate_candidate_gate_parquet(
     *,
     config: GateCalibrationConfig | None = None,
     batch_size: int = 250_000,
+    process_workers: int = 1,
+    progress_callback: Callable[[Mapping[str, object]], None] | None = None,
 ) -> CandidateGateCalibrationResult:
     """Calibrate parquet buckets without retaining winners for the full universe.
 
@@ -356,49 +368,73 @@ def calibrate_candidate_gate_parquet(
 
     if batch_size <= 0:
         raise ValueError("batch_size must be positive")
+    workers = int(process_workers)
+    if workers <= 0:
+        raise ValueError("process_workers must be positive")
     resolved = config or GateCalibrationConfig()
     state = _CompactCalibrationState(resolved)
     seen_partitions: set[tuple[str, str]] = set()
+    files = discover_candidate_parquet_files(candidate_root)
     started = time.perf_counter()
-    for path in discover_candidate_parquet_files(candidate_root):
-        read_started = time.perf_counter()
-        parquet = pq.ParquetFile(path)
-        validate_gate_calibration_columns(parquet.schema_arrow.names)
-        available_optional = [
-            column
-            for column in GATE_CALIBRATION_OPTIONAL_COLUMNS
-            if column in parquet.schema_arrow.names
-        ]
-        columns = [*GATE_CALIBRATION_COLUMNS, *available_optional]
-        frame = parquet.read(columns=columns).to_pandas()
-        state.phase_seconds["pair_enumeration_seconds"] += (
-            time.perf_counter() - read_started
+    if workers == 1:
+        completed = (
+            _calibrate_candidate_file(str(path), resolved) for path in files
         )
-        if frame.empty:
-            continue
-        partition_dates = (
-            pd.to_datetime(frame["date"], errors="coerce").dt.date.astype(str)
-        )
-        if partition_dates.eq("NaT").any():
-            raise ValueError("candidate table contains invalid dates")
-        partition_codes = frame["code"].astype(str).str.zfill(6)
-        frame = frame.assign(date=partition_dates, code=partition_codes)
-        for identity, partition in frame.groupby(
-            ["date", "code"], sort=True, observed=True
-        ):
-            normalized_identity = (str(identity[0]), str(identity[1]))
-            if normalized_identity in seen_partitions:
-                raise ValueError(
-                    "candidate stock partition is split across parquet files: "
-                    f"date={normalized_identity[0]} code={normalized_identity[1]}"
-                )
-            seen_partitions.add(normalized_identity)
-            _merge_compact_partition(
+        for file_index, file_result in enumerate(completed, start=1):
+            _merge_candidate_file_result(
                 state,
-                partition.reset_index(drop=True),
+                file_result,
+                seen_partitions=seen_partitions,
             )
-        del frame
-        state.peak_rss_bytes = max(state.peak_rss_bytes, _current_rss_bytes())
+            _emit_file_progress(
+                progress_callback,
+                file_result=file_result,
+                file_index=file_index,
+                file_count=len(files),
+                state=state,
+                started=started,
+            )
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            pending = {
+                executor.submit(
+                    _calibrate_candidate_file,
+                    str(path),
+                    resolved,
+                ): path
+                for path in files[:workers]
+            }
+            next_file = workers
+            completed_count = 0
+            while pending:
+                done, _ = wait(pending, return_when=FIRST_COMPLETED)
+                for future in done:
+                    pending.pop(future)
+                    file_result = future.result()
+                    _merge_candidate_file_result(
+                        state,
+                        file_result,
+                        seen_partitions=seen_partitions,
+                    )
+                    completed_count += 1
+                    _emit_file_progress(
+                        progress_callback,
+                        file_result=file_result,
+                        file_index=completed_count,
+                        file_count=len(files),
+                        state=state,
+                        started=started,
+                    )
+                    if next_file < len(files):
+                        path = files[next_file]
+                        pending[
+                            executor.submit(
+                                _calibrate_candidate_file,
+                                str(path),
+                                resolved,
+                            )
+                        ] = path
+                        next_file += 1
     elapsed = time.perf_counter() - started
     accounted = (
         state.phase_seconds["gate_filter_seconds"]
@@ -409,6 +445,8 @@ def calibrate_candidate_gate_parquet(
         state.phase_seconds["pair_enumeration_seconds"],
         elapsed - accounted,
     )
+    state.candidate_files_processed = len(files)
+    state.process_workers = workers
     return _finish_compact(state)
 
 
@@ -572,6 +610,142 @@ def _update_state(state: _CalibrationState, frame: pd.DataFrame) -> None:
     state.phase_seconds["score_seconds"] += time.perf_counter() - score_started
 
 
+def _calibrate_candidate_file(
+    path_value: str,
+    config: GateCalibrationConfig,
+) -> _CandidateFileCalibration:
+    path = Path(path_value)
+    state = _CompactCalibrationState(config)
+    read_started = time.perf_counter()
+    parquet = pq.ParquetFile(path)
+    validate_gate_calibration_columns(parquet.schema_arrow.names)
+    available_optional = [
+        column
+        for column in GATE_CALIBRATION_OPTIONAL_COLUMNS
+        if column in parquet.schema_arrow.names
+    ]
+    columns = [*GATE_CALIBRATION_COLUMNS, *available_optional]
+    frame = parquet.read(columns=columns).to_pandas()
+    state.phase_seconds["pair_enumeration_seconds"] += (
+        time.perf_counter() - read_started
+    )
+    identities: list[tuple[str, str]] = []
+    if not frame.empty:
+        partition_dates = (
+            pd.to_datetime(frame["date"], errors="coerce").dt.date.astype(str)
+        )
+        if partition_dates.eq("NaT").any():
+            raise ValueError("candidate table contains invalid dates")
+        partition_codes = frame["code"].astype(str).str.zfill(6)
+        frame = frame.assign(date=partition_dates, code=partition_codes)
+        for identity, partition in frame.groupby(
+            ["date", "code"], sort=True, observed=True
+        ):
+            normalized_identity = (str(identity[0]), str(identity[1]))
+            identities.append(normalized_identity)
+            _merge_compact_partition(
+                state,
+                partition.reset_index(drop=True),
+            )
+    state.peak_rss_bytes = max(state.peak_rss_bytes, _current_rss_bytes())
+    return _CandidateFileCalibration(
+        path=str(path),
+        state=state,
+        partition_identities=tuple(identities),
+    )
+
+
+def _merge_candidate_file_result(
+    state: _CompactCalibrationState,
+    file_result: _CandidateFileCalibration,
+    *,
+    seen_partitions: set[tuple[str, str]],
+) -> None:
+    for identity in file_result.partition_identities:
+        if identity in seen_partitions:
+            raise ValueError(
+                "candidate stock partition is split across parquet files: "
+                f"date={identity[0]} code={identity[1]}"
+            )
+    seen_partitions.update(file_result.partition_identities)
+    _merge_compact_states(state, file_result.state)
+
+
+def _merge_compact_states(
+    target: _CompactCalibrationState,
+    source: _CompactCalibrationState,
+) -> None:
+    if target.config != source.config:
+        raise ValueError("candidate calibration state configs differ")
+    target.rows_seen += source.rows_seen
+    target.rows_in_window += source.rows_in_window
+    target.hash_count += source.hash_count
+    target.hash_sum = (target.hash_sum + source.hash_sum) & ((1 << 64) - 1)
+    target.hash_xor ^= source.hash_xor
+    target.special_rows += source.special_rows
+    target.anchor_counts.update(source.anchor_counts)
+    target.anchor_dimension_counts.update(source.anchor_dimension_counts)
+    target.candidate_partitions_processed += (
+        source.candidate_partitions_processed
+    )
+    target.peak_partition_rows = max(
+        target.peak_partition_rows,
+        source.peak_partition_rows,
+    )
+    target.peak_rss_bytes = max(target.peak_rss_bytes, source.peak_rss_bytes)
+    for name, seconds in source.phase_seconds.items():
+        target.phase_seconds[name] += seconds
+    for cell_identity, source_cell in source.cells.items():
+        target_cell = target.cells[cell_identity]
+        target_cell.edge_count += source_cell.edge_count
+        target_cell.cancel_with_any_candidate_count += (
+            source_cell.cancel_with_any_candidate_count
+        )
+        target_cell.edges_per_cancel_counts.update(
+            source_cell.edges_per_cancel_counts
+        )
+        target_cell.lane_counts.update(source_cell.lane_counts)
+        target_cell.sequence_counts.update(source_cell.sequence_counts)
+        target_cell.quantity_reference_counts.update(
+            source_cell.quantity_reference_counts
+        )
+        target_cell.margin_values.extend(source_cell.margin_values)
+        target_cell.breakdown_edges.update(source_cell.breakdown_edges)
+        target_cell.breakdown_cancel_counts.update(
+            source_cell.breakdown_cancel_counts
+        )
+        target_cell.days_with_candidates.update(
+            source_cell.days_with_candidates
+        )
+        target_cell.adjacent_agreements += source_cell.adjacent_agreements
+        target_cell.adjacent_comparisons += source_cell.adjacent_comparisons
+
+
+def _emit_file_progress(
+    callback: Callable[[Mapping[str, object]], None] | None,
+    *,
+    file_result: _CandidateFileCalibration,
+    file_index: int,
+    file_count: int,
+    state: _CompactCalibrationState,
+    started: float,
+) -> None:
+    if callback is None:
+        return
+    callback(
+        {
+            "file": file_result.path,
+            "files_completed": int(file_index),
+            "files_total": int(file_count),
+            "partitions_completed": state.candidate_partitions_processed,
+            "candidate_rows_seen": state.rows_seen,
+            "peak_partition_rows": state.peak_partition_rows,
+            "peak_worker_rss_bytes": state.peak_rss_bytes,
+            "elapsed_seconds": time.perf_counter() - started,
+        }
+    )
+
+
 def _merge_compact_partition(
     state: _CompactCalibrationState,
     frame: pd.DataFrame,
@@ -697,6 +871,8 @@ def _finish_compact(
         rows,
         summary_extra={
             "aggregation_mode": "partition_compact",
+            "candidate_files_processed": state.candidate_files_processed,
+            "process_workers": state.process_workers,
             "candidate_partitions_processed": (
                 state.candidate_partitions_processed
             ),
