@@ -233,6 +233,14 @@ def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monk
     assert captured["capture_exactness_evidence"] is True
 
 
+def test_cli_help_has_no_placebo_fragment_or_arbitrary_window_controls():
+    help_text = _load_module().build_parser().format_help().casefold()
+
+    assert "placebo fragment" not in help_text
+    assert "--pair-candidate-window" not in help_text
+    assert "--response-lookback" not in help_text
+
+
 def test_cli_forwards_required_derived_scratch_and_bucket_count(
     tmp_path, monkeypatch
 ) -> None:

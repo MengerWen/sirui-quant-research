@@ -187,6 +187,44 @@ def test_cancel_first_and_replace_first_legality_uses_overlap_state():
     assert by_replacement.loc[2, "cancel_spread_ticks_pre"] == pytest.approx(2.0)
 
 
+def test_three_second_boundary_is_inclusive_without_an_event_distance_cap():
+    lifecycle = pd.DataFrame(
+        [
+            _order(
+                1,
+                10,
+                "09:30:01.000000000",
+                cancels=[
+                    _cancel(1_000_000, "09:30:10.000000000", 100, 0)
+                ],
+            ),
+            _order(2, 2_000_000, "09:30:13.000000000"),
+            _order(3, 2_000_001, "09:30:13.000000001"),
+            _order(4, 500_000, "09:30:07.000000000"),
+        ]
+    )
+
+    result = build_pair_candidates(
+        lifecycle,
+        _prestate(1_000_000, 1),
+        max_wall_seconds=3.0,
+        max_event_count=None,
+    )
+
+    assert set(result["replacement_order_id"]) == {2, 4}
+    assert (
+        result.set_index("replacement_order_id")
+        .loc[2, "abs_delta_t_seconds"]
+        == 3.0
+    )
+    assert (
+        result.set_index("replacement_order_id")
+        .loc[4, "sequence_mode"]
+        == "replace_first"
+    )
+    assert result["abs_delta_event_count"].min() > 100_000
+
+
 def test_candidate_edges_never_cross_explicit_trading_segments_or_suspension():
     lifecycle = pd.DataFrame(
         [

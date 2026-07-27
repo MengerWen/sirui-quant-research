@@ -590,8 +590,8 @@ def produce_pair_candidate_stream(
     *,
     sinks: Sequence[PairCandidateSink],
     source_events: pd.DataFrame | None = None,
-    max_wall_seconds: float = 300.0,
-    max_event_count: int = 100_000,
+    max_wall_seconds: float = 3.0,
+    max_event_count: int | None = None,
     batch_config: pairing.PairCandidateBatchConfig = pairing.PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
@@ -601,7 +601,11 @@ def produce_pair_candidate_stream(
 
     started = time.perf_counter()
     wall_limit = pairing._positive(max_wall_seconds, "max_wall_seconds")
-    event_limit = pairing._positive_integer(max_event_count, "max_event_count")
+    event_limit = (
+        None
+        if max_event_count is None
+        else pairing._positive_integer(max_event_count, "max_event_count")
+    )
     if not isinstance(batch_config, pairing.PairCandidateBatchConfig):
         raise TypeError("batch_config must be PairCandidateBatchConfig")
     orders = pairing._prepare_order_columns(lifecycle)
@@ -632,6 +636,8 @@ def produce_pair_candidate_stream(
         "schema_version": pairing.PAIR_CANDIDATE_SCHEMA_VERSION,
         "date": artifact_date,
         "code": artifact_code,
+        "pair_candidate_window_seconds": wall_limit,
+        "pair_candidate_window_events": event_limit,
     }
     dispatcher = _PairSinkDispatcher(
         sinks,

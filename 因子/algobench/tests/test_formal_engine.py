@@ -245,6 +245,20 @@ def test_engine_config_and_catalog_identity_include_factor_window() -> None:
     assert all("__win_0930_0933__" in column for column in engine.formal_columns)
 
 
+def test_engine_candidate_and_response_windows_are_frozen_and_hashed() -> None:
+    config = EngineConfig()
+
+    assert config.pair_candidate_window_seconds == 3.0
+    assert config.pair_candidate_window_events is None
+    assert config.response_lookback_seconds == 1.0
+    assert config.config_hash != EngineConfig(
+        pair_candidate_window_events=100_000
+    ).config_hash
+    assert config.config_hash != EngineConfig(
+        response_lookback_seconds=2.0
+    ).config_hash
+
+
 def test_open3m_shared_artifacts_ignore_events_at_or_after_0933() -> None:
     window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
     base = _synthetic_events().loc[
@@ -372,7 +386,11 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     )
     monkeypatch.setattr(module, "build_event_prestate", counted_prestate)
     monkeypatch.setattr(module, "build_formal_lifecycle", counted_lifecycle)
-    artifacts = build_shared_artifacts(_synthetic_events())
+    artifacts = build_shared_artifacts(
+        _synthetic_events(),
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+    )
 
     assert calls == {"standardize": 1, "prestate": 1, "lifecycle": 1}
     assert artifacts.lifecycle.attrs["lifecycle_schema_version"] == "lifecycle_v1"
@@ -766,7 +784,8 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
     assert result.row.iloc[0]["config_hash"] == engine.config.config_hash
     assert result.row.iloc[0]["registry_hash"] == catalog.registry_hash
 
-    # Order 3 lacks a trustworthy opponent BBO; it is excluded, not scored as zero.
+    # Limit orders without a trustworthy BBO remain excluded; market orders
+    # are causally observable without BBO and contribute coverage.
     marketable = next(spec for spec in supported if spec.base_logic == "marketable_fill")
     item = next(item for item in result.telemetry if item.specification_id == marketable.specification_id)
     assert item.score_na_count >= 1
@@ -774,7 +793,7 @@ def test_one_synthetic_stock_day_runs_all_64_stock_scorer_specs_and_uses_yaml_co
     assert item.right_censored_count >= 1
     assert result.row.iloc[0][
         diagnostic_column(marketable.specification_id, "coverage_count")
-    ] == pytest.approx(0.5)
+    ] == pytest.approx(0.75)
 
     historical = {
         item.reason
@@ -870,6 +889,8 @@ def test_pair_scoring_store_shadow_and_stream_are_output_equivalent(tmp_path):
             config=EngineConfig(
                 output_root=tmp_path / mode,
                 pair_scoring_mode=mode,
+                pair_candidate_window_seconds=300.0,
+                pair_candidate_window_events=100_000,
             ),
         )
         results[mode] = engine.run_stock_day(
@@ -930,6 +951,8 @@ def test_sufficient_stream_never_constructs_parquet_sink(
             phase="all",
             train_artifact_mode="sufficient",
             pair_scoring_mode="stream",
+            pair_candidate_window_seconds=300.0,
+            pair_candidate_window_events=100_000,
         ),
     )
 
@@ -1045,6 +1068,8 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
             pair_scoring_mode="stream",
             response_execution_mode="optimized",
             capture_exactness_evidence=True,
+            pair_candidate_window_seconds=300.0,
+            pair_candidate_window_events=100_000,
         ),
     )
     result = engine.run_stock_day(
@@ -1219,6 +1244,9 @@ def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
     assert telemetry["computed_count"] == 114
     assert telemetry["skipped_count"] == 14
     assert telemetry["config_hash"] == engine.config.config_hash
+    assert telemetry["pair_candidate_window_seconds"] == 3.0
+    assert telemetry["pair_candidate_window_events"] is None
+    assert telemetry["response_lookback_seconds"] == 1.0
     assert telemetry["registry_hash"] == catalog.registry_hash
     for code in ("000001", "000002"):
         assert (

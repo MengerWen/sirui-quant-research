@@ -347,6 +347,38 @@ def test_searchsorted_windows_intersect_non_monotonic_time_and_event_ranges():
     assert all(len(cancel) <= 2 for cancel, _ in windows)
 
 
+def test_time_only_searchsorted_window_ignores_event_distance_when_cap_is_none():
+    lifecycle = pd.DataFrame(
+        [
+            _order(
+                1,
+                10,
+                1_000,
+                cancels=[_cancel(1_000_000, 10_000, 100, 0)],
+            ),
+            _order(2, 2_000_000, 13_000),
+            _order(3, 2_000_001, 13_001),
+        ]
+    )
+    orders = pairing._prepare_order_columns(lifecycle)
+    cancels = pairing._flatten_cancel_columns(orders)
+
+    windows = list(
+        pairing._iter_candidate_pair_windows(
+            orders,
+            cancels,
+            wall_limit_ns=3_000_000_000,
+            event_limit=None,
+            batch_config=pairing.PairCandidateBatchConfig(),
+        )
+    )
+
+    replacements = np.concatenate(
+        [replacement for _, replacement in windows]
+    )
+    assert replacements.tolist() == [1]
+
+
 def test_single_cancel_window_is_sliced_at_hard_pair_bound():
     lifecycle = pd.DataFrame(
         [

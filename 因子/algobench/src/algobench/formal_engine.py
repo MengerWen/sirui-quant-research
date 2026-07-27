@@ -687,8 +687,9 @@ class EngineConfig:
     trade_lookback_ms: int = 1000
     event_replay_mode: str = "legacy"
     kernel_floor: float = 0.01
-    pair_candidate_window_seconds: float = 300.0
-    pair_candidate_window_events: int = 100_000
+    pair_candidate_window_seconds: float = 3.0
+    pair_candidate_window_events: int | None = None
+    response_lookback_seconds: float = 1.0
     phase: str = "all"
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
@@ -725,10 +726,27 @@ class EngineConfig:
             "pair_candidate_window_seconds",
             _positive(self.pair_candidate_window_seconds, "pair_candidate_window_seconds"),
         )
-        pair_events = int(self.pair_candidate_window_events)
-        if pair_events <= 0 or float(pair_events) != float(self.pair_candidate_window_events):
-            raise ValueError("pair_candidate_window_events must be a positive integer")
+        pair_events = self.pair_candidate_window_events
+        if pair_events is not None:
+            pair_events = int(pair_events)
+            if (
+                pair_events <= 0
+                or float(pair_events)
+                != float(self.pair_candidate_window_events)
+            ):
+                raise ValueError(
+                    "pair_candidate_window_events must be a positive integer "
+                    "or None"
+                )
         object.__setattr__(self, "pair_candidate_window_events", pair_events)
+        object.__setattr__(
+            self,
+            "response_lookback_seconds",
+            _positive(
+                self.response_lookback_seconds,
+                "response_lookback_seconds",
+            ),
+        )
         phase = str(self.phase).strip().lower()
         if phase not in {"all", "train", "score"}:
             raise ValueError("phase must be one of: all, train, score")
@@ -783,6 +801,7 @@ class EngineConfig:
             "kernel_floor": self.kernel_floor,
             "pair_candidate_window_seconds": self.pair_candidate_window_seconds,
             "pair_candidate_window_events": self.pair_candidate_window_events,
+            "response_lookback_seconds": self.response_lookback_seconds,
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
             "response_execution_mode": self.response_execution_mode,
@@ -845,8 +864,8 @@ def _produce_pair_candidate_source(
     ),
     pair_candidate_sinks: Sequence[object],
     source_events: pd.DataFrame | None = None,
-    max_wall_seconds: float = 300.0,
-    max_event_count: int = 100_000,
+    max_wall_seconds: float = 3.0,
+    max_event_count: int | None = None,
     date: str,
     code: str,
     window_token: str | None = None,
@@ -935,8 +954,8 @@ def build_shared_artifacts(
     prestate_top_n: int = 5,
     trade_lookback_ms: int = 1000,
     event_replay_mode: str = "legacy",
-    pair_candidate_window_seconds: float = 300.0,
-    pair_candidate_window_events: int = 100_000,
+    pair_candidate_window_seconds: float = 3.0,
+    pair_candidate_window_events: int | None = None,
     historical_baselines: Mapping[str, pd.DataFrame] | None = None,
     pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
     pair_candidate_sinks: Sequence[object] = (),
@@ -2168,6 +2187,15 @@ class FormalFactorEngine:
             "schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
             "date": day,
             "config_hash": self.config.config_hash,
+            "pair_candidate_window_seconds": (
+                self.config.pair_candidate_window_seconds
+            ),
+            "pair_candidate_window_events": (
+                self.config.pair_candidate_window_events
+            ),
+            "response_lookback_seconds": (
+                self.config.response_lookback_seconds
+            ),
             "registry_hash": self.catalog.registry_hash,
             "rendered_catalog_hash": self.catalog.rendered_catalog_hash,
             "scorer_registry_hash": self.scorer_registry.registry_hash,

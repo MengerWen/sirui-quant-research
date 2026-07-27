@@ -4037,6 +4037,13 @@ def _day_fingerprint(
         "universe_version": universe_identity["version"],
         "universe_fingerprint": universe_identity["fingerprint"],
         "engine_config_hash": engine.config.config_hash,
+        "pair_candidate_window_seconds": (
+            engine.config.pair_candidate_window_seconds
+        ),
+        "pair_candidate_window_events": (
+            engine.config.pair_candidate_window_events
+        ),
+        "response_lookback_seconds": engine.config.response_lookback_seconds,
         "event_replay_mode": str(
             getattr(engine.config, "event_replay_mode", "legacy")
         ),

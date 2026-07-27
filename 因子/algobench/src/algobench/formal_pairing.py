@@ -1106,7 +1106,7 @@ def _prepare_spread_lookup(event_prestate: pd.DataFrame) -> _SpreadLookup:
 @dataclass(frozen=True)
 class _OrderGroup:
     canonical_positions: np.ndarray
-    seq_sorted_positions: np.ndarray
+    seq_sorted_positions: np.ndarray | None
     time_sorted_positions: np.ndarray
 
 
@@ -1123,29 +1123,13 @@ class _GroupedOrderIndex:
         cancel_seq: int,
         cancel_ts_ns: int,
         wall_limit_ns: int,
-        event_radius: int,
+        event_radius: int | None,
     ) -> np.ndarray:
         group = self.groups.get((int(side_code), int(segment_code)))
         if group is None:
             return np.empty(0, dtype=np.int64)
-        seq_positions = group.seq_sorted_positions
         time_positions = group.time_sorted_positions
-        seq_values = orders.submit_seq[seq_positions]
         time_values = orders.submit_ts_ns[time_positions]
-        seq_left = int(
-            np.searchsorted(
-                seq_values,
-                cancel_seq - event_radius,
-                side="left",
-            )
-        )
-        seq_right = int(
-            np.searchsorted(
-                seq_values,
-                cancel_seq + event_radius,
-                side="right",
-            )
-        )
         time_left = int(
             np.searchsorted(
                 time_values,
@@ -1160,20 +1144,41 @@ class _GroupedOrderIndex:
                 side="right",
             )
         )
-        if seq_right - seq_left <= time_right - time_left:
-            candidates = seq_positions[seq_left:seq_right]
-            values = orders.submit_ts_ns[candidates]
-            candidates = candidates[
-                (values >= cancel_ts_ns - wall_limit_ns)
-                & (values <= cancel_ts_ns + wall_limit_ns)
-            ]
-        else:
+        if event_radius is None:
             candidates = time_positions[time_left:time_right]
-            values = orders.submit_seq[candidates]
-            candidates = candidates[
-                (values >= cancel_seq - event_radius)
-                & (values <= cancel_seq + event_radius)
-            ]
+        else:
+            seq_positions = group.seq_sorted_positions
+            if seq_positions is None:
+                raise RuntimeError("event-bounded order group lacks a seq index")
+            seq_values = orders.submit_seq[seq_positions]
+            seq_left = int(
+                np.searchsorted(
+                    seq_values,
+                    cancel_seq - event_radius,
+                    side="left",
+                )
+            )
+            seq_right = int(
+                np.searchsorted(
+                    seq_values,
+                    cancel_seq + event_radius,
+                    side="right",
+                )
+            )
+            if seq_right - seq_left <= time_right - time_left:
+                candidates = seq_positions[seq_left:seq_right]
+                values = orders.submit_ts_ns[candidates]
+                candidates = candidates[
+                    (values >= cancel_ts_ns - wall_limit_ns)
+                    & (values <= cancel_ts_ns + wall_limit_ns)
+                ]
+            else:
+                candidates = time_positions[time_left:time_right]
+                values = orders.submit_seq[candidates]
+                candidates = candidates[
+                    (values >= cancel_seq - event_radius)
+                    & (values <= cancel_seq + event_radius)
+                ]
         return np.sort(
             candidates.astype(np.int64, copy=False),
             kind="stable",
@@ -1191,6 +1196,8 @@ class _PairEnumerationAudit:
 def _build_grouped_order_index(
     orders: _OrderColumns,
     order_segments: np.ndarray,
+    *,
+    include_event_index: bool = True,
 ) -> _GroupedOrderIndex:
     segment_codes = np.asarray(order_segments, dtype=np.int32)
     if segment_codes.shape != orders.side_code.shape:
@@ -1214,9 +1221,13 @@ def _build_grouped_order_index(
         ).astype(np.int64, copy=False)
         groups[key] = _OrderGroup(
             canonical_positions=positions,
-            seq_sorted_positions=positions[
-                np.argsort(orders.submit_seq[positions], kind="stable")
-            ],
+            seq_sorted_positions=(
+                positions[
+                    np.argsort(orders.submit_seq[positions], kind="stable")
+                ]
+                if include_event_index
+                else None
+            ),
             time_sorted_positions=positions[
                 np.argsort(orders.submit_ts_ns[positions], kind="stable")
             ],
@@ -1229,7 +1240,7 @@ def _iter_candidate_pair_windows(
     cancels: _CancelColumns,
     *,
     wall_limit_ns: int,
-    event_limit: int,
+    event_limit: int | None,
     batch_config: PairCandidateBatchConfig,
     cancel_segments: np.ndarray | None = None,
     order_segments: np.ndarray | None = None,
@@ -1237,18 +1248,29 @@ def _iter_candidate_pair_windows(
 ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield bounded ragged pair indices from intersected seq/time windows."""
 
-    if wall_limit_ns < 0 or event_limit < 0:
+    if wall_limit_ns < 0 or (
+        event_limit is not None and event_limit < 0
+    ):
         raise ValueError("candidate window limits must be non-negative")
     if not len(orders) or not len(cancels):
         return
-    seq_sorted_positions = np.argsort(orders.submit_seq, kind="stable")
     time_sorted_positions = np.argsort(orders.submit_ts_ns, kind="stable")
-    seq_values = orders.submit_seq[seq_sorted_positions]
     time_values = orders.submit_ts_ns[time_sorted_positions]
-    event_radius = int(event_limit) + 1
+    if event_limit is None:
+        seq_sorted_positions = None
+        seq_values = None
+        event_radius = None
+    else:
+        seq_sorted_positions = np.argsort(orders.submit_seq, kind="stable")
+        seq_values = orders.submit_seq[seq_sorted_positions]
+        event_radius = int(event_limit) + 1
     bound = batch_config.max_pairs_per_batch
     grouped_index = (
-        _build_grouped_order_index(orders, order_segments)
+        _build_grouped_order_index(
+            orders,
+            order_segments,
+            include_event_index=event_limit is not None,
+        )
         if order_segments is not None
         else None
     )
@@ -1270,20 +1292,6 @@ def _iter_candidate_pair_windows(
         for cancel_position in range(cancel_start, cancel_stop):
             cancel_seq = int(cancels.cancel_seq[cancel_position])
             cancel_ts = int(cancels.cancel_ts_ns[cancel_position])
-            seq_left = int(
-                np.searchsorted(
-                    seq_values,
-                    cancel_seq - event_radius,
-                    side="left",
-                )
-            )
-            seq_right = int(
-                np.searchsorted(
-                    seq_values,
-                    cancel_seq + event_radius,
-                    side="right",
-                )
-            )
             time_left = int(
                 np.searchsorted(
                     time_values,
@@ -1298,20 +1306,41 @@ def _iter_candidate_pair_windows(
                     side="right",
                 )
             )
-            if seq_right - seq_left <= time_right - time_left:
-                candidates = seq_sorted_positions[seq_left:seq_right]
-                values = orders.submit_ts_ns[candidates]
-                candidates = candidates[
-                    (values >= cancel_ts - wall_limit_ns)
-                    & (values <= cancel_ts + wall_limit_ns)
-                ]
-            else:
+            if event_radius is None:
                 candidates = time_sorted_positions[time_left:time_right]
-                values = orders.submit_seq[candidates]
-                candidates = candidates[
-                    (values >= cancel_seq - event_radius)
-                    & (values <= cancel_seq + event_radius)
-                ]
+            else:
+                if seq_sorted_positions is None or seq_values is None:
+                    raise RuntimeError(
+                        "event-bounded enumeration lacks a seq index"
+                    )
+                seq_left = int(
+                    np.searchsorted(
+                        seq_values,
+                        cancel_seq - event_radius,
+                        side="left",
+                    )
+                )
+                seq_right = int(
+                    np.searchsorted(
+                        seq_values,
+                        cancel_seq + event_radius,
+                        side="right",
+                    )
+                )
+                if seq_right - seq_left <= time_right - time_left:
+                    candidates = seq_sorted_positions[seq_left:seq_right]
+                    values = orders.submit_ts_ns[candidates]
+                    candidates = candidates[
+                        (values >= cancel_ts - wall_limit_ns)
+                        & (values <= cancel_ts + wall_limit_ns)
+                    ]
+                else:
+                    candidates = time_sorted_positions[time_left:time_right]
+                    values = orders.submit_seq[candidates]
+                    candidates = candidates[
+                        (values >= cancel_seq - event_radius)
+                        & (values <= cancel_seq + event_radius)
+                    ]
             candidates = np.sort(
                 candidates.astype(np.int64, copy=False),
                 kind="stable",
@@ -1445,8 +1474,8 @@ def build_pair_candidates(
     event_prestate: pd.DataFrame,
     *,
     source_events: pd.DataFrame | None = None,
-    max_wall_seconds: float = 300.0,
-    max_event_count: int = 100_000,
+    max_wall_seconds: float = 3.0,
+    max_event_count: int | None = None,
 ) -> pd.DataFrame:
     """Materialize the canonical v2 view for tests and explicitly small inputs."""
 
@@ -1898,7 +1927,7 @@ def _candidate_record_batch(
     order_segments: np.ndarray,
     cancel_spreads: np.ndarray,
     wall_limit_ns: int,
-    event_limit: int,
+    event_limit: int | None,
 ) -> _CandidateBatchResult:
     cancel_index = np.asarray(cancel_positions, dtype=np.int64)
     replacement = np.asarray(replacement_positions, dtype=np.int64)
@@ -1908,6 +1937,11 @@ def _candidate_record_batch(
     raw_seq_delta = orders.submit_seq[replacement] - cancels.cancel_seq[cancel_index]
     event_distance = np.maximum(np.abs(raw_seq_delta) - 1, 0)
     delta_ns = orders.submit_ts_ns[replacement] - cancels.cancel_ts_ns[cancel_index]
+    event_eligible = (
+        np.ones(event_distance.shape, dtype=np.bool_)
+        if event_limit is None
+        else event_distance <= event_limit
+    )
     basic = (
         (orders.order_id[replacement] != orders.order_id[old])
         & (orders.side_code[replacement] == orders.side_code[old])
@@ -1915,7 +1949,7 @@ def _candidate_record_batch(
         & (orders.submit_seq[replacement] > orders.submit_seq[old])
         & (orders.submit_ts_ns[replacement] >= orders.submit_ts_ns[old])
         & (np.abs(delta_ns) <= wall_limit_ns)
-        & (event_distance <= event_limit)
+        & event_eligible
     )
     basic_rejected = int(len(cancel_index) - np.count_nonzero(basic))
     cancel_segment = cancel_segments[cancel_index]
@@ -2078,8 +2112,8 @@ def build_pair_candidate_store(
     *,
     staging_path: Path | PairCandidateBuildTarget,
     source_events: pd.DataFrame | None = None,
-    max_wall_seconds: float = 300.0,
-    max_event_count: int = 100_000,
+    max_wall_seconds: float = 3.0,
+    max_event_count: int | None = None,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
@@ -2125,7 +2159,11 @@ def build_pair_candidate_store(
 
     started = time.perf_counter()
     wall_limit = _positive(max_wall_seconds, "max_wall_seconds")
-    event_limit = _positive_integer(max_event_count, "max_event_count")
+    event_limit = (
+        None
+        if max_event_count is None
+        else _positive_integer(max_event_count, "max_event_count")
+    )
     if not isinstance(batch_config, PairCandidateBatchConfig):
         raise TypeError("batch_config must be PairCandidateBatchConfig")
     orders = _prepare_order_columns(lifecycle)

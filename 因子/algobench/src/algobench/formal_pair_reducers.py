@@ -16,6 +16,7 @@ import pyarrow as pa
 from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
+    PAIR_CANDIDATE_DERIVED_COLUMNS,
     PairCandidateBatchView,
     PairCandidateBuildStats,
     filter_candidate_sequence,
@@ -323,7 +324,16 @@ class LocalBestPairReducer:
         self.result = (
             self._current.reset_index(drop=True)
             if self._current is not None
-            else pd.DataFrame()
+            else pd.DataFrame(
+                columns=[
+                    *PAIR_CANDIDATE_BASE_COLUMNS,
+                    *PAIR_CANDIDATE_DERIVED_COLUMNS,
+                    "time_similarity",
+                    "quantity_similarity",
+                    "price_similarity",
+                    "edge_score",
+                ]
+            )
         )
         return self.result
 

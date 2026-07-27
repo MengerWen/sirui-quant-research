@@ -175,7 +175,7 @@ def build_parser() -> argparse.ArgumentParser:
             else None
         ),
         help=(
-            "required local scratch root for owned calibration/placebo "
+            "required local scratch root for owned derived calibration "
             "fragments; may also be set with SIRUI_DERIVED_SCRATCH_ROOT"
         ),
     )

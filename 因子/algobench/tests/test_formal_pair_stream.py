@@ -181,6 +181,21 @@ def test_sinks_observe_same_bounded_immutable_batches_in_order():
     )
 
 
+def test_stream_defaults_to_three_seconds_and_no_event_cap():
+    lifecycle, prestate = _inputs()
+    sink = _RecordingSink()
+
+    result = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(sink,),
+    )
+
+    assert result.stats.candidate_row_count == 7
+    assert sink.metadata["pair_candidate_window_seconds"] == 3.0
+    assert sink.metadata["pair_candidate_window_events"] is None
+
+
 def test_telemetry_toggle_preserves_logical_stream_output():
     lifecycle, prestate = _inputs()
     config = PairCandidateBatchConfig(
