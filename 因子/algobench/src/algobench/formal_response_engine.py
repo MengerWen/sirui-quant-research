@@ -18,7 +18,11 @@ from .formal_impacts import (
     MARKET_IMPACT_SCHEMA_VERSION,
     MARKET_IMPACT_STRENGTH_COLUMNS,
 )
-from .formal_primitives import sat, time_kernels
+from .formal_primitives import (
+    EVIDENCE_END,
+    EVIDENCE_START,
+    sat,
+)
 
 if TYPE_CHECKING:
     from .formal_engine import SharedArtifacts
@@ -1314,6 +1318,54 @@ def upward_product_bound(*values: float) -> float:
     return result
 
 
+def _response_time_kernel_hybrid_exact(
+    *,
+    shock_ts_ns: int,
+    action_ts_ns: int,
+    shock_seq: int,
+    action_seq: int,
+    theta_wall_seconds: float,
+    theta_events: float,
+    p: float,
+    boundary_start_ts_ns: int,
+    boundary_end_ts_ns: int,
+) -> float:
+    """Match ``time_kernels(...).hybrid`` without per-impact Pandas objects."""
+
+    shock_timestamp = int(shock_ts_ns)
+    action_timestamp = int(action_ts_ns)
+    boundary_start = int(boundary_start_ts_ns)
+    boundary_end = int(boundary_end_ts_ns)
+    if not (
+        boundary_start <= shock_timestamp < boundary_end
+        and boundary_start <= action_timestamp < boundary_end
+    ):
+        return 0.0
+    wall_distance = (
+        abs(action_timestamp - shock_timestamp) // 1_000
+    ) / 1_000_000.0
+    event_distance = float(
+        max(abs(int(action_seq) - int(shock_seq)) - 1, 0)
+    )
+    wall = math.exp(
+        -(
+            (
+                wall_distance / float(theta_wall_seconds)
+            )
+            ** float(p)
+        )
+    )
+    event = math.exp(
+        -(
+            (
+                event_distance / float(theta_events)
+            )
+            ** float(p)
+        )
+    )
+    return math.sqrt(wall * event)
+
+
 def _next_power_of_two(value: int) -> int:
     number = max(int(value), 1)
     return 1 << (number - 1).bit_length()
@@ -1375,6 +1427,8 @@ class ResponseStockContext:
     block_index: ResponseImpactBlockIndex
     response_lookback_seconds: float = 1.0
     evidence_start_ts_ns: int = np.iinfo(np.int64).min
+    kernel_boundary_start_ts_ns: int = np.iinfo(np.int64).min
+    kernel_boundary_end_ts_ns: int = np.iinfo(np.int64).max
 
     @property
     def event_count(self) -> int:
@@ -1508,6 +1562,18 @@ def build_pair_stock_context(
             artifacts.factor_window_spec.evidence_start,
         ).value
     )
+    kernel_boundary_start_ts_ns = int(
+        pd.Timestamp.combine(
+            pd.Timestamp(str(artifacts.date)).date(),
+            EVIDENCE_START,
+        ).value
+    )
+    kernel_boundary_end_ts_ns = int(
+        pd.Timestamp.combine(
+            pd.Timestamp(str(artifacts.date)).date(),
+            EVIDENCE_END,
+        ).value
+    )
     lifecycle = IntColumnarLookup.from_frame(
         artifacts.lifecycle,
         key_column="order_id",
@@ -1527,6 +1593,8 @@ def build_pair_stock_context(
         index_budget_bytes=response_index_budget_bytes,
         response_lookback_seconds=response_lookback_seconds,
         evidence_start_ts_ns=evidence_start_ts_ns,
+        kernel_boundary_start_ts_ns=kernel_boundary_start_ts_ns,
+        kernel_boundary_end_ts_ns=kernel_boundary_end_ts_ns,
     )
     return PairStockContext(
         code=str(artifacts.code),
@@ -1547,6 +1615,8 @@ def _build_response_stock_context(
     index_budget_bytes: int,
     response_lookback_seconds: float,
     evidence_start_ts_ns: int,
+    kernel_boundary_start_ts_ns: int,
+    kernel_boundary_end_ts_ns: int,
 ) -> ResponseStockContext:
     if frame.empty:
         empty_timestamps = _readonly(
@@ -1587,6 +1657,8 @@ def _build_response_stock_context(
             ),
             response_lookback_seconds=response_lookback_seconds,
             evidence_start_ts_ns=evidence_start_ts_ns,
+            kernel_boundary_start_ts_ns=kernel_boundary_start_ts_ns,
+            kernel_boundary_end_ts_ns=kernel_boundary_end_ts_ns,
         )
     missing = sorted(set(MARKET_IMPACT_COLUMNS).difference(frame.columns))
     if missing:
@@ -1697,6 +1769,8 @@ def _build_response_stock_context(
         block_index=block_index,
         response_lookback_seconds=response_lookback_seconds,
         evidence_start_ts_ns=evidence_start_ts_ns,
+        kernel_boundary_start_ts_ns=kernel_boundary_start_ts_ns,
+        kernel_boundary_end_ts_ns=kernel_boundary_end_ts_ns,
     )
 
 
@@ -2045,6 +2119,14 @@ class ResponseBatchEvaluator:
             ).to_numpy(dtype=np.float64)
             sides = frame["side"].astype(str).to_numpy()
         response = self.context.response
+        timestamps_ns = response.shock_timestamps.view(np.int64)
+        evidence_left = int(
+            np.searchsorted(
+                timestamps_ns,
+                response.evidence_start_ts_ns,
+                side="left",
+            )
+        )
         for edge_position in range(edge_count):
             cancel_id = int(cancel_ids[edge_position])
             cancel_seq = int(cancel_sequences[edge_position])
@@ -2085,6 +2167,7 @@ class ResponseBatchEvaluator:
                 tuple[float, float, float],
             ] = {}
             profiles: dict[int, tuple[float, float, float]] = {}
+            consistencies_by_group: dict[int, tuple[float, ...]] = {}
             query_groups: list[int] = []
             for group_position in group_positions:
                 group = self.compute_groups[group_position]
@@ -2119,6 +2202,7 @@ class ResponseBatchEvaluator:
                     )
                     for rule in group.rule_specs
                 )
+                consistencies_by_group[group_position] = consistencies
                 upper_bound = max(consistencies, default=0.0)
                 if all(value == 0.0 for value in consistencies):
                     selected[group_position, edge_position] = True
@@ -2181,7 +2265,6 @@ class ResponseBatchEvaluator:
                 evidence_start_ts_ns=response.evidence_start_ts_ns,
             )
             selected_impact_rows = len(impact_positions)
-            timestamps_ns = response.shock_timestamps.view(np.int64)
             lower_ts_ns = max(
                 action_ts_ns
                 - round(
@@ -2189,13 +2272,6 @@ class ResponseBatchEvaluator:
                     * 1_000_000_000
                 ),
                 response.evidence_start_ts_ns,
-            )
-            evidence_left = int(
-                np.searchsorted(
-                    timestamps_ns,
-                    response.evidence_start_ts_ns,
-                    side="left",
-                )
             )
             rejected_before_window = max(
                 0,
@@ -2235,11 +2311,10 @@ class ResponseBatchEvaluator:
             ordered_positions = self._impact_positions(
                 impact_positions=impact_positions,
                 query_groups=tuple(query_groups),
-                profiles=profiles,
+                consistencies_by_group=consistencies_by_group,
                 candidate_state=candidate_state,
                 edge_position=edge_position,
                 side=str(sides[edge_position]),
-                link_score=link_score,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             )
@@ -2259,41 +2334,42 @@ class ResponseBatchEvaluator:
                         self._telemetry["response_exclusion_rejects"]
                     ) + 1
                     continue
-                shock_ts_ns = int(
-                    response.shock_timestamps[impact_position].astype(
-                        "datetime64[ns]"
-                    ).astype(np.int64)
-                )
+                shock_ts_ns = int(timestamps_ns[impact_position])
                 if shock_ts_ns > action_ts_ns:
                     continue
+                shock_seq = int(
+                    response.shock_sequences[impact_position]
+                )
                 time_by_kernel: dict[ResponseKernelSignature, float] = {}
                 for group_position in query_groups:
                     group = self.compute_groups[group_position]
                     kernel = group.kernel_signature
                     time_score = time_by_kernel.get(kernel)
                     if time_score is None:
-                        time_score = time_kernels(
-                            pd.Timestamp(shock_ts_ns, unit="ns"),
-                            pd.Timestamp(action_ts_ns, unit="ns"),
-                            int(
-                                response.shock_sequences[
-                                    impact_position
-                                ]
-                            ),
-                            action_seq,
+                        time_score = _response_time_kernel_hybrid_exact(
+                            shock_ts_ns=shock_ts_ns,
+                            action_ts_ns=action_ts_ns,
+                            shock_seq=shock_seq,
+                            action_seq=action_seq,
                             theta_wall_seconds=(
                                 kernel.theta_wall_seconds
                             ),
                             theta_events=kernel.theta_events,
                             p=kernel.p,
-                        ).hybrid
-                        time_by_kernel[kernel] = time_score
-                    profile = profiles[group_position]
-                    for rule in group.rule_specs:
-                        action = _action_mode_value(
-                            profile, rule.action_mode
+                            boundary_start_ts_ns=(
+                                response.kernel_boundary_start_ts_ns
+                            ),
+                            boundary_end_ts_ns=(
+                                response.kernel_boundary_end_ts_ns
+                            ),
                         )
-                        if action == 0.0:
+                        time_by_kernel[kernel] = time_score
+                    for rule, consistency in zip(
+                        group.rule_specs,
+                        consistencies_by_group[group_position],
+                        strict=True,
+                    ):
+                        if consistency == 0.0:
                             continue
                         strength = response.strength_at(
                             rule.strength_column,
@@ -2302,9 +2378,6 @@ class ResponseBatchEvaluator:
                         )
                         if strength <= 0.0:
                             continue
-                        consistency = _response_consistency(
-                            link_score, action
-                        )
                         score = min(
                             max(
                                 strength
@@ -2319,11 +2392,7 @@ class ResponseBatchEvaluator:
                             compute_group_position=group_position,
                             edge_position=edge_position,
                             score=score,
-                            shock_seq=int(
-                                response.shock_sequences[
-                                    impact_position
-                                ]
-                            ),
+                            shock_seq=shock_seq,
                             response_kind_code=self._source_codes[
                                 rule.response_kind
                             ],
@@ -2381,11 +2450,10 @@ class ResponseBatchEvaluator:
         *,
         impact_positions: range,
         query_groups: tuple[int, ...],
-        profiles: Mapping[int, tuple[float, float, float]],
+        consistencies_by_group: Mapping[int, tuple[float, ...]],
         candidate_state: ResponseCandidateState,
         edge_position: int,
         side: str,
-        link_score: float,
         action_seq: int,
         action_ts_ns: int,
     ) -> Iterator[int]:
@@ -2445,9 +2513,8 @@ class ResponseBatchEvaluator:
             upper = self._node_upper_bound(
                 node=node,
                 query_groups=query_groups,
-                profiles=profiles,
+                consistencies_by_group=consistencies_by_group,
                 side_position=side_position,
-                link_score=link_score,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             )
@@ -2472,11 +2539,10 @@ class ResponseBatchEvaluator:
             if self._node_is_prunable(
                 node=node,
                 query_groups=query_groups,
-                profiles=profiles,
+                consistencies_by_group=consistencies_by_group,
                 candidate_state=candidate_state,
                 edge_position=edge_position,
                 side_position=side_position,
-                link_score=link_score,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             ):
@@ -2505,9 +2571,8 @@ class ResponseBatchEvaluator:
                 upper = self._node_upper_bound(
                     node=child,
                     query_groups=query_groups,
-                    profiles=profiles,
+                    consistencies_by_group=consistencies_by_group,
                     side_position=side_position,
-                    link_score=link_score,
                     action_seq=action_seq,
                     action_ts_ns=action_ts_ns,
                 )
@@ -2541,11 +2606,10 @@ class ResponseBatchEvaluator:
         *,
         node: int,
         query_groups: tuple[int, ...],
-        profiles: Mapping[int, tuple[float, float, float]],
+        consistencies_by_group: Mapping[int, tuple[float, ...]],
         candidate_state: ResponseCandidateState,
         edge_position: int,
         side_position: int,
-        link_score: float,
         action_seq: int,
         action_ts_ns: int,
     ) -> bool:
@@ -2553,9 +2617,8 @@ class ResponseBatchEvaluator:
             upper = self._node_group_upper_bound(
                 node=node,
                 group_position=group_position,
-                profile=profiles[group_position],
+                consistencies=consistencies_by_group[group_position],
                 side_position=side_position,
-                link_score=link_score,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             )
@@ -2573,9 +2636,8 @@ class ResponseBatchEvaluator:
         *,
         node: int,
         query_groups: tuple[int, ...],
-        profiles: Mapping[int, tuple[float, float, float]],
+        consistencies_by_group: Mapping[int, tuple[float, ...]],
         side_position: int,
-        link_score: float,
         action_seq: int,
         action_ts_ns: int,
     ) -> float:
@@ -2583,9 +2645,8 @@ class ResponseBatchEvaluator:
             self._node_group_upper_bound(
                 node=node,
                 group_position=group_position,
-                profile=profiles[group_position],
+                consistencies=consistencies_by_group[group_position],
                 side_position=side_position,
-                link_score=link_score,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             )
@@ -2598,9 +2659,8 @@ class ResponseBatchEvaluator:
         *,
         node: int,
         group_position: int,
-        profile: tuple[float, float, float],
+        consistencies: tuple[float, ...],
         side_position: int,
-        link_score: float,
         action_seq: int,
         action_ts_ns: int,
     ) -> float:
@@ -2632,18 +2692,24 @@ class ResponseBatchEvaluator:
         kernel = self.compute_groups[
             group_position
         ].kernel_signature
-        time_upper = time_kernels(
-            pd.Timestamp(int(timestamps_ns[latest]), unit="ns"),
-            pd.Timestamp(action_ts_ns, unit="ns"),
-            int(response.shock_sequences[latest]),
-            int(action_seq),
+        time_upper = _response_time_kernel_hybrid_exact(
+            shock_ts_ns=int(timestamps_ns[latest]),
+            action_ts_ns=action_ts_ns,
+            shock_seq=int(response.shock_sequences[latest]),
+            action_seq=int(action_seq),
             theta_wall_seconds=kernel.theta_wall_seconds,
             theta_events=kernel.theta_events,
             p=kernel.p,
-        ).hybrid
+            boundary_start_ts_ns=response.kernel_boundary_start_ts_ns,
+            boundary_end_ts_ns=response.kernel_boundary_end_ts_ns,
+        )
         best = 0.0
         group = self.compute_groups[group_position]
-        for rule in group.rule_specs:
+        for rule, consistency_upper in zip(
+            group.rule_specs,
+            consistencies,
+            strict=True,
+        ):
             rule_position = self._index_rule_positions.get(
                 rule.strength_column
             )
@@ -2655,10 +2721,6 @@ class ResponseBatchEvaluator:
                     rule_position,
                     node,
                 ]
-            )
-            consistency_upper = _response_consistency(
-                link_score,
-                _action_mode_value(profile, rule.action_mode),
             )
             upper = upward_product_bound(
                 strength_upper,

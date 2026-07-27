@@ -13,6 +13,7 @@ from algobench.formal_impacts import (
     MARKET_IMPACT_STRENGTH_COLUMNS,
 )
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
+from algobench.formal_primitives import time_kernels
 from algobench.formal_response_engine import (
     CancelColumnarLookup,
     PairStockContext,
@@ -25,6 +26,7 @@ from algobench.formal_response_engine import (
     ResponseScoreBatch,
     ScoredPairArrays,
     StrengthColumn,
+    _response_time_kernel_hybrid_exact,
     build_pair_stock_context,
     compare_response_batches_exact,
     should_prune_response_output,
@@ -428,6 +430,74 @@ def test_upward_product_bound_never_rounds_below_plain_product():
     assert bound >= values[0] * values[1] * values[2]
     assert not should_prune_response_output(bound, bound)
     assert np.isnan(upward_product_bound(0.5, np.nan))
+
+
+@pytest.mark.parametrize(
+    ("shock", "action", "shock_seq", "action_seq", "p"),
+    (
+        (
+            "2026-03-25 09:30:00.123456789",
+            "2026-03-25 09:30:00.987654321",
+            1_000,
+            2_000,
+            1.0,
+        ),
+        (
+            "2026-03-25 09:30:00.000000000",
+            "2026-03-25 09:30:00.000000999",
+            10,
+            10,
+            1.0,
+        ),
+        (
+            "2026-03-25 09:29:59.999999999",
+            "2026-03-25 09:30:00.000000000",
+            9,
+            10,
+            1.5,
+        ),
+        (
+            "2026-03-25 10:29:59.999999999",
+            "2026-03-25 10:30:00.000000000",
+            20,
+            21,
+            2.0,
+        ),
+    ),
+)
+def test_response_fast_time_kernel_is_bitwise_formal_exact(
+    shock: str,
+    action: str,
+    shock_seq: int,
+    action_seq: int,
+    p: float,
+) -> None:
+    shock_ts = pd.Timestamp(shock)
+    action_ts = pd.Timestamp(action)
+    boundary_start = pd.Timestamp("2026-03-25 09:30:00")
+    boundary_end = pd.Timestamp("2026-03-25 10:30:00")
+    expected = time_kernels(
+        shock_ts,
+        action_ts,
+        shock_seq,
+        action_seq,
+        theta_wall_seconds=2.063053908471218,
+        theta_events=38195.35120753531,
+        p=p,
+    ).hybrid
+    actual = _response_time_kernel_hybrid_exact(
+        shock_ts_ns=shock_ts.value,
+        action_ts_ns=action_ts.value,
+        shock_seq=shock_seq,
+        action_seq=action_seq,
+        theta_wall_seconds=2.063053908471218,
+        theta_events=38195.35120753531,
+        p=p,
+        boundary_start_ts_ns=boundary_start.value,
+        boundary_end_ts_ns=boundary_end.value,
+    )
+
+    assert actual.hex() == expected.hex()
 
 
 def test_response_array_reducer_materializes_only_bounded_winners():
