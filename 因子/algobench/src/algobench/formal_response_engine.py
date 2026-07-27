@@ -2592,6 +2592,18 @@ class ResponseBatchEvaluator:
                 ]
             ) + (time.perf_counter() - fallback_started)
             return
+        response = self.context.response
+        causal_right = int(
+            np.searchsorted(
+                response.shock_timestamps.view(np.int64),
+                int(action_ts_ns),
+                side="right",
+            )
+        )
+        group_upper_cache: dict[tuple[int, int], float] = {}
+        time_upper_cache: dict[
+            tuple[int, ResponseKernelSignature], float
+        ] = {}
         heap: list[tuple[float, int]] = []
         for node in index.covering_nodes(
             first_full_block,
@@ -2604,6 +2616,9 @@ class ResponseBatchEvaluator:
                 side_position=side_position,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
+                causal_right=causal_right,
+                group_upper_cache=group_upper_cache,
+                time_upper_cache=time_upper_cache,
             )
             if not math.isfinite(upper):
                 self._record_block_fallback("unsafe_node_bound")
@@ -2636,6 +2651,9 @@ class ResponseBatchEvaluator:
                 side_position=side_position,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
+                causal_right=causal_right,
+                group_upper_cache=group_upper_cache,
+                time_upper_cache=time_upper_cache,
             ):
                 self._telemetry["response_block_nodes_pruned"] = int(
                     self._telemetry["response_block_nodes_pruned"]
@@ -2666,6 +2684,9 @@ class ResponseBatchEvaluator:
                     side_position=side_position,
                     action_seq=action_seq,
                     action_ts_ns=action_ts_ns,
+                    causal_right=causal_right,
+                    group_upper_cache=group_upper_cache,
+                    time_upper_cache=time_upper_cache,
                 )
                 if not math.isfinite(upper):
                     self._record_block_fallback("unsafe_node_bound")
@@ -2707,6 +2728,11 @@ class ResponseBatchEvaluator:
         side_position: int,
         action_seq: int,
         action_ts_ns: int,
+        causal_right: int,
+        group_upper_cache: dict[tuple[int, int], float],
+        time_upper_cache: dict[
+            tuple[int, ResponseKernelSignature], float
+        ],
     ) -> bool:
         for group_position in query_groups:
             upper = self._node_group_upper_bound(
@@ -2716,6 +2742,9 @@ class ResponseBatchEvaluator:
                 side_position=side_position,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
+                causal_right=causal_right,
+                group_upper_cache=group_upper_cache,
+                time_upper_cache=time_upper_cache,
             )
             current = float(
                 candidate_state.score[
@@ -2735,6 +2764,11 @@ class ResponseBatchEvaluator:
         side_position: int,
         action_seq: int,
         action_ts_ns: int,
+        causal_right: int,
+        group_upper_cache: dict[tuple[int, int], float],
+        time_upper_cache: dict[
+            tuple[int, ResponseKernelSignature], float
+        ],
     ) -> float:
         values = [
             self._node_group_upper_bound(
@@ -2744,6 +2778,9 @@ class ResponseBatchEvaluator:
                 side_position=side_position,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
+                causal_right=causal_right,
+                group_upper_cache=group_upper_cache,
+                time_upper_cache=time_upper_cache,
             )
             for group_position in query_groups
         ]
@@ -2758,7 +2795,15 @@ class ResponseBatchEvaluator:
         side_position: int,
         action_seq: int,
         action_ts_ns: int,
+        causal_right: int,
+        group_upper_cache: dict[tuple[int, int], float],
+        time_upper_cache: dict[
+            tuple[int, ResponseKernelSignature], float
+        ],
     ) -> float:
+        cache_key = (int(node), int(group_position))
+        if cache_key in group_upper_cache:
+            return group_upper_cache[cache_key]
         response = self.context.response
         index = response.block_index
         block_left = int(index.node_left_block[node])
@@ -2767,37 +2812,38 @@ class ResponseBatchEvaluator:
             index.block_count,
         )
         if block_left >= block_right:
+            group_upper_cache[cache_key] = 0.0
             return 0.0
         event_left = int(index.block_offsets[block_left])
         event_right = int(index.block_offsets[block_right])
         timestamps_ns = response.shock_timestamps.view(np.int64)
-        causal_right = min(
-            event_right,
-            int(
-                np.searchsorted(
-                    timestamps_ns,
-                    int(action_ts_ns),
-                    side="right",
-                )
-            ),
-        )
-        if causal_right <= event_left:
+        node_causal_right = min(event_right, int(causal_right))
+        if node_causal_right <= event_left:
+            group_upper_cache[cache_key] = 0.0
             return 0.0
-        latest = causal_right - 1
+        latest = node_causal_right - 1
         kernel = self.compute_groups[
             group_position
         ].kernel_signature
-        time_upper = _response_time_kernel_hybrid_exact(
-            shock_ts_ns=int(timestamps_ns[latest]),
-            action_ts_ns=action_ts_ns,
-            shock_seq=int(response.shock_sequences[latest]),
-            action_seq=int(action_seq),
-            theta_wall_seconds=kernel.theta_wall_seconds,
-            theta_events=kernel.theta_events,
-            p=kernel.p,
-            boundary_start_ts_ns=response.kernel_boundary_start_ts_ns,
-            boundary_end_ts_ns=response.kernel_boundary_end_ts_ns,
-        )
+        time_cache_key = (int(node), kernel)
+        time_upper = time_upper_cache.get(time_cache_key)
+        if time_upper is None:
+            time_upper = _response_time_kernel_hybrid_exact(
+                shock_ts_ns=int(timestamps_ns[latest]),
+                action_ts_ns=action_ts_ns,
+                shock_seq=int(response.shock_sequences[latest]),
+                action_seq=int(action_seq),
+                theta_wall_seconds=kernel.theta_wall_seconds,
+                theta_events=kernel.theta_events,
+                p=kernel.p,
+                boundary_start_ts_ns=(
+                    response.kernel_boundary_start_ts_ns
+                ),
+                boundary_end_ts_ns=(
+                    response.kernel_boundary_end_ts_ns
+                ),
+            )
+            time_upper_cache[time_cache_key] = time_upper
         best = 0.0
         group = self.compute_groups[group_position]
         for rule, consistency_upper in zip(
@@ -2809,6 +2855,7 @@ class ResponseBatchEvaluator:
                 rule.strength_column
             )
             if rule_position is None:
+                group_upper_cache[cache_key] = math.nan
                 return math.nan
             strength_upper = float(
                 index.node_max_strength[
@@ -2823,8 +2870,10 @@ class ResponseBatchEvaluator:
                 consistency_upper,
             )
             if not math.isfinite(upper):
+                group_upper_cache[cache_key] = math.nan
                 return math.nan
             best = max(best, upper)
+        group_upper_cache[cache_key] = best
         return best
 
     def _record_block_fallback(self, reason: str) -> None:
