@@ -21,8 +21,6 @@ from .formal_artifact_commit import (
 from .formal_derived_fragments import (
     CALIBRATION_KIND,
     DERIVED_FRAGMENT_KINDS,
-    PLACEBO_ANCHORS_KIND,
-    PLACEBO_ORDERS_KIND,
     DerivedFragment,
     remove_owned_fragment,
     validate_derived_scratch_root,

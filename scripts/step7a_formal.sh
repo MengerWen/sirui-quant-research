@@ -79,8 +79,7 @@ record_storage_advisory() {
     df -B1 "$SIRUI_OUTPUT_ROOT" "$SIRUI_SCRATCH_ROOT"
     du -sb \
       "$ROOT/panel_win0930_1030" \
-      "$ROOT/pair_candidates" \
-      "$ROOT/placebo_sufficient" 2>/dev/null || true
+      "$ROOT/pair_candidates" 2>/dev/null || true
   } >> "$RUN_DIR/storage_advisory.log" 2>&1 || true
 }
 clean_gate() {
@@ -107,8 +106,7 @@ clean_gate
 record_storage_advisory
 snapshot_tree "$RUN_DIR/canonical_pre.sha256" \
   "$ROOT/panel_win0930_1030" \
-  "$ROOT/pair_candidates" \
-  "$ROOT/placebo_sufficient"
+  "$ROOT/pair_candidates"
 cp "$STEP7A_PREFLIGHT_JSON" "$RUN_DIR/preflight.json"
 cp "$STEP7A_CANARY_RESULT" "$RUN_DIR/canary_result.json"
 

@@ -2100,9 +2100,6 @@ _IMPACT_ARTIFACT_LOGICS = frozenset(
     }
 )
 
-_PLACEBO_ARTIFACT_LOGICS = frozenset({"two_sided_quote_management"})
-
-
 def _artifacts_for_logic(base_logic: str) -> frozenset[Artifact]:
     """The audited, explicit shared-artifact contract for one scorer."""
 
@@ -2115,8 +2112,6 @@ def _artifacts_for_logic(base_logic: str) -> frozenset[Artifact]:
         required.add(Artifact.PAIRS)
     if base_logic in _IMPACT_ARTIFACT_LOGICS:
         required.add(Artifact.IMPACTS)
-    if base_logic in _PLACEBO_ARTIFACT_LOGICS:
-        required.add(Artifact.PLACEBO)
     return frozenset(required)
 
 

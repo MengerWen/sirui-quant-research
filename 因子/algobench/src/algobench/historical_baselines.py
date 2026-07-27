@@ -36,7 +36,7 @@ RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 STOCK_CALIBRATION = "calib_histmed_stock"
 LIQUIDITY_FALLBACK_CALIBRATION = "calib_histmed_liqfallback"
-PLACEBO_CALIBRATION = "calib_placebo"
+RESPONSE_HISTORY_CALIBRATION = "calib_histmed_response"
 BASELINE_KINDS = ("activity", "cancel_intensity", "lifetime", "response_latency")
 _FORBIDDEN_COLUMN = re.compile(
     r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))",
@@ -614,7 +614,9 @@ def write_hist_observations(
         }
         written.append(path)
     minute_buckets = window_bucket_boundaries(result.window_spec, bucket_seconds=60)
-    placebo_buckets = window_bucket_boundaries(result.window_spec, bucket_seconds=300)
+    response_buckets = window_bucket_boundaries(
+        result.window_spec, bucket_seconds=300
+    )
     manifest = {
         "schema_version": HIST_OBSERVATION_SCHEMA_VERSION,
         "status": "complete",
@@ -625,9 +627,11 @@ def write_hist_observations(
         "evidence_start": result.window_spec.evidence_start.isoformat(),
         "evidence_end_exclusive": result.window_spec.evidence_end_exclusive.isoformat(),
         "minute_bucket_count": len(minute_buckets),
-        "placebo_bucket_seconds": 300,
-        "placebo_bucket_count": len(placebo_buckets),
-        "placebo_bucket_end_exclusive": [end.isoformat() for _, end in placebo_buckets],
+        "response_bucket_seconds": 300,
+        "response_bucket_count": len(response_buckets),
+        "response_bucket_end_exclusive": [
+            end.isoformat() for _, end in response_buckets
+        ],
         "liquidity_membership_hash": liquidity_membership_hash,
         "source_revision": source_revision,
         "baseline_kinds": list(result.included_kinds),
@@ -1201,7 +1205,7 @@ def build_frozen_hist_baseline_kind(
                         accumulator,
                         config=config,
                         **decoded,
-                        calibration=PLACEBO_CALIBRATION,
+                        calibration=RESPONSE_HISTORY_CALIBRATION,
                         fallback_level=level,
                         fallback_key={
                             "identity": RESPONSE_FALLBACK_LADDER[level - 1][1],
@@ -1231,7 +1235,7 @@ def build_frozen_hist_baseline_kind(
                     side=side,
                     response_kind=response_kind,
                     response_direction=response_direction,
-                    calibration=PLACEBO_CALIBRATION,
+                    calibration=RESPONSE_HISTORY_CALIBRATION,
                     fallback_level=8,
                     fallback_key={"identity": "unavailable", "values": []},
                     baseline_value=math.nan,
@@ -2420,7 +2424,7 @@ def _response_targets(
                     target,
                     day,
                     selected,
-                    PLACEBO_CALIBRATION,
+                    RESPONSE_HISTORY_CALIBRATION,
                     fallback_level=level,
                     fallback_key=fallback_key,
                     baseline_value=baseline,

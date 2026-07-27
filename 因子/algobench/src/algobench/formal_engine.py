@@ -81,12 +81,6 @@ from .formal_pair_stream import (
     ReducedPairCandidateSource,
     produce_pair_candidate_stream,
 )
-from .formal_placebo import (
-    PlaceboSufficientArtifact,
-    build_placebo_sufficient,
-    empty_placebo_sufficient,
-    write_placebo_sufficient,
-)
 from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .formal_scoring_workspace import (
     ScoringWorkspace,
@@ -99,7 +93,6 @@ from .paths import (
     DEFAULT_OUTPUT_ROOT,
     formal_pair_candidate_path,
     formal_pair_candidate_staging_root,
-    formal_placebo_sufficient_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
 )
@@ -111,9 +104,7 @@ SHARED_ARTIFACT_EXCLUSIVE_PHASES = (
     "event_prestate_build",
     "lifecycle_build",
     *PAIR_STREAM_TOP_LEVEL_PHASES,
-    "pair_replacement_id_collect",
     "market_impacts_build",
-    "placebo_build",
     "shared_artifact_unattributed",
 )
 SHARED_ARTIFACT_PHASES = (
@@ -126,9 +117,7 @@ SHARED_ARTIFACT_PHASES = (
     "pair_prepare",
     "pair_parquet_write",
     *PAIR_STREAM_TELEMETRY_PHASES,
-    "pair_replacement_id_collect",
     "market_impacts_build",
-    "placebo_build",
     "shared_artifact_unattributed",
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
@@ -376,7 +365,6 @@ class SharedArtifacts:
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     market_impact_index: object | None = None
     pair_stock_context: object | None = None
-    placebo_sufficient: PlaceboSufficientArtifact | None = None
     historical_baselines: Mapping[str, pd.DataFrame] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -853,7 +841,6 @@ class FormalStockDayResult:
     telemetry: tuple[FactorTelemetry, ...]
     formal_columns: tuple[str, ...]
     pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
-    placebo_sufficient: PlaceboSufficientArtifact | None
     historical_observation_primitives: HistoricalObservationPrimitives | None = None
     historical_observation_kinds: tuple[str, ...] = ()
     phase_seconds: Mapping[str, float] = field(default_factory=dict)
@@ -1184,22 +1171,6 @@ def build_shared_artifacts(
         phase_seconds["market_impacts_build"] = time.perf_counter() - started
         return value
 
-    def build_placebo(graph: ArtifactGraph) -> PlaceboSufficientArtifact:
-        pair_candidates = graph.get(Artifact.PAIRS)
-        started = time.perf_counter()
-        replacement_order_ids = pair_candidates.replacement_order_ids()
-        phase_seconds["pair_replacement_id_collect"] = (
-            time.perf_counter() - started
-        )
-        started = time.perf_counter()
-        value = build_placebo_sufficient(
-            graph.get(Artifact.LIFECYCLE),
-            graph.get(Artifact.PRESTATE),
-            observed_replacement_ids=replacement_order_ids,
-        )
-        phase_seconds["placebo_build"] = time.perf_counter() - started
-        return value
-
     graph = ArtifactGraph(
         {
             Artifact.PRESTATE: build_prestate,
@@ -1207,7 +1178,6 @@ def build_shared_artifacts(
             Artifact.ORDER_PRESTATE: build_order_prestate,
             Artifact.PAIRS: build_pairs,
             Artifact.IMPACTS: build_impacts,
-            Artifact.PLACEBO: build_placebo,
         }
     )
     graph.build(selected)
@@ -1282,7 +1252,6 @@ def build_shared_artifacts(
         order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
         pair_candidates=pair_candidates,
         market_impacts=market_impacts,
-        placebo_sufficient=graph.peek(Artifact.PLACEBO),
         historical_baselines=MappingProxyType(
             {
                 str(kind): frame.copy()
@@ -1917,7 +1886,6 @@ class FormalFactorEngine:
             telemetry=tuple(telemetry),
             formal_columns=formal_columns,
             pair_candidates=artifacts.pair_candidates,
-            placebo_sufficient=artifacts.placebo_sufficient,
             historical_observation_primitives=historical_observation_primitives,
             historical_observation_kinds=(
                 observation_kinds if self.config.phase == "train" else ()
@@ -2001,7 +1969,6 @@ class FormalFactorEngine:
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
             pair_candidates=None,
-            placebo_sufficient=None,
             phase_seconds=MappingProxyType(dict(phase_seconds)),
             factor_window_id=self.config.window_spec.window_id,
             factor_window_token=self.config.window_spec.output_token,
@@ -2091,11 +2058,6 @@ class FormalFactorEngine:
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
             pair_candidates=empty_pairs,
-            placebo_sufficient=(
-                empty_placebo_sufficient()
-                if Artifact.PLACEBO in persist
-                else None
-            ),
             historical_observation_primitives=(
                 empty_hist_observation_primitives(
                     self.config.window_spec,
@@ -2194,22 +2156,6 @@ class FormalFactorEngine:
                 if pair_generation is not None and not pair_path.exists():
                     pair_path.parent.mkdir(parents=True, exist_ok=True)
                     os.link(result.pair_candidates.path, pair_path)
-            if result.placebo_sufficient is not None:
-                write_placebo_sufficient(
-                    result.placebo_sufficient,
-                    formal_placebo_sufficient_root(
-                        self.config.output_root,
-                        str(expected_code),
-                        day,
-                        window_token=self.config.window_spec.output_token,
-                    ),
-                    artifact_metadata={
-                        "factor_window_id": self.config.window_spec.window_id,
-                        "factor_window_token": self.config.window_spec.output_token,
-                        "factor_window_spec_hash": self.config.window_spec.spec_hash,
-                        "return_labels_read": False,
-                    },
-                )
             if result.pair_candidates is not None:
                 result.pair_candidates.close(remove_owned_staging=False)
         if not results:

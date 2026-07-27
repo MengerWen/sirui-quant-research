@@ -14,7 +14,6 @@ class Artifact(str, Enum):
     ORDER_PRESTATE = "order_prestate"
     PAIRS = "pairs"
     IMPACTS = "impacts"
-    PLACEBO = "placebo"
 
 
 DEPENDENCIES: Mapping[Artifact, frozenset[Artifact]] = MappingProxyType(
@@ -24,19 +23,16 @@ DEPENDENCIES: Mapping[Artifact, frozenset[Artifact]] = MappingProxyType(
         Artifact.ORDER_PRESTATE: frozenset({Artifact.PRESTATE}),
         Artifact.PAIRS: frozenset({Artifact.PRESTATE, Artifact.LIFECYCLE}),
         Artifact.IMPACTS: frozenset({Artifact.PRESTATE}),
-        Artifact.PLACEBO: frozenset(
-            {Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.PAIRS}
-        ),
     }
 )
 
 ALL_ARTIFACTS = frozenset(Artifact)
 _PHASE_PERSISTED = MappingProxyType(
     {
-        "train": frozenset({Artifact.PAIRS, Artifact.PLACEBO}),
+        "train": frozenset({Artifact.PAIRS}),
         "score": frozenset(),
         # ``all`` remains backwards compatible with the original combined run.
-        "all": frozenset({Artifact.PAIRS, Artifact.PLACEBO}),
+        "all": frozenset({Artifact.PAIRS}),
     }
 )
 

@@ -197,7 +197,6 @@ def test_comparison_reports_every_required_correctness_category(tmp_path: Path):
         "candidate_hash",
         "replacement_ids",
         "calibration",
-        "placebo",
         "query_identity",
         "path_structure",
         "label_boundary_counts",

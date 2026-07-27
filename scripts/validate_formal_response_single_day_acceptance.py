@@ -209,7 +209,6 @@ def _validate_runtime(
         ("contains_raw_l2_rows", False),
         ("copied_source_day_bucket_files", 0),
         ("contains_derived_day_buckets", False),
-        ("contains_placebo", False),
     ):
         _require(manifest.get(name) == expected, f"runtime {name} mismatch")
     parameter, parameter_hash = _runtime_artifact(
@@ -504,8 +503,6 @@ def _forbidden_output_state(root: Path, date: str) -> dict[str, object]:
             token in path.parts
             for token in (
                 "calibration_sufficient",
-                "placebo_anchors",
-                "placebo_orders",
             )
         )
     ]

@@ -60,13 +60,10 @@ from .formal_day_buckets import (
 from .formal_derived_fragments import (
     CALIBRATION_KIND,
     HIST_OBSERVATION_FRAME_TO_KIND,
-    PLACEBO_ANCHORS_KIND,
-    PLACEBO_ORDERS_KIND,
     DerivedFragment,
     validate_derived_scratch_root,
     write_calibration_fragment,
     write_hist_observation_fragments,
-    write_placebo_fragments,
 )
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
@@ -84,7 +81,6 @@ from .formal_pair_execution import (
     plan_pair_execution,
 )
 from .formal_pair_stream import ReducedPairCandidateSource
-from .formal_placebo import read_placebo_sufficient, write_placebo_sufficient
 from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .historical_baselines import load_hist_baseline_bundle
 from .paths import (
@@ -99,7 +95,6 @@ from .paths import (
     formal_label_shard_path,
     formal_calibration_pair_sufficient_root,
     formal_pair_candidate_root,
-    formal_placebo_sufficient_root,
     formal_panel_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
@@ -183,14 +178,7 @@ _STOCK_DAY_PHASE_FIELDS = (
     "pair_writer_close",
     "pair_internal_finalize",
     "pair_external_finalize",
-    "placebo_anchor_encode",
-    "placebo_anchor_write",
-    "placebo_order_encode",
-    "placebo_order_write",
-    "placebo_manifest_write",
-    "placebo_data_finalize",
     "pair_finalize_write",
-    "placebo_write",
     "worker_total",
 )
 _SCHEDULER_PHASE_FIELDS = (
@@ -869,7 +857,7 @@ class FormalPanelConsumer:
                 Path(profile_output).expanduser().resolve(),
             )
         durable = persisted_artifacts(_engine_phase(self.phase))
-        if Artifact.PAIRS in durable or Artifact.PLACEBO in durable:
+        if Artifact.PAIRS in durable:
             if self.derived_scratch_root is None:
                 raise ValueError(
                     "derived_scratch_root is required for formal derived fragments"
@@ -1077,35 +1065,6 @@ class FormalPanelConsumer:
                     },
                 )
             )
-        placebo_write_seconds = 0.0
-        placebo_write_telemetry = {
-            phase: 0.0
-            for phase in (
-                "placebo_anchor_encode",
-                "placebo_anchor_write",
-                "placebo_order_encode",
-                "placebo_order_write",
-                "placebo_manifest_write",
-                "placebo_data_finalize",
-            )
-        }
-        if result.placebo_sufficient is not None and Artifact.PLACEBO in durable:
-            placebo_started = time.perf_counter()
-            placebo_fragments = write_placebo_fragments(
-                self.derived_scratch_root,
-                run_id=self.derived_run_id,
-                date=item.date,
-                code=item.code,
-                artifact=result.placebo_sufficient,
-                artifact_metadata={
-                    "factor_window_id": self.window_spec.window_id,
-                    "factor_window_token": self.window_spec.output_token,
-                    "factor_window_spec_hash": self.window_spec.spec_hash,
-                    "return_labels_read": False,
-                },
-            )
-            placebo_write_seconds = time.perf_counter() - placebo_started
-            derived_fragments.extend(placebo_fragments)
         if result.pair_candidates is not None:
             result.pair_candidates.close(
                 remove_owned_staging=(
@@ -1145,12 +1104,7 @@ class FormalPanelConsumer:
                 getattr(pair_stats, "internal_finalize_seconds", 0.0)
             ),
             "pair_external_finalize": float(pair_finalize_seconds),
-            **{
-                phase: float(seconds)
-                for phase, seconds in placebo_write_telemetry.items()
-            },
             "pair_finalize_write": float(pair_finalize_seconds),
-            "placebo_write": float(placebo_write_seconds),
         }
         stock_day_phases.update(
             {
@@ -2030,25 +1984,6 @@ def run_formal_panel(
                         empty_calibration_sink.result,
                         date=day,
                         code=code,
-                        artifact_metadata={
-                            "factor_window_id": window_spec.window_id,
-                            "factor_window_token": window_spec.output_token,
-                            "factor_window_spec_hash": window_spec.spec_hash,
-                            "return_labels_read": False,
-                        },
-                    )
-                if (
-                    empty.placebo_sufficient is not None
-                    and Artifact.PLACEBO in durable
-                ):
-                    write_placebo_sufficient(
-                        empty.placebo_sufficient,
-                        formal_placebo_sufficient_root(
-                            root,
-                            code,
-                            day,
-                            window_token=window_spec.output_token,
-                        ),
                         artifact_metadata={
                             "factor_window_id": window_spec.window_id,
                             "factor_window_token": window_spec.output_token,
@@ -3604,25 +3539,6 @@ def _finalize_formal_day(
                         },
                     )
                 )
-            if (
-                empty.placebo_sufficient is not None
-                and Artifact.PLACEBO in durable
-            ):
-                derived_fragments.extend(
-                    write_placebo_fragments(
-                        derived_scratch_root,
-                        run_id=derived_run_id,
-                        artifact=empty.placebo_sufficient,
-                        date=day,
-                        code=code,
-                        artifact_metadata={
-                            "factor_window_id": window_spec.window_id,
-                            "factor_window_token": window_spec.output_token,
-                            "factor_window_spec_hash": window_spec.spec_hash,
-                            "return_labels_read": False,
-                        },
-                    )
-                )
             if getattr(empty, "historical_observation_primitives", None) is not None:
                 derived_fragments.extend(
                     write_hist_observation_fragments(
@@ -4489,10 +4405,6 @@ def _durable_artifacts_committed(
         required_bucket_kinds: list[str] = []
         if Artifact.PAIRS in durable and execution.create_calibration_sink:
             required_bucket_kinds.append(CALIBRATION_KIND)
-        if Artifact.PLACEBO in durable:
-            required_bucket_kinds.extend(
-                (PLACEBO_ANCHORS_KIND, PLACEBO_ORDERS_KIND)
-            )
         if _engine_phase(phase) == "train":
             required_bucket_kinds.extend(
                 HIST_OBSERVATION_FRAME_TO_KIND[kind]
@@ -4551,20 +4463,6 @@ def _durable_artifacts_committed(
                     or str(metadata.get("code")) != code
                 ):
                     return False
-            if Artifact.PLACEBO in durable and not bucket_layout:
-                placebo_root = formal_placebo_sufficient_root(
-                    output_root,
-                    code,
-                    day,
-                    window_token=window_token,
-                )
-                placebo_manifest = _read_json(placebo_root / "manifest.json")
-                if (
-                    placebo_manifest.get("commit_schema_version")
-                    != COMMIT_SCHEMA_VERSION
-                ):
-                    return False
-                read_placebo_sufficient(placebo_root)
     except (FileNotFoundError, KeyError, OSError, TypeError, ValueError):
         return False
     return True

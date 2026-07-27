@@ -805,7 +805,6 @@ def prepare_runtime_bundle(
         "contains_raw_l2_rows": False,
         "copied_source_day_bucket_files": 0,
         "contains_derived_day_buckets": False,
-        "contains_placebo": False,
     }
     _atomic_write_json(local_root / RUNTIME_MANIFEST_NAME, manifest)
     _atomic_write_json(runtime_root / RUNTIME_MANIFEST_NAME, manifest)

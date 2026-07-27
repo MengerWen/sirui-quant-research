@@ -20,12 +20,6 @@ from .formal_calibration_sufficient import (
     REAL_COLUMNS,
     CalibrationSufficientResult,
 )
-from .formal_placebo import (
-    ANCHOR_COLUMNS,
-    ORDER_COLUMNS,
-    PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-    PlaceboSufficientArtifact,
-)
 from .historical_baselines import (
     HIST_OBSERVATION_PRIMITIVE_COLUMNS,
     HIST_OBSERVATION_PRIMITIVE_SCHEMA_VERSION,
@@ -35,8 +29,6 @@ from .historical_baselines import (
 
 DERIVED_FRAGMENT_SCHEMA_VERSION = "formal_derived_fragment_v1"
 CALIBRATION_KIND = "calibration_sufficient"
-PLACEBO_ANCHORS_KIND = "placebo_anchors"
-PLACEBO_ORDERS_KIND = "placebo_orders"
 HIST_ACTIVITY_KIND = "hist_activity_observations"
 HIST_CANCEL_KIND = "hist_cancel_observations"
 HIST_LIFETIME_KIND = "hist_lifetime_observations"
@@ -59,8 +51,6 @@ HIST_OBSERVATION_FRAME_TO_KIND = {
 }
 DERIVED_FRAGMENT_KINDS = (
     CALIBRATION_KIND,
-    PLACEBO_ANCHORS_KIND,
-    PLACEBO_ORDERS_KIND,
     *HIST_OBSERVATION_FRAGMENT_KINDS,
 )
 _RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -157,48 +147,6 @@ def write_calibration_fragment(
             "training_rows_after_qty": result.training_rows_after_qty,
             "dropped_nontraining_rows": result.dropped_nontraining_rows,
         },
-    )
-
-
-def write_placebo_fragments(
-    scratch_root: str | Path,
-    *,
-    run_id: str,
-    date: str,
-    code: str,
-    artifact: PlaceboSufficientArtifact,
-    artifact_metadata: Mapping[str, object] | None = None,
-) -> tuple[DerivedFragment, DerivedFragment]:
-    metadata = {
-        **dict(artifact_metadata or {}),
-        "fingerprint": artifact.fingerprint,
-        "return_labels_read": False,
-    }
-    return (
-        write_derived_fragment(
-            scratch_root,
-            run_id=run_id,
-            kind=PLACEBO_ANCHORS_KIND,
-            date=date,
-            code=code,
-            table=pa.Table.from_pandas(
-                artifact.anchors, preserve_index=False
-            ),
-            schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-            logical_fingerprint=artifact.fingerprint,
-            metadata=metadata,
-        ),
-        write_derived_fragment(
-            scratch_root,
-            run_id=run_id,
-            kind=PLACEBO_ORDERS_KIND,
-            date=date,
-            code=code,
-            table=pa.Table.from_pandas(artifact.orders, preserve_index=False),
-            schema_version=PLACEBO_SUFFICIENT_SCHEMA_VERSION,
-            logical_fingerprint=artifact.fingerprint,
-            metadata=metadata,
-        ),
     )
 
 
@@ -327,8 +275,6 @@ def remove_owned_fragment(
 def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
     expected = {
         CALIBRATION_KIND: tuple(REAL_COLUMNS),
-        PLACEBO_ANCHORS_KIND: tuple(ANCHOR_COLUMNS),
-        PLACEBO_ORDERS_KIND: tuple(ORDER_COLUMNS),
         **{
             fragment_kind: tuple(
                 HIST_OBSERVATION_PRIMITIVE_COLUMNS[frame_kind]

@@ -133,7 +133,6 @@ def _write_runtime(root: Path, validator) -> None:
             "contains_raw_l2_rows": False,
             "copied_source_day_bucket_files": 0,
             "contains_derived_day_buckets": False,
-            "contains_placebo": False,
             "params_frozen": {
                 "relative_path": parameter.relative_to(root).as_posix(),
                 "sha256": validator.file_sha256(parameter),

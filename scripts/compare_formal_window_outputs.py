@@ -129,7 +129,6 @@ def compare_outputs(
         "candidate_hash",
         "replacement_ids",
         "calibration",
-        "placebo",
         "query_identity",
         "path_structure",
         "label_boundary_counts",
@@ -197,13 +196,6 @@ def collect_evidence(
         directory_names=("calibration_pair_sufficient", "derived_day_buckets"),
         kind_tokens=("calibration",),
     )
-    placebo = _artifact_evidence(
-        root,
-        date=date,
-        window_token=window_token,
-        directory_names=("placebo_sufficient", "derived_day_buckets"),
-        kind_tokens=("placebo",),
-    )
     label_manifests = _label_manifest_payloads(root, date)
     return {
         "panel_values": panel_values,
@@ -225,7 +217,6 @@ def collect_evidence(
             ),
         },
         "calibration": calibration,
-        "placebo": placebo,
         "query_identity": _select(telemetry, QUERY_KEYS),
         "path_structure": _path_structure(
             root,
@@ -388,9 +379,6 @@ def _path_structure(
     calibration_manifests = list(
         (root / "calibration_pair_sufficient").rglob("manifest.json")
     )
-    placebo_manifests = list(
-        (root / "placebo_sufficient").rglob("manifest.json")
-    )
     day_bucket_manifests = list(
         (root / "derived_day_buckets").rglob("manifest.json")
     )
@@ -404,7 +392,6 @@ def _path_structure(
         "telemetry_relative_path": telemetry_path.relative_to(root).as_posix(),
         "pair_manifest_count": selected(pair_manifests),
         "calibration_manifest_count": selected(calibration_manifests),
-        "placebo_manifest_count": selected(placebo_manifests),
         "day_bucket_manifest_count": selected(day_bucket_manifests),
         "formal_label_shard": formal_label_shard_path(root, date).is_file(),
         "formal_label_manifest": formal_label_manifest.is_file(),

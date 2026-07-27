@@ -11,6 +11,7 @@ import yaml
 from algobench.formal_engine import (
     EngineConfig,
     FormalFactorEngine,
+    FormalStockDayResult,
     PreregisterCatalog,
     ScorerRegistration,
     ScorerRegistry,
@@ -25,7 +26,6 @@ from algobench.formal_calibration_sufficient import CalibrationSufficientSink
 from algobench.formal_pairing import PairCandidateStore, pair_candidate_fingerprint
 from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
-from algobench.formal_placebo import build_placebo_sufficient
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_naming import FORMAL_NAME_DIMENSIONS, parse_formal_column_name
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
@@ -41,9 +41,14 @@ CHANNEL = 2014
 
 
 def test_phase_persistence_matrix_is_explicit() -> None:
-    assert persisted_artifacts("train") == {Artifact.PAIRS, Artifact.PLACEBO}
+    assert persisted_artifacts("train") == {Artifact.PAIRS}
     assert persisted_artifacts("score") == frozenset()
-    assert persisted_artifacts("all") == {Artifact.PAIRS, Artifact.PLACEBO}
+    assert persisted_artifacts("all") == {Artifact.PAIRS}
+    assert "PLACEBO" not in Artifact.__members__
+    assert (
+        "placebo_sufficient"
+        not in FormalStockDayResult.__dataclass_fields__
+    )
 
 
 def _event(
@@ -400,22 +405,6 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert set(artifacts.phase_seconds) == set(SHARED_ARTIFACT_PHASES)
     assert all(value >= 0 for value in artifacts.phase_seconds.values())
     assert artifacts.lifecycle["order_id"].tolist() == [1, 2, 3, 4]
-    legacy_placebo = build_placebo_sufficient(
-        artifacts.lifecycle,
-        artifacts.event_prestate,
-        artifacts.pair_candidates.to_frame(),
-    )
-    pd.testing.assert_frame_equal(
-        legacy_placebo.anchors,
-        artifacts.placebo_sufficient.anchors,
-        check_exact=True,
-    )
-    pd.testing.assert_frame_equal(
-        legacy_placebo.orders,
-        artifacts.placebo_sufficient.orders,
-        check_exact=True,
-    )
-    assert legacy_placebo.fingerprint == artifacts.placebo_sufficient.fingerprint
     artifacts.pair_candidates.close()
 
 
@@ -508,7 +497,6 @@ def test_train_pending_builds_observations_and_persisted_artifacts_not_aggregati
     result = engine.run_stock_day(_synthetic_events())
 
     assert result.pair_candidates is not None
-    assert result.placebo_sufficient is not None
     assert calls == {"impacts": 1}
     assert result.phase_seconds["market_impacts_build"] >= 0.0
     assert result.historical_observation_primitives is not None
@@ -669,7 +657,6 @@ def test_score_impact_dependency_builds_impacts_without_pairs(monkeypatch):
 
     assert calls == {"impacts": 1, "pairs": 0}
     assert result.pair_candidates is None
-    assert result.placebo_sufficient is None
 
 
 def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
@@ -694,7 +681,6 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
 
     assert calls == {"impacts": 0, "pairs": 1}
     assert result.pair_candidates is not None
-    assert result.placebo_sufficient is None
     result.pair_candidates.close()
 
 
@@ -741,7 +727,6 @@ def test_score_all_static_skip_builds_no_shared_artifacts(monkeypatch):
     result = engine.run_stock_day(_synthetic_events())
 
     assert result.pair_candidates is None
-    assert result.placebo_sufficient is None
     assert {item.status for item in result.telemetry} == {"skipped"}
 
 
@@ -964,7 +949,6 @@ def test_sufficient_stream_never_constructs_parquet_sink(
     assert isinstance(result.pair_candidates, ReducedPairCandidateSource)
     assert result.pair_candidates.stats.accepted_pair_count > 0
     assert result.pair_candidates.logical_fingerprint
-    assert result.placebo_sufficient is not None
     assert calibration.result is not None
     assert result.pair_reduction_counts["pair_reduction_signature_count"] > 0
     assert {item.status for item in result.telemetry} == {"computed", "skipped"}

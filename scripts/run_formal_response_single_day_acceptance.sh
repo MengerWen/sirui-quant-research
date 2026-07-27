@@ -60,7 +60,6 @@ jq -e '
   and (.contains_raw_l2_rows == false)
   and (.copied_source_day_bucket_files == 0)
   and (.contains_derived_day_buckets == false)
-  and (.contains_placebo == false)
 ' "$RUNTIME_MANIFEST" >/dev/null
 
 PARAM_RELATIVE="$(jq -er '.params_frozen.relative_path' "$RUNTIME_MANIFEST")"

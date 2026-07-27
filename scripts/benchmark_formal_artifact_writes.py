@@ -15,7 +15,6 @@ import time
 from typing import Any, Mapping, Sequence
 from uuid import uuid4
 
-import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -29,10 +28,6 @@ from algobench.formal_pairing import (  # noqa: E402
     PairCandidateStore,
     pair_candidate_fingerprint,
     read_pair_candidate_store,
-)
-from algobench.formal_placebo import (  # noqa: E402
-    PlaceboSufficientArtifact,
-    read_placebo_sufficient,
 )
 
 
@@ -141,85 +136,16 @@ def _write_pair_component(
     }
 
 
-def _write_frame_component(
-    name: str,
-    frame: pd.DataFrame,
-    target: Path,
-    *,
-    codec: str,
-    zstd_level: int,
-) -> dict[str, object]:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(f".{target.stem}.tmp")
-    encode_started = time.perf_counter()
-    table = pa.Table.from_pandas(frame, preserve_index=False)
-    encode_seconds = time.perf_counter() - encode_started
-    options = _writer_options(codec, zstd_level)
-    writer: pq.ParquetWriter | None = None
-    open_started = time.perf_counter()
-    try:
-        writer = pq.ParquetWriter(temporary, table.schema, **options)
-        open_seconds = time.perf_counter() - open_started
-        write_started = time.perf_counter()
-        writer.write_table(table, row_group_size=max(1, min(len(frame), 250_000)))
-        write_seconds = time.perf_counter() - write_started
-        close_started = time.perf_counter()
-        writer.close()
-        writer = None
-        close_seconds = time.perf_counter() - close_started
-        finalize_started = time.perf_counter()
-        os.replace(temporary, target)
-        finalize_seconds = time.perf_counter() - finalize_started
-    finally:
-        if writer is not None:
-            writer.close()
-        temporary.unlink(missing_ok=True)
-    return {
-        "name": name,
-        "path": str(target),
-        "rows": int(len(frame)),
-        "batches": 1 if len(frame) else 0,
-        "max_batch_rows": int(len(frame)),
-        "row_group_limit": 250_000,
-        "schema": [str(field) for field in table.schema],
-        "encode_seconds": encode_seconds,
-        "writer_open_seconds": open_seconds,
-        "write_seconds": write_seconds,
-        "writer_close_seconds": close_seconds,
-        "finalize_seconds": finalize_seconds,
-        "bytes": int(target.stat().st_size),
-    }
-
-
 def _load_inputs(
     pair_path: Path,
-    placebo_root: Path,
-) -> tuple[PairCandidateStore, PlaceboSufficientArtifact, dict[str, object]]:
+) -> PairCandidateStore:
     try:
         pair_store = read_pair_candidate_store(pair_path)
     except (OSError, TypeError, ValueError) as exc:
         raise ValueError(
             f"--pair-store is not a recognized derived pair store: {pair_path}"
         ) from exc
-    try:
-        placebo = read_placebo_sufficient(placebo_root)
-        manifest = json.loads(
-            (placebo_root / "manifest.json").read_text(encoding="utf-8")
-        )
-        if not isinstance(manifest, dict):
-            raise ValueError("placebo manifest must be an object")
-        if manifest.get("commit_schema_version") == "formal_artifact_commit_v1":
-            metadata = manifest.get("metadata")
-            if not isinstance(metadata, dict):
-                raise ValueError("placebo commit metadata must be an object")
-            manifest = metadata
-    except (OSError, TypeError, ValueError) as exc:
-        pair_store.close(remove_owned_staging=False)
-        raise ValueError(
-            f"--placebo-root is not a recognized derived placebo artifact: "
-            f"{placebo_root}"
-        ) from exc
-    return pair_store, placebo, manifest
+    return pair_store
 
 
 def _filesystem_metadata(path: Path) -> dict[str, object]:
@@ -242,8 +168,6 @@ def _run_repeat(
     repeat_index: int,
     *,
     pair_store: PairCandidateStore,
-    placebo: PlaceboSufficientArtifact,
-    placebo_manifest: Mapping[str, object],
     destination_root: Path,
     codec: str,
     zstd_level: int,
@@ -257,8 +181,6 @@ def _run_repeat(
         raise FileExistsError(f"benchmark target already exists: {repeat_root}")
     repeat_root.mkdir(parents=True)
     pair_target = repeat_root / "pair_candidates.parquet"
-    placebo_target = repeat_root / "placebo_sufficient"
-    placebo_target.mkdir()
     wall_started = time.perf_counter()
     cpu_started = time.process_time()
     jobs = (
@@ -266,16 +188,6 @@ def _run_repeat(
             "pair_candidates",
             _write_pair_component,
             (pair_store, pair_target),
-        ),
-        (
-            "placebo_anchors",
-            _write_frame_component,
-            ("placebo_anchors", placebo.anchors, placebo_target / "anchors.parquet"),
-        ),
-        (
-            "placebo_orders",
-            _write_frame_component,
-            ("placebo_orders", placebo.orders, placebo_target / "orders.parquet"),
         ),
     )
     components: dict[str, dict[str, object]] = {}
@@ -291,10 +203,6 @@ def _run_repeat(
         }
         for name, future in futures.items():
             components[name] = future.result()
-
-    manifest_started = time.perf_counter()
-    _atomic_write_json(placebo_target / "manifest.json", placebo_manifest)
-    manifest_seconds = time.perf_counter() - manifest_started
 
     readback_started = time.perf_counter()
     restored_pair = read_pair_candidate_store(pair_target)
@@ -318,20 +226,8 @@ def _run_repeat(
         }
     finally:
         restored_pair.close(remove_owned_staging=False)
-    restored_placebo = read_placebo_sufficient(placebo_target)
-    placebo_validation = {
-        "anchor_rows_equal": len(restored_placebo.anchors) == len(placebo.anchors),
-        "order_rows_equal": len(restored_placebo.orders) == len(placebo.orders),
-        "logical_fingerprint_equal": restored_placebo.fingerprint == placebo.fingerprint,
-        "anchor_schema_equal": tuple(restored_placebo.anchors.dtypes.astype(str))
-        == tuple(placebo.anchors.dtypes.astype(str)),
-        "order_schema_equal": tuple(restored_placebo.orders.dtypes.astype(str))
-        == tuple(placebo.orders.dtypes.astype(str)),
-    }
     readback_seconds = time.perf_counter() - readback_started
-    validations = {**pair_validation, **{
-        f"placebo_{name}": value for name, value in placebo_validation.items()
-    }}
+    validations = pair_validation
     if not all(validations.values()):
         failed = sorted(name for name, passed in validations.items() if not passed)
         raise ValueError(f"derived artifact replay validation failed: {failed}")
@@ -342,7 +238,6 @@ def _run_repeat(
         "wall_seconds": time.perf_counter() - wall_started,
         "cpu_seconds": time.process_time() - cpu_started,
         "readback_seconds": readback_seconds,
-        "manifest_write_seconds": manifest_seconds,
         "bytes": byte_size,
         "files": file_count,
         "components": components,
@@ -352,13 +247,9 @@ def _run_repeat(
 
 def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
     pair_path = Path(args.pair_store).expanduser().resolve()
-    placebo_root = Path(args.placebo_root).expanduser().resolve()
     destination_root = Path(args.destination_root).expanduser().resolve()
     result_json = Path(args.result_json).expanduser().resolve()
-    pair_store, placebo, placebo_manifest = _load_inputs(
-        pair_path,
-        placebo_root,
-    )
+    pair_store = _load_inputs(pair_path)
     try:
         source_pair_fingerprint = pair_candidate_fingerprint(pair_store)
         destination_root.mkdir(parents=True, exist_ok=True)
@@ -366,8 +257,6 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
             _run_repeat(
                 index,
                 pair_store=pair_store,
-                placebo=placebo,
-                placebo_manifest=placebo_manifest,
                 destination_root=destination_root,
                 codec=args.codec,
                 zstd_level=args.zstd_level,
@@ -394,9 +283,6 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, object]:
             "pair_schema_version": pair_store.schema_version,
             "pair_rows": int(pair_store.stats.candidate_row_count),
             "pair_fingerprint": source_pair_fingerprint,
-            "placebo_fingerprint": placebo.fingerprint,
-            "placebo_anchor_rows": int(len(placebo.anchors)),
-            "placebo_order_rows": int(len(placebo.orders)),
         },
         "configuration": {
             "codec": args.codec,
@@ -417,7 +303,6 @@ def build_parser() -> argparse.ArgumentParser:
         description="Replay recognized formal derived artifacts only",
     )
     parser.add_argument("--pair-store", type=Path, required=True)
-    parser.add_argument("--placebo-root", type=Path, required=True)
     parser.add_argument("--destination-root", type=Path, required=True)
     parser.add_argument("--codec", choices=CODECS, required=True)
     parser.add_argument("--zstd-level", type=int, default=3)

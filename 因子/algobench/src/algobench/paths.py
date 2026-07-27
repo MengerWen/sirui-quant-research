@@ -421,23 +421,6 @@ def formal_artifact_generations_root(artifact_root: str | Path) -> Path:
     return Path(artifact_root) / "generations"
 
 
-def formal_placebo_sufficient_root(
-    output_root: str | Path,
-    code: str,
-    date: str,
-    *,
-    window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
-) -> Path:
-    return (
-        Path(output_root)
-        / "placebo_sufficient"
-        / "placebo_sufficient_v1"
-        / _formal_window_token(window_token)
-        / f"code={code}"
-        / f"date={date}"
-    )
-
-
 def formal_calibration_pair_sufficient_root(
     output_root: str | Path,
     code: str,
@@ -481,47 +464,6 @@ def formal_derived_day_bucket_window_root(
         / "formal_derived_day_buckets_v1"
         / _formal_window_token(window_token)
     )
-
-
-def formal_stage2_root(
-    output_root: str | Path,
-    processor_id: str,
-    *,
-    window_token: str | None = None,
-) -> Path:
-    value = str(processor_id).strip()
-    if value not in {"nonrandom_placebo_v1", "idiosyncratic_active_v1"}:
-        raise ValueError(f"unsupported formal stage-2 processor: {processor_id!r}")
-    root = Path(output_root) / "stage2" / value
-    return root if window_token is None else root / _formal_window_token(window_token)
-
-
-def formal_stage2_shard_path(
-    output_root: str | Path,
-    processor_id: str,
-    date: str,
-    *,
-    window_token: str | None = None,
-) -> Path:
-    return formal_stage2_root(
-        output_root,
-        processor_id,
-        window_token=window_token,
-    ) / "shards" / f"date={date}.parquet"
-
-
-def formal_stage2_manifest_path(
-    output_root: str | Path,
-    processor_id: str,
-    date: str,
-    *,
-    window_token: str | None = None,
-) -> Path:
-    return formal_stage2_root(
-        output_root,
-        processor_id,
-        window_token=window_token,
-    ) / "shards" / f"date={date}.manifest.json"
 
 
 def hist_baseline_root(

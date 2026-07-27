@@ -11,10 +11,6 @@ import pandas as pd
 import pytest
 
 import algobench.formal_pairing as pairing
-from algobench.formal_placebo import (
-    empty_placebo_sufficient,
-    write_placebo_sufficient,
-)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -40,8 +36,6 @@ def test_cli_contract_and_unrecognized_inputs_fail_closed(tmp_path: Path) -> Non
         [
             "--pair-store",
             str(tmp_path / "raw-order.parquet"),
-            "--placebo-root",
-            str(tmp_path / "raw-l2"),
             "--destination-root",
             str(tmp_path / "destination"),
             "--codec",
@@ -70,8 +64,6 @@ def test_parser_rejects_invalid_bounded_settings() -> None:
     common = [
         "--pair-store",
         "pair.parquet",
-        "--placebo-root",
-        "placebo",
         "--destination-root",
         "destination",
         "--codec",
@@ -115,15 +107,12 @@ def test_replay_is_bounded_versioned_and_logically_equal(tmp_path: Path) -> None
     for column, values in pairing.derive_pair_candidate_columns(frame).items():
         frame[column] = values
     pair_path = tmp_path / "pair.parquet"
-    placebo_root = tmp_path / "placebo"
     result_json = tmp_path / "result.json"
     pairing.write_pair_candidates(frame, pair_path)
-    write_placebo_sufficient(empty_placebo_sufficient(), placebo_root)
 
     report = module.run_benchmark(
         argparse.Namespace(
             pair_store=pair_path,
-            placebo_root=placebo_root,
             destination_root=tmp_path / "destination",
             codec="zstd",
             zstd_level=3,

@@ -14,10 +14,8 @@ from algobench.formal_day_buckets import merge_day_fragments
 from algobench.formal_derived_fragments import (
     write_calibration_fragment,
     write_hist_observation_fragments,
-    write_placebo_fragments,
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-from algobench.formal_placebo import empty_placebo_sufficient
 from algobench.formal_study import EXPECTED_EVALUATIONS
 from algobench.historical_baselines import empty_hist_observation_primitives
 from algobench.paths import hist_baseline_frozen_root
@@ -217,16 +215,8 @@ def _write_source(
             ),
             artifact_metadata=metadata,
         )
-        placebo = write_placebo_fragments(
-            scratch,
-            run_id=source_run_id,
-            date=date,
-            code="000001",
-            artifact=empty_placebo_sufficient(),
-            artifact_metadata=metadata,
-        )
         merge_day_fragments(
-            (calibration, *activity, *placebo),
+            (calibration, *activity),
             output_root=root,
             scratch_root=scratch,
             date=date,
@@ -422,7 +412,7 @@ def test_runtime_bundle_reads_committed_source_without_copying_day_buckets(
     assert not any(
         token in path
         for path in local_files
-        for token in ("derived_day_buckets", "placebo", "observations")
+        for token in ("derived_day_buckets", "observations")
     )
     published_files = {
         path.relative_to(runtime_root).as_posix()

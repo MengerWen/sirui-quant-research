@@ -27,7 +27,6 @@ from algobench.formal_artifact_graph import persisted_artifacts
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_pair_execution import plan_pair_execution
 from algobench.formal_labels import PriceBatch, prepare_rqdata_price_frame
-from algobench.formal_placebo import empty_placebo_sufficient
 from algobench.paths import (
     formal_calibration_pair_sufficient_root,
     formal_l2_availability_manifest_path,
@@ -37,8 +36,6 @@ from algobench.paths import (
     formal_pair_candidate_staging_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
-    formal_placebo_sufficient_root,
-    formal_stage2_root,
     intraday_label_shard_path,
 )
 
@@ -248,7 +245,6 @@ class _FakeEngine:
                 ),
             ),
             pair_candidates=pd.DataFrame(),
-            placebo_sufficient=empty_placebo_sufficient(),
         )
 
 
@@ -390,12 +386,8 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     calibration_root = formal_calibration_pair_sufficient_root(
         tmp_path, "000001", DAY1
     )
-    placebo_root = formal_placebo_sufficient_root(
-        tmp_path, "000001", DAY1
-    )
     assert not (calibration_root / "manifest.json").exists()
-    assert not (placebo_root / "manifest.json").exists()
-    assert len(output.payload["derived_fragments"]) == 3
+    assert len(output.payload["derived_fragments"]) == 1
     assert all(
         Path(value["path"]).is_file()
         for value in output.payload["derived_fragments"]
@@ -1018,9 +1010,6 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
     )
     assert not (tmp_path / "pair_candidates").exists()
     assert not (tmp_path / ".pair-candidate-staging").exists()
-    assert not formal_stage2_root(
-        tmp_path, "nonrandom_placebo_v1"
-    ).exists()
 
 
 def test_intraday_only_label_free_query_prunes_target_interval(
@@ -1323,12 +1312,6 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "pair_writer_close",
             "pair_internal_finalize",
             "pair_external_finalize",
-            "placebo_anchor_encode",
-            "placebo_anchor_write",
-            "placebo_order_encode",
-            "placebo_order_write",
-            "placebo_manifest_write",
-            "placebo_data_finalize",
             "pair_stream_prepare",
             "pair_window_enumeration",
             "pair_overlap_lookup",
@@ -1502,10 +1485,6 @@ def test_no_l2_rows_produce_schema_complete_no_evidence_not_zero(
     _FakeScheduler.no_data_codes = {"300001"}
     monkeypatch.setattr(
         "algobench.formal_panel.write_pair_candidates", lambda *_args, **_kwargs: None
-    )
-    monkeypatch.setattr(
-        "algobench.formal_panel.write_placebo_sufficient",
-        lambda *_args, **_kwargs: (),
     )
 
     result = _run(tmp_path, resume=False, dates=(DAY1,))

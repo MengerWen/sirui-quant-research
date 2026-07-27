@@ -26,16 +26,10 @@ from algobench.formal_derived_fragments import (
     CALIBRATION_KIND,
     DERIVED_FRAGMENT_KINDS,
     write_calibration_fragment,
-    write_placebo_fragments,
     validate_derived_scratch_root,
-)
-from algobench.formal_placebo import (
-    empty_placebo_sufficient,
-    read_placebo_sufficient,
 )
 from algobench.paths import (
     formal_calibration_pair_sufficient_root,
-    formal_placebo_sufficient_root,
 )
 
 
@@ -81,14 +75,7 @@ def _fragments(scratch: Path, run_id: str, code: str):
         code=code,
         result=_calibration(code),
     )
-    placebo = write_placebo_fragments(
-        scratch,
-        run_id=run_id,
-        date=DAY,
-        code=code,
-        artifact=empty_placebo_sufficient(),
-    )
-    return (calibration, *placebo)
+    return (calibration,)
 
 
 def test_bucket_is_stable_and_2196_stock_layout_is_bounded() -> None:
@@ -156,7 +143,7 @@ def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
         bucket_count=4,
     )
 
-    assert committed.component_count <= 3 * 4
+    assert committed.component_count <= len(DERIVED_FRAGMENT_KINDS) * 4
     assert committed.manifest_path == formal_day_bucket_root(output, DAY) / (
         "manifest.json"
     )
@@ -175,10 +162,6 @@ def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
     )
     assert restored_calibration.rows.num_rows == 1
     assert metadata["code"] == "000002"
-    restored_placebo = read_placebo_sufficient(
-        formal_placebo_sufficient_root(output, "000002", DAY)
-    )
-    assert restored_placebo.fingerprint == empty_placebo_sufficient().fingerprint
 
 
 def test_bucket_failure_keeps_previous_day_visible_and_failed_fragments(
