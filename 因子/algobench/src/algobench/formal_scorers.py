@@ -83,7 +83,7 @@ class MarketImpactIndex:
     """Causal side/sequence index over one immutable market-impact table."""
 
     frame: pd.DataFrame
-    by_side: Mapping[str, tuple[np.ndarray, np.ndarray]]
+    by_side: Mapping[str, tuple[np.ndarray, np.ndarray, np.ndarray]]
 
     def between(
         self,
@@ -95,7 +95,7 @@ class MarketImpactIndex:
         indexed = self.by_side.get(str(side))
         if indexed is None or upper_exclusive <= lower_exclusive:
             return self.frame.iloc[0:0]
-        sequences, positions = indexed
+        sequences, _, positions = indexed
         left = int(np.searchsorted(sequences, lower_exclusive, side="right"))
         right = int(np.searchsorted(sequences, upper_exclusive, side="left"))
         if left >= right:
@@ -103,29 +103,73 @@ class MarketImpactIndex:
         # Restore source order so exact-tie behaviour matches the legacy mask.
         return self.frame.iloc[np.sort(positions[left:right])]
 
+    def before_action(
+        self,
+        side: str,
+        *,
+        action_seq: int,
+        action_ts_ns: int,
+        lookback_seconds: float,
+        evidence_start_ts_ns: int,
+    ) -> pd.DataFrame:
+        indexed = self.by_side.get(str(side))
+        if indexed is None:
+            return self.frame.iloc[0:0]
+        lookback_ns = round(float(lookback_seconds) * 1_000_000_000)
+        if lookback_ns <= 0:
+            raise ValueError("lookback_seconds must be positive")
+        sequences, timestamps_ns, positions = indexed
+        lower_ts_ns = max(
+            int(action_ts_ns) - lookback_ns,
+            int(evidence_start_ts_ns),
+        )
+        selected = (
+            (sequences < int(action_seq))
+            & (timestamps_ns >= lower_ts_ns)
+            & (timestamps_ns <= int(action_ts_ns))
+        )
+        return self.frame.iloc[np.sort(positions[selected])]
+
     def retained_bytes(self) -> int:
         return int(
-            sum(values.nbytes for indexed in self.by_side.values() for values in indexed)
+            sum(
+                values.nbytes
+                for indexed in self.by_side.values()
+                for values in indexed
+            )
         )
 
 
 def build_market_impact_index(frame: pd.DataFrame) -> MarketImpactIndex | None:
-    if frame.empty or not {"response_side", "shock_seq"}.issubset(frame.columns):
+    if frame.empty or not {
+        "response_side",
+        "shock_seq",
+        "shock_ts",
+    }.issubset(frame.columns):
         return None
     sequences = pd.to_numeric(frame["shock_seq"], errors="coerce").to_numpy(
         dtype=np.float64
     )
     sides = frame["response_side"].astype(str).to_numpy(dtype=object)
     positions = np.arange(len(frame), dtype=np.int64)
-    by_side: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    timestamps_ns = pd.to_datetime(
+        frame["shock_ts"], errors="coerce"
+    ).astype("int64").to_numpy(dtype=np.int64)
+    by_side: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     for side in sorted(set(map(str, sides))):
         selected = positions[(sides == side) & np.isfinite(sequences)]
         order = np.argsort(sequences[selected], kind="stable")
         ordered_positions = selected[order]
         ordered_sequences = sequences[ordered_positions]
+        ordered_timestamps = timestamps_ns[ordered_positions]
         ordered_sequences.setflags(write=False)
+        ordered_timestamps.setflags(write=False)
         ordered_positions.setflags(write=False)
-        by_side[side] = (ordered_sequences, ordered_positions)
+        by_side[side] = (
+            ordered_sequences,
+            ordered_timestamps,
+            ordered_positions,
+        )
     return MarketImpactIndex(frame=frame, by_side=by_side)
 
 
@@ -3858,7 +3902,7 @@ def _response_candidates_for_edge(
     rules: tuple[tuple[str, str, str], ...],
 ) -> list[dict[str, object]]:
     side = str(edge.side)
-    old_submit_seq = int(old.submit_seq)
+    del old
     context = artifacts.pair_stock_context
     response_context = (
         context.response
@@ -3866,15 +3910,36 @@ def _response_candidates_for_edge(
         else None
     )
     frame = artifacts.market_impacts
+    action_ts_ns = int(pd.Timestamp(action_ts).value)
+    response_lookback_seconds = float(
+        getattr(artifacts, "response_lookback_seconds", 1.0)
+    )
+    if not math.isfinite(response_lookback_seconds) or (
+        response_lookback_seconds <= 0
+    ):
+        raise ValueError("response_lookback_seconds must be positive")
+    evidence_start_ts_ns = int(
+        pd.Timestamp.combine(
+            pd.Timestamp(str(artifacts.date)).date(),
+            artifacts.factor_window_spec.evidence_start,
+        ).value
+    )
+    lower_ts_ns = max(
+        action_ts_ns
+        - round(response_lookback_seconds * 1_000_000_000),
+        evidence_start_ts_ns,
+    )
     if isinstance(response_context, ResponseStockContext):
         if not set(column for column, _, _ in rules).issubset(
             response_context.strengths
         ):
             return []
-        selected_positions = response_context.between(
+        selected_positions = response_context.before_action(
             side,
-            lower_exclusive=old_submit_seq,
-            upper_exclusive=int(action_seq),
+            action_seq=int(action_seq),
+            action_ts_ns=action_ts_ns,
+            lookback_seconds=response_context.response_lookback_seconds,
+            evidence_start_ts_ns=response_context.evidence_start_ts_ns,
         )
     else:
         required = {
@@ -3888,20 +3953,25 @@ def _response_candidates_for_edge(
             return []
         impact_index = artifacts.market_impact_index
         if isinstance(impact_index, MarketImpactIndex):
-            selected = impact_index.between(
+            selected = impact_index.before_action(
                 side,
-                lower_exclusive=old_submit_seq,
-                upper_exclusive=int(action_seq),
+                action_seq=int(action_seq),
+                action_ts_ns=action_ts_ns,
+                lookback_seconds=response_lookback_seconds,
+                evidence_start_ts_ns=evidence_start_ts_ns,
             )
         else:
+            shock_sequences = pd.to_numeric(
+                frame["shock_seq"], errors="coerce"
+            )
+            shock_timestamps_ns = pd.to_datetime(
+                frame["shock_ts"], errors="coerce"
+            ).astype("int64")
             selected = frame.loc[
                 frame["response_side"].astype(str).eq(side)
-                & pd.to_numeric(
-                    frame["shock_seq"], errors="coerce"
-                ).gt(old_submit_seq)
-                & pd.to_numeric(
-                    frame["shock_seq"], errors="coerce"
-                ).lt(int(action_seq))
+                & shock_sequences.lt(int(action_seq))
+                & shock_timestamps_ns.ge(lower_ts_ns)
+                & shock_timestamps_ns.le(action_ts_ns)
             ]
     excluded_ids = {int(edge.cancel_order_id), int(edge.replacement_order_id)}
     candidates: list[dict[str, object]] = []

@@ -96,6 +96,7 @@ class ResponseOutputSpec:
 @dataclass(frozen=True)
 class ResponseQueryCacheKey:
     context_identity: int
+    response_lookback_seconds: float
     edge_identity: tuple[object, ...]
     pair_score_bits: int
     kernel_signature: ResponseKernelSignature
@@ -714,6 +715,13 @@ def response_query_cache_key(
 
     return ResponseQueryCacheKey(
         context_identity=id(context),
+        response_lookback_seconds=float(
+            getattr(
+                getattr(context, "response", context),
+                "response_lookback_seconds",
+                1.0,
+            )
+        ),
         edge_identity=(
             int(getattr(edge, "cancel_order_id")),
             int(getattr(edge, "cancel_seq")),
@@ -1365,6 +1373,8 @@ class ResponseStockContext:
     attrs: Mapping[str, object]
     source_order_proven: bool
     block_index: ResponseImpactBlockIndex
+    response_lookback_seconds: float = 1.0
+    evidence_start_ts_ns: int = np.iinfo(np.int64).min
 
     @property
     def event_count(self) -> int:
@@ -1377,29 +1387,47 @@ class ResponseStockContext:
             return self.event_count
         return None
 
-    def between(
+    def before_action(
         self,
         side: str,
         *,
-        lower_exclusive: int,
-        upper_exclusive: int,
+        action_seq: int,
+        action_ts_ns: int,
+        lookback_seconds: float,
+        evidence_start_ts_ns: int,
     ) -> range:
-        if self.side_offset(side) is None or upper_exclusive <= lower_exclusive:
+        if self.side_offset(side) is None:
             return range(0)
+        lookback_ns = round(float(lookback_seconds) * 1_000_000_000)
+        if lookback_ns <= 0:
+            raise ValueError("lookback_seconds must be positive")
+        timestamps_ns = self.shock_timestamps.view(np.int64)
+        lower_ts_ns = max(
+            int(action_ts_ns) - lookback_ns,
+            int(evidence_start_ts_ns),
+        )
         left = int(
             np.searchsorted(
-                self.shock_sequences,
-                int(lower_exclusive),
-                side="right",
-            )
-        )
-        right = int(
-            np.searchsorted(
-                self.shock_sequences,
-                int(upper_exclusive),
+                timestamps_ns,
+                lower_ts_ns,
                 side="left",
             )
         )
+        sequence_right = int(
+            np.searchsorted(
+                self.shock_sequences,
+                int(action_seq),
+                side="left",
+            )
+        )
+        timestamp_right = int(
+            np.searchsorted(
+                timestamps_ns,
+                int(action_ts_ns),
+                side="right",
+            )
+        )
+        right = min(sequence_right, timestamp_right)
         return range(left, right)
 
     def trigger_ids_at(self, event_position: int) -> np.ndarray:
@@ -1467,6 +1495,19 @@ def build_pair_stock_context(
 ) -> PairStockContext:
     """Build exactly one immutable lookup/response context for a stock-day."""
 
+    response_lookback_seconds = float(
+        getattr(artifacts, "response_lookback_seconds", 1.0)
+    )
+    if not math.isfinite(response_lookback_seconds) or (
+        response_lookback_seconds <= 0
+    ):
+        raise ValueError("response_lookback_seconds must be positive")
+    evidence_start_ts_ns = int(
+        pd.Timestamp.combine(
+            pd.Timestamp(str(artifacts.date)).date(),
+            artifacts.factor_window_spec.evidence_start,
+        ).value
+    )
     lifecycle = IntColumnarLookup.from_frame(
         artifacts.lifecycle,
         key_column="order_id",
@@ -1484,6 +1525,8 @@ def build_pair_stock_context(
         date=str(artifacts.date),
         block_size=response_block_size,
         index_budget_bytes=response_index_budget_bytes,
+        response_lookback_seconds=response_lookback_seconds,
+        evidence_start_ts_ns=evidence_start_ts_ns,
     )
     return PairStockContext(
         code=str(artifacts.code),
@@ -1502,6 +1545,8 @@ def _build_response_stock_context(
     date: str,
     block_size: int,
     index_budget_bytes: int,
+    response_lookback_seconds: float,
+    evidence_start_ts_ns: int,
 ) -> ResponseStockContext:
     if frame.empty:
         empty_timestamps = _readonly(
@@ -1540,6 +1585,8 @@ def _build_response_stock_context(
                 block_size=block_size,
                 index_budget_bytes=index_budget_bytes,
             ),
+            response_lookback_seconds=response_lookback_seconds,
+            evidence_start_ts_ns=evidence_start_ts_ns,
         )
     missing = sorted(set(MARKET_IMPACT_COLUMNS).difference(frame.columns))
     if missing:
@@ -1596,6 +1643,15 @@ def _build_response_stock_context(
             dtype="datetime64[ns]"
         )
     )
+    timestamps_ns = shock_timestamps.view(np.int64)
+    if np.any(timestamps_ns == pd.NaT.value):
+        raise ValueError("market impact shock timestamps must be finite")
+    if len(timestamps_ns) > 1 and np.any(
+        timestamps_ns[1:] < timestamps_ns[:-1]
+    ):
+        raise ValueError(
+            "market impact shock timestamps must already be ordered"
+        )
     strength_mapping = MappingProxyType(strengths)
     block_index = ResponseImpactBlockIndex.build(
         shock_timestamps=shock_timestamps,
@@ -1639,6 +1695,8 @@ def _build_response_stock_context(
         attrs=MappingProxyType(dict(frame.attrs)),
         source_order_proven=True,
         block_index=block_index,
+        response_lookback_seconds=response_lookback_seconds,
+        evidence_start_ts_ns=evidence_start_ts_ns,
     )
 
 
@@ -1707,8 +1765,13 @@ class ResponseBatchEvaluator:
             "response_edge_output_upper_bound_pruned": 0,
             "response_queries_avoided": 0,
             "response_query_count": 0,
+            "response_lookback_seconds": (
+                context.response.response_lookback_seconds
+            ),
             "response_selected_impact_rows": 0,
             "response_selected_impact_rows_max": 0,
+            "response_outside_lookback_rejected_count": 0,
+            "response_window_lower_bound_hits": 0,
             "response_fused_scan_seconds": 0.0,
             "response_block_query_seconds": 0.0,
             "response_block_nodes_pushed": 0,
@@ -2110,12 +2173,54 @@ class ResponseBatchEvaluator:
                     self._telemetry["response_queries_avoided"]
                 ) + 1
                 continue
-            impact_positions = response.between(
+            impact_positions = response.before_action(
                 str(sides[edge_position]),
-                lower_exclusive=int(old.submit_seq),
-                upper_exclusive=action_seq,
+                action_seq=action_seq,
+                action_ts_ns=action_ts_ns,
+                lookback_seconds=response.response_lookback_seconds,
+                evidence_start_ts_ns=response.evidence_start_ts_ns,
             )
             selected_impact_rows = len(impact_positions)
+            timestamps_ns = response.shock_timestamps.view(np.int64)
+            lower_ts_ns = max(
+                action_ts_ns
+                - round(
+                    response.response_lookback_seconds
+                    * 1_000_000_000
+                ),
+                response.evidence_start_ts_ns,
+            )
+            evidence_left = int(
+                np.searchsorted(
+                    timestamps_ns,
+                    response.evidence_start_ts_ns,
+                    side="left",
+                )
+            )
+            rejected_before_window = max(
+                0,
+                min(impact_positions.start, impact_positions.stop)
+                - evidence_left,
+            )
+            self._telemetry[
+                "response_outside_lookback_rejected_count"
+            ] = int(
+                self._telemetry[
+                    "response_outside_lookback_rejected_count"
+                ]
+            ) + rejected_before_window
+            if (
+                selected_impact_rows
+                and int(timestamps_ns[impact_positions.start])
+                == lower_ts_ns
+            ):
+                self._telemetry[
+                    "response_window_lower_bound_hits"
+                ] = int(
+                    self._telemetry[
+                        "response_window_lower_bound_hits"
+                    ]
+                ) + 1
             self._telemetry["response_query_count"] = int(
                 self._telemetry["response_query_count"]
             ) + 1

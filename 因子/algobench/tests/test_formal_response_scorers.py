@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -19,7 +20,10 @@ from algobench.formal_impacts import (
     MARKET_IMPACT_SCHEMA_VERSION,
     MARKET_IMPACT_STRENGTH_COLUMNS,
 )
-from algobench.formal_pairing import PAIR_CANDIDATE_COLUMNS, PAIR_CANDIDATE_SCHEMA_VERSION
+from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+)
 from algobench.formal_placebo import (
     ANCHOR_COLUMNS,
     ORDER_COLUMNS,
@@ -108,7 +112,7 @@ def _life(
 
 
 def _edge(new_price: int) -> dict[str, object]:
-    values = {column: None for column in PAIR_CANDIDATE_COLUMNS}
+    values = {column: None for column in PAIR_CANDIDATE_CANONICAL_COLUMNS}
     change = new_price - 100
     values.update(
         {
@@ -134,6 +138,17 @@ def _edge(new_price: int) -> dict[str, object]:
             "cancel_remaining_before": 100.0,
             "cancel_remaining_after": 0.0,
             "replacement_submit_qty": 100.0,
+            "cancel_ord_type": "L",
+            "replacement_ord_type": "L",
+            "replacement_best_opponent_tick_pre": 101.0,
+            "replacement_effective_price_tick_pre": float(new_price),
+            "qty_gate_distance_fraction": 0.0,
+            "qty_log_distance_best": 0.0,
+            "qty_reference_selected": "cancelled",
+            "price_gate_lane": "limit_tick",
+            "price_gate_distance_ticks": float(abs(change)),
+            "replacement_marketability": np.nan,
+            "candidate_gate_config_hash": "test-gate-config",
             "abs_log_qty_ratio_cancelled": 0.0,
             "abs_log_qty_ratio_residual": 0.0,
             "old_price_tick": 100.0,
@@ -224,7 +239,10 @@ def _artifacts(
         lifecycle=lifecycle,
         event_prestate=prestate,
         order_prestate=order_prestate,
-        pair_candidates=pd.DataFrame([_edge(new_price)], columns=PAIR_CANDIDATE_COLUMNS),
+        pair_candidates=pd.DataFrame(
+            [_edge(new_price)],
+            columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
+        ),
         market_impacts=_impact(shock_column),
         historical_baselines=(
             {"response_latency": response_latency_baseline}
@@ -407,7 +425,7 @@ def _two_sided_artifacts() -> SharedArtifacts:
         order_prestate=order_prestate,
         pair_candidates=pd.DataFrame(
             [buy.pair_candidates.iloc[0].to_dict(), sell_edge],
-            columns=PAIR_CANDIDATE_COLUMNS,
+            columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
         ),
         market_impacts=impacts,
         placebo_sufficient=_nonempty_placebo(),
@@ -820,7 +838,10 @@ def _chain_artifacts(
         lifecycle=lifecycle,
         event_prestate=prestate,
         order_prestate=order_prestate,
-        pair_candidates=pd.DataFrame(edges, columns=PAIR_CANDIDATE_COLUMNS),
+        pair_candidates=pd.DataFrame(
+            edges,
+            columns=PAIR_CANDIDATE_CANONICAL_COLUMNS,
+        ),
         market_impacts=pd.concat(impact_frames, ignore_index=True),
     )
 

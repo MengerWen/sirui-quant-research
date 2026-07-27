@@ -389,6 +389,7 @@ class SharedArtifacts:
     factor_window_spec: FactorWindowSpec = field(
         default_factory=default_factor_window_spec
     )
+    response_lookback_seconds: float = 1.0
     exactness_evidence: Mapping[str, object] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -1131,6 +1132,9 @@ def build_shared_artifacts(
                 factor_window_token=window.output_token,
                 factor_window_spec_hash=window.spec_hash,
                 factor_window_spec=window,
+                response_lookback_seconds=(
+                    candidate_gate_config.response_lookback_seconds
+                ),
             )
             from .formal_response_engine import build_pair_stock_context
 
@@ -1290,6 +1294,9 @@ def build_shared_artifacts(
         factor_window_token=window.output_token,
         factor_window_spec_hash=window.spec_hash,
         factor_window_spec=window,
+        response_lookback_seconds=(
+            candidate_gate_config.response_lookback_seconds
+        ),
         exactness_evidence=MappingProxyType(exactness_evidence),
     )
     if pair_stock_context is None:

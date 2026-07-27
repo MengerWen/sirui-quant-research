@@ -1,13 +1,17 @@
 from __future__ import annotations
 
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from algobench.formal_engine import SharedArtifacts
-from algobench.formal_impacts import MARKET_IMPACT_STRENGTH_COLUMNS
+from algobench.formal_impacts import (
+    MARKET_IMPACT_COLUMNS,
+    MARKET_IMPACT_SCHEMA_VERSION,
+    MARKET_IMPACT_STRENGTH_COLUMNS,
+)
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
 from algobench.formal_response_engine import (
     CancelColumnarLookup,
@@ -30,6 +34,7 @@ from algobench.formal_response_engine import (
 from algobench.formal_scorers import (
     _cancel_prestate_map,
     _lifecycle_by_order,
+    _response_action_anchor,
 )
 
 
@@ -63,6 +68,52 @@ def _empty_artifacts() -> SharedArtifacts:
         order_prestate=order_prestate,
         pair_candidates=None,
         market_impacts=pd.DataFrame(),
+    )
+
+
+def _response_boundary_artifacts() -> SharedArtifacts:
+    artifacts = _empty_artifacts()
+    action = pd.Timestamp("2024-01-02 09:30:02")
+    shocks = (
+        (1, pd.Timestamp("2024-01-02 09:29:59.999999999")),
+        (10, action - pd.Timedelta(seconds=1, nanoseconds=1)),
+        (20, action - pd.Timedelta(seconds=1)),
+        (30, action - pd.Timedelta(milliseconds=500)),
+        (40, action),
+        (50, action),
+        (60, action + pd.Timedelta(nanoseconds=1)),
+    )
+    rows = []
+    for position, (shock_seq, shock_ts) in enumerate(shocks):
+        common = {
+            "schema_version": MARKET_IMPACT_SCHEMA_VERSION,
+            "date": artifacts.date,
+            "code": artifacts.code,
+            "channel_no": 1,
+            "shock_seq": shock_seq,
+            "shock_ts": shock_ts,
+            "shock_event_pos": position,
+            "shock_etype": "order",
+            "trigger_order_ids": (),
+            **{
+                column: 0.0
+                for column in MARKET_IMPACT_STRENGTH_COLUMNS
+            },
+            "normal_trade_qty": 0.0,
+            "visible_trade_depth": 0.0,
+            "short_volatility": 0.0,
+            "normal_volatility": 0.0,
+        }
+        for side in ("B", "S"):
+            rows.append({**common, "response_side": side})
+    return SharedArtifacts(
+        **{
+            **artifacts.__dict__,
+            "market_impacts": pd.DataFrame(
+                rows, columns=MARKET_IMPACT_COLUMNS
+            ),
+            "response_lookback_seconds": 1.0,
+        }
     )
 
 
@@ -150,12 +201,76 @@ def test_response_modes_and_telemetry_are_explicit():
                 telemetry["response_block_index_fallback_reason"]
                 == "empty_response_context"
             )
+        assert telemetry["response_lookback_seconds"] == 1.0
+        assert telemetry["response_selected_impact_rows"] == 0
+        assert telemetry["response_outside_lookback_rejected_count"] == 0
+        assert telemetry["response_window_lower_bound_hits"] == 0
 
     with pytest.raises(ValueError, match="response execution mode"):
         ResponseBatchEvaluator(
             context=context,
             plan=ResponseReductionPlan(),
             execution_mode="shadow",
+        )
+
+
+def test_response_context_before_action_has_exact_one_second_boundaries():
+    context = build_pair_stock_context(
+        _response_boundary_artifacts()
+    ).response
+    action = pd.Timestamp("2024-01-02 09:30:02")
+
+    selected = context.before_action(
+        "B",
+        action_seq=50,
+        action_ts_ns=action.value,
+        lookback_seconds=1.0,
+        evidence_start_ts_ns=pd.Timestamp(
+            "2024-01-02 09:30:00"
+        ).value,
+    )
+
+    assert context.shock_sequences[list(selected)].tolist() == [20, 30, 40]
+
+
+@pytest.mark.parametrize(
+    ("cancel_seq", "replacement_seq", "expected_seq", "expected_ts"),
+    (
+        (50, 60, 50, "2024-01-02 09:30:02"),
+        (60, 50, 50, "2024-01-02 09:30:02"),
+    ),
+)
+def test_response_action_anchor_uses_first_cancel_or_replacement(
+    cancel_seq, replacement_seq, expected_seq, expected_ts
+):
+    edge = SimpleNamespace(
+        cancel_seq=cancel_seq,
+        cancel_ts=pd.Timestamp("2024-01-02 09:30:02"),
+        replacement_submit_seq=replacement_seq,
+        replacement_submit_ts=pd.Timestamp("2024-01-02 09:30:02"),
+    )
+
+    assert _response_action_anchor(edge) == (
+        expected_seq,
+        pd.Timestamp(expected_ts),
+    )
+
+
+def test_response_context_rejects_nonmonotonic_shock_timestamps():
+    artifacts = _response_boundary_artifacts()
+    impacts = artifacts.market_impacts.copy()
+    impacts.loc[
+        impacts["shock_seq"].eq(30), "shock_ts"
+    ] = pd.Timestamp("2024-01-02 09:30:00.500")
+
+    with pytest.raises(ValueError, match="timestamps must already be ordered"):
+        build_pair_stock_context(
+            SharedArtifacts(
+                **{
+                    **artifacts.__dict__,
+                    "market_impacts": impacts,
+                }
+            )
         )
 
 
