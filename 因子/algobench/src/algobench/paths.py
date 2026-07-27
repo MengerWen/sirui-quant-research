@@ -438,6 +438,16 @@ def formal_calibration_pair_sufficient_root(
     )
 
 
+def formal_candidate_gate_calibration_root(output_root: str | Path) -> Path:
+    """Return the placebo-free candidate-gate calibration artifact root."""
+
+    return (
+        Path(output_root)
+        / "candidate_gate_calibration"
+        / "candidate_gate_calibration_v1"
+    )
+
+
 def formal_derived_day_bucket_root(
     output_root: str | Path,
     date: str,

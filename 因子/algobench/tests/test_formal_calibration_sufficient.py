@@ -22,6 +22,7 @@ from algobench.formal_calibration_sufficient import (
 )
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    PAIR_CANDIDATE_ARROW_SCHEMA_V3,
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -104,10 +105,25 @@ def _columnar_fixture() -> tuple[pd.DataFrame, pa.RecordBatch]:
     frame["cancel_remaining_before"] = frame["cancel_event_qty"]
     frame["old_price_tick"] = 100.0
     frame["directed_price_change_ticks"] = frame["abs_price_diff_ticks"]
+    frame["cancel_ord_type"] = "L"
+    frame["replacement_ord_type"] = "L"
+    frame["replacement_best_opponent_tick_pre"] = 200.0
+    frame["replacement_effective_price_tick_pre"] = (
+        frame["old_price_tick"] + frame["directed_price_change_ticks"]
+    )
+    frame["qty_gate_distance_fraction"] = (
+        frame["replacement_submit_qty"] / frame["cancel_event_qty"] - 1.0
+    ).abs()
+    frame["qty_log_distance_best"] = frame["abs_log_qty_ratio_cancelled"]
+    frame["qty_reference_selected"] = "cancelled"
+    frame["price_gate_lane"] = "limit_tick"
+    frame["price_gate_distance_ticks"] = frame["abs_price_diff_ticks"]
+    frame["replacement_marketability"] = 0.0
+    frame["candidate_gate_config_hash"] = "a" * 64
     base = frame.loc[:, list(PAIR_CANDIDATE_BASE_COLUMNS)]
     table = pa.Table.from_pandas(
         base,
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
         preserve_index=False,
         safe=True,
     )
@@ -278,6 +294,9 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
                 "ord_type": "L",
                 "submit_price_tick": 100.0,
                 "submit_qty": 100.0,
+                "pre_best_bid_tick": 99.0,
+                "pre_best_ask_tick": 1000.0,
+                "effective_price_tick_pre": 100.0,
                 "trade_events": [],
                 "cancel_events": [
                     {"seq": 10, "ts": start + pd.Timedelta(milliseconds=10), "qty": 100.0, "remaining_before": 100.0, "remaining_after": 0.0}
@@ -293,8 +312,11 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
                     "submit_ts": start + pd.Timedelta(milliseconds=10 + order_id),
                     "side": "B",
                     "ord_type": "L",
-                    "submit_price_tick": 100.0 + order_id,
-                    "submit_qty": 80.0 + order_id,
+                        "submit_price_tick": 100.0 + order_id,
+                        "submit_qty": 80.0 + order_id,
+                        "pre_best_bid_tick": 99.0,
+                        "pre_best_ask_tick": 1000.0,
+                        "effective_price_tick_pre": 100.0 + order_id,
                     "trade_events": [],
                     "cancel_events": [],
                 }

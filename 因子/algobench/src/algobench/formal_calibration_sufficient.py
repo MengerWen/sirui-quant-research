@@ -85,6 +85,42 @@ IDENTITY_COLUMNS = ("date", "code", "cancel_order_id", "cancel_seq")
 _FORBIDDEN_COLUMN = re.compile(
     r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))", re.IGNORECASE
 )
+GATE_CALIBRATION_COLUMNS = (
+    "date",
+    "code",
+    "cancel_order_id",
+    "cancel_seq",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "sequence_mode",
+    "qty_gate_distance_fraction",
+    "qty_reference_selected",
+    "price_gate_lane",
+    "price_gate_distance_ticks",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+)
+GATE_CALIBRATION_OPTIONAL_COLUMNS = (
+    "liquidity_group",
+    "cancel_ts",
+    "replacement_submit_ts",
+)
+
+
+def validate_gate_calibration_columns(columns: Mapping[str, object] | Any) -> None:
+    """Reject label-bearing or incomplete schemas before reading row data."""
+
+    if isinstance(columns, (pd.Index, list, tuple, set, frozenset)):
+        source = columns
+    else:
+        source = getattr(columns, "names", columns)
+    names = tuple(str(value) for value in source)
+    forbidden = sorted(name for name in names if _FORBIDDEN_COLUMN.search(name))
+    if forbidden:
+        raise ValueError(f"forbidden label/return/target/IC columns: {forbidden}")
+    missing = sorted(set(GATE_CALIBRATION_COLUMNS) - set(names))
+    if missing:
+        raise KeyError(f"candidate table is missing gate calibration columns: {missing}")
 
 
 @dataclass
