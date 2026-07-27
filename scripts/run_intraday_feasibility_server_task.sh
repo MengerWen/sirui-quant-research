@@ -214,7 +214,11 @@ run_panel() {
   local phase="$1"
   local train_mode="$2"
   local pair_mode="$3"
+  local response_mode=fused_scan
   shift 3
+  if [[ "$phase" = evaluation ]]; then
+    response_mode=optimized
+  fi
   local label_arg=--no-build-labels
   if [[ "$BUILD_LABELS" = true ]]; then label_arg=--build-labels; fi
   python -u scripts/run_formal_panel.py \
@@ -225,7 +229,7 @@ run_panel() {
     --train-artifact-mode "$train_mode" \
     --pair-scoring-mode "$pair_mode" \
     --event-replay-mode fused \
-    --response-execution-mode fused_scan \
+    --response-execution-mode "$response_mode" \
     "${study_args[@]}" \
     "$label_arg" \
     --output-root "$ALGOBENCH_ROOT" \

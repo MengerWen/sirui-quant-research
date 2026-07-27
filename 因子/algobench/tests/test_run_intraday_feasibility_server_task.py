@@ -41,6 +41,10 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert 'die "evaluation_smoke requires a canary manifest"' in text
     assert 'die "frozen_single_day date is frozen"' in text
     assert 'die "frozen_single_day cannot build labels"' in text
+    assert "local response_mode=fused_scan" in text
+    assert 'if [[ "$phase" = evaluation ]]; then' in text
+    assert "response_mode=optimized" in text
+    assert '--response-execution-mode "$response_mode"' in text
     assert (
         'run_panel evaluation sufficient stream \\\n'
         '      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \\\n'
