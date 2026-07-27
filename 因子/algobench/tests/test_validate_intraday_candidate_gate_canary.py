@@ -101,6 +101,8 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
 
 def test_validator_accepts_valid_v3_gate_and_response_canary(tmp_path: Path) -> None:
     module = _module()
+    assert module.CANARY_MAX_PAIR_ROWS == 10_000_000
+    assert module.CANARY_MAX_PAIR_BYTES == 536_870_912
     output, study, component = _fixture(tmp_path)
     payload = module.validate(output, study)
     assert payload["status"] == "pass"

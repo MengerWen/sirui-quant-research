@@ -34,6 +34,8 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert "output root already exists without launcher ownership" in text
     assert '[[ "$NO_RESUME" -eq 1 ]]' in text
     assert "--resume) die" in text
+    assert "--canary-debug-max-rows 10000000" in text
+    assert "--canary-debug-max-bytes 536870912" in text
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")

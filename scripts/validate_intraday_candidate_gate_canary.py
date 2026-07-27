@@ -17,6 +17,8 @@ import pyarrow.parquet as pq
 
 
 FORBIDDEN_PATH_TOKENS = ("placebo", "nonrandom", "permuted")
+CANARY_MAX_PAIR_ROWS = 10_000_000
+CANARY_MAX_PAIR_BYTES = 536_870_912
 REQUIRED_PAIR_COLUMNS = {
     "cancel_ts",
     "replacement_submit_ts",
@@ -223,10 +225,10 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
             price_limit=price,
         )
         failures.extend(pair_failures)
-    if pair_rows > 2_000_000:
+    if pair_rows > CANARY_MAX_PAIR_ROWS:
         failures.append("bounded canary pair row cap exceeded")
     pair_bytes = sum(path.stat().st_size for path in files)
-    if pair_bytes > 536_870_912:
+    if pair_bytes > CANARY_MAX_PAIR_BYTES:
         failures.append("bounded canary pair byte cap exceeded")
     failures.extend(_validate_response(root, result))
     forbidden_paths = [

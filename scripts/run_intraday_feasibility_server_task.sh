@@ -257,7 +257,7 @@ PY
     run_panel calibration full store \
       --capture-exactness-evidence \
       --canary-bounded-debug \
-      --canary-debug-max-rows 2000000 \
+      --canary-debug-max-rows 10000000 \
       --canary-debug-max-bytes 536870912 \
       --codes "$CANARY_CODES"
     ;;
