@@ -60,6 +60,9 @@ class StudyPhase:
     train_artifact_mode: str
     pair_scoring_mode: str
     event_replay_mode: str
+    gate_sweep_mode: bool = False
+    gate_sweep_quantity_gate_fraction: float | None = None
+    gate_sweep_limit_price_gate_ticks: int | None = None
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,11 @@ class FormalStudyConfig:
     resources: Mapping[str, object]
     scope_change: Mapping[str, object]
     scope_inventory: StudyScopeInventory
+    pair_schema: str | None
+    candidate_gate_schema: str | None
+    frozen_parameter_schema: str | None
+    candidate_pairing: Mapping[str, object]
+    response_lookback_seconds: float | None
     config_hash: str
     source_path: Path
 
@@ -151,18 +159,24 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         active_window_tokens=active_window_tokens,
         reference_evaluation_ids=EXPECTED_EVALUATIONS,
     )
-    if len(selection.base_active_records) != 201:
+    study_id = _text(raw, "study_id")
+    is_intraday_feasibility_v2 = (
+        study_id == "formal_logic_intraday_feasibility_2026q2_v2"
+    )
+    expected_inventory = (
+        (
+            177,
+            12,
+            ("ctrl05", "f08", "f09", "f39", "f48", "f49", "f50", "f53"),
+        )
+        if is_intraday_feasibility_v2
+        else (177, 12, ("f08", "f09", "f48", "f49", "f50", "f53"))
+    )
+    if len(selection.base_active_records) != expected_inventory[0]:
         raise ValueError("formal Q2 base-active registry count is not frozen")
-    if len(selection.excluded_records) != 27:
+    if len(selection.excluded_records) != expected_inventory[1]:
         raise ValueError("formal Q2 factor-exclusion count is not frozen")
-    if selection.excluded_base_factor_ids != (
-        "f08",
-        "f09",
-        "f48",
-        "f49",
-        "f50",
-        "f53",
-    ):
+    if selection.excluded_base_factor_ids != expected_inventory[2]:
         raise ValueError("formal Q2 factor-exclusion identities are not frozen")
     if (
         scope_inventory.base_active_records
@@ -204,11 +218,70 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         }
         if dict(scope_change) != expected_scope:
             raise ValueError("intraday scope_change contract mismatch")
+    candidate_pairing: Mapping[str, object] = MappingProxyType({})
+    pair_schema = None
+    candidate_gate_schema = None
+    frozen_parameter_schema = None
+    response_lookback_seconds = None
+    if is_intraday_feasibility_v2:
+        pair_schema = _text(raw, "pair_schema")
+        candidate_gate_schema = _text(raw, "candidate_gate_schema")
+        frozen_parameter_schema = _text(raw, "frozen_parameter_schema")
+        if (
+            pair_schema,
+            candidate_gate_schema,
+            frozen_parameter_schema,
+        ) != (
+            "pair_candidates_v3",
+            "candidate_gate_calibration_v1",
+            "formal_kernel_params_intraday_gate_v2",
+        ):
+            raise ValueError("intraday feasibility schema contract mismatch")
+        pairing_raw = raw.get("candidate_pairing")
+        response_raw = raw.get("response")
+        if not isinstance(pairing_raw, Mapping) or not isinstance(
+            response_raw, Mapping
+        ):
+            raise ValueError("intraday feasibility gate/response contract is missing")
+        if pairing_raw.get("pair_candidate_window_seconds") != 3.0:
+            raise ValueError("intraday feasibility pair horizon must be 3 seconds")
+        if pairing_raw.get("pair_candidate_window_events") is not None:
+            raise ValueError("intraday feasibility event horizon must be null")
+        if pairing_raw.get("quantity_gate_fraction") != "pending_calibration":
+            raise ValueError("study quantity gate must remain pending until frozen")
+        if pairing_raw.get("limit_price_gate_ticks") != "pending_calibration":
+            raise ValueError("study price gate must remain pending until frozen")
+        if pairing_raw.get("sequence") != "seq_both":
+            raise ValueError("intraday feasibility sequence must be seq_both")
+        response_lookback_seconds = float(
+            response_raw.get("response_lookback_seconds", float("nan"))
+        )
+        if response_lookback_seconds != 1.0:
+            raise ValueError("intraday feasibility response lookback must be 1 second")
+        if response_raw.get("action_anchor") != (
+            "first_of_cancel_or_replacement_submit"
+        ):
+            raise ValueError("intraday feasibility response action anchor mismatch")
+        if not calibration.gate_sweep_mode:
+            raise ValueError("pending gates require calibration gate-sweep mode")
+        if (
+            calibration.gate_sweep_quantity_gate_fraction,
+            calibration.gate_sweep_limit_price_gate_ticks,
+        ) != (1.0, 10):
+            raise ValueError("calibration gate-sweep upper bounds are not frozen")
+        if evaluation.gate_sweep_mode:
+            raise ValueError("evaluation cannot run in gate-sweep mode")
+        if raw.get("factor_window_id") != "open3m_v1":
+            raise ValueError("intraday feasibility factor window mismatch")
+        window = specs.factor_windows["open3m_v1"]
+        if window.evidence_end_exclusive.isoformat() != "09:33:00":
+            raise ValueError("intraday factor evidence must end at 09:33")
+        candidate_pairing = MappingProxyType(dict(pairing_raw))
     encoded = json.dumps(
         raw, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
     return FormalStudyConfig(
-        study_id=_text(raw, "study_id"),
+        study_id=study_id,
         calibration=calibration,
         evaluation=evaluation,
         price_margin_end=expected_margin_end,
@@ -220,6 +293,11 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         resources=MappingProxyType(dict(resources)),
         scope_change=MappingProxyType(dict(scope_change)),
         scope_inventory=scope_inventory,
+        pair_schema=pair_schema,
+        candidate_gate_schema=candidate_gate_schema,
+        frozen_parameter_schema=frozen_parameter_schema,
+        candidate_pairing=candidate_pairing,
+        response_lookback_seconds=response_lookback_seconds,
         config_hash=hashlib.sha256(encoded).hexdigest(),
         source_path=source,
     )
@@ -275,6 +353,13 @@ def _phase(value: object, *, expected_phase: str) -> StudyPhase:
         train_artifact_mode=_text(value, "train_artifact_mode"),
         pair_scoring_mode=_text(value, "pair_scoring_mode"),
         event_replay_mode=_text(value, "event_replay_mode"),
+        gate_sweep_mode=bool(value.get("gate_sweep_mode", False)),
+        gate_sweep_quantity_gate_fraction=_optional_float(
+            value.get("gate_sweep_quantity_gate_fraction")
+        ),
+        gate_sweep_limit_price_gate_ticks=_optional_int(
+            value.get("gate_sweep_limit_price_gate_ticks")
+        ),
     )
     if phase.phase != expected_phase:
         raise ValueError(f"study phase identity mismatch: {phase.phase!r}")
@@ -298,3 +383,19 @@ def _text(mapping: Mapping[str, object], key: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{key} must be a non-empty string")
     return value.strip()
+
+
+def _optional_float(value: object) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("gate-sweep quantity upper bound must be numeric")
+    return float(value)
+
+
+def _optional_int(value: object) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("gate-sweep price upper bound must be an integer")
+    return int(value)

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import sys
 
 import pytest
+import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -381,6 +382,97 @@ def _stub_panel_execution(module, monkeypatch) -> None:
     )
 
 
+def _write_v2_gate_bundle(module, root: Path) -> tuple[Path, object]:
+    evaluation_config = (
+        REPO_ROOT
+        / "因子"
+        / "algobench"
+        / "configs"
+        / "formal_evaluation_intraday_2026q2_v1.yaml"
+    )
+    window = module.load_formal_evaluation_specs(
+        evaluation_config
+    ).factor_windows["open3m_v1"]
+    gate = module.CandidateGateConfig(
+        pair_horizon_seconds=3.0,
+        event_horizon=None,
+        quantity_gate_fraction=0.2,
+        limit_price_gate_ticks=3,
+        response_lookback_seconds=1.0,
+    )
+    path = root / "parameters.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": "formal_kernel_params_intraday_gate_v2",
+                "study_id": "formal_logic_intraday_feasibility_2026q2_v2",
+                "pair_schema": "pair_candidates_v3",
+                "candidate_gate_schema": "candidate_gate_calibration_v1",
+                "factor_window_id": window.window_id,
+                "factor_window_token": window.output_token,
+                "factor_window_spec_hash": window.spec_hash,
+                "revision": "a" * 40,
+                "candidate_gate": {
+                    "pair_candidate_window_seconds": 3.0,
+                    "pair_candidate_window_events": None,
+                    "quantity_gate_fraction": 0.2,
+                    "limit_price_gate_ticks": 3,
+                    "response_lookback_seconds": 1.0,
+                },
+                "candidate_gate_config_hash": gate.config_hash,
+                "parameters": {
+                    "theta_wall_seconds": 0.25,
+                    "theta_events": 4.0,
+                    "theta_qty": 0.1,
+                    "theta_price_ticks": 1.5,
+                    "theta_bbo_ticks": 2.0,
+                    "theta_marketability_ticks": 2.5,
+                },
+                "calibration": {
+                    "return_labels_read": False,
+                    "placebo_read": False,
+                },
+                "provenance": {"candidate_hash": "b" * 64},
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+    return path, gate
+
+
+def _v2_study_arguments(module, *, phase: str, scratch: Path) -> list[str]:
+    config_root = REPO_ROOT / "因子" / "algobench" / "configs"
+    is_calibration = phase == "calibration"
+    return [
+        "--study-config",
+        str(config_root / "formal_logic_intraday_feasibility_2026q2_v2.yaml"),
+        "--evaluation-config",
+        str(config_root / "formal_evaluation_intraday_2026q2_v1.yaml"),
+        "--registry",
+        str(REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"),
+        "--phase",
+        phase,
+        "--start",
+        "2026-03-23" if is_calibration else "2026-04-01",
+        "--end",
+        "2026-03-27" if is_calibration else "2026-06-30",
+        "--train-artifact-mode",
+        "sufficient",
+        "--pair-scoring-mode",
+        "stream",
+        "--event-replay-mode",
+        "fused",
+        "--compute-queue-depth",
+        "32",
+        "--evaluation-id",
+        "intraday_open3m_vwap0944_0945_v1",
+        "--derived-scratch-root",
+        str(scratch),
+    ]
+
+
 def test_cli_evaluation_rejects_missing_frozen_parameters_before_runner(
     tmp_path,
     monkeypatch,
@@ -444,3 +536,84 @@ def test_cli_evaluation_rejects_invalid_frozen_parameter_bundle_before_runner(
     finally:
         if parameter_path.exists():
             parameter_path.chmod(0o666)
+
+
+def test_v2_calibration_uses_explicit_sweep_gate_and_never_builds_labels(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda *_args, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=(),
+                window_runs={},
+                label_runs={},
+                scheduler_run=None,
+            )
+        ),
+    )
+    arguments = _v2_study_arguments(
+        module,
+        phase="calibration",
+        scratch=tmp_path / "scratch",
+    )
+    arguments.append("--no-build-labels")
+
+    assert module.main(arguments) == 0
+    gate = captured["candidate_gate_configs_by_window"]["open3m_v1"]
+    assert gate.pair_horizon_seconds == 3.0
+    assert gate.event_horizon is None
+    assert gate.quantity_gate_fraction == 1.0
+    assert gate.limit_price_gate_ticks == 10
+    assert gate.response_lookback_seconds == 1.0
+    assert captured["build_labels"] is False
+    assert captured["frozen_parameters_by_window"] is None
+
+
+def test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    bundle_path, expected_gate = _write_v2_gate_bundle(
+        module, tmp_path / "frozen"
+    )
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda *_args, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=(),
+                window_runs={},
+                label_runs={},
+                scheduler_run=None,
+            )
+        ),
+    )
+    arguments = _v2_study_arguments(
+        module,
+        phase="evaluation",
+        scratch=tmp_path / "scratch",
+    )
+    arguments.extend(("--frozen-parameters-root", str(bundle_path.parent)))
+
+    assert module.main(arguments) == 0
+    assert captured["frozen_parameters_by_window"] == {
+        "open3m_v1": bundle_path.resolve()
+    }
+    assert (
+        captured["candidate_gate_configs_by_window"]["open3m_v1"]
+        == expected_gate
+    )
+    assert captured["frozen_gate_bundle_hashes_by_window"]["open3m_v1"] == (
+        hashlib.sha256(bundle_path.read_bytes()).hexdigest()
+    )

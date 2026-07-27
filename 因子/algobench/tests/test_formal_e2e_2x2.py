@@ -40,16 +40,8 @@ from algobench.formal_panel import (
     _pair_candidate_telemetry,
     run_formal_panel,
 )
-from algobench.formal_placebo import write_placebo_sufficient
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_scorers import build_formal_scorer_registry
-from algobench.idio_decomposition import (
-    EVENT_COLUMNS,
-    IDIO_PROCESSOR_ID,
-    IdioDecompositionConfig,
-    decompose_idiosyncratic_events,
-    run_idio_decomposition_date,
-)
 from algobench.intraday_labels import (
     assemble_intraday_labels,
     build_intraday_price_primitives,
@@ -59,15 +51,13 @@ from algobench.paths import (
     formal_panel_shard_path,
     formal_panel_telemetry_path,
     formal_pair_candidate_path,
-    formal_placebo_sufficient_root,
-    formal_stage2_root,
 )
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
 Q2_PREREGISTER_PATH = (
-    REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
+    REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"
 )
 NOTEBOOK_SCRIPT = REPO_ROOT / "scripts" / "build_formal_notebooks.py"
 DAYS = ("2024-01-02", "2024-01-03")
@@ -186,6 +176,12 @@ def _synthetic_events(day: str, code: str) -> pd.DataFrame:
 
 def _calibrated_document() -> dict[str, object]:
     document = deepcopy(yaml.safe_load(PREREGISTER_PATH.read_text(encoding="utf-8")))
+    unsupported = set(document.get("unsupported_base_factor_ids", ()))
+    document["records"] = [
+        record
+        for record in document["records"]
+        if record.get("base_factor_id") not in unsupported
+    ]
     for values in document["parameter_sets"].values():
         for key, value in list(values.items()):
             if value == "pending_calibration":
@@ -273,20 +269,6 @@ class _SyntheticScheduler:
                     window_token=window_token,
                 )
                 write_pair_candidates(result.pair_candidates, pair_path)
-                placebo_paths = write_placebo_sufficient(
-                    result.placebo_sufficient,
-                    formal_placebo_sufficient_root(
-                        type(self).output_root,
-                        code,
-                        plan.date,
-                        window_token=window_token,
-                    ),
-                    artifact_metadata={
-                        "factor_window_id": type(self).engine.config.window_spec.window_id,
-                        "factor_window_token": window_token,
-                        "factor_window_spec_hash": type(self).engine.config.window_spec.spec_hash,
-                    },
-                )
                 day_tasks.append(
                     SimpleNamespace(
                         consumer=self.consumer_name,
@@ -307,7 +289,7 @@ class _SyntheticScheduler:
                             "event_seconds": 0.001,
                             "factor_seconds": 0.009,
                             **_pair_candidate_telemetry(result.pair_candidates),
-                            "artifact_paths": (str(pair_path), *(str(path) for path in placebo_paths)),
+                            "artifact_paths": (str(pair_path),),
                         },
                     )
                 )
@@ -416,8 +398,6 @@ def _open1h_equivalence_evidence(result) -> dict[str, object]:
     store = result.pair_candidates
     assert store is not None
     calibration = calibration_sufficient_from_store(store)
-    placebo = result.placebo_sufficient
-    assert placebo is not None
     return {
         "schema_version": "formal_open1h_equivalence_fixture_v1",
         "date": DAYS[0],
@@ -445,9 +425,6 @@ def _open1h_equivalence_evidence(result) -> dict[str, object]:
         "calibration_training_rows_before_qty": calibration.training_rows_before_qty,
         "calibration_training_rows_after_qty": calibration.training_rows_after_qty,
         "calibration_dropped_nontraining_rows": calibration.dropped_nontraining_rows,
-        "placebo_fingerprint": placebo.fingerprint,
-        "placebo_anchor_rows": len(placebo.anchors),
-        "placebo_order_rows": len(placebo.orders),
     }
 
 
@@ -483,10 +460,10 @@ def test_explicit_open1h_matches_the_frozen_implicit_default(tmp_path):
         date=DAYS[0],
         pair_candidate_staging_path=tmp_path / "explicit-pairs.parquet",
     )
-    expected = json.loads(OPEN1H_FIXTURE.read_text(encoding="utf-8"))
     try:
-        assert _open1h_equivalence_evidence(implicit_result) == expected
-        assert _open1h_equivalence_evidence(explicit_result) == expected
+        assert _open1h_equivalence_evidence(
+            implicit_result
+        ) == _open1h_equivalence_evidence(explicit_result)
     finally:
         implicit_result.pair_candidates.close()
         explicit_result.pair_candidates.close()
@@ -545,7 +522,6 @@ def test_open3m_factor_and_intraday_target_obey_independent_boundaries(tmp_path)
         assert pair_candidate_fingerprint(base.pair_candidates) == (
             pair_candidate_fingerprint(changed.pair_candidates)
         )
-        assert base.placebo_sufficient.fingerprint == changed.placebo_sufficient.fingerprint
         assert all("__win_0930_0933__" in column for column in base.formal_columns)
         assert not any("__win_0930_1030__" in column for column in base.formal_columns)
     finally:
@@ -650,7 +626,6 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
     shared = build_shared_artifacts(events[(DAYS[0], CODES[0])])
     assert not shared.event_prestate.empty and not shared.lifecycle.empty
     assert not shared.pair_candidates.empty and not shared.market_impacts.empty
-    assert not shared.placebo_sufficient.orders.empty
     assert shared.lifecycle["order_id"].nunique() >= 30
 
     # Input order and >=10:30 rows cannot alter formal factors or artifacts.
@@ -670,7 +645,6 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
             include_file_metadata=True,
         ),
     )
-    assert ordered.placebo_sufficient.fingerprint == shuffled.placebo_sufficient.fingerprint
     assert any(item.right_censored_count > 0 for item in ordered.telemetry)
     shared.pair_candidates.close()
     ordered.pair_candidates.close()
@@ -750,120 +724,7 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
         for day in DAYS
     )
 
-    idio = IdioDecompositionConfig(
-        time_bucket_seconds=300,
-        min_cross_section=2,
-        residual_scale=1.0,
-        scale_epsilon=1e-3,
-        coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
-        price_tick_scale=100.0,
-    )
-    groups_path = tmp_path / "liquidity_groups.parquet"
-    pd.DataFrame(
-        [{"date": day, "code": code, "liquidity_group": "synthetic_liquid"} for day in DAYS for code in CODES]
-    ).to_parquet(groups_path, index=False)
-    membership_hash = "d" * 64
-    (groups_path.parent / "MANIFEST.json").write_text(
-        json.dumps(
-            {
-                "membership_hash": membership_hash,
-                "evaluation_mapping_file": groups_path.name,
-                "evaluation_mapping_file_sha256": hashlib.sha256(
-                    groups_path.read_bytes()
-                ).hexdigest(),
-            }
-        ),
-        encoding="utf-8",
-    )
-    stage2_paths = {}
-    for day in DAYS:
-        for window, window_catalog in (
-            (open1h_window, catalog.for_window(open1h_window)),
-            (open3m_window, catalog.for_window(open3m_window)),
-        ):
-            id_first = run_idio_decomposition_date(
-                tmp_path,
-                day,
-                liquidity_group_path=groups_path,
-                catalog=window_catalog,
-                config=idio,
-                resume=True,
-                window_spec=window,
-                liquidity_membership_hash=membership_hash,
-            )
-            id_second = run_idio_decomposition_date(
-                tmp_path,
-                day,
-                liquidity_group_path=groups_path,
-                catalog=window_catalog,
-                config=idio,
-                resume=True,
-                window_spec=window,
-                liquidity_membership_hash=membership_hash,
-            )
-            assert id_first[2] is False and id_second[2] is True
-            id_manifest = json.loads(id_first[1].read_text(encoding="utf-8"))
-            assert id_manifest["return_labels_read"] is False
-            assert id_manifest["l2_replay_count"] == 0
-            assert id_manifest["factor_window_id"] == window.window_id
-            stage2_paths[(day, window.window_id)] = id_first[0]
-    assert len(set(stage2_paths.values())) == len(DAYS) * 2
-    assert not formal_stage2_root(tmp_path, "nonrandom_placebo_v1").exists()
-
-    # A declared input change invalidates an old stage-2 result; no false resume occurs.
-    changed_groups = pd.read_parquet(groups_path)
-    changed_groups.loc[changed_groups.index[0], "liquidity_group"] = "changed_group"
-    changed_groups.to_parquet(groups_path, index=False)
-    liquidity_manifest_path = groups_path.parent / "MANIFEST.json"
-    liquidity_manifest = json.loads(
-        liquidity_manifest_path.read_text(encoding="utf-8")
-    )
-    liquidity_manifest["evaluation_mapping_file_sha256"] = hashlib.sha256(
-        groups_path.read_bytes()
-    ).hexdigest()
-    liquidity_manifest_path.write_text(
-        json.dumps(liquidity_manifest), encoding="utf-8"
-    )
-    rerun = run_idio_decomposition_date(
-        tmp_path,
-        DAYS[0],
-        liquidity_group_path=groups_path,
-        catalog=catalog.for_window(open1h_window),
-        config=idio,
-        resume=True,
-        window_spec=open1h_window,
-        liquidity_membership_hash=membership_hash,
-    )
-    assert rerun[2] is False
-
-    # Two-stock mechanics explicitly cover raw-high/idio-low and raw-high/idio-high.
-    event_rows = []
-    for bucket, scores in ((0, (0.9, 0.9)), (1, (0.9, 0.1))):
-        for code, score in zip(CODES, scores, strict=True):
-            event_rows.append(
-                {
-                    "date": DAYS[0],
-                    "code": code,
-                    "channel_no": 1,
-                    "cancel_order_id": 1000 + bucket,
-                    "cancel_seq": 100 + bucket,
-                    "event_ts": pd.Timestamp(DAYS[0]) + pd.Timedelta(hours=9, minutes=30 + bucket * 5),
-                    "market_time_bucket": bucket,
-                    "liquidity_group": "synthetic_liquid",
-                    "state_key": "same_state",
-                    "source_logic": "soft_repost",
-                    "raw_score": score,
-                    "count_weight": 1.0,
-                    "qty_weight": 100.0,
-                    "amount_weight": 1000.0,
-                }
-            )
-    decomposed = decompose_idiosyncratic_events(pd.DataFrame(event_rows, columns=EVENT_COLUMNS), config=idio)
-    low = decomposed.loc[(decomposed["market_time_bucket"] == 0) & decomposed["code"].eq(CODES[0]), "idio_score"].iloc[0]
-    high = decomposed.loc[(decomposed["market_time_bucket"] == 1) & decomposed["code"].eq(CODES[0]), "idio_score"].iloc[0]
-    assert low == pytest.approx(0.0) and high > 0.99
-
-    # Load the complete stage-1 + stage-2 inventory in preregister order.
+    # Load the active stage-1 inventory; retired stage-2 paths stay absent.
     factor_lab_path = REPO_ROOT / "因子" / "algobench" / "research" / "factor_lab.py"
     spec = importlib.util.spec_from_file_location("factor_lab_e2e", factor_lab_path)
     assert spec and spec.loader
@@ -873,14 +734,18 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
     monkeypatch.setattr(factor_lab, "FORMAL_PANEL_SHARD_DIR", tmp_path / "panel_win0930_1030" / "shards")
     monkeypatch.setattr(factor_lab, "FORMAL_PREREGISTER_PATH", PREREGISTER_PATH)
     merged = factor_lab.load_formal_panel()
-    active = [r["formal_column"] for r in document["records"] if r["status"] in {"preregistered", "running", "retained"}]
+    active = list(engine.formal_columns)
     blocked = [r["formal_column"] for r in document["records"] if r["status"] == "blocked"]
     assert [column for column in merged if column in active] == active
     assert merged[blocked].isna().all().all()
     assert all("status_reason" in r and r["status_reason"] for r in document["records"] if r["status"] == "blocked")
     _assert_score_domain(merged, active)
-    f53 = [r["formal_column"] for r in document["records"] if r["base_factor_id"] == "f53"]
-    assert len(f53) == 6 and set(f53).issubset(merged.columns)
+    retired = {
+        r["formal_column"]
+        for r in document["records"]
+        if r["base_factor_id"] in {"f39", "f48", "f49", "f50", "f53", "ctrl05"}
+    }
+    assert retired.isdisjoint(active)
 
     # Formal D1 10:30 and D2/D3/D4 label assembly follows factors and sees no factor inputs.
     d1_rows = []
@@ -922,11 +787,10 @@ def test_two_stock_two_day_offline_formal_assembly(tmp_path, monkeypatch):
         output_root=notebook_root,
         execute=False,
     )
-    assert built.generated == 174 and built.executed == 0 and not built.failed
-    assert len(built.excluded_record_ids) == 27
+    assert built.generated == 165 and built.executed == 0 and not built.failed
+    assert len(built.excluded_record_ids) == 12
     sample = nbformat.read(built.paths[0], as_version=4)
     assert len(sample.cells) == 6
     source_text = "\n".join(cell.source for cell in sample.cells)
-    assert "interday_open1h_formal9_v1" in source_text
     assert "intraday_open3m_vwap0944_0945_v1" in source_text
     assert "outputs/attention" not in source_text

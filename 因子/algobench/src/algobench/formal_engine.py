@@ -61,6 +61,7 @@ from .historical_baselines import (
     validate_hist_baseline_bundle,
 )
 from .formal_pairing import (
+    PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBatchConfig,
     PairCandidateBuildTarget,
     PairCandidateStore,
@@ -98,7 +99,7 @@ from .paths import (
 )
 
 
-FORMAL_ENGINE_SCHEMA_VERSION = "formal_engine_v1"
+FORMAL_ENGINE_SCHEMA_VERSION = "formal_engine_v2"
 SHARED_ARTIFACT_EXCLUSIVE_PHASES = (
     "event_window_prepare",
     "event_prestate_build",
@@ -668,6 +669,73 @@ def required_historical_baseline_kinds(
 
 
 @dataclass(frozen=True)
+class FrozenGateBundle:
+    """Validated runtime contract carried by one immutable gate bundle."""
+
+    path: Path
+    schema_version: str
+    bundle_sha256: str
+    candidate_hash: str
+    gate: CandidateGateConfig
+
+
+def load_frozen_gate_bundle(
+    path: str | Path,
+    *,
+    window_spec: FactorWindowSpec,
+) -> FrozenGateBundle:
+    """Load the v2 open3m gate contract without consulting runtime defaults."""
+
+    source = Path(path).expanduser().resolve()
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    document = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if not isinstance(document, Mapping):
+        raise ValueError("frozen gate bundle must be a mapping")
+    if document.get("schema_version") != "formal_kernel_params_intraday_gate_v2":
+        raise ValueError("evaluation requires formal_kernel_params_intraday_gate_v2")
+    _validate_frozen_window(document, window_spec)
+    gate_document = document.get("candidate_gate")
+    if not isinstance(gate_document, Mapping):
+        raise ValueError("frozen gate bundle is missing candidate_gate")
+    gate = CandidateGateConfig(
+        pair_horizon_seconds=gate_document.get("pair_candidate_window_seconds"),
+        event_horizon=gate_document.get("pair_candidate_window_events"),
+        quantity_gate_fraction=gate_document.get("quantity_gate_fraction"),
+        limit_price_gate_ticks=gate_document.get("limit_price_gate_ticks"),
+        response_lookback_seconds=gate_document.get("response_lookback_seconds"),
+    )
+    if gate.pair_horizon_seconds != 3.0:
+        raise ValueError("frozen gate pair horizon must be exactly 3 seconds")
+    if gate.event_horizon is not None:
+        raise ValueError("frozen gate event horizon must be null")
+    if gate.quantity_gate_fraction is None:
+        raise ValueError("frozen quantity_gate_fraction remains pending")
+    if gate.limit_price_gate_ticks is None:
+        raise ValueError("frozen limit_price_gate_ticks remains pending")
+    if gate.response_lookback_seconds != 1.0:
+        raise ValueError("frozen response lookback must be exactly 1 second")
+    declared_hash = str(document.get("candidate_gate_config_hash", "")).strip()
+    if declared_hash != gate.config_hash:
+        raise ValueError("frozen candidate gate config hash mismatch")
+    provenance = document.get("provenance")
+    candidate_hash = (
+        str(provenance.get("candidate_hash", "")).strip()
+        if isinstance(provenance, Mapping)
+        else ""
+    )
+    if len(candidate_hash) != 64:
+        raise ValueError("frozen gate bundle candidate hash is invalid")
+    return FrozenGateBundle(
+        path=source,
+        schema_version=str(document["schema_version"]),
+        bundle_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+        candidate_hash=candidate_hash,
+        gate=gate,
+    )
+
+
+@dataclass(frozen=True)
 class EngineConfig:
     coverage_thresholds: CoverageThresholds = field(
         default_factory=lambda: CoverageThresholds(count=0.0, qty=0.0, amount=0.0)
@@ -682,6 +750,7 @@ class EngineConfig:
     quantity_gate_fraction: float | None = None
     limit_price_gate_ticks: int | None = None
     response_lookback_seconds: float = 1.0
+    frozen_gate_bundle_hash: str = ""
     phase: str = "all"
     train_artifact_mode: str = "full"
     pair_scoring_mode: str = "store"
@@ -756,6 +825,17 @@ class EngineConfig:
                 "response_lookback_seconds",
             ),
         )
+        frozen_gate_bundle_hash = str(self.frozen_gate_bundle_hash).strip().lower()
+        if frozen_gate_bundle_hash and (
+            len(frozen_gate_bundle_hash) != 64
+            or any(character not in "0123456789abcdef" for character in frozen_gate_bundle_hash)
+        ):
+            raise ValueError("frozen_gate_bundle_hash must be an empty value or SHA-256")
+        object.__setattr__(
+            self,
+            "frozen_gate_bundle_hash",
+            frozen_gate_bundle_hash,
+        )
         phase = str(self.phase).strip().lower()
         if phase not in {"all", "train", "score"}:
             raise ValueError("phase must be one of: all, train, score")
@@ -813,6 +893,8 @@ class EngineConfig:
             "quantity_gate_fraction": self.quantity_gate_fraction,
             "limit_price_gate_ticks": self.limit_price_gate_ticks,
             "response_lookback_seconds": self.response_lookback_seconds,
+            "candidate_gate_config_hash": self.candidate_gate_config.config_hash,
+            "frozen_gate_bundle_hash": self.frozen_gate_bundle_hash,
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
             "response_execution_mode": self.response_execution_mode,
@@ -821,6 +903,16 @@ class EngineConfig:
             "factor_window_spec_hash": self.window_spec.spec_hash,
         }
         return _mapping_hash(payload)
+
+    @property
+    def candidate_gate_config(self) -> CandidateGateConfig:
+        return CandidateGateConfig(
+            pair_horizon_seconds=self.pair_candidate_window_seconds,
+            event_horizon=self.pair_candidate_window_events,
+            quantity_gate_fraction=self.quantity_gate_fraction,
+            limit_price_gate_ticks=self.limit_price_gate_ticks,
+            response_lookback_seconds=self.response_lookback_seconds,
+        )
 
 
 @dataclass(frozen=True)
@@ -2415,6 +2507,34 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
+    if document.get("schema_version") == "formal_kernel_params_intraday_gate_v2":
+        expected_top_level = {
+            "pair_schema": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "factor_window_id": window_spec.window_id,
+            "factor_window_token": window_spec.output_token,
+            "factor_window_spec_hash": window_spec.spec_hash,
+        }
+        mismatches = {
+            key: (value, document.get(key))
+            for key, value in expected_top_level.items()
+            if document.get(key) != value
+        }
+        calibration = document.get("calibration")
+        if not isinstance(calibration, Mapping):
+            raise ValueError("frozen gate bundle requires calibration metadata")
+        if calibration.get("return_labels_read") is not False:
+            mismatches["return_labels_read"] = (
+                False,
+                calibration.get("return_labels_read"),
+            )
+        if calibration.get("placebo_read") is not False:
+            mismatches["placebo_read"] = (
+                False,
+                calibration.get("placebo_read"),
+            )
+        if mismatches:
+            raise ValueError(f"frozen parameter window identity mismatch: {mismatches}")
+        return
     calibration = document.get("calibration")
     if not isinstance(calibration, Mapping):
         raise ValueError("windowed frozen parameters require calibration metadata")
@@ -2473,6 +2593,8 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
+    if schema_version == "formal_kernel_params_intraday_gate_v2":
+        return _merge_intraday_gate_parameters(preregister, frozen)
     if schema_version not in {"formal_kernel_params_v1", "formal_kernel_params_v2"}:
         raise ValueError("unsupported frozen parameter schema_version")
     calibration = frozen.get("calibration")
@@ -2544,6 +2666,70 @@ def _merge_frozen_parameters(
         "schema_version": frozen.get("schema_version"),
         "params_version": frozen.get("params_version"),
         "calibration": dict(calibration),
+    }
+    return effective
+
+
+def _merge_intraday_gate_parameters(
+    preregister: Mapping[str, object],
+    frozen: Mapping[str, object],
+) -> Mapping[str, object]:
+    parameters = frozen.get("parameters")
+    if not isinstance(parameters, Mapping):
+        raise ValueError("frozen gate bundle is missing parameters")
+    expected_fields = {
+        "theta_wall_seconds",
+        "theta_events",
+        "theta_qty",
+        "theta_price_ticks",
+        "theta_bbo_ticks",
+        "theta_marketability_ticks",
+    }
+    if set(parameters) != expected_fields:
+        raise ValueError(
+            "frozen gate bundle parameter inventory mismatch: "
+            f"{sorted(set(parameters).symmetric_difference(expected_fields))}"
+        )
+    resolved: dict[str, float] = {}
+    for key in sorted(expected_fields):
+        value = parameters[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"frozen {key} must be numeric")
+        number = float(value)
+        if not math.isfinite(number) or number <= 0.0:
+            raise ValueError(f"frozen {key} must be finite and positive")
+        resolved[key] = number
+
+    effective = deepcopy(dict(preregister))
+    base_sets = effective.get("parameter_sets")
+    if not isinstance(base_sets, dict):
+        raise ValueError("preregister parameter_sets must be a mutable mapping")
+    overlay = {
+        "theta_wall_seconds": resolved["theta_wall_seconds"],
+        "theta_events": resolved["theta_events"],
+        "theta_qty": resolved["theta_qty"],
+        "theta_price": resolved["theta_price_ticks"],
+        "theta_bbo_ticks": resolved["theta_bbo_ticks"],
+        "theta_marketability_ticks": resolved["theta_marketability_ticks"],
+    }
+    for params_id, base in base_sets.items():
+        if not isinstance(base, dict):
+            raise ValueError(f"preregister parameter set {params_id!r} must be a mapping")
+        for legacy in ("theta_time", "theta_qty", "theta_price", "theta_other"):
+            existing = base.get(legacy)
+            if existing not in (None, "pending_calibration"):
+                raise ValueError(
+                    f"frozen gate bundle cannot replace non-pending {params_id}.{legacy}"
+                )
+            base.pop(legacy, None)
+        base.update(overlay)
+        base["__artifact_schema_version"] = str(frozen["schema_version"])
+    effective["frozen_parameter_overlay"] = {
+        "schema_version": frozen.get("schema_version"),
+        "revision": frozen.get("revision"),
+        "candidate_gate_config_hash": frozen.get("candidate_gate_config_hash"),
+        "candidate_gate": dict(frozen.get("candidate_gate", {})),
+        "calibration": dict(frozen.get("calibration", {})),
     }
     return effective
 

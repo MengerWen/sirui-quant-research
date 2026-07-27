@@ -23,6 +23,10 @@ for value in (SCRIPT_ROOT, SRC):
         sys.path.insert(0, str(value))
 
 import calibrate_kernel_scales  # noqa: E402
+from algobench.formal_candidate_gates import CandidateGateConfig  # noqa: E402
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    load_formal_evaluation_specs,
+)
 
 
 FROZEN_PARAMETER_SCHEMA_VERSION = "formal_kernel_params_intraday_gate_v2"
@@ -92,9 +96,27 @@ def freeze_parameters(
     gate_report_hash = _sha256(gate_path)
     created_utc = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     scale_values = scales.scale_values()
+    evaluation_config = _repo_path(study.get("evaluation_config"))
+    evaluation_specs = load_formal_evaluation_specs(evaluation_config)
+    factor_window_id = str(study.get("factor_window_id", "")).strip()
+    if factor_window_id not in evaluation_specs.factor_windows:
+        raise ValueError("study factor_window_id is not present in evaluation config")
+    factor_window = evaluation_specs.factor_windows[factor_window_id]
+    gate_config = CandidateGateConfig(
+        pair_horizon_seconds=3.0,
+        event_horizon=None,
+        quantity_gate_fraction=quantity_gate,
+        limit_price_gate_ticks=price_gate,
+        response_lookback_seconds=1.0,
+    )
     document: dict[str, object] = {
         "schema_version": FROZEN_PARAMETER_SCHEMA_VERSION,
         "study_id": str(study.get("study_id", "")),
+        "pair_schema": str(study.get("pair_schema", "")),
+        "candidate_gate_schema": str(study.get("candidate_gate_schema", "")),
+        "factor_window_id": factor_window.window_id,
+        "factor_window_token": factor_window.output_token,
+        "factor_window_spec_hash": factor_window.spec_hash,
         "revision": normalized_revision,
         "created_utc": created_utc,
         "approval": {
@@ -104,12 +126,13 @@ def freeze_parameters(
             "automatic_recommendation_accepted_implicitly": False,
         },
         "candidate_gate": {
-            "pair_candidate_window_seconds": 3.0,
-            "pair_candidate_window_events": None,
-            "quantity_gate_fraction": quantity_gate,
-            "limit_price_gate_ticks": price_gate,
-            "response_lookback_seconds": 1.0,
+            "pair_candidate_window_seconds": gate_config.pair_horizon_seconds,
+            "pair_candidate_window_events": gate_config.event_horizon,
+            "quantity_gate_fraction": gate_config.quantity_gate_fraction,
+            "limit_price_gate_ticks": gate_config.limit_price_gate_ticks,
+            "response_lookback_seconds": gate_config.response_lookback_seconds,
         },
+        "candidate_gate_config_hash": gate_config.config_hash,
         "parameters": scale_values,
         "scale_evidence": {
             name: {
@@ -272,6 +295,16 @@ def _load_yaml_mapping(path: Path, name: str) -> Mapping[str, object]:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _repo_path(value: object) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("study config is missing evaluation_config")
+    path = Path(value)
+    resolved = path.resolve() if path.is_absolute() else (REPO_ROOT / path).resolve()
+    if not resolved.is_file():
+        raise FileNotFoundError(resolved)
+    return resolved
 
 
 def _atomic_write(path: Path, content: str) -> None:

@@ -384,6 +384,7 @@ def _load_intraday_label(
     payload: Mapping[str, object],
     window: FactorWindowSpec,
 ) -> tuple[IntradayLabelSpec, Mapping[str, object]]:
+    schema_version = _required_text(payload, "schema_version")
     anchor = _mapping(payload.get("anchor"), f"{family_id}.anchor")
     target = _mapping(payload.get("target"), f"{family_id}.target")
     if _required_text(anchor, "kind") != "last_valid_trade_strictly_before":
@@ -405,6 +406,21 @@ def _load_intraday_label(
         raise ValueError(
             f"{family_id} requires factor window end <= target start < target end"
         )
+    if schema_version == "intraday-vwap-d1-0933-0944-0945-v1" and (
+        window.evidence_end_exclusive,
+        anchor_time,
+        target_start,
+        target_end,
+    ) != (
+        time(9, 33),
+        time(9, 33),
+        time(9, 44),
+        time(9, 45),
+    ):
+        raise ValueError(
+            f"{family_id} frozen evidence/label intervals must be "
+            "[09:30,09:33) and [09:44,09:45)"
+        )
     price_columns = _columns(payload.get("price_columns"), f"{family_id}.price_columns")
     return_columns = _columns(payload.get("return_columns"), f"{family_id}.return_columns")
     lag_payload = _mapping(payload.get("nw_lag"), f"{family_id}.nw_lag")
@@ -416,7 +432,7 @@ def _load_intraday_label(
     }
     normalized = {
         "family_id": family_id,
-        "schema_version": _required_text(payload, "schema_version"),
+        "schema_version": schema_version,
         "factor_window_id": window.window_id,
         "builder": "intraday_trade_vwap",
         "anchor_time": anchor_time.isoformat(),

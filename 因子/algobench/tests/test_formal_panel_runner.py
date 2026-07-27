@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from algobench.formal_candidate_gates import CandidateGateConfig
 from algobench.formal_panel import (
     FORMAL_PANEL_CONSUMER_NAME,
     FormalPanelConsumer,
@@ -188,6 +189,58 @@ def test_response_execution_mode_is_part_of_day_fingerprint():
     assert legacy["response_execution_mode"] == "legacy"
     assert optimized["response_execution_mode"] == "optimized"
     assert legacy["fingerprint"] != optimized["fingerprint"]
+
+
+def test_candidate_gate_and_frozen_bundle_hash_are_part_of_day_fingerprint():
+    identity = {"version": "universe-v1", "fingerprint": "universe-hash"}
+    first = _FakeEngine()
+    first_gate = CandidateGateConfig(
+        quantity_gate_fraction=0.2,
+        limit_price_gate_ticks=3,
+    )
+    first.config = SimpleNamespace(
+        config_hash="same-engine-config",
+        candidate_gate_config=first_gate,
+        frozen_gate_bundle_hash="a" * 64,
+        pair_candidate_window_seconds=3.0,
+        pair_candidate_window_events=None,
+        quantity_gate_fraction=0.2,
+        limit_price_gate_ticks=3,
+        response_lookback_seconds=1.0,
+    )
+    second = _FakeEngine()
+    second.config = SimpleNamespace(
+        **{
+            **vars(first.config),
+            "frozen_gate_bundle_hash": "b" * 64,
+        }
+    )
+
+    first_fingerprint = _day_fingerprint(
+        date=DAY1,
+        phase="evaluation",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=first,
+        formal_columns=FORMAL_COLUMNS,
+    )
+    second_fingerprint = _day_fingerprint(
+        date=DAY1,
+        phase="evaluation",
+        expected_codes=("000001",),
+        universe_identity=identity,
+        engine=second,
+        formal_columns=FORMAL_COLUMNS,
+    )
+
+    assert first_fingerprint["pair_candidate_schema_version"] == (
+        "pair_candidates_v3"
+    )
+    assert first_fingerprint["candidate_gate_config_hash"] == (
+        first_gate.config_hash
+    )
+    assert first_fingerprint["response_lookback_seconds"] == 1.0
+    assert first_fingerprint["fingerprint"] != second_fingerprint["fingerprint"]
 
 
 def test_evaluation_phase_is_score_only() -> None:

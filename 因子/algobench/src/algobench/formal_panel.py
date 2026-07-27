@@ -35,6 +35,7 @@ from .formal_calibration_sufficient import (
     read_calibration_sufficient,
     write_calibration_sufficient,
 )
+from .formal_candidate_gates import CandidateGateConfig
 from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -102,8 +103,8 @@ from .paths import (
 
 
 FORMAL_PANEL_CONSUMER_NAME = "formal_panel_win0930_1030"
-FORMAL_PANEL_RUNNER_SCHEMA_VERSION = "formal_panel_runner_v2"
-FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION = "formal_multiwindow_runner_v1"
+FORMAL_PANEL_RUNNER_SCHEMA_VERSION = "formal_panel_runner_v3"
+FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION = "formal_multiwindow_runner_v2"
 FORMAL_L2_AVAILABILITY_SCHEMA_VERSION = "formal_l2_availability_v1"
 PAIR_SINK_CONTRACT_VERSION = "pair_sink_contract_v1"
 UNIVERSE_VERSION = "doris_l1_instruments_szse_cs_pit_v2"
@@ -772,7 +773,7 @@ class FormalPanelConsumer:
     cfg: BenchConfig
     output_root: Path
     preregister_path: Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
-    frozen_parameters_path: Path = DEFAULT_FORMAL_PARAMS_FROZEN
+    frozen_parameters_path: Path | None = DEFAULT_FORMAL_PARAMS_FROZEN
     phase: str = "all"
     emit_progress: bool = False
     train_artifact_mode: str = "full"
@@ -786,10 +787,16 @@ class FormalPanelConsumer:
     profile_date: str = ""
     profile_output: Path | None = None
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
+    candidate_gate_config: CandidateGateConfig = field(
+        default_factory=CandidateGateConfig
+    )
+    frozen_gate_bundle_hash: str = ""
 
     def __post_init__(self) -> None:
         if not isinstance(self.window_spec, FactorWindowSpec):
             raise TypeError("window_spec must be a FactorWindowSpec")
+        if not isinstance(self.candidate_gate_config, CandidateGateConfig):
+            raise TypeError("candidate_gate_config must be a CandidateGateConfig")
         mode = str(self.train_artifact_mode).strip().lower()
         if mode not in TRAIN_ARTIFACT_MODES:
             raise ValueError(
@@ -938,7 +945,11 @@ class FormalPanelConsumer:
         engine = _cached_engine(
             str(Path(self.output_root).resolve()),
             str(Path(self.preregister_path).resolve()),
-            str(Path(self.frozen_parameters_path).resolve()),
+            (
+                str(Path(self.frozen_parameters_path).resolve())
+                if self.frozen_parameters_path is not None
+                else None
+            ),
             self.phase,
             self.train_artifact_mode,
             self.pair_scoring_mode,
@@ -946,6 +957,12 @@ class FormalPanelConsumer:
             self.response_execution_mode,
             self.window_spec,
             self.capture_exactness_evidence,
+            self.candidate_gate_config.pair_horizon_seconds,
+            self.candidate_gate_config.event_horizon,
+            self.candidate_gate_config.quantity_gate_fraction,
+            self.candidate_gate_config.limit_price_gate_ticks,
+            self.candidate_gate_config.response_lookback_seconds,
+            self.frozen_gate_bundle_hash,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
@@ -1244,7 +1261,7 @@ def _assert_calibration_sufficient_equivalent(
 def _cached_engine(
     output_root: str,
     preregister_path: str,
-    frozen_parameters_path: str,
+    frozen_parameters_path: str | None,
     phase: str,
     train_artifact_mode: str,
     pair_scoring_mode: str = "store",
@@ -1252,6 +1269,12 @@ def _cached_engine(
     response_execution_mode: str = "legacy",
     window_spec: FactorWindowSpec = default_factor_window_spec(),
     capture_exactness_evidence: bool = False,
+    pair_candidate_window_seconds: float = 3.0,
+    pair_candidate_window_events: int | None = None,
+    quantity_gate_fraction: float | None = None,
+    limit_price_gate_ticks: int | None = None,
+    response_lookback_seconds: float = 1.0,
+    frozen_gate_bundle_hash: str = "",
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -1270,6 +1293,12 @@ def _cached_engine(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             capture_exactness_evidence=capture_exactness_evidence,
+            pair_candidate_window_seconds=pair_candidate_window_seconds,
+            pair_candidate_window_events=pair_candidate_window_events,
+            quantity_gate_fraction=quantity_gate_fraction,
+            limit_price_gate_ticks=limit_price_gate_ticks,
+            response_lookback_seconds=response_lookback_seconds,
+            frozen_gate_bundle_hash=frozen_gate_bundle_hash,
             window_spec=window_spec,
         ),
     )
@@ -1386,6 +1415,8 @@ def run_formal_panel(
     profile_code: str = "",
     profile_date: str = "",
     profile_output: str | Path | None = None,
+    candidate_gate_config: CandidateGateConfig | None = None,
+    frozen_gate_bundle_hash: str = "",
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -1418,6 +1449,9 @@ def run_formal_panel(
             "response_execution_mode must be one of: "
             + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
         )
+    runtime_gate = candidate_gate_config or CandidateGateConfig()
+    if not isinstance(runtime_gate, CandidateGateConfig):
+        raise TypeError("candidate_gate_config must be a CandidateGateConfig")
     current_engine = engine or FormalFactorEngine.from_defaults(
         config=EngineConfig(
             output_root=root,
@@ -1429,7 +1463,30 @@ def run_formal_panel(
             capture_exactness_evidence=bool(
                 capture_exactness_evidence
             ),
+            pair_candidate_window_seconds=runtime_gate.pair_horizon_seconds,
+            pair_candidate_window_events=runtime_gate.event_horizon,
+            quantity_gate_fraction=runtime_gate.quantity_gate_fraction,
+            limit_price_gate_ticks=runtime_gate.limit_price_gate_ticks,
+            response_lookback_seconds=runtime_gate.response_lookback_seconds,
+            frozen_gate_bundle_hash=frozen_gate_bundle_hash,
         )
+    )
+    if engine is not None and candidate_gate_config is not None:
+        if current_engine.config.candidate_gate_config != runtime_gate:
+            raise ValueError("provided engine candidate gate differs from runner contract")
+        if current_engine.config.frozen_gate_bundle_hash != str(
+            frozen_gate_bundle_hash
+        ).strip().lower():
+            raise ValueError("provided engine frozen gate hash differs from runner contract")
+    active_candidate_gate = getattr(
+        current_engine.config,
+        "candidate_gate_config",
+        runtime_gate,
+    )
+    active_frozen_gate_hash = getattr(
+        current_engine.config,
+        "frozen_gate_bundle_hash",
+        str(frozen_gate_bundle_hash).strip().lower(),
     )
     window_spec = getattr(
         current_engine.config, "window_spec", default_factor_window_spec()
@@ -1667,6 +1724,8 @@ def run_formal_panel(
                     Path(profile_output) if profile_output is not None else None
                 ),
                 window_spec=window_spec,
+                candidate_gate_config=active_candidate_gate,
+                frozen_gate_bundle_hash=active_frozen_gate_hash,
             ),
         )
         for name, consumer in extra_consumers:
@@ -2338,7 +2397,11 @@ def run_formal_windows(
     settings_factory=None,
     engines: Mapping[str, FormalFactorEngine] | None = None,
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
-    frozen_parameters_by_window: Mapping[str, str | Path] | None = None,
+    frozen_parameters_by_window: Mapping[str, str | Path | None] | None = None,
+    candidate_gate_configs_by_window: (
+        Mapping[str, CandidateGateConfig] | None
+    ) = None,
+    frozen_gate_bundle_hashes_by_window: Mapping[str, str] | None = None,
     emit_stock_day_progress: bool = False,
     train_artifact_mode: str = "full",
     pair_scoring_mode: str = "store",
@@ -2528,16 +2591,41 @@ def run_formal_windows(
             "frozen_parameters_by_window contains unknown window ids: "
             + ", ".join(unknown_frozen)
         )
+    gate_by_window = dict(candidate_gate_configs_by_window or {})
+    unknown_gates = sorted(set(gate_by_window).difference(window_ids))
+    if unknown_gates:
+        raise ValueError(
+            "candidate_gate_configs_by_window contains unknown window ids: "
+            + ", ".join(unknown_gates)
+        )
+    bundle_hash_by_window = dict(frozen_gate_bundle_hashes_by_window or {})
+    unknown_bundle_hashes = sorted(set(bundle_hash_by_window).difference(window_ids))
+    if unknown_bundle_hashes:
+        raise ValueError(
+            "frozen_gate_bundle_hashes_by_window contains unknown window ids: "
+            + ", ".join(unknown_bundle_hashes)
+        )
     active_engines: dict[str, FormalFactorEngine] = {}
     pair_plans: dict[str, PairExecutionPlan] = {}
     formal_columns_by_window: dict[str, tuple[str, ...]] = {}
     for window in windows:
         engine = provided_engines.get(window.window_id)
+        runtime_gate = gate_by_window.get(
+            window.window_id,
+            CandidateGateConfig(),
+        )
+        if not isinstance(runtime_gate, CandidateGateConfig):
+            raise TypeError(
+                f"candidate gate for {window.window_id} must be CandidateGateConfig"
+            )
+        frozen_gate_hash = bundle_hash_by_window.get(window.window_id, "")
         if engine is None:
             from .formal_scorers import build_formal_scorer_registry
 
-            frozen_path = frozen_by_window.get(
-                window.window_id, DEFAULT_FORMAL_PARAMS_FROZEN
+            frozen_path = (
+                frozen_by_window[window.window_id]
+                if window.window_id in frozen_by_window
+                else DEFAULT_FORMAL_PARAMS_FROZEN
             )
             engine = FormalFactorEngine(
                 catalog=PreregisterCatalog.from_path(
@@ -2556,9 +2644,30 @@ def run_formal_windows(
                     capture_exactness_evidence=bool(
                         capture_exactness_evidence
                     ),
+                    pair_candidate_window_seconds=(
+                        runtime_gate.pair_horizon_seconds
+                    ),
+                    pair_candidate_window_events=runtime_gate.event_horizon,
+                    quantity_gate_fraction=runtime_gate.quantity_gate_fraction,
+                    limit_price_gate_ticks=runtime_gate.limit_price_gate_ticks,
+                    response_lookback_seconds=(
+                        runtime_gate.response_lookback_seconds
+                    ),
+                    frozen_gate_bundle_hash=frozen_gate_hash,
                     window_spec=window,
                 ),
             )
+        elif window.window_id in gate_by_window:
+            if engine.config.candidate_gate_config != runtime_gate:
+                raise ValueError(
+                    f"engine candidate gate mismatch for {window.window_id}"
+                )
+            if engine.config.frozen_gate_bundle_hash != str(
+                frozen_gate_hash
+            ).strip().lower():
+                raise ValueError(
+                    f"engine frozen gate hash mismatch for {window.window_id}"
+                )
         engine_window = getattr(engine.config, "window_spec", None)
         if engine_window != window:
             raise ValueError(
@@ -2908,10 +3017,19 @@ def run_formal_windows(
                 output_root=root,
                 preregister_path=Path(preregister_path),
                 frozen_parameters_path=Path(
-                    frozen_by_window.get(
-                        window.window_id, DEFAULT_FORMAL_PARAMS_FROZEN
+                    (
+                        frozen_by_window[window.window_id]
+                        if window.window_id in frozen_by_window
+                        else DEFAULT_FORMAL_PARAMS_FROZEN
                     )
-                ),
+                )
+                if (
+                    frozen_by_window[window.window_id]
+                    if window.window_id in frozen_by_window
+                    else DEFAULT_FORMAL_PARAMS_FROZEN
+                )
+                is not None
+                else None,
                 phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
                 train_artifact_mode=artifact_mode,
@@ -2929,6 +3047,18 @@ def run_formal_windows(
                     Path(profile_output) if profile_output is not None else None
                 ),
                 window_spec=window,
+                candidate_gate_config=getattr(
+                    active_engines[window.window_id].config,
+                    "candidate_gate_config",
+                    gate_by_window.get(
+                        window.window_id, CandidateGateConfig()
+                    ),
+                ),
+                frozen_gate_bundle_hash=getattr(
+                    active_engines[window.window_id].config,
+                    "frozen_gate_bundle_hash",
+                    bundle_hash_by_window.get(window.window_id, ""),
+                ),
             )
             scheduler.register(
                 consumer_name,
@@ -3993,42 +4123,42 @@ def _day_fingerprint(
     window_spec = getattr(
         engine.config, "window_spec", default_factor_window_spec()
     )
+    candidate_gate = getattr(engine.config, "candidate_gate_config", None)
+    if candidate_gate is None:
+        candidate_gate = CandidateGateConfig(
+            pair_horizon_seconds=getattr(
+                engine.config, "pair_candidate_window_seconds", 3.0
+            ),
+            event_horizon=getattr(
+                engine.config, "pair_candidate_window_events", None
+            ),
+            quantity_gate_fraction=getattr(
+                engine.config, "quantity_gate_fraction", None
+            ),
+            limit_price_gate_ticks=getattr(
+                engine.config, "limit_price_gate_ticks", None
+            ),
+            response_lookback_seconds=getattr(
+                engine.config, "response_lookback_seconds", 1.0
+            ),
+        )
     payload = {
         "date": date,
         "phase": phase,
         "expected_codes_hash": _codes_hash(expected_codes),
         "universe_version": universe_identity["version"],
         "universe_fingerprint": universe_identity["fingerprint"],
-            "engine_config_hash": engine.config.config_hash,
-            "pair_candidate_window_seconds": (
-                getattr(
-                    engine.config,
-                    "pair_candidate_window_seconds",
-                    3.0,
-                )
-            ),
-            "pair_candidate_window_events": (
-                getattr(
-                    engine.config,
-                    "pair_candidate_window_events",
-                    None,
-                )
-            ),
-            "quantity_gate_fraction": getattr(
-                engine.config,
-                "quantity_gate_fraction",
-                None,
-            ),
-            "limit_price_gate_ticks": getattr(
-                engine.config,
-                "limit_price_gate_ticks",
-                None,
-            ),
-            "response_lookback_seconds": getattr(
-                engine.config,
-                "response_lookback_seconds",
-                1.0,
-            ),
+        "engine_config_hash": engine.config.config_hash,
+        "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "candidate_gate_config_hash": candidate_gate.config_hash,
+        "frozen_gate_bundle_hash": getattr(
+            engine.config, "frozen_gate_bundle_hash", ""
+        ),
+        "pair_candidate_window_seconds": candidate_gate.pair_horizon_seconds,
+        "pair_candidate_window_events": candidate_gate.event_horizon,
+        "quantity_gate_fraction": candidate_gate.quantity_gate_fraction,
+        "limit_price_gate_ticks": candidate_gate.limit_price_gate_ticks,
+        "response_lookback_seconds": candidate_gate.response_lookback_seconds,
         "event_replay_mode": str(
             getattr(engine.config, "event_replay_mode", "legacy")
         ),

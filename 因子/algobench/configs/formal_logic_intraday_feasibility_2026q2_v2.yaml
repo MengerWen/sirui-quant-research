@@ -27,6 +27,9 @@ calibration:
   train_artifact_mode: sufficient
   pair_scoring_mode: stream
   event_replay_mode: fused
+  gate_sweep_mode: true
+  gate_sweep_quantity_gate_fraction: 1.0
+  gate_sweep_limit_price_gate_ticks: 10
   selection_dates: ["2026-03-23", "2026-03-24", "2026-03-25"]
   stability_dates: ["2026-03-26", "2026-03-27"]
   return_labels_read: false
@@ -39,6 +42,7 @@ evaluation:
   train_artifact_mode: sufficient
   pair_scoring_mode: stream
   event_replay_mode: fused
+  gate_sweep_mode: false
   evaluation_ids: [intraday_open3m_vwap0944_0945_v1]
 
 price_margin_end: "2026-06-30"

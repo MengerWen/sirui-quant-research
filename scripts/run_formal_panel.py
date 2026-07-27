@@ -40,6 +40,8 @@ from algobench.formal_day_buckets import (  # noqa: E402
 )
 from algobench.formal_event_replay import EVENT_REPLAY_MODES  # noqa: E402
 from algobench.formal_engine import PreregisterCatalog  # noqa: E402
+from algobench.formal_engine import load_frozen_gate_bundle  # noqa: E402
+from algobench.formal_candidate_gates import CandidateGateConfig  # noqa: E402
 from algobench.formal_response_engine import (  # noqa: E402
     RESPONSE_EXECUTION_MODES,
 )
@@ -90,16 +92,35 @@ def _validate_selected_frozen_parameters(
                 f"{phase} requires --frozen-parameters-root"
             )
         return None
-    frozen_by_window = {
-        window_id: (
-            frozen_parameters_root
-            / "calibration"
-            / window_id
-            / "parameters"
-            / "params_frozen.yaml"
-        )
-        for window_id in selected_window_ids
-    }
+    if frozen_parameters_root.is_file():
+        if len(selected_window_ids) != 1:
+            raise ValueError(
+                "a single frozen parameter file can bind only one factor window"
+            )
+        frozen_by_window = {
+            next(iter(selected_window_ids)): frozen_parameters_root.resolve()
+        }
+    else:
+        frozen_by_window = {}
+        for window_id in selected_window_ids:
+            legacy = (
+                frozen_parameters_root
+                / "calibration"
+                / window_id
+                / "parameters"
+                / "params_frozen.yaml"
+            )
+            candidates = (
+                frozen_parameters_root / "parameters.yaml",
+                frozen_parameters_root / window_id / "parameters.yaml",
+                legacy,
+            )
+            existing = tuple(path.resolve() for path in candidates if path.is_file())
+            if len(existing) > 1:
+                raise ValueError(
+                    f"ambiguous frozen parameter bundles for {window_id}: {existing}"
+                )
+            frozen_by_window[window_id] = existing[0] if existing else legacy
     if not strict_phase:
         return frozen_by_window
     for window_id, parameter_path in sorted(frozen_by_window.items()):
@@ -288,6 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    study = None
     profiler_fields = (
         args.profile_code is not None,
         args.profile_date is not None,
@@ -333,7 +355,10 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--registry differs from --study-config")
         if args.formal_label_config is None:
             args.formal_label_config = study.formal_label_config
-        elif args.formal_label_config.resolve() != study.formal_label_config:
+        elif (
+            study.formal_label_config is None
+            or args.formal_label_config.resolve() != study.formal_label_config
+        ):
             raise ValueError("--formal-label-config differs from --study-config")
         if args.phase == "calibration" and args.build_labels:
             raise ValueError("calibration cannot build outcome labels")
@@ -378,6 +403,50 @@ def main(argv: list[str] | None = None) -> int:
             specs=specs,
             selected_window_ids=selected_window_ids,
         )
+        candidate_gates_by_window = None
+        frozen_gate_hashes_by_window = None
+        if (
+            study is not None
+            and study.frozen_parameter_schema
+            == "formal_kernel_params_intraday_gate_v2"
+        ):
+            candidate_gates_by_window = {}
+            frozen_gate_hashes_by_window = {}
+            if args.phase == "calibration":
+                if not study.calibration.gate_sweep_mode:
+                    raise ValueError(
+                        "pending candidate gates are allowed only in gate-sweep mode"
+                    )
+                gate = CandidateGateConfig(
+                    pair_horizon_seconds=study.candidate_pairing[
+                        "pair_candidate_window_seconds"
+                    ],
+                    event_horizon=study.candidate_pairing[
+                        "pair_candidate_window_events"
+                    ],
+                    quantity_gate_fraction=(
+                        study.calibration.gate_sweep_quantity_gate_fraction
+                    ),
+                    limit_price_gate_ticks=(
+                        study.calibration.gate_sweep_limit_price_gate_ticks
+                    ),
+                    response_lookback_seconds=study.response_lookback_seconds,
+                )
+                for window_id in selected_window_ids:
+                    candidate_gates_by_window[window_id] = gate
+                    frozen_gate_hashes_by_window[window_id] = ""
+            elif args.phase == "evaluation":
+                if frozen_by_window is None:
+                    raise ValueError("evaluation requires a frozen gate bundle")
+                for window_id in selected_window_ids:
+                    bundle = load_frozen_gate_bundle(
+                        frozen_by_window[window_id],
+                        window_spec=specs.factor_windows[window_id],
+                    )
+                    candidate_gates_by_window[window_id] = bundle.gate
+                    frozen_gate_hashes_by_window[
+                        window_id
+                    ] = bundle.bundle_sha256
         result = run_formal_windows(
             cfg,
             evaluation_config=args.evaluation_config,
@@ -390,6 +459,10 @@ def main(argv: list[str] | None = None) -> int:
             ),
             preregister_path=args.registry,
             frozen_parameters_by_window=frozen_by_window,
+            candidate_gate_configs_by_window=candidate_gates_by_window,
+            frozen_gate_bundle_hashes_by_window=(
+                frozen_gate_hashes_by_window
+            ),
             **common,
         )
         processed_count = sum(

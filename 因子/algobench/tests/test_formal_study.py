@@ -78,16 +78,16 @@ def test_q2_intraday_scope_is_dynamic_and_has_one_binding():
     assert config.evaluation_ids == INTRADAY_ONLY_EVALUATIONS
     assert config.formal_label_config is None
     assert config.price_margin_end == "2026-06-30"
-    assert config.scope_inventory.base_active_records == 201
-    assert config.scope_inventory.factor_exclusion_records == 27
+    assert config.scope_inventory.base_active_records == 177
+    assert config.scope_inventory.factor_exclusion_records == 12
     assert len(config.scope_inventory.scope_filtered_records) == 0
-    assert config.scope_inventory.final_study_active_records == 174
+    assert config.scope_inventory.final_study_active_records == 165
     assert config.scope_inventory.scope_filtered_evaluation_ids == (
         "interday_open1h_formal9_v1",
     )
-    assert config.scope_inventory.scope_filtered_evaluation_bundles == 174
-    assert config.scope_inventory.final_evaluation_bundle_count == 174
-    assert config.scope_inventory.final_notebook_count == 174
+    assert config.scope_inventory.scope_filtered_evaluation_bundles == 165
+    assert config.scope_inventory.final_evaluation_bundle_count == 165
+    assert config.scope_inventory.final_notebook_count == 165
 
 
 def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
@@ -96,7 +96,8 @@ def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
 
     assert effective["records"] == original["records"]
     assert effective["parameter_sets"] == original["parameter_sets"]
-    assert effective["stage2_processor_registry"] == original["stage2_processor_registry"]
+    assert "stage2_processor_registry" not in effective
+    assert "stage2_processor_registry" not in original
     assert len(effective["records"]) == 213
     assert effective["periods"] == {
         "calibration": {"start": "2026-03-23", "end": "2026-03-27"},
@@ -129,9 +130,9 @@ def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
     }
 
     selection = select_study_registry(effective)
-    assert len(selection.base_active_records) == 201
-    assert len(selection.active_records) == 174
-    assert len(selection.excluded_records) == 27
+    assert len(selection.base_active_records) == 177
+    assert len(selection.active_records) == 165
+    assert len(selection.excluded_records) == 12
     assert selection.excluded_base_factor_ids == (
         "f08", "f09", "f48", "f49", "f50", "f53"
     )
@@ -140,17 +141,13 @@ def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():
     ) == {
         "f08": 6,
         "f09": 6,
-        "f48": 3,
-        "f49": 3,
-        "f50": 3,
-        "f53": 6,
     }
     assert {row["base_factor_id"] for row in selection.active_records}.isdisjoint(
         {"f08", "f09", "f48", "f49", "f50", "f53"}
     )
-    assert selection.expected_base_active_records == 201
-    assert selection.expected_excluded_records == 27
-    assert selection.expected_study_active_records == 174
+    assert selection.expected_base_active_records == 177
+    assert selection.expected_excluded_records == 12
+    assert selection.expected_study_active_records == 165
 
 
 def test_calibration_and_evaluation_phases_preserve_requested_dates():
@@ -161,7 +158,7 @@ def test_calibration_and_evaluation_phases_preserve_requested_dates():
         "2026-04-01", "2026-06-30", "evaluation"
     ) == ("2026-04-01", "2026-06-30")
     assert _engine_phase("calibration") == "train"
-    assert _engine_phase("evaluation") == "all"
+    assert _engine_phase("evaluation") == "score"
 
 
 def test_q2_frozen_theta_dates_are_validated_against_the_study_overlay():

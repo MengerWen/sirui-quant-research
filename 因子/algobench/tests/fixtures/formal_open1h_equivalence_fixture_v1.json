@@ -109,8 +109,5 @@
   "calibration_rows": 0,
   "calibration_training_rows_before_qty": 0,
   "calibration_training_rows_after_qty": 0,
-  "calibration_dropped_nontraining_rows": 72,
-  "placebo_fingerprint": "ccacd2480ac10e3857e2c71368e1f45561a4a60d0de87cd9543b80a02d137e64",
-  "placebo_anchor_rows": 11,
-  "placebo_order_rows": 35
+  "calibration_dropped_nontraining_rows": 72
 }

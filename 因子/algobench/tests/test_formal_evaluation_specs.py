@@ -117,6 +117,12 @@ def test_hashes_are_stable_under_yaml_key_reordering(tmp_path: Path) -> None:
             "factor window end.*target start",
         ),
         (
+            lambda doc: doc["label_families"]["intraday_vwap_0944_0945_from_0933_v1"][
+                "target"
+            ].__setitem__("start_inclusive", "09:43:00"),
+            "frozen evidence/label intervals",
+        ),
+        (
             lambda doc: doc["evaluations"][0].__setitem__(
                 "factor_window_id", "missing_window"
             ),
