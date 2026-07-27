@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from types import MappingProxyType, SimpleNamespace
 
 import numpy as np
@@ -19,10 +20,15 @@ from algobench.formal_response_engine import (
     PairStockContext,
     ResponseBatchEvaluator,
     ResponseCandidateState,
+    ResponseComputeGroup,
+    ResponseActionProfileSignature,
     ResponseArrayLocalBestReducer,
     ResponseImpactBlockIndex,
+    ResponseKernelSignature,
     ResponseLocalBestState,
+    ResponseOutputSpec,
     ResponseReductionPlan,
+    ResponseRuleSpec,
     ResponseScoreBatch,
     ScoredPairArrays,
     StrengthColumn,
@@ -177,6 +183,186 @@ def test_strength_storage_selection_uses_exact_float64_retained_bytes():
     assert not sparse.sparse_positions.flags.writeable
     assert not sparse.sparse_values.flags.writeable
     assert not dense.dense.flags.writeable
+    positions = np.asarray([0, 50, 98, 99], dtype=np.int64)
+    assert np.array_equal(
+        sparse.take(positions),
+        np.asarray([0.0, 0.0, 0.0, 1.0]),
+    )
+    assert np.array_equal(
+        dense.take(positions),
+        np.ones(len(positions), dtype=np.float64),
+    )
+
+
+def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
+    base = _empty_artifacts()
+    action = pd.Timestamp("2024-01-02 09:30:00.300000000")
+    event_count = 260
+    strength_column = MARKET_IMPACT_STRENGTH_COLUMNS[0]
+    rows = []
+    strengths = np.linspace(0.01, 0.99, event_count)
+    strengths[200] = 1.0
+    strengths[201] = 0.999
+    for position in range(event_count):
+        common = {
+            "schema_version": MARKET_IMPACT_SCHEMA_VERSION,
+            "date": base.date,
+            "code": base.code,
+            "channel_no": 1,
+            "shock_seq": position + 1,
+            "shock_ts": (
+                pd.Timestamp("2024-01-02 09:30:00")
+                + pd.Timedelta(milliseconds=position)
+            ),
+            "shock_event_pos": position,
+            "shock_etype": "order",
+            "trigger_order_ids": (7,) if position == 200 else (),
+            **{
+                column: (
+                    float(strengths[position])
+                    if column == strength_column
+                    else 0.0
+                )
+                for column in MARKET_IMPACT_STRENGTH_COLUMNS
+            },
+            "normal_trade_qty": 0.0,
+            "visible_trade_depth": 0.0,
+            "short_volatility": 0.0,
+            "normal_volatility": 0.0,
+        }
+        rows.append({**common, "response_side": "B"})
+        rows.append(
+            {
+                **common,
+                "response_side": "S",
+                strength_column: 0.0,
+            }
+        )
+    event_prestate = base.event_prestate.copy()
+    event_prestate.loc[event_prestate["action_order_id"].eq(7), "seq"] = 300
+    artifacts = SharedArtifacts(
+        **{
+            **base.__dict__,
+            "event_prestate": event_prestate,
+            "market_impacts": pd.DataFrame(
+                rows,
+                columns=MARKET_IMPACT_COLUMNS,
+            ),
+        }
+    )
+    context = build_pair_stock_context(artifacts)
+    signature = ("exact-response-signature",)
+    kernel = ResponseKernelSignature(
+        theta_wall_seconds=2.063053908471218,
+        theta_events=38195.35120753531,
+        p=1.0,
+    )
+    rule = ResponseRuleSpec(
+        strength_column=strength_column,
+        action_mode="aggressive",
+        response_kind="best_quote",
+    )
+    group = ResponseComputeGroup(
+        base_logic="response_test",
+        evaluator="market_impact_exact_v1",
+        pair_score_signature=signature,
+        kernel_signature=kernel,
+        action_profile_signature=ResponseActionProfileSignature(
+            semantics="test",
+            c_price=1.0,
+            c_quantity_reduction=1.0,
+            c_queue_improvement=1.0,
+        ),
+        rule_specs=(rule,),
+    )
+    identity = ("response-test-output",)
+    plan = ResponseReductionPlan(
+        kernel_signatures=(kernel,),
+        rule_specs=(rule,),
+        compute_groups=(group,),
+        outputs=(
+            ResponseOutputSpec(
+                output_identity=identity,
+                base_logic="response_test",
+                registered_logic="response_test",
+                compute_group=group,
+            ),
+        ),
+    )
+    frame = ScoredPairArrays(
+        columns=MappingProxyType(
+            {
+                "cancel_order_id": np.asarray([7], dtype=np.int64),
+                "cancel_seq": np.asarray([300], dtype=np.int64),
+                "cancel_ts": np.asarray(
+                    [action.to_datetime64()],
+                    dtype="datetime64[ns]",
+                ),
+                "replacement_order_id": np.asarray([3], dtype=np.int64),
+                "replacement_submit_seq": np.asarray([301], dtype=np.int64),
+                "replacement_submit_ts": np.asarray(
+                    [
+                        (
+                            action + pd.Timedelta(milliseconds=1)
+                        ).to_datetime64()
+                    ],
+                    dtype="datetime64[ns]",
+                ),
+                "directed_price_change_ticks": np.asarray(
+                    [1.0], dtype=np.float64
+                ),
+                "cancel_remaining_before": np.asarray(
+                    [10.0], dtype=np.float64
+                ),
+                "replacement_submit_qty": np.asarray(
+                    [8.0], dtype=np.float64
+                ),
+                "edge_score": np.asarray([0.8], dtype=np.float64),
+                "abs_delta_t_seconds": np.asarray(
+                    [0.001], dtype=np.float64
+                ),
+                "side": np.asarray(["B"], dtype=object),
+            }
+        )
+    )
+    evaluator = ResponseBatchEvaluator(
+        context=context,
+        plan=plan,
+        execution_mode="optimized",
+    )
+    actual = evaluator.evaluate(None, {signature: frame})[identity]
+    consistency = 0.8 * (1.0 - math.exp(-1.0))
+    candidates = []
+    for position in range(event_count):
+        if position == 200:
+            continue
+        time_score = time_kernels(
+            rows[position * 2]["shock_ts"],
+            action,
+            position + 1,
+            300,
+            theta_wall_seconds=kernel.theta_wall_seconds,
+            theta_events=kernel.theta_events,
+            p=kernel.p,
+        ).hybrid
+        score = min(
+            max(
+                float(strengths[position])
+                * time_score
+                * float(consistency),
+                0.0,
+            ),
+            1.0,
+        )
+        candidates.append((score, position + 1, "best_quote"))
+    expected = max(candidates)
+
+    assert float(actual.edge_score[0]).hex() == expected[0].hex()
+    assert (
+        actual.source_labels[int(actual.response_source_code[0])]
+        == expected[2]
+    )
+    assert evaluator.telemetry()["response_block_leaf_scans"] > 0
 
 
 def test_response_modes_and_telemetry_are_explicit():

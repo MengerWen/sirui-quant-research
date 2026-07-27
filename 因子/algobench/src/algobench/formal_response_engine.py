@@ -1036,6 +1036,31 @@ class StrengthColumn:
             return float(self.sparse_values[offset])
         return 0.0
 
+    def take(self, positions: np.ndarray) -> np.ndarray:
+        indices = np.asarray(positions, dtype=np.int64)
+        if np.any(indices < 0) or np.any(indices >= self.logical_length):
+            raise IndexError("strength positions are outside logical storage")
+        if self.dense is not None:
+            return self.dense[indices]
+        assert self.sparse_positions is not None
+        assert self.sparse_values is not None
+        result = np.zeros(len(indices), dtype=np.float64)
+        offsets = np.searchsorted(self.sparse_positions, indices)
+        available = offsets < len(self.sparse_positions)
+        if not np.any(available):
+            return result
+        target_positions = np.flatnonzero(available)
+        available_offsets = offsets[available]
+        matches = (
+            self.sparse_positions[available_offsets]
+            == indices[available]
+        )
+        if np.any(matches):
+            result[target_positions[matches]] = self.sparse_values[
+                available_offsets[matches]
+            ]
+        return result
+
     def to_dense(self) -> np.ndarray:
         if self.dense is not None:
             return self.dense.copy()
@@ -2308,7 +2333,7 @@ class ResponseBatchEvaluator:
                 selected_impact_rows,
             )
             block_started = time.perf_counter()
-            ordered_positions = self._impact_positions(
+            impact_chunks = self._impact_position_chunks(
                 impact_positions=impact_positions,
                 query_groups=tuple(query_groups),
                 consistencies_by_group=consistencies_by_group,
@@ -2318,85 +2343,20 @@ class ResponseBatchEvaluator:
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             )
-            for impact_position in ordered_positions:
-                self._telemetry[
-                    "response_block_impacts_scanned"
-                ] = int(
-                    self._telemetry[
-                        "response_block_impacts_scanned"
-                    ]
-                ) + 1
-                triggers = response.trigger_ids_at(impact_position)
-                if np.any(triggers == cancel_id) or np.any(
-                    triggers == replacement_id
-                ):
-                    self._telemetry["response_exclusion_rejects"] = int(
-                        self._telemetry["response_exclusion_rejects"]
-                    ) + 1
-                    continue
-                shock_ts_ns = int(timestamps_ns[impact_position])
-                if shock_ts_ns > action_ts_ns:
-                    continue
-                shock_seq = int(
-                    response.shock_sequences[impact_position]
+            for impact_chunk in impact_chunks:
+                self._scan_impact_chunk(
+                    impact_chunk=impact_chunk,
+                    query_groups=tuple(query_groups),
+                    consistencies_by_group=consistencies_by_group,
+                    candidate_state=candidate_state,
+                    edge_position=edge_position,
+                    side=str(sides[edge_position]),
+                    cancel_id=cancel_id,
+                    replacement_id=replacement_id,
+                    action_seq=action_seq,
+                    action_ts_ns=action_ts_ns,
+                    timestamps_ns=timestamps_ns,
                 )
-                time_by_kernel: dict[ResponseKernelSignature, float] = {}
-                for group_position in query_groups:
-                    group = self.compute_groups[group_position]
-                    kernel = group.kernel_signature
-                    time_score = time_by_kernel.get(kernel)
-                    if time_score is None:
-                        time_score = _response_time_kernel_hybrid_exact(
-                            shock_ts_ns=shock_ts_ns,
-                            action_ts_ns=action_ts_ns,
-                            shock_seq=shock_seq,
-                            action_seq=action_seq,
-                            theta_wall_seconds=(
-                                kernel.theta_wall_seconds
-                            ),
-                            theta_events=kernel.theta_events,
-                            p=kernel.p,
-                            boundary_start_ts_ns=(
-                                response.kernel_boundary_start_ts_ns
-                            ),
-                            boundary_end_ts_ns=(
-                                response.kernel_boundary_end_ts_ns
-                            ),
-                        )
-                        time_by_kernel[kernel] = time_score
-                    for rule, consistency in zip(
-                        group.rule_specs,
-                        consistencies_by_group[group_position],
-                        strict=True,
-                    ):
-                        if consistency == 0.0:
-                            continue
-                        strength = response.strength_at(
-                            rule.strength_column,
-                            str(sides[edge_position]),
-                            impact_position,
-                        )
-                        if strength <= 0.0:
-                            continue
-                        score = min(
-                            max(
-                                strength
-                                * time_score
-                                * consistency,
-                                0.0,
-                            ),
-                            1.0,
-                        )
-                        update_best_response(
-                            candidate_state,
-                            compute_group_position=group_position,
-                            edge_position=edge_position,
-                            score=score,
-                            shock_seq=shock_seq,
-                            response_kind_code=self._source_codes[
-                                rule.response_kind
-                            ],
-                        )
             self._telemetry["response_block_query_seconds"] = float(
                 self._telemetry["response_block_query_seconds"]
             ) + (time.perf_counter() - block_started)
@@ -2445,7 +2405,130 @@ class ResponseBatchEvaluator:
             )
         return result
 
-    def _impact_positions(
+    def _scan_impact_chunk(
+        self,
+        *,
+        impact_chunk: range,
+        query_groups: tuple[int, ...],
+        consistencies_by_group: Mapping[int, tuple[float, ...]],
+        candidate_state: ResponseCandidateState,
+        edge_position: int,
+        side: str,
+        cancel_id: int,
+        replacement_id: int,
+        action_seq: int,
+        action_ts_ns: int,
+        timestamps_ns: np.ndarray,
+    ) -> None:
+        response = self.context.response
+        positions = np.arange(
+            impact_chunk.start,
+            impact_chunk.stop,
+            impact_chunk.step,
+            dtype=np.int64,
+        )
+        if not len(positions):
+            return
+        self._telemetry["response_block_impacts_scanned"] = int(
+            self._telemetry["response_block_impacts_scanned"]
+        ) + len(positions)
+        valid = np.ones(len(positions), dtype=bool)
+        exclusion_count = 0
+        for offset, impact_position in enumerate(positions):
+            triggers = response.trigger_ids_at(int(impact_position))
+            if np.any(triggers == cancel_id) or np.any(
+                triggers == replacement_id
+            ):
+                valid[offset] = False
+                exclusion_count += 1
+        self._telemetry["response_exclusion_rejects"] = int(
+            self._telemetry["response_exclusion_rejects"]
+        ) + exclusion_count
+        valid &= timestamps_ns[positions] <= int(action_ts_ns)
+        positions = positions[valid]
+        if not len(positions):
+            return
+        side_offset = response.side_offset(side)
+        if side_offset is None:
+            return
+        shock_timestamps = timestamps_ns[positions]
+        shock_sequences = response.shock_sequences[positions]
+        time_by_kernel: dict[ResponseKernelSignature, np.ndarray] = {}
+        for group_position in query_groups:
+            group = self.compute_groups[group_position]
+            kernel = group.kernel_signature
+            time_scores = time_by_kernel.get(kernel)
+            if time_scores is None:
+                time_scores = np.fromiter(
+                    (
+                        _response_time_kernel_hybrid_exact(
+                            shock_ts_ns=int(shock_timestamp),
+                            action_ts_ns=action_ts_ns,
+                            shock_seq=int(shock_sequence),
+                            action_seq=action_seq,
+                            theta_wall_seconds=(
+                                kernel.theta_wall_seconds
+                            ),
+                            theta_events=kernel.theta_events,
+                            p=kernel.p,
+                            boundary_start_ts_ns=(
+                                response.kernel_boundary_start_ts_ns
+                            ),
+                            boundary_end_ts_ns=(
+                                response.kernel_boundary_end_ts_ns
+                            ),
+                        )
+                        for shock_timestamp, shock_sequence in zip(
+                            shock_timestamps,
+                            shock_sequences,
+                            strict=True,
+                        )
+                    ),
+                    dtype=np.float64,
+                    count=len(positions),
+                )
+                time_by_kernel[kernel] = time_scores
+            for rule, consistency in zip(
+                group.rule_specs,
+                consistencies_by_group[group_position],
+                strict=True,
+            ):
+                if consistency == 0.0:
+                    continue
+                strengths = response.strengths[
+                    rule.strength_column
+                ].take(int(side_offset) + positions)
+                eligible = strengths > 0.0
+                if not np.any(eligible):
+                    continue
+                scores = np.multiply(
+                    strengths[eligible],
+                    time_scores[eligible],
+                )
+                scores = np.multiply(scores, float(consistency))
+                scores = np.maximum(scores, 0.0)
+                scores = np.minimum(scores, 1.0)
+                eligible_positions = np.flatnonzero(eligible)
+                best_score = float(np.max(scores))
+                tied = np.flatnonzero(scores == best_score)
+                tied_positions = eligible_positions[tied]
+                best_offset = int(
+                    tied_positions[
+                        np.argmax(shock_sequences[tied_positions])
+                    ]
+                )
+                update_best_response(
+                    candidate_state,
+                    compute_group_position=group_position,
+                    edge_position=edge_position,
+                    score=best_score,
+                    shock_seq=int(shock_sequences[best_offset]),
+                    response_kind_code=self._source_codes[
+                        rule.response_kind
+                    ],
+                )
+
+    def _impact_position_chunks(
         self,
         *,
         impact_positions: range,
@@ -2456,9 +2539,10 @@ class ResponseBatchEvaluator:
         side: str,
         action_seq: int,
         action_ts_ns: int,
-    ) -> Iterator[int]:
+    ) -> Iterator[range]:
         if self.execution_mode != "optimized":
-            yield from impact_positions
+            if impact_positions:
+                yield impact_positions
             return
         index = self.context.response.block_index
         if not index.enabled:
@@ -2466,7 +2550,8 @@ class ResponseBatchEvaluator:
                 index.fallback_reason or "index_unavailable"
             )
             fallback_started = time.perf_counter()
-            yield from impact_positions
+            if impact_positions:
+                yield impact_positions
             self._telemetry[
                 "response_block_fused_fallback_seconds"
             ] = float(
@@ -2483,20 +2568,22 @@ class ResponseBatchEvaluator:
         first_full_block = (left + size - 1) // size
         last_full_block = right // size
         left_partial_end = min(right, first_full_block * size)
-        yield from range(left, left_partial_end)
+        if left < left_partial_end:
+            yield range(left, left_partial_end)
         right_partial_start = max(
             left_partial_end,
             last_full_block * size,
         )
         if right_partial_start < right:
-            yield from range(right_partial_start, right)
+            yield range(right_partial_start, right)
         if first_full_block >= last_full_block:
             return
         side_position = 0 if side == "B" else 1 if side == "S" else -1
         if side_position < 0:
             self._record_block_fallback("unsupported_side")
             fallback_started = time.perf_counter()
-            yield from range(left_partial_end, right_partial_start)
+            if left_partial_end < right_partial_start:
+                yield range(left_partial_end, right_partial_start)
             self._telemetry[
                 "response_block_fused_fallback_seconds"
             ] = float(
@@ -2521,7 +2608,11 @@ class ResponseBatchEvaluator:
             if not math.isfinite(upper):
                 self._record_block_fallback("unsafe_node_bound")
                 fallback_started = time.perf_counter()
-                yield from range(left_partial_end, right_partial_start)
+                if left_partial_end < right_partial_start:
+                    yield range(
+                        left_partial_end,
+                        right_partial_start,
+                    )
                 self._telemetry[
                     "response_block_fused_fallback_seconds"
                 ] = float(
@@ -2557,7 +2648,7 @@ class ResponseBatchEvaluator:
                 ) + 1
                 block = int(index.node_left_block[node])
                 if block < index.block_count:
-                    yield from range(
+                    yield range(
                         int(index.block_offsets[block]),
                         int(index.block_offsets[block + 1]),
                     )
@@ -2584,10 +2675,14 @@ class ResponseBatchEvaluator:
                         index.block_count,
                     )
                     fallback_started = time.perf_counter()
-                    yield from range(
-                        int(index.block_offsets[block_left]),
-                        int(index.block_offsets[block_right]),
+                    fallback_left = int(
+                        index.block_offsets[block_left]
                     )
+                    fallback_right = int(
+                        index.block_offsets[block_right]
+                    )
+                    if fallback_left < fallback_right:
+                        yield range(fallback_left, fallback_right)
                     self._telemetry[
                         "response_block_fused_fallback_seconds"
                     ] = float(
