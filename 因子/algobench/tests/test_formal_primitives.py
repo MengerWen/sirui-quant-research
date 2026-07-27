@@ -185,7 +185,7 @@ def test_quantity_price_and_direction_kernels_match_plan_equations():
 def test_bbo_marketability_and_execution_speed_are_causal_soft_scores():
     assert bbo_proximity(2, theta_bbo=4) == pytest.approx(math.exp(-0.5))
     assert marketability("B", "M", 0, opponent_best_tick_pre=102) == 1.0
-    assert math.isnan(marketability("B", "M", 0, opponent_best_tick_pre=None))
+    assert marketability("B", "M", 0, opponent_best_tick_pre=None) == 1.0
     assert marketability("B", "L", 102, opponent_best_tick_pre=102) == 1.0
     assert marketability(
         "B", "L", 100, opponent_best_tick_pre=102, theta_ticks=2

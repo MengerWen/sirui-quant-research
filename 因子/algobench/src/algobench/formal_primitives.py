@@ -387,13 +387,12 @@ def marketability(
     sign = _side_sign(side)
     tick = _positive(tick_size, "tick_size")
     theta = _positive(theta_ticks, "theta_ticks")
-    opponent = _optional_positive(opponent_best_tick_pre)
-    if opponent is None:
-        return math.nan
-
     kind = str(ord_type).strip().upper()
     if kind == "M":
         return 1.0
+    opponent = _optional_positive(opponent_best_tick_pre)
+    if opponent is None:
+        return math.nan
     if kind == "L":
         effective = _optional_positive(submit_price_tick)
     elif kind == "U":
