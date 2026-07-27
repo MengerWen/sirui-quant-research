@@ -338,6 +338,22 @@ def test_repricing_cost_saving_and_aggressive_escalation_are_direction_monotone(
     ).mean() > _scores(score_aggressive_escalation_run(saving_artifacts, PARAMS)).mean()
 
 
+def test_repricing_run_propagates_missing_price_evidence_without_failure():
+    artifacts = _chain_artifacts([100, 101, 102])
+    candidates = artifacts.pair_candidates.copy()
+    candidates["directed_price_change_ticks"] = math.nan
+    missing = SharedArtifacts(
+        **{
+            **artifacts.__dict__,
+            "pair_candidates": candidates,
+        }
+    )
+
+    scores = _scores(score_repricing_run(missing, PARAMS))
+
+    assert scores.isna().all()
+
+
 def _active_artifacts(intervals: list[float], recent_trade_qty: list[float]) -> SharedArtifacts:
     rows: list[dict[str, object]] = []
     prestates: list[dict[str, object]] = []

@@ -1091,14 +1091,33 @@ def score_repricing_run(
     """Factor 32: consistent, non-zero directed repricing along a soft chain."""
 
     chain_artifact = _chain_artifact(artifacts, params)
-    scores = {
-        str(chain.chain_id): float(chain.edge_quality_mean)
-        * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
-        * float(chain.repricing_edge_fraction)
-        * float(chain.price_direction_consistency)
-        * sat(float(chain.absolute_price_change_mean), c=params.c_price)
-        for chain in chain_artifact.chains.itertuples(index=False)
-    }
+    scores: dict[str, float] = {}
+    for chain in chain_artifact.chains.itertuples(index=False):
+        repricing_fraction = float(chain.repricing_edge_fraction)
+        direction_consistency = float(
+            chain.price_direction_consistency
+        )
+        absolute_change = float(chain.absolute_price_change_mean)
+        if not all(
+            math.isfinite(value)
+            for value in (
+                repricing_fraction,
+                direction_consistency,
+                absolute_change,
+            )
+        ):
+            scores[str(chain.chain_id)] = math.nan
+            continue
+        scores[str(chain.chain_id)] = (
+            float(chain.edge_quality_mean)
+            * sat(
+                max(int(chain.node_count) - 1, 0),
+                c=params.theta_chain_length,
+            )
+            * repricing_fraction
+            * direction_consistency
+            * sat(absolute_change, c=params.c_price)
+        )
     return _chain_output(artifacts, "repricing_run", chain_artifact, scores)
 
 
