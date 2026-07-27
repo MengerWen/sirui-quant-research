@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from array import array
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 import hashlib
@@ -212,6 +213,68 @@ class _CalibrationState:
         return hashlib.sha256(payload.encode("ascii")).hexdigest()
 
 
+@dataclass
+class _CompactCellAccumulator:
+    edge_count: int = 0
+    cancel_with_any_candidate_count: int = 0
+    edges_per_cancel_counts: Counter[int] = field(default_factory=Counter)
+    lane_counts: Counter[str] = field(default_factory=Counter)
+    sequence_counts: Counter[str] = field(default_factory=Counter)
+    quantity_reference_counts: Counter[str] = field(default_factory=Counter)
+    margin_values: array = field(default_factory=lambda: array("d"))
+    breakdown_edges: Counter[tuple[str, str, str, str]] = field(
+        default_factory=Counter
+    )
+    breakdown_cancel_counts: Counter[tuple[str, str, str, str]] = field(
+        default_factory=Counter
+    )
+    days_with_candidates: set[str] = field(default_factory=set)
+    adjacent_agreements: int = 0
+    adjacent_comparisons: int = 0
+
+
+@dataclass
+class _CompactCalibrationState:
+    config: GateCalibrationConfig
+    cells: dict[tuple[str, GridKey], _CompactCellAccumulator] = field(init=False)
+    anchor_counts: Counter[str] = field(default_factory=Counter)
+    anchor_dimension_counts: Counter[tuple[str, str, str, str]] = field(
+        default_factory=Counter
+    )
+    rows_seen: int = 0
+    rows_in_window: int = 0
+    hash_sum: int = 0
+    hash_xor: int = 0
+    hash_count: int = 0
+    special_rows: int = 0
+    phase_seconds: dict[str, float] = field(
+        default_factory=lambda: {
+            "pair_enumeration_seconds": 0.0,
+            "gate_filter_seconds": 0.0,
+            "score_seconds": 0.0,
+            "response_seconds": 0.0,
+        }
+    )
+    peak_rss_bytes: int = 0
+    candidate_partitions_processed: int = 0
+    peak_partition_rows: int = 0
+
+    def __post_init__(self) -> None:
+        self.cells = {
+            (split, key): _CompactCellAccumulator()
+            for split in _SPLITS
+            for key in self.config.grid_keys
+        }
+
+    @property
+    def candidate_hash(self) -> str:
+        payload = (
+            f"{CANDIDATE_GATE_CALIBRATION_SCHEMA_VERSION}\0"
+            f"{self.hash_count}\0{self.hash_sum:016x}\0{self.hash_xor:016x}"
+        )
+        return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
 def calibrate_candidate_gate_batches(
     batches: Iterable[pa.RecordBatch | pa.Table | pd.DataFrame],
     *,
@@ -283,10 +346,70 @@ def calibrate_candidate_gate_parquet(
     config: GateCalibrationConfig | None = None,
     batch_size: int = 250_000,
 ) -> CandidateGateCalibrationResult:
-    return calibrate_candidate_gate_batches(
-        iter_candidate_parquet_batches(candidate_root, batch_size=batch_size),
-        config=config,
+    """Calibrate parquet buckets without retaining winners for the full universe.
+
+    Formal day buckets partition rows by stock code.  We therefore finish the
+    exact per-anchor work one ``(date, code)`` partition at a time, merge only
+    scalar counters and compact numeric margin arrays, and release its Python
+    winner dictionaries before reading the next partition.
+    """
+
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    resolved = config or GateCalibrationConfig()
+    state = _CompactCalibrationState(resolved)
+    seen_partitions: set[tuple[str, str]] = set()
+    started = time.perf_counter()
+    for path in discover_candidate_parquet_files(candidate_root):
+        read_started = time.perf_counter()
+        parquet = pq.ParquetFile(path)
+        validate_gate_calibration_columns(parquet.schema_arrow.names)
+        available_optional = [
+            column
+            for column in GATE_CALIBRATION_OPTIONAL_COLUMNS
+            if column in parquet.schema_arrow.names
+        ]
+        columns = [*GATE_CALIBRATION_COLUMNS, *available_optional]
+        frame = parquet.read(columns=columns).to_pandas()
+        state.phase_seconds["pair_enumeration_seconds"] += (
+            time.perf_counter() - read_started
+        )
+        if frame.empty:
+            continue
+        partition_dates = (
+            pd.to_datetime(frame["date"], errors="coerce").dt.date.astype(str)
+        )
+        if partition_dates.eq("NaT").any():
+            raise ValueError("candidate table contains invalid dates")
+        partition_codes = frame["code"].astype(str).str.zfill(6)
+        frame = frame.assign(date=partition_dates, code=partition_codes)
+        for identity, partition in frame.groupby(
+            ["date", "code"], sort=True, observed=True
+        ):
+            normalized_identity = (str(identity[0]), str(identity[1]))
+            if normalized_identity in seen_partitions:
+                raise ValueError(
+                    "candidate stock partition is split across parquet files: "
+                    f"date={normalized_identity[0]} code={normalized_identity[1]}"
+                )
+            seen_partitions.add(normalized_identity)
+            _merge_compact_partition(
+                state,
+                partition.reset_index(drop=True),
+            )
+        del frame
+        state.peak_rss_bytes = max(state.peak_rss_bytes, _current_rss_bytes())
+    elapsed = time.perf_counter() - started
+    accounted = (
+        state.phase_seconds["gate_filter_seconds"]
+        + state.phase_seconds["score_seconds"]
+        + state.phase_seconds["response_seconds"]
     )
+    state.phase_seconds["pair_enumeration_seconds"] = max(
+        state.phase_seconds["pair_enumeration_seconds"],
+        elapsed - accounted,
+    )
+    return _finish_compact(state)
 
 
 def write_candidate_gate_outputs(
@@ -449,6 +572,68 @@ def _update_state(state: _CalibrationState, frame: pd.DataFrame) -> None:
     state.phase_seconds["score_seconds"] += time.perf_counter() - score_started
 
 
+def _merge_compact_partition(
+    state: _CompactCalibrationState,
+    frame: pd.DataFrame,
+) -> None:
+    local = _CalibrationState(state.config)
+    _update_state(local, frame)
+    state.candidate_partitions_processed += 1
+    state.peak_partition_rows = max(state.peak_partition_rows, len(frame))
+    state.rows_seen += local.rows_seen
+    state.rows_in_window += local.rows_in_window
+    state.hash_count += local.hash_count
+    state.hash_sum = (state.hash_sum + local.hash_sum) & ((1 << 64) - 1)
+    state.hash_xor ^= local.hash_xor
+    state.special_rows += local.special_rows
+    for name, seconds in local.phase_seconds.items():
+        state.phase_seconds[name] += seconds
+    for split in _SPLITS:
+        state.anchor_counts[split] += len(local.anchors[split])
+        for key in state.config.grid_keys:
+            source = local.cells[(split, key)]
+            target = state.cells[(split, key)]
+            target.edge_count += source.edge_count
+            target.cancel_with_any_candidate_count += len(source.cancel_counts)
+            target.edges_per_cancel_counts.update(
+                Counter(int(value) for value in source.cancel_counts.values())
+            )
+            target.lane_counts.update(source.lane_counts)
+            target.sequence_counts.update(source.sequence_counts)
+            target.quantity_reference_counts.update(
+                source.quantity_reference_counts
+            )
+            target.margin_values.extend(
+                float(winner.top[0] - winner.second[0])
+                for winner in source.winners.values()
+                if winner.top is not None and winner.second is not None
+            )
+            target.breakdown_edges.update(source.breakdown_edges)
+            target.breakdown_cancel_counts.update(
+                {
+                    dimension: len(anchors)
+                    for dimension, anchors in source.breakdown_cancels.items()
+                }
+            )
+            target.days_with_candidates.update(
+                str(anchor[0]) for anchor in source.cancel_counts
+            )
+            agreements, comparisons = _adjacent_agreement_counts(
+                local,
+                split=split,
+                key=key,
+            )
+            target.adjacent_agreements += agreements
+            target.adjacent_comparisons += comparisons
+    state.anchor_dimension_counts.update(
+        {
+            dimension: len(anchors)
+            for dimension, anchors in local.anchor_dimensions.items()
+        }
+    )
+    state.peak_rss_bytes = max(state.peak_rss_bytes, _current_rss_bytes())
+
+
 def _finish(state: _CalibrationState) -> CandidateGateCalibrationResult:
     adjacent = {
         (split, key): _adjacent_agreement(state, split=split, key=key)
@@ -477,6 +662,56 @@ def _finish(state: _CalibrationState) -> CandidateGateCalibrationResult:
             **{f"stability_{name}": value for name, value in stability.items()},
         }
         rows.append(row)
+    return _assemble_result(state, rows)
+
+
+def _finish_compact(
+    state: _CompactCalibrationState,
+) -> CandidateGateCalibrationResult:
+    rows: list[dict[str, object]] = []
+    for key in state.config.grid_keys:
+        selection = _compact_cell_metrics(
+            state,
+            split="selection",
+            key=key,
+        )
+        stability = _compact_cell_metrics(
+            state,
+            split="stability",
+            key=key,
+        )
+        rows.append(
+            {
+                "schema_version": CANDIDATE_GATE_CALIBRATION_SCHEMA_VERSION,
+                "quantity_gate_fraction": key.quantity_gate_fraction,
+                "limit_price_gate_ticks": key.limit_price_gate_ticks,
+                **selection,
+                **{
+                    f"stability_{name}": value
+                    for name, value in stability.items()
+                },
+            }
+        )
+    return _assemble_result(
+        state,
+        rows,
+        summary_extra={
+            "aggregation_mode": "partition_compact",
+            "candidate_partitions_processed": (
+                state.candidate_partitions_processed
+            ),
+            "peak_partition_rows": state.peak_partition_rows,
+            "retained_global_winner_anchor_count": 0,
+        },
+    )
+
+
+def _assemble_result(
+    state: _CalibrationState | _CompactCalibrationState,
+    rows: Sequence[Mapping[str, object]],
+    *,
+    summary_extra: Mapping[str, object] | None = None,
+) -> CandidateGateCalibrationResult:
     matrix = pd.DataFrame(rows).sort_values(
         ["quantity_gate_fraction", "limit_price_gate_ticks"],
         kind="mergesort",
@@ -534,6 +769,7 @@ def _finish(state: _CalibrationState) -> CandidateGateCalibrationResult:
         "placebo_read": False,
         "randomness_used": False,
         "parameters_frozen": False,
+        **dict(summary_extra or {}),
     }
     report = _render_report(matrix, summary)
     return CandidateGateCalibrationResult(
@@ -616,6 +852,96 @@ def _cell_metrics(
         "local_best_top1_top2_margin_p10": _quantile(
             np.asarray(margins, dtype=np.float64), 0.10
         ),
+        "adjacent_grid_top1_agreement": adjacent_agreement,
+        "breakdowns_json": json.dumps(
+            breakdown, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ),
+        **state.phase_seconds,
+        "peak_rss_bytes": state.peak_rss_bytes,
+    }
+
+
+def _compact_cell_metrics(
+    state: _CompactCalibrationState,
+    *,
+    split: str,
+    key: GridKey,
+) -> dict[str, object]:
+    accumulator = state.cells[(split, key)]
+    anchor_count = int(state.anchor_counts[split])
+    accepted_count = int(accumulator.cancel_with_any_candidate_count)
+    zero_count = max(0, anchor_count - accepted_count)
+    margins = np.frombuffer(accumulator.margin_values, dtype=np.float64)
+    breakdown: list[dict[str, object]] = []
+    for dimension in sorted(accumulator.breakdown_edges):
+        day, liquidity, sequence, lane = dimension
+        dimension_anchors = int(state.anchor_dimension_counts[dimension])
+        accepted_anchors = int(
+            accumulator.breakdown_cancel_counts[dimension]
+        )
+        breakdown.append(
+            {
+                "date": day,
+                "liquidity_group": liquidity,
+                "sequence_mode": sequence,
+                "price_lane": lane,
+                "cancel_anchor_count": dimension_anchors,
+                "cancel_with_any_candidate_count": accepted_anchors,
+                "candidate_coverage": (
+                    accepted_anchors / dimension_anchors
+                    if dimension_anchors
+                    else 0.0
+                ),
+                "accepted_edge_count": int(
+                    accumulator.breakdown_edges[dimension]
+                ),
+            }
+        )
+    adjacent_agreement = (
+        accumulator.adjacent_agreements / accumulator.adjacent_comparisons
+        if accumulator.adjacent_comparisons
+        else 0.0
+    )
+    return {
+        "cancel_anchor_count": anchor_count,
+        "cancel_with_any_candidate_count": accepted_count,
+        "candidate_coverage": (
+            accepted_count / anchor_count if anchor_count else 0.0
+        ),
+        "accepted_edge_count": accumulator.edge_count,
+        "edges_per_cancel_mean": (
+            accumulator.edge_count / anchor_count if anchor_count else 0.0
+        ),
+        "edges_per_cancel_p50": _counter_quantile(
+            accumulator.edges_per_cancel_counts, zero_count, 0.50
+        ),
+        "edges_per_cancel_p95": _counter_quantile(
+            accumulator.edges_per_cancel_counts, zero_count, 0.95
+        ),
+        "edges_per_cancel_p99": _counter_quantile(
+            accumulator.edges_per_cancel_counts, zero_count, 0.99
+        ),
+        "edges_per_cancel_max": float(
+            max(accumulator.edges_per_cancel_counts, default=0)
+        ),
+        "limit_lane_edge_count": int(accumulator.lane_counts["limit_tick"]),
+        "special_lane_edge_count": int(
+            accumulator.lane_counts["special_or_marketable"]
+        ),
+        "cancel_first_edge_count": int(
+            accumulator.sequence_counts["cancel_first"]
+        ),
+        "replace_first_edge_count": int(
+            accumulator.sequence_counts["replace_first"]
+        ),
+        "qty_reference_cancelled_count": int(
+            accumulator.quantity_reference_counts["cancelled"]
+        ),
+        "qty_reference_residual_count": int(
+            accumulator.quantity_reference_counts["residual"]
+        ),
+        "local_best_top1_top2_margin_p50": _quantile(margins, 0.50),
+        "local_best_top1_top2_margin_p10": _quantile(margins, 0.10),
         "adjacent_grid_top1_agreement": adjacent_agreement,
         "breakdowns_json": json.dumps(
             breakdown, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -717,7 +1043,8 @@ def _select_knee(matrix: pd.DataFrame, frontier: Sequence[GridKey]) -> GridKey:
 
 
 def _stability_checks(
-    state: _CalibrationState, knee_row: pd.Series
+    state: _CalibrationState | _CompactCalibrationState,
+    knee_row: pd.Series,
 ) -> dict[str, bool]:
     selection_coverage = float(knee_row["candidate_coverage"])
     stability_coverage = float(knee_row["stability_candidate_coverage"])
@@ -729,10 +1056,16 @@ def _stability_checks(
         int(knee_row["limit_price_gate_ticks"]),
     )
     accumulator = state.cells[("stability", key)]
-    daily_nonzero = all(
-        any(anchor[0] == day for anchor in accumulator.cancel_counts)
-        for day in state.config.stability_dates
-    )
+    if isinstance(accumulator, _CompactCellAccumulator):
+        daily_nonzero = all(
+            day in accumulator.days_with_candidates
+            for day in state.config.stability_dates
+        )
+    else:
+        daily_nonzero = all(
+            any(anchor[0] == day for anchor in accumulator.cancel_counts)
+            for day in state.config.stability_dates
+        )
     return {
         "coverage_difference_within_0_05": (
             abs(selection_coverage - stability_coverage) <= 0.05
@@ -748,6 +1081,20 @@ def _stability_checks(
 def _adjacent_agreement(
     state: _CalibrationState, *, split: str, key: GridKey
 ) -> float:
+    agreements, comparisons = _adjacent_agreement_counts(
+        state,
+        split=split,
+        key=key,
+    )
+    return agreements / comparisons if comparisons else 0.0
+
+
+def _adjacent_agreement_counts(
+    state: _CalibrationState,
+    *,
+    split: str,
+    key: GridKey,
+) -> tuple[int, int]:
     quantity_index = state.config.quantity_grid.index(key.quantity_gate_fraction)
     price_index = state.config.price_grid.index(key.limit_price_gate_ticks)
     neighbors: list[GridKey] = []
@@ -776,7 +1123,7 @@ def _adjacent_agreement(
                 continue
             comparisons += 1
             agreements += int(current_top[2] == other_top[2])
-    return agreements / comparisons if comparisons else 0.0
+    return agreements, comparisons
 
 
 def _normalize_frame(frame: pd.DataFrame) -> pd.DataFrame:
@@ -889,6 +1236,41 @@ def _validated_dates(values: Sequence[str], name: str) -> tuple[str, ...]:
 def _quantile(values: np.ndarray, quantile: float) -> float:
     finite = values[np.isfinite(values)]
     return float(np.quantile(finite, quantile)) if finite.size else math.nan
+
+
+def _counter_quantile(
+    counts: Mapping[int, int],
+    zero_count: int,
+    quantile: float,
+) -> float:
+    frequencies = Counter(
+        {
+            int(value): int(frequency)
+            for value, frequency in counts.items()
+            if int(frequency) > 0
+        }
+    )
+    if zero_count > 0:
+        frequencies[0] += int(zero_count)
+    total = sum(frequencies.values())
+    if total <= 0:
+        return math.nan
+    position = (total - 1) * float(quantile)
+    lower_rank = int(math.floor(position))
+    upper_rank = int(math.ceil(position))
+
+    def value_at(rank: int) -> float:
+        cumulative = 0
+        for value, frequency in sorted(frequencies.items()):
+            cumulative += frequency
+            if rank < cumulative:
+                return float(value)
+        raise RuntimeError("weighted quantile rank exceeds the distribution")
+
+    lower = value_at(lower_rank)
+    upper = value_at(upper_rank)
+    weight = position - lower_rank
+    return lower + (upper - lower) * weight
 
 
 def _normalize(values: np.ndarray) -> np.ndarray:

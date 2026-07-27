@@ -12,6 +12,7 @@ from algobench.formal_candidate_gate_calibration import (
     DEFAULT_QUANTITY_GRID,
     GateCalibrationConfig,
     calibrate_candidate_gate_batches,
+    calibrate_candidate_gate_parquet,
     discover_candidate_parquet_files,
 )
 
@@ -209,6 +210,59 @@ def test_discovery_prefers_projected_gate_fragments_in_mixed_day_bucket_root(
     assert discover_candidate_parquet_files(tmp_path) == (
         projected.resolve(),
     )
+
+
+def test_partition_compact_parquet_calibration_matches_in_memory_contract(tmp_path):
+    frame = candidate_fixture()
+    root = tmp_path / "gate_calibration_candidates"
+    for day in DATES:
+        day_frame = frame.loc[frame["date"].eq(day)]
+        for code, code_frame in day_frame.groupby("code", sort=True):
+            path = root / f"date={day}" / f"bucket={code}.parquet"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            code_frame.to_parquet(path, index=False)
+
+    expected = calibrate_candidate_gate_batches([frame])
+    actual = calibrate_candidate_gate_parquet(root)
+    volatile = {
+        "pair_enumeration_seconds",
+        "gate_filter_seconds",
+        "score_seconds",
+        "peak_rss_bytes",
+        "stability_pair_enumeration_seconds",
+        "stability_gate_filter_seconds",
+        "stability_score_seconds",
+        "stability_peak_rss_bytes",
+    }
+    stable_columns = [
+        column for column in expected.matrix.columns if column not in volatile
+    ]
+
+    pd.testing.assert_frame_equal(
+        actual.matrix.loc[:, stable_columns],
+        expected.matrix.loc[:, stable_columns],
+        check_exact=True,
+    )
+    assert actual.summary["candidate_hash"] == expected.summary["candidate_hash"]
+    assert actual.summary["aggregation_mode"] == "partition_compact"
+    assert actual.summary["candidate_partitions_processed"] == 10
+    assert actual.summary["peak_partition_rows"] == 23
+    assert actual.summary["retained_global_winner_anchor_count"] == 0
+
+
+def test_partition_compact_parquet_calibration_rejects_split_stock_partition(
+    tmp_path,
+):
+    frame = candidate_fixture().loc[
+        lambda value: value["date"].eq(DATES[0]) & value["code"].eq("000001")
+    ]
+    root = tmp_path / "gate_calibration_candidates"
+    root.mkdir()
+    frame.iloc[::2].to_parquet(root / "bucket=000.parquet", index=False)
+    frame.iloc[1::2].to_parquet(root / "bucket=001.parquet", index=False)
+
+    with pytest.raises(ValueError, match="split across parquet files"):
+        calibrate_candidate_gate_parquet(root)
 
 
 def test_calibration_rejects_label_bearing_candidate_schema():
