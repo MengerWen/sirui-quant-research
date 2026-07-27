@@ -10,11 +10,22 @@ frozen_parameter_schema: formal_kernel_params_intraday_gate_v2
 candidate_pairing:
   pair_candidate_window_seconds: 3.0
   pair_candidate_window_events: null
-  quantity_gate_fraction: pending_calibration
-  limit_price_gate_ticks: pending_calibration
+  quantity_gate_fraction: 0.3
+  limit_price_gate_ticks: 0
   quantity_reference: best_of_cancelled_or_residual
   price_lane_semantics: limit_tick_or_special_marketable_v1
   sequence: seq_both
+
+frozen_parameter_binding:
+  schema_version: intraday_candidate_gate_binding_v1
+  approval_record: user_instruction_2026-07-27_complete_tasks_15_17
+  calibration_revision: 1b8699dc6182efab5835ed1a19be53aeb29e1162
+  approved_quantity_gate_fraction: 0.3
+  approved_limit_price_gate_ticks: 0
+  gate_report_sha256: 941eed14b3a94502e625acdd2ae42bb6f798d6c4444f69320d1640f5dfdc6afa
+  candidate_gate_matrix_sha256: 55b9b5951a6bed2f5a2450aa61ef7b79407dbf14d6d32fb4dda72b8b7d7fb9ef
+  candidate_hash: 1594f7e228d35f0133eda24449388cfcdff2a22cb34a8848a6edd35711bdf51c
+  frozen_parameters_sha256: c46b0067d3a15595d200471303c0cf1e61483570e5a49f524cd2b3417a921f0e
 
 response:
   response_lookback_seconds: 1.0
