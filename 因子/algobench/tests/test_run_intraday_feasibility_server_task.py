@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from pathlib import Path
+import os
+import shutil
+import subprocess
+
+import pytest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = REPO_ROOT / "scripts" / "run_intraday_feasibility_server_task.sh"
+TASKS = (
+    "canary_select",
+    "canary",
+    "single_day_sweep",
+    "five_day_calibration",
+    "frozen_single_day",
+    "evaluation_smoke",
+    "evaluation_full",
+)
+
+
+POSIX_BASH = os.name != "nt" and shutil.which("bash") is not None
+
+
+def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+    for task in TASKS:
+        assert task in text
+    assert 'die "unknown task: $TASK"' in text
+    assert 'die "unknown mode: $MODE"' in text
+    assert "business revision must be a full lowercase Git SHA" in text
+    assert "output root already exists without launcher ownership" in text
+    assert '[[ "$NO_RESUME" -eq 1 ]]' in text
+    assert "--resume) die" in text
+
+
+@pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")
+def test_wrapper_has_valid_shell_and_all_task_routes() -> None:
+    subprocess.run(["bash", "-n", str(SCRIPT)], check=True)
+    text = SCRIPT.read_text(encoding="utf-8")
+    for task in TASKS:
+        assert task in text
+    assert "--resume) die" in text
+    assert "--no-resume" in text
+    assert "run_guarded.py" not in text
+
+
+def _base(root: Path) -> list[str]:
+    return [
+        "bash",
+        str(SCRIPT),
+        "--task",
+        "canary_select",
+        "--business-revision",
+        "a" * 40,
+        "--study-config",
+        "study.yaml",
+        "--output-root",
+        str(root),
+        "--persistent-scratch-root",
+        str(root.parent / "persistent"),
+        "--hot-scratch-root",
+        str(root.parent / "hot"),
+        "--start",
+        "2026-03-25",
+        "--end",
+        "2026-03-25",
+        "--mode",
+        "sufficient_stream",
+        "--no-build-labels",
+        "--no-resume",
+    ]
+
+
+@pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda command: command.__setitem__(3, "unknown"), "unknown task"),
+        (lambda command: command.__setitem__(5, ""), "business revision"),
+        (
+            lambda command: command.__setitem__(
+                command.index("sufficient_stream"), "unknown"
+            ),
+            "unknown mode",
+        ),
+        (lambda command: command.remove("--no-resume"), "no-resume"),
+    ],
+)
+def test_wrapper_rejects_invalid_contract(
+    tmp_path: Path, mutate, message: str
+) -> None:
+    command = _base(tmp_path / "out")
+    mutate(command)
+    completed = subprocess.run(command, capture_output=True, text=True)
+    assert completed.returncode != 0
+    assert message in completed.stderr
+
+
+@pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")
+def test_wrapper_rejects_arbitrary_existing_root(tmp_path: Path) -> None:
+    output = tmp_path / "out"
+    output.mkdir()
+    completed = subprocess.run(
+        _base(output),
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode != 0
+    assert "without launcher ownership" in completed.stderr

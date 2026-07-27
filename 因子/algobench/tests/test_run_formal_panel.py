@@ -576,6 +576,68 @@ def test_v2_calibration_uses_explicit_sweep_gate_and_never_builds_labels(
     assert captured["frozen_parameters_by_window"] is None
 
 
+def test_v2_guarded_canary_allows_only_bounded_single_day_debug_override(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda *_args, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=("2026-03-25",),
+                window_runs={},
+                label_runs={},
+                scheduler_run=None,
+            )
+        ),
+    )
+    arguments = _v2_study_arguments(
+        module,
+        phase="calibration",
+        scratch=tmp_path / "scratch",
+    )
+    start = arguments.index("--start")
+    end = arguments.index("--end")
+    train = arguments.index("--train-artifact-mode")
+    scoring = arguments.index("--pair-scoring-mode")
+    arguments[start + 1] = "2026-03-25"
+    arguments[end + 1] = "2026-03-25"
+    arguments[train + 1] = "full"
+    arguments[scoring + 1] = "store"
+    arguments.extend(
+        [
+            "--study-date-subset",
+            "--canary-bounded-debug",
+            "--canary-debug-max-rows",
+            "10",
+            "--canary-debug-max-bytes",
+            "1024",
+            "--capture-exactness-evidence",
+            "--codes",
+            "000001,000002,000003",
+            "--no-build-labels",
+            "--output-root",
+            str(tmp_path / "output"),
+        ]
+    )
+
+    assert module.main(arguments) == 0
+    assert captured["train_artifact_mode"] == "full"
+    assert captured["pair_scoring_mode"] == "store"
+    assert captured["codes"] == ("000001", "000002", "000003")
+
+    arguments[arguments.index("000001,000002,000003")] = (
+        "000001,000002,000003,000004"
+    )
+    with pytest.raises(ValueError, match="execution modes differ"):
+        module.main(arguments)
+
+
 def test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle(
     tmp_path,
     monkeypatch,

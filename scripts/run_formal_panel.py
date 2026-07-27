@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import os
 from pathlib import Path
 import sys
@@ -240,6 +241,24 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--study-date-subset",
+        action="store_true",
+        help=(
+            "allow an explicit contiguous subset of the frozen study phase; "
+            "intended for guarded acceptance runs"
+        ),
+    )
+    parser.add_argument(
+        "--canary-bounded-debug",
+        action="store_true",
+        help=(
+            "permit full/store artifacts only for one guarded calibration day "
+            "and at most three explicit canary codes"
+        ),
+    )
+    parser.add_argument("--canary-debug-max-rows", type=int)
+    parser.add_argument("--canary-debug-max-bytes", type=int)
+    parser.add_argument(
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
@@ -325,17 +344,45 @@ def main(argv: list[str] | None = None) -> int:
         selected_phase = getattr(study, args.phase, None)
         if selected_phase is None:
             raise ValueError("--study-config requires --phase calibration or evaluation")
-        if (args.start, args.end) != (selected_phase.start, selected_phase.end):
+        exact_phase_dates = (args.start, args.end) == (
+            selected_phase.start,
+            selected_phase.end,
+        )
+        subset_dates = (
+            args.study_date_subset
+            and date.fromisoformat(selected_phase.start)
+            <= date.fromisoformat(args.start)
+            <= date.fromisoformat(args.end)
+            <= date.fromisoformat(selected_phase.end)
+        )
+        if not (exact_phase_dates or subset_dates):
             raise ValueError("panel date range differs from the frozen study phase")
-        if (
+        exact_phase_modes = (
             args.train_artifact_mode,
             args.pair_scoring_mode,
             args.event_replay_mode,
-        ) != (
+        ) == (
             selected_phase.train_artifact_mode,
             selected_phase.pair_scoring_mode,
             selected_phase.event_replay_mode,
-        ):
+        )
+        bounded_canary_modes = (
+            args.canary_bounded_debug
+            and args.phase == "calibration"
+            and args.start == args.end
+            and args.train_artifact_mode == "full"
+            and args.pair_scoring_mode == "store"
+            and args.event_replay_mode == selected_phase.event_replay_mode
+            and args.capture_exactness_evidence
+            and not args.build_labels
+            and args.codes is not None
+            and 1 <= len(args.codes) <= 3
+            and args.canary_debug_max_rows is not None
+            and args.canary_debug_max_rows > 0
+            and args.canary_debug_max_bytes is not None
+            and args.canary_debug_max_bytes > 0
+        )
+        if not (exact_phase_modes or bounded_canary_modes):
             raise ValueError("panel execution modes differ from the frozen study phase")
         resource_args = {
             "workers": args.workers,
@@ -512,6 +559,28 @@ def main(argv: list[str] | None = None) -> int:
         )
     for day in failed_dates:
         print(f"FAILED {day}", file=sys.stderr)
+    if args.canary_bounded_debug and not failed_dates:
+        import pyarrow.parquet as pq
+
+        pair_root = args.output_root / "pair_candidates"
+        files = tuple(sorted(pair_root.rglob("components.parquet")))
+        rows = sum(pq.ParquetFile(path).metadata.num_rows for path in files)
+        byte_size = sum(path.stat().st_size for path in files)
+        if rows > int(args.canary_debug_max_rows):
+            raise RuntimeError(
+                f"canary pair row cap exceeded: {rows} > "
+                f"{args.canary_debug_max_rows}"
+            )
+        if byte_size > int(args.canary_debug_max_bytes):
+            raise RuntimeError(
+                f"canary pair byte cap exceeded: {byte_size} > "
+                f"{args.canary_debug_max_bytes}"
+            )
+        print(
+            "canary-bounded-debug "
+            f"rows={rows}/{args.canary_debug_max_rows} "
+            f"bytes={byte_size}/{args.canary_debug_max_bytes}"
+        )
     return int(bool(failed_dates))
 
 

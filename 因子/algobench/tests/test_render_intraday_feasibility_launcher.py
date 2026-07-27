@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import shlex
+import sys
+
+import pytest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = REPO_ROOT / "scripts" / "render_intraday_feasibility_launcher.py"
+
+
+def _module():
+    spec = importlib.util.spec_from_file_location("intraday_launcher", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_renderer_is_exact_guarded_and_shell_safe() -> None:
+    module = _module()
+    hostile = "/tmp/run with space/'quote;$(touch nope)"
+    contract = module.LauncherContract(
+        task_name="canary",
+        business_revision="a" * 40,
+        server_repo_path="/home/wenjie/hdd-store/sirui-quant-research",
+        output_root=hostile,
+        persistent_scratch_root="/tmp/persist with space",
+        hot_scratch_root="/tmp/hot;false",
+        study_config="因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v2.yaml",
+        start="2026-03-25",
+        end="2026-03-25",
+        mode="bounded_debug",
+        build_labels=False,
+        canary_manifest="/tmp/canary ' manifest.json",
+    )
+    rendered = module.render_launcher(contract)
+
+    assert rendered.startswith("#!/usr/bin/env bash\nset -Eeuo pipefail\n")
+    assert f"OUTPUT_ROOT={shlex.quote(hostile)}" in rendered
+    assert "source scripts/server-env.sh" in rendered
+    assert 'test "$(git branch --show-current)" = "main"' in rendered
+    assert 'test -z "$(git status --porcelain)"' in rendered
+    assert 'test "$(git rev-parse HEAD)" = "$BUSINESS_REVISION"' in rendered
+    assert 'test "$(git rev-parse origin/main)" = "$BUSINESS_REVISION"' in rendered
+    assert 'test ! -e "$OUTPUT_ROOT"' in rendered
+    assert "--no-resume" in rendered
+    assert "\n  --resume" not in rendered
+    assert "--memory-max 100G" in rendered
+    assert "--lock-name heavy_task" in rendered
+    assert "--watchdog-timeout 7200" in rendered
+    assert "--watchdog-cpu-progress" in rendered
+    assert rendered.count("--watchdog-path") >= 3
+    assert 'if [[ "$BUSINESS_EXIT_CODE" -ne 0 ]]' in rendered
+    assert '--business-exit-code "$BUSINESS_EXIT_CODE"' in rendered
+    assert "printenv" not in rendered and "\nenv\n" not in rendered
+    assert "<PLACEHOLDER>" not in rendered
+    assert "__BUSINESS_REVISION__" not in rendered
+
+
+def test_renderer_rejects_non_exact_revision_and_missing_canary_manifest() -> None:
+    module = _module()
+    values = dict(
+        task_name="canary",
+        business_revision="bad",
+        server_repo_path="/repo",
+        output_root="/out",
+        persistent_scratch_root="/persist",
+        hot_scratch_root="/hot",
+        study_config="study.yaml",
+        start="2026-03-25",
+        end="2026-03-25",
+        mode="bounded_debug",
+        build_labels=False,
+    )
+    with pytest.raises(ValueError, match="business_revision"):
+        module.LauncherContract(**values).validate()
+    values["business_revision"] = "b" * 40
+    with pytest.raises(ValueError, match="canary requires"):
+        module.LauncherContract(**values).validate()
