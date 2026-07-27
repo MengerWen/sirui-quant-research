@@ -140,6 +140,25 @@ def test_validator_derives_abs_delta_from_real_v3_timestamp_columns(
     assert any("abs_delta_t" in value for value in payload["failures"])
 
 
+def test_validator_resolves_generation_manifest_at_stock_day_root(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    output, study, component = _fixture(tmp_path)
+    stock_day_root = component.parent
+    generation = stock_day_root / "generations" / "fixture-generation"
+    generation.mkdir(parents=True)
+    component.replace(generation / component.name)
+    manifest_path = stock_day_root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["generation_id"] = generation.name
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    payload = module.validate(output, study)
+    assert payload["status"] == "pass"
+    assert payload["pair_rows"] == 2
+
+
 def test_validator_rejects_response_upper_boundary_and_placebo_path(
     tmp_path: Path,
 ) -> None:

@@ -66,7 +66,21 @@ def _pair_files(algobench_root: Path) -> tuple[Path, ...]:
 
 def _manifest_schema(component: Path) -> str | None:
     manifest = component.parent / "manifest.json"
+    expected_generation: str | None = None
+    if (
+        not manifest.is_file()
+        and component.parent.parent.name == "generations"
+    ):
+        expected_generation = component.parent.name
+        manifest = component.parent.parent.parent / "manifest.json"
+    if not manifest.is_file():
+        return None
     payload = _json(manifest)
+    if (
+        expected_generation is not None
+        and payload.get("generation_id") != expected_generation
+    ):
+        return None
     metadata = payload.get("metadata", {})
     candidates = (
         payload.get("artifact_schema_version"),
