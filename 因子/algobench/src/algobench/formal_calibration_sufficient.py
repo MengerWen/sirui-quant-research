@@ -104,6 +104,7 @@ GATE_CALIBRATION_OPTIONAL_COLUMNS = (
     "liquidity_group",
     "cancel_ts",
     "replacement_submit_ts",
+    "replacement_marketability",
 )
 
 

@@ -103,3 +103,69 @@ parameters:
     fallback: fail_closed
     eligibility_parameter: true
     frozen_value: 1.0
+  theta_wall_seconds:
+    consumers: [ScoreParameters.theta_wall_seconds]
+    formula_sources: [approved_gate_positive_median]
+    raw_columns: [abs_delta_t_seconds]
+    unit: seconds
+    calibrator: observed_positive_median_over_ln2_v1
+    lane_filter: all_accepted
+    window_scope: open3m_v1
+    fallback: registered_default_if_all_zero
+    eligibility_parameter: false
+    frozen_value: pending_calibration
+  theta_events:
+    consumers: [ScoreParameters.theta_events]
+    formula_sources: [approved_gate_positive_median]
+    raw_columns: [abs_delta_event_count]
+    unit: events
+    calibrator: observed_positive_median_over_ln2_v1
+    lane_filter: all_accepted
+    window_scope: open3m_v1
+    fallback: registered_default_if_all_zero
+    eligibility_parameter: false
+    frozen_value: pending_calibration
+  theta_qty:
+    consumers: [ScoreParameters.theta_qty]
+    formula_sources: [best_of_cancelled_or_residual_observed_distance]
+    raw_columns: [qty_log_distance_best]
+    unit: absolute_log_ratio
+    calibrator: observed_positive_median_over_ln2_v1
+    lane_filter: all_accepted
+    window_scope: open3m_v1
+    fallback: registered_default_if_all_zero
+    eligibility_parameter: false
+    frozen_value: pending_calibration
+  theta_price_ticks:
+    consumers: [ScoreParameters.theta_price]
+    formula_sources: [ordinary_limit_observed_tick_distance]
+    raw_columns: [price_gate_distance_ticks]
+    unit: ticks
+    calibrator: observed_positive_median_over_ln2_v1
+    lane_filter: ordinary_limit_only
+    window_scope: open3m_v1
+    fallback: registered_default_if_all_zero
+    eligibility_parameter: false
+    frozen_value: pending_calibration
+  theta_bbo_ticks:
+    consumers: [ScoreParameters.theta_bbo_ticks]
+    formula_sources: [ordinary_limit_bbo_tick_distance]
+    raw_columns: [bbo_distance_ticks, price_gate_distance_ticks]
+    unit: ticks
+    calibrator: observed_positive_median_over_ln2_v1
+    lane_filter: ordinary_limit_only
+    window_scope: open3m_v1
+    fallback: registered_default_if_all_zero
+    eligibility_parameter: false
+    frozen_value: pending_calibration
+  theta_marketability_ticks:
+    consumers: [ScoreParameters.theta_marketability_ticks]
+    formula_sources: [special_lane_marketability]
+    raw_columns: [replacement_marketability]
+    unit: marketability
+    calibrator: observed_positive_median_over_ln2_v1
+    lane_filter: special_or_marketable_only
+    window_scope: open3m_v1
+    fallback: registered_default_if_all_zero
+    eligibility_parameter: false
+    frozen_value: pending_calibration
