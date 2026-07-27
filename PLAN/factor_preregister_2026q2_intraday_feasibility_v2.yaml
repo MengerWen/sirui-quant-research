@@ -24,10 +24,11 @@ study_scope:
   formal_result_scope: intraday_only
 
 study_exclusions:
-  base_factor_ids: [f08, f09, f48, f49, f50, f53]
-  reason: "user_requested_skip_f08_f09_f48_f49_f50_f53_for_2026q2_formal_run"
-  expected_base_active_records: 201
-  expected_excluded_records: 27
+  base_factor_ids: [f08, f09, f39, f48, f49, f50, f53, ctrl05]
+  reason: "v2 excludes requested factors plus historical placebo, stage2, and random-control definitions"
+  expected_base_active_records: 177
+  expected_excluded_records: 12
+  expected_study_active_records: 165
 
 liquidity_turnover_reconstruction:
   approval: user_instruction_2026-07-23

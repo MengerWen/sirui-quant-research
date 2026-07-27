@@ -18,6 +18,7 @@ from algobench.formal_engine import (
 )
 from algobench.formal_evaluation_specs import default_factor_window_spec
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PairCandidateBatchConfig,
     build_pair_candidate_store,
     iter_scored_pair_frames,
@@ -38,10 +39,14 @@ from algobench.formal_scorers import (
     score_fleeting_unfilled,
     score_instant_fill_fraction,
     score_marketable_fill,
+    score_merge_reallocation,
     score_multi_level_sweep,
     score_near_touch_fleeting,
     score_partial_fill_exit,
     score_subhuman_latency_cancel,
+    score_two_sided_quote_management,
+    score_urgent_repost,
+    score_active_revision_cycle,
     _bounded_grouped_pair_edges,
     _build_evidence_chain_artifact,
     _burst_evidence,
@@ -609,11 +614,13 @@ def test_conditional_lifetime_surprise_has_short_tail_score_shape():
     assert scores.loc[4] == 0.0  # longer than the conditional median
 
 
-def test_all_55_scorers_register_expected_submit_cancel_chain_or_cluster_anchors():
+def test_active_scorers_register_expected_submit_cancel_chain_or_cluster_anchors():
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 55
+    assert len(registry) == 53
+    assert "two_sided_quote_management" not in registry
+    assert "unexpected_response" not in registry
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
         "submit_ts",
         "pair_cancel_ts",
@@ -641,8 +648,6 @@ def test_all_55_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
         "spread_regime_response",
         "imbalance_flip_response",
         "volatility_jump_response",
-        "unexpected_response",
-        "two_sided_quote_management",
         "active_revision_cycle",
     }
     assert {
@@ -650,3 +655,50 @@ def test_all_55_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
         for logic, registration in registry.items()
         if registration.horizon_anchor_column == "pair_cancel_ts"
     } == pair_logics
+
+
+@pytest.mark.parametrize(
+    "scorer",
+    (
+        score_urgent_repost,
+        score_merge_reallocation,
+        score_active_revision_cycle,
+    ),
+)
+def test_retained_pair_scorers_run_without_placebo_artifact(scorer):
+    empty_pairs = pd.DataFrame(
+        {
+            column: pd.Series(dtype="object")
+            for column in PAIR_CANDIDATE_CANONICAL_COLUMNS
+        }
+    )
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=pd.DataFrame({"order_id": pd.Series(dtype="int64")}),
+        event_prestate=pd.DataFrame(),
+        order_prestate=pd.DataFrame(),
+        pair_candidates=empty_pairs,
+    )
+
+    output = scorer(
+        artifacts,
+        replace(PARAMS, sequence="seq_both", matching="match_local_best"),
+    )
+
+    assert output.scores.empty
+    assert "placebo_sufficient" not in SharedArtifacts.__dataclass_fields__
+
+
+def test_retired_two_sided_scorer_fails_with_unsupported_schema():
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=pd.DataFrame(),
+        event_prestate=pd.DataFrame(),
+        order_prestate=pd.DataFrame(),
+        pair_candidates=None,
+    )
+
+    with pytest.raises(RuntimeError, match="unsupported"):
+        score_two_sided_quote_management(artifacts, PARAMS)

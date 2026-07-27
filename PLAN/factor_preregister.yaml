@@ -67,8 +67,10 @@ notebook_layout:
     layer5: "第五层*盘口事件响应"
     layer6: "第六层_非随机校准与闭环"
     ctrl: "对照_ctrl"
-allowed_dependencies: ["lifecycle", "prestate", "pairing", "fifo_queue", "chain", "market_impact", "hist_baseline", "placebo"]
-allowed_statuses: ["preregistered", "blocked", "running", "retained", "rejected"]
+allowed_dependencies: ["lifecycle", "prestate", "pairing", "fifo_queue", "chain", "market_impact", "hist_baseline"]
+allowed_statuses: ["preregistered", "blocked", "running", "retained", "rejected", "unsupported"]
+unsupported_base_factor_ids: ["f39", "f48", "f49", "f50", "f53", "ctrl05"]
+unsupported_reason: "historical definitions whose placebo, stage2, or random-control producer is absent from the active formal research schema"
 artifact_registry:
   fifo_queue:
     artifact_version: "fifo_queue_v1"
@@ -82,49 +84,6 @@ artifact_registry:
     artifact_version: "market_impact_v1"
     producer: "因子/algobench/src/algobench/formal_impacts.py"
     status: "ready"
-  placebo_sufficient:
-    artifact_version: "placebo_sufficient_v1"
-    producer: "因子/algobench/src/algobench/formal_placebo.py"
-    status: "ready"
-  nonrandom_stage2:
-    artifact_version: "nonrandom_placebo_stage2_v1"
-    producer: "因子/algobench/src/algobench/formal_stage2.py"
-    status: "ready"
-  idiosyncratic_stage2:
-    artifact_version: "idiosyncratic_active_stage2_v1"
-    producer: "因子/algobench/src/algobench/idio_decomposition.py"
-    status: "ready"
-stage2_processor_registry:
-  nonrandom_placebo_v1:
-    producer: "因子/algobench/src/algobench/formal_stage2.py"
-    execution_stage: "panel_stage2"
-    specification_ids: ["f48_default_v1", "f49_default_v1"]
-    inputs: ["formal_panel_shard", "pair_candidates_v2", "placebo_sufficient_v1"]
-    outputs: "formal_columns_from_specification_ids"
-    config:
-      seed: 20260716
-      permutations: 199
-      min_stratum_size: 8
-      min_effective_permutations: 100
-      permutation_batch_size: 16
-      coverage_thresholds: {count: 0.8, qty: 0.8, amount: 0.8}
-      price_tick_scale: 10000.0
-      kernel_floor: 0.01
-  idiosyncratic_active_v1:
-    producer: "因子/algobench/src/algobench/idio_decomposition.py"
-    execution_stage: "panel_stage2"
-    specification_ids: ["f53_raw_v1", "f53_idio_v1"]
-    source_specification_ids: ["f10_both_v1", "f03_hybrid_v1"]
-    inputs: ["formal_panel_shard", "pair_candidates_v2", "placebo_sufficient_v1", "liquidity_group_v1"]
-    outputs: "formal_columns_from_specification_ids"
-    liquidity_group_definition: "strict_prior_training_median_turnover_quantiles_v1"
-    config:
-      time_bucket_seconds: 60
-      min_cross_section: 30
-      residual_scale: 1.0
-      scale_epsilon: 0.05
-      coverage_thresholds: {count: 0.8, qty: 0.8, amount: 0.8}
-      price_tick_scale: 10000.0
 calibration_protocols:
   calibration_protocol_v1:
     lambda_cross_day_history: "train_period_only_strict_dprime_lt_d"
@@ -2041,7 +2000,7 @@ records:
     aggregation: "count"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","pairing","placebo"]
+    dependencies: ["lifecycle","pairing"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -2074,7 +2033,7 @@ records:
     aggregation: "qty"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","pairing","placebo"]
+    dependencies: ["lifecycle","pairing"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -2107,7 +2066,7 @@ records:
     aggregation: "amount"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","pairing","placebo"]
+    dependencies: ["lifecycle","pairing"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -2734,7 +2693,7 @@ records:
     aggregation: "count"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","pairing","placebo"]
+    dependencies: ["lifecycle","pairing"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -2767,7 +2726,7 @@ records:
     aggregation: "qty"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","pairing","placebo"]
+    dependencies: ["lifecycle","pairing"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -2800,7 +2759,7 @@ records:
     aggregation: "amount"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","pairing","placebo"]
+    dependencies: ["lifecycle","pairing"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -6202,7 +6161,7 @@ records:
     aggregation: "count"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","prestate","pairing","fifo_queue","hist_baseline","placebo"]
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","hist_baseline"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -6235,7 +6194,7 @@ records:
     aggregation: "qty"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","prestate","pairing","fifo_queue","hist_baseline","placebo"]
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","hist_baseline"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}
@@ -6268,7 +6227,7 @@ records:
     aggregation: "amount"
     aggregation_family: ["count", "qty", "amount"]
     calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle","prestate","pairing","fifo_queue","hist_baseline","placebo"]
+    dependencies: ["lifecycle","prestate","pairing","fifo_queue","hist_baseline"]
     train_period: {start: "2020-01-02", end: "2022-12-31"}
     validation_period: {start: "2023-01-01", end: "2024-12-31"}
     holdout_period: {start: "2025-01-01", end: "2026-07-01"}

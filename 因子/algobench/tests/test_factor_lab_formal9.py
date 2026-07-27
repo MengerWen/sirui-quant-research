@@ -53,8 +53,12 @@ def _write_formal_shards(root: Path) -> pd.DataFrame:
     return pd.DataFrame(factor_rows)
 
 
-def test_formal9_loader_and_evaluate_expand_every_result_table(lab_tmp: Path) -> None:
+def test_formal9_loader_and_evaluate_expand_every_result_table(
+    lab_tmp: Path,
+    monkeypatch,
+) -> None:
     lab = _load_factor_lab()
+    monkeypatch.setattr(lab.plt, "show", lambda: None)
     shard_root = lab_tmp / "shards"
     factor = _write_formal_shards(shard_root)
     lab.FORMAL_LABEL_SHARD_DIR = shard_root
@@ -244,14 +248,10 @@ def test_formal_panel_orders_active_inventory_and_fails_closed_missing_stage2(
     assert "rejected_d" not in panel.columns
 
 
-def _configure_projected_formal_panel(lab, root: Path) -> tuple[Path, Path]:
+def _configure_projected_formal_panel(lab, root: Path) -> Path:
     raw_root = root / "formal" / "shards"
     raw_root.mkdir(parents=True)
     output_root = root / "outputs"
-    stage2_root = (
-        lab.formal_stage2_root(output_root, "nonrandom_placebo_v1") / "shards"
-    )
-    stage2_root.mkdir(parents=True)
     for offset, day in enumerate(("2024-01-02", "2024-01-03"), start=1):
         pd.DataFrame(
             [
@@ -264,31 +264,14 @@ def _configure_projected_formal_panel(lab, root: Path) -> tuple[Path, Path]:
                 }
             ]
         ).to_parquet(raw_root / f"date={day}.parquet", index=False)
-        pd.DataFrame(
-            [
-                {
-                    "code": f"{offset:06d}",
-                    "date": day,
-                    "stage2__value": offset / 20,
-                    "stage2__extra": offset * 200,
-                    "processor_metadata": "ignored",
-                }
-            ]
-        ).to_parquet(stage2_root / f"date={day}.parquet", index=False)
     registry = root / "registry.yaml"
     registry.write_text(
         yaml.safe_dump(
             {
                 "records": [
                     {"formal_column": "raw_a", "status": "preregistered"},
-                    {
-                        "formal_column": "stage2__value",
-                        "status": "preregistered",
-                    },
-                    {
-                        "formal_column": "stage2__missing",
-                        "status": "preregistered",
-                    },
+                    {"formal_column": "raw_extra", "status": "preregistered"},
+                    {"formal_column": "missing_value", "status": "preregistered"},
                     {"formal_column": "blocked_c", "status": "blocked"},
                 ]
             },
@@ -299,15 +282,15 @@ def _configure_projected_formal_panel(lab, root: Path) -> tuple[Path, Path]:
     lab.FORMAL_PANEL_SHARD_DIR = raw_root
     lab.FORMAL_PREREGISTER_PATH = registry
     lab.DEFAULT_OUTPUT_ROOT = output_root
-    return raw_root, stage2_root
+    return raw_root
 
 
-def test_formal_panel_projection_reads_primary_and_stage2_columns_only(
+def test_formal_panel_projection_reads_primary_columns_only(
     lab_tmp: Path,
     monkeypatch,
 ) -> None:
     lab = _load_factor_lab()
-    raw_root, stage2_root = _configure_projected_formal_panel(lab, lab_tmp)
+    raw_root = _configure_projected_formal_panel(lab, lab_tmp)
     real_read_parquet = lab.pd.read_parquet
     reads: list[tuple[Path, list[str] | None]] = []
 
@@ -320,7 +303,7 @@ def test_formal_panel_projection_reads_primary_and_stage2_columns_only(
 
     monkeypatch.setattr(lab.pd, "read_parquet", observed_read_parquet)
     projected = lab.load_formal_panel(
-        columns=["raw_a", "stage2__value"],
+        columns=["raw_a"],
     )
     projection_reads = list(reads)
     full = lab.load_formal_panel()
@@ -329,32 +312,26 @@ def test_formal_panel_projection_reads_primary_and_stage2_columns_only(
         "code",
         "date",
         "raw_a",
-        "stage2__value",
     ]
     assert {
         tuple(columns or [])
         for path, columns in projection_reads
         if path.parent == raw_root
     } == {("code", "date", "raw_a")}
-    assert {
-        tuple(columns or [])
-        for path, columns in projection_reads
-        if path.parent == stage2_root
-    } == {("code", "date", "stage2__value")}
     pd.testing.assert_frame_equal(
         projected,
-        full.loc[:, ["code", "date", "raw_a", "stage2__value"]],
+        full.loc[:, ["code", "date", "raw_a"]],
     )
 
     with pytest.raises(RuntimeError, match="formal column is not produced yet"):
-        lab.load_formal_panel(columns=["stage2__missing"])
+        lab.load_formal_panel(columns=["missing_value"])
 
 
 def test_formal_panel_projection_validates_only_requested_blocked_columns(
     lab_tmp: Path,
 ) -> None:
     lab = _load_factor_lab()
-    raw_root, _ = _configure_projected_formal_panel(lab, lab_tmp)
+    raw_root = _configure_projected_formal_panel(lab, lab_tmp)
     path = raw_root / "date=2024-01-02.parquet"
     frame = pd.read_parquet(path)
     frame["blocked_c"] = 1.0
@@ -370,7 +347,7 @@ def test_formal_panel_projection_still_rejects_primary_schema_drift(
     lab_tmp: Path,
 ) -> None:
     lab = _load_factor_lab()
-    raw_root, _ = _configure_projected_formal_panel(lab, lab_tmp)
+    raw_root = _configure_projected_formal_panel(lab, lab_tmp)
     path = raw_root / "date=2024-01-03.parquet"
     drifted = pd.read_parquet(path).drop(columns=["raw_extra"])
     drifted.to_parquet(path, index=False)

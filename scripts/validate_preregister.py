@@ -32,9 +32,15 @@ ALLOWED_DEPENDENCIES = {
     "chain",
     "market_impact",
     "hist_baseline",
-    "placebo",
 }
-ALLOWED_STATUSES = {"preregistered", "blocked", "running", "retained", "rejected"}
+ALLOWED_STATUSES = {
+    "preregistered",
+    "blocked",
+    "running",
+    "retained",
+    "rejected",
+    "unsupported",
+}
 FORMAL_AGGREGATIONS = {"count", "qty", "amount"}
 EXPECTED_PERIODS = {
     "train_period": {"start": "2020-01-02", "end": "2022-12-31"},
@@ -85,21 +91,6 @@ EXPECTED_ARTIFACT_REGISTRY = {
     "market_impact": {
         "artifact_version": "market_impact_v1",
         "producer": "因子/algobench/src/algobench/formal_impacts.py",
-        "status": "ready",
-    },
-    "placebo_sufficient": {
-        "artifact_version": "placebo_sufficient_v1",
-        "producer": "因子/algobench/src/algobench/formal_placebo.py",
-        "status": "ready",
-    },
-    "nonrandom_stage2": {
-        "artifact_version": "nonrandom_placebo_stage2_v1",
-        "producer": "因子/algobench/src/algobench/formal_stage2.py",
-        "status": "ready",
-    },
-    "idiosyncratic_stage2": {
-        "artifact_version": "idiosyncratic_active_stage2_v1",
-        "producer": "因子/algobench/src/algobench/idio_decomposition.py",
         "status": "ready",
     },
 }
@@ -162,6 +153,14 @@ ALLOWED_HISTORICAL_BASELINE_KINDS = {
     "cancel_intensity",
     "lifetime",
     "response_latency",
+}
+UNSUPPORTED_BASE_FACTOR_IDS = {
+    "f39",
+    "f48",
+    "f49",
+    "f50",
+    "f53",
+    "ctrl05",
 }
 
 
@@ -246,6 +245,10 @@ def _validate_top_level(document: Mapping[str, Any], errors: list[str]) -> None:
         errors.append("allowed_dependencies does not match the frozen dependency vocabulary")
     if set(document.get("allowed_statuses", [])) != ALLOWED_STATUSES:
         errors.append("allowed_statuses does not match the frozen status vocabulary")
+    if set(document.get("unsupported_base_factor_ids", [])) != UNSUPPORTED_BASE_FACTOR_IDS:
+        errors.append("unsupported_base_factor_ids does not match the retired producer inventory")
+    if not str(document.get("unsupported_reason", "")).strip():
+        errors.append("unsupported_reason must explain why historical records are inactive")
     if document.get("data_coverage") != EXPECTED_DATA_COVERAGE:
         errors.append("data_coverage does not match the server-measured coverage record")
     if document.get("artifact_registry") != EXPECTED_ARTIFACT_REGISTRY:
@@ -326,7 +329,8 @@ def _validate_record(
         _append_error(errors, label, "dependencies must be a list")
     else:
         illegal = sorted(set(dependencies) - ALLOWED_DEPENDENCIES)
-        if illegal:
+        archived = str(record.get("base_factor_id")) in UNSUPPORTED_BASE_FACTOR_IDS
+        if illegal and not archived:
             _append_error(errors, label, f"illegal dependencies: {', '.join(illegal)}")
 
     if record["status"] not in ALLOWED_STATUSES:
@@ -531,7 +535,6 @@ def _execution_inventory(
         sys.path.insert(0, source_text)
     from algobench.formal_engine import PreregisterCatalog
     from algobench.formal_scorers import build_formal_scorer_registry
-    from algobench.formal_stage2 import build_stage2_processor_registry
 
     try:
         catalog = PreregisterCatalog.from_document(document)
@@ -539,20 +542,22 @@ def _execution_inventory(
         errors.append(f"producer classification unavailable: {exc}")
         return {}, {}
     stock_registry = build_formal_scorer_registry()
-    stage2_registry = build_stage2_processor_registry()
     record_count = Counter(str(record["specification_id"]) for record in records)
     classes: Counter[str] = Counter()
     columns: Counter[str] = Counter()
     stock_mapping: dict[str, list[str]] = defaultdict(list)
-    stage2_mapping: dict[str, dict[str, Any]] = {}
     blocked_mapping: dict[str, str] = {}
     rejected_mapping: dict[str, str] = {}
-    stage2_document = document.get("stage2_processor_registry")
-    if not isinstance(stage2_document, Mapping):
-        errors.append("stage2_processor_registry must be a mapping")
-        stage2_document = {}
+    unsupported_mapping: dict[str, str] = {}
     for specification in catalog.specifications:
-        if specification.status == "blocked":
+        members = _specification_records(records, specification.specification_id)
+        base_factor_id = str(members[0].get("base_factor_id", "")) if members else ""
+        if base_factor_id in UNSUPPORTED_BASE_FACTOR_IDS:
+            execution_class = "unsupported"
+            unsupported_mapping[specification.specification_id] = str(
+                document["unsupported_reason"]
+            )
+        elif specification.status == "blocked":
             execution_class = "blocked"
             if not specification.status_reason:
                 errors.append(
@@ -571,74 +576,11 @@ def _execution_inventory(
                 specification.status_reason or ""
             )
         else:
-            stage2 = stage2_registry.producer_for(specification)
             stock = (
                 specification.base_logic in stock_registry
                 and stock_registry[specification.base_logic].supports(specification)
             )
-            if stage2 is not None and stock:
-                errors.append(
-                    f"{specification.specification_id}: cannot be both stock-day scorer and stage-2 processor"
-                )
-                continue
-            if stage2 is not None:
-                execution_class = "stage2_processor"
-                declared = stage2_document.get(stage2.processor_id)
-                if not isinstance(declared, Mapping):
-                    errors.append(
-                        f"{stage2.processor_id}: missing stage2_processor_registry declaration"
-                    )
-                else:
-                    if declared.get("execution_stage") != stage2.execution_stage:
-                        errors.append(
-                            f"{stage2.processor_id}: execution_stage does not match code registration"
-                        )
-                    if tuple(declared.get("inputs", ())) != stage2.required_artifacts:
-                        errors.append(
-                            f"{stage2.processor_id}: input artifacts do not match code registration"
-                        )
-                    if tuple(declared.get("specification_ids", ())) != stage2.specification_ids:
-                        errors.append(
-                            f"{stage2.processor_id}: specification ids do not match code registration"
-                        )
-                    if tuple(declared.get("source_specification_ids", ())) != stage2.source_specification_ids:
-                        errors.append(
-                            f"{stage2.processor_id}: source specification ids do not match code registration"
-                        )
-                    known_specifications = {
-                        item.specification_id for item in catalog.specifications
-                    }
-                    missing_sources = sorted(
-                        set(stage2.source_specification_ids).difference(
-                            known_specifications
-                        )
-                    )
-                    if missing_sources:
-                        errors.append(
-                            f"{stage2.processor_id}: missing source specifications {missing_sources}"
-                        )
-                    if declared.get("outputs") != "formal_columns_from_specification_ids":
-                        errors.append(
-                            f"{stage2.processor_id}: outputs must resolve from registered specification ids"
-                        )
-                output_columns = [
-                    column
-                    for aggregation in stage2.output_aggregations
-                    for column in (specification.formal_columns[aggregation],)
-                ]
-                entry = stage2_mapping.setdefault(
-                    stage2.processor_id,
-                    {
-                        "execution_stage": stage2.execution_stage,
-                        "input_artifacts": list(stage2.required_artifacts),
-                        "source_specification_ids": list(stage2.source_specification_ids),
-                        "specification_ids": [],
-                        "output_columns": [],
-                    },
-                )
-                entry["specification_ids"].append(specification.specification_id)
-                entry["output_columns"].extend(output_columns)
-            elif stock:
+            if stock:
                 execution_class = "stock_day_scorer"
                 registration = stock_registry[specification.base_logic]
                 unsupported_baselines = set(registration.baseline_kinds).difference(
@@ -649,7 +591,6 @@ def _execution_inventory(
                         f"{specification.specification_id}: unsupported baseline kinds "
                         f"{sorted(unsupported_baselines)}"
                     )
-                members = _specification_records(records, specification.specification_id)
                 dependencies = set(members[0].get("dependencies", ())) if members else set()
                 if registration.baseline_kinds and "hist_baseline" not in dependencies:
                     errors.append(
@@ -672,9 +613,9 @@ def _execution_inventory(
         }
         for name in (
             "stock_day_scorer",
-            "stage2_processor",
             "blocked",
             "rejected",
+            "unsupported",
         )
     }
     mappings = {
@@ -682,12 +623,9 @@ def _execution_inventory(
             logic: sorted(specification_ids)
             for logic, specification_ids in sorted(stock_mapping.items())
         },
-        "stage2_processor": {
-            processor_id: value
-            for processor_id, value in sorted(stage2_mapping.items())
-        },
         "blocked": dict(sorted(blocked_mapping.items())),
         "rejected": dict(sorted(rejected_mapping.items())),
+        "unsupported": dict(sorted(unsupported_mapping.items())),
     }
     return counts, mappings
 

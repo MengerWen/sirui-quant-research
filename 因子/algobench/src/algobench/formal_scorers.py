@@ -212,7 +212,6 @@ FORMAL_SCORER_LOGICS = (
     "cost_saving_run",
     "aggressive_escalation_run",
     "execution_completing_run",
-    "two_sided_quote_management",
     "iceberg_like_replenishment",
     "state_adaptive_run",
     "reactive_nonperiodic_run",
@@ -221,7 +220,6 @@ FORMAL_SCORER_LOGICS = (
     "spread_regime_response",
     "imbalance_flip_response",
     "volatility_jump_response",
-    "unexpected_response",
     "active_revision_cycle",
     "cost_improving_completed_cycle",
     "ctrl_periodic_slicing",
@@ -1210,118 +1208,13 @@ def score_state_adaptive_run(
 def score_two_sided_quote_management(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
-    """Factor 39 experimental high-precision two-sided maintenance motif.
+    """Reject the retired f39 definition under the placebo-free schema."""
 
-    The stock-day scorer is intentionally fail-closed unless a panel-stage
-    common-shock controller has marked the market-impact artifact.  Even then
-    it measures a stock-level two-sided motif only; without participant ids it
-    never claims that the buy and sell legs belong to one account.
-    """
-
-    context = artifacts.pair_stock_context
-    impact_attrs = (
-        context.response.attrs
-        if isinstance(context, PairStockContext)
-        else artifacts.market_impacts.attrs
+    del artifacts, params
+    raise RuntimeError(
+        "two_sided_quote_management is unsupported: its historical "
+        "common-shock/placebo contract is absent from the active schema"
     )
-    if impact_attrs.get("common_shock_controlled") is not True:
-        return _all_nan_output(
-            artifacts, "two_sided_quote_management", "pair_cancel_ts"
-        )
-    if artifacts.placebo_sufficient.anchors.empty:
-        return _all_nan_output(
-            artifacts, "two_sided_quote_management", "pair_cancel_ts"
-        )
-    edges = _collect_local_best_pair_edges(
-        artifacts,
-        params,
-        include_price=True,
-    )
-    if edges.empty or set(edges["side"].astype(str)) != {"B", "S"}:
-        return _matched_component_output(
-            artifacts, "two_sided_quote_management", edges.assign(edge_score=0.0)
-        )
-    cancel_rows = _cancel_prestate_map(artifacts)
-    lifecycle = _lifecycle_by_order(artifacts)
-    candidates: list[tuple[object, object, float]] = []
-    for buy in edges.loc[edges["side"].astype(str).eq("B")].itertuples(index=False):
-        for sell in edges.loc[edges["side"].astype(str).eq("S")].itertuples(index=False):
-            separation = abs(
-                (pd.Timestamp(buy.cancel_ts) - pd.Timestamp(sell.cancel_ts)).total_seconds()
-            )
-            synchrony = math.exp(-((separation / params.theta_wall_seconds) ** params.p))
-            if synchrony <= 0.0:
-                continue
-            buy_quality = _two_sided_leg_quality(
-                artifacts, buy, params, cancel_rows=cancel_rows, lifecycle=lifecycle
-            )
-            sell_quality = _two_sided_leg_quality(
-                artifacts, sell, params, cancel_rows=cancel_rows, lifecycle=lifecycle
-            )
-            buy_response = _best_unified_response_candidate(
-                artifacts,
-                buy,
-                params,
-                lifecycle=lifecycle,
-                cancel_rows=cancel_rows,
-            )
-            sell_response = _best_unified_response_candidate(
-                artifacts,
-                sell,
-                params,
-                lifecycle=lifecycle,
-                cancel_rows=cancel_rows,
-            )
-            if (
-                buy_response is None
-                or sell_response is None
-                or int(buy_response.shock_seq)
-                == int(sell_response.shock_seq)
-            ):
-                continue
-            buy_change = _optional_signed(buy.directed_price_change_ticks)
-            sell_change = _optional_signed(sell.directed_price_change_ticks)
-            if buy_change is None or sell_change is None:
-                symmetry = math.nan
-            else:
-                symmetry = math.exp(
-                    -abs(abs(buy_change) - abs(sell_change)) / params.c_price
-                )
-            quality = _geometric_mean(
-                [
-                    buy_quality,
-                    sell_quality,
-                    float(buy_response.score),
-                    float(sell_response.score),
-                    synchrony,
-                    symmetry,
-                ]
-            )
-            candidates.append((buy, sell, quality))
-    finite = [item for item in candidates if math.isfinite(item[2])]
-    if not finite:
-        return _all_nan_output(
-            artifacts, "two_sided_quote_management", "pair_cancel_ts"
-        )
-    buy, sell, score = max(finite, key=lambda item: item[2])
-    evidence = [
-        (
-            tuple(
-                dict.fromkeys(
-                    (
-                        int(buy.cancel_order_id),
-                        int(buy.replacement_order_id),
-                        int(sell.cancel_order_id),
-                        int(sell.replacement_order_id),
-                    )
-                )
-            ),
-            float(score),
-            max(pd.Timestamp(buy.cancel_ts), pd.Timestamp(sell.cancel_ts)),
-            "experimental_two_sided_stock_motif",
-        )
-    ]
-    return _evidence_output(artifacts, "two_sided_quote_management", evidence)
 
 
 def score_reactive_nonperiodic_run(
@@ -1918,13 +1811,6 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             matchings=("match_local_best",),
         ),
         ScorerRegistration(
-            "two_sided_quote_management",
-            score_two_sided_quote_management,
-            horizon_anchor_column="pair_cancel_ts",
-            sequences=("seq_both",),
-            matchings=("match_local_best",),
-        ),
-        ScorerRegistration(
             "iceberg_like_replenishment",
             score_iceberg_like_replenishment,
             horizon_anchor_column="chain_end_ts",
@@ -1979,15 +1865,6 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             horizon_anchor_column="pair_cancel_ts",
             sequences=("seq_both",),
             matchings=("match_local_best",),
-        ),
-        ScorerRegistration(
-            "unexpected_response",
-            score_unexpected_response,
-            horizon_anchor_column="pair_cancel_ts",
-            sequences=("seq_both",),
-            matchings=("match_local_best",),
-            calibrations=("calib_placebo",),
-            baseline_kinds=("response_latency",),
         ),
         ScorerRegistration(
             "active_revision_cycle",
@@ -2072,14 +1949,12 @@ _PAIR_ARTIFACT_LOGICS = frozenset(
         "aggressive_escalation_run",
         "execution_completing_run",
         "state_adaptive_run",
-        "two_sided_quote_management",
         "reactive_nonperiodic_run",
         "best_quote_response",
         "depletion_or_large_trade_response",
         "spread_regime_response",
         "imbalance_flip_response",
         "volatility_jump_response",
-        "unexpected_response",
         "active_revision_cycle",
         "cost_improving_completed_cycle",
     }
@@ -2088,14 +1963,12 @@ _PAIR_ARTIFACT_LOGICS = frozenset(
 _IMPACT_ARTIFACT_LOGICS = frozenset(
     {
         "state_adaptive_run",
-        "two_sided_quote_management",
         "reactive_nonperiodic_run",
         "best_quote_response",
         "depletion_or_large_trade_response",
         "spread_regime_response",
         "imbalance_flip_response",
         "volatility_jump_response",
-        "unexpected_response",
         "active_revision_cycle",
     }
 )

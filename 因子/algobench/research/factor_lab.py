@@ -59,14 +59,12 @@ from algobench.paths import (
     formal_label_root,
     intraday_label_root,
     formal_panel_root,
-    formal_stage2_root,
 )
 
 SHARD_DIR = DEFAULT_OUTPUT_ROOT / "attention" / "panel" / "shards"
 PRICE_GLOB = str(DEFAULT_OUTPUT_ROOT / "attention" / "prices" / "adjusted_daily" / "**" / "*.parquet")
 FORMAL_LABEL_SHARD_DIR = formal_label_root(DEFAULT_OUTPUT_ROOT) / "shards"
 FORMAL_PANEL_SHARD_DIR = formal_panel_root(DEFAULT_OUTPUT_ROOT) / "shards"
-FORMAL_STAGE2_PROCESSORS = ("nonrandom_placebo_v1", "idiosyncratic_active_v1")
 FORMAL_PREREGISTER_PATH = DEFAULT_FORMAL_FACTOR_PREREGISTER
 FORMAL_EVALUATION_CONFIG = DEFAULT_FORMAL_EVALUATION_CONFIG
 ACTIVE_FORMAL_STATUSES = frozenset({"preregistered", "running", "retained"})
@@ -498,65 +496,6 @@ def load_formal_panel(
         panel = pd.concat(frames, ignore_index=True)
     if panel.duplicated(["code", "date"]).any():
         raise ValueError("formal panel shards contain duplicate code-date keys")
-    for processor_id in FORMAL_STAGE2_PROCESSORS:
-        stage2_dir = formal_stage2_root(
-            resolved_output,
-            processor_id,
-            window_token=window_token,
-        ) / "shards"
-        stage2_files = sorted(stage2_dir.glob("date=*.parquet"))
-        if not stage2_files:
-            continue
-        first_stage2_columns = list(pq.read_schema(stage2_files[0]).names)
-        if not {"code", "date"}.issubset(first_stage2_columns):
-            raise ValueError(
-                f"formal stage-2 shard {stage2_files[0].name} missing code/date"
-            )
-        stage2_formal_schema = [
-            column for column in first_stage2_columns if "__" in str(column)
-        ]
-        selected_formal = (
-            stage2_formal_schema
-            if requested_set is None
-            else [
-                column
-                for column in stage2_formal_schema
-                if column in requested_set
-            ]
-        )
-        if requested_set is not None and not selected_formal:
-            continue
-        stage2_frames: list[pd.DataFrame] = []
-        for path in stage2_files:
-            day = path.stem.split("=", 1)[1]
-            if (start and day < start) or (end and day > end):
-                continue
-            shard_columns = list(pq.read_schema(path).names)
-            if not {"code", "date"}.issubset(shard_columns):
-                raise ValueError(f"formal stage-2 shard {path.name} missing code/date")
-            formal = [column for column in shard_columns if "__" in str(column)]
-            if formal != stage2_formal_schema:
-                raise ValueError(f"formal stage-2 shard schema drift: {path.name}")
-            selected = pd.read_parquet(
-                path,
-                columns=["code", "date", *selected_formal],
-            )
-            selected["date"] = selected["date"].astype(str)
-            selected["code"] = selected["code"].astype(str).str.zfill(6)
-            if not selected["date"].eq(day).all():
-                raise ValueError(f"formal stage-2 shard date mismatch: {path.name}")
-            stage2_frames.append(selected)
-        if stage2_frames or requested_set is not None:
-            if stage2_frames:
-                stage2 = pd.concat(stage2_frames, ignore_index=True)
-            else:
-                stage2 = pd.DataFrame(columns=["code", "date", *selected_formal])
-            if stage2.duplicated(["code", "date"]).any():
-                raise ValueError(f"{processor_id} contains duplicate code-date keys")
-            overlap = (set(panel.columns) & set(stage2.columns)) - {"code", "date"}
-            if overlap:
-                raise ValueError(f"{processor_id} duplicates formal columns: {sorted(overlap)}")
-            panel = panel.merge(stage2, on=["code", "date"], how="left", validate="one_to_one")
     active_columns, blocked_columns = _formal_inventory_columns(
         window_token=window_token,
         preregister_path=preregister_path,

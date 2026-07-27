@@ -29,6 +29,14 @@ def _registry():
     return validator.load_registry(REPO_ROOT / "PLAN" / "factor_preregister.yaml")
 
 
+def _v2_registry():
+    return validator.load_registry(
+        REPO_ROOT
+        / "PLAN"
+        / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"
+    )
+
+
 def test_frozen_registry_has_expected_factor_and_column_inventory():
     stats = validator.validate_document(_registry(), repo_root=REPO_ROOT)
 
@@ -38,10 +46,10 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
     assert stats["formal_columns"] == 213
     assert stats["statuses"] == {"blocked": 9, "preregistered": 201, "rejected": 3}
     assert stats["execution_classes"] == {
-        "stock_day_scorer": {"specifications": 63, "columns": 189},
-        "stage2_processor": {"specifications": 4, "columns": 12},
-        "blocked": {"specifications": 3, "columns": 9},
+        "stock_day_scorer": {"specifications": 59, "columns": 177},
+        "blocked": {"specifications": 2, "columns": 6},
         "rejected": {"specifications": 1, "columns": 3},
+        "unsupported": {"specifications": 9, "columns": 27},
     }
     assert stats["layers"] == {
         "layer1": {"base_factors": 9, "specifications": 14, "columns": 42},
@@ -70,7 +78,7 @@ def test_registry_freezes_server_measured_coverage_and_szse_research_filter():
         validator.validate_document(document, repo_root=REPO_ROOT)
 
 
-def test_shared_and_stage2_artifacts_are_ready():
+def test_shared_artifacts_are_ready_and_stage2_registry_is_absent():
     document = _registry()
     factor34 = [record for record in document["records"] if record["base_factor_id"] == "f34"]
 
@@ -100,42 +108,50 @@ def test_shared_and_stage2_artifacts_are_ready():
     assert {record["status"] for record in factor34} == {"preregistered"}
     assert all("chain" in record["dependencies"] for record in factor34)
     assert {record["status_reason"] for record in factor34} == {None}
-    processors = document["stage2_processor_registry"]
-    assert processors["nonrandom_placebo_v1"]["specification_ids"] == [
-        "f48_default_v1",
-        "f49_default_v1",
-    ]
-    assert processors["idiosyncratic_active_v1"]["specification_ids"] == [
-        "f53_raw_v1",
-        "f53_idio_v1",
-    ]
-    assert processors["idiosyncratic_active_v1"]["source_specification_ids"] == [
-        "f10_both_v1",
-        "f03_hybrid_v1",
-    ]
-    assert {value["execution_stage"] for value in processors.values()} == {
-        "panel_stage2"
-    }
-    assert {value["outputs"] for value in processors.values()} == {
-        "formal_columns_from_specification_ids"
+    assert "stage2_processor_registry" not in document
+    assert set(document["artifact_registry"]) == {
+        "fifo_queue",
+        "chain",
+        "market_impact",
     }
 
 
-def test_validator_classifies_f53_as_stage2_and_truthful_blocks() -> None:
+def test_validator_classifies_retired_producers_as_unsupported() -> None:
     stats = validator.validate_document(_registry(), repo_root=REPO_ROOT)
-    assert stats["execution_classes"]["stage2_processor"] == {
-        "specifications": 4,
-        "columns": 12,
+    assert stats["execution_classes"]["unsupported"] == {
+        "specifications": 9,
+        "columns": 27,
     }
     document = _registry()
-    f53 = [record for record in document["records"] if record["base_factor_id"] == "f53"]
-    assert {record["status"] for record in f53} == {"preregistered"}
+    assert set(document["unsupported_base_factor_ids"]) == {
+        "f39",
+        "f48",
+        "f49",
+        "f50",
+        "f53",
+        "ctrl05",
+    }
     blocked = [record for record in document["records"] if record["status"] == "blocked"]
     assert {record["specification_id"] for record in blocked} == {
         "f03_wall_v1",
         "f03_event_v1",
         "f39_default_v1",
     }
+
+
+def test_v2_active_inventory_has_no_placebo_or_random_control() -> None:
+    from algobench.formal_preregister_loader import select_study_registry
+
+    selection = select_study_registry(_v2_registry())
+    active = selection.active_records
+    active_base_ids = {str(record["base_factor_id"]) for record in active}
+
+    assert len(active) == 165
+    assert all("placebo" not in record["dependencies"] for record in active)
+    assert all(record["calibration"] != "calib_placebo" for record in active)
+    assert active_base_ids.isdisjoint({"f39", "f48", "f49", "f50"})
+    assert "ctrl05" not in active_base_ids
+    assert {"f11", "f18", "f51"}.issubset(active_base_ids)
 
 
 def test_validator_rebuilds_every_formal_name_with_formal_naming():
@@ -227,24 +243,23 @@ def test_validator_closes_execution_mappings_and_reference_provenance() -> None:
     stats = validator.validate_document(document, repo_root=REPO_ROOT)
     mappings = stats["execution_mappings"]
 
-    assert mappings["stage2_processor"]["nonrandom_placebo_v1"][
-        "specification_ids"
-    ] == ["f48_default_v1", "f49_default_v1"]
-    assert len(
-        mappings["stage2_processor"]["idiosyncratic_active_v1"]["output_columns"]
-    ) == 6
-    assert mappings["stage2_processor"]["idiosyncratic_active_v1"][
-        "source_specification_ids"
-    ] == ["f10_both_v1", "f03_hybrid_v1"]
+    assert set(mappings["unsupported"]) == {
+        "ctrl05_default_v1",
+        "ctrl05_pairing_v3",
+        "ctrl05_wide_no_same_side_v2",
+        "f39_default_v1",
+        "f48_default_v1",
+        "f49_default_v1",
+        "f50_default_v1",
+        "f53_idio_v1",
+        "f53_raw_v1",
+    }
     assert mappings["blocked"] == {
         "f03_event_v1": (
             "event-only cancel urgency scorer is not registered; hybrid is the implemented formal identity"
         ),
         "f03_wall_v1": (
             "wall-only cancel urgency scorer is not registered; hybrid is the implemented formal identity"
-        ),
-        "f39_default_v1": (
-            "experimental stock motif implemented, but participant identity and panel common-shock/placebo control are not jointly identifiable"
         ),
     }
     assert document["reference_data_provenance"] == (
