@@ -1026,7 +1026,12 @@ def _run_systemd(
         ),
     )
     unit = f"guard-{args.name}-{run_id[:8]}.scope"
-    temporary_root = scratch / "guard-tmp"
+    runtime_root = os.environ.get("SIRUI_GUARD_RUNTIME_ROOT")
+    temporary_root = (
+        Path(runtime_root).expanduser().resolve()
+        if runtime_root
+        else scratch / "guard-tmp"
+    )
     temporary_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=f"{unit}-", dir=temporary_root) as raw:
         temporary = Path(raw)

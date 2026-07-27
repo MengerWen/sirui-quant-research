@@ -55,6 +55,10 @@ def test_renderer_is_exact_guarded_and_shell_safe() -> None:
     assert "--watchdog-timeout 7200" in rendered
     assert "--watchdog-cpu-progress" in rendered
     assert rendered.count("--watchdog-path") >= 3
+    assert (
+        'export SIRUI_GUARD_RUNTIME_ROOT="$HOT_SCRATCH_ROOT/guard-runtime"'
+        in rendered
+    )
     assert 'if [[ "$BUSINESS_EXIT_CODE" -ne 0 ]]' in rendered
     assert '--business-exit-code "$BUSINESS_EXIT_CODE"' in rendered
     assert "printenv" not in rendered and "\nenv\n" not in rendered

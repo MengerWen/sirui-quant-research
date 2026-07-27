@@ -497,8 +497,12 @@ def test_systemd_wait_loop_detects_oom_before_sentinel_and_cleans_scope(
     class FakeManaged:
         process = RunningProcess()
 
+    runtime_root = tmp_path / "guard-runtime"
+    observed_ready_roots = []
+
     def fake_spawn(argv, **_kwargs):
         ready = Path(argv[argv.index("--ready-file") + 1])
+        observed_ready_roots.append(ready.parent.parent)
         ready.touch()
         return FakeManaged()
 
@@ -533,6 +537,7 @@ def test_systemd_wait_loop_detects_oom_before_sentinel_and_cleans_scope(
     )
     monkeypatch.setattr(guard, "_reset_failed", lambda unit: None)
     monkeypatch.setattr(guard, "_read_psi", lambda: "some avg10=0.00")
+    monkeypatch.setenv("SIRUI_GUARD_RUNTIME_ROOT", str(runtime_root))
     args = argparse.Namespace(
         name="mock_oom",
         memory_max="512M",
@@ -558,6 +563,7 @@ def test_systemd_wait_loop_detects_oom_before_sentinel_and_cleans_scope(
     assert outcome["scope_cleanup_by_guard"] is True
     assert outcome["scope_empty_after_cleanup"] is True
     assert outcome["scope_unit"].startswith("guard-mock_oom-")
+    assert observed_ready_roots == [runtime_root.resolve()]
 
 
 @pytest.mark.parametrize(

@@ -157,6 +157,7 @@ test ! -e "$HOT_SCRATCH_ROOT"
 mkdir "$OUTPUT_ROOT" "$PERSISTENT_SCRATCH_ROOT" "$HOT_SCRATCH_ROOT"
 mkdir "$OUTPUT_ROOT/logs" "$OUTPUT_ROOT/guards" "$OUTPUT_ROOT/performance"
 printf '%s\\n' "$BUSINESS_REVISION" > "$OUTPUT_ROOT/.launcher-owned"
+export SIRUI_GUARD_RUNTIME_ROOT="$HOT_SCRATCH_ROOT/guard-runtime"
 
 python scripts/build_intraday_feasibility_result.py \
   --write-run-manifest \
