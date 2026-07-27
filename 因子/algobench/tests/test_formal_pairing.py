@@ -424,6 +424,7 @@ def test_minus_price_scoring_does_not_require_price_distance_column():
         theta_events=1.0,
         theta_qty=1.0,
         theta_price=1.0,
+        quantity_component="cancelled",
         include_price=False,
     )
     assert result["edge_score"].iloc[0] == pytest.approx(math.exp(-1.0))

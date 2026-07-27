@@ -51,7 +51,13 @@ def pair_score_key(
         float(getattr(params, "theta_wall_seconds")),
         float(getattr(params, "theta_events")),
         float(getattr(params, "theta_qty")),
-        float(getattr(params, "theta_price")),
+        float(
+            getattr(
+                params,
+                "theta_price_ticks",
+                getattr(params, "theta_price"),
+            )
+        ),
         float(getattr(params, "p")),
         float(getattr(params, "w_t")),
         float(getattr(params, "w_q")),

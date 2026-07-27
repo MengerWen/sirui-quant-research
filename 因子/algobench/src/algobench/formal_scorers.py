@@ -496,7 +496,7 @@ def score_residual_size_repost(
         artifacts,
         params,
         include_price=True,
-        quantity_component="residual",
+        quantity_component="best_of_cancelled_or_residual",
     )
     return _matched_pair_output(artifacts, "residual_size_repost", edges, params)
 
@@ -2081,7 +2081,7 @@ def _scored_pair_edges(
     params: ScoreParameters,
     *,
     include_price: bool,
-    quantity_component: str = "cancelled",
+    quantity_component: str = "best_of_cancelled_or_residual",
 ) -> pd.DataFrame:
     candidates = artifacts.pair_candidates
     if isinstance(candidates, PairCandidateStore):
@@ -2098,7 +2098,9 @@ def _scored_pair_edges(
         theta_wall_seconds=params.theta_wall_seconds,
         theta_events=params.theta_events,
         theta_qty=params.theta_qty,
-        theta_price=params.theta_price,
+        theta_price_ticks=getattr(
+            params, "theta_price_ticks", params.theta_price
+        ),
         p=params.p,
         w_t=params.w_t,
         w_q=params.w_q,
@@ -2113,7 +2115,7 @@ def _iter_scored_pair_edges(
     params: ScoreParameters,
     *,
     include_price: bool,
-    quantity_component: str = "cancelled",
+    quantity_component: str = "best_of_cancelled_or_residual",
 ):
     workspace = current_scoring_workspace()
     if workspace is not None:
@@ -2136,7 +2138,9 @@ def _iter_scored_pair_edges(
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
-            theta_price=params.theta_price,
+            theta_price_ticks=getattr(
+                params, "theta_price_ticks", params.theta_price
+            ),
             p=params.p,
             w_t=params.w_t,
             w_q=params.w_q,
@@ -2173,7 +2177,7 @@ def _collect_local_best_pair_edges(
     params: ScoreParameters,
     *,
     include_price: bool,
-    quantity_component: str = "cancelled",
+    quantity_component: str = "best_of_cancelled_or_residual",
     transform: Callable[[pd.DataFrame], pd.DataFrame] | None = None,
     transform_logic: str | None = None,
 ) -> pd.DataFrame:
@@ -2282,7 +2286,7 @@ def _chain_artifact(
     workspace = current_scoring_workspace()
     pair_key = pair_score_key(
         params,
-        quantity_component="cancelled",
+        quantity_component="best_of_cancelled_or_residual",
         include_price=True,
     )
     matching_key = matching_cache_key(
@@ -2324,7 +2328,7 @@ def _evidence_chain_artifact(
     workspace = current_scoring_workspace()
     pair_key = pair_score_key(
         params,
-        quantity_component="cancelled",
+        quantity_component="best_of_cancelled_or_residual",
         include_price=True,
     )
     matching_key = matching_cache_key(

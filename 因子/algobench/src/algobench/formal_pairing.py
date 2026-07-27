@@ -1701,12 +1701,13 @@ def score_candidate_components(
     theta_wall_seconds: float,
     theta_events: float,
     theta_qty: float,
-    theta_price: float,
+    theta_price: float | None = None,
+    theta_price_ticks: float | None = None,
     p: float = 1.0,
     w_t: float = 1.0,
     w_q: float = 1.0,
     w_p: float = 1.0,
-    quantity_component: str = "cancelled",
+    quantity_component: str = "best_of_cancelled_or_residual",
     include_price: bool = True,
 ) -> pd.DataFrame:
     """Apply calibrated kernels with vectorized NumPy operations."""
@@ -1714,6 +1715,7 @@ def score_candidate_components(
     quantity_column = {
         "cancelled": "abs_log_qty_ratio_cancelled",
         "residual": "abs_log_qty_ratio_residual",
+        "best_of_cancelled_or_residual": "qty_log_distance_best",
     }.get(str(quantity_component))
     if quantity_column is None:
         raise ValueError(f"unsupported quantity component: {quantity_component!r}")
@@ -1722,13 +1724,32 @@ def score_candidate_components(
         "abs_delta_event_count",
         quantity_column,
     }
+    lane_columns = {
+        "price_gate_lane",
+        "price_gate_distance_ticks",
+        "replacement_marketability",
+    }
+    has_lane_price = bool(lane_columns.intersection(candidates.columns))
     if include_price:
-        required.add("price_distance_spread_units")
+        if has_lane_price:
+            required.update(lane_columns)
+        else:
+            required.add("price_distance_spread_units")
     _require_columns(candidates, required, "candidates")
     wall_scale = _positive(theta_wall_seconds, "theta_wall_seconds")
     event_scale = _positive(theta_events, "theta_events")
     qty_scale = _positive(theta_qty, "theta_qty")
-    price_scale = _positive(theta_price, "theta_price")
+    price_scale = math.nan
+    if include_price:
+        price_scale_value = (
+            theta_price_ticks if has_lane_price else theta_price
+        )
+        if price_scale_value is None:
+            price_scale_value = theta_price
+        price_scale_name = (
+            "theta_price_ticks" if has_lane_price else "theta_price"
+        )
+        price_scale = _positive(price_scale_value, price_scale_name)
     power = _positive(p, "p")
     for value, name in ((w_t, "w_t"), (w_q, "w_q"), (w_p, "w_p")):
         if float(value) < 0:
@@ -1755,11 +1776,60 @@ def score_candidate_components(
         event = np.exp(-np.power(event_distance / event_scale, power))
         time_similarity = np.sqrt(wall * event)
         quantity_similarity = np.exp(-quantity_distance / qty_scale)
-    if "price_distance_spread_units" in result:
+    if include_price and has_lane_price:
+        lane = result["price_gate_lane"].astype("string").to_numpy(dtype=object)
+        limit_mask = lane == "limit_tick"
+        special_mask = lane == "special_or_marketable"
+        if np.any(~(limit_mask | special_mask)):
+            invalid_lanes = sorted(
+                {
+                    str(value)
+                    for value in lane[~(limit_mask | special_mask)]
+                }
+            )
+            raise ValueError(
+                "price_gate_lane contains unsupported values: "
+                f"{invalid_lanes}"
+            )
+        tick_distance = pd.to_numeric(
+            result["price_gate_distance_ticks"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        marketability = pd.to_numeric(
+            result["replacement_marketability"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        invalid_limit = limit_mask & (
+            ~np.isfinite(tick_distance) | (tick_distance < 0)
+        )
+        invalid_special = special_mask & (
+            ~np.isfinite(marketability)
+            | (marketability <= 0)
+            | (marketability > 1)
+        )
+        if np.any(invalid_limit):
+            raise ValueError(
+                "limit_tick price component must have finite non-negative "
+                "price_gate_distance_ticks"
+            )
+        if np.any(invalid_special):
+            raise ValueError(
+                "special_or_marketable price component must have finite "
+                "replacement_marketability in (0, 1]"
+            )
+        price_similarity = np.full(len(result), np.nan, dtype=np.float64)
+        with np.errstate(over="ignore", invalid="ignore"):
+            price_similarity[limit_mask] = np.exp(
+                -tick_distance[limit_mask] / price_scale
+            )
+        price_similarity[special_mask] = marketability[special_mask]
+        if np.any(~np.isfinite(price_similarity)):
+            raise ValueError(
+                "gated pair edge has an unobservable price component"
+            )
+    elif include_price:
         price_distance = pd.to_numeric(
             result["price_distance_spread_units"], errors="coerce"
         ).to_numpy(dtype=np.float64)
-        if include_price and np.any(np.isfinite(price_distance) & (price_distance < 0)):
+        if np.any(np.isfinite(price_distance) & (price_distance < 0)):
             raise ValueError("price_distance_spread_units must be non-negative")
         with np.errstate(over="ignore", invalid="ignore"):
             price_similarity = np.exp(-price_distance / price_scale)
@@ -1790,12 +1860,13 @@ def iter_scored_pair_frames(
     theta_wall_seconds: float,
     theta_events: float,
     theta_qty: float,
-    theta_price: float,
+    theta_price: float | None = None,
+    theta_price_ticks: float | None = None,
     p: float = 1.0,
     w_t: float = 1.0,
     w_q: float = 1.0,
     w_p: float = 1.0,
-    quantity_component: str = "cancelled",
+    quantity_component: str = "best_of_cancelled_or_residual",
     include_price: bool = True,
     columns: Sequence[str] | None = None,
     phase_sink: Callable[[str, float], None] | None = None,
@@ -1807,6 +1878,7 @@ def iter_scored_pair_frames(
     quantity_column = {
         "cancelled": "abs_log_qty_ratio_cancelled",
         "residual": "abs_log_qty_ratio_residual",
+        "best_of_cancelled_or_residual": "qty_log_distance_best",
     }.get(str(quantity_component))
     if quantity_column is None:
         raise ValueError(f"unsupported quantity component: {quantity_component!r}")
@@ -1815,9 +1887,9 @@ def iter_scored_pair_frames(
         "abs_delta_event_count",
         quantity_column,
     ]
-    if include_price:
+    if include_price and store.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
         derived.append("price_distance_spread_units")
-    requested = [*PAIR_CANDIDATE_BASE_COLUMNS, *derived]
+    requested = list(dict.fromkeys((*PAIR_CANDIDATE_BASE_COLUMNS, *derived)))
     for frame in store.iter_frames(
         columns=requested,
         sequence=sequence,
@@ -1831,6 +1903,11 @@ def iter_scored_pair_frames(
             theta_events=theta_events,
             theta_qty=theta_qty,
             theta_price=theta_price,
+            theta_price_ticks=(
+                theta_price_ticks
+                if theta_price_ticks is not None
+                else theta_price
+            ),
             p=p,
             w_t=w_t,
             w_q=w_q,

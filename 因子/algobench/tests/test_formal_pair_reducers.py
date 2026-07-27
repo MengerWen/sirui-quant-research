@@ -6,6 +6,7 @@ import json
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
+import pytest
 
 from algobench.formal_engine import ScoreParameters, SharedArtifacts
 from algobench.formal_pair_reducers import (
@@ -21,6 +22,7 @@ from algobench.formal_pairing import (
     build_pair_candidate_store,
     iter_scored_pair_frames,
     reduce_local_best,
+    score_candidate_components,
 )
 from algobench.formal_scorers import (
     _bounded_grouped_pair_edges,
@@ -407,3 +409,89 @@ def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path):
             expected[column].to_numpy(),
         )
         assert not actual.array(column).flags.writeable
+
+
+def test_v3_score_uses_selected_quantity_reference_and_price_lane():
+    candidates = pd.DataFrame(
+        {
+            "abs_delta_t_seconds": [0.0, 0.0],
+            "abs_delta_event_count": [0.0, 0.0],
+            "abs_log_qty_ratio_cancelled": [0.8, 0.7],
+            "abs_log_qty_ratio_residual": [0.1, 0.2],
+            "qty_log_distance_best": [0.1, 0.2],
+            "qty_reference_selected": ["residual", "residual"],
+            "price_gate_lane": [
+                "limit_tick",
+                "special_or_marketable",
+            ],
+            "price_gate_distance_ticks": [2.0, np.nan],
+            "replacement_marketability": [np.nan, 0.65],
+        }
+    )
+
+    scored = score_candidate_components(
+        candidates,
+        theta_wall_seconds=1.0,
+        theta_events=1.0,
+        theta_qty=2.0,
+        theta_price_ticks=4.0,
+    )
+
+    np.testing.assert_allclose(
+        scored["quantity_similarity"],
+        np.exp(-np.array([0.1, 0.2]) / 2.0),
+    )
+    np.testing.assert_allclose(
+        scored["price_similarity"],
+        np.array([np.exp(-2.0 / 4.0), 0.65]),
+    )
+    assert (
+        PairScoreSignature.from_parameters(PARAMS).quantity_component
+        == "best_of_cancelled_or_residual"
+    )
+
+
+def test_minus_price_score_ignores_unobservable_price_lane():
+    candidates = pd.DataFrame(
+        {
+            "abs_delta_t_seconds": [0.0],
+            "abs_delta_event_count": [0.0],
+            "qty_log_distance_best": [0.0],
+            "price_gate_lane": ["special_or_marketable"],
+            "price_gate_distance_ticks": [np.nan],
+            "replacement_marketability": [np.nan],
+        }
+    )
+
+    scored = score_candidate_components(
+        candidates,
+        theta_wall_seconds=1.0,
+        theta_events=1.0,
+        theta_qty=1.0,
+        include_price=False,
+    )
+
+    assert scored["edge_score"].iloc[0] == 1.0
+    assert np.isnan(scored["price_similarity"].iloc[0])
+
+
+def test_gated_price_component_fails_closed_when_unobservable():
+    candidates = pd.DataFrame(
+        {
+            "abs_delta_t_seconds": [0.0],
+            "abs_delta_event_count": [0.0],
+            "qty_log_distance_best": [0.0],
+            "price_gate_lane": ["special_or_marketable"],
+            "price_gate_distance_ticks": [np.nan],
+            "replacement_marketability": [np.nan],
+        }
+    )
+
+    with pytest.raises(ValueError, match="replacement_marketability"):
+        score_candidate_components(
+            candidates,
+            theta_wall_seconds=1.0,
+            theta_events=1.0,
+            theta_qty=1.0,
+            theta_price_ticks=1.0,
+        )

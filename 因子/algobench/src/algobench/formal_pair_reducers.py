@@ -71,7 +71,7 @@ class PairScoreSignature:
     w_t: float
     w_q: float
     w_p: float
-    quantity_component: str = "cancelled"
+    quantity_component: str = "best_of_cancelled_or_residual"
     include_price: bool = True
 
     @classmethod
@@ -79,7 +79,7 @@ class PairScoreSignature:
         cls,
         params: object,
         *,
-        quantity_component: str = "cancelled",
+        quantity_component: str = "best_of_cancelled_or_residual",
         include_price: bool = True,
     ) -> "PairScoreSignature":
         return cls(
@@ -87,7 +87,13 @@ class PairScoreSignature:
             theta_wall_seconds=float(getattr(params, "theta_wall_seconds")),
             theta_events=float(getattr(params, "theta_events")),
             theta_qty=float(getattr(params, "theta_qty")),
-            theta_price=float(getattr(params, "theta_price")),
+            theta_price=float(
+                getattr(
+                    params,
+                    "theta_price_ticks",
+                    getattr(params, "theta_price"),
+                )
+            ),
             p=float(getattr(params, "p")),
             w_t=float(getattr(params, "w_t")),
             w_q=float(getattr(params, "w_q")),
@@ -180,11 +186,7 @@ class PairReductionPlan:
                     )
                 )
             if base_logic == "residual_size_repost":
-                signatures.add(
-                    PairScoreSignature.from_parameters(
-                        params, quantity_component="residual"
-                    )
-                )
+                signatures.add(common)
             if base_logic in GROUP_PAIR_LOGICS:
                 groups.add(
                     GroupReductionSpec(
@@ -1076,18 +1078,21 @@ class PairReducerSink:
         base_frame: pd.DataFrame,
         signature: PairScoreSignature,
     ) -> pd.DataFrame:
-        quantity_column = (
-            "abs_log_qty_ratio_cancelled"
-            if signature.quantity_component == "cancelled"
-            else "abs_log_qty_ratio_residual"
-        )
+        quantity_column = {
+            "cancelled": "abs_log_qty_ratio_cancelled",
+            "residual": "abs_log_qty_ratio_residual",
+            "best_of_cancelled_or_residual": "qty_log_distance_best",
+        }.get(signature.quantity_component)
+        if quantity_column is None:
+            raise ValueError(
+                "unsupported quantity component: "
+                f"{signature.quantity_component!r}"
+            )
         requested = [
             "abs_delta_t_seconds",
             "abs_delta_event_count",
             quantity_column,
         ]
-        if signature.include_price:
-            requested.append("price_distance_spread_units")
         started = time.perf_counter()
         self._record_dataframe_copy(base_frame)
         frame = base_frame.copy()
@@ -1104,7 +1109,7 @@ class PairReducerSink:
             theta_wall_seconds=signature.theta_wall_seconds,
             theta_events=signature.theta_events,
             theta_qty=signature.theta_qty,
-            theta_price=signature.theta_price,
+            theta_price_ticks=signature.theta_price,
             p=signature.p,
             w_t=signature.w_t,
             w_q=signature.w_q,
@@ -1135,18 +1140,21 @@ class PairReducerSink:
             )
         sequence_values = np.asarray(view.array("sequence_mode"))
         mask = np.isin(sequence_values, tuple(sorted(allowed)))
-        quantity_column = (
-            "abs_log_qty_ratio_cancelled"
-            if signature.quantity_component == "cancelled"
-            else "abs_log_qty_ratio_residual"
-        )
+        quantity_column = {
+            "cancelled": "abs_log_qty_ratio_cancelled",
+            "residual": "abs_log_qty_ratio_residual",
+            "best_of_cancelled_or_residual": "qty_log_distance_best",
+        }.get(signature.quantity_component)
+        if quantity_column is None:
+            raise ValueError(
+                "unsupported quantity component: "
+                f"{signature.quantity_component!r}"
+            )
         requested = [
             "abs_delta_t_seconds",
             "abs_delta_event_count",
             quantity_column,
         ]
-        if signature.include_price:
-            requested.append("price_distance_spread_units")
         columns: dict[str, np.ndarray] = {
             column: _readonly_array(view.array(column)[mask])
             for column in PAIR_CANDIDATE_BASE_COLUMNS
@@ -1182,13 +1190,55 @@ class PairReducerSink:
                 -quantity_distance / signature.theta_qty
             )
         if signature.include_price:
-            price_distance = np.asarray(
-                columns["price_distance_spread_units"],
-                dtype=np.float64,
+            lane = np.asarray(columns["price_gate_lane"], dtype=object)
+            limit_mask = lane == "limit_tick"
+            special_mask = lane == "special_or_marketable"
+            if np.any(~(limit_mask | special_mask)):
+                invalid_lanes = sorted(
+                    {
+                        str(value)
+                        for value in lane[~(limit_mask | special_mask)]
+                    }
+                )
+                raise ValueError(
+                    "price_gate_lane contains unsupported values: "
+                    f"{invalid_lanes}"
+                )
+            tick_distance = np.asarray(
+                columns["price_gate_distance_ticks"], dtype=np.float64
+            )
+            marketability = np.asarray(
+                columns["replacement_marketability"], dtype=np.float64
+            )
+            invalid_limit = limit_mask & (
+                ~np.isfinite(tick_distance) | (tick_distance < 0)
+            )
+            invalid_special = special_mask & (
+                ~np.isfinite(marketability)
+                | (marketability <= 0)
+                | (marketability > 1)
+            )
+            if np.any(invalid_limit):
+                raise ValueError(
+                    "limit_tick price component must have finite non-negative "
+                    "price_gate_distance_ticks"
+                )
+            if np.any(invalid_special):
+                raise ValueError(
+                    "special_or_marketable price component must have finite "
+                    "replacement_marketability in (0, 1]"
+                )
+            price_similarity = np.full(
+                len(wall_distance), np.nan, dtype=np.float64
             )
             with np.errstate(over="ignore", invalid="ignore"):
-                price_similarity = np.exp(
-                    -price_distance / signature.theta_price
+                price_similarity[limit_mask] = np.exp(
+                    -tick_distance[limit_mask] / signature.theta_price
+                )
+            price_similarity[special_mask] = marketability[special_mask]
+            if np.any(~np.isfinite(price_similarity)):
+                raise ValueError(
+                    "gated pair edge has an unobservable price component"
                 )
         else:
             price_similarity = np.full(
