@@ -24,6 +24,7 @@ from .formal_pairing import (
     score_candidate_components,
 )
 from .formal_response_engine import (
+    ArrayLocalBestPairReducer,
     RESPONSE_EVALUATOR_IMPACT,
     RESPONSE_EXECUTION_MODES,
     ResponseBatchEvaluator,
@@ -703,7 +704,11 @@ class PairReducerSink:
             capture_exactness_evidence
         )
         self.locals = {
-            signature: LocalBestPairReducer(signature)
+            signature: (
+                ArrayLocalBestPairReducer()
+                if response_mode != "legacy"
+                else LocalBestPairReducer(signature)
+            )
             for signature in plan.signatures
         }
         self.groups = {
@@ -723,7 +728,11 @@ class PairReducerSink:
             spec: (
                 ResponseArrayLocalBestReducer()
                 if spec.identity in self._array_response_identities
-                else LocalBestPairReducer(spec.signature)
+                else (
+                    ArrayLocalBestPairReducer()
+                    if response_mode != "legacy"
+                    else LocalBestPairReducer(spec.signature)
+                )
             )
             for spec in plan.transform_specs
         }
@@ -835,8 +844,17 @@ class PairReducerSink:
                     plan=self.plan.response_plan,
                     execution_mode=self.response_execution_mode,
                 )
-            for reducer in self.transform_reducers.values():
-                if isinstance(reducer, ResponseArrayLocalBestReducer):
+            for reducer in (
+                *self.locals.values(),
+                *self.transform_reducers.values(),
+            ):
+                if isinstance(
+                    reducer,
+                    (
+                        ArrayLocalBestPairReducer,
+                        ResponseArrayLocalBestReducer,
+                    ),
+                ):
                     reducer.bind_context(context)
 
         projection_started = time.perf_counter()
@@ -913,22 +931,61 @@ class PairReducerSink:
             PairScoreSignature,
             ScoredPairArrays,
         ] = {}
-        scored_by_signature: dict[PairScoreSignature, pd.DataFrame] = {}
+        projected_by_sequence: dict[
+            str,
+            Mapping[str, np.ndarray],
+        ] = {}
+        score_component_cache: dict[
+            tuple[object, ...],
+            np.ndarray,
+        ] = {}
         for signature in self.plan.signatures:
             started = time.perf_counter()
+            projection = projected_by_sequence.get(
+                signature.sequence
+            )
+            if projection is None:
+                projection = self._project_view_sequence(
+                    view,
+                    signature.sequence,
+                )
+                projected_by_sequence[signature.sequence] = projection
             arrays = self._score_view_signature_arrays(
                 view,
                 signature,
+                projected_columns=projection,
+                component_cache=score_component_cache,
             )
             scored_arrays_by_signature[signature] = arrays
-            scored_by_signature[signature] = _scored_pair_arrays_frame(
-                arrays,
-                signature,
-            )
-            self._pandas_dataframe_build_count += 1
             self._signature_metrics[signature]["derive_seconds"] += (
                 time.perf_counter() - started
             )
+        frame_signatures = {
+            spec.signature
+            for spec in (
+                *self.plan.group_specs,
+                *self.plan.burst_specs,
+            )
+        }
+        frame_signatures.update(
+            signature
+            for signature, reducer in self.locals.items()
+            if isinstance(reducer, LocalBestPairReducer)
+        )
+        frame_signatures.update(
+            spec.signature
+            for spec in self._transforms
+        )
+        scored_by_signature = {
+            signature: _scored_pair_arrays_frame(
+                scored_arrays_by_signature[signature],
+                signature,
+            )
+            for signature in frame_signatures
+        }
+        self._pandas_dataframe_build_count += len(
+            scored_by_signature
+        )
         array_response_signatures = {
             spec.signature
             for spec in self.plan.transform_specs
@@ -1013,9 +1070,16 @@ class PairReducerSink:
         reduce_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
-        for signature, frame in scored_by_signature.items():
+        for signature, reducer in self.locals.items():
             started = time.perf_counter()
-            self.locals[signature].consume_scored(frame)
+            if isinstance(reducer, ArrayLocalBestPairReducer):
+                reducer.consume_arrays(
+                    scored_arrays_by_signature[signature]
+                )
+            else:
+                reducer.consume_scored(
+                    scored_by_signature[signature]
+                )
             self._signature_metrics[signature]["local_best_seconds"] += (
                 time.perf_counter() - started
             )
@@ -1067,17 +1131,33 @@ class PairReducerSink:
                     transform_input = scored_arrays_by_signature[
                         spec.signature
                     ]
-                    transformed = scored_by_signature[
-                        spec.signature
-                    ].copy(deep=False)
-                    transformed["edge_score"] = self._array_transforms[
-                        spec
-                    ](transform_input)
-                    if not isinstance(reducer, LocalBestPairReducer):
+                    transformed_scores = _readonly_array(
+                        self._array_transforms[spec](transform_input)
+                    )
+                    if isinstance(
+                        reducer,
+                        ArrayLocalBestPairReducer,
+                    ):
+                        reducer.consume_arrays(
+                            ScoredPairArrays(
+                                columns=MappingProxyType(
+                                    {
+                                        **transform_input.columns,
+                                        "edge_score": transformed_scores,
+                                    }
+                                )
+                            )
+                        )
+                    elif isinstance(reducer, LocalBestPairReducer):
+                        transformed = scored_by_signature[
+                            spec.signature
+                        ].copy(deep=False)
+                        transformed["edge_score"] = transformed_scores
+                        reducer.consume_scored(transformed)
+                    else:
                         raise TypeError(
                             "pair array transform requires a local-best reducer"
                         )
-                    reducer.consume_scored(transformed)
                     transform_edge_count = transform_input.num_rows
                 else:
                     transform = self._transforms[spec]
@@ -1308,6 +1388,15 @@ class PairReducerSink:
                     )
                 )
             ),
+            "local_array_reduction_count": int(
+                sum(
+                    isinstance(
+                        reducer,
+                        ArrayLocalBestPairReducer,
+                    )
+                    for reducer in self.locals.values()
+                )
+            ),
             "base_projection_seconds": float(self._base_projection_seconds),
             "retained_bytes": int(self.retained_bytes()),
             "market_impact_index_retained_bytes": int(
@@ -1352,7 +1441,10 @@ class PairReducerSink:
                     "response": _is_response_logic(spec.base_logic),
                     "array_reduction": isinstance(
                         self.transform_reducers[spec],
-                        ResponseArrayLocalBestReducer,
+                        (
+                            ArrayLocalBestPairReducer,
+                            ResponseArrayLocalBestReducer,
+                        ),
                     ),
                     "array_transform": (
                         spec in self._array_transforms
@@ -1444,19 +1536,13 @@ class PairReducerSink:
         self,
         view: PairCandidateBatchView,
         signature: PairScoreSignature,
+        *,
+        projected_columns: Mapping[str, np.ndarray] | None = None,
+        component_cache: dict[
+            tuple[object, ...],
+            np.ndarray,
+        ] | None = None,
     ) -> ScoredPairArrays:
-        sequence = signature.sequence.removeprefix("seq_")
-        allowed = (
-            {"cancel_first", "replace_first"}
-            if sequence == "both"
-            else {sequence}
-        )
-        if not allowed.issubset({"cancel_first", "replace_first"}):
-            raise ValueError(
-                f"unsupported sequence mode: {signature.sequence!r}"
-            )
-        sequence_values = np.asarray(view.array("sequence_mode"))
-        mask = np.isin(sequence_values, tuple(sorted(allowed)))
         quantity_column = {
             "cancelled": "abs_log_qty_ratio_cancelled",
             "residual": "abs_log_qty_ratio_residual",
@@ -1467,19 +1553,15 @@ class PairReducerSink:
                 "unsupported quantity component: "
                 f"{signature.quantity_component!r}"
             )
-        requested = [
-            "abs_delta_t_seconds",
-            "abs_delta_event_count",
-            quantity_column,
-        ]
-        columns: dict[str, np.ndarray] = {
-            column: _readonly_array(view.array(column)[mask])
-            for column in PAIR_CANDIDATE_BASE_COLUMNS
-        }
-        for column in requested:
-            columns[column] = _readonly_array(
-                view.array(column)[mask]
+        projection = (
+            self._project_view_sequence(
+                view,
+                signature.sequence,
             )
+            if projected_columns is None
+            else projected_columns
+        )
+        columns = dict(projection)
         wall_distance = np.asarray(
             columns["abs_delta_t_seconds"], dtype=np.float64
         )
@@ -1489,74 +1571,123 @@ class PairReducerSink:
         quantity_distance = np.asarray(
             columns[quantity_column], dtype=np.float64
         )
-        with np.errstate(over="ignore", invalid="ignore"):
-            wall = np.exp(
-                -np.power(
-                    wall_distance / signature.theta_wall_seconds,
-                    signature.p,
-                )
-            )
-            event = np.exp(
-                -np.power(
-                    event_distance / signature.theta_events,
-                    signature.p,
-                )
-            )
-            time_similarity = np.sqrt(wall * event)
-            quantity_similarity = np.exp(
-                -quantity_distance / signature.theta_qty
-            )
-        if signature.include_price:
-            lane = np.asarray(columns["price_gate_lane"], dtype=object)
-            limit_mask = lane == "limit_tick"
-            special_mask = lane == "special_or_marketable"
-            if np.any(~(limit_mask | special_mask)):
-                invalid_lanes = sorted(
-                    {
-                        str(value)
-                        for value in lane[~(limit_mask | special_mask)]
-                    }
-                )
-                raise ValueError(
-                    "price_gate_lane contains unsupported values: "
-                    f"{invalid_lanes}"
-                )
-            tick_distance = np.asarray(
-                columns["price_gate_distance_ticks"], dtype=np.float64
-            )
-            marketability = np.asarray(
-                columns["replacement_marketability"], dtype=np.float64
-            )
-            invalid_limit = limit_mask & (
-                ~np.isfinite(tick_distance) | (tick_distance < 0)
-            )
-            invalid_special = special_mask & (
-                ~np.isfinite(marketability)
-                | (marketability <= 0)
-                | (marketability > 1)
-            )
-            if np.any(invalid_limit):
-                raise ValueError(
-                    "limit_tick price component must have finite non-negative "
-                    "price_gate_distance_ticks"
-                )
-            if np.any(invalid_special):
-                raise ValueError(
-                    "special_or_marketable price component must have finite "
-                    "replacement_marketability in (0, 1]"
-                )
-            price_similarity = np.full(
-                len(wall_distance), np.nan, dtype=np.float64
-            )
+        cache = (
+            {}
+            if component_cache is None
+            else component_cache
+        )
+        time_key = (
+            "time",
+            signature.sequence,
+            signature.theta_wall_seconds,
+            signature.theta_events,
+            signature.p,
+        )
+        time_similarity = cache.get(time_key)
+        if time_similarity is None:
             with np.errstate(over="ignore", invalid="ignore"):
-                price_similarity[limit_mask] = np.exp(
-                    -tick_distance[limit_mask] / signature.theta_price
+                wall = np.exp(
+                    -np.power(
+                        wall_distance / signature.theta_wall_seconds,
+                        signature.p,
+                    )
                 )
-            price_similarity[special_mask] = marketability[special_mask]
-            if np.any(~np.isfinite(price_similarity)):
-                raise ValueError(
-                    "gated pair edge has an unobservable price component"
+                event = np.exp(
+                    -np.power(
+                        event_distance / signature.theta_events,
+                        signature.p,
+                    )
                 )
+                time_similarity = _readonly_array(
+                    np.sqrt(wall * event)
+                )
+            cache[time_key] = time_similarity
+        quantity_key = (
+            "quantity",
+            signature.sequence,
+            quantity_column,
+            signature.theta_qty,
+        )
+        quantity_similarity = cache.get(quantity_key)
+        if quantity_similarity is None:
+            with np.errstate(over="ignore", invalid="ignore"):
+                quantity_similarity = _readonly_array(
+                    np.exp(
+                        -quantity_distance / signature.theta_qty
+                    )
+                )
+            cache[quantity_key] = quantity_similarity
+        if signature.include_price:
+            price_key = (
+                "price",
+                signature.sequence,
+                signature.theta_price,
+            )
+            price_similarity = cache.get(price_key)
+            if price_similarity is None:
+                lane = np.asarray(
+                    columns["price_gate_lane"], dtype=object
+                )
+                limit_mask = lane == "limit_tick"
+                special_mask = lane == "special_or_marketable"
+                if np.any(~(limit_mask | special_mask)):
+                    invalid_lanes = sorted(
+                        {
+                            str(value)
+                            for value in lane[
+                                ~(limit_mask | special_mask)
+                            ]
+                        }
+                    )
+                    raise ValueError(
+                        "price_gate_lane contains unsupported values: "
+                        f"{invalid_lanes}"
+                    )
+                tick_distance = np.asarray(
+                    columns["price_gate_distance_ticks"],
+                    dtype=np.float64,
+                )
+                marketability = np.asarray(
+                    columns["replacement_marketability"],
+                    dtype=np.float64,
+                )
+                invalid_limit = limit_mask & (
+                    ~np.isfinite(tick_distance) | (tick_distance < 0)
+                )
+                invalid_special = special_mask & (
+                    ~np.isfinite(marketability)
+                    | (marketability <= 0)
+                    | (marketability > 1)
+                )
+                if np.any(invalid_limit):
+                    raise ValueError(
+                        "limit_tick price component must have finite "
+                        "non-negative price_gate_distance_ticks"
+                    )
+                if np.any(invalid_special):
+                    raise ValueError(
+                        "special_or_marketable price component must have "
+                        "finite replacement_marketability in (0, 1]"
+                    )
+                mutable_price_similarity = np.full(
+                    len(wall_distance), np.nan, dtype=np.float64
+                )
+                with np.errstate(over="ignore", invalid="ignore"):
+                    mutable_price_similarity[limit_mask] = np.exp(
+                        -tick_distance[limit_mask]
+                        / signature.theta_price
+                    )
+                mutable_price_similarity[
+                    special_mask
+                ] = marketability[special_mask]
+                if np.any(~np.isfinite(mutable_price_similarity)):
+                    raise ValueError(
+                        "gated pair edge has an unobservable price component"
+                    )
+                price_similarity = _readonly_array(
+                    mutable_price_similarity
+                )
+                cache[price_key] = price_similarity
         else:
             price_similarity = np.full(
                 len(wall_distance), np.nan, dtype=np.float64
@@ -1597,6 +1728,52 @@ class PairReducerSink:
         )
         return ScoredPairArrays(
             columns=MappingProxyType(columns)
+        )
+
+    def _project_view_sequence(
+        self,
+        view: PairCandidateBatchView,
+        sequence_name: str,
+    ) -> Mapping[str, np.ndarray]:
+        sequence = sequence_name.removeprefix("seq_")
+        allowed = (
+            {"cancel_first", "replace_first"}
+            if sequence == "both"
+            else {sequence}
+        )
+        if not allowed.issubset({"cancel_first", "replace_first"}):
+            raise ValueError(
+                f"unsupported sequence mode: {sequence_name!r}"
+            )
+        sequence_values = np.asarray(
+            view.array("sequence_mode")
+        )
+        mask = np.isin(
+            sequence_values,
+            tuple(sorted(allowed)),
+        )
+        select_all = bool(np.all(mask))
+        requested = tuple(
+            dict.fromkeys(
+                (
+                    *PAIR_CANDIDATE_BASE_COLUMNS,
+                    "abs_delta_t_seconds",
+                    "abs_delta_event_count",
+                    "abs_log_qty_ratio_cancelled",
+                    "abs_log_qty_ratio_residual",
+                    "qty_log_distance_best",
+                )
+            )
+        )
+        return MappingProxyType(
+            {
+                column: (
+                    _readonly_array(view.array(column))
+                    if select_all
+                    else _readonly_array(view.array(column)[mask])
+                )
+                for column in requested
+            }
         )
 
 

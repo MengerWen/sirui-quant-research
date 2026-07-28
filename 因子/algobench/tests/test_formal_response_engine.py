@@ -16,6 +16,7 @@ from algobench.formal_impacts import (
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
 from algobench.formal_primitives import time_kernels
 from algobench.formal_response_engine import (
+    ArrayLocalBestPairReducer,
     CancelColumnarLookup,
     PairStockContext,
     ResponseBatchEvaluator,
@@ -994,6 +995,70 @@ def test_response_array_reducer_materializes_only_bounded_winners():
         "own_bbo_aggressive",
         "own_bbo_aggressive",
     ]
+
+
+def test_array_local_best_reducer_matches_exact_dataframe_reduction():
+    from algobench.formal_pairing import reduce_local_best
+
+    context = build_pair_stock_context(_empty_artifacts())
+    columns = {
+        "cancel_order_id": np.asarray(
+            [7, 7, 7, 3], dtype=np.int64
+        ),
+        "cancel_seq": np.asarray(
+            [71, 71, 71, 31], dtype=np.int64
+        ),
+        "replacement_order_id": np.asarray(
+            [9, 8, 10, 4], dtype=np.int64
+        ),
+        "replacement_submit_seq": np.asarray(
+            [80, 81, 82, 32], dtype=np.int64
+        ),
+        "abs_delta_t_seconds": np.asarray(
+            [0.4, 0.2, 0.2, 0.1], dtype=np.float64
+        ),
+        "sequence_mode": np.asarray(
+            ["cancel_first"] * 4, dtype=object
+        ),
+        "edge_score": np.asarray(
+            [0.6, 0.6, 0.6, 0.7], dtype=np.float64
+        ),
+        "winner_marker": np.asarray(
+            ["time", "id", "sequence", "other"], dtype=object
+        ),
+    }
+    first = ScoredPairArrays(
+        columns=MappingProxyType(
+            {name: values[:2] for name, values in columns.items()}
+        )
+    )
+    second = ScoredPairArrays(
+        columns=MappingProxyType(
+            {name: values[2:] for name, values in columns.items()}
+        )
+    )
+    reducer = ArrayLocalBestPairReducer()
+    reducer.bind_context(context)
+
+    reducer.consume_arrays(first)
+    reducer.consume_arrays(second)
+    assert reducer.bounded_output_dataframe_build_count == 0
+    actual = reducer.finish(stats=None)
+
+    expected = None
+    for batch in (
+        pd.DataFrame(dict(first.columns)),
+        pd.DataFrame(dict(second.columns)),
+    ):
+        expected = reduce_local_best(expected, batch)
+    assert expected is not None
+    pd.testing.assert_frame_equal(
+        actual.reset_index(drop=True),
+        expected.reset_index(drop=True),
+        check_exact=True,
+    )
+    assert actual["winner_marker"].tolist() == ["other", "id"]
+    assert reducer.bounded_output_dataframe_build_count == 1
 
 
 def test_response_array_reducer_vectorizes_anchor_lookup_and_tie_breaks():

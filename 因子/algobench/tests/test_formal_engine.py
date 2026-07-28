@@ -1110,6 +1110,19 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     assert result.pair_reduction_counts[
         "pair_reduction_pandas_dataframe_build_count"
     ] > 0
+    assert result.pair_reduction_telemetry[
+        "local_array_reduction_count"
+    ] > 0
+    assert result.pair_reduction_counts[
+        "pair_reduction_pandas_dataframe_build_count"
+    ] < (
+        result.pair_reduction_counts[
+            "pair_reduction_accepted_batch_count"
+        ]
+        * result.pair_reduction_counts[
+            "pair_reduction_signature_count"
+        ]
+    )
     assert result.pair_reduction_counts[
         "pair_reduction_pandas_dataframe_copy_count"
     ] == 0

@@ -220,6 +220,196 @@ class ScoredPairArrays:
         return int(sum(value.nbytes for value in self.columns.values()))
 
 
+class ArrayLocalBestPairReducer:
+    """Bounded local-best reducer that materializes only final winners."""
+
+    def __init__(self) -> None:
+        self._context: PairStockContext | None = None
+        self._score = np.empty(0, dtype=np.float64)
+        self._abs_delta_t = np.empty(0, dtype=np.float64)
+        self._replacement_seq = np.empty(0, dtype=np.int64)
+        self._replacement_id = np.empty(0, dtype=np.int64)
+        self._populated = np.empty(0, dtype=bool)
+        self._winner_columns: dict[str, np.ndarray] = {}
+        self.result: pd.DataFrame | None = None
+        self.bounded_output_dataframe_build_count = 0
+
+    def bind_context(self, context: "PairStockContext") -> None:
+        self._context = context
+        count = len(context.cancel_prestate)
+        self._score = np.full(count, -math.inf, dtype=np.float64)
+        self._abs_delta_t = np.full(count, math.inf, dtype=np.float64)
+        self._replacement_seq = np.full(
+            count, np.iinfo(np.int64).max, dtype=np.int64
+        )
+        self._replacement_id = np.full(
+            count, np.iinfo(np.int64).max, dtype=np.int64
+        )
+        self._populated = np.zeros(count, dtype=bool)
+        self._winner_columns.clear()
+
+    def begin(self, *, schema: object, metadata: Mapping[str, object]) -> None:
+        del schema, metadata
+
+    def consume_arrays(self, source: ScoredPairArrays) -> None:
+        if self._context is None:
+            raise RuntimeError(
+                "array local-best reducer has no bound stock context"
+            )
+        if not self._winner_columns:
+            anchor_count = len(self._score)
+            self._winner_columns = {
+                name: np.empty(anchor_count, dtype=values.dtype)
+                for name, values in source.columns.items()
+            }
+        elif set(self._winner_columns) != set(source.columns):
+            raise ValueError(
+                "local-best source array columns changed across batches"
+            )
+        edge_scores = np.asarray(
+            source.array("edge_score"), dtype=np.float64
+        )
+        finite = np.isfinite(edge_scores)
+        if np.any(finite & ((edge_scores < 0.0) | (edge_scores > 1.0))):
+            raise ValueError("edge scores must be inside [0, 1]")
+        edge_positions = np.flatnonzero(finite)
+        if not len(edge_positions):
+            return
+
+        cancel_ids = source.array("cancel_order_id")
+        cancel_sequences = source.array("cancel_seq")
+        replacement_ids = source.array("replacement_order_id")
+        replacement_sequences = source.array(
+            "replacement_submit_seq"
+        )
+        abs_delta_t = source.array("abs_delta_t_seconds")
+        anchors = self._context.cancel_prestate.positions(
+            cancel_ids[edge_positions],
+            cancel_sequences[edge_positions],
+        )
+        if np.any(anchors < 0):
+            raise ValueError(
+                "scored pair references a cancellation outside stock context"
+            )
+
+        candidate_scores = edge_scores[edge_positions]
+        candidate_abs_delta_t = abs_delta_t[edge_positions]
+        candidate_replacement_sequences = replacement_sequences[
+            edge_positions
+        ]
+        candidate_replacement_ids = replacement_ids[edge_positions]
+        order = np.lexsort(
+            (
+                edge_positions,
+                candidate_replacement_ids,
+                candidate_replacement_sequences,
+                candidate_abs_delta_t,
+                -candidate_scores,
+                anchors,
+            )
+        )
+        ordered_anchors = anchors[order]
+        first_for_anchor = np.r_[
+            True,
+            ordered_anchors[1:] != ordered_anchors[:-1],
+        ]
+        winner_offsets = order[first_for_anchor]
+        winner_edges = edge_positions[winner_offsets]
+        winner_anchors = anchors[winner_offsets]
+        winner_scores = edge_scores[winner_edges]
+        winner_abs_delta_t = abs_delta_t[winner_edges]
+        winner_replacement_sequences = replacement_sequences[
+            winner_edges
+        ]
+        winner_replacement_ids = replacement_ids[winner_edges]
+
+        current_scores = self._score[winner_anchors]
+        current_abs_delta_t = self._abs_delta_t[winner_anchors]
+        current_replacement_sequences = self._replacement_seq[
+            winner_anchors
+        ]
+        current_replacement_ids = self._replacement_id[winner_anchors]
+        same_score = winner_scores == current_scores
+        same_time = same_score & (
+            winner_abs_delta_t == current_abs_delta_t
+        )
+        same_sequence = same_time & (
+            winner_replacement_sequences
+            == current_replacement_sequences
+        )
+        better = (
+            (winner_scores > current_scores)
+            | (
+                same_score
+                & (winner_abs_delta_t < current_abs_delta_t)
+            )
+            | (
+                same_time
+                & (
+                    winner_replacement_sequences
+                    < current_replacement_sequences
+                )
+            )
+            | (
+                same_sequence
+                & (winner_replacement_ids < current_replacement_ids)
+            )
+        )
+        if not np.any(better):
+            return
+        winner_edges = winner_edges[better]
+        winner_anchors = winner_anchors[better]
+        self._score[winner_anchors] = edge_scores[winner_edges]
+        self._abs_delta_t[winner_anchors] = abs_delta_t[winner_edges]
+        self._replacement_seq[winner_anchors] = replacement_sequences[
+            winner_edges
+        ]
+        self._replacement_id[winner_anchors] = replacement_ids[
+            winner_edges
+        ]
+        self._populated[winner_anchors] = True
+        for name, values in source.columns.items():
+            self._winner_columns[name][winner_anchors] = values[
+                winner_edges
+            ]
+
+    def finish(self, *, stats: object) -> pd.DataFrame:
+        del stats
+        positions = np.flatnonzero(self._populated)
+        if len(positions):
+            order = np.lexsort(
+                (
+                    self._replacement_id[positions],
+                    self._winner_columns["cancel_seq"][positions],
+                    self._winner_columns["cancel_order_id"][positions],
+                )
+            )
+            positions = positions[order]
+        payload = {
+            name: values[positions]
+            for name, values in self._winner_columns.items()
+        }
+        if "edge_score" in payload:
+            payload["edge_score"] = self._score[positions]
+        self.result = pd.DataFrame(payload)
+        self.bounded_output_dataframe_build_count += 1
+        return self.result
+
+    def abort(self, exc: BaseException) -> None:
+        del exc
+        self.result = None
+
+    def retained_bytes(self) -> int:
+        return int(
+            self._score.nbytes
+            + self._abs_delta_t.nbytes
+            + self._replacement_seq.nbytes
+            + self._replacement_id.nbytes
+            + self._populated.nbytes
+            + sum(value.nbytes for value in self._winner_columns.values())
+        )
+
+
 class ResponseArrayLocalBestReducer:
     """Bounded array reducer; only its final per-anchor winners materialize."""
 
