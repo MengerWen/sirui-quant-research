@@ -2553,7 +2553,58 @@ class ResponseBatchEvaluator:
                 replacement_id=int(replacement_ids[edge_position]),
             )
             if replacement is None:
-                return None
+                cancel_positions = (
+                    self._trigger_event_positions_by_order.get(
+                        int(cancel_ids[edge_position]), set()
+                    )
+                )
+                replacement_positions = (
+                    self._trigger_event_positions_by_order.get(
+                        int(replacement_ids[edge_position]), set()
+                    )
+                )
+                positions = np.arange(
+                    int(left[edge_position]),
+                    int(right[edge_position]),
+                    dtype=np.int64,
+                )
+                if len(positions):
+                    allowed = np.fromiter(
+                        (
+                            int(position) not in cancel_positions
+                            and int(position)
+                            not in replacement_positions
+                            for position in positions
+                        ),
+                        dtype=bool,
+                        count=len(positions),
+                    )
+                    positions = positions[allowed]
+                if not len(positions):
+                    replacement = -1
+                else:
+                    values = self._time_weighted_event_values[
+                        kernel
+                    ][
+                        int(side_positions[edge_position]),
+                        int(rule_position),
+                        positions,
+                    ]
+                    maximum = float(np.max(values))
+                    replacement = (
+                        -1
+                        if maximum <= 0.0
+                        else int(
+                            np.max(positions[values == maximum])
+                        )
+                    )
+                self._telemetry[
+                    "response_time_weighted_range_fallbacks"
+                ] = int(
+                    self._telemetry[
+                        "response_time_weighted_range_fallbacks"
+                    ]
+                ) + 1
             winner[edge_position] = replacement
         return winner
 
