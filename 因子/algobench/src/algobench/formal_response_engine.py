@@ -913,6 +913,24 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
     def position(self, key: int) -> int | None:
         return self.position_by_key.get(int(key))
 
+    def positions(self, keys: np.ndarray) -> np.ndarray:
+        """Return exact row positions for a vector of integer identities."""
+
+        queries = np.asarray(keys, dtype=np.int64)
+        offsets = np.searchsorted(self.key_values, queries)
+        result = np.full(queries.shape, -1, dtype=np.int64)
+        available = offsets < len(self.key_values)
+        if not np.any(available):
+            return result
+        available_positions = np.flatnonzero(available)
+        available_offsets = offsets[available]
+        matches = self.key_values[available_offsets] == queries[available]
+        if np.any(matches):
+            result[available_positions[matches]] = available_offsets[
+                matches
+            ]
+        return result
+
     def get(self, key: int, default: object = None) -> ColumnarRow | object:
         position = self.position(int(key))
         return default if position is None else ColumnarRow(self, position)
@@ -1520,6 +1538,66 @@ def _response_time_kernel_hybrid_exact(
         )
     )
     return math.sqrt(wall * event)
+
+
+def _response_time_kernel_hybrid_exact_array(
+    *,
+    shock_timestamps_ns: np.ndarray,
+    action_timestamps_ns: np.ndarray,
+    shock_sequences: np.ndarray,
+    action_sequences: np.ndarray,
+    theta_wall_seconds: float,
+    theta_events: float,
+    p: float,
+    boundary_start_ts_ns: int,
+    boundary_end_ts_ns: int,
+) -> np.ndarray:
+    """Batch the exact scalar kernel without changing float operations."""
+
+    shocks_ns = np.asarray(shock_timestamps_ns, dtype=np.int64)
+    actions_ns = np.asarray(action_timestamps_ns, dtype=np.int64)
+    shocks_seq = np.asarray(shock_sequences, dtype=np.int64)
+    actions_seq = np.asarray(action_sequences, dtype=np.int64)
+    if not (
+        shocks_ns.shape
+        == actions_ns.shape
+        == shocks_seq.shape
+        == actions_seq.shape
+    ):
+        raise ValueError("response kernel batch arrays have different shapes")
+    result = np.zeros(shocks_ns.shape, dtype=np.float64)
+    boundary_start = int(boundary_start_ts_ns)
+    boundary_end = int(boundary_end_ts_ns)
+    wall_scale = float(theta_wall_seconds)
+    event_scale = float(theta_events)
+    power = float(p)
+    exp = math.exp
+    sqrt = math.sqrt
+    for position in range(len(result)):
+        shock_timestamp = int(shocks_ns[position])
+        action_timestamp = int(actions_ns[position])
+        if not (
+            boundary_start <= shock_timestamp < boundary_end
+            and boundary_start <= action_timestamp < boundary_end
+        ):
+            continue
+        wall_distance = (
+            abs(action_timestamp - shock_timestamp) // 1_000
+        ) / 1_000_000.0
+        event_distance = float(
+            max(
+                abs(
+                    int(actions_seq[position])
+                    - int(shocks_seq[position])
+                )
+                - 1,
+                0,
+            )
+        )
+        wall = exp(-((wall_distance / wall_scale) ** power))
+        event = exp(-((event_distance / event_scale) ** power))
+        result[position] = sqrt(wall * event)
+    return result
 
 
 def _next_power_of_two(value: int) -> int:
@@ -2864,40 +2942,20 @@ class ResponseBatchEvaluator:
                     winner_positions
                 ]
                 shock_timestamps = timestamps_ns[winner_positions]
-                time_scores = np.fromiter(
-                    (
-                        _response_time_kernel_hybrid_exact(
-                            shock_ts_ns=int(shock_timestamp),
-                            action_ts_ns=int(action_timestamp),
-                            shock_seq=int(shock_sequence),
-                            action_seq=int(action_sequence),
-                            theta_wall_seconds=(
-                                kernel.theta_wall_seconds
-                            ),
-                            theta_events=kernel.theta_events,
-                            p=kernel.p,
-                            boundary_start_ts_ns=(
-                                response.kernel_boundary_start_ts_ns
-                            ),
-                            boundary_end_ts_ns=(
-                                response.kernel_boundary_end_ts_ns
-                            ),
-                        )
-                        for (
-                            shock_timestamp,
-                            action_timestamp,
-                            shock_sequence,
-                            action_sequence,
-                        ) in zip(
-                            shock_timestamps,
-                            action_timestamps_ns[valid],
-                            shock_sequences[valid],
-                            action_sequences[valid],
-                            strict=True,
-                        )
+                time_scores = _response_time_kernel_hybrid_exact_array(
+                    shock_timestamps_ns=shock_timestamps,
+                    action_timestamps_ns=action_timestamps_ns[valid],
+                    shock_sequences=shock_sequences[valid],
+                    action_sequences=action_sequences[valid],
+                    theta_wall_seconds=kernel.theta_wall_seconds,
+                    theta_events=kernel.theta_events,
+                    p=kernel.p,
+                    boundary_start_ts_ns=(
+                        response.kernel_boundary_start_ts_ns
                     ),
-                    dtype=np.float64,
-                    count=len(winner_positions),
+                    boundary_end_ts_ns=(
+                        response.kernel_boundary_end_ts_ns
+                    ),
                 )
                 column = response.block_index.rule_columns[
                     rule_position
@@ -3114,45 +3172,14 @@ class ResponseBatchEvaluator:
         edge_count = len(cancel_ids)
         lookup_left, lookup_right, rule_lookup = batch_lookup
         lifecycle = self.context.lifecycle
-        cancel_anchor_positions = np.fromiter(
-            (
-                (
-                    -1
-                    if (
-                        position
-                        := self.context.cancel_prestate.position(
-                            (
-                                int(cancel_id),
-                                int(cancel_sequence),
-                            )
-                        )
-                    )
-                    is None
-                    else int(position)
-                )
-                for cancel_id, cancel_sequence in zip(
-                    cancel_ids,
-                    cancel_sequences,
-                    strict=True,
-                )
-            ),
-            dtype=np.int64,
-            count=edge_count,
+        cancel_anchor_positions = self.context.cancel_prestate.positions(
+            cancel_ids,
+            cancel_sequences,
         )
-        available = np.fromiter(
-            (
-                lifecycle.get(int(cancel_id)) is not None
-                and lifecycle.get(int(replacement_id)) is not None
-                and math.isfinite(float(link_score))
-                for cancel_id, replacement_id, link_score in zip(
-                    cancel_ids,
-                    replacement_ids,
-                    link_scores,
-                    strict=True,
-                )
-            ),
-            dtype=bool,
-            count=edge_count,
+        available = (
+            (lifecycle.positions(cancel_ids) >= 0)
+            & (lifecycle.positions(replacement_ids) >= 0)
+            & np.isfinite(link_scores)
         )
         self._telemetry["response_edges_seen"] = int(
             self._telemetry["response_edges_seen"]

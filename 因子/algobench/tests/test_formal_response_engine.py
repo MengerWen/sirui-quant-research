@@ -33,6 +33,7 @@ from algobench.formal_response_engine import (
     ScoredPairArrays,
     StrengthColumn,
     _response_time_kernel_hybrid_exact,
+    _response_time_kernel_hybrid_exact_array,
     build_pair_stock_context,
     compare_response_batches_exact,
     should_prune_response_output,
@@ -146,6 +147,9 @@ def test_pair_context_uses_readonly_columnar_lookups_with_scalar_indexes():
     assert context.lifecycle.position(3) == 0
     assert context.lifecycle.position(7) == 1
     assert context.lifecycle.position(999) is None
+    assert context.lifecycle.positions(
+        np.asarray([7, 999, 3], dtype=np.int64)
+    ).tolist() == [1, -1, 0]
     assert context.cancel_prestate.position((3, 31)) == 0
     assert context.cancel_prestate.position((7, 71)) == 1
     assert context.cancel_prestate.position((3, 999)) is None
@@ -866,8 +870,77 @@ def test_response_fast_time_kernel_is_bitwise_formal_exact(
         boundary_start_ts_ns=boundary_start.value,
         boundary_end_ts_ns=boundary_end.value,
     )
+    batch_actual = _response_time_kernel_hybrid_exact_array(
+        shock_timestamps_ns=np.asarray([shock_ts.value], dtype=np.int64),
+        action_timestamps_ns=np.asarray([action_ts.value], dtype=np.int64),
+        shock_sequences=np.asarray([shock_seq], dtype=np.int64),
+        action_sequences=np.asarray([action_seq], dtype=np.int64),
+        theta_wall_seconds=2.063053908471218,
+        theta_events=38195.35120753531,
+        p=p,
+        boundary_start_ts_ns=boundary_start.value,
+        boundary_end_ts_ns=boundary_end.value,
+    )
 
     assert actual.hex() == expected.hex()
+    assert float(batch_actual[0]).hex() == actual.hex()
+
+
+def test_response_exact_kernel_batch_matches_scalar_randomized():
+    rng = np.random.default_rng(20260728)
+    size = 500
+    boundary_start = pd.Timestamp("2026-03-25 09:30:00").value
+    boundary_end = pd.Timestamp("2026-03-25 10:30:00").value
+    shocks = boundary_start + rng.integers(
+        -1_000,
+        3_600_000_001_000,
+        size=size,
+        dtype=np.int64,
+    )
+    actions = boundary_start + rng.integers(
+        -1_000,
+        3_600_000_001_000,
+        size=size,
+        dtype=np.int64,
+    )
+    shock_sequences = rng.integers(1, 1_000_000, size=size, dtype=np.int64)
+    action_sequences = rng.integers(1, 1_000_000, size=size, dtype=np.int64)
+    actual = _response_time_kernel_hybrid_exact_array(
+        shock_timestamps_ns=shocks,
+        action_timestamps_ns=actions,
+        shock_sequences=shock_sequences,
+        action_sequences=action_sequences,
+        theta_wall_seconds=2.063053908471218,
+        theta_events=38195.35120753531,
+        p=1.0,
+        boundary_start_ts_ns=boundary_start,
+        boundary_end_ts_ns=boundary_end,
+    )
+    expected = np.asarray(
+        [
+            _response_time_kernel_hybrid_exact(
+                shock_ts_ns=int(shock),
+                action_ts_ns=int(action),
+                shock_seq=int(shock_seq),
+                action_seq=int(action_seq),
+                theta_wall_seconds=2.063053908471218,
+                theta_events=38195.35120753531,
+                p=1.0,
+                boundary_start_ts_ns=boundary_start,
+                boundary_end_ts_ns=boundary_end,
+            )
+            for shock, action, shock_seq, action_seq in zip(
+                shocks,
+                actions,
+                shock_sequences,
+                action_sequences,
+                strict=True,
+            )
+        ],
+        dtype=np.float64,
+    )
+
+    assert np.array_equal(actual, expected)
 
 
 def test_response_array_reducer_materializes_only_bounded_winners():
