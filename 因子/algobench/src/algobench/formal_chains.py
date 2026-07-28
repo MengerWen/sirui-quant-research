@@ -137,6 +137,7 @@ def build_order_chains(
     scored_edges: pd.DataFrame,
     *,
     matching: str,
+    order_prestate_by_id: Mapping[int, object] | None = None,
 ) -> ChainArtifact:
     """Build deterministic connected chains from selected high-quality edges.
 
@@ -235,7 +236,11 @@ def build_order_chains(
         matched["cancel_order_id"], errors="raise"
     ).astype(int).map(chain_by_order)
 
-    prestate = _order_prestate_map(event_prestate)
+    prestate = (
+        order_prestate_by_id
+        if order_prestate_by_id is not None
+        else _order_prestate_map(event_prestate)
+    )
     edges_by_chain = _group_edges_by_chain(matched)
     cancel_order_ids = pd.to_numeric(
         matched["cancel_order_id"], errors="raise"
@@ -379,6 +384,7 @@ def build_aggressive_clusters(
     p: float,
     c_depth_consumption: float,
     c_state_response_ratio: float,
+    order_prestate_by_id: Mapping[int, object] | None = None,
 ) -> AggressiveClusterArtifact:
     """Cluster consecutive same-side orders with formally aggressive trades."""
 
@@ -405,7 +411,11 @@ def build_aggressive_clusters(
     )
     if lifecycle["order_id"].duplicated().any():
         raise ValueError("aggressive clustering requires unique order_id")
-    prestate = _order_prestate_map(event_prestate)
+    prestate = (
+        order_prestate_by_id
+        if order_prestate_by_id is not None
+        else _order_prestate_map(event_prestate)
+    )
 
     node_rows: list[dict[str, object]] = []
     for row in lifecycle.itertuples(index=False):

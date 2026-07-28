@@ -2363,6 +2363,7 @@ def _chain_artifact(
         artifacts.event_prestate,
         edges,
         matching="match_local_best",
+        order_prestate_by_id=_shared_order_prestate(artifacts),
     )
     if workspace is not None:
         workspace.add_phase("chain", time.perf_counter() - started)
@@ -2485,7 +2486,11 @@ def _build_evidence_chain_artifact(
         )
         edges = edges.loc[within].copy()
     result = build_order_chains(
-        lifecycle, artifacts.event_prestate, edges, matching="match_local_best"
+        lifecycle,
+        artifacts.event_prestate,
+        edges,
+        matching="match_local_best",
+        order_prestate_by_id=_shared_order_prestate(artifacts),
     )
     if workspace is not None:
         workspace.add_phase("chain", time.perf_counter() - started)
@@ -2543,6 +2548,7 @@ def _aggressive_cluster_artifact(
             p=params.p,
             c_depth_consumption=params.c_depth_consumption,
             c_state_response_ratio=params.c_state_response_ratio,
+            order_prestate_by_id=_shared_order_prestate(artifacts),
         )
 
     if workspace is None:
@@ -6335,6 +6341,17 @@ def _prestate_for_order(
     if isinstance(value, pd.DataFrame):
         raise ValueError(f"duplicate order prestate rows for order_id={order_id}")
     return value
+
+
+def _shared_order_prestate(
+    artifacts: SharedArtifacts,
+) -> Mapping[int, object] | None:
+    """Reuse the immutable columnar lookup built once per stock-day."""
+
+    context = artifacts.pair_stock_context
+    if isinstance(context, PairStockContext):
+        return context.order_prestate
+    return None
 
 
 def _event_dicts(value: object) -> list[dict[str, object]]:

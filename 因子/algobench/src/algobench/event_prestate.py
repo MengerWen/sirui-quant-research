@@ -645,6 +645,7 @@ def build_event_prestate(
     ):
         result[column] = pd.array(result[column], dtype="boolean")
     result.attrs["event_prestate_schema_version"] = "event_prestate_v1"
+    result.attrs["source_event_order_proven"] = True
     result.attrs["window"] = windows.window_spec.output_token
     result.attrs["factor_window_id"] = windows.window_spec.window_id
     result.attrs["factor_window_spec_hash"] = windows.window_spec.spec_hash
@@ -948,6 +949,7 @@ def _empty_event_prestate(
 ) -> pd.DataFrame:
     result = pd.DataFrame(columns=EVENT_PRESTATE_COLUMNS)
     result.attrs["event_prestate_schema_version"] = "event_prestate_v1"
+    result.attrs["source_event_order_proven"] = True
     result.attrs["window"] = window_spec.output_token
     result.attrs["factor_window_id"] = window_spec.window_id
     result.attrs["factor_window_spec_hash"] = window_spec.spec_hash

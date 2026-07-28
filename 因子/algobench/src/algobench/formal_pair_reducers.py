@@ -621,6 +621,31 @@ class _BurstReducer:
             self.replacement_nodes[key] = node
         return node
 
+    def _join_edge(
+        self,
+        cancel_key: tuple[int, int],
+        replacement_id: int,
+    ) -> int:
+        """Join identities without allocating a throwaway node per edge."""
+
+        left = self.cancel_nodes.get(cancel_key)
+        right = self.replacement_nodes.get(replacement_id)
+        if left is None and right is None:
+            root = self._new_node()
+            self.cancel_nodes[cancel_key] = root
+            self.replacement_nodes[replacement_id] = root
+            return root
+        if left is None:
+            assert right is not None
+            root = self._find(right)
+            self.cancel_nodes[cancel_key] = root
+            return root
+        if right is None:
+            root = self._find(left)
+            self.replacement_nodes[replacement_id] = root
+            return root
+        return self._union(left, right)
+
     def _find(self, node: int) -> int:
         while self.parent[node] != node:
             self.parent[node] = self.parent[self.parent[node]]
@@ -708,25 +733,39 @@ class _BurstReducer:
             copy=False,
         )
         cancel_timestamps = frame["cancel_ts"].to_numpy(copy=False)
+        join_edge = self._join_edge
+        states = self.states
+        log = math.log
+        isfinite = math.isfinite
         for position in positions:
             cancel_id = int(cancel_ids[position])
             cancel_seq = int(cancel_sequences[position])
             replacement_id = int(replacement_ids[position])
-            root = self._union(
-                self._cancel_node(cancel_id, cancel_seq),
-                self._replacement_node(replacement_id),
+            root = join_edge(
+                (cancel_id, cancel_seq),
+                replacement_id,
             )
-            state = self.states[root]
-            _update_geometric(
-                state,
-                "time",
-                time_similarity[position],
-            )
-            _update_geometric(
-                state,
-                "price",
-                price_similarity[position],
-            )
+            state = states[root]
+            time_value = float(time_similarity[position])
+            state["time_count"] = int(state["time_count"]) + 1
+            if not isfinite(time_value) or time_value < 0.0:
+                state["time_invalid"] = True
+            elif time_value == 0.0:
+                state["time_zero"] = True
+            else:
+                state["time_log_sum"] = float(state["time_log_sum"]) + log(
+                    time_value
+                )
+            price_value = float(price_similarity[position])
+            state["price_count"] = int(state["price_count"]) + 1
+            if not isfinite(price_value) or price_value < 0.0:
+                state["price_invalid"] = True
+            elif price_value == 0.0:
+                state["price_zero"] = True
+            else:
+                state["price_log_sum"] = float(state["price_log_sum"]) + log(
+                    price_value
+                )
             cancels, replacements = state["cancels"], state["replacements"]
             assert isinstance(cancels, dict) and isinstance(replacements, dict)
             cancels.setdefault(

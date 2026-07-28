@@ -119,9 +119,14 @@ def build_market_impacts(
     if len(identities) != 1:
         raise ValueError("market impacts require exactly one code and date/channel")
 
-    ordered = event_prestate.sort_values(
-        ["event_pos", "seq", "event_leg", "action_order_id"], kind="mergesort"
-    ).copy()
+    ordered = (
+        event_prestate
+        if bool(event_prestate.attrs.get("source_event_order_proven"))
+        else event_prestate.sort_values(
+            ["event_pos", "seq", "event_leg", "action_order_id"],
+            kind="mergesort",
+        )
+    )
     if ordered.duplicated(["channel_no", "seq", "event_leg", "action_order_id"]).any():
         raise ValueError("event_prestate contains duplicate action legs")
     _validate_common_state_per_event(ordered)
@@ -194,12 +199,31 @@ def build_market_impacts(
     volatility_scale = np.maximum(normal_volatility, 1.0 / float(normal_window))
     volatility_jump = _scaled_strength_array(volatility_excess, volatility_scale)
 
-    grouped_ids = (
-        ordered.groupby(["channel_no", "seq"], sort=False)["action_order_id"]
-        .agg(lambda values: tuple(dict.fromkeys(int(value) for value in values)))
-        .reset_index(drop=True)
-        .to_numpy(dtype=object)
-    )
+    channels = pd.to_numeric(
+        ordered["channel_no"], errors="raise"
+    ).to_numpy(dtype=np.int64, copy=False)
+    sequences = pd.to_numeric(
+        ordered["seq"], errors="raise"
+    ).to_numpy(dtype=np.int64, copy=False)
+    order_ids = pd.to_numeric(
+        ordered["action_order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64, copy=False)
+    group_starts = np.r_[
+        0,
+        np.flatnonzero(
+            (channels[1:] != channels[:-1])
+            | (sequences[1:] != sequences[:-1])
+        )
+        + 1,
+    ]
+    group_stops = np.r_[group_starts[1:], len(ordered)]
+    grouped_ids = np.empty(len(group_starts), dtype=object)
+    for group_position, (start, stop) in enumerate(
+        zip(group_starts, group_stops, strict=True)
+    ):
+        grouped_ids[group_position] = tuple(
+            dict.fromkeys(int(value) for value in order_ids[start:stop])
+        )
     repeat = lambda values: np.repeat(np.asarray(values), 2)
     side = np.tile(np.asarray(["B", "S"], dtype=object), event_count)
     result = pd.DataFrame(
@@ -277,9 +301,10 @@ def build_market_impacts(
     strengths = result.loc[:, list(MARKET_IMPACT_STRENGTH_COLUMNS)].apply(
         pd.to_numeric, errors="raise"
     )
-    if not strengths.map(math.isfinite).all().all():
+    strength_values = strengths.to_numpy(dtype=np.float64, copy=False)
+    if not np.isfinite(strength_values).all():
         raise ValueError("market-impact strengths must be finite")
-    if not strengths.ge(0.0).all().all() or not strengths.le(1.0).all().all():
+    if np.any(strength_values < 0.0) or np.any(strength_values > 1.0):
         raise ValueError("market-impact strengths must be inside [0, 1]")
     result.loc[:, list(MARKET_IMPACT_STRENGTH_COLUMNS)] = strengths.astype("float64")
     result.attrs["market_impact_schema_version"] = MARKET_IMPACT_SCHEMA_VERSION
@@ -293,17 +318,53 @@ def build_market_impacts(
 
 
 def _validate_common_state_per_event(frame: pd.DataFrame) -> None:
-    cardinality = frame.groupby(["channel_no", "seq"], sort=False)[
-        list(_COMMON_PRESTATE_COLUMNS)
-    ].nunique(dropna=True)
-    conflict = cardinality.gt(1)
-    if conflict.to_numpy().any():
-        group_position, column_position = np.argwhere(conflict.to_numpy())[0]
-        keys = cardinality.index[int(group_position)]
-        column = cardinality.columns[int(column_position)]
-        raise ValueError(
-            f"event_prestate has conflicting {column} for channel/seq={keys}"
+    if len(frame) < 2:
+        return
+    channels = pd.to_numeric(
+        frame["channel_no"], errors="raise"
+    ).to_numpy(dtype=np.int64, copy=False)
+    sequences = pd.to_numeric(
+        frame["seq"], errors="raise"
+    ).to_numpy(dtype=np.int64, copy=False)
+    same_event = (channels[1:] == channels[:-1]) & (
+        sequences[1:] == sequences[:-1]
+    )
+    if not np.any(same_event):
+        return
+    if np.any(same_event[1:] & same_event[:-1]):
+        cardinality = frame.groupby(["channel_no", "seq"], sort=False)[
+            list(_COMMON_PRESTATE_COLUMNS)
+        ].nunique(dropna=True)
+        conflict = cardinality.gt(1)
+        if conflict.to_numpy().any():
+            group_position, column_position = np.argwhere(
+                conflict.to_numpy()
+            )[0]
+            keys = cardinality.index[int(group_position)]
+            column = cardinality.columns[int(column_position)]
+            raise ValueError(
+                f"event_prestate has conflicting {column} "
+                f"for channel/seq={keys}"
+            )
+        return
+    positions = np.flatnonzero(same_event)
+    for column in _COMMON_PRESTATE_COLUMNS:
+        values = frame[column].to_numpy(copy=False)
+        left = values[positions]
+        right = values[positions + 1]
+        comparable = ~pd.isna(left) & ~pd.isna(right)
+        unequal = np.zeros(len(left), dtype=bool)
+        comparable_positions = np.flatnonzero(comparable)
+        unequal[comparable_positions] = (
+            left[comparable_positions] != right[comparable_positions]
         )
+        conflicting = comparable & unequal
+        if np.any(conflicting):
+            position = int(positions[np.flatnonzero(conflicting)[0]])
+            keys = (int(channels[position]), int(sequences[position]))
+            raise ValueError(
+                f"event_prestate has conflicting {column} for channel/seq={keys}"
+            )
 
 
 def _numeric_array(values: pd.Series) -> np.ndarray:
