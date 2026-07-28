@@ -657,6 +657,88 @@ def test_active_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
     } == pair_logics
 
 
+def test_queue_order_actions_is_columnar_sorted_and_workspace_cached(
+    monkeypatch,
+):
+    import algobench.formal_scorers as module
+
+    event_prestate = pd.DataFrame(
+        [
+            {
+                "event_leg": "order",
+                "action_order_id": 3,
+                "action_side": "B",
+                "seq": 30,
+                "ts": pd.Timestamp(f"{DAY} 09:30:00.030"),
+                "ord_type": "L",
+                "price_tick": 103,
+                "amount_reference_price_tick_pre": 100,
+            },
+            {
+                "event_leg": "order",
+                "action_order_id": 1,
+                "action_side": "B",
+                "seq": 10,
+                "ts": pd.Timestamp(f"{DAY} 09:30:00.010"),
+                "ord_type": "U",
+                "price_tick": pd.NA,
+                "amount_reference_price_tick_pre": 101,
+            },
+            {
+                "event_leg": "order",
+                "action_order_id": 2,
+                "action_side": "S",
+                "seq": 20,
+                "ts": pd.Timestamp(f"{DAY} 09:30:00.020"),
+                "ord_type": "M",
+                "price_tick": pd.NA,
+                "amount_reference_price_tick_pre": 102,
+            },
+            {
+                "event_leg": "cancel",
+                "action_order_id": 4,
+                "action_side": "B",
+                "seq": 40,
+                "ts": pd.Timestamp(f"{DAY} 09:30:00.040"),
+                "ord_type": "L",
+                "price_tick": 104,
+                "amount_reference_price_tick_pre": 100,
+            },
+        ]
+    )
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=pd.DataFrame(),
+        event_prestate=event_prestate,
+        order_prestate=pd.DataFrame(),
+        pair_candidates=None,
+    )
+    monkeypatch.setattr(
+        pd.DataFrame,
+        "iterrows",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("queue action projection used iterrows")
+        ),
+    )
+    workspace = ScoringWorkspace()
+
+    with workspace.activate():
+        first = module._queue_order_actions(artifacts)
+        second = module._queue_order_actions(artifacts)
+
+    assert first is second
+    assert first == {
+        "B": (
+            (10, pd.Timestamp(f"{DAY} 09:30:00.010"), 1, 101),
+            (30, pd.Timestamp(f"{DAY} 09:30:00.030"), 3, 103),
+        )
+    }
+    assert (
+        workspace.cache_counts["order_projection_cache_hit"] == 1
+    )
+
+
 @pytest.mark.parametrize(
     "scorer",
     (

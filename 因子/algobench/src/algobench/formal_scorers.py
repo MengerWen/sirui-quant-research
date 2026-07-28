@@ -3734,36 +3734,95 @@ def _queue_improvement(
 def _queue_order_actions(
     artifacts: SharedArtifacts,
 ) -> dict[str, tuple[tuple[int, pd.Timestamp, int, int], ...]]:
-    frame = artifacts.event_prestate
-    required = {
-        "event_leg",
-        "action_order_id",
-        "action_side",
-        "seq",
-        "ts",
-        "ord_type",
-        "price_tick",
-    }
-    if frame.empty or not required.issubset(frame.columns):
-        return {}
-    result: dict[str, list[tuple[int, pd.Timestamp, int, int]]] = {}
-    for _, row in frame.loc[frame["event_leg"].astype(str).eq("order")].iterrows():
-        price = _event_queue_price(row)
-        if price is None:
-            continue
-        side = str(row["action_side"])
-        result.setdefault(side, []).append(
-            (
-                int(row["seq"]),
-                pd.Timestamp(row["ts"]),
-                int(row["action_order_id"]),
-                price,
-            )
+    workspace = current_scoring_workspace()
+    context = artifacts.pair_stock_context
+    identity = context if isinstance(context, PairStockContext) else artifacts
+    key = ("queue_order_actions_v2", id(identity))
+
+    def build() -> dict[
+        str,
+        tuple[tuple[int, pd.Timestamp, int, int], ...],
+    ]:
+        frame = artifacts.event_prestate
+        required = {
+            "event_leg",
+            "action_order_id",
+            "action_side",
+            "seq",
+            "ts",
+            "ord_type",
+            "price_tick",
+        }
+        if frame.empty or not required.issubset(frame.columns):
+            return {}
+        order = frame.loc[
+            frame["event_leg"].astype(str).eq("order")
+        ]
+        if order.empty:
+            return {}
+        kinds = order["ord_type"].astype(str).str.upper().to_numpy()
+        limit_price = pd.to_numeric(
+            order["price_tick"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64)
+        if "amount_reference_price_tick_pre" in order.columns:
+            upper_price = pd.to_numeric(
+                order["amount_reference_price_tick_pre"],
+                errors="coerce",
+            ).to_numpy(dtype=np.float64)
+        else:
+            upper_price = np.full(len(order), np.nan, dtype=np.float64)
+        prices = np.where(
+            kinds == "L",
+            limit_price,
+            np.where(kinds == "U", upper_price, np.nan),
         )
-    return {
-        side: tuple(sorted(values, key=lambda value: (value[0], value[2])))
-        for side, values in result.items()
-    }
+        valid = np.isfinite(prices) & (prices > 0.0)
+        if not np.any(valid):
+            return {}
+        sequences = pd.to_numeric(
+            order["seq"],
+            errors="raise",
+        ).to_numpy(dtype=np.int64)[valid]
+        timestamps = pd.to_datetime(
+            order["ts"],
+            errors="raise",
+        ).to_numpy()[valid]
+        order_ids = pd.to_numeric(
+            order["action_order_id"],
+            errors="raise",
+        ).to_numpy(dtype=np.int64)[valid]
+        sides = order["action_side"].astype(str).to_numpy()[valid]
+        queue_prices = prices[valid].astype(np.int64, copy=False)
+        result: dict[
+            str,
+            tuple[tuple[int, pd.Timestamp, int, int], ...],
+        ] = {}
+        for side in pd.unique(sides):
+            selected = sides == side
+            positions = np.flatnonzero(selected)
+            positions = positions[
+                np.lexsort(
+                    (
+                        order_ids[positions],
+                        sequences[positions],
+                    )
+                )
+            ]
+            result[str(side)] = tuple(
+                (
+                    int(sequences[position]),
+                    pd.Timestamp(timestamps[position]),
+                    int(order_ids[position]),
+                    int(queue_prices[position]),
+                )
+                for position in positions
+            )
+        return result
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
 
 
 def _event_queue_price(row: pd.Series) -> int | None:

@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, fields, is_dataclass
 import hashlib
+import sys
 import time
 from types import MappingProxyType
 from typing import Callable, Iterable, Iterator, Mapping, TypeVar
@@ -384,7 +385,13 @@ def current_scoring_workspace() -> ScoringWorkspace | None:
 
 
 def _retained_payload_bytes(value: object, seen: set[int] | None = None) -> int:
-    """Return a conservative, non-copying estimate for cache payloads."""
+    """Return a bounded-cost, non-copying estimate for cache payloads.
+
+    Large Python containers are measured shallowly. Walking every scalar in
+    order-index dictionaries made end-of-stock telemetry proportional to the
+    full evidence graph even though scalar leaves contribute no payload bytes
+    under this estimator.
+    """
 
     if seen is None:
         seen = set()
@@ -401,11 +408,19 @@ def _retained_payload_bytes(value: object, seen: set[int] | None = None) -> int:
     if isinstance(value, np.ndarray):
         return int(value.nbytes)
     if isinstance(value, Mapping):
-        return sum(
+        shallow = int(sys.getsizeof(value))
+        if len(value) > 64:
+            return shallow
+        return shallow + sum(
             _retained_payload_bytes(item, seen) for item in value.values()
         )
     if isinstance(value, (tuple, list, set, frozenset)):
-        return sum(_retained_payload_bytes(item, seen) for item in value)
+        shallow = int(sys.getsizeof(value))
+        if len(value) > 64:
+            return shallow
+        return shallow + sum(
+            _retained_payload_bytes(item, seen) for item in value
+        )
     # Cached dataclass-like artifacts commonly contain pandas members.  Avoid
     # walking arbitrary objects with descriptors; only inspect a plain dict.
     attributes = getattr(value, "__dict__", None)

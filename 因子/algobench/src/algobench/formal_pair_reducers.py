@@ -797,6 +797,7 @@ class PairReducerSink:
             build_pair_stream_array_transform,
             build_pair_stream_transform,
         )
+        from .formal_scoring_workspace import ScoringWorkspace
 
         if is_dataclass(artifacts) and hasattr(artifacts, "pair_stock_context"):
             context = getattr(artifacts, "pair_stock_context", None)
@@ -838,29 +839,35 @@ class PairReducerSink:
                 if isinstance(reducer, ResponseArrayLocalBestReducer):
                     reducer.bind_context(context)
 
-        self._array_transforms = {
-            spec: transform
-            for spec in self.plan.transform_specs
-            if spec.identity not in self._array_response_identities
-            and (
-                transform := build_pair_stream_array_transform(
+        projection_started = time.perf_counter()
+        projection_workspace = ScoringWorkspace()
+        with projection_workspace.activate():
+            self._array_transforms = {
+                spec: transform
+                for spec in self.plan.transform_specs
+                if spec.identity not in self._array_response_identities
+                and (
+                    transform := build_pair_stream_array_transform(
+                        artifacts,
+                        spec.params,
+                        base_logic=spec.base_logic,
+                    )
+                )
+                is not None
+            }
+            self._transforms = {
+                spec: build_pair_stream_transform(
                     artifacts,
                     spec.params,
                     base_logic=spec.base_logic,
                 )
-            )
-            is not None
-        }
-        self._transforms = {
-            spec: build_pair_stream_transform(
-                artifacts,
-                spec.params,
-                base_logic=spec.base_logic,
-            )
-            for spec in self.plan.transform_specs
-            if spec.identity not in self._array_response_identities
-            and spec not in self._array_transforms
-        }
+                for spec in self.plan.transform_specs
+                if spec.identity not in self._array_response_identities
+                and spec not in self._array_transforms
+            }
+        self._base_projection_seconds += (
+            time.perf_counter() - projection_started
+        )
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         for reducer in self.locals.values():

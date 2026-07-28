@@ -196,3 +196,17 @@ def test_retained_bytes_reports_dataframe_payload_without_copying():
         "horizon_mask",
         "aggregation",
     }
+
+
+def test_retained_bytes_does_not_walk_large_scalar_mappings():
+    class LargeMapping(dict):
+        def values(self):
+            raise AssertionError("large mapping values were traversed")
+
+    workspace = ScoringWorkspace()
+    mapping = LargeMapping({number: number for number in range(65)})
+    workspace.store("order_projection", ("key",), mapping)
+
+    retained = workspace.retained_bytes_by_cache()
+
+    assert retained["order_projection"] > 0
