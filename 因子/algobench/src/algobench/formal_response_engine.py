@@ -2867,6 +2867,27 @@ class ResponseBatchEvaluator:
         if not levels or weighted_all is None:
             return None
         index = self.context.response.block_index
+        expand: np.ndarray | None = None
+        if len(left) > 1:
+            event_base = int(self.context.response.event_count) + 1
+            query_identity = (
+                (
+                    left.astype(np.int64, copy=False) * event_base
+                    + right.astype(np.int64, copy=False)
+                )
+                * 2
+                + side_positions.astype(np.int64, copy=False)
+            )
+            _, unique_positions, inverse = np.unique(
+                query_identity,
+                return_index=True,
+                return_inverse=True,
+            )
+            if len(unique_positions) < len(left):
+                left = left[unique_positions]
+                right = right[unique_positions]
+                side_positions = side_positions[unique_positions]
+                expand = inverse
         size = int(index.block_size)
         winner = np.full(len(left), -1, dtype=np.int64)
         for side_position in (0, 1):
@@ -2996,7 +3017,7 @@ class ResponseBatchEvaluator:
             )
             winner[edge_positions] = selected
 
-        return winner
+        return winner if expand is None else winner[expand]
 
     def _time_weighted_batch_rule_winner_positions(
         self,
