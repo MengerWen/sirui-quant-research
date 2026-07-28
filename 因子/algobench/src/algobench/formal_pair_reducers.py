@@ -974,6 +974,50 @@ class PairReducerSink:
                         for spec in response_specs
                     )
                 ),
+                pair_score_derive_seconds=float(
+                    self._phase_seconds["pair_score_derive"]
+                ),
+                pair_score_reduce_seconds=float(
+                    self._phase_seconds["pair_score_reduce"]
+                    + (
+                        0.0
+                        if reduce_started is None
+                        else time.perf_counter() - reduce_started
+                    )
+                ),
+                base_projection_seconds=float(
+                    self._base_projection_seconds
+                ),
+                signature_derive_seconds=float(
+                    sum(
+                        float(metrics["derive_seconds"])
+                        for metrics in self._signature_metrics.values()
+                    )
+                ),
+                signature_score_seconds=float(
+                    sum(
+                        float(metrics["score_seconds"])
+                        for metrics in self._signature_metrics.values()
+                    )
+                ),
+                signature_local_best_seconds=float(
+                    sum(
+                        float(metrics["local_best_seconds"])
+                        for metrics in self._signature_metrics.values()
+                    )
+                ),
+                signature_group_seconds=float(
+                    sum(
+                        float(metrics["group_seconds"])
+                        for metrics in self._signature_metrics.values()
+                    )
+                ),
+                signature_burst_seconds=float(
+                    sum(
+                        float(metrics["burst_seconds"])
+                        for metrics in self._signature_metrics.values()
+                    )
+                ),
             )
         if reduce_started is not None:
             self._phase_seconds["pair_score_reduce"] += (
