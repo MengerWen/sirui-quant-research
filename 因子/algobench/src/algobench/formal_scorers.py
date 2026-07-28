@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
 from statistics import NormalDist
 import time
@@ -917,37 +917,56 @@ def score_unexpected_response(
 def score_marketable_fill(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    def score(row: object) -> float:
-        marketable = _marketability_for_order(artifacts, row, params)
-        speed = _execution_speed(row, params)
-        if math.isnan(marketable) or math.isnan(speed):
-            return math.nan
-        return marketable * min(1.0, speed)
-
-    return _row_scores(artifacts, "marketable_fill", score)
+    marketability_by_order = _marketability_by_order(artifacts, params)
+    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
+    return _score_map_series(
+        artifacts,
+        "marketable_fill",
+        lambda order_id: _marketability_speed_product(
+            marketability_by_order.get(order_id, math.nan),
+            execution_speed_by_order.get(order_id, math.nan),
+        ),
+    )
 
 
 def score_instant_fill_fraction(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    return _row_scores(
+    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
+    return _score_map_series(
         artifacts,
         "instant_fill_fraction",
-        lambda row: _execution_speed(row, params),
+        lambda order_id: execution_speed_by_order.get(
+            order_id, math.nan
+        ),
     )
 
 
 def score_depth_consuming(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    def score(row: object) -> float:
-        marketable = _marketability_for_order(artifacts, row, params)
-        speed = _execution_speed(row, params)
-        prestate = _prestate_for_order(artifacts, int(row.order_id))
-        if math.isnan(marketable) or math.isnan(speed) or prestate is None:
+    marketability_by_order = _marketability_by_order(artifacts, params)
+    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
+    depth_by_order = _order_prestate_numeric_by_order(
+        artifacts,
+        "opponent_depth_topn_pre",
+    )
+    submit_qty_by_order = {
+        int(order_id): _optional_positive(submit_qty)
+        for order_id, submit_qty in zip(
+            artifacts.lifecycle["order_id"],
+            artifacts.lifecycle["submit_qty"],
+            strict=True,
+        )
+    }
+
+    def score(order_id: int) -> float:
+        marketable = marketability_by_order.get(order_id, math.nan)
+        speed = execution_speed_by_order.get(order_id, math.nan)
+        if math.isnan(marketable) or math.isnan(speed):
             return math.nan
-        depth = _optional_positive(prestate.get("opponent_depth_topn_pre"))
-        submitted = _optional_positive(row.submit_qty)
+        depth = _optional_positive(depth_by_order.get(order_id))
+        submitted = submit_qty_by_order.get(order_id)
         if depth is None or submitted is None:
             return math.nan
         fast_fill_qty = submitted * speed
@@ -955,15 +974,19 @@ def score_depth_consuming(
             fast_fill_qty / (depth + 1e-12), c=params.c_depth_consumption
         )
 
-    return _row_scores(artifacts, "depth_consuming", score)
+    return _score_map_series(artifacts, "depth_consuming", score)
 
 
 def score_multi_level_sweep(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
+    marketability_by_order = _marketability_by_order(artifacts, params)
+    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
+
     def score(row: object) -> float:
-        marketable = _marketability_for_order(artifacts, row, params)
-        speed = _execution_speed(row, params)
+        order_id = int(row.order_id)
+        marketable = marketability_by_order.get(order_id, math.nan)
+        speed = execution_speed_by_order.get(order_id, math.nan)
         if math.isnan(marketable) or math.isnan(speed):
             return math.nan
         trades = _event_dicts(row.trade_events)
@@ -1392,22 +1415,37 @@ def score_cost_improving_completed_cycle(
         artifacts.lifecycle,
         window_spec=artifacts.factor_window_spec,
     )
+    all_print_timestamps = [value[0] for value in all_prints]
+    ordered_edges = chain_artifact.edges.sort_values(
+        ["cancel_seq", "replacement_submit_seq"],
+        kind="mergesort",
+    )
+    first_edge_by_chain = {
+        str(row["chain_id"]): row
+        for row in ordered_edges.drop_duplicates(
+            "chain_id",
+            keep="first",
+        ).to_dict("records")
+    }
     scores: dict[str, float] = {}
     anchors: dict[str, pd.Timestamp] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
-        edges = chain_artifact.edges.loc[
-            chain_artifact.edges["chain_id"].eq(chain.chain_id)
-        ].sort_values(["cancel_seq", "replacement_submit_seq"], kind="mergesort")
-        if edges.empty:
-            scores[str(chain.chain_id)] = math.nan
+        chain_id = str(chain.chain_id)
+        first = first_edge_by_chain.get(chain_id)
+        if first is None:
+            scores[chain_id] = math.nan
             continue
-        first = edges.iloc[0]
         cancel_ts = pd.Timestamp(first["cancel_ts"])
         cancel = cancel_rows.get(
             (int(first["cancel_order_id"]), int(first["cancel_seq"]))
         )
         references = _causal_cost_references(
-            first, cancel, all_prints, cancel_ts=cancel_ts, params=params
+            first,
+            cancel,
+            all_prints,
+            all_print_timestamps,
+            cancel_ts=cancel_ts,
+            params=params,
         )
         executions = _chain_execution_prints(
             chain.order_ids,
@@ -1416,7 +1454,7 @@ def score_cost_improving_completed_cycle(
             window_spec=artifacts.factor_window_spec,
         )
         if references is None or not executions:
-            scores[str(chain.chain_id)] = math.nan
+            scores[chain_id] = math.nan
             continue
         traded_qty = sum(qty for _, _, qty in executions)
         target_qty = sum(
@@ -1425,7 +1463,7 @@ def score_cost_improving_completed_cycle(
             if int(order_id) in lifecycle
         )
         if target_qty <= 0.0 or traded_qty > target_qty + 1e-12:
-            scores[str(chain.chain_id)] = math.nan
+            scores[chain_id] = math.nan
             continue
         actual = sum(price * qty for _, price, qty in executions) / traded_qty
         direction = -1.0 if str(chain.side) == "B" else 1.0
@@ -1435,10 +1473,10 @@ def score_cost_improving_completed_cycle(
             minimum, c=params.c_price * references["normalizer"]
         )
         completion = traded_qty / target_qty
-        scores[str(chain.chain_id)] = _geometric_mean(
+        scores[chain_id] = _geometric_mean(
             [float(chain.edge_quality_q20), completion, improvement]
         )
-        anchors[str(chain.chain_id)] = max(value[0] for value in executions)
+        anchors[chain_id] = max(value[0] for value in executions)
     return _chain_output_with_anchors(
         artifacts,
         "cost_improving_completed_cycle",
@@ -1565,10 +1603,13 @@ def score_ctrl_one_shot_taker(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
     side_counts = artifacts.lifecycle["side"].astype(str).value_counts().to_dict()
+    marketability_by_order = _marketability_by_order(artifacts, params)
+    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
 
     def score(row: object) -> float:
-        marketable = _marketability_for_order(artifacts, row, params)
-        speed = _execution_speed(row, params)
+        order_id = int(row.order_id)
+        marketable = marketability_by_order.get(order_id, math.nan)
+        speed = execution_speed_by_order.get(order_id, math.nan)
         execution_fraction = _fraction(row.fill_ratio)
         cancel_fraction = _fraction(row.cancel_ratio)
         if any(
@@ -2327,26 +2368,34 @@ def _build_evidence_chain_artifact(
     started = time.perf_counter()
     lifecycle = artifacts.lifecycle.copy(deep=True)
     evidence_end_time = artifacts.factor_window_spec.evidence_end_exclusive
-    for index, row in lifecycle.iterrows():
-        day = pd.Timestamp(row["submit_ts"]).normalize()
+    filtered_trades: list[list[dict[str, object]]] = []
+    filtered_cancels: list[list[dict[str, object]]] = []
+    traded_quantities: list[float] = []
+    terminal_timestamps: list[pd.Timestamp] = []
+    terminal_sequences: list[int] = []
+    for row in artifacts.lifecycle.itertuples(index=False):
+        day = pd.Timestamp(row.submit_ts).normalize()
         end = pd.Timestamp.combine(day.date(), evidence_end_time)
         trades = [
             event
-            for event in _event_dicts(row.get("trade_events"))
+            for event in _event_dicts(getattr(row, "trade_events", []))
             if not pd.isna(event.get("ts")) and pd.Timestamp(event["ts"]) < end
         ]
         cancels = [
             event
-            for event in _event_dicts(row.get("cancel_events"))
+            for event in _event_dicts(getattr(row, "cancel_events", []))
             if not pd.isna(event.get("ts")) and pd.Timestamp(event["ts"]) < end
         ]
-        lifecycle.at[index, "trade_events"] = trades
-        lifecycle.at[index, "cancel_events"] = cancels
-        lifecycle.at[index, "traded_qty"] = sum(
-            _optional_non_negative(event.get("qty")) or 0.0 for event in trades
+        filtered_trades.append(trades)
+        filtered_cancels.append(cancels)
+        traded_quantities.append(
+            sum(
+                _optional_non_negative(event.get("qty")) or 0.0
+                for event in trades
+            )
         )
         endpoints = [
-            (pd.Timestamp(row["submit_ts"]), int(row["submit_seq"])),
+            (pd.Timestamp(row.submit_ts), int(row.submit_seq)),
             *[
                 (pd.Timestamp(event["ts"]), int(event["seq"]))
                 for event in [*trades, *cancels]
@@ -2354,8 +2403,13 @@ def _build_evidence_chain_artifact(
             ],
         ]
         terminal_ts, terminal_seq = max(endpoints, key=lambda value: (value[0], value[1]))
-        lifecycle.at[index, "terminal_ts"] = terminal_ts
-        lifecycle.at[index, "terminal_seq"] = terminal_seq
+        terminal_timestamps.append(terminal_ts)
+        terminal_sequences.append(terminal_seq)
+    lifecycle["trade_events"] = filtered_trades
+    lifecycle["cancel_events"] = filtered_cancels
+    lifecycle["traded_qty"] = traded_quantities
+    lifecycle["terminal_ts"] = terminal_timestamps
+    lifecycle["terminal_seq"] = terminal_sequences
     if workspace is not None:
         workspace.add_phase("chain", time.perf_counter() - started)
     edges = _collect_local_best_pair_edges(
@@ -2651,12 +2705,147 @@ def _marketability_by_order(
     )
 
     def build() -> dict[int, float]:
+        lifecycle = artifacts.lifecycle
+        context = artifacts.pair_stock_context
+        if not isinstance(context, PairStockContext):
+            return {
+                int(row.order_id): _marketability_for_order(
+                    artifacts, row, params
+                )
+                for row in lifecycle.itertuples(index=False)
+            }
+        order_ids = pd.to_numeric(
+            lifecycle["order_id"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        sides = lifecycle["side"].astype(str).to_numpy()
+        kinds = (
+            lifecycle["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+        )
+        submit_prices = pd.to_numeric(
+            lifecycle["submit_price_tick"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        bid_by_order = _order_prestate_numeric_by_order(
+            artifacts,
+            "best_bid_tick_pre",
+        )
+        ask_by_order = _order_prestate_numeric_by_order(
+            artifacts,
+            "best_ask_tick_pre",
+        )
+        bids = np.fromiter(
+            (
+                bid_by_order.get(int(order_id), math.nan)
+                for order_id in order_ids
+            ),
+            dtype=np.float64,
+            count=len(order_ids),
+        )
+        asks = np.fromiter(
+            (
+                ask_by_order.get(int(order_id), math.nan)
+                for order_id in order_ids
+            ),
+            dtype=np.float64,
+            count=len(order_ids),
+        )
+        valid_side = np.isin(sides, ("B", "S"))
+        result = np.full(len(order_ids), np.nan, dtype=np.float64)
+        market_orders = valid_side & (kinds == "M")
+        result[market_orders] = 1.0
+        opponent = np.where(sides == "B", asks, bids)
+        same_best = np.where(sides == "B", bids, asks)
+        effective = np.where(kinds == "L", submit_prices, same_best)
+        soft_orders = (
+            valid_side
+            & np.isin(kinds, ("L", "U"))
+            & np.isfinite(opponent)
+            & (opponent > 0.0)
+            & np.isfinite(effective)
+            & (effective > 0.0)
+        )
+        adverse_gap = np.where(
+            sides == "B",
+            np.maximum(opponent - effective, 0.0),
+            np.maximum(effective - opponent, 0.0),
+        )
+        result[soft_orders] = np.exp(
+            -adverse_gap[soft_orders]
+            / float(params.theta_marketability_ticks)
+        )
         return {
-            int(row.order_id): _marketability_for_order(
-                artifacts, row, params
-            )
+            int(order_id): float(value)
+            for order_id, value in zip(order_ids, result, strict=True)
+        }
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
+
+
+def _execution_speed_by_order(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+) -> Mapping[int, float]:
+    workspace = current_scoring_workspace()
+    key = (
+        "execution_speed_v1",
+        id(
+            artifacts.pair_stock_context
+            if isinstance(artifacts.pair_stock_context, PairStockContext)
+            else artifacts
+        ),
+        float(params.theta_wall_seconds),
+        float(params.theta_events),
+        float(params.p),
+    )
+
+    def build() -> dict[int, float]:
+        return {
+            int(row.order_id): _execution_speed(row, params)
             for row in artifacts.lifecycle.itertuples(index=False)
         }
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
+
+
+def _order_prestate_numeric_by_order(
+    artifacts: SharedArtifacts,
+    column: str,
+) -> Mapping[int, float]:
+    workspace = current_scoring_workspace()
+    context = artifacts.pair_stock_context
+    identity = context if isinstance(context, PairStockContext) else artifacts
+    key = ("order_prestate_numeric_v1", id(identity), str(column))
+
+    def build() -> dict[int, float]:
+        if isinstance(context, PairStockContext):
+            lookup = context.order_prestate
+            raw = lookup.columns.get(str(column))
+            if raw is None:
+                return {}
+            numeric = pd.to_numeric(
+                pd.Series(raw),
+                errors="coerce",
+            ).to_numpy(dtype=np.float64)
+            return {
+                int(order_id): float(value)
+                for order_id, value in zip(
+                    lookup.key_values,
+                    numeric,
+                    strict=True,
+                )
+            }
+        result: dict[int, float] = {}
+        for order_id in artifacts.lifecycle["order_id"]:
+            value = _prestate_for_order(artifacts, int(order_id))
+            if value is None:
+                continue
+            number = _optional_signed(value.get(str(column)))
+            if number is not None:
+                result[int(order_id)] = number
+        return result
 
     if workspace is None:
         return build()
@@ -2751,12 +2940,8 @@ def _evidence_output(
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
 ) -> ScorerOutput:
     order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
-    assignments = [
-        EvidenceAssignment(order_ids=ids, score=score, source=source)
-        for ids, score, _, source in evidence
-        if not math.isnan(float(score))
-    ]
-    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    known = set(order_ids)
+    scores = {order_id: 0.0 for order_id in order_ids}
     anchors: dict[int, pd.Timestamp | pd.NaT] = {
         order_id: pd.NaT for order_id in order_ids
     }
@@ -2766,26 +2951,36 @@ def _evidence_output(
     for row in artifacts.lifecycle.itertuples(index=False):
         if not pd.isna(row.last_cancel_ts):
             anchors[int(row.order_id)] = pd.Timestamp(row.last_cancel_ts)
-    best = scores.to_dict()
-    selected_score = {order_id: 0.0 for order_id in order_ids}
-    for ids, score, anchor, _ in evidence:
+    for ids, score, anchor, source in evidence:
+        if math.isnan(float(score)):
+            continue
+        assignment = EvidenceAssignment(
+            order_ids=ids,
+            score=score,
+            source=source,
+        )
+        unknown = set(assignment.order_ids) - known
+        if unknown:
+            raise KeyError(
+                f"evidence references unknown order ids: {sorted(unknown)}"
+            )
         timestamp = pd.Timestamp(anchor)
-        for order_id in ids:
+        for order_id in assignment.order_ids:
             order_id = int(order_id)
-            current = selected_score.get(order_id, 0.0)
+            current = scores[order_id]
             current_anchor = anchors.get(order_id, pd.NaT)
-            if score > current or (
-                score == current
+            if assignment.score > current or (
+                assignment.score == current
                 and (pd.isna(current_anchor) or timestamp > pd.Timestamp(current_anchor))
             ):
-                selected_score[order_id] = float(score)
+                scores[order_id] = float(assignment.score)
                 anchors[order_id] = timestamp
-    # Guard against accidental divergence between assignment max and anchor max.
-    for order_id, score in selected_score.items():
-        if score > float(best.get(order_id, 0.0)) + 1e-15:
-            raise RuntimeError("pair horizon anchor selection exceeded assigned evidence score")
     return ScorerOutput(
-        scores=scores,
+        scores=pd.Series(
+            scores,
+            dtype="float64",
+            name=name,
+        ).rename_axis("order_id"),
         horizon_anchors=pd.Series(anchors, name="pair_cancel_ts").rename_axis(
             "order_id"
         ),
@@ -4573,6 +4768,7 @@ def _causal_cost_references(
     edge: pd.Series,
     cancel: pd.Series | None,
     prints: list[tuple[pd.Timestamp, float, float]],
+    print_timestamps: list[pd.Timestamp],
     *,
     cancel_ts: pd.Timestamp,
     params: ScoreParameters,
@@ -4597,7 +4793,9 @@ def _causal_cost_references(
     ):
         return None
     start = cancel_ts - pd.Timedelta(seconds=params.theta_wall_seconds)
-    recent = [value for value in prints if start <= value[0] < cancel_ts]
+    left = bisect_left(print_timestamps, start)
+    right = bisect_left(print_timestamps, cancel_ts, lo=left)
+    recent = prints[left:right]
     if not recent:
         return None
     total_qty = sum(value[2] for value in recent)
@@ -4683,6 +4881,34 @@ def _row_scores(
         for row in artifacts.lifecycle.itertuples(index=False)
     }
     return pd.Series(values, dtype="float64", name=name).rename_axis("order_id")
+
+
+def _score_map_series(
+    artifacts: SharedArtifacts,
+    name: str,
+    scorer: Callable[[int], float],
+) -> pd.Series:
+    values = {
+        int(order_id): float(scorer(int(order_id)))
+        for order_id in artifacts.lifecycle["order_id"]
+    }
+    return pd.Series(
+        values,
+        dtype="float64",
+        name=name,
+    ).rename_axis("order_id")
+
+
+def _marketability_speed_product(
+    marketability_value: float,
+    speed_value: float,
+) -> float:
+    if (
+        not math.isfinite(float(marketability_value))
+        or not math.isfinite(float(speed_value))
+    ):
+        return math.nan
+    return float(marketability_value) * min(1.0, float(speed_value))
 
 
 def _fleeting_score(row: object, params: ScoreParameters) -> float:
