@@ -353,15 +353,27 @@ class LocalBestPairReducer:
 
 
 class _BoundedGroupReducer:
+    _ORDINAL_COLUMN = "__group_reducer_ordinal"
+
     def __init__(self, maximum: int) -> None:
         self.maximum = int(maximum)
-        self.split: dict[tuple[int, ...], pd.DataFrame] = {}
-        self.merge: dict[tuple[int, ...], pd.DataFrame] = {}
+        self._split_frame: pd.DataFrame | None = None
+        self._merge_frame: pd.DataFrame | None = None
+        self._next_ordinal = 0
 
     def consume(self, frame: pd.DataFrame) -> None:
-        self._update(
-            self.split,
-            frame,
+        if frame.empty:
+            return
+        with_ordinal = frame.copy()
+        with_ordinal[self._ORDINAL_COLUMN] = np.arange(
+            self._next_ordinal,
+            self._next_ordinal + len(frame),
+            dtype=np.int64,
+        )
+        self._next_ordinal += len(frame)
+        self._split_frame = self._update(
+            self._split_frame,
+            with_ordinal,
             group_columns=("cancel_order_id", "cancel_seq"),
             sort_columns=(
                 "abs_delta_t_seconds",
@@ -370,9 +382,9 @@ class _BoundedGroupReducer:
             ),
             deduplicate_columns=("replacement_order_id",),
         )
-        self._update(
-            self.merge,
-            frame,
+        self._merge_frame = self._update(
+            self._merge_frame,
+            with_ordinal,
             group_columns=("replacement_order_id",),
             sort_columns=(
                 "abs_delta_t_seconds",
@@ -384,30 +396,86 @@ class _BoundedGroupReducer:
 
     def _update(
         self,
-        target: dict[tuple[int, ...], pd.DataFrame],
+        current: pd.DataFrame | None,
         frame: pd.DataFrame,
         *,
         group_columns: tuple[str, ...],
         sort_columns: tuple[str, ...],
         deduplicate_columns: tuple[str, ...],
-    ) -> None:
-        if frame.empty:
-            return
-        for raw_key, members in frame.groupby(list(group_columns), sort=False):
+    ) -> pd.DataFrame:
+        combined = (
+            frame.copy()
+            if current is None
+            else pd.concat([current, frame], ignore_index=True)
+        )
+        ordered = combined.sort_values(
+            [
+                *group_columns,
+                *sort_columns,
+                self._ORDINAL_COLUMN,
+            ],
+            kind="mergesort",
+        )
+        deduplicated = ordered.drop_duplicates(
+            [*group_columns, *deduplicate_columns],
+            keep="first",
+        )
+        return (
+            deduplicated.groupby(
+                list(group_columns),
+                sort=False,
+                group_keys=False,
+            )
+            .head(self.maximum)
+            .reset_index(drop=True)
+        )
+
+    def _materialize(
+        self,
+        frame: pd.DataFrame | None,
+        *,
+        group_columns: tuple[str, ...],
+    ) -> dict[tuple[int, ...], pd.DataFrame]:
+        if frame is None:
+            return {}
+        result: dict[tuple[int, ...], pd.DataFrame] = {}
+        for raw_key, members in frame.groupby(
+            list(group_columns), sort=False
+        ):
             values = raw_key if isinstance(raw_key, tuple) else (raw_key,)
             key = tuple(int(value) for value in values)
-            current = target.get(key)
-            combined = (
-                members.copy()
-                if current is None
-                else pd.concat([current, members], ignore_index=True)
+            result[key] = (
+                members.drop(
+                    columns=[self._ORDINAL_COLUMN]
+                ).reset_index(drop=True)
             )
-            target[key] = (
-                combined.sort_values(list(sort_columns), kind="mergesort")
-                .drop_duplicates(list(deduplicate_columns), keep="first")
-                .head(self.maximum)
-                .reset_index(drop=True)
+        return result
+
+    @property
+    def split(self) -> dict[tuple[int, ...], pd.DataFrame]:
+        return self._materialize(
+            self._split_frame,
+            group_columns=("cancel_order_id", "cancel_seq"),
+        )
+
+    @property
+    def merge(self) -> dict[tuple[int, ...], pd.DataFrame]:
+        return self._materialize(
+            self._merge_frame,
+            group_columns=("replacement_order_id",),
+        )
+
+    def retained_bytes(self) -> int:
+        return int(
+            sum(
+                frame.memory_usage(index=True, deep=True).sum()
+                for frame in (
+                    self._split_frame,
+                    self._merge_frame,
+                )
+                if frame is not None
             )
+        )
 
 
 def _new_component_state(first_seen: int) -> dict[str, object]:
@@ -1078,10 +1146,8 @@ class PairReducerSink:
             )
             )
             + sum(
-                int(frame.memory_usage(index=True, deep=True).sum())
+                reducer.retained_bytes()
                 for reducer in self.groups.values()
-                for groups in (reducer.split, reducer.merge)
-                for frame in groups.values()
             )
             + (
                 0
