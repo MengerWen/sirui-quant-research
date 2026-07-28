@@ -201,7 +201,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     event_count = 256
     strength_column = MARKET_IMPACT_STRENGTH_COLUMNS[0]
     rows = []
-    strengths = np.linspace(0.01, 0.99, event_count)
+    strengths = np.linspace(0.01, 0.5, event_count)
     strengths[200] = 1.0
     strengths[201] = 0.999
     for position in range(event_count):
@@ -217,7 +217,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
             ),
             "shock_event_pos": position,
             "shock_etype": "order",
-            "trigger_order_ids": (7,) if position == 50 else (),
+            "trigger_order_ids": (7,) if position == 200 else (),
             **{
                 column: (
                     float(strengths[position])
@@ -339,6 +339,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     )
     baseline._time_weighted_node_maxima = {}
     baseline._time_weighted_node_argmax = {}
+    baseline._time_weighted_event_values = {}
     baseline._time_weighted_origins = {}
     baseline_result = baseline.evaluate(None, {signature: frame})[identity]
     compare_response_batches_exact(
@@ -351,7 +352,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     consistency = 0.8 * (1.0 - math.exp(-1.0))
     candidates = []
     for position in range(event_count):
-        if position == 50:
+        if position == 200:
             continue
         time_score = time_kernels(
             rows[position * 2]["shock_ts"],
@@ -379,7 +380,17 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         actual.source_labels[int(actual.response_source_code[0])]
         == expected[2]
     )
-    assert evaluator.telemetry()["response_block_nodes_pruned"] > 0
+    assert evaluator.telemetry()["response_time_weighted_range_queries"] == 1
+    assert (
+        evaluator.telemetry()["response_time_weighted_range_fallbacks"]
+        == 0
+    )
+    assert (
+        evaluator.telemetry()[
+            "response_time_weighted_range_exclusion_retries"
+        ]
+        > 0
+    )
     assert (
         evaluator.telemetry()["response_block_impacts_scanned"]
         < event_count
@@ -400,9 +411,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     assert evaluator._time_weighted_node_argmax[kernel].dtype == np.int32
     assert not evaluator._time_weighted_node_argmax[kernel].flags.writeable
     assert (
-        evaluator.telemetry()[
-            "response_time_weighted_argmax_leaf_scans"
-        ]
+        evaluator.telemetry()["response_time_weighted_range_positions"]
         > 0
     )
     assert (

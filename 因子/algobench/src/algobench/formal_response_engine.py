@@ -1869,6 +1869,7 @@ class ResponseBatchEvaluator:
         (
             self._time_weighted_node_maxima,
             self._time_weighted_node_argmax,
+            self._time_weighted_event_values,
             self._time_weighted_origins,
         ) = self._build_time_weighted_node_bounds()
         self._telemetry: dict[str, object] = {
@@ -1933,9 +1934,17 @@ class ResponseBatchEvaluator:
                     values.nbytes
                     for values in self._time_weighted_node_argmax.values()
                 )
+                + sum(
+                    values.nbytes
+                    for values in self._time_weighted_event_values.values()
+                )
             ),
             "response_time_weighted_argmax_leaf_scans": 0,
             "response_time_weighted_argmax_fallbacks": 0,
+            "response_time_weighted_range_queries": 0,
+            "response_time_weighted_range_fallbacks": 0,
+            "response_time_weighted_range_positions": 0,
+            "response_time_weighted_range_exclusion_retries": 0,
             "response_strength_nonzero_count_by_rule": {
                 column: int(
                     (
@@ -1997,6 +2006,7 @@ class ResponseBatchEvaluator:
     ) -> tuple[
         dict[ResponseKernelSignature, np.ndarray],
         dict[ResponseKernelSignature, np.ndarray],
+        dict[ResponseKernelSignature, np.ndarray],
         dict[ResponseKernelSignature, tuple[int, int]],
     ]:
         """Build tight block bounds and exact aligned-time leaf winners."""
@@ -2004,7 +2014,7 @@ class ResponseBatchEvaluator:
         response = self.context.response
         index = response.block_index
         if not index.enabled or response.event_count == 0:
-            return {}, {}, {}
+            return {}, {}, {}, {}
         kernels = tuple(
             dict.fromkeys(
                 group.kernel_signature
@@ -2013,7 +2023,7 @@ class ResponseBatchEvaluator:
             )
         )
         if not kernels:
-            return {}, {}, {}
+            return {}, {}, {}, {}
         timestamps_ns = response.shock_timestamps.view(np.int64)
         timestamps_us = (
             timestamps_ns // 1_000
@@ -2034,6 +2044,9 @@ class ResponseBatchEvaluator:
             ResponseKernelSignature, np.ndarray
         ] = {}
         argmax_by_kernel: dict[
+            ResponseKernelSignature, np.ndarray
+        ] = {}
+        events_by_kernel: dict[
             ResponseKernelSignature, np.ndarray
         ] = {}
         origins: dict[ResponseKernelSignature, tuple[int, int]] = {}
@@ -2062,6 +2075,14 @@ class ResponseBatchEvaluator:
                     else np.int64
                 ),
             )
+            weighted_events = np.zeros(
+                (
+                    2,
+                    len(index.rule_columns),
+                    response.event_count,
+                ),
+                dtype=np.float64,
+            )
             for rule_position, column in enumerate(index.rule_columns):
                 dense = response.strengths[column].to_dense()
                 for side_position in (0, 1):
@@ -2072,6 +2093,10 @@ class ResponseBatchEvaluator:
                         ]
                         * shock_weight
                     )
+                    weighted_events[
+                        side_position,
+                        rule_position,
+                    ] = weighted
                     block_maxima = np.maximum.reduceat(
                         weighted, block_starts
                     )
@@ -2130,11 +2155,18 @@ class ResponseBatchEvaluator:
             maxima = np.nextafter(maxima, math.inf)
             maxima.setflags(write=False)
             argmax.setflags(write=False)
+            weighted_events.setflags(write=False)
             maxima_by_kernel[kernel] = maxima
             if timestamps_microsecond_aligned:
                 argmax_by_kernel[kernel] = argmax
+                events_by_kernel[kernel] = weighted_events
             origins[kernel] = (origin_us, origin_seq)
-        return maxima_by_kernel, argmax_by_kernel, origins
+        return (
+            maxima_by_kernel,
+            argmax_by_kernel,
+            events_by_kernel,
+            origins,
+        )
 
     @property
     def local_best_scores(self) -> np.ndarray:
@@ -2167,6 +2199,10 @@ class ResponseBatchEvaluator:
             + sum(
                 values.nbytes
                 for values in self._time_weighted_node_argmax.values()
+            )
+            + sum(
+                values.nbytes
+                for values in self._time_weighted_event_values.values()
             )
             + (
                 0
@@ -2754,6 +2790,43 @@ class ResponseBatchEvaluator:
         right = int(impact_positions.stop)
         if left >= right:
             return
+        side_position = 0 if side == "B" else 1 if side == "S" else -1
+        if side_position >= 0:
+            range_positions = self._time_weighted_range_positions(
+                left=left,
+                right=right,
+                query_groups=query_groups,
+                consistencies_by_group=consistencies_by_group,
+                side_position=side_position,
+                cancel_id=cancel_id,
+                replacement_id=replacement_id,
+                action_ts_ns=action_ts_ns,
+            )
+            if range_positions is not None:
+                self._telemetry[
+                    "response_time_weighted_range_queries"
+                ] = int(
+                    self._telemetry[
+                        "response_time_weighted_range_queries"
+                    ]
+                ) + 1
+                self._telemetry[
+                    "response_time_weighted_range_positions"
+                ] = int(
+                    self._telemetry[
+                        "response_time_weighted_range_positions"
+                    ]
+                ) + len(range_positions)
+                for position in range_positions:
+                    yield range(position, position + 1)
+                return
+            self._telemetry[
+                "response_time_weighted_range_fallbacks"
+            ] = int(
+                self._telemetry[
+                    "response_time_weighted_range_fallbacks"
+                ]
+            ) + 1
         size = index.block_size
         first_full_block = (left + size - 1) // size
         last_full_block = right // size
@@ -2768,7 +2841,6 @@ class ResponseBatchEvaluator:
             yield range(right_partial_start, right)
         if first_full_block >= last_full_block:
             return
-        side_position = 0 if side == "B" else 1 if side == "S" else -1
         if side_position < 0:
             self._record_block_fallback("unsupported_side")
             fallback_started = time.perf_counter()
@@ -2932,6 +3004,309 @@ class ResponseBatchEvaluator:
                 self._telemetry["response_block_nodes_pushed"] = int(
                     self._telemetry["response_block_nodes_pushed"]
                 ) + 1
+
+    def _time_weighted_range_positions(
+        self,
+        *,
+        left: int,
+        right: int,
+        query_groups: tuple[int, ...],
+        consistencies_by_group: Mapping[int, tuple[float, ...]],
+        side_position: int,
+        cancel_id: int,
+        replacement_id: int,
+        action_ts_ns: int,
+    ) -> tuple[int, ...] | None:
+        """Return each active rule's exact p=1 winner over one query range."""
+
+        if int(action_ts_ns) % 1_000 != 0:
+            return None
+        response = self.context.response
+        index = response.block_index
+        size = index.block_size
+        first_full_block = (int(left) + size - 1) // size
+        last_full_block = int(right) // size
+        left_partial_end = min(int(right), first_full_block * size)
+        right_partial_start = max(
+            left_partial_end,
+            last_full_block * size,
+        )
+        partial_parts = []
+        if int(left) < left_partial_end:
+            partial_parts.append(
+                np.arange(int(left), left_partial_end, dtype=np.int64)
+            )
+        if right_partial_start < int(right):
+            partial_parts.append(
+                np.arange(
+                    right_partial_start,
+                    int(right),
+                    dtype=np.int64,
+                )
+            )
+        partial_positions = (
+            np.concatenate(partial_parts)
+            if partial_parts
+            else np.empty(0, dtype=np.int64)
+        )
+        nodes = np.asarray(
+            index.covering_nodes(
+                first_full_block,
+                last_full_block,
+            ),
+            dtype=np.int64,
+        )
+        selected: set[int] = set()
+        handled_rules: set[
+            tuple[ResponseKernelSignature, int]
+        ] = set()
+        for group_position in query_groups:
+            group = self.compute_groups[group_position]
+            kernel = group.kernel_signature
+            argmax = self._time_weighted_node_argmax.get(kernel)
+            weighted_events = self._time_weighted_event_values.get(
+                kernel
+            )
+            if argmax is None or weighted_events is None:
+                return None
+            for rule, consistency in zip(
+                group.rule_specs,
+                consistencies_by_group[group_position],
+                strict=True,
+            ):
+                if consistency == 0.0:
+                    continue
+                rule_position = self._index_rule_positions.get(
+                    rule.strength_column
+                )
+                if rule_position is None:
+                    return None
+                rule_key = (kernel, rule_position)
+                if rule_key in handled_rules:
+                    continue
+                handled_rules.add(rule_key)
+                candidates: list[int] = []
+                if len(nodes):
+                    node_positions = argmax[
+                        side_position,
+                        rule_position,
+                        nodes,
+                    ].astype(np.int64, copy=False)
+                    node_positions = node_positions[
+                        node_positions >= 0
+                    ]
+                    if len(node_positions):
+                        values = weighted_events[
+                            side_position,
+                            rule_position,
+                            node_positions,
+                        ]
+                        maximum = float(np.max(values))
+                        tied = node_positions[values == maximum]
+                        candidates.append(int(np.max(tied)))
+                if len(partial_positions):
+                    values = weighted_events[
+                        side_position,
+                        rule_position,
+                        partial_positions,
+                    ]
+                    maximum = float(np.max(values))
+                    if maximum > 0.0:
+                        tied = partial_positions[values == maximum]
+                        candidates.append(int(np.max(tied)))
+                if not candidates:
+                    continue
+                candidate_positions = np.asarray(
+                    candidates,
+                    dtype=np.int64,
+                )
+                values = weighted_events[
+                    side_position,
+                    rule_position,
+                    candidate_positions,
+                ]
+                maximum = float(np.max(values))
+                tied = candidate_positions[values == maximum]
+                position = int(np.max(tied))
+                triggers = response.trigger_ids_at(position)
+                if np.any(triggers == int(cancel_id)) or np.any(
+                    triggers == int(replacement_id)
+                ):
+                    replacement = (
+                        self._time_weighted_rule_winner_excluding(
+                            kernel=kernel,
+                            side_position=side_position,
+                            rule_position=rule_position,
+                            left=int(left),
+                            right=int(right),
+                            excluded_position=position,
+                            cancel_id=int(cancel_id),
+                            replacement_id=int(replacement_id),
+                        )
+                    )
+                    if replacement is None:
+                        return None
+                    if replacement < 0:
+                        continue
+                    position = replacement
+                selected.add(position)
+        return tuple(sorted(selected))
+
+    def _time_weighted_rule_winner_excluding(
+        self,
+        *,
+        kernel: ResponseKernelSignature,
+        side_position: int,
+        rule_position: int,
+        left: int,
+        right: int,
+        excluded_position: int,
+        cancel_id: int,
+        replacement_id: int,
+    ) -> int | None:
+        """Find the exact next range winner after trigger-ID exclusions."""
+
+        weighted_events = self._time_weighted_event_values[kernel]
+        pending: list[tuple[float, int, int, int]] = []
+
+        def push(segment_left: int, segment_right: int) -> None:
+            position = self._time_weighted_rule_range_winner(
+                kernel=kernel,
+                side_position=side_position,
+                rule_position=rule_position,
+                left=segment_left,
+                right=segment_right,
+            )
+            if position < 0:
+                return
+            value = float(
+                weighted_events[
+                    side_position,
+                    rule_position,
+                    position,
+                ]
+            )
+            heapq.heappush(
+                pending,
+                (-value, -position, segment_left, segment_right),
+            )
+
+        push(int(left), int(excluded_position))
+        push(int(excluded_position) + 1, int(right))
+        retries = 0
+        response = self.context.response
+        while pending:
+            _, negative_position, segment_left, segment_right = (
+                heapq.heappop(pending)
+            )
+            position = -int(negative_position)
+            triggers = response.trigger_ids_at(position)
+            if not (
+                np.any(triggers == int(cancel_id))
+                or np.any(triggers == int(replacement_id))
+            ):
+                self._telemetry[
+                    "response_time_weighted_range_exclusion_retries"
+                ] = int(
+                    self._telemetry[
+                        "response_time_weighted_range_exclusion_retries"
+                    ]
+                ) + retries + 1
+                return position
+            retries += 1
+            if retries >= 64:
+                return None
+            push(segment_left, position)
+            push(position + 1, segment_right)
+        self._telemetry[
+            "response_time_weighted_range_exclusion_retries"
+        ] = int(
+            self._telemetry[
+                "response_time_weighted_range_exclusion_retries"
+            ]
+        ) + retries + 1
+        return -1
+
+    def _time_weighted_rule_range_winner(
+        self,
+        *,
+        kernel: ResponseKernelSignature,
+        side_position: int,
+        rule_position: int,
+        left: int,
+        right: int,
+    ) -> int:
+        """Return the exact aligned-time rule winner in ``[left, right)``."""
+
+        if int(left) >= int(right):
+            return -1
+        index = self.context.response.block_index
+        weighted_events = self._time_weighted_event_values[kernel]
+        argmax = self._time_weighted_node_argmax[kernel]
+        size = index.block_size
+        first_full_block = (int(left) + size - 1) // size
+        last_full_block = int(right) // size
+        left_partial_end = min(int(right), first_full_block * size)
+        right_partial_start = max(
+            left_partial_end,
+            last_full_block * size,
+        )
+        candidates: list[int] = []
+        nodes = np.asarray(
+            index.covering_nodes(
+                first_full_block,
+                last_full_block,
+            ),
+            dtype=np.int64,
+        )
+        if len(nodes):
+            positions = argmax[
+                side_position,
+                rule_position,
+                nodes,
+            ].astype(np.int64, copy=False)
+            positions = positions[positions >= 0]
+            if len(positions):
+                values = weighted_events[
+                    side_position,
+                    rule_position,
+                    positions,
+                ]
+                maximum = float(np.max(values))
+                candidates.append(int(np.max(positions[values == maximum])))
+        partial_parts = []
+        if int(left) < left_partial_end:
+            partial_parts.append(
+                np.arange(int(left), left_partial_end, dtype=np.int64)
+            )
+        if right_partial_start < int(right):
+            partial_parts.append(
+                np.arange(
+                    right_partial_start,
+                    int(right),
+                    dtype=np.int64,
+                )
+            )
+        if partial_parts:
+            positions = np.concatenate(partial_parts)
+            values = weighted_events[
+                side_position,
+                rule_position,
+                positions,
+            ]
+            maximum = float(np.max(values))
+            if maximum > 0.0:
+                candidates.append(int(np.max(positions[values == maximum])))
+        if not candidates:
+            return -1
+        positions = np.asarray(candidates, dtype=np.int64)
+        values = weighted_events[
+            side_position,
+            rule_position,
+            positions,
+        ]
+        maximum = float(np.max(values))
+        return int(np.max(positions[values == maximum]))
 
     def _time_weighted_leaf_positions(
         self,
