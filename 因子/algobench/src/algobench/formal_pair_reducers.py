@@ -730,6 +730,10 @@ class PairReducerSink:
         self._transforms: dict[
             TransformReductionSpec, Callable[[pd.DataFrame], pd.DataFrame]
         ] = {}
+        self._array_transforms: dict[
+            TransformReductionSpec,
+            Callable[[ScoredPairArrays], np.ndarray],
+        ] = {}
         self._transform_errors: dict[TransformReductionSpec, Exception] = {}
         self._telemetry_enabled = True
         self._phase_seconds = {
@@ -789,7 +793,10 @@ class PairReducerSink:
             PairStockContext,
             build_pair_stock_context,
         )
-        from .formal_scorers import build_pair_stream_transform
+        from .formal_scorers import (
+            build_pair_stream_array_transform,
+            build_pair_stream_transform,
+        )
 
         if is_dataclass(artifacts) and hasattr(artifacts, "pair_stock_context"):
             context = getattr(artifacts, "pair_stock_context", None)
@@ -831,6 +838,19 @@ class PairReducerSink:
                 if isinstance(reducer, ResponseArrayLocalBestReducer):
                     reducer.bind_context(context)
 
+        self._array_transforms = {
+            spec: transform
+            for spec in self.plan.transform_specs
+            if spec.identity not in self._array_response_identities
+            and (
+                transform := build_pair_stream_array_transform(
+                    artifacts,
+                    spec.params,
+                    base_logic=spec.base_logic,
+                )
+            )
+            is not None
+        }
         self._transforms = {
             spec: build_pair_stream_transform(
                 artifacts,
@@ -839,6 +859,7 @@ class PairReducerSink:
             )
             for spec in self.plan.transform_specs
             if spec.identity not in self._array_response_identities
+            and spec not in self._array_transforms
         }
 
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
@@ -853,7 +874,10 @@ class PairReducerSink:
             len(self.plan.transform_specs)
             - len(self._array_response_identities)
         )
-        if len(self._transforms) != expected_dataframe_transforms:
+        if (
+            len(self._transforms) + len(self._array_transforms)
+            != expected_dataframe_transforms
+        ):
             raise RuntimeError("pair transform reducers have no bound artifact context")
         self._accepted_batch_count += 1
         self._accepted_pair_rows += int(view.num_rows)
@@ -1031,6 +1055,22 @@ class PairReducerSink:
                         transform_input,
                         response_batch,
                     )
+                    transform_edge_count = transform_input.num_rows
+                elif spec in self._array_transforms:
+                    transform_input = scored_arrays_by_signature[
+                        spec.signature
+                    ]
+                    transformed = scored_by_signature[
+                        spec.signature
+                    ].copy(deep=False)
+                    transformed["edge_score"] = self._array_transforms[
+                        spec
+                    ](transform_input)
+                    if not isinstance(reducer, LocalBestPairReducer):
+                        raise TypeError(
+                            "pair array transform requires a local-best reducer"
+                        )
+                    reducer.consume_scored(transformed)
                     transform_edge_count = transform_input.num_rows
                 else:
                     transform = self._transforms[spec]
@@ -1306,6 +1346,10 @@ class PairReducerSink:
                     "array_reduction": isinstance(
                         self.transform_reducers[spec],
                         ResponseArrayLocalBestReducer,
+                    ),
+                    "array_transform": (
+                        spec in self._array_transforms
+                        or spec.identity in self._array_response_identities
                     ),
                     "calls": int(metrics["calls"]),
                     "edges": int(metrics["edges"]),

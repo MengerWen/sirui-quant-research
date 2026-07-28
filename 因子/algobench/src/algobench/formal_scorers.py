@@ -81,6 +81,7 @@ from .formal_response_engine import (
     ResponseQueryResult,
     ResponseReductionPlan,
     ResponseRuleSpec,
+    ScoredPairArrays,
     ResponseStockContext,
     response_query_cache_key,
     response_reduction_semantics,
@@ -3821,6 +3822,228 @@ def _cancel_seq_for_anchor(row: object, anchor: pd.Timestamp) -> int | None:
         and pd.Timestamp(event["ts"]) == target
     ]
     return max(candidates) if candidates else None
+
+
+def build_pair_stream_array_transform(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    *,
+    base_logic: str,
+) -> Callable[[ScoredPairArrays], np.ndarray] | None:
+    """Build exact columnar transforms for non-Response pair scorers."""
+
+    context = artifacts.pair_stock_context
+    if not isinstance(context, PairStockContext):
+        return None
+
+    def scores(batch: ScoredPairArrays) -> np.ndarray:
+        return np.asarray(batch.array("edge_score"), dtype=np.float64)
+
+    if base_logic == "urgent_repost":
+        lifecycle = context.lifecycle
+        submit_sequences = pd.to_numeric(
+            pd.Series(lifecycle.columns["submit_seq"]),
+            errors="coerce",
+        ).to_numpy(dtype=np.float64)
+        submit_timestamps_ns = pd.to_datetime(
+            lifecycle.columns["submit_ts"],
+            errors="coerce",
+        ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+        missing_timestamp = int(pd.NaT.value)
+
+        def transform(batch: ScoredPairArrays) -> np.ndarray:
+            order_ids = np.asarray(
+                batch.array("cancel_order_id"),
+                dtype=np.int64,
+            )
+            positions = np.searchsorted(lifecycle.key_values, order_ids)
+            valid = positions < len(lifecycle.key_values)
+            safe = np.minimum(positions, max(len(lifecycle.key_values) - 1, 0))
+            if len(lifecycle.key_values):
+                valid &= lifecycle.key_values[safe] == order_ids
+            else:
+                valid[:] = False
+            result = np.full(batch.num_rows, np.nan, dtype=np.float64)
+            if not np.any(valid):
+                return result
+            selected = safe[valid]
+            cancel_timestamps_ns = pd.to_datetime(
+                batch.array("cancel_ts"),
+                errors="coerce",
+            ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+            cancel_sequences = np.asarray(
+                batch.array("cancel_seq"),
+                dtype=np.float64,
+            )
+            start_ns = submit_timestamps_ns[selected]
+            valid_rows = valid.copy()
+            valid_rows[valid] &= (
+                (start_ns != missing_timestamp)
+                & (cancel_timestamps_ns[valid] != missing_timestamp)
+                & np.isfinite(submit_sequences[selected])
+                & np.isfinite(cancel_sequences[valid])
+            )
+            if not np.any(valid_rows):
+                return result
+            selected = safe[valid_rows]
+            wall = np.abs(
+                cancel_timestamps_ns[valid_rows]
+                - submit_timestamps_ns[selected]
+            ).astype(np.float64) / 1_000_000_000.0
+            events = np.maximum(
+                np.abs(
+                    cancel_sequences[valid_rows]
+                    - submit_sequences[selected]
+                )
+                - 1.0,
+                0.0,
+            )
+            with np.errstate(over="ignore", invalid="ignore"):
+                kernel = np.sqrt(
+                    np.exp(
+                        -np.power(
+                            wall / params.theta_wall_seconds,
+                            params.p,
+                        )
+                    )
+                    * np.exp(
+                        -np.power(
+                            events / params.theta_events,
+                            params.p,
+                        )
+                    )
+                )
+            result[valid_rows] = scores(batch)[valid_rows] * kernel
+            return result
+
+        return transform
+
+    if base_logic == "same_level_refresh":
+        def transform(batch: ScoredPairArrays) -> np.ndarray:
+            distance = np.abs(
+                np.asarray(
+                    batch.array("directed_price_change_ticks"),
+                    dtype=np.float64,
+                )
+            )
+            with np.errstate(over="ignore", invalid="ignore"):
+                return scores(batch) * np.exp(
+                    -distance / params.same_level_theta_ticks
+                )
+
+        return transform
+
+    if base_logic in {"price_saving_repost", "aggressive_repost"}:
+        direction = -1.0 if base_logic == "price_saving_repost" else 1.0
+
+        def transform(batch: ScoredPairArrays) -> np.ndarray:
+            directed = np.asarray(
+                batch.array("directed_price_change_ticks"),
+                dtype=np.float64,
+            )
+            evidence = np.maximum(direction * directed, 0.0)
+            with np.errstate(over="ignore", invalid="ignore"):
+                direction_score = 1.0 - np.exp(
+                    -evidence / params.c_price
+                )
+            return scores(batch) * direction_score
+
+        return transform
+
+    if base_logic == "queue_improving_repost":
+        cancel_ahead = _cancel_qty_ahead_map(artifacts)
+        replacement_ahead = _order_prestate_numeric_by_order(
+            artifacts,
+            "qty_ahead_pre",
+        )
+
+        def transform(batch: ScoredPairArrays) -> np.ndarray:
+            cancel_ids = np.asarray(
+                batch.array("cancel_order_id"),
+                dtype=np.int64,
+            )
+            cancel_sequences = np.asarray(
+                batch.array("cancel_seq"),
+                dtype=np.int64,
+            )
+            replacement_ids = np.asarray(
+                batch.array("replacement_order_id"),
+                dtype=np.int64,
+            )
+            old = np.fromiter(
+                (
+                    cancel_ahead.get((int(order_id), int(sequence)), math.nan)
+                    for order_id, sequence in zip(
+                        cancel_ids,
+                        cancel_sequences,
+                        strict=True,
+                    )
+                ),
+                dtype=np.float64,
+                count=batch.num_rows,
+            )
+            new = np.fromiter(
+                (
+                    replacement_ahead.get(int(order_id), math.nan)
+                    for order_id in replacement_ids
+                ),
+                dtype=np.float64,
+                count=batch.num_rows,
+            )
+            valid = (
+                np.isfinite(old)
+                & (old >= 0.0)
+                & np.isfinite(new)
+                & (new >= 0.0)
+            )
+            improvement = np.full(batch.num_rows, np.nan, dtype=np.float64)
+            improvement[valid & (old <= 0.0)] = 0.0
+            positive = valid & (old > 0.0)
+            fraction = np.maximum(old[positive] - new[positive], 0.0) / old[
+                positive
+            ]
+            improvement[positive] = 1.0 - np.exp(
+                -fraction / params.c_queue_improvement
+            )
+            return scores(batch) * improvement
+
+        return transform
+
+    if base_logic == "cancel_to_marketable":
+        marketability_by_order = _marketability_by_order(
+            artifacts,
+            params,
+        )
+        execution_speed_by_order = _execution_speed_by_order(
+            artifacts,
+            params,
+        )
+        switch_by_order = {
+            int(order_id): _marketability_speed_product(
+                marketability_by_order.get(int(order_id), math.nan),
+                execution_speed_by_order.get(int(order_id), math.nan),
+            )
+            for order_id in context.lifecycle.key_values
+        }
+
+        def transform(batch: ScoredPairArrays) -> np.ndarray:
+            replacement_ids = np.asarray(
+                batch.array("replacement_order_id"),
+                dtype=np.int64,
+            )
+            switch = np.fromiter(
+                (
+                    switch_by_order.get(int(order_id), math.nan)
+                    for order_id in replacement_ids
+                ),
+                dtype=np.float64,
+                count=batch.num_rows,
+            )
+            return scores(batch) * switch
+
+        return transform
+
+    return None
 
 
 def build_pair_stream_transform(

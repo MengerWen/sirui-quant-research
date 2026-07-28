@@ -1129,6 +1129,7 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
             "base_logic",
             "response",
             "array_reduction",
+            "array_transform",
             "calls",
             "edges",
             "seconds",
