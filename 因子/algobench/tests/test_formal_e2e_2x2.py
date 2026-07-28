@@ -91,7 +91,7 @@ def _event(
         "etype": etype,
         "code": code,
         "side": side,
-        "price_tick": price_tick,
+        "price_tick": price_tick * 100,
         "qty": qty,
         "order_id": order_id,
         "bid_id": bid_id,

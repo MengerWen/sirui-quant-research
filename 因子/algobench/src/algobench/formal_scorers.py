@@ -54,6 +54,11 @@ from .formal_primitives import (
     time_kernels,
     wall_time_distance,
 )
+from .formal_price_units import (
+    raw_gap_to_ticks,
+    raw_gaps_to_ticks,
+    resolve_quote_tick_metadata,
+)
 from .formal_scoring_workspace import (
     chain_cache_key,
     cluster_cache_key,
@@ -406,7 +411,11 @@ def score_near_touch_fleeting(
         lifecycle["first_cancel_seq"],
         params,
     )
-    distances = np.abs(effective - best)
+    distances = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    distances[valid_distance] = raw_gaps_to_ticks(
+        np.abs(effective[valid_distance] - best[valid_distance]),
+        _raw_units_per_tick(artifacts),
+    )
     scores[active] = (
         kernels[active]
         * cancel_fraction[active]
@@ -1454,8 +1463,12 @@ def score_active_revision_cycle(
         if old is None or replacement is None or cancel is None or replacement_pre is None:
             scores.append(math.nan)
             continue
-        old_distance = _same_side_bbo_distance(old, cancel)
-        new_distance = _same_side_bbo_distance(replacement, replacement_pre)
+        old_distance = _same_side_bbo_distance(artifacts, old, cancel)
+        new_distance = _same_side_bbo_distance(
+            artifacts,
+            replacement,
+            replacement_pre,
+        )
         k_bbo = _geometric_mean(
             [
                 bbo_proximity(old_distance, theta_bbo=params.theta_bbo_ticks)
@@ -1521,6 +1534,21 @@ def score_cost_improving_completed_cycle(
         artifacts.lifecycle,
         window_spec=artifacts.factor_window_spec,
     )
+    raw_units_per_tick = _raw_units_per_tick(artifacts)
+    all_prints = [
+        (
+            timestamp,
+            float(
+                raw_gap_to_ticks(
+                    price,
+                    raw_units_per_tick,
+                    absolute=False,
+                )
+            ),
+            quantity,
+        )
+        for timestamp, price, quantity in all_prints
+    ]
     trade_index = _CausalTradeIndex.from_prints(all_prints)
     if chain_artifact.edges.empty:
         first_edge_by_chain: dict[str, dict[str, object]] = {}
@@ -1554,12 +1582,14 @@ def score_cost_improving_completed_cycle(
             trade_index,
             cancel_ts=cancel_ts,
             params=params,
+            raw_units_per_tick=raw_units_per_tick,
         )
         executions = _chain_execution_prints(
             chain.order_ids,
             lifecycle,
             after=cancel_ts,
             window_spec=artifacts.factor_window_spec,
+            raw_units_per_tick=raw_units_per_tick,
         )
         if references is None or not executions:
             scores[chain_id] = math.nan
@@ -1656,9 +1686,12 @@ def score_iceberg_like_replenishment(
             & (new_qty > 0.0)
         )
         positions = np.flatnonzero(valid)
+        price_distances = raw_gaps_to_ticks(
+            np.abs(new_price[positions] - old_price[positions]),
+            _raw_units_per_tick(artifacts),
+        )
         price_scores = np.exp(
-            -np.abs(new_price[positions] - old_price[positions])
-            / float(params.theta_price)
+            -price_distances / float(params.theta_price)
         )
         quantity_scores = np.exp(
             -np.abs(np.log(new_qty[positions] / old_qty[positions]))
@@ -3125,10 +3158,15 @@ def _marketability_by_order(
             & np.isfinite(effective)
             & (effective > 0.0)
         )
-        adverse_gap = np.where(
+        adverse_gap_raw = np.where(
             sides == "B",
             np.maximum(opponent - effective, 0.0),
             np.maximum(effective - opponent, 0.0),
+        )
+        adverse_gap = np.full(len(order_ids), np.nan, dtype=np.float64)
+        adverse_gap[soft_orders] = raw_gaps_to_ticks(
+            adverse_gap_raw[soft_orders],
+            _raw_units_per_tick(artifacts),
         )
         result[soft_orders] = np.exp(
             -adverse_gap[soft_orders]
@@ -6026,8 +6064,12 @@ def _two_sided_leg_quality(
     replacement_pre = _prestate_for_order(artifacts, int(edge.replacement_order_id))
     if old is None or replacement is None or cancel is None or replacement_pre is None:
         return math.nan
-    old_distance = _same_side_bbo_distance(old, cancel)
-    replacement_distance = _same_side_bbo_distance(replacement, replacement_pre)
+    old_distance = _same_side_bbo_distance(artifacts, old, cancel)
+    replacement_distance = _same_side_bbo_distance(
+        artifacts,
+        replacement,
+        replacement_pre,
+    )
     if not math.isfinite(old_distance) or not math.isfinite(replacement_distance):
         return math.nan
     if (
@@ -6308,26 +6350,47 @@ def _causal_cost_references(
     *,
     cancel_ts: pd.Timestamp,
     params: ScoreParameters,
+    raw_units_per_tick: int,
 ) -> dict[str, object] | None:
     if cancel is None:
         return None
-    bid = _optional_positive(cancel.get("best_bid_tick_pre"))
-    ask = _optional_positive(cancel.get("best_ask_tick_pre"))
-    microprice = _optional_positive(cancel.get("microprice_tick_pre"))
+    bid_raw = _optional_positive(cancel.get("best_bid_tick_pre"))
+    ask_raw = _optional_positive(cancel.get("best_ask_tick_pre"))
+    microprice_raw = _optional_positive(cancel.get("microprice_tick_pre"))
     old_price = _optional_positive(edge.get("old_price_tick"))
-    spread = _optional_non_negative(cancel.get("spread_ticks_pre"))
+    spread_raw = _optional_non_negative(cancel.get("spread_ticks_pre"))
     side = str(edge.get("side"))
-    opponent = ask if side == "B" else bid if side == "S" else None
     if (
-        bid is None
-        or ask is None
-        or ask <= bid
-        or microprice is None
+        bid_raw is None
+        or ask_raw is None
+        or ask_raw <= bid_raw
+        or microprice_raw is None
         or old_price is None
-        or spread is None
-        or opponent is None
+        or spread_raw is None
+        or side not in {"B", "S"}
     ):
         return None
+    bid = float(
+        raw_gap_to_ticks(
+            bid_raw,
+            raw_units_per_tick,
+            absolute=False,
+        )
+    )
+    ask = float(
+        raw_gap_to_ticks(
+            ask_raw,
+            raw_units_per_tick,
+            absolute=False,
+        )
+    )
+    # Microprice is a depth-weighted derived coordinate and need not lie on
+    # the exchange quote grid even when every contributing BBO price does.
+    microprice = float(microprice_raw) / float(raw_units_per_tick)
+    spread = float(
+        raw_gap_to_ticks(spread_raw, raw_units_per_tick)
+    )
+    opponent = ask if side == "B" else bid
     start = cancel_ts - pd.Timedelta(seconds=params.theta_wall_seconds)
     left = bisect_left(trade_index.timestamps, start)
     right = bisect_left(
@@ -6404,6 +6467,7 @@ def _chain_execution_prints(
     *,
     after: pd.Timestamp,
     window_spec: FactorWindowSpec,
+    raw_units_per_tick: int,
 ) -> list[tuple[pd.Timestamp, float, float]]:
     end = pd.Timestamp.combine(
         after.date(), window_spec.evidence_end_exclusive
@@ -6428,7 +6492,17 @@ def _chain_execution_prints(
             if price is None or qty is None:
                 continue
             identity = int(seq_value)
-            candidate = (timestamp, price, qty)
+            candidate = (
+                timestamp,
+                float(
+                    raw_gap_to_ticks(
+                        price,
+                        raw_units_per_tick,
+                        absolute=False,
+                    )
+                ),
+                qty,
+            )
             existing = values.get(identity)
             if existing is not None and existing != candidate:
                 raise ValueError("conflicting chain execution print")
@@ -6731,12 +6805,17 @@ def _marketability_for_order(
             opponent_best_tick_pre=opponent,
             theta_ticks=params.theta_marketability_ticks,
             effective_price_tick_pre=same_best,
+            tick_size=_raw_units_per_tick(artifacts),
         )
     except ValueError:
         return math.nan
 
 
-def _same_side_bbo_distance(row: object, prestate: pd.Series) -> float:
+def _same_side_bbo_distance(
+    artifacts: SharedArtifacts,
+    row: object,
+    prestate: pd.Series,
+) -> float:
     side = str(row.side)
     same_best = (
         prestate.get("best_bid_tick_pre")
@@ -6752,7 +6831,28 @@ def _same_side_bbo_distance(row: object, prestate: pd.Series) -> float:
     effective = best if kind == "U" else _optional_positive(row.submit_price_tick)
     if effective is None:
         return math.nan
-    return abs(effective - best)
+    return float(
+        raw_gap_to_ticks(
+            abs(effective - best),
+            _raw_units_per_tick(artifacts),
+        )
+    )
+
+
+def _raw_units_per_tick(artifacts: SharedArtifacts) -> int:
+    metadata = artifacts.quote_tick_metadata
+    if metadata is None:
+        metadata = resolve_quote_tick_metadata(
+            date=artifacts.date,
+            code=artifacts.code,
+        )
+    if metadata.date != str(artifacts.date) or metadata.code != str(
+        artifacts.code
+    ).zfill(6):
+        raise ValueError(
+            "quote tick metadata identity does not match scorer stock-day"
+        )
+    return int(metadata.raw_units_per_tick)
 
 
 def _first_cancel_after_last_fill(row: object) -> dict[str, object] | None:

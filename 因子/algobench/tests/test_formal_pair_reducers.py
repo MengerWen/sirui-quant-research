@@ -70,11 +70,11 @@ def _order(
         "submit_ts": _ts(submit_ms),
         "side": "B",
         "ord_type": "L",
-        "submit_price_tick": 100.0 + order_id,
+        "submit_price_tick": (100.0 + order_id) * 100.0,
         "submit_qty": 100.0,
-        "pre_best_bid_tick": 99.0,
-        "pre_best_ask_tick": 1000.0,
-        "effective_price_tick_pre": 100.0 + order_id,
+        "pre_best_bid_tick": 9900.0,
+        "pre_best_ask_tick": 100000.0,
+        "effective_price_tick_pre": (100.0 + order_id) * 100.0,
         "trade_events": [],
         "cancel_events": list(cancels),
     }
@@ -107,9 +107,9 @@ def _store(tmp_path, *, replacements: int, include_groups: bool = True):
     )
     prestate = pd.DataFrame(
         [
-            {"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0},
+            {"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 200.0},
             *(
-                [{"seq": 11, "event_leg": "cancel", "action_order_id": 2, "spread_ticks_pre": 2.0}]
+                [{"seq": 11, "event_leg": "cancel", "action_order_id": 2, "spread_ticks_pre": 200.0}]
                 if include_groups
                 else []
             ),

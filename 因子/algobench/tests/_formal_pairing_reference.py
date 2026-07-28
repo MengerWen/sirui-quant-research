@@ -93,6 +93,7 @@ def reference_build_pair_candidates(
     max_wall_seconds: float = 300.0,
     max_event_count: int = 100_000,
     candidate_gate_config: CandidateGateConfig | None = None,
+    raw_units_per_tick: int = 100,
 ) -> pd.DataFrame:
     """Return the frozen scalar v1 candidate table from revision ``bbb9125``."""
 
@@ -255,11 +256,25 @@ def reference_build_pair_candidates(
                         if gate_config.limit_price_gate_ticks is not None
                         else 2**31 - 1
                     ),
+                    raw_units_per_tick=raw_units_per_tick,
                 )
                 if not price_gate.accepted:
                     continue
                 spread = spread_by_cancel.get((cancel_seq, int(old.order_id)), math.nan)
-                price_values = _price_components(old_side, old_price, new_price, spread)
+                price_values = _price_components(
+                    old_side,
+                    (
+                        old_price / raw_units_per_tick
+                        if old_price is not None
+                        else None
+                    ),
+                    (
+                        new_price / raw_units_per_tick
+                        if new_price is not None
+                        else None
+                    ),
+                    spread / raw_units_per_tick,
+                )
                 signed_event_distance = (
                     float(event_distance)
                     if raw_seq_delta > 0

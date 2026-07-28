@@ -1,0 +1,339 @@
+"""Daily full-universe falsification for exchange quote-tick metadata."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation
+import hashlib
+import json
+import math
+from math import gcd
+from typing import Mapping, Sequence
+
+import pandas as pd
+
+from .formal_price_units import (
+    PRICE_UNIT_SEMANTICS,
+    QuoteTickContractError,
+    QuoteTickMetadata,
+    decimal_round_half_up_to_raw,
+    validate_quote_metadata_identities,
+)
+
+
+DAILY_VALIDATION_SCHEMA_VERSION = "formal_quote_tick_daily_validation_v1"
+DAILY_PRICE_COLUMNS = (
+    "prev_close",
+    "open",
+    "high",
+    "low",
+    "close",
+    "limit_up",
+    "limit_down",
+)
+RULE_3315_EXEMPTIONS = frozenset(
+    {
+        "ipo_first_five_days",
+        "relisting_first_day",
+        "delisting_consolidation_first_day",
+        "other_rule_3_3_15",
+    }
+)
+
+
+@dataclass(frozen=True)
+class DailyQuoteTickValidation:
+    target_date: str
+    expected_stock_count: int
+    metadata_covered_count: int
+    metadata_missing_count: int
+    metadata_conflicting_count: int
+    rule_hit_count: int
+    rule_uncovered_count: int
+    finer_tick_conflict_count: int
+    coarser_tick_suspicion_count: int
+    thin_evidence_count: int
+    exemption_counts: Mapping[str, int]
+    exemption_unresolved_count: int
+    round_half_up_applied_count: int
+    round_half_up_corrected_count: int
+    pre_round_scaled_fractional_count: int
+    post_round_tick_alignment_failure_count: int
+    rqdata_match_count: int
+    rqdata_mismatch_count: int
+    rqdata_invalid_tick_size_count: int
+    rqdata_unavailable_count: int
+    rule_source_sha256: tuple[str, ...]
+    rule_clauses: tuple[str, ...]
+    failures: tuple[str, ...]
+    schema_version: str = DAILY_VALIDATION_SCHEMA_VERSION
+    price_unit_semantics: str = PRICE_UNIT_SEMANTICS
+
+    @property
+    def status(self) -> str:
+        return "passed" if not self.failures else "failed"
+
+    @property
+    def validation_hash(self) -> str:
+        return hashlib.sha256(
+            json.dumps(
+                self.as_payload(include_hash=False),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+
+    def as_payload(self, *, include_hash: bool = True) -> dict[str, object]:
+        payload = asdict(self)
+        payload["status"] = self.status
+        if include_hash:
+            payload["validation_hash"] = self.validation_hash
+        return payload
+
+    def require_passed(self) -> "DailyQuoteTickValidation":
+        if self.failures:
+            raise QuoteTickContractError(
+                "daily_quote_tick_validation_failed",
+                ", ".join(self.failures),
+            )
+        return self
+
+
+def validate_daily_quote_ticks(
+    bars: pd.DataFrame,
+    metadata: (
+        Mapping[tuple[str, str], QuoteTickMetadata]
+        | Sequence[QuoteTickMetadata]
+    ),
+    *,
+    target_date: str,
+    rqdata_tick_sizes: Mapping[str, object] | None,
+    exemption_reasons: Mapping[tuple[str, str], str] | None = None,
+    history_trading_days: int = 20,
+    minimum_valid_stock_days: int = 3,
+    minimum_distinct_positive_prices: int = 8,
+) -> DailyQuoteTickValidation:
+    """Validate one target day using a target-inclusive bounded history."""
+
+    required = {"date", "code", *DAILY_PRICE_COLUMNS}
+    missing_columns = sorted(required.difference(bars.columns))
+    if missing_columns:
+        raise QuoteTickContractError(
+            "daily_bar_schema_missing",
+            f"missing columns: {missing_columns}",
+        )
+    target = pd.Timestamp(target_date).date().isoformat()
+    if history_trading_days <= 0:
+        raise ValueError("history_trading_days must be positive")
+    metadata_map = (
+        dict(metadata)
+        if isinstance(metadata, Mapping)
+        else validate_quote_metadata_identities(metadata)
+    )
+    normalised = bars.copy()
+    normalised["date"] = pd.to_datetime(
+        normalised["date"], errors="raise"
+    ).dt.date.astype(str)
+    normalised["code"] = (
+        normalised["code"].astype(str).str.split(".", n=1).str[0].str.zfill(6)
+    )
+    normalised = normalised.loc[normalised["date"] <= target].copy()
+    target_rows = normalised.loc[normalised["date"].eq(target)].copy()
+    if target_rows.empty:
+        raise QuoteTickContractError(
+            "target_daily_bar_missing", f"no rows for {target}"
+        )
+    if target_rows["code"].duplicated().any():
+        raise QuoteTickContractError(
+            "duplicate_daily_bar_identity", f"duplicate code on {target}"
+        )
+
+    covered = 0
+    missing = 0
+    conflicting = 0
+    rule_hits = 0
+    rule_uncovered = 0
+    finer = 0
+    coarser = 0
+    thin = 0
+    unresolved = 0
+    round_applied = 0
+    round_corrected = 0
+    pre_fractional = 0
+    post_alignment = 0
+    rq_match = 0
+    rq_mismatch = 0
+    rq_invalid = 0
+    rq_unavailable = 0
+    exemption_counts = {reason: 0 for reason in sorted(RULE_3315_EXEMPTIONS)}
+    rule_hashes: set[str] = set()
+    rule_clauses: set[str] = set()
+    positive_prices_by_code: dict[str, list[tuple[str, int]]] = {}
+    reasons = dict(exemption_reasons or {})
+
+    for row in normalised.itertuples(index=False):
+        code = str(row.code)
+        key = (str(row.date), code)
+        quote = metadata_map.get(key)
+        if quote is None:
+            if str(row.date) == target:
+                missing += 1
+                rule_uncovered += 1
+            continue
+        if quote.date != str(row.date) or quote.code != code:
+            if str(row.date) == target:
+                conflicting += 1
+            continue
+        if str(row.date) == target:
+            covered += 1
+            rule_hits += 1
+            rule_hashes.add(quote.source_sha256)
+            rule_clauses.add(quote.rule_clause)
+
+        row_prices: list[int] = []
+        zero_limit = False
+        for column in DAILY_PRICE_COLUMNS:
+            value = getattr(row, column)
+            if value is None or pd.isna(value):
+                continue
+            raw = decimal_round_half_up_to_raw(value, quote.price_scale)
+            round_applied += int(str(row.date) == target)
+            try:
+                scaled = Decimal(str(value)) * Decimal(quote.price_scale)
+            except (InvalidOperation, TypeError, ValueError):
+                scaled = Decimal("NaN")
+            scaled_fractional = (
+                scaled.is_finite() and scaled != scaled.to_integral_value()
+            )
+            if scaled_fractional:
+                pre_fractional += int(str(row.date) == target)
+            try:
+                truncated = int(float(value) * quote.price_scale)
+            except (TypeError, ValueError, OverflowError):
+                truncated = raw
+            if truncated != raw or scaled_fractional:
+                round_corrected += int(str(row.date) == target)
+            if raw == 0 and column in {"limit_up", "limit_down"}:
+                zero_limit = True
+                continue
+            if raw <= 0:
+                continue
+            row_prices.append(raw)
+            if raw % quote.raw_units_per_tick:
+                if str(row.date) == target:
+                    finer += 1
+                    post_alignment += 1
+        if zero_limit:
+            reason = str(
+                reasons.get(key, getattr(row, "exemption_reason", ""))
+            ).strip()
+            if reason in RULE_3315_EXEMPTIONS:
+                if str(row.date) == target:
+                    exemption_counts[reason] += 1
+                row_prices = []
+            elif str(row.date) == target:
+                unresolved += 1
+        if row_prices:
+            positive_prices_by_code.setdefault(code, []).extend(
+                (str(row.date), value) for value in row_prices
+            )
+
+    target_codes = target_rows["code"].astype(str).tolist()
+    for code in target_codes:
+        quote = metadata_map.get((target, code))
+        if quote is None:
+            continue
+        observations = positive_prices_by_code.get(code, [])
+        dates = sorted({day for day, _ in observations})
+        selected_dates = set(dates[-history_trading_days:])
+        values = [
+            value for day, value in observations if day in selected_dates
+        ]
+        distinct = sorted(set(values))
+        if (
+            len(selected_dates) < minimum_valid_stock_days
+            or len(distinct) < minimum_distinct_positive_prices
+        ):
+            thin += 1
+        else:
+            observed_gcd = 0
+            for value in distinct:
+                observed_gcd = gcd(observed_gcd, value)
+            if observed_gcd > quote.raw_units_per_tick and (
+                observed_gcd % quote.raw_units_per_tick == 0
+            ):
+                coarser += 1
+
+        if rqdata_tick_sizes is None or code not in rqdata_tick_sizes:
+            rq_unavailable += 1
+            continue
+        try:
+            corroborated = float(rqdata_tick_sizes[code])
+        except (TypeError, ValueError):
+            corroborated = math.nan
+        if not math.isfinite(corroborated) or corroborated <= 0:
+            rq_invalid += 1
+        elif math.isclose(
+            corroborated,
+            float(quote.minimum_quote_increment),
+            rel_tol=0.0,
+            abs_tol=1e-12,
+        ):
+            rq_match += 1
+        else:
+            rq_mismatch += 1
+
+    failures: list[str] = []
+    if missing:
+        failures.append("quote_metadata_missing")
+    if conflicting:
+        failures.append("quote_metadata_conflicting")
+    if rule_uncovered:
+        failures.append("quote_rule_uncovered")
+    if finer:
+        failures.append("finer_tick_conflict")
+    if coarser:
+        failures.append("coarser_tick_suspicion")
+    if unresolved:
+        failures.append("exemption_unresolved")
+    if post_alignment:
+        failures.append("post_round_tick_alignment_failure")
+    if rq_mismatch:
+        failures.append("rqdata_tick_size_mismatch")
+    if rq_invalid:
+        failures.append("rqdata_invalid_tick_size")
+    if rq_unavailable:
+        failures.append("rqdata_unavailable")
+    if covered + missing + conflicting != len(target_codes):
+        failures.append("metadata_reconciliation_mismatch")
+    if rule_hits + rule_uncovered != len(target_codes):
+        failures.append("rule_coverage_reconciliation_mismatch")
+    if rq_match + rq_mismatch + rq_invalid + rq_unavailable != len(target_codes):
+        failures.append("rqdata_reconciliation_mismatch")
+
+    return DailyQuoteTickValidation(
+        target_date=target,
+        expected_stock_count=len(target_codes),
+        metadata_covered_count=covered,
+        metadata_missing_count=missing,
+        metadata_conflicting_count=conflicting,
+        rule_hit_count=rule_hits,
+        rule_uncovered_count=rule_uncovered,
+        finer_tick_conflict_count=finer,
+        coarser_tick_suspicion_count=coarser,
+        thin_evidence_count=thin,
+        exemption_counts=exemption_counts,
+        exemption_unresolved_count=unresolved,
+        round_half_up_applied_count=round_applied,
+        round_half_up_corrected_count=round_corrected,
+        pre_round_scaled_fractional_count=pre_fractional,
+        post_round_tick_alignment_failure_count=post_alignment,
+        rqdata_match_count=rq_match,
+        rqdata_mismatch_count=rq_mismatch,
+        rqdata_invalid_tick_size_count=rq_invalid,
+        rqdata_unavailable_count=rq_unavailable,
+        rule_source_sha256=tuple(sorted(rule_hashes)),
+        rule_clauses=tuple(sorted(rule_clauses)),
+        failures=tuple(dict.fromkeys(failures)),
+    )

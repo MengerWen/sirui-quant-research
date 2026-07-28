@@ -237,7 +237,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             candidate_gate_schema,
             frozen_parameter_schema,
         ) != (
-            "pair_candidates_v3",
+            "pair_candidates_v4",
             "candidate_gate_calibration_v1",
             "formal_kernel_params_intraday_gate_v2",
         ):

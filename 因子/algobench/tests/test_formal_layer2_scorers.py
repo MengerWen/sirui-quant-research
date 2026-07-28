@@ -19,6 +19,11 @@ from algobench.formal_pairing import (
     read_pair_candidate_store,
     write_pair_candidates,
 )
+from algobench.formal_price_units import (
+    PRICE_UNIT_SEMANTICS,
+    QUOTE_METADATA_SCHEMA_VERSION,
+    resolve_quote_tick_metadata,
+)
 from algobench.formal_response_engine import (
     ScoredPairArrays,
     build_pair_stock_context,
@@ -49,6 +54,7 @@ GATE_CONFIG = CandidateGateConfig(
 TEST_PAIR_COLUMNS = tuple(
     dict.fromkeys((*PAIR_CANDIDATE_COLUMNS, *PAIR_CANDIDATE_GATE_COLUMNS))
 )
+QUOTE_METADATA = resolve_quote_tick_metadata(date=DAY, code="000001")
 PAIR_ARTIFACT_METADATA = {
     "pair_candidate_window_seconds": GATE_CONFIG.pair_horizon_seconds,
     "pair_candidate_window_events": GATE_CONFIG.event_horizon,
@@ -58,6 +64,12 @@ PAIR_ARTIFACT_METADATA = {
     "factor_window_id": "open3m_v1",
     "factor_window_spec_hash": "f" * 64,
     "candidate_gate_config_hash": GATE_CONFIG.config_hash,
+    "price_unit_semantics": PRICE_UNIT_SEMANTICS,
+    "quote_metadata_schema_version": QUOTE_METADATA_SCHEMA_VERSION,
+    "quote_metadata_hash": QUOTE_METADATA.metadata_hash,
+    "quote_rule_sha256": QUOTE_METADATA.source_sha256,
+    "raw_units_per_tick": QUOTE_METADATA.raw_units_per_tick,
+    "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v4",
 }
 BASE_PARAMS = ScoreParameters(
     theta_wall_seconds=1.0,
@@ -115,7 +127,7 @@ def _life(
         "submit_ts": _ts("09:30:10.000") if seq >= 100 else _ts("09:30:00.000"),
         "side": side,
         "ord_type": "L",
-        "submit_price_tick": price,
+        "submit_price_tick": price * 100,
         "submit_qty": qty,
         "cancel_events": cancels,
         "trade_events": trades,
@@ -232,8 +244,8 @@ def _artifacts(
                 {
                     "action_order_id": row["order_id"],
                     "event_leg": "order",
-                    "best_bid_tick_pre": 99,
-                    "best_ask_tick_pre": 100,
+                    "best_bid_tick_pre": 9900,
+                    "best_ask_tick_pre": 10000,
                 }
                 for row in lifecycle_rows
             ]
@@ -588,10 +600,10 @@ def test_queue_dilution_response_uses_registered_simple_response_formula():
         ],
         [_edge(1, 100, 2, 101, old_price=100, new_price=102)],
         event_prestate_rows=[
-            {"action_order_id": 1, "seq": 10, "ts": _ts("09:30:00.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 100, "qty": 100, "qty_ahead_pre": 0},
-            {"action_order_id": 3, "seq": 98, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 101, "qty": 50, "qty_ahead_pre": 0},
-            {"action_order_id": 1, "seq": 100, "ts": _ts("09:30:10.000"), "event_leg": "cancel", "action_side": "B", "ord_type": "L", "price_tick": 100, "qty": 100, "qty_ahead_pre": 50},
-            {"action_order_id": 2, "seq": 101, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 102, "qty": 100, "qty_ahead_pre": 0},
+                {"action_order_id": 1, "seq": 10, "ts": _ts("09:30:00.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 10000, "qty": 100, "qty_ahead_pre": 0},
+                {"action_order_id": 3, "seq": 98, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 10100, "qty": 50, "qty_ahead_pre": 0},
+                {"action_order_id": 1, "seq": 100, "ts": _ts("09:30:10.000"), "event_leg": "cancel", "action_side": "B", "ord_type": "L", "price_tick": 10000, "qty": 100, "qty_ahead_pre": 50},
+                {"action_order_id": 2, "seq": 101, "ts": _ts("09:30:10.000"), "event_leg": "order", "action_side": "B", "ord_type": "L", "price_tick": 10200, "qty": 100, "qty_ahead_pre": 0},
         ],
     )
 

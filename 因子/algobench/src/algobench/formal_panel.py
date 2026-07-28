@@ -561,7 +561,9 @@ def _pair_candidate_payload_for_day(
         projected["pair_candidate_schema_version"]
         != PAIR_CANDIDATE_SCHEMA_VERSION
     ):
-        raise ValueError("pair candidate schema must be pair_candidates_v3")
+        raise ValueError(
+            f"pair candidate schema must be {PAIR_CANDIDATE_SCHEMA_VERSION}"
+        )
     stock_funnel = _pair_candidate_funnel_payload(
         projected,
         sink_telemetry=projected["pair_sink_telemetry"],

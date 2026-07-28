@@ -30,12 +30,21 @@ from .formal_artifact_commit import (
     resolve_artifact_components,
 )
 from .formal_candidate_gates import CandidateGateConfig
+from .formal_price_units import (
+    PRICE_UNIT_SEMANTICS,
+    QUOTE_METADATA_SCHEMA_VERSION,
+    QuoteTickMetadata,
+    raw_gaps_to_ticks,
+    raw_prices_to_ticks,
+)
 
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION_V2 = "pair_candidates_v2"
-PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v3"
+PAIR_CANDIDATE_SCHEMA_VERSION_V3 = "pair_candidates_v3"
+PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v4"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V2 = "pair_candidate_fingerprint_v2"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V3 = "pair_candidate_fingerprint_v3"
+PAIR_CANDIDATE_FINGERPRINT_VERSION_V4 = "pair_candidate_fingerprint_v4"
 DEFAULT_SEGMENT_ID = "continuous_0930_1030"
 PAIR_CANDIDATE_COLUMNS_V1 = (
     "schema_version",
@@ -177,6 +186,7 @@ PAIR_CANDIDATE_ARROW_SCHEMA_V2 = pa.schema(
 PAIR_CANDIDATE_ARROW_SCHEMA_V3 = pa.schema(
     [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS]
 )
+PAIR_CANDIDATE_ARROW_SCHEMA_V4 = PAIR_CANDIDATE_ARROW_SCHEMA_V3
 _DERIVED_DEPENDENCIES = {
     "abs_delta_t_seconds": ("cancel_ts", "replacement_submit_ts"),
     "abs_delta_event_count": ("cancel_seq", "replacement_submit_seq"),
@@ -225,6 +235,25 @@ _STATS_METADATA_KEYS = (
     "internal_finalize_seconds",
     "pair_gate_seconds",
     *_AUDIT_METADATA_KEYS,
+)
+PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS = (
+    "schema_version",
+    "date",
+    "code",
+    "pair_candidate_window_seconds",
+    "pair_candidate_window_events",
+    "quantity_gate_fraction",
+    "limit_price_gate_ticks",
+    "response_lookback_seconds",
+    "factor_window_id",
+    "factor_window_spec_hash",
+    "candidate_gate_config_hash",
+    "price_unit_semantics",
+    "quote_metadata_schema_version",
+    "quote_metadata_hash",
+    "quote_rule_sha256",
+    "raw_units_per_tick",
+    "pair_candidate_fingerprint_version",
 )
 PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS = (
     "schema_version",
@@ -377,6 +406,7 @@ class PairCandidateStore:
         if self.schema_version not in {
             PAIR_CANDIDATE_SCHEMA_VERSION_V1,
             PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             raise ValueError(f"unsupported pair candidate schema: {self.schema_version!r}")
@@ -429,6 +459,7 @@ class PairCandidateStore:
         physical = set(requested) - set(needs_metadata)
         if self.schema_version in {
             PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             physical -= set(needs_derived)
@@ -438,7 +469,11 @@ class PairCandidateStore:
             column
             for column in (
                 PAIR_CANDIDATE_BASE_COLUMNS
-                if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+                if self.schema_version
+                in {
+                    PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                    PAIR_CANDIDATE_SCHEMA_VERSION,
+                }
                 else PAIR_CANDIDATE_BASE_COLUMNS_V2
                 if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
                 else PAIR_CANDIDATE_COLUMNS_V1
@@ -466,6 +501,7 @@ class PairCandidateStore:
             derive_started = time.perf_counter()
             if self.schema_version in {
                 PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+                PAIR_CANDIDATE_SCHEMA_VERSION_V3,
                 PAIR_CANDIDATE_SCHEMA_VERSION,
             }:
                 derived = (
@@ -2201,6 +2237,7 @@ def _evaluate_candidate_gates_vectorized(
     old: np.ndarray,
     replacement: np.ndarray,
     config: CandidateGateConfig,
+    quote_tick_metadata: QuoteTickMetadata,
 ) -> _CandidateGateArrays:
     """Evaluate the causal quantity/price lanes without per-edge objects."""
 
@@ -2267,22 +2304,37 @@ def _evaluate_candidate_gates_vectorized(
         & np.isin(old_kind, (1, 2, 3))
         & np.isin(new_kind, (1, 2, 3))
     )
-    replacement_price = orders.submit_price_tick[replacement].astype(
-        np.float64, copy=False
-    )
-    old_price = orders.submit_price_tick[old].astype(
-        np.float64, copy=False
-    )
-    opponent = np.where(
+    raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
+    replacement_price_raw = orders.submit_price_tick[replacement]
+    old_price_raw = orders.submit_price_tick[old]
+    opponent_raw = np.where(
         side_code == 1,
         orders.pre_best_ask_tick[replacement],
         orders.pre_best_bid_tick[replacement],
-    ).astype(np.float64, copy=False)
-    effective = np.where(
+    )
+    effective_raw = np.where(
         new_kind == 1,
-        replacement_price,
+        replacement_price_raw,
         orders.effective_price_tick_pre[replacement],
-    ).astype(np.float64, copy=False)
+    )
+    replacement_price = np.full(
+        replacement_price_raw.shape, np.nan, dtype=np.float64
+    )
+    old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
+    opponent = np.full(opponent_raw.shape, np.nan, dtype=np.float64)
+    effective = np.full(effective_raw.shape, np.nan, dtype=np.float64)
+    for raw, output in (
+        (replacement_price_raw, replacement_price),
+        (old_price_raw, old_price),
+        (opponent_raw, opponent),
+        (effective_raw, effective),
+    ):
+        positive = np.asarray(raw) > 0
+        if np.any(positive):
+            output[positive] = raw_prices_to_ticks(
+                np.asarray(raw)[positive],
+                raw_units_per_tick,
+            )
     opponent_valid = np.isfinite(opponent) & (opponent > 0)
     effective_valid = np.isfinite(effective) & (effective > 0)
     non_market_observable = opponent_valid & effective_valid
@@ -2386,6 +2438,7 @@ def _candidate_record_batch(
     wall_limit_ns: int,
     event_limit: int | None,
     candidate_gate_config: CandidateGateConfig,
+    quote_tick_metadata: QuoteTickMetadata,
 ) -> _CandidateBatchResult:
     cancel_index = np.asarray(cancel_positions, dtype=np.int64)
     replacement = np.asarray(replacement_positions, dtype=np.int64)
@@ -2456,6 +2509,7 @@ def _candidate_record_batch(
         old=old,
         replacement=replacement,
         config=candidate_gate_config,
+        quote_tick_metadata=quote_tick_metadata,
     )
     gate_seconds = time.perf_counter() - gate_started
     gate_positions = np.flatnonzero(gates.accepted)
@@ -2563,17 +2617,42 @@ def _candidate_record_batch(
         accepted_positions
     ]
 
-    old_price = orders.submit_price_tick[old].astype(np.float64, copy=True)
-    new_price = orders.submit_price_tick[replacement].astype(np.float64, copy=False)
+    raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
+    old_price_raw = orders.submit_price_tick[old]
+    new_price_raw = orders.submit_price_tick[replacement]
+    old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
+    new_price = np.full(new_price_raw.shape, np.nan, dtype=np.float64)
     valid_prices = (
-        np.isfinite(old_price)
-        & (old_price > 0)
-        & np.isfinite(new_price)
-        & (new_price > 0)
+        np.isfinite(old_price_raw)
+        & (old_price_raw > 0)
+        & np.isfinite(new_price_raw)
+        & (new_price_raw > 0)
+    )
+    old_price[valid_prices] = raw_prices_to_ticks(
+        old_price_raw[valid_prices],
+        raw_units_per_tick,
+    )
+    new_price[valid_prices] = raw_prices_to_ticks(
+        new_price_raw[valid_prices],
+        raw_units_per_tick,
     )
     change = new_price - old_price
     directed = np.where(orders.side_code[old] == 1, change, -change)
-    old_price[~valid_prices] = np.nan
+    selected_cancel_spreads = np.asarray(
+        cancel_spreads[cancel_index], dtype=np.float64
+    )
+    normalised_cancel_spreads = np.full(
+        selected_cancel_spreads.shape, np.nan, dtype=np.float64
+    )
+    observable_spread = np.isfinite(selected_cancel_spreads) & (
+        selected_cancel_spreads >= 0
+    )
+    if np.any(observable_spread):
+        normalised_cancel_spreads[observable_spread] = raw_gaps_to_ticks(
+            selected_cancel_spreads[observable_spread],
+            raw_units_per_tick,
+            absolute=True,
+        )
     directed = directed.astype(np.float64, copy=False)
     directed[~valid_prices] = np.nan
     side = np.where(orders.side_code[old] == 1, "B", "S")
@@ -2617,7 +2696,7 @@ def _candidate_record_batch(
         pa.array(orders.submit_qty[replacement], type=pa.float64()),
         pa.array(old_price, type=pa.float64()),
         pa.array(directed, type=pa.float64()),
-        pa.array(cancel_spreads[cancel_index], type=pa.float64()),
+        pa.array(normalised_cancel_spreads, type=pa.float64()),
         pa.array(cancel_ord_type, type=pa.string()),
         pa.array(replacement_ord_type, type=pa.string()),
         pa.array(
@@ -2648,7 +2727,7 @@ def _candidate_record_batch(
     ]
     batch = pa.RecordBatch.from_arrays(
         arrays,
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V4,
     )
     return _CandidateBatchResult(
         batch=batch,
@@ -2676,8 +2755,8 @@ def _candidate_record_batch(
 
 def _empty_v3_record_batch() -> pa.RecordBatch:
     return pa.RecordBatch.from_arrays(
-        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V3],
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V4],
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V4,
     )
 
 
@@ -2693,9 +2772,10 @@ def build_pair_candidate_store(
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
+    quote_tick_metadata: QuoteTickMetadata | None = None,
     additional_sinks: Sequence[object] = (),
 ) -> PairCandidateStore:
-    """Build legal gated candidates with bounded NumPy v3 batches."""
+    """Build legal gated candidates with bounded NumPy v4 batches."""
 
     # Imported lazily to keep the public pairing types available to the stream
     # module while it orchestrates the existing enumeration primitives.
@@ -2721,6 +2801,7 @@ def build_pair_candidate_store(
         batch_config=batch_config,
         date=date,
         code=code,
+        quote_tick_metadata=quote_tick_metadata,
     )
     store = outcome.sink_results[0]
     if not isinstance(store, PairCandidateStore):
@@ -3017,14 +3098,16 @@ def write_pair_candidates(
     *,
     artifact_metadata: Mapping[str, object] | None = None,
 ) -> Path:
-    """Persist v1/v2 audit frames or finalize a gated v3 store."""
+    """Persist audit frames or finalize an active gated pair store."""
 
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(frame, PairCandidateStore):
         frame._ensure_open()
         if frame.schema_version != PAIR_CANDIDATE_SCHEMA_VERSION:
-            raise ValueError("only pair_candidates_v3 stores may be finalized")
+            raise ValueError(
+                f"only {PAIR_CANDIDATE_SCHEMA_VERSION} stores may be finalized"
+            )
         if frame._artifact_root is not None:
             artifact_root = frame._artifact_root.resolve()
             accepted_targets = {
@@ -3104,9 +3187,16 @@ def write_pair_candidates(
     if version == PAIR_CANDIDATE_SCHEMA_VERSION_V2:
         base_columns = PAIR_CANDIDATE_BASE_COLUMNS_V2
         schema = PAIR_CANDIDATE_ARROW_SCHEMA_V2
-    elif version == PAIR_CANDIDATE_SCHEMA_VERSION:
+    elif version in {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+    }:
         base_columns = PAIR_CANDIDATE_BASE_COLUMNS
-        schema = PAIR_CANDIDATE_ARROW_SCHEMA_V3
+        schema = (
+            PAIR_CANDIDATE_ARROW_SCHEMA_V4
+            if version == PAIR_CANDIDATE_SCHEMA_VERSION
+            else PAIR_CANDIDATE_ARROW_SCHEMA_V3
+        )
     else:
         raise ValueError(
             f"columnar pair frame has unsupported schema version: {version!r}"
@@ -3120,7 +3210,11 @@ def write_pair_candidates(
     code = _single_file_value(frame, "code")
     metadata = {
         key: frame.attrs.get(f"pair_candidate_{key}")
-        for key in PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS
+        for key in (
+            PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS
+            if version == PAIR_CANDIDATE_SCHEMA_VERSION
+            else PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS
+        )
         if f"pair_candidate_{key}" in frame.attrs
     }
     metadata.update(dict(artifact_metadata or {}))
@@ -3165,12 +3259,20 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
     metadata = _decoded_parquet_metadata(parquet)
     if names == PAIR_CANDIDATE_BASE_COLUMNS:
         version = metadata.get("schema_version", "")
-        if version != PAIR_CANDIDATE_SCHEMA_VERSION:
+        if version not in {
+            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+            PAIR_CANDIDATE_SCHEMA_VERSION,
+        }:
             raise ValueError(
-                "v3 pair candidate metadata must declare "
+                "columnar pair candidate metadata must declare "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION_V3!r} or "
                 f"{PAIR_CANDIDATE_SCHEMA_VERSION!r}; got {version!r}"
             )
-        _validate_v3_metadata(metadata, parquet=parquet)
+        _validate_columnar_pair_metadata(
+            metadata,
+            schema_version=version,
+            parquet=parquet,
+        )
         date = metadata.get("date", "")
         code = metadata.get("code", "")
     elif names == PAIR_CANDIDATE_BASE_COLUMNS_V2:
@@ -3338,14 +3440,36 @@ def pair_candidate_fingerprint(
         )
         return digest.hexdigest()
 
-    fingerprint_version = (
-        PAIR_CANDIDATE_FINGERPRINT_VERSION_V2
-        if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
-        else PAIR_CANDIDATE_FINGERPRINT_VERSION_V3
-    )
+    fingerprint_version = {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V2: (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V2
+        ),
+        PAIR_CANDIDATE_SCHEMA_VERSION_V3: (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V3
+        ),
+        PAIR_CANDIDATE_SCHEMA_VERSION: (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ),
+    }[schema_version]
     canonical_columns = _canonical_columns_for_schema(schema_version)
     digest = hashlib.sha256()
     digest.update(f"{fingerprint_version}\0".encode("utf-8"))
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        metadata = _pair_candidate_source_metadata(source)
+        for key in (
+            "price_unit_semantics",
+            "quote_metadata_schema_version",
+            "quote_metadata_hash",
+            "quote_rule_sha256",
+            "raw_units_per_tick",
+        ):
+            if key not in metadata:
+                raise ValueError(
+                    f"{schema_version} fingerprint metadata is missing {key!r}"
+                )
+            digest.update(
+                f"{key}={metadata[key]}\0".encode("utf-8")
+            )
     for frame in _iter_pair_candidate_fingerprint_frames(
         source,
         batch_size=batch_size,
@@ -3412,11 +3536,14 @@ def _pair_candidate_source_schema(
         if declared in {
             PAIR_CANDIDATE_SCHEMA_VERSION_V1,
             PAIR_CANDIDATE_SCHEMA_VERSION_V2,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             return str(declared)
     if versions == [PAIR_CANDIDATE_SCHEMA_VERSION]:
         return PAIR_CANDIDATE_SCHEMA_VERSION
+    if versions == [PAIR_CANDIDATE_SCHEMA_VERSION_V3]:
+        return PAIR_CANDIDATE_SCHEMA_VERSION_V3
     if versions == [PAIR_CANDIDATE_SCHEMA_VERSION_V2]:
         return PAIR_CANDIDATE_SCHEMA_VERSION_V2
     if versions in ([], [PAIR_CANDIDATE_SCHEMA_VERSION_V1]):
@@ -3466,7 +3593,10 @@ def _iter_pair_candidate_fingerprint_frames(
 def _canonical_columns_for_schema(
     schema_version: str,
 ) -> tuple[str, ...]:
-    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+    if schema_version in {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+    }:
         return PAIR_CANDIDATE_CANONICAL_COLUMNS
     if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2:
         return (
@@ -3477,6 +3607,25 @@ def _canonical_columns_for_schema(
     raise ValueError(
         f"schema {schema_version!r} has no columnar canonical contract"
     )
+
+
+def _pair_candidate_source_metadata(
+    source: str | Path | PairCandidateStore | pd.DataFrame,
+) -> Mapping[str, object]:
+    if isinstance(source, PairCandidateStore):
+        return source._metadata
+    if isinstance(source, (str, Path)):
+        store = read_pair_candidate_store(source)
+        try:
+            return dict(store._metadata)
+        finally:
+            store.close(remove_owned_staging=False)
+    return {
+        str(key).removeprefix("pair_candidate_"): value
+        for key, value in source.attrs.items()
+        if str(key).startswith("pair_candidate_")
+        and key != "pair_candidate_schema_version"
+    }
 
 
 def read_pair_candidates(
@@ -3792,17 +3941,34 @@ def _decoded_parquet_metadata(parquet: pq.ParquetFile) -> dict[str, str]:
     return values
 
 
-def _validate_v3_metadata(
+def _validate_columnar_pair_metadata(
     metadata: Mapping[str, object],
     *,
+    schema_version: str,
     parquet: pq.ParquetFile | None = None,
 ) -> None:
+    if schema_version not in {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+    }:
+        raise ValueError(
+            f"unsupported columnar pair metadata schema: {schema_version!r}"
+        )
+    required = (
+        PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS
+        if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        else PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS
+    )
     missing = sorted(
-        set(PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS) - set(metadata)
+        set(required) - set(metadata)
     )
     if missing:
         raise ValueError(
-            f"pair_candidates_v3 metadata is missing required keys: {missing}"
+            f"{schema_version} metadata is missing required keys: {missing}"
+        )
+    if str(metadata["schema_version"]) != schema_version:
+        raise ValueError(
+            f"{schema_version} metadata schema version mismatch"
         )
     try:
         event_horizon = _optional_metadata_integer(
@@ -3830,13 +3996,48 @@ def _validate_v3_metadata(
         )
     except (TypeError, ValueError) as exc:
         raise ValueError(
-            "pair_candidates_v3 metadata contains an invalid gate config"
+            f"{schema_version} metadata contains an invalid gate config"
         ) from exc
     declared = str(metadata["candidate_gate_config_hash"])
     if declared != config.config_hash:
         raise ValueError(
-            "pair_candidates_v3 candidate_gate_config_hash mismatch"
+            f"{schema_version} candidate_gate_config_hash mismatch"
         )
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        if str(metadata["price_unit_semantics"]) != PRICE_UNIT_SEMANTICS:
+            raise ValueError(
+                f"{schema_version} price_unit_semantics mismatch"
+            )
+        if (
+            str(metadata["quote_metadata_schema_version"])
+            != QUOTE_METADATA_SCHEMA_VERSION
+        ):
+            raise ValueError(
+                f"{schema_version} quote metadata schema mismatch"
+            )
+        for key in ("quote_metadata_hash", "quote_rule_sha256"):
+            value = str(metadata[key]).lower()
+            if len(value) != 64 or any(
+                character not in "0123456789abcdef" for character in value
+            ):
+                raise ValueError(
+                    f"{schema_version} {key} must be SHA-256"
+                )
+        raw_units = _optional_metadata_integer(
+            metadata["raw_units_per_tick"],
+            "raw_units_per_tick",
+        )
+        if raw_units is None or raw_units <= 0:
+            raise ValueError(
+                f"{schema_version} raw_units_per_tick must be positive"
+            )
+        if (
+            str(metadata["pair_candidate_fingerprint_version"])
+            != PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ):
+            raise ValueError(
+                f"{schema_version} fingerprint version mismatch"
+            )
     if parquet is not None and parquet.metadata.num_rows:
         observed: set[str] = set()
         for batch in parquet.iter_batches(
@@ -3852,7 +4053,7 @@ def _validate_v3_metadata(
                 break
         if observed != {declared}:
             raise ValueError(
-                "pair_candidates_v3 row candidate gate hash does not "
+                f"{schema_version} row candidate gate hash does not "
                 "match file metadata"
             )
 
@@ -3973,8 +4174,14 @@ def _write_columnar_frame(
         **{key: 0 for key in _AUDIT_METADATA_KEYS},
         "pair_gate_accepted_count": len(base),
     }
-    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
-        _validate_v3_metadata(metadata_values)
+    if schema_version in {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+    }:
+        _validate_columnar_pair_metadata(
+            metadata_values,
+            schema_version=schema_version,
+        )
     table = table.replace_schema_metadata(_pair_metadata_bytes(metadata_values))
     temporary = _unique_staging_path(target)
     try:
@@ -4027,7 +4234,11 @@ def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
     names = tuple(parquet.schema_arrow.names)
     expected = (
         PAIR_CANDIDATE_BASE_COLUMNS
-        if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        if store.schema_version
+        in {
+            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+            PAIR_CANDIDATE_SCHEMA_VERSION,
+        }
         else PAIR_CANDIDATE_BASE_COLUMNS_V2
         if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
         else PAIR_CANDIDATE_COLUMNS_V1
@@ -4038,11 +4249,18 @@ def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
         )
     if int(parquet.metadata.num_rows) != store.stats.candidate_row_count:
         raise ValueError("pair candidate stats row count does not match Parquet metadata")
-    if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+    if store.schema_version in {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+    }:
         metadata = _decoded_parquet_metadata(parquet)
         if metadata.get("schema_version") != store.schema_version:
             raise ValueError("pair candidate metadata schema version mismatch")
-        _validate_v3_metadata(metadata, parquet=parquet)
+        _validate_columnar_pair_metadata(
+            metadata,
+            schema_version=store.schema_version,
+            parquet=parquet,
+        )
         if metadata.get("date", "") != store.date or metadata.get("code", "") != store.code:
             raise ValueError("pair candidate file metadata date/code mismatch")
         for key, value in (("date", store.date), ("code", store.code)):

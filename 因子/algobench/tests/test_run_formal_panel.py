@@ -407,7 +407,7 @@ def _write_v2_gate_bundle(module, root: Path) -> tuple[Path, object]:
             {
                 "schema_version": "formal_kernel_params_intraday_gate_v2",
                 "study_id": "formal_logic_intraday_feasibility_2026q2_v2",
-                "pair_schema": "pair_candidates_v3",
+                "pair_schema": "pair_candidates_v4",
                 "candidate_gate_schema": "candidate_gate_calibration_v1",
                 "factor_window_id": window.window_id,
                 "factor_window_token": window.output_token,

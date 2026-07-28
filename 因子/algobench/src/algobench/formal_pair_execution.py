@@ -8,7 +8,7 @@ from dataclasses import dataclass
 TRAIN_ARTIFACT_MODES = ("full", "shadow", "sufficient")
 PAIR_SCORING_MODES = ("store", "shadow", "stream")
 PAIR_EXECUTION_PHASES = ("train", "all", "score", "validation", "holdout")
-ACTIVE_PAIR_SCHEMA_VERSION = "pair_candidates_v3"
+ACTIVE_PAIR_SCHEMA_VERSION = "pair_candidates_v4"
 
 
 @dataclass(frozen=True)

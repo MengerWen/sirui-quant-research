@@ -77,7 +77,7 @@ def _life(
         "submit_ts": _ts(0.0) if order_id == 1 else _ts(1.01),
         "side": "B",
         "ord_type": "L",
-        "submit_price_tick": price,
+        "submit_price_tick": price * 100,
         "submit_qty": 100,
         "cancel_events": [cancel_event] if cancel else [],
         "trade_events": [],
@@ -191,8 +191,8 @@ def _artifacts(
                 "action_order_id": 1,
                 "seq": 1,
                 "ts": _ts(0.0),
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 101,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10100,
                 "qty_ahead_pre": 20.0,
             },
             {
@@ -200,8 +200,8 @@ def _artifacts(
                 "action_order_id": 1,
                 "seq": 30,
                 "ts": _ts(1.0),
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 101,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10100,
                 "qty_ahead_pre": 100.0,
             },
             {
@@ -209,8 +209,8 @@ def _artifacts(
                 "action_order_id": 2,
                 "seq": 31,
                 "ts": _ts(1.01),
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 101,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10100,
                 "qty_ahead_pre": replacement_ahead,
             },
         ]
@@ -296,8 +296,12 @@ def _two_sided_artifacts() -> SharedArtifacts:
         [_life(3, 2, price=101, cancel=True), _life(4, 32, price=100, cancel=False)]
     )
     sell_life["side"] = "S"
-    sell_life.loc[sell_life["order_id"].eq(3), "submit_price_tick"] = 101
-    sell_life.loc[sell_life["order_id"].eq(4), "submit_price_tick"] = 100
+    sell_life.loc[
+        sell_life["order_id"].eq(3), "submit_price_tick"
+    ] = 10100
+    sell_life.loc[
+        sell_life["order_id"].eq(4), "submit_price_tick"
+    ] = 10000
     sell_life.loc[sell_life["order_id"].eq(3), ["first_cancel_seq", "last_cancel_seq", "terminal_seq"]] = 31
     sell_life.loc[sell_life["order_id"].eq(3), ["first_cancel_ts", "last_cancel_ts", "terminal_ts"]] = _ts(1.0)
     cancel_events = list(sell_life.loc[sell_life["order_id"].eq(3), "cancel_events"].iloc[0])
@@ -324,8 +328,8 @@ def _two_sided_artifacts() -> SharedArtifacts:
                 "action_order_id": 3,
                 "seq": 2,
                 "ts": _ts(0.0),
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 101,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10100,
                 "qty_ahead_pre": 20.0,
             },
             {
@@ -333,8 +337,8 @@ def _two_sided_artifacts() -> SharedArtifacts:
                 "action_order_id": 3,
                 "seq": 31,
                 "ts": _ts(1.0),
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 101,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10100,
                 "qty_ahead_pre": 100.0,
             },
             {
@@ -342,8 +346,8 @@ def _two_sided_artifacts() -> SharedArtifacts:
                 "action_order_id": 4,
                 "seq": 32,
                 "ts": _ts(1.01),
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 101,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10100,
                 "qty_ahead_pre": 0.0,
             },
         ]
@@ -550,7 +554,7 @@ def _chain_life(
         "submit_ts": _ts(submit_seconds),
         "side": "B",
         "ord_type": "L",
-        "submit_price_tick": price,
+        "submit_price_tick": price * 100,
         "submit_qty": 100,
         "traded_qty": 0,
         "cancelled_qty": 100 if cancel else 0,
@@ -650,8 +654,8 @@ def _chain_artifacts(
                 "action_order_id": order_id,
                 "seq": seq,
                 "ts": _ts(seconds),
-                "best_bid_tick_pre": 99 + order_id,
-                "best_ask_tick_pre": 102 + order_id,
+                "best_bid_tick_pre": (99 + order_id) * 100,
+                "best_ask_tick_pre": (102 + order_id) * 100,
                 "qty_ahead_pre": ahead,
             }
         )
@@ -662,8 +666,8 @@ def _chain_artifacts(
                 "action_order_id": order_id,
                 "seq": seq,
                 "ts": _ts(seconds),
-                "best_bid_tick_pre": 100 + order_id,
-                "best_ask_tick_pre": 103 + order_id,
+                "best_bid_tick_pre": (100 + order_id) * 100,
+                "best_ask_tick_pre": (103 + order_id) * 100,
                 "qty_ahead_pre": 100.0,
             }
         )

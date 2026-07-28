@@ -270,7 +270,7 @@ def _write_frozen_gate_bundle(
     payload = {
         "schema_version": "formal_kernel_params_intraday_gate_v2",
         "study_id": "formal_logic_intraday_feasibility_2026q2_v2",
-        "pair_schema": "pair_candidates_v3",
+        "pair_schema": "pair_candidates_v4",
         "factor_window_id": window.window_id,
         "factor_window_token": window.output_token,
         "factor_window_spec_hash": window.spec_hash,

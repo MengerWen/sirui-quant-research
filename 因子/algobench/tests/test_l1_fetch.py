@@ -362,6 +362,9 @@ def test_sql_builders_validate_literals():
         l1_io.sql_trading_days(start="2020-01-02", end="2020-02-28", market="cn'; DROP TABLE x")
     statement = l1_io.sql_daily_bar(start="2020-01-01", end="2020-01-31")
     assert "BETWEEN '2020-01-01' AND '2020-01-31'" in statement
+    assert "prev_close" in statement
+    assert "limit_up" in statement
+    assert "limit_down" in statement
 
 
 def test_l1_turnover_rate_uses_same_day_circulation_a_not_amount_or_free_float():

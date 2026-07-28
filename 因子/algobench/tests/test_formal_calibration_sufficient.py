@@ -292,11 +292,11 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
                 "submit_ts": start,
                 "side": "B",
                 "ord_type": "L",
-                "submit_price_tick": 100.0,
+                "submit_price_tick": 10000.0,
                 "submit_qty": 100.0,
-                "pre_best_bid_tick": 99.0,
-                "pre_best_ask_tick": 1000.0,
-                "effective_price_tick_pre": 100.0,
+                "pre_best_bid_tick": 9900.0,
+                "pre_best_ask_tick": 100000.0,
+                "effective_price_tick_pre": 10000.0,
                 "trade_events": [],
                 "cancel_events": [
                     {"seq": 10, "ts": start + pd.Timedelta(milliseconds=10), "qty": 100.0, "remaining_before": 100.0, "remaining_after": 0.0}
@@ -312,11 +312,13 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
                     "submit_ts": start + pd.Timedelta(milliseconds=10 + order_id),
                     "side": "B",
                     "ord_type": "L",
-                        "submit_price_tick": 100.0 + order_id,
+                        "submit_price_tick": (100.0 + order_id) * 100.0,
                         "submit_qty": 80.0 + order_id,
-                        "pre_best_bid_tick": 99.0,
-                        "pre_best_ask_tick": 1000.0,
-                        "effective_price_tick_pre": 100.0 + order_id,
+                        "pre_best_bid_tick": 9900.0,
+                        "pre_best_ask_tick": 100000.0,
+                        "effective_price_tick_pre": (
+                            100.0 + order_id
+                        ) * 100.0,
                     "trade_events": [],
                     "cancel_events": [],
                 }
@@ -325,7 +327,12 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
         ]
     )
     prestate = pd.DataFrame(
-        [{"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0}]
+        [{
+            "seq": 10,
+            "event_leg": "cancel",
+            "action_order_id": 1,
+            "spread_ticks_pre": 200.0,
+        }]
     )
     sink = CalibrationSufficientSink()
     store = build_pair_candidate_store(

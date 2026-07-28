@@ -83,6 +83,10 @@ from .formal_pair_stream import (
     ReducedPairCandidateSource,
     produce_pair_candidate_stream,
 )
+from .formal_price_units import (
+    QuoteTickMetadata,
+    resolve_quote_tick_metadata,
+)
 from .formal_response_engine import RESPONSE_EXECUTION_MODES
 from .formal_scoring_workspace import (
     ScoringWorkspace,
@@ -378,6 +382,7 @@ class SharedArtifacts:
     event_prestate: pd.DataFrame
     order_prestate: pd.DataFrame
     pair_candidates: PairCandidateStore | ReducedPairCandidateSource | None
+    quote_tick_metadata: QuoteTickMetadata | None = None
     market_impacts: pd.DataFrame = field(default_factory=pd.DataFrame)
     market_impact_index: object | None = None
     pair_stock_context: object | None = None
@@ -987,6 +992,7 @@ def _produce_pair_candidate_source(
     date: str,
     code: str,
     window_token: str | None = None,
+    quote_tick_metadata: QuoteTickMetadata | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
@@ -1021,6 +1027,7 @@ def _produce_pair_candidate_source(
         candidate_gate_config=candidate_gate_config,
         date=date,
         code=code,
+        quote_tick_metadata=quote_tick_metadata,
     )
     summary = next(
         (
@@ -1087,6 +1094,7 @@ def build_shared_artifacts(
     window_spec: FactorWindowSpec | None = None,
     retain_market_impacts_dataframe: bool = True,
     capture_exactness_evidence: bool = False,
+    quote_tick_metadata: QuoteTickMetadata | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -1116,6 +1124,17 @@ def build_shared_artifacts(
     identity: dict[str, str] = {}
     replay_result: FormalEventReplayResult | None = None
     pair_stock_context: object | None = None
+
+    def resolved_quote_metadata() -> QuoteTickMetadata:
+        value = quote_tick_metadata or resolve_quote_tick_metadata(
+            date=identity["date"],
+            code=identity["code"],
+        )
+        if value.date != identity["date"] or value.code != identity["code"]:
+            raise ValueError(
+                "quote tick metadata identity does not match formal stock-day"
+            )
+        return value
 
     def shared_replay() -> FormalEventReplayResult:
         nonlocal replay_result
@@ -1214,6 +1233,7 @@ def build_shared_artifacts(
                 event_prestate=event_prestate,
                 order_prestate=graph.get(Artifact.ORDER_PRESTATE),
                 pair_candidates=None,
+                quote_tick_metadata=resolved_quote_metadata(),
                 market_impacts=market_impacts,
                 historical_baselines=MappingProxyType(
                     {
@@ -1256,6 +1276,7 @@ def build_shared_artifacts(
             date=identity["date"],
             code=identity["code"],
             window_token=window.output_token,
+            quote_tick_metadata=resolved_quote_metadata(),
         )
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
@@ -1358,6 +1379,7 @@ def build_shared_artifacts(
         event_prestate=event_prestate,
         order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
         pair_candidates=pair_candidates,
+        quote_tick_metadata=resolved_quote_metadata(),
         market_impacts=market_impacts,
         historical_baselines=MappingProxyType(
             {

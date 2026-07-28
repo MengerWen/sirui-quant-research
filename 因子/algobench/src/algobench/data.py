@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .config import BenchConfig
+from .formal_price_units import resolve_quote_tick_metadata
 from .paths import ensure_reuse_paths
 
 
@@ -21,9 +22,24 @@ def normalize_code(code: str) -> str:
     return text.zfill(6)
 
 
-def units_per_tick(cfg: BenchConfig | None = None) -> float:
-    price_scale = float(cfg.raw["runtime"].get("price_scale", DEFAULT_PRICE_SCALE)) if cfg is not None else DEFAULT_PRICE_SCALE
-    return price_scale / 100.0
+def units_per_tick(
+    cfg: BenchConfig | None = None,
+    *,
+    date: str,
+    code: str,
+    exchange: str = "XSHE",
+    security_type: str = "A股",
+) -> float:
+    """Resolve raw price units per exchange quote tick for one security-day."""
+
+    metadata = resolve_quote_tick_metadata(
+        date=date,
+        code=code,
+        exchange=exchange,
+        security_type=security_type,
+        runtime_price_scale=price_scale(cfg),
+    )
+    return float(metadata.raw_units_per_tick)
 
 
 def price_scale(cfg: BenchConfig | None = None) -> float:
@@ -104,7 +120,28 @@ def extend_lifecycle(events: pd.DataFrame, lifecycle: pd.DataFrame, cfg: BenchCo
     if life.empty:
         return _with_empty_extension_columns(life)
 
-    upt = units_per_tick(cfg)
+    if "date" in life.columns:
+        dates = life["date"].dropna().astype(str).unique().tolist()
+    else:
+        submit_dates = pd.to_datetime(
+            life["submit_ts"],
+            errors="coerce",
+        ).dt.date
+        if submit_dates.isna().any():
+            raise ValueError(
+                "extended lifecycle cannot infer quote-metadata date"
+            )
+        dates = submit_dates.astype(str).unique().tolist()
+    codes = life["code"].dropna().astype(str).unique().tolist()
+    if len(dates) != 1 or len(codes) != 1:
+        raise ValueError(
+            "extended lifecycle requires exactly one quote-metadata date and code"
+        )
+    upt = units_per_tick(
+        cfg,
+        date=dates[0],
+        code=codes[0],
+    )
     order_meta: dict[int, dict[str, Any]] = {}
     book = OrderBook(strict=False)
     for row in ev.itertuples(index=False):

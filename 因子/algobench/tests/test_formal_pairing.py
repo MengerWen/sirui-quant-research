@@ -31,6 +31,7 @@ from _formal_pairing_reference import REFERENCE_COLUMNS
 
 
 DAY = "2024-01-02"
+RAW_UNITS_PER_TICK = 100
 
 
 def _ts(value: str) -> pd.Timestamp:
@@ -59,11 +60,11 @@ def _order(
         "submit_ts": _ts(submit_time),
         "side": side,
         "ord_type": "L",
-        "submit_price_tick": price,
+        "submit_price_tick": price * RAW_UNITS_PER_TICK,
         "submit_qty": qty,
-        "pre_best_bid_tick": 98,
-        "pre_best_ask_tick": 102,
-        "effective_price_tick_pre": price,
+        "pre_best_bid_tick": 98 * RAW_UNITS_PER_TICK,
+        "pre_best_ask_tick": 102 * RAW_UNITS_PER_TICK,
+        "effective_price_tick_pre": price * RAW_UNITS_PER_TICK,
         "trade_events": trades,
         "cancel_events": cancels,
     }
@@ -80,7 +81,12 @@ def _cancel(seq: int, wall_time: str, before: int, after: int) -> dict[str, obje
 
 
 def _trade(seq: int, wall_time: str, qty: int) -> dict[str, object]:
-    return {"seq": seq, "ts": _ts(wall_time), "qty": qty, "price_tick": 100}
+    return {
+        "seq": seq,
+        "ts": _ts(wall_time),
+        "qty": qty,
+        "price_tick": 100 * RAW_UNITS_PER_TICK,
+    }
 
 
 def _prestate(cancel_seq: int, order_id: int, spread: int = 2) -> pd.DataFrame:
@@ -90,7 +96,7 @@ def _prestate(cancel_seq: int, order_id: int, spread: int = 2) -> pd.DataFrame:
                 "seq": cancel_seq,
                 "event_leg": "cancel",
                 "action_order_id": order_id,
-                "spread_ticks_pre": spread,
+                "spread_ticks_pre": spread * RAW_UNITS_PER_TICK,
             }
         ]
     )
@@ -322,7 +328,10 @@ def test_component_table_parquet_round_trip_preserves_schema_and_values(tmp_path
     assert tuple(restored.columns) == PAIR_CANDIDATE_CANONICAL_COLUMNS
     assert PAIR_CANDIDATE_COLUMNS == REFERENCE_COLUMNS
     assert_frame_equal(restored, original, check_like=False)
-    assert restored.attrs["pair_candidate_schema_version"] == "pair_candidates_v3"
+    assert (
+        restored.attrs["pair_candidate_schema_version"]
+        == PAIR_CANDIDATE_SCHEMA_VERSION
+    )
 
 
 @pytest.mark.parametrize("p", [0.5, 1.0, 2.0])

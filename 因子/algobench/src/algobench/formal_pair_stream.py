@@ -22,6 +22,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import formal_pairing as pairing
+from .formal_price_units import (
+    PRICE_UNIT_SEMANTICS,
+    QuoteTickMetadata,
+    resolve_quote_tick_metadata,
+)
 
 
 PAIR_STREAM_TELEMETRY_PHASES = (
@@ -193,7 +198,7 @@ class PairStreamSummarySink:
         if self._begun:
             raise RuntimeError("pair stream summary sink has already begun")
         missing = sorted(
-            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V3.names)
+            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V4.names)
             - set(schema.names)
         )
         if missing:
@@ -201,15 +206,30 @@ class PairStreamSummarySink:
         schema_version = str(metadata.get("schema_version", ""))
         if schema_version != pairing.PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError(
-                "pair stream summary requires pair_candidates_v3 batches"
+                f"pair stream summary requires "
+                f"{pairing.PAIR_CANDIDATE_SCHEMA_VERSION} batches"
             )
         self._metadata = dict(metadata)
         self._fingerprint_hasher = hashlib.sha256()
         self._fingerprint_hasher.update(
-            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V3}\0".encode(
+            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}\0".encode(
                 "utf-8"
             )
         )
+        for key in (
+            "price_unit_semantics",
+            "quote_metadata_schema_version",
+            "quote_metadata_hash",
+            "quote_rule_sha256",
+            "raw_units_per_tick",
+        ):
+            if key not in self._metadata:
+                raise ValueError(
+                    f"pair stream fingerprint metadata is missing {key!r}"
+                )
+            self._fingerprint_hasher.update(
+                f"{key}={self._metadata[key]}\0".encode("utf-8")
+            )
         self._begun = True
 
     def consume(self, batch: pa.RecordBatch) -> None:
@@ -249,7 +269,7 @@ class PairStreamSummarySink:
             ),
             replacement_order_ids=self._replacement_order_ids,
             logical_fingerprint=(
-                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V3}:"
+                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}:"
                 f"{self._fingerprint_hasher.hexdigest()}"
             ),
         )
@@ -442,7 +462,7 @@ class _PairSinkDispatcher:
 
 
 class ParquetPairCandidateSink:
-    """Production sink that writes a gated pair_candidates_v3 artifact."""
+    """Production sink that writes the active gated pair artifact."""
 
     _publishes_on_finish = True
     _pair_sink_kind = "parquet"
@@ -480,12 +500,13 @@ class ParquetPairCandidateSink:
             else pairing._unique_staging_path(target)
         )
         missing = sorted(
-            set(pairing.PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS)
+            set(pairing.PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS)
             - set(metadata)
         )
         if missing:
             raise KeyError(
-                f"pair_candidates_v3 stream metadata is missing: {missing}"
+                f"{pairing.PAIR_CANDIDATE_SCHEMA_VERSION} stream metadata "
+                f"is missing: {missing}"
             )
         self._metadata = dict(metadata)
         writer_schema = schema.with_metadata(
@@ -601,6 +622,7 @@ def produce_pair_candidate_stream(
     batch_config: pairing.PairCandidateBatchConfig = pairing.PairCandidateBatchConfig(),
     date: str | None = None,
     code: str | None = None,
+    quote_tick_metadata: QuoteTickMetadata | None = None,
     telemetry_enabled: bool = True,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
@@ -642,6 +664,17 @@ def produce_pair_candidate_stream(
         raise ValueError("pair candidate lifecycle date does not match requested date")
     if code is not None and orders.code and artifact_code != str(code).zfill(6):
         raise ValueError("pair candidate lifecycle code does not match requested code")
+    quote_metadata = quote_tick_metadata or resolve_quote_tick_metadata(
+        date=artifact_date,
+        code=artifact_code,
+    )
+    if (
+        quote_metadata.date != artifact_date
+        or quote_metadata.code != artifact_code
+    ):
+        raise ValueError(
+            "quote tick metadata identity does not match pair candidate stock-day"
+        )
     spread_lookup = pairing._prepare_spread_lookup(event_prestate)
     segment_lookup = pairing._encode_segments(source_events)
     cancels = pairing._flatten_cancel_columns(orders)
@@ -669,6 +702,14 @@ def produce_pair_candidate_stream(
             lifecycle.attrs.get("factor_window_spec_hash", "")
         ),
         "candidate_gate_config_hash": gate_config.config_hash,
+        "price_unit_semantics": PRICE_UNIT_SEMANTICS,
+        "quote_metadata_schema_version": quote_metadata.schema_version,
+        "quote_metadata_hash": quote_metadata.metadata_hash,
+        "quote_rule_sha256": quote_metadata.source_sha256,
+        "raw_units_per_tick": quote_metadata.raw_units_per_tick,
+        "pair_candidate_fingerprint_version": (
+            pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ),
     }
     dispatcher = _PairSinkDispatcher(
         sinks,
@@ -712,7 +753,10 @@ def produce_pair_candidate_stream(
 
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
-        dispatcher.begin(schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V3, metadata=metadata)
+        dispatcher.begin(
+            schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V4,
+            metadata=metadata,
+        )
         prepare_seconds = time.perf_counter() - started
         if not segment_lookup.suspended:
             wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
@@ -749,6 +793,7 @@ def produce_pair_candidate_stream(
                     wall_limit_ns=wall_limit_ns,
                     event_limit=event_limit,
                     candidate_gate_config=gate_config,
+                    quote_tick_metadata=quote_metadata,
                 )
                 basic_rejected_count += candidate.basic_rejected_count
                 segment_rejected_count += candidate.segment_rejected_count

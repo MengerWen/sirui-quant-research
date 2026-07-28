@@ -72,7 +72,7 @@ def _event(
         "etype": etype,
         "code": code,
         "side": side,
-        "price_tick": price_tick,
+        "price_tick": price_tick * 100,
         "qty": qty,
         "order_id": order_id,
         "bid_id": bid_id,
@@ -400,7 +400,7 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     assert calls == {"standardize": 1, "prestate": 1, "lifecycle": 1}
     assert artifacts.lifecycle.attrs["lifecycle_schema_version"] == "lifecycle_v1"
     assert artifacts.event_prestate.attrs["event_prestate_schema_version"] == "event_prestate_v1"
-    assert artifacts.pair_candidates.schema_version == "pair_candidates_v3"
+    assert artifacts.pair_candidates.schema_version == "pair_candidates_v4"
     assert artifacts.pair_candidates.stats.candidate_row_count > 0
     assert set(artifacts.phase_seconds) == set(SHARED_ARTIFACT_PHASES)
     assert all(value >= 0 for value in artifacts.phase_seconds.values())

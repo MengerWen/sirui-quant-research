@@ -93,6 +93,7 @@ def test_non_marketable_limit_replacement_uses_literal_tick_lane():
         replacement_best_opponent_tick_pre=105,
         replacement_effective_price_tick_pre=None,
         limit_price_gate_ticks=2,
+        raw_units_per_tick=1,
     )
     rejected = evaluate_price_gate(
         side="B",
@@ -103,6 +104,7 @@ def test_non_marketable_limit_replacement_uses_literal_tick_lane():
         replacement_best_opponent_tick_pre=105,
         replacement_effective_price_tick_pre=None,
         limit_price_gate_ticks=2,
+        raw_units_per_tick=1,
     )
 
     assert accepted.lane == "limit_tick"
@@ -114,6 +116,48 @@ def test_non_marketable_limit_replacement_uses_literal_tick_lane():
     assert rejected.accepted is False
     assert rejected.distance_ticks == 3
     assert rejected.rejection_reason == "limit_tick_distance_exceeds_gate"
+
+
+def test_raw_price_gap_is_normalized_before_gate_and_marketability() -> None:
+    rejected_at_zero = evaluate_price_gate(
+        side="B",
+        cancel_ord_type="L",
+        replacement_ord_type="L",
+        cancel_price_tick=100000,
+        replacement_price_tick=100100,
+        replacement_best_opponent_tick_pre=100500,
+        replacement_effective_price_tick_pre=None,
+        limit_price_gate_ticks=0,
+        raw_units_per_tick=100,
+    )
+    accepted_at_one = evaluate_price_gate(
+        side="B",
+        cancel_ord_type="L",
+        replacement_ord_type="L",
+        cancel_price_tick=100000,
+        replacement_price_tick=100100,
+        replacement_best_opponent_tick_pre=100500,
+        replacement_effective_price_tick_pre=None,
+        limit_price_gate_ticks=1,
+        raw_units_per_tick=100,
+    )
+    special = evaluate_price_gate(
+        side="B",
+        cancel_ord_type="M",
+        replacement_ord_type="L",
+        cancel_price_tick=100000,
+        replacement_price_tick=100000,
+        replacement_best_opponent_tick_pre=100100,
+        replacement_effective_price_tick_pre=None,
+        limit_price_gate_ticks=1,
+        raw_units_per_tick=100,
+        marketability_theta_ticks=2,
+    )
+    assert rejected_at_zero.distance_ticks == 1
+    assert rejected_at_zero.accepted is False
+    assert accepted_at_one.distance_ticks == 1
+    assert accepted_at_one.accepted is True
+    assert special.marketability == pytest.approx(math.exp(-1 / 2))
 
 
 @pytest.mark.parametrize(
@@ -149,6 +193,7 @@ def test_special_or_marketable_lane_uses_causal_marketability(
         replacement_best_opponent_tick_pre=opponent_tick,
         replacement_effective_price_tick_pre=effective_tick,
         limit_price_gate_ticks=0,
+        raw_units_per_tick=1,
     )
 
     assert result.lane == "special_or_marketable"
@@ -168,6 +213,7 @@ def test_special_lane_fails_closed_when_effective_price_is_unobservable():
         replacement_best_opponent_tick_pre=99,
         replacement_effective_price_tick_pre=None,
         limit_price_gate_ticks=10,
+        raw_units_per_tick=1,
     )
 
     assert result.lane == "special_or_marketable"
@@ -185,6 +231,7 @@ def test_non_marketable_limit_cannot_bypass_an_unconfigured_tick_gate():
         replacement_best_opponent_tick_pre=99,
         replacement_effective_price_tick_pre=None,
         limit_price_gate_ticks=None,
+        raw_units_per_tick=1,
     )
 
     assert result.lane == "limit_tick"

@@ -9,6 +9,7 @@ import math
 from numbers import Integral
 
 from .formal_primitives import marketability
+from .formal_price_units import raw_gap_to_ticks
 
 
 LIMIT_TICK_LANE = "limit_tick"
@@ -151,6 +152,7 @@ def evaluate_price_gate(
     replacement_best_opponent_tick_pre: object | None,
     replacement_effective_price_tick_pre: object | None,
     limit_price_gate_ticks: int | None,
+    raw_units_per_tick: int,
     marketability_theta_ticks: float = 1.0,
 ) -> PriceGateResult:
     """Classify and evaluate the ordinary/special causal price gate."""
@@ -209,6 +211,7 @@ def evaluate_price_gate(
             effective_price_tick_pre=(
                 effective_price if new_kind == "U" else None
             ),
+            tick_size=raw_units_per_tick,
             theta_ticks=marketability_theta_ticks,
         )
         if not math.isfinite(replacement_marketability) or not (
@@ -232,7 +235,11 @@ def evaluate_price_gate(
             LIMIT_TICK_LANE,
             "limit_tick_price_unobservable",
         )
-    distance = abs(replacement_price - old_price)
+    distance = raw_gap_to_ticks(
+        replacement_price - old_price,
+        raw_units_per_tick,
+        absolute=True,
+    )
     if limit_price_gate_ticks is None:
         return PriceGateResult(
             lane=LIMIT_TICK_LANE,

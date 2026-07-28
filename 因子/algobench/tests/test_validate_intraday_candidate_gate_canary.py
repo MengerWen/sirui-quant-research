@@ -49,7 +49,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
     component = pair / "components.parquet"
     frame.to_parquet(component, index=False)
     (pair / "manifest.json").write_text(
-        json.dumps({"artifact_schema_version": "pair_candidates_v3"}),
+        json.dumps({"artifact_schema_version": "pair_candidates_v4"}),
         encoding="utf-8",
     )
     audit = pd.DataFrame(
@@ -72,7 +72,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
         "study_config_sha256": __import__("hashlib").sha256(
             study.read_bytes()
         ).hexdigest(),
-        "pair_schema": "pair_candidates_v3",
+        "pair_schema": "pair_candidates_v4",
         "pair_candidate_window_events": None,
         "candidate_gate": {
             "quantity_gate_fraction": 1.0,

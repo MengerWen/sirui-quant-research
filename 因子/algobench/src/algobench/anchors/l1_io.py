@@ -128,8 +128,8 @@ def sql_instruments_latest(*, end: str) -> str:
 
 def sql_daily_bar(*, start: str, end: str) -> str:
     return (
-        "SELECT order_book_id, `date`, `open`, `close`, `high`, `low`, "
-        "total_turnover, volume, num_trades "
+        "SELECT order_book_id, `date`, prev_close, `open`, `close`, `high`, `low`, "
+        "limit_up, limit_down, total_turnover, volume, num_trades "
         "FROM daily_bar "
         f"WHERE exchange = 'XSHE' AND `date` BETWEEN '{_date(start)}' AND '{_date(end)}' "
         "ORDER BY order_book_id, `date`"

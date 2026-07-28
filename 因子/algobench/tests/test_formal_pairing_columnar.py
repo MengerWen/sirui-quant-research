@@ -22,6 +22,7 @@ from _formal_pairing_reference import (
 
 
 DAY = "2024-01-02"
+RAW_UNITS_PER_TICK = 100
 
 
 def _ts(offset_ms: int) -> pd.Timestamp:
@@ -48,11 +49,11 @@ def _order(
         "submit_ts": _ts(submit_ms),
         "side": side,
         "ord_type": "L",
-        "submit_price_tick": price,
+        "submit_price_tick": price * RAW_UNITS_PER_TICK,
         "submit_qty": qty,
-        "pre_best_bid_tick": 98,
-        "pre_best_ask_tick": 102,
-        "effective_price_tick_pre": price,
+        "pre_best_bid_tick": 98 * RAW_UNITS_PER_TICK,
+        "pre_best_ask_tick": 102 * RAW_UNITS_PER_TICK,
+        "effective_price_tick_pre": price * RAW_UNITS_PER_TICK,
         "trade_events": trades or [],
         "cancel_events": cancels or [],
     }
@@ -75,7 +76,7 @@ def _prestate(cancel_seq: int, order_id: int, spread: float = 2.0) -> pd.DataFra
                 "seq": cancel_seq,
                 "event_leg": "cancel",
                 "action_order_id": order_id,
-                "spread_ticks_pre": spread,
+                "spread_ticks_pre": spread * RAW_UNITS_PER_TICK,
             }
         ]
     )
@@ -137,7 +138,7 @@ def test_frozen_reference_matches_bbb9125_random_small_inputs():
         )
         assert actual["schema_version"].unique().tolist() in (
             [],
-            ["pair_candidates_v3"],
+            [pairing.PAIR_CANDIDATE_SCHEMA_VERSION],
         )
         assert actual["date"].tolist() == expected["date"].tolist()
         assert actual["code"].tolist() == expected["code"].tolist()

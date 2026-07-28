@@ -28,7 +28,7 @@ def test_complete_pair_execution_matrix_is_explicit(
     )
 
     assert isinstance(plan, PairExecutionPlan)
-    assert plan.required_pair_schema_version == "pair_candidates_v3"
+    assert plan.required_pair_schema_version == "pair_candidates_v4"
     training_phase = phase in {"train", "all"}
     assert plan.persist_full_pairs is (
         training_phase and train_mode in {"full", "shadow"}

@@ -206,6 +206,7 @@ def test_cost_cycle_prints_use_configured_window_end():
         {1: lifecycle_row},
         after=pd.Timestamp(f"{DAY} 09:31:00"),
         window_spec=window,
+        raw_units_per_tick=1,
     ) == [(before_end, 100.0, 10.0)]
 
 
@@ -270,11 +271,11 @@ def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):
                 "submit_ts": start,
                 "side": "B",
                 "ord_type": "L",
-                    "submit_price_tick": 100.0,
+                    "submit_price_tick": 10000.0,
                     "submit_qty": 100.0,
-                    "pre_best_bid_tick": 99.0,
-                    "pre_best_ask_tick": 1000.0,
-                    "effective_price_tick_pre": 100.0,
+                    "pre_best_bid_tick": 9900.0,
+                    "pre_best_ask_tick": 100000.0,
+                    "effective_price_tick_pre": 10000.0,
                 "trade_events": [],
                 "cancel_events": [
                     {
@@ -296,11 +297,13 @@ def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):
                     "submit_ts": start + pd.Timedelta(milliseconds=10 + order_id),
                     "side": "B",
                     "ord_type": "L",
-                        "submit_price_tick": 100.0 + order_id,
+                            "submit_price_tick": (100.0 + order_id) * 100.0,
                         "submit_qty": 100.0,
-                        "pre_best_bid_tick": 99.0,
-                        "pre_best_ask_tick": 1000.0,
-                        "effective_price_tick_pre": 100.0 + order_id,
+                            "pre_best_bid_tick": 9900.0,
+                            "pre_best_ask_tick": 100000.0,
+                            "effective_price_tick_pre": (
+                                100.0 + order_id
+                            ) * 100.0,
                     "trade_events": [],
                     "cancel_events": [],
                 }
@@ -309,7 +312,12 @@ def test_scored_pair_batches_are_not_retained_before_local_best(tmp_path):
         ]
     )
     prestate = pd.DataFrame(
-        [{"seq": 10, "event_leg": "cancel", "action_order_id": 1, "spread_ticks_pre": 2.0}]
+            [{
+                "seq": 10,
+                "event_leg": "cancel",
+                "action_order_id": 1,
+                "spread_ticks_pre": 200.0,
+            }]
     )
     store = build_pair_candidate_store(
         lifecycle,
@@ -383,7 +391,7 @@ def _event(
         "etype": etype,
         "code": CODE,
         "side": side,
-        "price_tick": price_tick,
+        "price_tick": price_tick * 100,
         "qty": qty,
         "order_id": order_id,
         "bid_id": bid_id,
@@ -535,7 +543,7 @@ def test_scorer_known_order_vectors_and_three_aggregation_answers(
         scores,
         observable_column="observable_for_known_answer",
         coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
-        price_tick_scale=1.0,
+            price_tick_scale=100.0,
     )
     # Hand calculation: q=(100,200), amount=(100*102,200*100).
     expected_count = (score_1 + score_2) / 2.0
@@ -563,7 +571,7 @@ def test_one_shot_taker_known_answer_and_three_aggregation_answers():
         scores,
         observable_column="observable_for_known_answer",
         coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
-        price_tick_scale=1.0,
+        price_tick_scale=100.0,
     )
     assert result.share_count == pytest.approx(expected)
     assert result.share_qty == pytest.approx(expected)

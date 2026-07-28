@@ -1,0 +1,44 @@
+schema_version: formal_quote_tick_rule_catalog_v1
+catalog_id: szse_quote_tick_rules_v1
+price_unit_semantics: normalized_quote_tick_v1
+rules:
+  - exchange: XSHE
+    security_type: A股
+    effective_start: "2023-04-10"
+    effective_end: "2026-07-05"
+    minimum_quote_increment: "0.01"
+    currency: CNY
+    price_scale: 10000
+    expected_raw_units_per_tick: 100
+    source_title: 深圳证券交易所交易规则（2023年修订）
+    source_notice_date: "2023-02-17"
+    source_notice_id: 深证上〔2023〕98号
+    source_url: https://docs.static.szse.cn/www/lawrules/rule/stock/trade/W020230217564423808793.pdf
+    archive_url: https://web.archive.org/web/20260116100725id_/http://docs.static.szse.cn/www/lawrules/index/rule/W020230217564423808793.pdf
+    archive_capture_timestamp: "2026-01-16T10:07:25Z"
+    archive_wayback_digest: K7HEG6VII757DG3JCQGZGI57CBFUN3FA
+    document_pages: 39
+    document_bytes: 620843
+    document_sha256: 7018114a6e11deb239c2a72e71e49defc6e8841b3e2c093b3bbf809282c67222
+    rule_clause: 3.3.11
+    related_clauses: [3.3.12, 3.3.15, 3.3.16, 3.3.18, 3.3.19]
+  - exchange: XSHE
+    security_type: A股
+    effective_start: "2026-07-06"
+    effective_end: null
+    minimum_quote_increment: "0.01"
+    currency: CNY
+    price_scale: 10000
+    expected_raw_units_per_tick: 100
+    source_title: 深圳证券交易所交易规则（2026年修订）
+    source_notice_date: "2026-04-24"
+    source_notice_id: 深证上〔2026〕551号
+    source_url: https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf
+    archive_url: null
+    archive_capture_timestamp: null
+    archive_wayback_digest: null
+    document_pages: 40
+    document_bytes: 282084
+    document_sha256: 9b66f8b0db70f84a25ef1ccb4ee2351001724e408117552d75f6d8993483c586
+    rule_clause: 3.3.11
+    related_clauses: [3.3.12, 3.3.15, 3.3.16, 3.3.18, 3.3.19]

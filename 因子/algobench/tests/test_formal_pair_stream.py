@@ -29,6 +29,7 @@ from algobench.formal_pairing import (
 
 
 DAY = "2024-01-02"
+RAW_UNITS_PER_TICK = 100
 
 
 def _ts(milliseconds: int) -> pd.Timestamp:
@@ -49,11 +50,11 @@ def _inputs(replacements: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "submit_ts": _ts(0),
                 "side": "B",
                 "ord_type": "L",
-                "submit_price_tick": 100.0,
+                "submit_price_tick": 100.0 * RAW_UNITS_PER_TICK,
                 "submit_qty": 100.0,
-                "pre_best_bid_tick": 99.0,
-                "pre_best_ask_tick": 1000.0,
-                "effective_price_tick_pre": 100.0,
+                "pre_best_bid_tick": 99.0 * RAW_UNITS_PER_TICK,
+                "pre_best_ask_tick": 1000.0 * RAW_UNITS_PER_TICK,
+                "effective_price_tick_pre": 100.0 * RAW_UNITS_PER_TICK,
                 "trade_events": [],
                 "cancel_events": [
                     {
@@ -75,11 +76,15 @@ def _inputs(replacements: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
                     "submit_ts": _ts(10 + order_id),
                     "side": "B",
                     "ord_type": "L",
-                    "submit_price_tick": 100.0 + order_id,
+                    "submit_price_tick": (
+                        100.0 + order_id
+                    ) * RAW_UNITS_PER_TICK,
                     "submit_qty": 50.0 + order_id,
-                    "pre_best_bid_tick": 99.0,
-                    "pre_best_ask_tick": 1000.0,
-                    "effective_price_tick_pre": 100.0 + order_id,
+                    "pre_best_bid_tick": 99.0 * RAW_UNITS_PER_TICK,
+                    "pre_best_ask_tick": 1000.0 * RAW_UNITS_PER_TICK,
+                    "effective_price_tick_pre": (
+                        100.0 + order_id
+                    ) * RAW_UNITS_PER_TICK,
                     "trade_events": [],
                     "cancel_events": [],
                 }
@@ -93,7 +98,7 @@ def _inputs(replacements: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "seq": 10,
                 "event_leg": "cancel",
                 "action_order_id": 1,
-                "spread_ticks_pre": 2.0,
+                "spread_ticks_pre": 2.0 * RAW_UNITS_PER_TICK,
             }
         ]
     )
@@ -409,6 +414,26 @@ def test_summary_matches_parquet_without_creating_an_artifact(tmp_path):
     assert result.telemetry.sinks["summary"]["instance_count"] == 1
     assert result.telemetry.sinks["summary"]["consume_rows"] == 7
     assert result.stats.fingerprint_seconds >= 0.0
+    store.close()
+
+
+def test_v4_fingerprint_binds_quote_metadata_identity(tmp_path):
+    lifecycle, prestate = _inputs(replacements=1)
+    store = build_pair_candidate_store(
+        lifecycle,
+        prestate,
+        staging_path=tmp_path / "pairs.parquet",
+    )
+    frame = store.to_frame(
+        include_derived=True,
+        include_file_metadata=True,
+    )
+    original = pair_candidate_fingerprint(frame)
+    altered = frame.copy()
+    altered.attrs.update(frame.attrs)
+    altered.attrs["pair_candidate_quote_metadata_hash"] = "f" * 64
+
+    assert pair_candidate_fingerprint(altered) != original
     store.close()
 
 

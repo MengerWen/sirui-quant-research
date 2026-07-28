@@ -197,7 +197,10 @@ class GateCalibrationCandidateSink(PairCandidateSink):
         if self._writer is not None or self._target is not None:
             raise RuntimeError("gate calibration sink has already begun")
         if str(metadata.get("schema_version", "")) != PAIR_CANDIDATE_SCHEMA_VERSION:
-            raise ValueError("gate calibration sink requires pair_candidates_v3 batches")
+            raise ValueError(
+                f"gate calibration sink requires "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION} batches"
+            )
         missing = sorted(set(PAIR_CANDIDATE_ARROW_SCHEMA_V3.names) - set(schema.names))
         if missing:
             raise KeyError(f"pair stream is missing gate calibration fields: {missing}")

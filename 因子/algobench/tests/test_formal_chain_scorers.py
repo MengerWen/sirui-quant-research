@@ -87,7 +87,7 @@ def _aggressive_trade(
         "seq": seq,
         "ts": ts,
         "qty": qty,
-        "price_tick": 101,
+        "price_tick": 10100,
         "formal_aggressor_determined": True,
         "formal_aggressor_order_id": order_id,
         "formal_aggressor_side": "B",
@@ -120,7 +120,7 @@ def _life(
         "submit_ts": ts,
         "side": side,
         "ord_type": "L",
-        "submit_price_tick": price,
+        "submit_price_tick": price * 100,
         "submit_qty": qty,
         "trade_events": trades,
         "cancel_events": cancels,
@@ -250,8 +250,8 @@ def _chain_artifacts(
                 terminal_ts=terminal,
             )
         )
-        best_bid = 99 + offset
-        best_ask = 101 + offset
+        best_bid = (99 + offset) * 100
+        best_ask = (101 + offset) * 100
         prestates.append(
             {
                 "event_leg": "order",
@@ -371,8 +371,8 @@ def _active_artifacts(intervals: list[float], recent_trade_qty: list[float]) -> 
                 "action_order_id": order_id,
                 "seq": seq,
                 "ts": submit_ts,
-                "best_bid_tick_pre": 99,
-                "best_ask_tick_pre": 100,
+                "best_bid_tick_pre": 9900,
+                "best_ask_tick_pre": 10000,
                 "opponent_depth_topn_pre": 100.0,
                 "recent_trade_qty_pre": recent_qty,
                 "qty_ahead_pre": 0.0,
@@ -455,10 +455,10 @@ def _cost_cycle_artifacts(actual_price: int) -> SharedArtifacts:
     lifecycle = artifacts.lifecycle.copy(deep=True)
     tail = lifecycle["order_id"].eq(2)
     trade = dict(lifecycle.loc[tail, "trade_events"].iloc[0][0])
-    trade["price_tick"] = actual_price
+    trade["price_tick"] = actual_price * 100
     lifecycle.at[lifecycle.index[tail][0], "trade_events"] = [trade]
     reference_trade = _aggressive_trade(99, 5, _ts(5.0), 100)
-    reference_trade["price_tick"] = 105
+    reference_trade["price_tick"] = 10500
     reference = _life(
         99,
         4,
@@ -470,10 +470,10 @@ def _cost_cycle_artifacts(actual_price: int) -> SharedArtifacts:
     lifecycle = pd.concat([lifecycle, pd.DataFrame([reference])], ignore_index=True)
     prestate = artifacts.event_prestate.copy()
     cancel = prestate["event_leg"].eq("cancel") & prestate["action_order_id"].eq(1)
-    prestate.loc[cancel, "best_bid_tick_pre"] = 99.0
-    prestate.loc[cancel, "best_ask_tick_pre"] = 101.0
-    prestate.loc[cancel, "microprice_tick_pre"] = 100.0
-    prestate.loc[cancel, "spread_ticks_pre"] = 2.0
+    prestate.loc[cancel, "best_bid_tick_pre"] = 9900.0
+    prestate.loc[cancel, "best_ask_tick_pre"] = 10100.0
+    prestate.loc[cancel, "microprice_tick_pre"] = 10000.0
+    prestate.loc[cancel, "spread_ticks_pre"] = 200.0
     return SharedArtifacts(
         **{
             **artifacts.__dict__,
