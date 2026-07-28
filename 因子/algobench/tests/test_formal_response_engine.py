@@ -198,7 +198,7 @@ def test_strength_storage_selection_uses_exact_float64_retained_bytes():
 def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     base = _empty_artifacts()
     action = pd.Timestamp("2024-01-02 09:30:00.300000000")
-    event_count = 260
+    event_count = 256
     strength_column = MARKET_IMPACT_STRENGTH_COLUMNS[0]
     rows = []
     strengths = np.linspace(0.01, 0.99, event_count)
@@ -217,7 +217,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
             ),
             "shock_event_pos": position,
             "shock_etype": "order",
-            "trigger_order_ids": (7,) if position == 200 else (),
+            "trigger_order_ids": (7,) if position == 50 else (),
             **{
                 column: (
                     float(strengths[position])
@@ -337,7 +337,8 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         plan=plan,
         execution_mode="optimized",
     )
-    baseline._time_weighted_event_maxima = {}
+    baseline._time_weighted_node_maxima = {}
+    baseline._time_weighted_node_argmax = {}
     baseline._time_weighted_origins = {}
     baseline_result = baseline.evaluate(None, {signature: frame})[identity]
     compare_response_batches_exact(
@@ -350,7 +351,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     consistency = 0.8 * (1.0 - math.exp(-1.0))
     candidates = []
     for position in range(event_count):
-        if position == 200:
+        if position == 50:
             continue
         time_score = time_kernels(
             rows[position * 2]["shock_ts"],
@@ -396,19 +397,17 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     assert (
         evaluator.telemetry()["response_time_weighted_bound_bytes"] > 0
     )
-    weighted_tree = evaluator._time_weighted_event_maxima[kernel]
-    assert weighted_tree.dtype == np.float32
-    assert not weighted_tree.flags.writeable
+    assert evaluator._time_weighted_node_argmax[kernel].dtype == np.int32
+    assert not evaluator._time_weighted_node_argmax[kernel].flags.writeable
     assert (
-        evaluator.telemetry()["response_time_weighted_bound_bytes"]
-        + context.response.block_index.actual_block_tree_bytes
-        <= context.response.block_index.index_budget_bytes
+        evaluator.telemetry()[
+            "response_time_weighted_argmax_leaf_scans"
+        ]
+        > 0
     )
     assert (
-        evaluator.telemetry()["response_time_weighted_leaf_scans"] > 0
-    )
-    assert (
-        evaluator.telemetry()["response_time_weighted_leaf_scans"] <= 8
+        evaluator.telemetry()["response_block_impacts_scanned"]
+        <= baseline.telemetry()["response_block_impacts_scanned"] // 4
     )
 
 

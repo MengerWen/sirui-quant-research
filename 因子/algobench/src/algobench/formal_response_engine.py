@@ -32,7 +32,7 @@ _MISSING = object()
 RESPONSE_EXECUTION_MODES = frozenset(
     {"legacy", "fused_scan", "optimized"}
 )
-DEFAULT_RESPONSE_BLOCK_SIZE = 128
+DEFAULT_RESPONSE_BLOCK_SIZE = 32
 DEFAULT_RESPONSE_INDEX_BUDGET_BYTES = 64 * 1024 * 1024
 _AUDIT_TOP_K = 8
 _IMPACT_COMMON_NUMERIC_COLUMNS = (
@@ -1867,9 +1867,10 @@ class ResponseBatchEvaluator:
             for position, column in enumerate(index.rule_columns)
         }
         (
-            self._time_weighted_event_maxima,
+            self._time_weighted_node_maxima,
+            self._time_weighted_node_argmax,
             self._time_weighted_origins,
-        ) = self._build_time_weighted_event_bounds()
+        ) = self._build_time_weighted_node_bounds()
         self._telemetry: dict[str, object] = {
             "response_execution_mode": mode,
             "response_code": context.code,
@@ -1895,9 +1896,6 @@ class ResponseBatchEvaluator:
             "response_block_nodes_pruned": 0,
             "response_block_leaf_scans": 0,
             "response_block_impacts_scanned": 0,
-            "response_time_weighted_nodes_pushed": 0,
-            "response_time_weighted_nodes_pruned": 0,
-            "response_time_weighted_leaf_scans": 0,
             "response_block_fused_fallbacks": 0,
             "response_block_fused_fallback_seconds": 0.0,
             "response_block_fallback_reasons": {},
@@ -1924,14 +1922,20 @@ class ResponseBatchEvaluator:
                 index.projected_topk_tree_bytes_int64
             ),
             "response_time_weighted_bound_kernel_count": len(
-                self._time_weighted_event_maxima
+                self._time_weighted_node_maxima
             ),
             "response_time_weighted_bound_bytes": int(
                 sum(
                     values.nbytes
-                    for values in self._time_weighted_event_maxima.values()
+                    for values in self._time_weighted_node_maxima.values()
+                )
+                + sum(
+                    values.nbytes
+                    for values in self._time_weighted_node_argmax.values()
                 )
             ),
+            "response_time_weighted_argmax_leaf_scans": 0,
+            "response_time_weighted_argmax_fallbacks": 0,
             "response_strength_nonzero_count_by_rule": {
                 column: int(
                     (
@@ -1988,18 +1992,19 @@ class ResponseBatchEvaluator:
             ),
         }
 
-    def _build_time_weighted_event_bounds(
+    def _build_time_weighted_node_bounds(
         self,
     ) -> tuple[
         dict[ResponseKernelSignature, np.ndarray],
+        dict[ResponseKernelSignature, np.ndarray],
         dict[ResponseKernelSignature, tuple[int, int]],
     ]:
-        """Build bounded event trees for the separable formal ``p=1`` kernel."""
+        """Build tight block bounds and exact aligned-time leaf winners."""
 
         response = self.context.response
         index = response.block_index
         if not index.enabled or response.event_count == 0:
-            return {}, {}
+            return {}, {}, {}
         kernels = tuple(
             dict.fromkeys(
                 group.kernel_signature
@@ -2008,31 +2013,27 @@ class ResponseBatchEvaluator:
             )
         )
         if not kernels:
-            return {}, {}
+            return {}, {}, {}
+        timestamps_ns = response.shock_timestamps.view(np.int64)
         timestamps_us = (
-            response.shock_timestamps.view(np.int64) // 1_000
+            timestamps_ns // 1_000
+        )
+        timestamps_microsecond_aligned = bool(
+            np.all(timestamps_ns % 1_000 == 0)
         )
         sequences = response.shock_sequences
-        # Anchor at the latest shock so stored exponents stay non-positive
-        # and the float32 upper-bound tree cannot overflow.
-        origin_us = int(timestamps_us[-1])
-        origin_seq = int(sequences[-1])
-        leaf_capacity = _next_power_of_two(response.event_count)
-        event_node_count = 2 * leaf_capacity
-        projected_bytes = int(
-            len(kernels)
-            * 2
-            * len(index.rule_columns)
-            * event_node_count
-            * np.dtype(np.float32).itemsize
+        origin_us = int(timestamps_us[0])
+        origin_seq = int(sequences[0])
+        block_count = index.block_count
+        leaf_capacity = (index.node_count + 1) // 2
+        leaf_start = leaf_capacity - 1
+        block_starts = index.block_offsets[:-1].astype(
+            np.int64, copy=False
         )
-        available_budget = max(
-            index.index_budget_bytes - index.actual_block_tree_bytes,
-            0,
-        )
-        if projected_bytes > available_budget:
-            return {}, {}
         maxima_by_kernel: dict[
+            ResponseKernelSignature, np.ndarray
+        ] = {}
+        argmax_by_kernel: dict[
             ResponseKernelSignature, np.ndarray
         ] = {}
         origins: dict[ResponseKernelSignature, tuple[int, int]] = {}
@@ -2051,13 +2052,15 @@ class ResponseBatchEvaluator:
             shock_weight = np.exp(shock_exponent)
             if np.any(~np.isfinite(shock_weight)):
                 continue
-            maxima = np.zeros(
-                (
-                    2,
-                    len(index.rule_columns),
-                    event_node_count,
+            maxima = np.zeros_like(index.node_max_strength)
+            argmax = np.full(
+                maxima.shape,
+                -1,
+                dtype=(
+                    np.int32
+                    if response.event_count <= np.iinfo(np.int32).max
+                    else np.int64
                 ),
-                dtype=np.float32,
             )
             for rule_position, column in enumerate(index.rule_columns):
                 dense = response.strengths[column].to_dense()
@@ -2069,30 +2072,69 @@ class ResponseBatchEvaluator:
                         ]
                         * shock_weight
                     )
-                    bounded = weighted.astype(np.float32)
-                    np.nextafter(
-                        bounded,
-                        np.float32(math.inf),
-                        out=bounded,
-                        where=weighted > 0.0,
+                    block_maxima = np.maximum.reduceat(
+                        weighted, block_starts
                     )
                     maxima[
                         side_position,
                         rule_position,
-                        leaf_capacity : (
-                            leaf_capacity + response.event_count
-                        ),
-                    ] = bounded
-            for node in range(leaf_capacity - 1, 0, -1):
-                left = node * 2
-                maxima[:, :, node] = np.maximum(
-                    maxima[:, :, left],
-                    maxima[:, :, left + 1],
+                        leaf_start : leaf_start + block_count,
+                    ] = block_maxima
+                    if timestamps_microsecond_aligned:
+                        padded = np.full(
+                            block_count * index.block_size,
+                            -math.inf,
+                            dtype=np.float64,
+                        )
+                        padded[: response.event_count] = weighted
+                        block_values = padded.reshape(
+                            block_count,
+                            index.block_size,
+                        )
+                        # Reverse each block before argmax so an exact tie
+                        # selects the latest strictly increasing shock seq.
+                        local = (
+                            index.block_size
+                            - 1
+                            - np.argmax(
+                                block_values[:, ::-1],
+                                axis=1,
+                            )
+                        )
+                        valid = block_maxima > 0.0
+                        leaf_positions = argmax[
+                            side_position,
+                            rule_position,
+                            leaf_start : leaf_start + block_count,
+                        ]
+                        leaf_positions[valid] = (
+                            block_starts[valid] + local[valid]
+                        )
+            for node in range(leaf_start - 1, -1, -1):
+                left = node * 2 + 1
+                right = left + 1
+                left_values = maxima[:, :, left]
+                right_values = maxima[:, :, right]
+                choose_right = right_values >= left_values
+                maxima[:, :, node] = np.where(
+                    choose_right,
+                    right_values,
+                    left_values,
                 )
+                if timestamps_microsecond_aligned:
+                    argmax[:, :, node] = np.where(
+                        choose_right,
+                        argmax[:, :, right],
+                        argmax[:, :, left],
+                    )
+            maxima = np.nextafter(maxima, math.inf)
             maxima.setflags(write=False)
+            argmax.setflags(write=False)
             maxima_by_kernel[kernel] = maxima
+            if timestamps_microsecond_aligned:
+                argmax_by_kernel[kernel] = argmax
             origins[kernel] = (origin_us, origin_seq)
-        return maxima_by_kernel, origins
+        return maxima_by_kernel, argmax_by_kernel, origins
 
     @property
     def local_best_scores(self) -> np.ndarray:
@@ -2120,7 +2162,11 @@ class ResponseBatchEvaluator:
             self._local_best.retained_bytes()
             + sum(
                 values.nbytes
-                for values in self._time_weighted_event_maxima.values()
+                for values in self._time_weighted_node_maxima.values()
+            )
+            + sum(
+                values.nbytes
+                for values in self._time_weighted_node_argmax.values()
             )
             + (
                 0
@@ -2480,6 +2526,8 @@ class ResponseBatchEvaluator:
                 candidate_state=candidate_state,
                 edge_position=edge_position,
                 side=str(sides[edge_position]),
+                cancel_id=cancel_id,
+                replacement_id=replacement_id,
                 action_seq=action_seq,
                 action_ts_ns=action_ts_ns,
             )
@@ -2677,6 +2725,8 @@ class ResponseBatchEvaluator:
         candidate_state: ResponseCandidateState,
         edge_position: int,
         side: str,
+        cancel_id: int,
+        replacement_id: int,
         action_seq: int,
         action_ts_ns: int,
     ) -> Iterator[range]:
@@ -2704,24 +2754,6 @@ class ResponseBatchEvaluator:
         right = int(impact_positions.stop)
         if left >= right:
             return
-        side_position = 0 if side == "B" else 1 if side == "S" else -1
-        if side_position >= 0 and all(
-            self.compute_groups[group_position].kernel_signature
-            in self._time_weighted_event_maxima
-            for group_position in query_groups
-        ):
-            yield from self._time_weighted_event_position_chunks(
-                left=left,
-                right=right,
-                query_groups=query_groups,
-                consistencies_by_group=consistencies_by_group,
-                candidate_state=candidate_state,
-                edge_position=edge_position,
-                side_position=side_position,
-                action_seq=action_seq,
-                action_ts_ns=action_ts_ns,
-            )
-            return
         size = index.block_size
         first_full_block = (left + size - 1) // size
         last_full_block = right // size
@@ -2736,6 +2768,7 @@ class ResponseBatchEvaluator:
             yield range(right_partial_start, right)
         if first_full_block >= last_full_block:
             return
+        side_position = 0 if side == "B" else 1 if side == "S" else -1
         if side_position < 0:
             self._record_block_fallback("unsupported_side")
             fallback_started = time.perf_counter()
@@ -2823,10 +2856,36 @@ class ResponseBatchEvaluator:
                 ) + 1
                 block = int(index.node_left_block[node])
                 if block < index.block_count:
-                    yield range(
-                        int(index.block_offsets[block]),
-                        int(index.block_offsets[block + 1]),
+                    leaf_positions = self._time_weighted_leaf_positions(
+                        node=node,
+                        query_groups=query_groups,
+                        side_position=side_position,
+                        cancel_id=cancel_id,
+                        replacement_id=replacement_id,
+                        action_ts_ns=action_ts_ns,
                     )
+                    if leaf_positions is None:
+                        self._telemetry[
+                            "response_time_weighted_argmax_fallbacks"
+                        ] = int(
+                            self._telemetry[
+                                "response_time_weighted_argmax_fallbacks"
+                            ]
+                        ) + 1
+                        yield range(
+                            int(index.block_offsets[block]),
+                            int(index.block_offsets[block + 1]),
+                        )
+                    else:
+                        self._telemetry[
+                            "response_time_weighted_argmax_leaf_scans"
+                        ] = int(
+                            self._telemetry[
+                                "response_time_weighted_argmax_leaf_scans"
+                            ]
+                        ) + 1
+                        for position in leaf_positions:
+                            yield range(position, position + 1)
                 continue
             for child in (left_child, left_child + 1):
                 if (
@@ -2874,261 +2933,55 @@ class ResponseBatchEvaluator:
                     self._telemetry["response_block_nodes_pushed"]
                 ) + 1
 
-    def _time_weighted_event_position_chunks(
-        self,
-        *,
-        left: int,
-        right: int,
-        query_groups: tuple[int, ...],
-        consistencies_by_group: Mapping[int, tuple[float, ...]],
-        candidate_state: ResponseCandidateState,
-        edge_position: int,
-        side_position: int,
-        action_seq: int,
-        action_ts_ns: int,
-    ) -> Iterator[range]:
-        first_tree = self._time_weighted_event_maxima[
-            self.compute_groups[query_groups[0]].kernel_signature
-        ]
-        leaf_capacity = first_tree.shape[-1] // 2
-        selected_nodes: list[int] = []
-        range_left = int(left) + leaf_capacity
-        range_right = int(right) + leaf_capacity
-        while range_left < range_right:
-            if range_left & 1:
-                selected_nodes.append(range_left)
-                range_left += 1
-            if range_right & 1:
-                range_right -= 1
-                selected_nodes.append(range_right)
-            range_left //= 2
-            range_right //= 2
-        group_upper_cache: dict[tuple[int, int], float] = {}
-        action_upper_cache = {
-            kernel: self._time_weighted_action_upper(
-                kernel,
-                action_seq=action_seq,
-                action_ts_ns=action_ts_ns,
-            )
-            for kernel in {
-                self.compute_groups[group_position].kernel_signature
-                for group_position in query_groups
-            }
-        }
-        if any(
-            not math.isfinite(value)
-            for value in action_upper_cache.values()
-        ):
-            self._record_block_fallback("unsafe_time_weighted_bound")
-            yield range(left, right)
-            return
-        heap: list[tuple[float, int]] = []
-        for node in selected_nodes:
-            upper = self._time_weighted_event_node_upper(
-                node=node,
-                query_groups=query_groups,
-                consistencies_by_group=consistencies_by_group,
-                side_position=side_position,
-                action_upper_cache=action_upper_cache,
-                group_upper_cache=group_upper_cache,
-            )
-            heapq.heappush(heap, (-upper, node))
-            self._telemetry["response_time_weighted_nodes_pushed"] = int(
-                self._telemetry["response_time_weighted_nodes_pushed"]
-            ) + 1
-            self._telemetry["response_block_nodes_pushed"] = int(
-                self._telemetry["response_block_nodes_pushed"]
-            ) + 1
-        while heap:
-            _, node = heapq.heappop(heap)
-            if self._time_weighted_event_node_is_prunable(
-                node=node,
-                query_groups=query_groups,
-                consistencies_by_group=consistencies_by_group,
-                candidate_state=candidate_state,
-                edge_position=edge_position,
-                side_position=side_position,
-                action_upper_cache=action_upper_cache,
-                group_upper_cache=group_upper_cache,
-            ):
-                self._telemetry[
-                    "response_time_weighted_nodes_pruned"
-                ] = int(
-                    self._telemetry[
-                        "response_time_weighted_nodes_pruned"
-                    ]
-                ) + 1
-                self._telemetry["response_block_nodes_pruned"] = int(
-                    self._telemetry["response_block_nodes_pruned"]
-                ) + 1
-                continue
-            if node >= leaf_capacity:
-                position = node - leaf_capacity
-                if position < self.context.response.event_count:
-                    self._telemetry[
-                        "response_time_weighted_leaf_scans"
-                    ] = int(
-                        self._telemetry[
-                            "response_time_weighted_leaf_scans"
-                        ]
-                    ) + 1
-                    self._telemetry["response_block_leaf_scans"] = int(
-                        self._telemetry["response_block_leaf_scans"]
-                    ) + 1
-                    yield range(position, position + 1)
-                continue
-            for child in (node * 2, node * 2 + 1):
-                upper = self._time_weighted_event_node_upper(
-                    node=child,
-                    query_groups=query_groups,
-                    consistencies_by_group=consistencies_by_group,
-                    side_position=side_position,
-                    action_upper_cache=action_upper_cache,
-                    group_upper_cache=group_upper_cache,
-                )
-                heapq.heappush(heap, (-upper, child))
-                self._telemetry[
-                    "response_time_weighted_nodes_pushed"
-                ] = int(
-                    self._telemetry[
-                        "response_time_weighted_nodes_pushed"
-                    ]
-                ) + 1
-                self._telemetry["response_block_nodes_pushed"] = int(
-                    self._telemetry["response_block_nodes_pushed"]
-                ) + 1
-
-    def _time_weighted_action_upper(
-        self,
-        kernel: ResponseKernelSignature,
-        *,
-        action_seq: int,
-        action_ts_ns: int,
-    ) -> float:
-        origin_us, origin_seq = self._time_weighted_origins[kernel]
-        action_exponent = -0.5 * (
-            (
-                (
-                    (int(action_ts_ns) // 1_000)
-                    - origin_us
-                )
-                * 1e-6
-                / kernel.theta_wall_seconds
-            )
-            + (
-                (int(action_seq) - origin_seq)
-                / kernel.theta_events
-            )
-        )
-        # ``Timedelta.total_seconds`` floors a positive ns distance to
-        # microseconds. Relative timestamp floors can differ by one
-        # microsecond, so this extra term is a conservative exact bound.
-        action_exponent += 0.5e-6 / kernel.theta_wall_seconds
-        # Formal event distance is ``max(action_seq-shock_seq-1, 0)``.
-        # Response windows only contain strictly earlier shock sequences.
-        action_exponent += 0.5 / kernel.theta_events
-        action_exponent += 1e-12
-        return math.nextafter(math.exp(action_exponent), math.inf)
-
-    def _time_weighted_event_node_upper(
+    def _time_weighted_leaf_positions(
         self,
         *,
         node: int,
         query_groups: tuple[int, ...],
-        consistencies_by_group: Mapping[int, tuple[float, ...]],
         side_position: int,
-        action_upper_cache: Mapping[ResponseKernelSignature, float],
-        group_upper_cache: dict[tuple[int, int], float],
-    ) -> float:
-        return max(
-            (
-                self._time_weighted_event_group_upper(
-                    node=node,
-                    group_position=group_position,
-                    consistencies=consistencies_by_group[group_position],
-                    side_position=side_position,
-                    action_upper_cache=action_upper_cache,
-                    group_upper_cache=group_upper_cache,
-                )
-                for group_position in query_groups
-            ),
-            default=0.0,
-        )
+        cancel_id: int,
+        replacement_id: int,
+        action_ts_ns: int,
+    ) -> tuple[int, ...] | None:
+        """Return exact p=1 block winners, or fail closed to a block scan."""
 
-    def _time_weighted_event_node_is_prunable(
-        self,
-        *,
-        node: int,
-        query_groups: tuple[int, ...],
-        consistencies_by_group: Mapping[int, tuple[float, ...]],
-        candidate_state: ResponseCandidateState,
-        edge_position: int,
-        side_position: int,
-        action_upper_cache: Mapping[ResponseKernelSignature, float],
-        group_upper_cache: dict[tuple[int, int], float],
-    ) -> bool:
+        if int(action_ts_ns) % 1_000 != 0:
+            return None
+        response = self.context.response
+        positions: set[int] = set()
         for group_position in query_groups:
-            upper = self._time_weighted_event_group_upper(
-                node=node,
-                group_position=group_position,
-                consistencies=consistencies_by_group[group_position],
-                side_position=side_position,
-                action_upper_cache=action_upper_cache,
-                group_upper_cache=group_upper_cache,
+            group = self.compute_groups[group_position]
+            argmax = self._time_weighted_node_argmax.get(
+                group.kernel_signature
             )
-            current = float(
-                candidate_state.score[group_position, edge_position]
-            )
-            if not should_prune_response_output(current, upper):
-                return False
-        return True
-
-    def _time_weighted_event_group_upper(
-        self,
-        *,
-        node: int,
-        group_position: int,
-        consistencies: tuple[float, ...],
-        side_position: int,
-        action_upper_cache: Mapping[ResponseKernelSignature, float],
-        group_upper_cache: dict[tuple[int, int], float],
-    ) -> float:
-        cache_key = (int(node), int(group_position))
-        cached = group_upper_cache.get(cache_key)
-        if cached is not None:
-            return cached
-        group = self.compute_groups[group_position]
-        kernel = group.kernel_signature
-        weighted_maxima = self._time_weighted_event_maxima[kernel]
-        best = 0.0
-        for rule, consistency_upper in zip(
-            group.rule_specs,
-            consistencies,
-            strict=True,
-        ):
-            rule_position = self._index_rule_positions.get(
-                rule.strength_column
-            )
-            if rule_position is None:
-                group_upper_cache[cache_key] = math.nan
-                return math.nan
-            upper = upward_score_product_bound(
-                float(
-                    weighted_maxima[
+            if argmax is None:
+                return None
+            for rule in group.rule_specs:
+                rule_position = self._index_rule_positions.get(
+                    rule.strength_column
+                )
+                if rule_position is None:
+                    return None
+                position = int(
+                    argmax[
                         side_position,
                         rule_position,
-                        node,
+                        int(node),
                     ]
-                ),
-                action_upper_cache[kernel],
-                consistency_upper,
-            )
-            if not math.isfinite(upper):
-                group_upper_cache[cache_key] = math.nan
-                return math.nan
-            best = max(best, upper)
-        group_upper_cache[cache_key] = best
-        return best
+                )
+                if position < 0:
+                    continue
+                triggers = response.trigger_ids_at(position)
+                if np.any(triggers == int(cancel_id)) or np.any(
+                    triggers == int(replacement_id)
+                ):
+                    return None
+                positions.add(position)
+        # Scanning the union is exact because p=1 is separable when both
+        # action and shock timestamps have microsecond precision. Each rule's
+        # score differs from its stored weighted value only by one positive
+        # action/consistency scalar.
+        return tuple(sorted(positions))
 
     def _node_is_prunable(
         self,
@@ -3238,6 +3091,66 @@ class ResponseBatchEvaluator:
         kernel = self.compute_groups[
             group_position
         ].kernel_signature
+        weighted_maxima = self._time_weighted_node_maxima.get(kernel)
+        if weighted_maxima is not None:
+            origin_us, origin_seq = self._time_weighted_origins[kernel]
+            action_exponent = -0.5 * (
+                (
+                    (
+                        (int(action_ts_ns) // 1_000)
+                        - origin_us
+                    )
+                    * 1e-6
+                    / kernel.theta_wall_seconds
+                )
+                + (
+                    (int(action_seq) - origin_seq)
+                    / kernel.theta_events
+                )
+            )
+            # ``Timedelta.total_seconds`` floors a positive ns distance to
+            # microseconds. Relative timestamp floors can differ by one
+            # microsecond, so this extra term is a conservative exact bound.
+            action_exponent += (
+                0.5e-6 / kernel.theta_wall_seconds
+            )
+            # Formal event distance is ``max(action_seq-shock_seq-1, 0)``.
+            # Response windows only contain strictly earlier shock sequences.
+            action_exponent += 0.5 / kernel.theta_events
+            action_exponent += 1e-12
+            action_upper = math.nextafter(
+                math.exp(action_exponent), math.inf
+            )
+            best = 0.0
+            group = self.compute_groups[group_position]
+            for rule, consistency_upper in zip(
+                group.rule_specs,
+                consistencies,
+                strict=True,
+            ):
+                rule_position = self._index_rule_positions.get(
+                    rule.strength_column
+                )
+                if rule_position is None:
+                    group_upper_cache[cache_key] = math.nan
+                    return math.nan
+                upper = upward_score_product_bound(
+                    float(
+                        weighted_maxima[
+                            side_position,
+                            rule_position,
+                            node,
+                        ]
+                    ),
+                    action_upper,
+                    consistency_upper,
+                )
+                if not math.isfinite(upper):
+                    group_upper_cache[cache_key] = math.nan
+                    return math.nan
+                best = max(best, upper)
+            group_upper_cache[cache_key] = best
+            return best
         time_cache_key = (int(node), kernel)
         time_upper = time_upper_cache.get(time_cache_key)
         if time_upper is None:
