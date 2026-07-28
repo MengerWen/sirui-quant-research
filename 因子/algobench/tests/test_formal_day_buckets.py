@@ -29,6 +29,7 @@ from algobench.formal_derived_fragments import (
     CALIBRATION_KIND,
     DERIVED_FRAGMENT_KINDS,
     GATE_CALIBRATION_KIND,
+    _gate_projected_array,
     write_calibration_fragment,
     write_derived_fragment,
     validate_derived_scratch_root,
@@ -137,6 +138,18 @@ def test_bucket_is_stable_and_2196_stock_layout_is_bounded() -> None:
     assert projected_day_component_count(codes) <= (
         len(DERIVED_FRAGMENT_KINDS) * DEFAULT_DERIVED_BUCKET_COUNT
     )
+
+
+def test_gate_projection_combines_chunked_arrays_before_record_batch_write() -> None:
+    projected = _gate_projected_array(
+        pa.chunked_array([[1.0], [2.0]]),
+        pa.float64(),
+    )
+
+    assert isinstance(projected, pa.Array)
+    assert projected.to_pylist() == [1.0, 2.0]
+    batch = pa.RecordBatch.from_arrays([projected], names=["value"])
+    assert batch.num_rows == 2
 
 
 def test_day_bucket_root_is_window_isolated(tmp_path: Path) -> None:

@@ -258,7 +258,10 @@ class GateCalibrationCandidateSink(PairCandidateSink):
         if self._writer is None:
             raise RuntimeError("gate calibration sink is not active")
         arrays = [
-            pa.array(view.array(field.name), type=field.type)
+            _gate_projected_array(
+                view.array(field.name),
+                field.type,
+            )
             for field in GATE_CALIBRATION_ARROW_SCHEMA
         ]
         projected = pa.RecordBatch.from_arrays(
@@ -330,6 +333,30 @@ class GateCalibrationCandidateSink(PairCandidateSink):
 
     def retained_bytes(self) -> int:
         return 0
+
+
+def _gate_projected_array(
+    values: object,
+    target_type: pa.DataType,
+) -> pa.Array:
+    """Normalize both Array and ChunkedArray inputs for RecordBatch writes."""
+
+    if isinstance(values, pa.ChunkedArray):
+        values = values.combine_chunks()
+    if isinstance(values, pa.Array):
+        return (
+            values
+            if values.type == target_type
+            else values.cast(target_type, safe=True)
+        )
+    projected = pa.array(values, type=target_type)
+    if isinstance(projected, pa.ChunkedArray):
+        projected = projected.combine_chunks()
+    if not isinstance(projected, pa.Array):
+        raise TypeError(
+            "gate calibration projection did not produce an Arrow Array"
+        )
+    return projected
 
 
 def write_hist_observation_fragments(
