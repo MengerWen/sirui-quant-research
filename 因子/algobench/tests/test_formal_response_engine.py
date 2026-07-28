@@ -37,6 +37,7 @@ from algobench.formal_response_engine import (
     compare_response_batches_exact,
     should_prune_response_output,
     upward_product_bound,
+    upward_score_product_bound,
     update_best_response,
 )
 from algobench.formal_scorers import (
@@ -331,6 +332,21 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         execution_mode="optimized",
     )
     actual = evaluator.evaluate(None, {signature: frame})[identity]
+    baseline = ResponseBatchEvaluator(
+        context=context,
+        plan=plan,
+        execution_mode="optimized",
+    )
+    baseline._time_weighted_node_maxima = {}
+    baseline._time_weighted_origins = {}
+    baseline_result = baseline.evaluate(None, {signature: frame})[identity]
+    compare_response_batches_exact(
+        baseline_result,
+        actual,
+        code=context.code,
+        date=context.date,
+        output_identity=str(identity),
+    )
     consistency = 0.8 * (1.0 - math.exp(-1.0))
     candidates = []
     for position in range(event_count):
@@ -362,7 +378,24 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         actual.source_labels[int(actual.response_source_code[0])]
         == expected[2]
     )
-    assert evaluator.telemetry()["response_block_leaf_scans"] > 0
+    assert evaluator.telemetry()["response_block_nodes_pruned"] > 0
+    assert (
+        evaluator.telemetry()["response_block_impacts_scanned"]
+        < event_count
+    )
+    assert (
+        evaluator.telemetry()["response_block_impacts_scanned"]
+        < baseline.telemetry()["response_block_impacts_scanned"]
+    )
+    assert (
+        evaluator.telemetry()[
+            "response_time_weighted_bound_kernel_count"
+        ]
+        == 1
+    )
+    assert (
+        evaluator.telemetry()["response_time_weighted_bound_bytes"] > 0
+    )
 
 
 def test_response_modes_and_telemetry_are_explicit():
@@ -616,6 +649,98 @@ def test_upward_product_bound_never_rounds_below_plain_product():
     assert bound >= values[0] * values[1] * values[2]
     assert not should_prune_response_output(bound, bound)
     assert np.isnan(upward_product_bound(0.5, np.nan))
+
+
+def test_upward_score_product_bound_does_not_clamp_intermediate_values():
+    values = (1e20, 1e-20, 0.3)
+    bound = upward_score_product_bound(*values)
+
+    assert bound >= values[0] * values[1] * values[2]
+    assert bound < 1.0
+    assert np.isnan(upward_score_product_bound(1.0, np.nan))
+
+
+def test_separable_p1_bound_covers_random_exact_nanosecond_kernels():
+    rng = np.random.default_rng(20260727)
+    kernel = ResponseKernelSignature(
+        theta_wall_seconds=2.063053908471218,
+        theta_events=38195.35120753531,
+        p=1.0,
+    )
+    boundary_start = pd.Timestamp("2026-03-25 09:30:00").value
+    boundary_end = pd.Timestamp("2026-03-25 09:33:00").value
+    shock_offsets_ns = np.sort(
+        rng.integers(0, 1_000_000_000, size=512, dtype=np.int64)
+    )
+    shock_timestamps = boundary_start + shock_offsets_ns
+    shock_sequences = np.cumsum(
+        rng.integers(1, 50, size=512, dtype=np.int64)
+    )
+    strengths = rng.random(512)
+    timestamps_us = shock_timestamps // 1_000
+    origin_us = int(timestamps_us[0])
+    origin_seq = int(shock_sequences[0])
+    shock_weight = np.exp(
+        0.5
+        * (
+            (
+                (timestamps_us - origin_us).astype(np.float64)
+                * 1e-6
+                / kernel.theta_wall_seconds
+            )
+            + (
+                (shock_sequences - origin_seq).astype(np.float64)
+                / kernel.theta_events
+            )
+        )
+    )
+    weighted = np.nextafter(strengths * shock_weight, math.inf)
+    for _ in range(100):
+        right = int(rng.integers(1, len(shock_timestamps) + 1))
+        left = int(rng.integers(0, right))
+        action_ts_ns = int(
+            shock_timestamps[right - 1]
+            + rng.integers(0, 1_000_000)
+        )
+        action_seq = int(
+            shock_sequences[right - 1] + rng.integers(1, 100)
+        )
+        action_exponent = -0.5 * (
+            (
+                ((action_ts_ns // 1_000) - origin_us)
+                * 1e-6
+                / kernel.theta_wall_seconds
+            )
+            + ((action_seq - origin_seq) / kernel.theta_events)
+        )
+        action_exponent += (
+            0.5e-6 / kernel.theta_wall_seconds
+            + 0.5 / kernel.theta_events
+            + 1e-12
+        )
+        bound = upward_score_product_bound(
+            float(np.max(weighted[left:right])),
+            math.nextafter(math.exp(action_exponent), math.inf),
+        )
+        exact = max(
+            (
+                float(strengths[position])
+                * _response_time_kernel_hybrid_exact(
+                    shock_ts_ns=int(shock_timestamps[position]),
+                    action_ts_ns=action_ts_ns,
+                    shock_seq=int(shock_sequences[position]),
+                    action_seq=action_seq,
+                    theta_wall_seconds=kernel.theta_wall_seconds,
+                    theta_events=kernel.theta_events,
+                    p=kernel.p,
+                    boundary_start_ts_ns=boundary_start,
+                    boundary_end_ts_ns=boundary_end,
+                )
+                for position in range(left, right)
+            ),
+            default=0.0,
+        )
+        assert bound >= exact
 
 
 @pytest.mark.parametrize(

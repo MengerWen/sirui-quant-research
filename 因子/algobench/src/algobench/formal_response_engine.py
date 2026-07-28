@@ -1343,6 +1343,20 @@ def upward_product_bound(*values: float) -> float:
     return result
 
 
+def upward_score_product_bound(*values: float) -> float:
+    """Multiply arbitrary non-negative score bounds, clamping only at the end."""
+
+    result = 1.0
+    for value in values:
+        number = float(value)
+        if not math.isfinite(number) or number < 0.0:
+            return math.nan
+        result = math.nextafter(result * number, math.inf)
+        if not math.isfinite(result):
+            return 1.0
+    return min(result, 1.0)
+
+
 def _response_time_kernel_hybrid_exact(
     *,
     shock_ts_ns: int,
@@ -1852,6 +1866,10 @@ class ResponseBatchEvaluator:
             column: position
             for position, column in enumerate(index.rule_columns)
         }
+        (
+            self._time_weighted_node_maxima,
+            self._time_weighted_origins,
+        ) = self._build_time_weighted_node_bounds()
         self._telemetry: dict[str, object] = {
             "response_execution_mode": mode,
             "response_code": context.code,
@@ -1901,6 +1919,15 @@ class ResponseBatchEvaluator:
             ),
             "response_topk_tree_projected_bytes_int64": (
                 index.projected_topk_tree_bytes_int64
+            ),
+            "response_time_weighted_bound_kernel_count": len(
+                self._time_weighted_node_maxima
+            ),
+            "response_time_weighted_bound_bytes": int(
+                sum(
+                    values.nbytes
+                    for values in self._time_weighted_node_maxima.values()
+                )
             ),
             "response_strength_nonzero_count_by_rule": {
                 column: int(
@@ -1958,6 +1985,89 @@ class ResponseBatchEvaluator:
             ),
         }
 
+    def _build_time_weighted_node_bounds(
+        self,
+    ) -> tuple[
+        dict[ResponseKernelSignature, np.ndarray],
+        dict[ResponseKernelSignature, tuple[int, int]],
+    ]:
+        """Build tight block bounds for the separable formal ``p=1`` kernel."""
+
+        response = self.context.response
+        index = response.block_index
+        if not index.enabled or response.event_count == 0:
+            return {}, {}
+        kernels = tuple(
+            dict.fromkeys(
+                group.kernel_signature
+                for group in self.compute_groups
+                if group.kernel_signature.p == 1.0
+            )
+        )
+        if not kernels:
+            return {}, {}
+        timestamps_us = (
+            response.shock_timestamps.view(np.int64) // 1_000
+        )
+        sequences = response.shock_sequences
+        origin_us = int(timestamps_us[0])
+        origin_seq = int(sequences[0])
+        block_count = index.block_count
+        leaf_capacity = (index.node_count + 1) // 2
+        leaf_start = leaf_capacity - 1
+        block_starts = index.block_offsets[:-1].astype(
+            np.int64, copy=False
+        )
+        maxima_by_kernel: dict[
+            ResponseKernelSignature, np.ndarray
+        ] = {}
+        origins: dict[ResponseKernelSignature, tuple[int, int]] = {}
+        for kernel in kernels:
+            shock_exponent = 0.5 * (
+                (
+                    (timestamps_us - origin_us).astype(np.float64)
+                    * 1e-6
+                    / kernel.theta_wall_seconds
+                )
+                + (
+                    (sequences - origin_seq).astype(np.float64)
+                    / kernel.theta_events
+                )
+            )
+            shock_weight = np.exp(shock_exponent)
+            if np.any(~np.isfinite(shock_weight)):
+                continue
+            maxima = np.zeros_like(index.node_max_strength)
+            for rule_position, column in enumerate(index.rule_columns):
+                dense = response.strengths[column].to_dense()
+                for side_position in (0, 1):
+                    start = side_position * response.event_count
+                    weighted = (
+                        dense[
+                            start : start + response.event_count
+                        ]
+                        * shock_weight
+                    )
+                    block_maxima = np.maximum.reduceat(
+                        weighted, block_starts
+                    )
+                    maxima[
+                        side_position,
+                        rule_position,
+                        leaf_start : leaf_start + block_count,
+                    ] = block_maxima
+            for node in range(leaf_start - 1, -1, -1):
+                left = node * 2 + 1
+                maxima[:, :, node] = np.maximum(
+                    maxima[:, :, left],
+                    maxima[:, :, left + 1],
+                )
+            maxima = np.nextafter(maxima, math.inf)
+            maxima.setflags(write=False)
+            maxima_by_kernel[kernel] = maxima
+            origins[kernel] = (origin_us, origin_seq)
+        return maxima_by_kernel, origins
+
     @property
     def local_best_scores(self) -> np.ndarray:
         return self._local_best.score
@@ -1982,6 +2092,10 @@ class ResponseBatchEvaluator:
     def retained_bytes(self) -> int:
         return int(
             self._local_best.retained_bytes()
+            + sum(
+                values.nbytes
+                for values in self._time_weighted_node_maxima.values()
+            )
             + (
                 0
                 if self._last_candidate_state is None
@@ -2825,6 +2939,66 @@ class ResponseBatchEvaluator:
         kernel = self.compute_groups[
             group_position
         ].kernel_signature
+        weighted_maxima = self._time_weighted_node_maxima.get(kernel)
+        if weighted_maxima is not None:
+            origin_us, origin_seq = self._time_weighted_origins[kernel]
+            action_exponent = -0.5 * (
+                (
+                    (
+                        (int(action_ts_ns) // 1_000)
+                        - origin_us
+                    )
+                    * 1e-6
+                    / kernel.theta_wall_seconds
+                )
+                + (
+                    (int(action_seq) - origin_seq)
+                    / kernel.theta_events
+                )
+            )
+            # ``Timedelta.total_seconds`` floors a positive ns distance to
+            # microseconds. Relative timestamp floors can differ by one
+            # microsecond, so this extra term is a conservative exact bound.
+            action_exponent += (
+                0.5e-6 / kernel.theta_wall_seconds
+            )
+            # Formal event distance is ``max(action_seq-shock_seq-1, 0)``.
+            # Response windows only contain strictly earlier shock sequences.
+            action_exponent += 0.5 / kernel.theta_events
+            action_exponent += 1e-12
+            action_upper = math.nextafter(
+                math.exp(action_exponent), math.inf
+            )
+            best = 0.0
+            group = self.compute_groups[group_position]
+            for rule, consistency_upper in zip(
+                group.rule_specs,
+                consistencies,
+                strict=True,
+            ):
+                rule_position = self._index_rule_positions.get(
+                    rule.strength_column
+                )
+                if rule_position is None:
+                    group_upper_cache[cache_key] = math.nan
+                    return math.nan
+                upper = upward_score_product_bound(
+                    float(
+                        weighted_maxima[
+                            side_position,
+                            rule_position,
+                            node,
+                        ]
+                    ),
+                    action_upper,
+                    consistency_upper,
+                )
+                if not math.isfinite(upper):
+                    group_upper_cache[cache_key] = math.nan
+                    return math.nan
+                best = max(best, upper)
+            group_upper_cache[cache_key] = best
+            return best
         time_cache_key = (int(node), kernel)
         time_upper = time_upper_cache.get(time_cache_key)
         if time_upper is None:
