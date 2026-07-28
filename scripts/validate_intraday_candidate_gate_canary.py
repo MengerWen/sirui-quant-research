@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the bounded real-data open3m candidate-gate canary."""
+"""Validate bounded or projected real-data open3m candidate evidence."""
 
 from __future__ import annotations
 
@@ -29,6 +29,10 @@ REQUIRED_PAIR_COLUMNS = {
     "replacement_marketability",
 }
 DERIVED_PAIR_COLUMN = "abs_delta_t_seconds"
+PROJECTED_PAIR_SCHEMA = "gate_calibration_candidates_v2"
+PROJECTED_PAIR_DIRECTORY = "gate_calibration_candidates"
+PAIR_FINGERPRINT_VERSION = "pair_candidate_fingerprint_v4"
+PRICE_UNIT_SEMANTICS = "normalized_quote_tick_v1"
 
 
 def _sha256(path: Path) -> str:
@@ -52,7 +56,7 @@ def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
     os.replace(temporary, path)
 
 
-def _pair_files(algobench_root: Path) -> tuple[Path, ...]:
+def _full_pair_files(algobench_root: Path) -> tuple[Path, ...]:
     return tuple(
         sorted(
             path
@@ -62,6 +66,79 @@ def _pair_files(algobench_root: Path) -> tuple[Path, ...]:
             if path.is_file()
         )
     )
+
+
+def _projected_pair_files(algobench_root: Path) -> tuple[Path, ...]:
+    files: list[Path] = []
+    manifests = sorted(
+        (algobench_root / "derived_day_buckets").rglob("date=*/manifest.json")
+    )
+    for manifest_path in manifests:
+        manifest = _json(manifest_path)
+        if manifest.get("artifact_schema_version") != (
+            "formal_derived_day_buckets_v1"
+        ):
+            raise ValueError(
+                f"unsupported day-bucket manifest: {manifest_path}"
+            )
+        generation_id = str(manifest.get("generation_id", "")).strip()
+        if not generation_id:
+            raise ValueError(
+                f"day-bucket generation is missing: {manifest_path}"
+            )
+        generation = (
+            manifest_path.parent / "generations" / generation_id
+        )
+        if not (generation / ".committed").is_file():
+            raise ValueError(
+                f"day-bucket generation is not committed: {generation}"
+            )
+        components = manifest.get("components")
+        if not isinstance(components, list):
+            raise ValueError(
+                f"day-bucket components are missing: {manifest_path}"
+            )
+        projected = [
+            component
+            for component in components
+            if isinstance(component, Mapping)
+            and str(component.get("relative_path", "")).startswith(
+                f"{PROJECTED_PAIR_DIRECTORY}/"
+            )
+        ]
+        if not projected:
+            raise ValueError(
+                f"day-bucket gate projections are missing: {manifest_path}"
+            )
+        for component in projected:
+            relative = Path(str(component["relative_path"]))
+            path = generation / relative
+            if (
+                path.suffix.lower() != ".parquet"
+                or not path.is_file()
+                or not path.resolve().is_relative_to(generation.resolve())
+            ):
+                raise ValueError(
+                    f"invalid day-bucket gate projection: {path}"
+                )
+            files.append(path)
+    return tuple(files)
+
+
+def _candidate_files(
+    algobench_root: Path,
+) -> tuple[tuple[Path, ...], str]:
+    full = _full_pair_files(algobench_root)
+    projected = _projected_pair_files(algobench_root)
+    if full and projected:
+        raise ValueError(
+            "full pair artifacts and projected gate candidates coexist"
+        )
+    if projected:
+        return projected, "projected_gate_day_buckets"
+    if full:
+        return full, "bounded_full_pair_components"
+    return (), "missing"
 
 
 def _manifest_schema(component: Path) -> str | None:
@@ -98,11 +175,43 @@ def _manifest_schema(component: Path) -> str | None:
     )
 
 
+def _projected_schema(component: Path) -> str | None:
+    parquet = pq.ParquetFile(component)
+    metadata = parquet.metadata.metadata or {}
+    encoded = metadata.get(b"sirui_gate_source_identities")
+    if encoded is None:
+        return None
+    identities = json.loads(encoded.decode("utf-8"))
+    if not isinstance(identities, Mapping) or not identities:
+        return None
+    for identity in identities.values():
+        if not isinstance(identity, Mapping):
+            return None
+        quote_hash = str(identity.get("quote_metadata_hash", ""))
+        rule_hash = str(identity.get("quote_rule_sha256", ""))
+        if (
+            identity.get("source_pair_schema_version")
+            != "pair_candidates_v4"
+            or identity.get("source_pair_fingerprint_version")
+            != PAIR_FINGERPRINT_VERSION
+            or identity.get("pair_candidate_fingerprint_version")
+            != PAIR_FINGERPRINT_VERSION
+            or identity.get("price_unit_semantics")
+            != PRICE_UNIT_SEMANTICS
+            or identity.get("return_labels_read") is not False
+            or len(quote_hash) != 64
+            or len(rule_hash) != 64
+        ):
+            return None
+    return PROJECTED_PAIR_SCHEMA
+
+
 def _validate_pairs(
     files: Sequence[Path],
     *,
     quantity_limit: float,
     price_limit: float,
+    storage_mode: str,
 ) -> tuple[int, list[str]]:
     failures: list[str] = []
     rows = 0
@@ -113,7 +222,12 @@ def _validate_pairs(
         if missing:
             failures.append(f"{path}: missing pair columns {missing}")
             continue
-        if _manifest_schema(path) != "pair_candidates_v4":
+        if storage_mode == "projected_gate_day_buckets":
+            if _projected_schema(path) != PROJECTED_PAIR_SCHEMA:
+                failures.append(
+                    f"{path}: projected source identity is invalid"
+                )
+        elif _manifest_schema(path) != "pair_candidates_v4":
             failures.append(f"{path}: manifest is not pair_candidates_v4")
         columns = set(REQUIRED_PAIR_COLUMNS)
         if DERIVED_PAIR_COLUMN in available:
@@ -149,14 +263,15 @@ def _validate_pairs(
                 or not delta_consistent
             ):
                 failures.append(f"{path}: abs_delta_t exceeds 3 seconds")
-            cutoff = pd.Timestamp("09:33:00").time()
             for column, timestamps in (
                 ("cancel_ts", cancel_ts),
                 ("replacement_submit_ts", replacement_ts),
             ):
-                if timestamps.isna().any() or not timestamps.map(
-                    lambda value: value.time() < cutoff
-                ).all():
+                cutoff = timestamps.dt.normalize() + pd.Timedelta(
+                    hours=9,
+                    minutes=33,
+                )
+                if timestamps.isna().any() or not timestamps.lt(cutoff).all():
                     failures.append(f"{path}: {column} is not strictly before 09:33")
             quantity = pd.to_numeric(
                 frame["qty_gate_distance_fraction"], errors="coerce"
@@ -256,22 +371,47 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
         failures.append("canary must use sweep upper bounds Xq=1/Xp=10")
     if candidate_gate.get("calibration_sweep_only") is not True:
         failures.append("canary is not marked calibration_sweep_only")
-    files = _pair_files(root / "algobench")
+    files, storage_mode = _candidate_files(root / "algobench")
     if not files:
-        failures.append("bounded canary has no pair component files")
+        failures.append("canary has no candidate evidence files")
         pair_rows = 0
     else:
         pair_rows, pair_failures = _validate_pairs(
             files,
             quantity_limit=quantity,
             price_limit=price,
+            storage_mode=storage_mode,
         )
         failures.extend(pair_failures)
-    if pair_rows > CANARY_MAX_PAIR_ROWS:
-        failures.append("bounded canary pair row cap exceeded")
     pair_bytes = sum(path.stat().st_size for path in files)
-    if pair_bytes > CANARY_MAX_PAIR_BYTES:
-        failures.append("bounded canary pair byte cap exceeded")
+    if storage_mode == "bounded_full_pair_components":
+        if pair_rows > CANARY_MAX_PAIR_ROWS:
+            failures.append("bounded canary pair row cap exceeded")
+        if pair_bytes > CANARY_MAX_PAIR_BYTES:
+            failures.append("bounded canary pair byte cap exceeded")
+    if storage_mode == "projected_gate_day_buckets":
+        funnel = result.get("funnel_reconciliation")
+        reconciliations = result.get("day_bucket_reconciliation")
+        expected_rows = (
+            int(funnel.get("candidate_rows", -1))
+            if isinstance(funnel, Mapping)
+            else -1
+        )
+        bucket_rows = (
+            sum(
+                int(value.get("gate_candidate_row_count", -1))
+                for value in reconciliations
+                if isinstance(value, Mapping)
+            )
+            if isinstance(reconciliations, list)
+            else -1
+        )
+        if pair_rows != expected_rows or pair_rows != bucket_rows:
+            failures.append(
+                "projected candidate rows do not reconcile with result"
+            )
+        if result.get("forbidden_path_absence") is not True:
+            failures.append("full candidate artifact absence is not attested")
     failures.extend(_validate_response(root, result))
     forbidden_paths = [
         path.relative_to(root).as_posix()
@@ -311,6 +451,7 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
         "output_root": str(root),
         "study_config": str(config),
         "study_config_sha256": _sha256(config),
+        "candidate_storage_mode": storage_mode,
         "pair_files": len(files),
         "pair_rows": pair_rows,
         "pair_bytes": pair_bytes,
@@ -324,6 +465,12 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
             "response_window": not any("response" in value for value in failures),
             "placebo_absent": not any("placebo" in value for value in failures),
             "pair_schema_v4": result.get("pair_schema") == "pair_candidates_v4",
+            "candidate_evidence_reconciled": not any(
+                "candidate evidence" in value
+                or "candidate rows" in value
+                or "candidate artifact" in value
+                for value in failures
+            ),
             "config_hash_match": result.get("study_config_sha256") == _sha256(config),
             "frozen_hash_match": not any("frozen" in value for value in failures),
         },

@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -106,6 +108,7 @@ def test_validator_accepts_valid_v3_gate_and_response_canary(tmp_path: Path) -> 
     output, study, component = _fixture(tmp_path)
     payload = module.validate(output, study)
     assert payload["status"] == "pass"
+    assert payload["candidate_storage_mode"] == "bounded_full_pair_components"
     assert payload["pair_rows"] == 2
     assert all(payload["checks"].values())
 
@@ -115,6 +118,96 @@ def test_validator_accepts_valid_v3_gate_and_response_canary(tmp_path: Path) -> 
     payload = module.validate(output, study)
     assert payload["status"] == "fail"
     assert any("abs_delta_t" in value for value in payload["failures"])
+
+
+def test_validator_accepts_committed_projected_gate_day_buckets(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    output, study, component = _fixture(tmp_path)
+    frame = pd.read_parquet(component)
+    day_root = (
+        output
+        / "algobench"
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_0933"
+        / "date=2026-03-25"
+    )
+    generation = day_root / "generations" / "fixture-generation"
+    projected = (
+        generation
+        / "gate_calibration_candidates"
+        / "bucket=000.parquet"
+    )
+    projected.parent.mkdir(parents=True)
+    identity = {
+        "source_pair_schema_version": "pair_candidates_v4",
+        "source_pair_fingerprint_version": "pair_candidate_fingerprint_v4",
+        "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v4",
+        "price_unit_semantics": "normalized_quote_tick_v1",
+        "quote_metadata_hash": "a" * 64,
+        "quote_rule_sha256": "b" * 64,
+        "return_labels_read": False,
+    }
+    table = pa.Table.from_pandas(frame, preserve_index=False)
+    table = table.replace_schema_metadata(
+        {
+            b"sirui_gate_source_identities": json.dumps(
+                {"000001": identity},
+                sort_keys=True,
+            ).encode("utf-8")
+        }
+    )
+    pq.write_table(table, projected)
+    (generation / ".committed").write_text("committed\n", encoding="utf-8")
+    day_root.mkdir(parents=True, exist_ok=True)
+    (day_root / "manifest.json").write_text(
+        json.dumps(
+            {
+                "artifact_schema_version": "formal_derived_day_buckets_v1",
+                "generation_id": generation.name,
+                "components": [
+                    {
+                        "relative_path": (
+                            "gate_calibration_candidates/bucket=000.parquet"
+                        )
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    component.unlink()
+    result_path = output / "INTRADAY_FEASIBILITY_RESULT.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    result.update(
+        {
+            "funnel_reconciliation": {"candidate_rows": 2},
+            "day_bucket_reconciliation": [
+                {"gate_candidate_row_count": 2}
+            ],
+            "forbidden_path_absence": True,
+        }
+    )
+    result_path.write_text(json.dumps(result), encoding="utf-8")
+
+    payload = module.validate(output, study)
+
+    assert payload["status"] == "pass"
+    assert payload["candidate_storage_mode"] == (
+        "projected_gate_day_buckets"
+    )
+    assert payload["pair_rows"] == 2
+    assert payload["checks"]["candidate_evidence_reconciled"] is True
+
+    pq.write_table(table.replace_schema_metadata({}), projected)
+    payload = module.validate(output, study)
+    assert payload["status"] == "fail"
+    assert any(
+        "projected source identity" in value
+        for value in payload["failures"]
+    )
 
 
 def test_validator_derives_abs_delta_from_real_v3_timestamp_columns(
