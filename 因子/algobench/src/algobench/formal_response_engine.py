@@ -1944,6 +1944,26 @@ def _response_time_kernel_hybrid_exact_array(
     wall_scale = float(theta_wall_seconds)
     event_scale = float(theta_events)
     power = float(p)
+    if power == 1.0:
+        valid = (
+            (shocks_ns >= boundary_start)
+            & (shocks_ns < boundary_end)
+            & (actions_ns >= boundary_start)
+            & (actions_ns < boundary_end)
+        )
+        if not np.any(valid):
+            return result
+        wall_distance = (
+            np.abs(actions_ns[valid] - shocks_ns[valid]) // 1_000
+        ) / 1_000_000.0
+        event_distance = np.maximum(
+            np.abs(actions_seq[valid] - shocks_seq[valid]) - 1,
+            0,
+        ).astype(np.float64)
+        wall = np.exp(-(wall_distance / wall_scale))
+        event = np.exp(-(event_distance / event_scale))
+        result[valid] = np.sqrt(wall * event)
+        return result
     exp = math.exp
     sqrt = math.sqrt
     for position in range(len(result)):

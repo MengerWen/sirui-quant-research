@@ -3501,14 +3501,16 @@ def _reallocation_group_score_arrays(
 ) -> float:
     if total_new <= 0 or total_cancel <= 0:
         return math.nan
-    time_score = _geometric_mean(time_similarity.tolist())
-    price_score = _geometric_mean(price_similarity.tolist())
+    time_score = _geometric_mean_array_exact(time_similarity)
+    price_score = _geometric_mean_array_exact(price_similarity)
     quantity_score = math.exp(
         -abs(math.log((total_new + 1e-12) / (total_cancel + 1e-12)))
         / params_or_positive(theta_qty, "theta_qty")
     )
-    return _geometric_mean(
-        [time_score, quantity_score, price_score]
+    return _geometric_mean_three_exact(
+        time_score,
+        quantity_score,
+        price_score,
     )
 
 
@@ -3899,6 +3901,52 @@ def _finish_geometric_state(state: dict[str, object], prefix: str) -> float:
     if bool(state[f"{prefix}_zero"]):
         return 0.0
     return math.exp(float(state[f"{prefix}_log_sum"]) / count)
+
+
+def _geometric_mean_array_exact(values: np.ndarray) -> float:
+    """Match ``_geometric_mean(values.tolist())`` in one scalar pass."""
+
+    count = len(values)
+    if count == 0:
+        return math.nan
+    log_sum = 0.0
+    has_zero = False
+    for value in values:
+        number = float(value)
+        if not math.isfinite(number) or number < 0.0:
+            return math.nan
+        if number == 0.0:
+            has_zero = True
+        else:
+            log_sum += math.log(number)
+    if has_zero:
+        return 0.0
+    return math.exp(log_sum / count)
+
+
+def _geometric_mean_three_exact(
+    first: float,
+    second: float,
+    third: float,
+) -> float:
+    """Match the three-value generic geometric mean without allocations."""
+
+    values = (float(first), float(second), float(third))
+    if any(
+        not math.isfinite(value) or value < 0.0
+        for value in values
+    ):
+        return math.nan
+    if any(value == 0.0 for value in values):
+        return 0.0
+    return math.exp(
+        (
+            math.log(values[0])
+            + math.log(values[1])
+            + math.log(values[2])
+        )
+        / 3
+    )
 
 
 def _geometric_mean(values: list[float]) -> float:
