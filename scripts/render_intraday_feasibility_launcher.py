@@ -249,6 +249,16 @@ python -u scripts/run_guarded.py \
 BUSINESS_EXIT_CODE="$?"
 set -e
 
+if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
+  set +e
+  find "$HOT_SCRATCH_ROOT" -mindepth 1 -depth -type d -empty -delete
+  HOT_CLEANUP_EXIT_CODE="$?"
+  set -e
+  if [[ "$HOT_CLEANUP_EXIT_CODE" -ne 0 ]]; then
+    BUSINESS_EXIT_CODE="$HOT_CLEANUP_EXIT_CODE"
+  fi
+fi
+
 set +e
 python scripts/build_intraday_feasibility_result.py \
   --finalize \

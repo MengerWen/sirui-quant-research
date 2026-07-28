@@ -303,6 +303,14 @@ def _tree_usage(root: Path) -> dict[str, int]:
     }
 
 
+def _tree_is_empty(root: Path) -> bool:
+    if not root.exists():
+        return True
+    if not root.is_dir():
+        return False
+    return next(root.iterdir(), None) is None
+
+
 def _tree_sha256(root: Path) -> str | None:
     if root.is_file():
         return _sha256(root)
@@ -1594,7 +1602,11 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
             acceptance_failures.append("response_window_not_exactly_one_second")
         if not _full_candidate_artifacts_absent(output_root):
             acceptance_failures.append("full_pair_candidate_artifact_present")
-        if hot_usage["files"] != 0 or hot_usage["bytes"] != 0:
+        if (
+            hot_usage["files"] != 0
+            or hot_usage["bytes"] != 0
+            or not _tree_is_empty(hot)
+        ):
             acceptance_failures.append("hot_scratch_not_empty")
     acceptance_failures = sorted(set(acceptance_failures))
     acceptance_status = "passed" if not acceptance_failures else "failed"

@@ -432,6 +432,17 @@ def test_candidate_hash_validation_requires_sha256_not_git_sha() -> None:
     assert not module.SHA256_PATTERN.fullmatch("g" * 64)
 
 
+def test_empty_hot_scratch_directories_are_not_reported_as_empty(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    hot = tmp_path / "hot"
+    (hot / "derived" / "scheduler-progress").mkdir(parents=True)
+
+    assert module._tree_usage(hot) == {"files": 0, "bytes": 0}
+    assert module._tree_is_empty(hot) is False
+
+
 def _common(tmp_path: Path) -> tuple[list[str], Path]:
     revision = subprocess.run(
         ["git", "rev-parse", "HEAD"],

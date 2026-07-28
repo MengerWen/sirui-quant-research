@@ -72,6 +72,13 @@ def test_renderer_is_exact_guarded_and_shell_safe() -> None:
     )
     assert "export SIRUI_HOT_SCRATCH_WARNING_BYTES=4294967296" in rendered
     assert "export SIRUI_HOT_SCRATCH_HARD_LIMIT_BYTES=8589934592" in rendered
+    assert (
+        'find "$HOT_SCRATCH_ROOT" -mindepth 1 -depth -type d -empty -delete'
+        in rendered
+    )
+    assert rendered.index('if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]') < rendered.index(
+        "--finalize"
+    )
     assert 'if [[ "$BUSINESS_EXIT_CODE" -ne 0 ]]' in rendered
     assert '--business-exit-code "$BUSINESS_EXIT_CODE"' in rendered
     assert "printenv" not in rendered and "\nenv\n" not in rendered
