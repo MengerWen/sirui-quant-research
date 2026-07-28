@@ -22,6 +22,7 @@ from typing import Mapping, Sequence
 from uuid import uuid4
 
 import pandas as pd
+import yaml
 
 
 def _repo_root() -> Path:
@@ -52,6 +53,7 @@ from algobench.formal_derived_fragments import (  # noqa: E402
 )
 from algobench.formal_engine import (  # noqa: E402
     PreregisterCatalog,
+    load_frozen_gate_bundle,
     required_historical_baseline_kinds,
 )
 from algobench.formal_evaluation_specs import (  # noqa: E402
@@ -428,12 +430,91 @@ def _run_parameter_build(
     *,
     source_window_root: Path,
     local_root: Path,
+    study_config: Path,
     evaluation_config: Path,
     registry: Path,
     target_revision: str,
     window,
+    frozen_parameters_path: Path | None = None,
     **_kwargs,
 ) -> None:
+    if frozen_parameters_path is not None:
+        source = Path(frozen_parameters_path).expanduser().resolve()
+        if not source.is_file():
+            raise FileNotFoundError(source)
+        source_document = yaml.safe_load(source.read_text(encoding="utf-8"))
+        if not isinstance(source_document, Mapping):
+            raise ValueError("frozen parameter bundle must be a mapping")
+        study_document = yaml.safe_load(
+            Path(study_config).read_text(encoding="utf-8")
+        )
+        if not isinstance(study_document, Mapping):
+            raise ValueError("study config must be a mapping")
+        binding = study_document.get("frozen_parameter_binding")
+        if not isinstance(binding, Mapping):
+            raise ValueError(
+                "study config is missing frozen_parameter_binding"
+            )
+        bundle = load_frozen_gate_bundle(
+            source,
+            window_spec=window,
+        )
+        expected_binding = {
+            "schema_version": "intraday_candidate_gate_binding_v1",
+            "calibration_revision": source_document.get("revision"),
+            "approved_quantity_gate_fraction": (
+                bundle.gate.quantity_gate_fraction
+            ),
+            "approved_limit_price_gate_ticks": (
+                bundle.gate.limit_price_gate_ticks
+            ),
+            "candidate_hash": bundle.candidate_hash,
+            "frozen_parameters_sha256": bundle.bundle_sha256,
+        }
+        mismatches = {
+            key: (expected, binding.get(key))
+            for key, expected in expected_binding.items()
+            if binding.get(key) != expected
+        }
+        if mismatches:
+            raise ValueError(
+                "frozen parameter binding mismatch: "
+                f"{mismatches}"
+            )
+        PreregisterCatalog.from_path(
+            registry,
+            frozen_parameters_path=source,
+            window_spec=window,
+        )
+        root = local_root / PARAMETER_RELATIVE_ROOT
+        root.mkdir(parents=True)
+        target = root / "params_frozen.yaml"
+        shutil.copyfile(source, target)
+        target.chmod(0o444)
+        manifest = {
+            "schema_version": "formal_runtime_parameter_manifest_v2",
+            "status": "complete",
+            "revision": target_revision,
+            "return_labels_read": False,
+            "placebo_read": False,
+            "factor_window_id": window.window_id,
+            "factor_window_token": window.output_token,
+            "factor_window_spec_hash": window.spec_hash,
+            "source_frozen_parameters": {
+                "path": str(source),
+                "sha256": bundle.bundle_sha256,
+                "calibration_revision": source_document.get("revision"),
+                "candidate_hash": bundle.candidate_hash,
+            },
+            "files": {
+                target.name: {
+                    "bytes": int(target.stat().st_size),
+                    "sha256": file_sha256(target),
+                }
+            },
+        }
+        _atomic_write_json(root / "PARAMETER_MANIFEST.json", manifest)
+        return
     exit_code = calibrate_kernel_scales.main(
         [
             "--candidate-root",
@@ -644,6 +725,7 @@ def prepare_runtime_bundle(
     study_config: str | Path,
     evaluation_config: str | Path,
     registry: str | Path,
+    frozen_parameters_path: str | Path | None = None,
 ) -> dict[str, object]:
     source_root = Path(source_output_root).expanduser().resolve()
     local_root = Path(local_staging_root).expanduser().resolve()
@@ -651,6 +733,11 @@ def prepare_runtime_bundle(
     study_path = Path(study_config).expanduser().resolve()
     evaluation_path = Path(evaluation_config).expanduser().resolve()
     registry_path = Path(registry).expanduser().resolve()
+    frozen_path = (
+        Path(frozen_parameters_path).expanduser().resolve()
+        if frozen_parameters_path is not None
+        else None
+    )
     if target_revision != git_revision():
         raise ValueError("target revision must match the current checkout")
     if not source_root.is_dir():
@@ -687,6 +774,10 @@ def prepare_runtime_bundle(
         window=window,
         required_baseline_kinds=required_kinds,
     )
+    if frozen_path is not None:
+        if not frozen_path.is_file():
+            raise FileNotFoundError(frozen_path)
+        tracked_source_paths = (*tracked_source_paths, frozen_path)
     source_hashes_before = {
         str(path): file_sha256(path) for path in tracked_source_paths
     }
@@ -705,6 +796,7 @@ def prepare_runtime_bundle(
         "source_revision": source_revision,
         "window": window,
         "required_kinds": required_kinds,
+        "frozen_parameters_path": frozen_path,
     }
     _run_parameter_build(**build_kwargs)
     _run_hist_observation_build(**build_kwargs)
@@ -744,6 +836,14 @@ def prepare_runtime_bundle(
         "evaluation_config_sha256": file_sha256(evaluation_path),
         "registry": str(registry_path),
         "registry_sha256": file_sha256(registry_path),
+        "source_frozen_parameters": (
+            {
+                "path": str(frozen_path),
+                "sha256": file_sha256(frozen_path),
+            }
+            if frozen_path is not None
+            else None
+        ),
         "factor_window_id": window.window_id,
         "factor_window_token": window.output_token,
         "factor_window_spec_hash": window.spec_hash,
@@ -826,6 +926,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--study-config", type=Path, required=True)
     parser.add_argument("--evaluation-config", type=Path, required=True)
     parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument("--frozen-parameters", type=Path)
     return parser
 
 
@@ -842,6 +943,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             study_config=args.study_config,
             evaluation_config=args.evaluation_config,
             registry=args.registry,
+            frozen_parameters_path=args.frozen_parameters,
         )
     except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
         print(f"response runtime preparation failed: {exc}", file=sys.stderr)

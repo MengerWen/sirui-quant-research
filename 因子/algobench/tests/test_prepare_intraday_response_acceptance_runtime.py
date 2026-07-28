@@ -8,6 +8,8 @@ import sys
 
 import pandas as pd
 import pyarrow as pa
+import pytest
+import yaml
 
 from algobench.formal_calibration_sufficient import CalibrationSufficientResult
 from algobench.formal_day_buckets import merge_day_fragments
@@ -16,6 +18,7 @@ from algobench.formal_derived_fragments import (
     write_hist_observation_fragments,
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_engine import CandidateGateConfig
 from algobench.formal_study import EXPECTED_EVALUATIONS
 from algobench.historical_baselines import empty_hist_observation_primitives
 from algobench.paths import hist_baseline_frozen_root
@@ -42,6 +45,11 @@ EVALUATION_CONFIG = (
     / "formal_evaluation_intraday_2026q2_v1.yaml"
 )
 REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday.yaml"
+FEASIBILITY_REGISTRY = (
+    REPO_ROOT
+    / "PLAN"
+    / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"
+)
 
 
 def _load_module():
@@ -244,6 +252,168 @@ def _fake_parameter_build(*, local_root: Path, **_kwargs) -> None:
         ),
         encoding="utf-8",
     )
+
+
+def _write_frozen_gate_bundle(
+    path: Path,
+    *,
+    window,
+) -> tuple[dict[str, object], str]:
+    gate = CandidateGateConfig(
+        pair_horizon_seconds=3.0,
+        event_horizon=None,
+        quantity_gate_fraction=0.3,
+        limit_price_gate_ticks=0,
+        response_lookback_seconds=1.0,
+    )
+    candidate_hash = "a" * 64
+    payload = {
+        "schema_version": "formal_kernel_params_intraday_gate_v2",
+        "study_id": "formal_logic_intraday_feasibility_2026q2_v2",
+        "pair_schema": "pair_candidates_v3",
+        "factor_window_id": window.window_id,
+        "factor_window_token": window.output_token,
+        "factor_window_spec_hash": window.spec_hash,
+        "revision": "b" * 40,
+        "candidate_gate": {
+            "pair_candidate_window_seconds": 3.0,
+            "pair_candidate_window_events": None,
+            "quantity_gate_fraction": 0.3,
+            "limit_price_gate_ticks": 0,
+            "response_lookback_seconds": 1.0,
+        },
+        "candidate_gate_config_hash": gate.config_hash,
+        "parameters": {
+            "theta_wall_seconds": 2.0,
+            "theta_events": 3.0,
+            "theta_qty": 0.4,
+            "theta_price_ticks": 1.0,
+            "theta_bbo_ticks": 1.0,
+            "theta_marketability_ticks": 1.5,
+        },
+        "calibration": {
+            "return_labels_read": False,
+            "placebo_read": False,
+        },
+        "provenance": {"candidate_hash": candidate_hash},
+    }
+    path.write_text(
+        yaml.safe_dump(payload, sort_keys=False),
+        encoding="utf-8",
+    )
+    return payload, candidate_hash
+
+
+def test_parameter_build_copies_approved_frozen_gate_bundle(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    window = load_formal_evaluation_specs(
+        EVALUATION_CONFIG
+    ).factor_windows["open3m_v1"]
+    frozen = tmp_path / "parameters.yaml"
+    payload, candidate_hash = _write_frozen_gate_bundle(
+        frozen,
+        window=window,
+    )
+    digest = _sha256(frozen)
+    study = tmp_path / "study.yaml"
+    study.write_text(
+        yaml.safe_dump(
+            {
+                "frozen_parameter_binding": {
+                    "schema_version": (
+                        "intraday_candidate_gate_binding_v1"
+                    ),
+                    "calibration_revision": payload["revision"],
+                    "approved_quantity_gate_fraction": 0.3,
+                    "approved_limit_price_gate_ticks": 0,
+                    "candidate_hash": candidate_hash,
+                    "frozen_parameters_sha256": digest,
+                }
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+    local_root = tmp_path / "runtime"
+    module._run_parameter_build(
+        source_window_root=tmp_path / "unused",
+        local_root=local_root,
+        study_config=study,
+        evaluation_config=EVALUATION_CONFIG,
+        registry=FEASIBILITY_REGISTRY,
+        target_revision="c" * 40,
+        window=window,
+        frozen_parameters_path=frozen,
+    )
+    target = (
+        local_root
+        / "calibration"
+        / "open3m_v1"
+        / "parameters"
+        / "params_frozen.yaml"
+    )
+    assert target.read_bytes() == frozen.read_bytes()
+    assert target.stat().st_mode & 0o222 == 0
+    manifest = json.loads(
+        (target.parent / "PARAMETER_MANIFEST.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert manifest["status"] == "complete"
+    assert manifest["revision"] == "c" * 40
+    assert manifest["return_labels_read"] is False
+    assert manifest["placebo_read"] is False
+    assert (
+        manifest["source_frozen_parameters"]["candidate_hash"]
+        == candidate_hash
+    )
+    assert manifest["files"]["params_frozen.yaml"]["sha256"] == digest
+
+
+def test_parameter_build_rejects_unbound_frozen_gate_bundle(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    window = load_formal_evaluation_specs(
+        EVALUATION_CONFIG
+    ).factor_windows["open3m_v1"]
+    frozen = tmp_path / "parameters.yaml"
+    payload, candidate_hash = _write_frozen_gate_bundle(
+        frozen,
+        window=window,
+    )
+    study = tmp_path / "study.yaml"
+    study.write_text(
+        yaml.safe_dump(
+            {
+                "frozen_parameter_binding": {
+                    "schema_version": (
+                        "intraday_candidate_gate_binding_v1"
+                    ),
+                    "calibration_revision": payload["revision"],
+                    "approved_quantity_gate_fraction": 0.2,
+                    "approved_limit_price_gate_ticks": 0,
+                    "candidate_hash": candidate_hash,
+                    "frozen_parameters_sha256": _sha256(frozen),
+                }
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="binding mismatch"):
+        module._run_parameter_build(
+            source_window_root=tmp_path / "unused",
+            local_root=tmp_path / "runtime",
+            study_config=study,
+            evaluation_config=EVALUATION_CONFIG,
+            registry=FEASIBILITY_REGISTRY,
+            target_revision="c" * 40,
+            window=window,
+            frozen_parameters_path=frozen,
+        )
 
 
 def _fake_observation_build(*, local_root: Path, **_kwargs) -> None:
