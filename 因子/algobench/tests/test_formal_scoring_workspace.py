@@ -189,6 +189,8 @@ def test_retained_bytes_reports_dataframe_payload_without_copying():
         "matching",
         "chain",
         "cluster",
+        "order_projection",
+        "response_edge_batch",
         "response_primitive",
         "scorer_output",
         "horizon_mask",

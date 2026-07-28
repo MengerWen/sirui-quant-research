@@ -72,7 +72,14 @@ from .formal_pair_reducers import (
 from .formal_response_engine import (
     RESPONSE_EVALUATOR_IMPACT,
     PairStockContext,
+    ResponseActionProfileSignature,
+    ResponseBatchEvaluator,
+    ResponseComputeGroup,
+    ResponseKernelSignature,
+    ResponseOutputSpec,
     ResponseQueryResult,
+    ResponseReductionPlan,
+    ResponseRuleSpec,
     ResponseStockContext,
     response_query_cache_key,
     response_reduction_semantics,
@@ -689,34 +696,46 @@ def score_queue_optimizing_run(
 
     chain_artifact = _chain_artifact(artifacts, params)
     cancel_prestate = _cancel_prestate_map(artifacts)
+    improvement_sum_by_chain: dict[str, float] = {}
+    improvement_count_by_chain: dict[str, int] = {}
+    # Accumulate every edge once.  Filtering the full edge table once per
+    # chain made this scorer quadratic in the number of local-best edges.
+    for edge in chain_artifact.edges.itertuples(index=False):
+        old = cancel_prestate.get(
+            (int(edge.cancel_order_id), int(edge.cancel_seq))
+        )
+        new = _prestate_for_order(artifacts, int(edge.replacement_order_id))
+        if old is None or new is None:
+            continue
+        old_ahead = _optional_non_negative(old.get("qty_ahead_pre"))
+        new_ahead = _optional_non_negative(new.get("qty_ahead_pre"))
+        if old_ahead is None or new_ahead is None:
+            continue
+        value = _queue_improvement(old_ahead, new_ahead, params)
+        if math.isnan(value):
+            continue
+        chain_id = str(edge.chain_id)
+        improvement_sum_by_chain[chain_id] = (
+            improvement_sum_by_chain.get(chain_id, 0.0) + value
+        )
+        improvement_count_by_chain[chain_id] = (
+            improvement_count_by_chain.get(chain_id, 0) + 1
+        )
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
-        edges = chain_artifact.edges.loc[
-            chain_artifact.edges["chain_id"].eq(chain.chain_id)
-        ]
-        improvements: list[float] = []
-        for edge in edges.itertuples(index=False):
-            old = cancel_prestate.get(
-                (int(edge.cancel_order_id), int(edge.cancel_seq))
-            )
-            new = _prestate_for_order(artifacts, int(edge.replacement_order_id))
-            if old is None or new is None:
-                continue
-            old_ahead = _optional_non_negative(old.get("qty_ahead_pre"))
-            new_ahead = _optional_non_negative(new.get("qty_ahead_pre"))
-            if old_ahead is None or new_ahead is None:
-                continue
-            value = _queue_improvement(old_ahead, new_ahead, params)
-            if not math.isnan(value):
-                improvements.append(value)
-        if not improvements:
-            scores[str(chain.chain_id)] = math.nan
+        chain_id = str(chain.chain_id)
+        improvement_count = improvement_count_by_chain.get(chain_id, 0)
+        if improvement_count == 0:
+            scores[chain_id] = math.nan
             continue
-        scores[str(chain.chain_id)] = (
+        scores[chain_id] = (
             float(chain.edge_quality_q20)
             * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
             * float(chain.quantity_conservation)
-            * (sum(improvements) / len(improvements))
+            * (
+                improvement_sum_by_chain[chain_id]
+                / improvement_count
+            )
         )
     return _chain_output(
         artifacts, "queue_optimizing_run", chain_artifact, scores
@@ -1013,9 +1032,13 @@ def score_liquidity_switching_cycle(
     """Factor 28: passive-to-aggressive chain transitions with execution."""
 
     chain_artifact = _chain_artifact(artifacts, params)
+    marketability_by_order = _marketability_by_order(artifacts, params)
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
-        path = _chain_marketability_path(artifacts, chain.order_ids, params)
+        path = [
+            marketability_by_order.get(int(order_id), math.nan)
+            for order_id in chain.order_ids
+        ]
         if not path or any(math.isnan(value) for value in path):
             scores[str(chain.chain_id)] = math.nan
             continue
@@ -1167,9 +1190,13 @@ def score_aggressive_escalation_run(
     """Factor 36: monotonically increasing price/marketability urgency."""
 
     chain_artifact = _chain_artifact(artifacts, params)
+    marketability_by_order = _marketability_by_order(artifacts, params)
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
-        path = _chain_marketability_path(artifacts, chain.order_ids, params)
+        path = [
+            marketability_by_order.get(int(order_id), math.nan)
+            for order_id in chain.order_ids
+        ]
         marketability_gain = (
             sum(max(path[index] - path[index - 1], 0.0) for index in range(1, len(path)))
             if path and not any(math.isnan(value) for value in path)
@@ -1281,8 +1308,14 @@ def score_active_revision_cycle(
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
     market_observable = _response_surface_observable(artifacts)
+    response_scores = _unified_response_scores_for_edges(
+        artifacts,
+        params,
+        edges,
+        cache_variant="standard_local_best",
+    )
     scores: list[float] = []
-    for edge in edges.itertuples(index=False):
+    for edge_position, edge in enumerate(edges.itertuples(index=False)):
         old = lifecycle.get(int(edge.cancel_order_id))
         replacement = lifecycle.get(int(edge.replacement_order_id))
         cancel = cancel_rows.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
@@ -1327,13 +1360,10 @@ def score_active_revision_cycle(
             - (1.0 - (0.0 if math.isnan(cost_logic) else cost_logic))
             * (1.0 - (0.0 if math.isnan(queue) else queue))
         )
-        response = _best_unified_response_for_edge(
-            artifacts,
-            edge,
-            params,
-            lifecycle=lifecycle,
-            cancel_rows=cancel_rows,
-            surface_observable=market_observable,
+        response = (
+            float(response_scores[edge_position])
+            if market_observable
+            else math.nan
         )
         scores.append(
             _geometric_mean(
@@ -2379,8 +2409,8 @@ def _chain_output(
     artifact: ChainArtifact,
     score_by_chain: dict[str, float],
 ) -> ScorerOutput:
-    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
-    assignments: list[EvidenceAssignment] = []
+    order_ids = tuple(int(value) for value in artifacts.lifecycle["order_id"])
+    scores = {order_id: 0.0 for order_id in order_ids}
     unavailable: set[int] = set()
     for chain in artifact.chains.itertuples(index=False):
         score = float(score_by_chain.get(str(chain.chain_id), math.nan))
@@ -2388,17 +2418,21 @@ def _chain_output(
         if not math.isfinite(score):
             unavailable.update(ids)
             continue
-        assignments.append(
-            EvidenceAssignment(
-                order_ids=ids,
-                score=score,
-                source=f"{name}:{chain.chain_id}",
-            )
-        )
-    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+        for order_id in ids:
+            scores[order_id] = max(scores[order_id], score)
     for order_id in unavailable:
-        scores.loc[order_id] = math.nan
-    return _chain_node_output(artifacts, name, artifact, scores)
+        scores[order_id] = math.nan
+    return ScorerOutput(
+        scores=pd.Series(
+            scores,
+            dtype="float64",
+            name=name,
+        ).rename_axis("order_id"),
+        horizon_anchors=_chain_horizon_anchors(
+            artifacts,
+            artifact,
+        ).rename("chain_end_ts"),
+    )
 
 
 def _chain_output_with_anchors(
@@ -2482,27 +2516,52 @@ def _chain_node_output(
     artifact: ChainArtifact,
     scores: pd.Series,
 ) -> ScorerOutput:
-    anchors: dict[int, pd.Timestamp | pd.NaT] = {}
-    for row in artifacts.lifecycle.itertuples(index=False):
-        order_id = int(row.order_id)
-        if not pd.isna(getattr(row, "last_cancel_ts", pd.NaT)):
-            anchors[order_id] = pd.Timestamp(row.last_cancel_ts)
-        elif not pd.isna(getattr(row, "terminal_ts", pd.NaT)):
-            anchors[order_id] = pd.Timestamp(row.terminal_ts)
-        else:
-            anchors[order_id] = pd.Timestamp(row.submit_ts)
-    for chain in artifact.chains.itertuples(index=False):
-        end = pd.Timestamp(chain.chain_end_ts) if not pd.isna(chain.chain_end_ts) else pd.NaT
-        for order_id in chain.order_ids:
-            anchors[int(order_id)] = end
     result = pd.to_numeric(scores, errors="coerce").astype("float64").rename(name)
     result.index = pd.Index([int(value) for value in result.index], name="order_id")
     return ScorerOutput(
         scores=result,
-        horizon_anchors=pd.Series(anchors, name="chain_end_ts").rename_axis(
-            "order_id"
-        ),
+        horizon_anchors=_chain_horizon_anchors(
+            artifacts,
+            artifact,
+        ).rename("chain_end_ts"),
     )
+
+
+def _chain_horizon_anchors(
+    artifacts: SharedArtifacts,
+    artifact: ChainArtifact,
+) -> pd.Series:
+    """Build the immutable chain anchor vector once per stock-day."""
+
+    workspace = current_scoring_workspace()
+    key = ("chain_horizon_anchors_v1", id(artifact))
+
+    def build() -> pd.Series:
+        anchors: dict[int, pd.Timestamp | pd.NaT] = {}
+        for row in artifacts.lifecycle.itertuples(index=False):
+            order_id = int(row.order_id)
+            if not pd.isna(getattr(row, "last_cancel_ts", pd.NaT)):
+                anchors[order_id] = pd.Timestamp(row.last_cancel_ts)
+            elif not pd.isna(getattr(row, "terminal_ts", pd.NaT)):
+                anchors[order_id] = pd.Timestamp(row.terminal_ts)
+            else:
+                anchors[order_id] = pd.Timestamp(row.submit_ts)
+        for chain in artifact.chains.itertuples(index=False):
+            end = (
+                pd.Timestamp(chain.chain_end_ts)
+                if not pd.isna(chain.chain_end_ts)
+                else pd.NaT
+            )
+            for order_id in chain.order_ids:
+                anchors[int(order_id)] = end
+        return pd.Series(
+            anchors,
+            name="chain_end_ts",
+        ).rename_axis("order_id")
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
 
 
 def _aggressive_cluster_output(
@@ -2511,37 +2570,56 @@ def _aggressive_cluster_output(
     artifact: AggressiveClusterArtifact,
     score_by_cluster: dict[str, float],
 ) -> ScorerOutput:
-    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
-    assignments: list[EvidenceAssignment] = []
+    order_ids = tuple(int(value) for value in artifacts.lifecycle["order_id"])
+    scores = {order_id: 0.0 for order_id in order_ids}
     unavailable: set[int] = set()
-    anchors = {
-        int(row.order_id): pd.Timestamp(row.submit_ts)
-        for row in artifacts.lifecycle.itertuples(index=False)
-    }
     for cluster in artifact.clusters.itertuples(index=False):
         ids = tuple(int(value) for value in cluster.order_ids)
         score = float(score_by_cluster.get(str(cluster.cluster_id), math.nan))
         if math.isfinite(score):
-            assignments.append(
-                EvidenceAssignment(
-                    order_ids=ids,
-                    score=score,
-                    source=f"{name}:{cluster.cluster_id}",
-                )
-            )
+            for order_id in ids:
+                scores[order_id] = max(scores[order_id], score)
         else:
             unavailable.update(ids)
-        for order_id in ids:
-            anchors[order_id] = pd.Timestamp(cluster.cluster_end_ts)
-    scores = assign_evidence_scores(order_ids, assignments).rename(name)
     for order_id in unavailable:
-        scores.loc[order_id] = math.nan
+        scores[order_id] = math.nan
     return ScorerOutput(
-        scores=scores,
-        horizon_anchors=pd.Series(anchors, name="cluster_end_ts").rename_axis(
-            "order_id"
-        ),
+        scores=pd.Series(
+            scores,
+            dtype="float64",
+            name=name,
+        ).rename_axis("order_id"),
+        horizon_anchors=_cluster_horizon_anchors(
+            artifacts,
+            artifact,
+        ).rename("cluster_end_ts"),
     )
+
+
+def _cluster_horizon_anchors(
+    artifacts: SharedArtifacts,
+    artifact: AggressiveClusterArtifact,
+) -> pd.Series:
+    workspace = current_scoring_workspace()
+    key = ("cluster_horizon_anchors_v1", id(artifact))
+
+    def build() -> pd.Series:
+        anchors = {
+            int(row.order_id): pd.Timestamp(row.submit_ts)
+            for row in artifacts.lifecycle.itertuples(index=False)
+        }
+        for cluster in artifact.clusters.itertuples(index=False):
+            end = pd.Timestamp(cluster.cluster_end_ts)
+            for order_id in cluster.order_ids:
+                anchors[int(order_id)] = end
+        return pd.Series(
+            anchors,
+            name="cluster_end_ts",
+        ).rename_axis("order_id")
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
 
 
 def _chain_marketability_path(
@@ -2549,16 +2627,40 @@ def _chain_marketability_path(
     order_ids: tuple[int, ...],
     params: ScoreParameters,
 ) -> list[float]:
-    lifecycle = _lifecycle_by_order(artifacts)
-    path: list[float] = []
-    for order_id in order_ids:
-        row = lifecycle.get(int(order_id))
-        path.append(
-            _marketability_for_order(artifacts, row, params)
-            if row is not None
-            else math.nan
-        )
-    return path
+    marketability_by_order = _marketability_by_order(artifacts, params)
+    return [
+        marketability_by_order.get(int(order_id), math.nan)
+        for order_id in order_ids
+    ]
+
+
+def _marketability_by_order(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+) -> Mapping[int, float]:
+    """Compute each order's marketability at most once per parameter tuple."""
+
+    workspace = current_scoring_workspace()
+    key = (
+        id(
+            artifacts.pair_stock_context
+            if isinstance(artifacts.pair_stock_context, PairStockContext)
+            else artifacts
+        ),
+        float(params.theta_marketability_ticks),
+    )
+
+    def build() -> dict[int, float]:
+        return {
+            int(row.order_id): _marketability_for_order(
+                artifacts, row, params
+            )
+            for row in artifacts.lifecycle.itertuples(index=False)
+        }
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
 
 
 def _connected_link_evidence(
@@ -4282,28 +4384,142 @@ def _chain_state_response(
     params: ScoreParameters,
     chain_artifact: ChainArtifact,
 ) -> dict[str, float]:
-    lifecycle = _lifecycle_by_order(artifacts)
-    cancel_rows = _cancel_prestate_map(artifacts)
-    by_chain: dict[str, list[float]] = {}
-    for edge in chain_artifact.edges.itertuples(index=False):
-        chain_id = str(edge.chain_id)
-        if pd.isna(edge.edge_score):
-            by_chain.setdefault(chain_id, []).append(0.0)
-            continue
-        best = _best_unified_response_candidate(
-            artifacts,
-            edge,
-            params,
-            lifecycle=lifecycle,
-            cancel_rows=cancel_rows,
+    response_scores = _unified_response_scores_for_edges(
+        artifacts,
+        params,
+        chain_artifact.edges,
+        cache_variant="standard_local_best",
+    )
+    by_chain_sum: dict[str, float] = {}
+    by_chain_count: dict[str, int] = {}
+    for chain_id_value, response_score in zip(
+        chain_artifact.edges["chain_id"],
+        response_scores,
+        strict=True,
+    ):
+        chain_id = str(chain_id_value)
+        value = (
+            float(response_score)
+            if math.isfinite(float(response_score))
+            else 0.0
         )
-        by_chain.setdefault(chain_id, []).append(
-            0.0 if best is None else float(best.score)
-        )
+        by_chain_sum[chain_id] = by_chain_sum.get(chain_id, 0.0) + value
+        by_chain_count[chain_id] = by_chain_count.get(chain_id, 0) + 1
     return {
-        chain_id: sum(values) / len(values) if values else 0.0
-        for chain_id, values in by_chain.items()
+        chain_id: total / by_chain_count[chain_id]
+        for chain_id, total in by_chain_sum.items()
     }
+
+
+def _unified_response_scores_for_edges(
+    artifacts: SharedArtifacts,
+    params: ScoreParameters,
+    edges: pd.DataFrame,
+    *,
+    cache_variant: str,
+) -> np.ndarray:
+    """Evaluate all unified Response rings in one exact vectorized batch."""
+
+    if edges.empty:
+        return np.empty(0, dtype=np.float64)
+    context = artifacts.pair_stock_context
+    workspace = current_scoring_workspace()
+    cache_key = (
+        str(cache_variant),
+        pair_score_key(
+            params,
+            quantity_component="best_of_cancelled_or_residual",
+            include_price=True,
+        ),
+        ResponseKernelSignature.from_parameters(params),
+        ResponseActionProfileSignature(
+            semantics="replacement_action_profile_v1",
+            c_price=float(params.c_price),
+            c_quantity_reduction=float(params.c_quantity_reduction),
+            c_queue_improvement=float(params.c_queue_improvement),
+        ),
+        tuple(ResponseRuleSpec(*rule) for rule in _unified_response_rules()),
+    )
+    if workspace is not None:
+        found, cached = workspace.lookup("response_edge_batch", cache_key)
+        if found:
+            values = np.asarray(cached, dtype=np.float64)
+            if len(values) != len(edges):
+                raise RuntimeError(
+                    "cached unified Response batch row count changed"
+                )
+            return values
+
+    started = time.perf_counter()
+    if isinstance(context, PairStockContext):
+        action_profile = cache_key[3]
+        rules = cache_key[4]
+        assert isinstance(
+            action_profile, ResponseActionProfileSignature
+        )
+        assert isinstance(rules, tuple)
+        kernel = ResponseKernelSignature.from_parameters(params)
+        pair_signature = ("unified_response_pair_v1", *cache_key[1])
+        compute_group = ResponseComputeGroup(
+            base_logic="unified_response",
+            evaluator=RESPONSE_EVALUATOR_IMPACT,
+            pair_score_signature=pair_signature,
+            kernel_signature=kernel,
+            action_profile_signature=action_profile,
+            rule_specs=rules,
+        )
+        output_identity = ("unified_response_edges_v1",)
+        plan = ResponseReductionPlan(
+            kernel_signatures=(kernel,),
+            rule_specs=rules,
+            compute_groups=(compute_group,),
+            outputs=(
+                ResponseOutputSpec(
+                    output_identity=output_identity,
+                    base_logic="unified_response",
+                    registered_logic="unified_response_v1",
+                    compute_group=compute_group,
+                ),
+            ),
+        )
+        evaluator = ResponseBatchEvaluator(
+            context=context,
+            plan=plan,
+            execution_mode="optimized",
+        )
+        batch = evaluator.evaluate(
+            None,
+            {pair_signature: edges},
+        )[output_identity]
+        values = np.asarray(batch.edge_score, dtype=np.float64).copy()
+        if _response_surface_observable(artifacts):
+            values[~np.isfinite(values)] = 0.0
+    else:
+        lifecycle = _lifecycle_by_order(artifacts)
+        cancel_rows = _cancel_prestate_map(artifacts)
+        observable = _response_surface_observable(artifacts)
+        values = np.fromiter(
+            (
+                _best_unified_response_for_edge(
+                    artifacts,
+                    edge,
+                    params,
+                    lifecycle=lifecycle,
+                    cancel_rows=cancel_rows,
+                    surface_observable=observable,
+                )
+                for edge in edges.itertuples(index=False)
+            ),
+            dtype=np.float64,
+            count=len(edges),
+        )
+    if workspace is not None:
+        workspace.add_phase(
+            "response_query",
+            time.perf_counter() - started,
+        )
+        workspace.store("response_edge_batch", cache_key, values)
+    return values
 
 
 def _interval_nonperiodicity(intervals: list[float]) -> float:

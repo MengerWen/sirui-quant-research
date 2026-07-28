@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -15,6 +17,7 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
 )
 from algobench.formal_scoring_workspace import ScoringWorkspace
+from algobench.formal_response_engine import build_pair_stock_context
 from algobench.formal_scorers import (
     score_active_revision_cycle,
     score_two_sided_quote_management,
@@ -734,9 +737,60 @@ def test_f38_f41_f51_share_response_primitives_not_scorer_outputs():
 
     counts = workspace.cache_counts
     assert counts["response_primitive_cache_miss"] > 0
-    assert counts["response_primitive_cache_hit"] >= (
-        counts["response_primitive_cache_miss"]
-    )
+    assert counts["response_edge_batch_cache_miss"] == 1
+    assert counts["response_edge_batch_cache_hit"] >= 2
     assert counts["scorer_output_cache_hit"] == 0
     assert counts["scorer_output_cache_miss"] == 0
     assert workspace.phase_seconds["response_query"] >= 0.0
+
+
+def test_f38_batch_response_path_is_exact_and_reused():
+    artifacts = _chain_artifacts((0.0, 1.0, 5.0), shocks=True)
+    expected = score_state_adaptive_run(
+        artifacts,
+        _params("state_adaptive_run"),
+    )
+    expected_active = score_active_revision_cycle(
+        artifacts,
+        _params("active_revision_cycle"),
+    )
+    interleaved_impacts = artifacts.market_impacts.loc[
+        artifacts.market_impacts.index.repeat(2)
+    ].reset_index(drop=True)
+    interleaved_impacts.loc[1::2, "response_side"] = "S"
+    context_artifacts = replace(
+        artifacts,
+        market_impacts=interleaved_impacts,
+    )
+    optimized_artifacts = replace(
+        context_artifacts,
+        pair_stock_context=build_pair_stock_context(context_artifacts),
+    )
+    workspace = ScoringWorkspace()
+
+    with workspace.activate():
+        actual = score_state_adaptive_run(
+            optimized_artifacts,
+            _params("state_adaptive_run"),
+        )
+        score_reactive_nonperiodic_run(
+            optimized_artifacts,
+            _params("reactive_nonperiodic_run"),
+        )
+        actual_active = score_active_revision_cycle(
+            optimized_artifacts,
+            _params("active_revision_cycle"),
+        )
+
+    pd.testing.assert_series_equal(actual.scores, expected.scores)
+    pd.testing.assert_series_equal(
+        actual.horizon_anchors,
+        expected.horizon_anchors,
+    )
+    pd.testing.assert_series_equal(
+        actual_active.scores,
+        expected_active.scores,
+    )
+    counts = workspace.cache_counts
+    assert counts["response_edge_batch_cache_miss"] == 1
+    assert counts["response_edge_batch_cache_hit"] == 2
