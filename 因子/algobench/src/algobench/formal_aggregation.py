@@ -229,7 +229,7 @@ class AggregationContext:
                 aligned = scores.to_numpy(
                     dtype=np.float64,
                     na_value=np.nan,
-                    copy=True,
+                    copy=False,
                 )
             except (TypeError, ValueError):
                 pass
@@ -243,8 +243,9 @@ class AggregationContext:
                     len(aligned) == len(self.order_id)
                     and np.array_equal(index_values, self.order_id)
                 ):
-                    aligned.setflags(write=False)
-                    return aligned
+                    readonly = aligned.view()
+                    readonly.setflags(write=False)
+                    return readonly
         score_series = _score_series(scores)
         unknown = set(score_series.index) - set(self.order_position)
         if unknown:

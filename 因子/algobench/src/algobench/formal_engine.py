@@ -21,6 +21,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping, Sequence
 from uuid import uuid4
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -2495,12 +2496,48 @@ def _validated_scores(scores: pd.Series) -> pd.Series:
         raise TypeError("scorer must return a pandas Series indexed by order_id")
     if scores.index.duplicated().any():
         raise ValueError("scorer result index must contain unique order_ids")
-    result = pd.to_numeric(scores, errors="coerce").astype("float64")
-    result.index = pd.Index([int(value) for value in result.index], name="order_id")
-    invalid = result.notna() & ~result.between(0.0, 1.0, inclusive="both")
-    if invalid.any():
+    try:
+        index_values = scores.index.to_numpy(
+            dtype=np.int64,
+            copy=False,
+        )
+    except (TypeError, ValueError):
+        index_values = np.asarray(
+            [int(value) for value in scores.index],
+            dtype=np.int64,
+        )
+    try:
+        values = scores.to_numpy(
+            dtype=np.float64,
+            na_value=np.nan,
+            copy=False,
+        )
+    except (TypeError, ValueError):
+        values = pd.to_numeric(
+            scores,
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+    invalid = np.isfinite(values) & (
+        (values < 0.0) | (values > 1.0)
+    )
+    if np.any(invalid):
         raise ValueError("scorer outputs must be inside [0, 1]")
-    return result
+    if (
+        scores.dtype == np.dtype("float64")
+        and scores.index.name == "order_id"
+        and np.array_equal(
+            scores.index.to_numpy(copy=False),
+            index_values,
+        )
+    ):
+        return scores
+    return pd.Series(
+        values,
+        index=pd.Index(index_values, name="order_id"),
+        dtype="float64",
+        name=scores.name,
+        copy=False,
+    )
 
 
 def _validated_horizon_anchors(anchors: pd.Series | None) -> pd.Series | None:

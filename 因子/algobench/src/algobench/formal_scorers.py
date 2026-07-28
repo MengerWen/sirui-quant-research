@@ -357,19 +357,69 @@ def score_fleeting_unfilled(
 def score_near_touch_fleeting(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    def score(row: object) -> float:
-        prestate = _prestate_for_order(artifacts, int(row.order_id))
-        if prestate is None:
-            return math.nan
-        distance = _same_side_bbo_distance(row, prestate)
-        if math.isnan(distance):
-            return math.nan
-        fleeting = _fleeting_score(row, params)
-        if math.isnan(fleeting):
-            return math.nan
-        return fleeting * bbo_proximity(distance, theta_bbo=params.theta_bbo_ticks)
-
-    return _row_scores(artifacts, "near_touch_fleeting", score)
+    lifecycle = artifacts.lifecycle
+    sides = lifecycle["side"].astype(str).to_numpy()
+    kinds = lifecycle["ord_type"].astype(str).str.upper().to_numpy()
+    submit_prices = pd.to_numeric(
+        lifecycle["submit_price_tick"],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=False)
+    bids = _mapping_values_for_lifecycle(
+        artifacts,
+        _order_prestate_numeric_by_order(
+            artifacts,
+            "best_bid_tick_pre",
+        ),
+    )
+    asks = _mapping_values_for_lifecycle(
+        artifacts,
+        _order_prestate_numeric_by_order(
+            artifacts,
+            "best_ask_tick_pre",
+        ),
+    )
+    best = np.where(sides == "B", bids, asks)
+    effective = np.where(kinds == "U", best, submit_prices)
+    valid_distance = (
+        np.isin(sides, ("B", "S"))
+        & np.isin(kinds, ("L", "U"))
+        & np.isfinite(best)
+        & (best > 0.0)
+        & np.isfinite(effective)
+        & (effective > 0.0)
+    )
+    cancel_fraction, valid_cancel = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    fill_fraction, valid_fill = _fraction_values(
+        lifecycle["fill_ratio"]
+    )
+    valid = valid_distance & valid_cancel & valid_fill
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid & ~zero
+    kernels = _hybrid_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        lifecycle["submit_seq"],
+        lifecycle["first_cancel_seq"],
+        params,
+    )
+    distances = np.abs(effective - best)
+    scores[active] = (
+        kernels[active]
+        * cancel_fraction[active]
+        * (1.0 - fill_fraction[active])
+        * np.exp(
+            -distances[active] / float(params.theta_bbo_ticks)
+        )
+    )
+    return _lifecycle_score_series(
+        artifacts,
+        "near_touch_fleeting",
+        scores,
+    )
 
 
 def score_partial_fill_exit(
@@ -960,27 +1010,33 @@ def score_unexpected_response(
 def score_marketable_fill(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    marketability_by_order = _marketability_by_order(artifacts, params)
-    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
-    return _score_map_series(
+    marketable = _mapping_values_for_lifecycle(
+        artifacts,
+        _marketability_by_order(artifacts, params),
+    )
+    speed = _mapping_values_for_lifecycle(
+        artifacts,
+        _execution_speed_by_order(artifacts, params),
+    )
+    values = np.full(len(artifacts.lifecycle), np.nan, dtype=np.float64)
+    valid = np.isfinite(marketable) & np.isfinite(speed)
+    values[valid] = marketable[valid] * np.minimum(1.0, speed[valid])
+    return _lifecycle_score_series(
         artifacts,
         "marketable_fill",
-        lambda order_id: _marketability_speed_product(
-            marketability_by_order.get(order_id, math.nan),
-            execution_speed_by_order.get(order_id, math.nan),
-        ),
+        values,
     )
 
 
 def score_instant_fill_fraction(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
-    return _score_map_series(
+    return _lifecycle_score_series(
         artifacts,
         "instant_fill_fraction",
-        lambda order_id: execution_speed_by_order.get(
-            order_id, math.nan
+        _mapping_values_for_lifecycle(
+            artifacts,
+            _execution_speed_by_order(artifacts, params),
         ),
     )
 
@@ -988,36 +1044,43 @@ def score_instant_fill_fraction(
 def score_depth_consuming(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    marketability_by_order = _marketability_by_order(artifacts, params)
-    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
-    depth_by_order = _order_prestate_numeric_by_order(
+    marketable = _mapping_values_for_lifecycle(
         artifacts,
-        "opponent_depth_topn_pre",
+        _marketability_by_order(artifacts, params),
     )
-    submit_qty_by_order = {
-        int(order_id): _optional_positive(submit_qty)
-        for order_id, submit_qty in zip(
-            artifacts.lifecycle["order_id"],
-            artifacts.lifecycle["submit_qty"],
-            strict=True,
-        )
-    }
-
-    def score(order_id: int) -> float:
-        marketable = marketability_by_order.get(order_id, math.nan)
-        speed = execution_speed_by_order.get(order_id, math.nan)
-        if math.isnan(marketable) or math.isnan(speed):
-            return math.nan
-        depth = _optional_positive(depth_by_order.get(order_id))
-        submitted = submit_qty_by_order.get(order_id)
-        if depth is None or submitted is None:
-            return math.nan
-        fast_fill_qty = submitted * speed
-        return marketable * sat(
-            fast_fill_qty / (depth + 1e-12), c=params.c_depth_consumption
-        )
-
-    return _score_map_series(artifacts, "depth_consuming", score)
+    speed = _mapping_values_for_lifecycle(
+        artifacts,
+        _execution_speed_by_order(artifacts, params),
+    )
+    depth = _mapping_values_for_lifecycle(
+        artifacts,
+        _order_prestate_numeric_by_order(
+            artifacts,
+            "opponent_depth_topn_pre",
+        ),
+    )
+    submitted = pd.to_numeric(
+        artifacts.lifecycle["submit_qty"],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=False)
+    values = np.full(len(artifacts.lifecycle), np.nan, dtype=np.float64)
+    valid = (
+        np.isfinite(marketable)
+        & np.isfinite(speed)
+        & np.isfinite(depth)
+        & (depth > 0.0)
+        & np.isfinite(submitted)
+        & (submitted > 0.0)
+    )
+    ratio = submitted[valid] * speed[valid] / (depth[valid] + 1e-12)
+    values[valid] = marketable[valid] * (
+        1.0 - np.exp(-ratio / float(params.c_depth_consumption))
+    )
+    return _lifecycle_score_series(
+        artifacts,
+        "depth_consuming",
+        values,
+    )
 
 
 def score_multi_level_sweep(
@@ -1536,47 +1599,110 @@ def score_iceberg_like_replenishment(
 ) -> ScorerOutput:
     """Factor 40 diagnostic: repeated post-trade same/near-price replenishment."""
 
-    lifecycle = artifacts.lifecycle.sort_values(["side", "submit_seq"], kind="mergesort")
-    links: list[tuple[int, int, float, pd.Timestamp]] = []
-    for _, side_rows in lifecycle.groupby("side", sort=True):
-        ordered = list(side_rows.itertuples(index=False))
-        for old, new in zip(ordered, ordered[1:]):
-            if pd.isna(old.last_trade_ts) or pd.Timestamp(new.submit_ts) < pd.Timestamp(old.last_trade_ts):
-                continue
-            time_score = _hybrid_kernel(
-                old.last_trade_ts,
-                new.submit_ts,
-                old.last_trade_seq,
-                new.submit_seq,
-                params,
+    lifecycle = artifacts.lifecycle.sort_values(
+        ["side", "submit_seq"],
+        kind="mergesort",
+    ).reset_index(drop=True)
+    if len(lifecycle) < 2:
+        links: list[tuple[int, int, float, pd.Timestamp]] = []
+    else:
+        old = lifecycle.iloc[:-1]
+        new = lifecycle.iloc[1:]
+        old_sides = old["side"].astype(str).to_numpy()
+        new_sides = new["side"].astype(str).to_numpy()
+        old_trade_ts = pd.to_datetime(
+            old["last_trade_ts"],
+            errors="coerce",
+        )
+        new_submit_ts = pd.to_datetime(
+            new["submit_ts"],
+            errors="coerce",
+        )
+        old_price = pd.to_numeric(
+            old["submit_price_tick"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        new_price = pd.to_numeric(
+            new["submit_price_tick"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        old_qty = pd.to_numeric(
+            old["submit_qty"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        new_qty = pd.to_numeric(
+            new["submit_qty"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        time_scores = _hybrid_kernel_values(
+            old_trade_ts,
+            new_submit_ts,
+            old["last_trade_seq"],
+            new["submit_seq"],
+            params,
+        )
+        valid = (
+            (old_sides == new_sides)
+            & ~old_trade_ts.isna().to_numpy()
+            & (new_submit_ts.to_numpy() >= old_trade_ts.to_numpy())
+            & np.isfinite(time_scores)
+            & np.isfinite(old_price)
+            & (old_price > 0.0)
+            & np.isfinite(new_price)
+            & (new_price > 0.0)
+            & np.isfinite(old_qty)
+            & (old_qty > 0.0)
+            & np.isfinite(new_qty)
+            & (new_qty > 0.0)
+        )
+        positions = np.flatnonzero(valid)
+        price_scores = np.exp(
+            -np.abs(new_price[positions] - old_price[positions])
+            / float(params.theta_price)
+        )
+        quantity_scores = np.exp(
+            -np.abs(np.log(new_qty[positions] / old_qty[positions]))
+            / float(params.theta_qty)
+        )
+        scores = np.zeros(len(positions), dtype=np.float64)
+        positive = (
+            (time_scores[positions] > 0.0)
+            & (price_scores > 0.0)
+            & (quantity_scores > 0.0)
+        )
+        scores[positive] = np.exp(
+            (
+                np.log(time_scores[positions][positive])
+                + np.log(price_scores[positive])
+                + np.log(quantity_scores[positive])
             )
-            old_price = _optional_positive(old.submit_price_tick)
-            new_price = _optional_positive(new.submit_price_tick)
-            old_qty = _optional_positive(old.submit_qty)
-            new_qty = _optional_positive(new.submit_qty)
-            if (
-                math.isnan(time_score)
-                or old_price is None
-                or new_price is None
-                or old_qty is None
-                or new_qty is None
-            ):
-                continue
-            price_score = math.exp(-abs(new_price - old_price) / params.theta_price)
-            quantity_score = math.exp(
-                -abs(math.log(new_qty / old_qty)) / params.theta_qty
+            / 3.0
+        )
+        order_ids = lifecycle["order_id"].to_numpy(
+            dtype=np.int64,
+            copy=False,
+        )
+        terminal_ts = pd.to_datetime(
+            new["terminal_ts"],
+            errors="coerce",
+        )
+        anchor_ts = terminal_ts.where(
+            ~terminal_ts.isna(),
+            new_submit_ts,
+        ).to_numpy()
+        links = [
+            (
+                int(order_ids[position]),
+                int(order_ids[position + 1]),
+                float(score),
+                pd.Timestamp(anchor_ts[position]),
             )
-            score = _geometric_mean([time_score, price_score, quantity_score])
-            links.append(
-                (
-                    int(old.order_id),
-                    int(new.order_id),
-                    score,
-                    pd.Timestamp(new.terminal_ts)
-                    if not pd.isna(new.terminal_ts)
-                    else pd.Timestamp(new.submit_ts),
-                )
+            for position, score in zip(
+                positions,
+                scores,
+                strict=True,
             )
+        ]
     evidence = _connected_link_evidence(
         links, params.theta_chain_length, "replenishment"
     )
@@ -1647,26 +1773,45 @@ def score_ctrl_volume_participation(
 def score_ctrl_one_shot_taker(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    side_counts = artifacts.lifecycle["side"].astype(str).value_counts().to_dict()
-    marketability_by_order = _marketability_by_order(artifacts, params)
-    execution_speed_by_order = _execution_speed_by_order(artifacts, params)
-
-    def score(row: object) -> float:
-        order_id = int(row.order_id)
-        marketable = marketability_by_order.get(order_id, math.nan)
-        speed = execution_speed_by_order.get(order_id, math.nan)
-        execution_fraction = _fraction(row.fill_ratio)
-        cancel_fraction = _fraction(row.cancel_ratio)
-        if any(
-            math.isnan(value)
-            for value in (marketable, speed, execution_fraction, cancel_fraction)
-        ):
-            return math.nan
-        one_submission = int(side_counts.get(str(row.side), 0)) == 1
-        completed_without_cancel = execution_fraction == 1.0 and cancel_fraction == 0.0
-        return marketable * min(1.0, speed) if one_submission and completed_without_cancel else 0.0
-
-    return _row_scores(artifacts, "ctrl_one_shot_taker", score)
+    lifecycle = artifacts.lifecycle
+    sides = lifecycle["side"].astype(str)
+    one_submission = sides.map(sides.value_counts()).eq(1).to_numpy()
+    marketable = _mapping_values_for_lifecycle(
+        artifacts,
+        _marketability_by_order(artifacts, params),
+    )
+    speed = _mapping_values_for_lifecycle(
+        artifacts,
+        _execution_speed_by_order(artifacts, params),
+    )
+    execution_fraction, valid_execution = _fraction_values(
+        lifecycle["fill_ratio"]
+    )
+    cancel_fraction, valid_cancel = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    values = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    valid = (
+        np.isfinite(marketable)
+        & np.isfinite(speed)
+        & valid_execution
+        & valid_cancel
+    )
+    values[valid] = 0.0
+    selected = (
+        valid
+        & one_submission
+        & (execution_fraction == 1.0)
+        & (cancel_fraction == 0.0)
+    )
+    values[selected] = (
+        marketable[selected] * np.minimum(1.0, speed[selected])
+    )
+    return _lifecycle_score_series(
+        artifacts,
+        "ctrl_one_shot_taker",
+        values,
+    )
 
 
 def score_ctrl_random_cancel(
@@ -2562,20 +2707,36 @@ def _chain_output(
     artifact: ChainArtifact,
     score_by_chain: dict[str, float],
 ) -> ScorerOutput:
-    order_ids, positions = _order_axis(artifacts)
+    order_ids, _ = _order_axis(artifacts)
+    component_ids, component_positions, membership_positions = (
+        _component_membership_projection(
+            artifacts,
+            artifact,
+            component_kind="chain",
+        )
+    )
+    component_scores = np.fromiter(
+        (
+            float(score_by_chain.get(component_id, math.nan))
+            for component_id in component_ids
+        ),
+        dtype=np.float64,
+        count=len(component_ids),
+    )
     scores = np.zeros(len(order_ids), dtype=np.float64)
-    unavailable: set[int] = set()
-    for chain in artifact.chains.itertuples(index=False):
-        score = float(score_by_chain.get(str(chain.chain_id), math.nan))
-        ids = tuple(int(value) for value in chain.order_ids)
-        if not math.isfinite(score):
-            unavailable.update(ids)
-            continue
-        for order_id in ids:
-            position = positions[order_id]
-            scores[position] = max(scores[position], score)
-    for order_id in unavailable:
-        scores[positions[order_id]] = math.nan
+    finite = np.isfinite(component_scores)
+    selected = finite[component_positions]
+    if np.any(selected):
+        np.maximum.at(
+            scores,
+            membership_positions[selected],
+            component_scores[component_positions[selected]],
+        )
+    unavailable = ~finite[component_positions]
+    if np.any(unavailable):
+        scores[
+            np.unique(membership_positions[unavailable])
+        ] = math.nan
     return ScorerOutput(
         scores=pd.Series(
             scores,
@@ -2597,11 +2758,10 @@ def _chain_output_with_anchors(
     score_by_chain: dict[str, float],
     anchor_by_chain: dict[str, pd.Timestamp],
 ) -> ScorerOutput:
-    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
-    assignments: list[EvidenceAssignment] = []
-    anchors: dict[int, pd.Timestamp | pd.NaT] = {
-        order_id: pd.NaT for order_id in order_ids
-    }
+    order_ids, positions = _order_axis(artifacts)
+    evidence: list[
+        tuple[tuple[int, ...], float, pd.Timestamp, str]
+    ] = []
     unavailable: set[int] = set()
     for chain in artifact.chains.itertuples(index=False):
         ids = tuple(int(value) for value in chain.order_ids)
@@ -2610,18 +2770,37 @@ def _chain_output_with_anchors(
         if not math.isfinite(score) or anchor is None:
             unavailable.update(ids)
             continue
-        assignments.append(
-            EvidenceAssignment(ids, score, f"{name}:{chain.chain_id}")
+        evidence.append(
+            (
+                ids,
+                score,
+                pd.Timestamp(anchor),
+                f"{name}:{chain.chain_id}",
+            )
         )
-        for order_id in ids:
-            anchors[order_id] = pd.Timestamp(anchor)
-    scores = assign_evidence_scores(order_ids, assignments).rename(name)
+    scores, anchors = _assign_flat_evidence(
+        order_ids,
+        evidence,
+        base_anchors=np.full(
+            len(order_ids),
+            np.datetime64("NaT", "ns"),
+            dtype="datetime64[ns]",
+        ),
+    )
     for order_id in unavailable:
-        scores.loc[order_id] = math.nan
+        scores[positions[order_id]] = math.nan
+    index = pd.Index(order_ids, name="order_id")
     return ScorerOutput(
-        scores=scores,
-        horizon_anchors=pd.Series(anchors, name="chain_end_ts").rename_axis(
-            "order_id"
+        scores=pd.Series(
+            scores,
+            index=index,
+            dtype="float64",
+            name=name,
+        ),
+        horizon_anchors=pd.Series(
+            anchors,
+            index=index,
+            name="chain_end_ts",
         ),
     )
 
@@ -2725,20 +2904,36 @@ def _aggressive_cluster_output(
     artifact: AggressiveClusterArtifact,
     score_by_cluster: dict[str, float],
 ) -> ScorerOutput:
-    order_ids, positions = _order_axis(artifacts)
+    order_ids, _ = _order_axis(artifacts)
+    component_ids, component_positions, membership_positions = (
+        _component_membership_projection(
+            artifacts,
+            artifact,
+            component_kind="cluster",
+        )
+    )
+    component_scores = np.fromiter(
+        (
+            float(score_by_cluster.get(component_id, math.nan))
+            for component_id in component_ids
+        ),
+        dtype=np.float64,
+        count=len(component_ids),
+    )
     scores = np.zeros(len(order_ids), dtype=np.float64)
-    unavailable: set[int] = set()
-    for cluster in artifact.clusters.itertuples(index=False):
-        ids = tuple(int(value) for value in cluster.order_ids)
-        score = float(score_by_cluster.get(str(cluster.cluster_id), math.nan))
-        if math.isfinite(score):
-            for order_id in ids:
-                position = positions[order_id]
-                scores[position] = max(scores[position], score)
-        else:
-            unavailable.update(ids)
-    for order_id in unavailable:
-        scores[positions[order_id]] = math.nan
+    finite = np.isfinite(component_scores)
+    selected = finite[component_positions]
+    if np.any(selected):
+        np.maximum.at(
+            scores,
+            membership_positions[selected],
+            component_scores[component_positions[selected]],
+        )
+    unavailable = ~finite[component_positions]
+    if np.any(unavailable):
+        scores[
+            np.unique(membership_positions[unavailable])
+        ] = math.nan
     return ScorerOutput(
         scores=pd.Series(
             scores,
@@ -2750,6 +2945,70 @@ def _aggressive_cluster_output(
             artifacts,
             artifact,
         ).rename("cluster_end_ts"),
+    )
+
+
+def _component_membership_projection(
+    artifacts: SharedArtifacts,
+    artifact: ChainArtifact | AggressiveClusterArtifact,
+    *,
+    component_kind: str,
+) -> tuple[tuple[str, ...], np.ndarray, np.ndarray]:
+    """Cache component-to-lifecycle positions shared by related scorers."""
+
+    if component_kind not in {"chain", "cluster"}:
+        raise ValueError("component kind must be chain or cluster")
+    workspace = current_scoring_workspace()
+    key = (
+        "component_membership_projection_v1",
+        component_kind,
+        id(artifact),
+    )
+
+    def build() -> tuple[tuple[str, ...], np.ndarray, np.ndarray]:
+        _, positions = _order_axis(artifacts)
+        frame = (
+            artifact.chains
+            if component_kind == "chain"
+            else artifact.clusters
+        )
+        id_column = (
+            "chain_id"
+            if component_kind == "chain"
+            else "cluster_id"
+        )
+        component_ids: list[str] = []
+        component_positions: list[int] = []
+        membership_positions: list[int] = []
+        for component_number, row in enumerate(
+            frame.itertuples(index=False)
+        ):
+            component_ids.append(str(getattr(row, id_column)))
+            for order_id in row.order_ids:
+                membership_positions.append(positions[int(order_id)])
+                component_positions.append(component_number)
+        component_position_array = np.asarray(
+            component_positions,
+            dtype=np.int64,
+        )
+        membership_position_array = np.asarray(
+            membership_positions,
+            dtype=np.int64,
+        )
+        component_position_array.setflags(write=False)
+        membership_position_array.setflags(write=False)
+        return (
+            tuple(component_ids),
+            component_position_array,
+            membership_position_array,
+        )
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute(
+        "order_projection",
+        key,
+        build,
     )
 
 
@@ -3196,6 +3455,24 @@ def _order_prestate_numeric_by_order(
     return workspace.get_or_compute("order_projection", key, build)
 
 
+def _mapping_values_for_lifecycle(
+    artifacts: SharedArtifacts,
+    values_by_order: Mapping[int, float],
+) -> np.ndarray:
+    order_ids = artifacts.lifecycle["order_id"].to_numpy(
+        dtype=np.int64,
+        copy=False,
+    )
+    return np.fromiter(
+        (
+            values_by_order.get(int(order_id), math.nan)
+            for order_id in order_ids
+        ),
+        dtype=np.float64,
+        count=len(order_ids),
+    )
+
+
 def _connected_link_evidence(
     links: list[tuple[int, int, float, pd.Timestamp]],
     length_scale: float,
@@ -3359,37 +3636,13 @@ def _evidence_output(
     name: str,
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
 ) -> ScorerOutput:
-    order_ids, positions = _order_axis(artifacts)
-    scores = np.zeros(len(order_ids), dtype=np.float64)
+    order_ids, _ = _order_axis(artifacts)
     anchors = _pair_base_horizon_anchors(artifacts).copy()
-    for ids, score, anchor, source in evidence:
-        if math.isnan(float(score)):
-            continue
-        assignment = EvidenceAssignment(
-            order_ids=ids,
-            score=score,
-            source=source,
-        )
-        unknown = {
-            int(order_id)
-            for order_id in assignment.order_ids
-            if int(order_id) not in positions
-        }
-        if unknown:
-            raise KeyError(
-                f"evidence references unknown order ids: {sorted(unknown)}"
-            )
-        timestamp = pd.Timestamp(anchor)
-        for order_id in assignment.order_ids:
-            position = positions[int(order_id)]
-            current = scores[position]
-            current_anchor = anchors[position]
-            if assignment.score > current or (
-                assignment.score == current
-                and (pd.isna(current_anchor) or timestamp > pd.Timestamp(current_anchor))
-            ):
-                scores[position] = float(assignment.score)
-                anchors[position] = timestamp.to_datetime64()
+    scores, anchors = _assign_flat_evidence(
+        order_ids,
+        evidence,
+        base_anchors=anchors,
+    )
     index = pd.Index(order_ids, name="order_id")
     return ScorerOutput(
         scores=pd.Series(
@@ -3404,6 +3657,81 @@ def _evidence_output(
             name="pair_cancel_ts",
         ),
     )
+
+
+def _assign_flat_evidence(
+    order_ids: tuple[int, ...] | list[int],
+    evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
+    *,
+    base_anchors: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Assign max-score/latest-anchor evidence without Python per-order loops."""
+
+    flat_ids: list[int] = []
+    flat_scores: list[float] = []
+    flat_anchor_ns: list[int] = []
+    for ids, raw_score, anchor, _ in evidence:
+        score = float(raw_score)
+        if math.isnan(score):
+            continue
+        if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+            raise ValueError("evidence score must be inside [0, 1]")
+        unique_ids = tuple(dict.fromkeys(int(value) for value in ids))
+        if not unique_ids:
+            raise ValueError(
+                "evidence assignment requires at least one order_id"
+            )
+        anchor_ns = int(pd.Timestamp(anchor).value)
+        flat_ids.extend(unique_ids)
+        flat_scores.extend([score] * len(unique_ids))
+        flat_anchor_ns.extend([anchor_ns] * len(unique_ids))
+
+    scores = np.zeros(len(order_ids), dtype=np.float64)
+    anchors = np.asarray(
+        base_anchors,
+        dtype="datetime64[ns]",
+    ).copy()
+    if not flat_ids:
+        return scores, anchors
+
+    evidence_ids = np.asarray(flat_ids, dtype=np.int64)
+    evidence_scores = np.asarray(flat_scores, dtype=np.float64)
+    evidence_anchor_ns = np.asarray(flat_anchor_ns, dtype=np.int64)
+    positions = pd.Index(
+        np.asarray(order_ids, dtype=np.int64),
+        dtype="int64",
+    ).get_indexer(evidence_ids)
+    unknown = positions < 0
+    if np.any(unknown):
+        raise KeyError(
+            "evidence references unknown order ids: "
+            f"{sorted(set(evidence_ids[unknown].tolist()))}"
+        )
+    np.maximum.at(scores, positions, evidence_scores)
+    winning = evidence_scores == scores[positions]
+    nat_ns = int(pd.NaT.value)
+    winning_anchor_ns = np.full(
+        len(order_ids),
+        nat_ns,
+        dtype=np.int64,
+    )
+    np.maximum.at(
+        winning_anchor_ns,
+        positions[winning],
+        evidence_anchor_ns[winning],
+    )
+    touched = np.zeros(len(order_ids), dtype=bool)
+    touched[positions] = True
+    anchor_ns = anchors.view(np.int64)
+    positive = touched & (scores > 0.0)
+    anchor_ns[positive] = winning_anchor_ns[positive]
+    zero = touched & ~positive
+    replace_zero = zero & (
+        (anchor_ns == nat_ns)
+        | (winning_anchor_ns > anchor_ns)
+    )
+    anchor_ns[replace_zero] = winning_anchor_ns[replace_zero]
+    return scores, anchors
 
 
 def _order_axis(
@@ -3471,36 +3799,39 @@ def _run_evidence_output(
 ) -> ScorerOutput:
     """Assign run evidence with terminal/trade-aware chain-tail anchors."""
 
-    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
-    assignments = [
-        EvidenceAssignment(order_ids=ids, score=score, source=source)
-        for ids, score, _, source in evidence
-        if not math.isnan(float(score))
-    ]
-    scores = assign_evidence_scores(order_ids, assignments).rename(name)
-    anchors: dict[int, pd.Timestamp] = {}
-    for row in artifacts.lifecycle.itertuples(index=False):
-        value = (
-            row.last_trade_ts
-            if not pd.isna(getattr(row, "last_trade_ts", pd.NaT))
-            else row.submit_ts
-        )
-        anchors[int(row.order_id)] = pd.Timestamp(value)
-    selected_score = {order_id: 0.0 for order_id in order_ids}
-    for ids, score, anchor, _ in evidence:
-        timestamp = pd.Timestamp(anchor)
-        for order_id in ids:
-            order_id = int(order_id)
-            if score > selected_score[order_id] or (
-                score == selected_score[order_id]
-                and timestamp > anchors[order_id]
-            ):
-                selected_score[order_id] = float(score)
-                anchors[order_id] = timestamp
+    order_ids = tuple(
+        int(value) for value in artifacts.lifecycle["order_id"]
+    )
+    last_trade = pd.to_datetime(
+        artifacts.lifecycle["last_trade_ts"],
+        errors="coerce",
+    ).to_numpy(dtype="datetime64[ns]", copy=False)
+    submitted = pd.to_datetime(
+        artifacts.lifecycle["submit_ts"],
+        errors="coerce",
+    ).to_numpy(dtype="datetime64[ns]", copy=False)
+    anchors = np.where(
+        np.isnat(last_trade),
+        submitted,
+        last_trade,
+    ).astype("datetime64[ns]", copy=False)
+    scores, anchors = _assign_flat_evidence(
+        order_ids,
+        evidence,
+        base_anchors=anchors,
+    )
+    index = pd.Index(order_ids, name="order_id")
     return ScorerOutput(
-        scores=scores,
-        horizon_anchors=pd.Series(anchors, name="chain_end_ts").rename_axis(
-            "order_id"
+        scores=pd.Series(
+            scores,
+            index=index,
+            dtype="float64",
+            name=name,
+        ),
+        horizon_anchors=pd.Series(
+            anchors,
+            index=index,
+            name="chain_end_ts",
         ),
     )
 
@@ -4356,6 +4687,33 @@ def _cancel_seq_for_anchor(row: object, anchor: pd.Timestamp) -> int | None:
     return max(candidates) if candidates else None
 
 
+def _columnar_numeric_values(
+    lookup: object,
+    column: str,
+) -> np.ndarray:
+    columns = getattr(lookup, "columns", {})
+    raw = columns.get(str(column))
+    if raw is None:
+        return np.full(len(lookup), np.nan, dtype=np.float64)
+    return pd.to_numeric(
+        pd.Series(raw),
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=False)
+
+
+def _take_int_lookup_values(
+    lookup: object,
+    values: np.ndarray,
+    keys: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    positions = lookup.positions(np.asarray(keys, dtype=np.int64))
+    result = np.full(positions.shape, np.nan, dtype=np.float64)
+    valid = positions >= 0
+    if np.any(valid):
+        result[valid] = values[positions[valid]]
+    return result, valid
+
+
 def build_pair_stream_array_transform(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
@@ -4483,9 +4841,14 @@ def build_pair_stream_array_transform(
         return transform
 
     if base_logic == "queue_improving_repost":
-        cancel_ahead = _cancel_qty_ahead_map(artifacts)
-        replacement_ahead = _order_prestate_numeric_by_order(
-            artifacts,
+        cancel_lookup = context.cancel_prestate
+        order_lookup = context.order_prestate
+        cancel_ahead_values = _columnar_numeric_values(
+            cancel_lookup,
+            "qty_ahead_pre",
+        )
+        replacement_ahead_values = _columnar_numeric_values(
+            order_lookup,
             "qty_ahead_pre",
         )
 
@@ -4502,25 +4865,27 @@ def build_pair_stream_array_transform(
                 batch.array("replacement_order_id"),
                 dtype=np.int64,
             )
-            old = np.fromiter(
-                (
-                    cancel_ahead.get((int(order_id), int(sequence)), math.nan)
-                    for order_id, sequence in zip(
-                        cancel_ids,
-                        cancel_sequences,
-                        strict=True,
-                    )
-                ),
-                dtype=np.float64,
-                count=batch.num_rows,
+            cancel_positions = (
+                cancel_lookup.positions(
+                    cancel_ids,
+                    cancel_sequences,
+                )
+                if batch.cancel_anchor_position is None
+                else np.asarray(
+                    batch.cancel_anchor_position,
+                    dtype=np.int64,
+                )
             )
-            new = np.fromiter(
-                (
-                    replacement_ahead.get(int(order_id), math.nan)
-                    for order_id in replacement_ids
-                ),
-                dtype=np.float64,
-                count=batch.num_rows,
+            old = np.full(batch.num_rows, np.nan, dtype=np.float64)
+            valid_cancel = cancel_positions >= 0
+            if np.any(valid_cancel):
+                old[valid_cancel] = cancel_ahead_values[
+                    cancel_positions[valid_cancel]
+                ]
+            new, _ = _take_int_lookup_values(
+                order_lookup,
+                replacement_ahead_values,
+                replacement_ids,
             )
             valid = (
                 np.isfinite(old)
@@ -4550,26 +4915,29 @@ def build_pair_stream_array_transform(
             artifacts,
             params,
         )
-        switch_by_order = {
-            int(order_id): _marketability_speed_product(
+        lifecycle_lookup = context.lifecycle
+        switch_values = np.fromiter(
+            (
+                _marketability_speed_product(
                 marketability_by_order.get(int(order_id), math.nan),
                 execution_speed_by_order.get(int(order_id), math.nan),
+                )
+                for order_id in lifecycle_lookup.key_values
             )
-            for order_id in context.lifecycle.key_values
-        }
+            ,
+            dtype=np.float64,
+            count=len(lifecycle_lookup),
+        )
 
         def transform(batch: ScoredPairArrays) -> np.ndarray:
             replacement_ids = np.asarray(
                 batch.array("replacement_order_id"),
                 dtype=np.int64,
             )
-            switch = np.fromiter(
-                (
-                    switch_by_order.get(int(order_id), math.nan)
-                    for order_id in replacement_ids
-                ),
-                dtype=np.float64,
-                count=batch.num_rows,
+            switch, _ = _take_int_lookup_values(
+                lifecycle_lookup,
+                switch_values,
+                replacement_ids,
             )
             return scores(batch) * switch
 
@@ -4582,15 +4950,23 @@ def build_pair_stream_array_transform(
         cancel_rows = context.cancel_prestate
         order_prestate = context.order_prestate
         order_actions = _queue_order_actions(artifacts)
-        anchor_projection: dict[
-            tuple[int, int],
-            tuple[
-                float,
-                float,
-                tuple[tuple[int, float], ...],
-            ],
-        ] = {}
-        for cancel_order_id, cancel_sequence in cancel_rows:
+        anchor_count = len(cancel_rows)
+        shock_strength_by_anchor = np.full(
+            anchor_count, np.nan, dtype=np.float64
+        )
+        cancel_ahead_by_anchor = np.full(
+            anchor_count, np.nan, dtype=np.float64
+        )
+        choice_order_ids = np.full(
+            (anchor_count, 2), -1, dtype=np.int64
+        )
+        choice_time_scores = np.full(
+            (anchor_count, 2), np.nan, dtype=np.float64
+        )
+        for anchor_position, (
+            cancel_order_id,
+            cancel_sequence,
+        ) in enumerate(cancel_rows):
             old = lifecycle.get(int(cancel_order_id))
             old_submit = order_prestate.get(int(cancel_order_id))
             cancel = cancel_rows.get(
@@ -4612,10 +4988,9 @@ def build_pair_stream_array_transform(
                 if cancel_ahead > 0.0
                 else 0.0
             )
+            shock_strength_by_anchor[anchor_position] = shock_strength
+            cancel_ahead_by_anchor[anchor_position] = cancel_ahead
             if shock_strength == 0.0:
-                anchor_projection[
-                    (int(cancel_order_id), int(cancel_sequence))
-                ] = (0.0, cancel_ahead, ())
                 continue
             old_side = str(old.side)
             old_price = _effective_queue_price(old, old_submit)
@@ -4666,15 +5041,18 @@ def build_pair_stream_array_transform(
                             )
                         )
                     action_position -= 1
-            anchor_projection[
-                (int(cancel_order_id), int(cancel_sequence))
-            ] = (
-                shock_strength,
-                cancel_ahead,
-                tuple(choices),
-            )
-        replacement_ahead = _order_prestate_numeric_by_order(
-            artifacts,
+            for choice_position, (
+                choice_order_id,
+                choice_time_score,
+            ) in enumerate(choices):
+                choice_order_ids[
+                    anchor_position, choice_position
+                ] = choice_order_id
+                choice_time_scores[
+                    anchor_position, choice_position
+                ] = choice_time_score
+        replacement_ahead_values = _columnar_numeric_values(
+            order_prestate,
             "qty_ahead_pre",
         )
 
@@ -4693,48 +5071,110 @@ def build_pair_stream_array_transform(
             )
             edge_scores = scores(batch)
             result = np.full(batch.num_rows, np.nan, dtype=np.float64)
-            get_anchor = anchor_projection.get
-            get_replacement_ahead = replacement_ahead.get
-            for position in range(batch.num_rows):
-                replacement_id = int(replacement_ids[position])
-                new_ahead = _optional_non_negative(
-                    get_replacement_ahead(replacement_id)
+            anchors = (
+                cancel_rows.positions(
+                    cancel_ids,
+                    cancel_sequences,
                 )
-                projection = get_anchor(
-                    (
-                        int(cancel_ids[position]),
-                        int(cancel_sequences[position]),
-                    )
+                if batch.cancel_anchor_position is None
+                else np.asarray(
+                    batch.cancel_anchor_position,
+                    dtype=np.int64,
                 )
-                if projection is None or new_ahead is None:
-                    continue
-                shock_strength, cancel_ahead, choices = projection
-                if shock_strength == 0.0:
-                    result[position] = 0.0
-                    continue
-                shock_score = math.nan
-                for shock_order_id, time_score in choices:
-                    if shock_order_id != replacement_id:
-                        shock_score = time_score
-                        break
-                if math.isnan(shock_score):
-                    continue
-                queue_improvement = _queue_improvement(
-                    cancel_ahead,
-                    new_ahead,
-                    params,
+            )
+            new_ahead, replacement_available = (
+                _take_int_lookup_values(
+                    order_prestate,
+                    replacement_ahead_values,
+                    replacement_ids,
                 )
-                edge_score = float(edge_scores[position])
-                if (
-                    math.isnan(queue_improvement)
-                    or math.isnan(edge_score)
-                ):
-                    continue
-                result[position] = (
-                    shock_strength
-                    * shock_score
-                    * (edge_score * queue_improvement)
+            )
+            available = (
+                (anchors >= 0)
+                & replacement_available
+                & np.isfinite(new_ahead)
+                & (new_ahead >= 0.0)
+            )
+            if not np.any(available):
+                return result
+            selected = np.flatnonzero(available)
+            selected_anchors = anchors[selected]
+            shock_strength = shock_strength_by_anchor[
+                selected_anchors
+            ]
+            cancel_ahead = cancel_ahead_by_anchor[selected_anchors]
+            projection_available = (
+                np.isfinite(shock_strength)
+                & np.isfinite(cancel_ahead)
+                & (cancel_ahead >= 0.0)
+            )
+            if not np.any(projection_available):
+                return result
+            selected = selected[projection_available]
+            selected_anchors = anchors[selected]
+            shock_strength = shock_strength_by_anchor[
+                selected_anchors
+            ]
+            cancel_ahead = cancel_ahead_by_anchor[selected_anchors]
+            zero = shock_strength == 0.0
+            result[selected[zero]] = 0.0
+            positive_positions = selected[~zero]
+            if not len(positive_positions):
+                return result
+            positive_anchors = anchors[positive_positions]
+            first_ids = choice_order_ids[positive_anchors, 0]
+            second_ids = choice_order_ids[positive_anchors, 1]
+            use_first = (
+                (first_ids >= 0)
+                & (first_ids != replacement_ids[positive_positions])
+            )
+            use_second = (
+                ~use_first
+                & (second_ids >= 0)
+                & (second_ids != replacement_ids[positive_positions])
+            )
+            shock_score = np.full(
+                len(positive_positions),
+                np.nan,
+                dtype=np.float64,
+            )
+            shock_score[use_first] = choice_time_scores[
+                positive_anchors[use_first],
+                0,
+            ]
+            shock_score[use_second] = choice_time_scores[
+                positive_anchors[use_second],
+                1,
+            ]
+            old_ahead = cancel_ahead_by_anchor[positive_anchors]
+            queue_improvement = np.zeros(
+                len(positive_positions),
+                dtype=np.float64,
+            )
+            old_positive = old_ahead > 0.0
+            fractions = np.maximum(
+                old_ahead[old_positive]
+                - new_ahead[positive_positions[old_positive]],
+                0.0,
+            ) / old_ahead[old_positive]
+            queue_improvement[old_positive] = 1.0 - np.exp(
+                -fractions / params.c_queue_improvement
+            )
+            valid_score = (
+                np.isfinite(shock_score)
+                & np.isfinite(edge_scores[positive_positions])
+            )
+            target = positive_positions[valid_score]
+            result[target] = (
+                (
+                    shock_strength_by_anchor[anchors[target]]
+                    * shock_score[valid_score]
                 )
+                * (
+                    edge_scores[target]
+                    * queue_improvement[valid_score]
+                )
+            )
             return result
 
         return transform
