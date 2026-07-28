@@ -481,31 +481,50 @@ class _BoundedGroupReducer:
         deduplicate_columns: tuple[str, ...],
     ) -> pd.DataFrame:
         combined = (
-            frame.copy()
+            frame
             if current is None
             else pd.concat([current, frame], ignore_index=True)
         )
-        ordered = combined.sort_values(
-            [
-                *group_columns,
-                *sort_columns,
-                self._ORDINAL_COLUMN,
-            ],
-            kind="mergesort",
+        ordering_columns = (
+            *group_columns,
+            *sort_columns,
+            self._ORDINAL_COLUMN,
         )
-        deduplicated = ordered.drop_duplicates(
-            [*group_columns, *deduplicate_columns],
-            keep="first",
-        )
-        return (
-            deduplicated.groupby(
-                list(group_columns),
-                sort=False,
-                group_keys=False,
+        order = np.lexsort(
+            tuple(
+                combined[column].to_numpy(copy=False)
+                for column in reversed(ordering_columns)
             )
-            .head(self.maximum)
-            .reset_index(drop=True)
         )
+        ordered = combined.iloc[order]
+        unique_positions = np.flatnonzero(
+            ~ordered.duplicated(
+                [*group_columns, *deduplicate_columns],
+                keep="first",
+            ).to_numpy()
+        )
+        if not len(unique_positions):
+            return ordered.iloc[:0].reset_index(drop=True)
+        group_boundary = np.zeros(len(unique_positions), dtype=bool)
+        group_boundary[0] = True
+        for column in group_columns:
+            values = ordered[column].to_numpy(copy=False)[
+                unique_positions
+            ]
+            group_boundary[1:] |= values[1:] != values[:-1]
+        group_starts = np.maximum.accumulate(
+            np.where(
+                group_boundary,
+                np.arange(len(unique_positions), dtype=np.int64),
+                0,
+            )
+        )
+        within_group = (
+            np.arange(len(unique_positions), dtype=np.int64)
+            - group_starts
+        )
+        selected = unique_positions[within_group < self.maximum]
+        return ordered.iloc[selected].reset_index(drop=True)
 
     @property
     def split(self) -> Mapping[tuple[int, ...], pd.DataFrame]:

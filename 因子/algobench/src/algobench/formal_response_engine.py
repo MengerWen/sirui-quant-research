@@ -170,6 +170,8 @@ class ResponseScoreBatch:
     response_source_code: np.ndarray
     selected_mask: np.ndarray
     source_labels: tuple[str, ...]
+    cancel_anchor_position: np.ndarray | None = None
+    local_best_update_mask: np.ndarray | None = None
 
     def retained_bytes(self) -> int:
         return int(
@@ -179,6 +181,16 @@ class ResponseScoreBatch:
             + self.response_action_ts_ns.nbytes
             + self.response_source_code.nbytes
             + self.selected_mask.nbytes
+            + (
+                0
+                if self.cancel_anchor_position is None
+                else self.cancel_anchor_position.nbytes
+            )
+            + (
+                0
+                if self.local_best_update_mask is None
+                else self.local_best_update_mask.nbytes
+            )
         )
 
     def to_frame(self, source: pd.DataFrame) -> pd.DataFrame:
@@ -479,16 +491,28 @@ class ResponseArrayLocalBestReducer:
             "replacement_submit_seq"
         )
         abs_delta_t = source.array("abs_delta_t_seconds")
-        edge_positions = np.flatnonzero(response.selected_mask)
+        uses_update_mask = response.local_best_update_mask is not None
+        edge_positions = np.flatnonzero(
+            response.local_best_update_mask
+            if uses_update_mask
+            else response.selected_mask
+        )
         if not len(edge_positions):
             return
         finite = np.isfinite(response.edge_score[edge_positions])
         edge_positions = edge_positions[finite]
         if not len(edge_positions):
             return
-        anchors = self._context.cancel_prestate.positions(
-            cancel_ids[edge_positions],
-            cancel_sequences[edge_positions],
+        anchors = (
+            np.asarray(
+                response.cancel_anchor_position[edge_positions],
+                dtype=np.int64,
+            )
+            if response.cancel_anchor_position is not None
+            else self._context.cancel_prestate.positions(
+                cancel_ids[edge_positions],
+                cancel_sequences[edge_positions],
+            )
         )
         available = anchors >= 0
         edge_positions = edge_positions[available]
@@ -496,30 +520,39 @@ class ResponseArrayLocalBestReducer:
         if not len(edge_positions):
             return
 
-        candidate_scores = response.edge_score[edge_positions]
-        candidate_abs_delta_t = abs_delta_t[edge_positions]
-        candidate_replacement_sequences = replacement_sequences[
-            edge_positions
-        ]
-        candidate_replacement_ids = replacement_ids[edge_positions]
-        order = np.lexsort(
-            (
-                edge_positions,
-                candidate_replacement_ids,
-                candidate_replacement_sequences,
-                candidate_abs_delta_t,
-                -candidate_scores,
-                anchors,
+        if uses_update_mask:
+            if len(np.unique(anchors)) != len(anchors):
+                raise ValueError(
+                    "response local-best update mask contains "
+                    "duplicate anchors"
+                )
+            winner_edges = edge_positions
+            winner_anchors = anchors
+        else:
+            candidate_scores = response.edge_score[edge_positions]
+            candidate_abs_delta_t = abs_delta_t[edge_positions]
+            candidate_replacement_sequences = replacement_sequences[
+                edge_positions
+            ]
+            candidate_replacement_ids = replacement_ids[edge_positions]
+            order = np.lexsort(
+                (
+                    edge_positions,
+                    candidate_replacement_ids,
+                    candidate_replacement_sequences,
+                    candidate_abs_delta_t,
+                    -candidate_scores,
+                    anchors,
+                )
             )
-        )
-        ordered_anchors = anchors[order]
-        first_for_anchor = np.r_[
-            True,
-            ordered_anchors[1:] != ordered_anchors[:-1],
-        ]
-        winner_offsets = order[first_for_anchor]
-        winner_edges = edge_positions[winner_offsets]
-        winner_anchors = anchors[winner_offsets]
+            ordered_anchors = anchors[order]
+            first_for_anchor = np.r_[
+                True,
+                ordered_anchors[1:] != ordered_anchors[:-1],
+            ]
+            winner_offsets = order[first_for_anchor]
+            winner_edges = edge_positions[winner_offsets]
+            winner_anchors = anchors[winner_offsets]
         winner_scores = response.edge_score[winner_edges]
         winner_abs_delta_t = abs_delta_t[winner_edges]
         winner_replacement_sequences = replacement_sequences[winner_edges]
@@ -557,6 +590,10 @@ class ResponseArrayLocalBestReducer:
                 & (winner_replacement_ids < current_replacement_ids)
             )
         )
+        if uses_update_mask and not np.all(better):
+            raise ValueError(
+                "response local-best update mask diverged from reducer state"
+            )
         if not np.any(better):
             return
         winner_edges = winner_edges[better]
@@ -767,7 +804,7 @@ class ResponseLocalBestState:
         abs_delta_t_seconds: np.ndarray,
         replacement_submit_sequences: np.ndarray,
         replacement_order_ids: np.ndarray,
-    ) -> None:
+    ) -> np.ndarray:
         """Apply the exact local-best key once per winning anchor."""
 
         anchors = np.asarray(cancel_anchor_positions, dtype=np.int64)
@@ -793,13 +830,39 @@ class ResponseLocalBestState:
             )
         eligible = (anchors >= 0) & np.isfinite(candidate_scores)
         if not np.any(eligible):
-            return
+            return np.empty(0, dtype=np.int64)
         positions = np.flatnonzero(eligible)
         if not np.all(np.isfinite(candidate_abs[positions])):
+            updated = []
             for position in positions:
+                anchor = int(anchors[position])
+                existing = (
+                    float(self.score[compute_group_position, anchor]),
+                    -float(
+                        self.abs_delta_t_seconds[
+                            compute_group_position, anchor
+                        ]
+                    ),
+                    -int(
+                        self.replacement_submit_seq[
+                            compute_group_position, anchor
+                        ]
+                    ),
+                    -int(
+                        self.replacement_order_id[
+                            compute_group_position, anchor
+                        ]
+                    ),
+                )
+                candidate = (
+                    float(candidate_scores[position]),
+                    -float(candidate_abs[position]),
+                    -int(candidate_sequences[position]),
+                    -int(candidate_ids[position]),
+                )
                 self.update(
                     compute_group_position=compute_group_position,
-                    cancel_anchor_position=int(anchors[position]),
+                    cancel_anchor_position=anchor,
                     score=float(candidate_scores[position]),
                     abs_delta_t_seconds=float(candidate_abs[position]),
                     replacement_submit_seq=int(
@@ -807,7 +870,9 @@ class ResponseLocalBestState:
                     ),
                     replacement_order_id=int(candidate_ids[position]),
                 )
-            return
+                if candidate > existing:
+                    updated.append(int(position))
+            return np.asarray(updated, dtype=np.int64)
         order = positions[
             np.lexsort(
                 (
@@ -861,7 +926,8 @@ class ResponseLocalBestState:
             )
         )
         if not np.any(better):
-            return
+            return np.empty(0, dtype=np.int64)
+        winner_positions = winners[better]
         target_anchors = winner_anchors[better]
         self.score[group, target_anchors] = winner_scores[better]
         self.abs_delta_t_seconds[group, target_anchors] = winner_abs[
@@ -873,6 +939,7 @@ class ResponseLocalBestState:
         self.replacement_order_id[group, target_anchors] = winner_ids[
             better
         ]
+        return winner_positions
 
     def retained_bytes(self) -> int:
         return int(
@@ -3519,6 +3586,7 @@ class ResponseBatchEvaluator:
         ) + int(np.count_nonzero(~available))
         queried = np.zeros(edge_count, dtype=bool)
         scanned_winners = 0
+        local_best_update_masks: dict[int, np.ndarray] = {}
 
         for group_position in group_positions:
             group = self.compute_groups[group_position]
@@ -3633,7 +3701,8 @@ class ResponseBatchEvaluator:
                 group_position, group_queried
             ] = group_kinds[group_queried]
             local_updates = zero_available | group_queried
-            self._local_best.update_batch(
+            local_update_edges = np.flatnonzero(local_updates)
+            updated_offsets = self._local_best.update_batch(
                 compute_group_position=group_position,
                 cancel_anchor_positions=cancel_anchor_positions[
                     local_updates
@@ -3644,6 +3713,14 @@ class ResponseBatchEvaluator:
                     local_updates
                 ],
                 replacement_order_ids=replacement_ids[local_updates],
+            )
+            update_mask = np.zeros(edge_count, dtype=bool)
+            if len(updated_offsets):
+                update_mask[
+                    local_update_edges[updated_offsets]
+                ] = True
+            local_best_update_masks[group_position] = _readonly(
+                update_mask
             )
 
         available_not_queried = available & ~queried
@@ -3764,6 +3841,9 @@ class ResponseBatchEvaluator:
                 f"{int(replacement_ids[-1])}"
             )
 
+        shared_anchor_positions = _readonly(
+            cancel_anchor_positions.copy()
+        )
         return {
             self.compute_groups[group_position]: ResponseScoreBatch(
                 cancel_order_id=_readonly(cancel_ids.copy()),
@@ -3781,6 +3861,10 @@ class ResponseBatchEvaluator:
                     selected[group_position].copy()
                 ),
                 source_labels=self.source_labels,
+                cancel_anchor_position=shared_anchor_positions,
+                local_best_update_mask=local_best_update_masks[
+                    group_position
+                ],
             )
             for group_position in group_positions
         }
