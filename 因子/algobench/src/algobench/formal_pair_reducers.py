@@ -818,6 +818,26 @@ class PairReducerSink:
                         "response_time_weighted_batch_fallbacks"
                     ]
                 ),
+                response_time_weighted_batch_seconds=float(
+                    response_telemetry[
+                        "response_time_weighted_batch_seconds"
+                    ]
+                ),
+                response_batch_action_profile_seconds=float(
+                    response_telemetry[
+                        "response_batch_action_profile_seconds"
+                    ]
+                ),
+                response_batch_consistency_seconds=float(
+                    response_telemetry[
+                        "response_batch_consistency_seconds"
+                    ]
+                ),
+                response_batch_reduce_seconds=float(
+                    response_telemetry[
+                        "response_batch_reduce_seconds"
+                    ]
+                ),
                 response_time_weighted_batch_fallback_reasons=dict(
                     response_telemetry[
                         "response_time_weighted_batch_fallback_reasons"

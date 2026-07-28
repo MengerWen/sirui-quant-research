@@ -1956,6 +1956,9 @@ class ResponseBatchEvaluator:
             "response_time_weighted_batch_fallbacks": 0,
             "response_time_weighted_batch_fallback_reasons": {},
             "response_time_weighted_batch_seconds": 0.0,
+            "response_batch_action_profile_seconds": 0.0,
+            "response_batch_consistency_seconds": 0.0,
+            "response_batch_reduce_seconds": 0.0,
             "response_time_weighted_batch_sparse_bytes": int(
                 sum(
                     level.nbytes
@@ -3567,6 +3570,7 @@ class ResponseBatchEvaluator:
                 for group_position in group_positions
             )
         )
+        action_profile_started = time.perf_counter()
         batch_profiles = self._batch_action_profiles(
             signatures=action_signatures,
             cancel_ids=cancel_ids,
@@ -3576,11 +3580,15 @@ class ResponseBatchEvaluator:
             cancel_remaining=cancel_remaining,
             replacement_quantities=replacement_quantities,
         )
+        self._telemetry["response_batch_action_profile_seconds"] = float(
+            self._telemetry["response_batch_action_profile_seconds"]
+        ) + (time.perf_counter() - action_profile_started)
         action_mode_positions = {
             "aggressive": 0,
             "retreat": 1,
             "queue": 2,
         }
+        consistency_started = time.perf_counter()
         batch_consistencies: dict[int, tuple[np.ndarray, ...]] = {}
         for group_position in group_positions:
             group = self.compute_groups[group_position]
@@ -3612,8 +3620,12 @@ class ResponseBatchEvaluator:
             batch_consistencies[group_position] = tuple(
                 group_consistencies
             )
+        self._telemetry["response_batch_consistency_seconds"] = float(
+            self._telemetry["response_batch_consistency_seconds"]
+        ) + (time.perf_counter() - consistency_started)
         if batch_lookup is not None:
-            return self._evaluate_signature_frame_batched(
+            batch_reduce_started = time.perf_counter()
+            batch_result = self._evaluate_signature_frame_batched(
                 group_positions=group_positions,
                 batch_lookup=batch_lookup,
                 batch_consistencies=batch_consistencies,
@@ -3629,6 +3641,10 @@ class ResponseBatchEvaluator:
                 selected=selected,
                 candidate_state=candidate_state,
             )
+            self._telemetry["response_batch_reduce_seconds"] = float(
+                self._telemetry["response_batch_reduce_seconds"]
+            ) + (time.perf_counter() - batch_reduce_started)
+            return batch_result
         response = self.context.response
         timestamps_ns = response.shock_timestamps.view(np.int64)
         evidence_left = int(
