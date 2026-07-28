@@ -39,12 +39,17 @@ RULE_3315_EXEMPTIONS = frozenset(
         "other_rule_3_3_15",
     }
 )
+TARGET_BAR_ABSENCE_REASONS = frozenset({"delisted_on_target_date"})
 
 
 @dataclass(frozen=True)
 class DailyQuoteTickValidation:
     target_date: str
     expected_stock_count: int
+    target_daily_bar_observed_count: int
+    target_daily_bar_missing_count: int
+    target_daily_bar_missing_reason_counts: Mapping[str, int]
+    target_daily_bar_missing_unresolved_count: int
     metadata_covered_count: int
     metadata_missing_count: int
     metadata_conflicting_count: int
@@ -115,6 +120,8 @@ def validate_daily_quote_ticks(
     target_date: str,
     rqdata_tick_sizes: Mapping[str, object] | None,
     exemption_reasons: Mapping[tuple[str, str], str] | None = None,
+    expected_codes: Sequence[str] | None = None,
+    target_bar_absence_reasons: Mapping[str, str] | None = None,
     history_trading_days: int = 20,
     minimum_valid_stock_days: int = 3,
     minimum_distinct_positive_prices: int = 8,
@@ -154,15 +161,54 @@ def validate_daily_quote_ticks(
             "duplicate_daily_bar_identity", f"duplicate code on {target}"
         )
 
+    observed_target_codes = set(target_rows["code"].astype(str))
+    canonical_expected_codes = tuple(
+        sorted(
+            {
+                str(value).split(".", 1)[0].zfill(6)
+                for value in (
+                    expected_codes
+                    if expected_codes is not None
+                    else observed_target_codes
+                )
+            }
+        )
+    )
+    expected_code_set = set(canonical_expected_codes)
+    extra_target_codes = sorted(observed_target_codes - expected_code_set)
+    missing_target_codes = sorted(expected_code_set - observed_target_codes)
+    absence_reasons = {
+        str(code).split(".", 1)[0].zfill(6): str(reason).strip()
+        for code, reason in dict(target_bar_absence_reasons or {}).items()
+    }
+    unresolved_target_bar_missing = sorted(
+        code
+        for code in missing_target_codes
+        if absence_reasons.get(code) not in TARGET_BAR_ABSENCE_REASONS
+    )
+    if extra_target_codes or unresolved_target_bar_missing:
+        raise QuoteTickContractError(
+            "target_daily_bar_universe_mismatch",
+            f"{target}: missing={missing_target_codes} "
+            f"unresolved_missing={unresolved_target_bar_missing} "
+            f"extra={extra_target_codes}",
+        )
+    missing_reason_counts = {
+        reason: sum(
+            absence_reasons.get(code) == reason for code in missing_target_codes
+        )
+        for reason in sorted(TARGET_BAR_ABSENCE_REASONS)
+    }
+
     covered = 0
-    missing = 0
+    metadata_missing = 0
     conflicting = 0
     rule_hits = 0
     rule_uncovered = 0
     finer = 0
     coarser = 0
     thin = 0
-    unresolved = 0
+    exemption_unresolved = 0
     round_applied = 0
     round_corrected = 0
     pre_fractional = 0
@@ -177,24 +223,29 @@ def validate_daily_quote_ticks(
     positive_prices_by_code: dict[str, list[tuple[str, int]]] = {}
     reasons = dict(exemption_reasons or {})
 
+    for code in canonical_expected_codes:
+        quote = metadata_map.get((target, code))
+        if quote is None:
+            metadata_missing += 1
+            rule_uncovered += 1
+            continue
+        if quote.date != target or quote.code != code:
+            conflicting += 1
+            rule_uncovered += 1
+            continue
+        covered += 1
+        rule_hits += 1
+        rule_hashes.add(quote.source_sha256)
+        rule_clauses.add(quote.rule_clause)
+
     for row in normalised.itertuples(index=False):
         code = str(row.code)
         key = (str(row.date), code)
         quote = metadata_map.get(key)
         if quote is None:
-            if str(row.date) == target:
-                missing += 1
-                rule_uncovered += 1
             continue
         if quote.date != str(row.date) or quote.code != code:
-            if str(row.date) == target:
-                conflicting += 1
             continue
-        if str(row.date) == target:
-            covered += 1
-            rule_hits += 1
-            rule_hashes.add(quote.source_sha256)
-            rule_clauses.add(quote.rule_clause)
 
         row_prices: list[int] = []
         zero_limit = False
@@ -238,14 +289,13 @@ def validate_daily_quote_ticks(
                     exemption_counts[reason] += 1
                 row_prices = []
             elif str(row.date) == target:
-                unresolved += 1
+                exemption_unresolved += 1
         if row_prices:
             positive_prices_by_code.setdefault(code, []).extend(
                 (str(row.date), value) for value in row_prices
             )
 
-    target_codes = target_rows["code"].astype(str).tolist()
-    for code in target_codes:
+    for code in canonical_expected_codes:
         quote = metadata_map.get((target, code))
         if quote is None:
             continue
@@ -290,7 +340,7 @@ def validate_daily_quote_ticks(
             rq_mismatch += 1
 
     failures: list[str] = []
-    if missing:
+    if metadata_missing:
         failures.append("quote_metadata_missing")
     if conflicting:
         failures.append("quote_metadata_conflicting")
@@ -300,7 +350,7 @@ def validate_daily_quote_ticks(
         failures.append("finer_tick_conflict")
     if coarser:
         failures.append("coarser_tick_suspicion")
-    if unresolved:
+    if exemption_unresolved:
         failures.append("exemption_unresolved")
     if post_alignment:
         failures.append("post_round_tick_alignment_failure")
@@ -310,18 +360,30 @@ def validate_daily_quote_ticks(
         failures.append("rqdata_invalid_tick_size")
     if rq_unavailable:
         failures.append("rqdata_unavailable")
-    if covered + missing + conflicting != len(target_codes):
+    if (
+        covered + metadata_missing + conflicting
+        != len(canonical_expected_codes)
+    ):
         failures.append("metadata_reconciliation_mismatch")
-    if rule_hits + rule_uncovered != len(target_codes):
+    if rule_hits + rule_uncovered != len(canonical_expected_codes):
         failures.append("rule_coverage_reconciliation_mismatch")
-    if rq_match + rq_mismatch + rq_invalid + rq_unavailable != len(target_codes):
+    if (
+        rq_match + rq_mismatch + rq_invalid + rq_unavailable
+        != len(canonical_expected_codes)
+    ):
         failures.append("rqdata_reconciliation_mismatch")
 
     return DailyQuoteTickValidation(
         target_date=target,
-        expected_stock_count=len(target_codes),
+        expected_stock_count=len(canonical_expected_codes),
+        target_daily_bar_observed_count=len(observed_target_codes),
+        target_daily_bar_missing_count=len(missing_target_codes),
+        target_daily_bar_missing_reason_counts=missing_reason_counts,
+        target_daily_bar_missing_unresolved_count=len(
+            unresolved_target_bar_missing
+        ),
         metadata_covered_count=covered,
-        metadata_missing_count=missing,
+        metadata_missing_count=metadata_missing,
         metadata_conflicting_count=conflicting,
         rule_hit_count=rule_hits,
         rule_uncovered_count=rule_uncovered,
@@ -329,7 +391,7 @@ def validate_daily_quote_ticks(
         coarser_tick_suspicion_count=coarser,
         thin_evidence_count=thin,
         exemption_counts=exemption_counts,
-        exemption_unresolved_count=unresolved,
+        exemption_unresolved_count=exemption_unresolved,
         round_half_up_applied_count=round_applied,
         round_half_up_corrected_count=round_corrected,
         pre_round_scaled_fractional_count=pre_fractional,

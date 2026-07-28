@@ -290,3 +290,68 @@ def test_formal_daily_evidence_rejects_missing_target_bar() -> None:
             query_runner=lambda _sql: bars,
             rqdata_loader=rqdata,
         )
+
+
+def test_formal_daily_evidence_audits_delisting_date_bar_absence() -> None:
+    universe = pd.DataFrame(
+        [
+            {
+                "date": "2026-03-25",
+                "code": "000001",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1991-04-03",
+                "de_listed_date": "",
+            },
+            {
+                "date": "2026-03-25",
+                "code": "000002",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1991-04-03",
+                "de_listed_date": "2026-03-25",
+            },
+        ]
+    )
+    bars = pd.concat(
+        [
+            _bars(code="000001"),
+            _bars(dates=("2026-03-24",), code="000002"),
+        ],
+        ignore_index=True,
+    ).rename(columns={"code": "order_book_id"})
+
+    def rqdata(_codes):
+        return RQDataTickSizeEvidence(
+            tick_sizes={"000001": 0.01, "000002": 0.01},
+            version="3.5.3.1",
+            basic_path="/runtime/basic.py",
+            basic_sha256=(
+                "e4d7ecc7186fc7d16ce86e4365d1a9cb"
+                "5fad854426bc893ba566f4e2a7cc3372"
+            ),
+            license_source="server_secure_runtime",
+            credential_present=False,
+        )
+
+    payload = build_formal_quote_tick_daily_validations(
+        universe,
+        ("2026-03-25",),
+        query_runner=lambda _sql: bars,
+        rqdata_loader=rqdata,
+    )["2026-03-25"]
+
+    assert payload["status"] == "passed"
+    assert payload["expected_stock_count"] == 2
+    assert payload["target_daily_bar_observed_count"] == 1
+    assert payload["target_daily_bar_missing_count"] == 1
+    assert payload["target_daily_bar_missing_reason_counts"] == {
+        "delisted_on_target_date": 1
+    }
+    assert payload["target_daily_bar_missing_unresolved_count"] == 0
+    assert payload["metadata_covered_count"] == 2
+    assert payload["rule_hit_count"] == 2
+    assert payload["rqdata_match_count"] == 2
+    assert payload["source_evidence"][
+        "target_daily_bar_absence_reasons"
+    ] == {"000002": "delisted_on_target_date"}

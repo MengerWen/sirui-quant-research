@@ -246,21 +246,58 @@ def build_formal_quote_tick_daily_validations(
         observed_target_codes = set(
             target_bars.loc[target_bars["date"].eq(target), "code"].astype(str)
         )
-        if observed_target_codes != set(expected_codes):
+        missing_target_codes = sorted(
+            set(expected_codes) - observed_target_codes
+        )
+        extra_target_codes = sorted(
+            observed_target_codes - set(expected_codes)
+        )
+        target_universe_columns = ["code"]
+        if "de_listed_date" in days.columns:
+            target_universe_columns.append("de_listed_date")
+        target_universe = days.loc[
+            days["date"].eq(target),
+            target_universe_columns,
+        ].copy()
+        if "de_listed_date" not in target_universe.columns:
+            target_universe["de_listed_date"] = pd.NaT
+        target_universe["de_listed_date"] = pd.to_datetime(
+            target_universe["de_listed_date"],
+            errors="coerce",
+        ).dt.date.astype("string")
+        target_bar_absence_reasons = {
+            str(row.code): "delisted_on_target_date"
+            for row in target_universe.itertuples(index=False)
+            if str(row.code) in missing_target_codes
+            and str(row.de_listed_date) == target
+        }
+        unresolved_missing_target_codes = sorted(
+            set(missing_target_codes)
+            - set(target_bar_absence_reasons)
+        )
+        if extra_target_codes or unresolved_missing_target_codes:
             raise QuoteTickContractError(
                 "target_daily_bar_universe_mismatch",
-                f"{target}: missing={sorted(set(expected_codes) - observed_target_codes)} "
-                f"extra={sorted(observed_target_codes - set(expected_codes))}",
+                f"{target}: missing={missing_target_codes} "
+                f"unresolved_missing={unresolved_missing_target_codes} "
+                f"extra={extra_target_codes}",
             )
-        metadata = [
-            resolve_quote_tick_metadata(
-                date=row.date,
-                code=row.code,
-                rules=rules,
-            )
+        metadata_identities = {
+            (str(row.date), str(row.code))
             for row in target_bars[["date", "code"]]
             .drop_duplicates()
             .itertuples(index=False)
+        }
+        metadata_identities.update(
+            (target, str(code)) for code in expected_codes
+        )
+        metadata = [
+            resolve_quote_tick_metadata(
+                date=date,
+                code=code,
+                rules=rules,
+            )
+            for date, code in sorted(metadata_identities)
         ]
         result = validate_daily_quote_ticks(
             target_bars,
@@ -272,6 +309,8 @@ def build_formal_quote_tick_daily_validations(
                 if code in rqdata.tick_sizes
             },
             exemption_reasons=exemptions,
+            expected_codes=expected_codes,
+            target_bar_absence_reasons=target_bar_absence_reasons,
         )
         result = replace(
             result,
@@ -285,6 +324,16 @@ def build_formal_quote_tick_daily_validations(
                 "daily_bar_history_end": target,
                 "daily_bar_query_sha256": query_sha256,
                 "daily_bar_history_row_count": int(len(target_bars)),
+                "target_daily_bar_observed_count": len(
+                    observed_target_codes
+                ),
+                "target_daily_bar_missing_count": len(
+                    missing_target_codes
+                ),
+                "target_daily_bar_missing_codes": missing_target_codes,
+                "target_daily_bar_absence_reasons": (
+                    target_bar_absence_reasons
+                ),
                 "rqdatac_basic_path": rqdata.basic_path,
             },
         )
