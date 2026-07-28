@@ -62,6 +62,7 @@ from .formal_scoring_workspace import (
     transform_cache_identity,
 )
 from .formal_pair_reducers import (
+    _BoundedGroupView,
     BurstReductionSpec,
     GroupReductionSpec,
     PairReductionResult,
@@ -2749,6 +2750,12 @@ def _best_split_groups(
     )
     if not groups:
         return []
+    if isinstance(groups, _BoundedGroupView):
+        return _best_split_group_view(
+            groups,
+            params,
+            minimum_size=minimum_size,
+        )
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
     for key in sorted(groups):
         members = groups[key]
@@ -2798,6 +2805,8 @@ def _best_merge_groups(
     )
     if not groups:
         return []
+    if isinstance(groups, _BoundedGroupView):
+        return _best_merge_group_view(groups, params)
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
     for key in sorted(groups):
         replacement_id = key[0]
@@ -2830,6 +2839,147 @@ def _best_merge_groups(
     return evidence
 
 
+def _reallocation_group_score_arrays(
+    time_similarity: np.ndarray,
+    price_similarity: np.ndarray,
+    *,
+    total_new: float,
+    total_cancel: float,
+    theta_qty: float,
+) -> float:
+    if total_new <= 0 or total_cancel <= 0:
+        return math.nan
+    time_score = _geometric_mean(time_similarity.tolist())
+    price_score = _geometric_mean(price_similarity.tolist())
+    quantity_score = math.exp(
+        -abs(math.log((total_new + 1e-12) / (total_cancel + 1e-12)))
+        / params_or_positive(theta_qty, "theta_qty")
+    )
+    return _geometric_mean(
+        [time_score, quantity_score, price_score]
+    )
+
+
+def _best_split_group_view(
+    groups: _BoundedGroupView,
+    params: ScoreParameters,
+    *,
+    minimum_size: int,
+) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    time_similarity = np.asarray(
+        groups.array("time_similarity"), dtype=np.float64
+    )
+    price_similarity = np.asarray(
+        groups.array("price_similarity"), dtype=np.float64
+    )
+    replacement_quantities = np.asarray(
+        groups.array("replacement_submit_qty"), dtype=np.float64
+    )
+    cancel_quantities = np.asarray(
+        groups.array("cancel_event_qty"), dtype=np.float64
+    )
+    replacement_ids = np.asarray(
+        groups.array("replacement_order_id"), dtype=np.int64
+    )
+    cancel_timestamps = groups.array("cancel_ts")
+    evidence: list[
+        tuple[tuple[int, ...], float, pd.Timestamp, str]
+    ] = []
+    start_size = max(int(minimum_size), 1)
+    for key, start, end in groups.iter_slices():
+        best: tuple[
+            tuple[int, ...], float, pd.Timestamp, str
+        ] | None = None
+        for size in range(start_size, end - start + 1):
+            stop = start + size
+            score = _reallocation_group_score_arrays(
+                time_similarity[start:stop],
+                price_similarity[start:stop],
+                total_new=float(
+                    replacement_quantities[start:stop].sum()
+                ),
+                total_cancel=float(cancel_quantities[start]),
+                theta_qty=params.theta_qty,
+            )
+            if math.isnan(score):
+                continue
+            order_ids = (
+                int(key[0]),
+                *(
+                    int(value)
+                    for value in replacement_ids[start:stop]
+                ),
+            )
+            candidate = (
+                tuple(dict.fromkeys(order_ids)),
+                score,
+                pd.Timestamp(cancel_timestamps[start]),
+                f"split:{int(key[0])}:{int(key[1])}:n={size}",
+            )
+            if best is None or score > best[1]:
+                best = candidate
+        if best is not None:
+            evidence.append(best)
+    return evidence
+
+
+def _best_merge_group_view(
+    groups: _BoundedGroupView,
+    params: ScoreParameters,
+) -> list[tuple[tuple[int, ...], float, pd.Timestamp, str]]:
+    time_similarity = np.asarray(
+        groups.array("time_similarity"), dtype=np.float64
+    )
+    price_similarity = np.asarray(
+        groups.array("price_similarity"), dtype=np.float64
+    )
+    replacement_quantities = np.asarray(
+        groups.array("replacement_submit_qty"), dtype=np.float64
+    )
+    cancel_quantities = np.asarray(
+        groups.array("cancel_event_qty"), dtype=np.float64
+    )
+    cancel_ids = np.asarray(
+        groups.array("cancel_order_id"), dtype=np.int64
+    )
+    cancel_timestamps = pd.to_datetime(
+        groups.array("cancel_ts")
+    ).to_numpy(dtype="datetime64[ns]")
+    evidence: list[
+        tuple[tuple[int, ...], float, pd.Timestamp, str]
+    ] = []
+    for key, start, end in groups.iter_slices():
+        best: tuple[
+            tuple[int, ...], float, pd.Timestamp, str
+        ] | None = None
+        for size in range(2, end - start + 1):
+            stop = start + size
+            score = _reallocation_group_score_arrays(
+                time_similarity[start:stop],
+                price_similarity[start:stop],
+                total_new=float(replacement_quantities[start]),
+                total_cancel=float(cancel_quantities[start:stop].sum()),
+                theta_qty=params.theta_qty,
+            )
+            if math.isnan(score):
+                continue
+            order_ids = (
+                *(int(value) for value in cancel_ids[start:stop]),
+                int(key[0]),
+            )
+            candidate = (
+                tuple(dict.fromkeys(order_ids)),
+                score,
+                pd.Timestamp(cancel_timestamps[start:stop].max()),
+                f"merge:{int(key[0])}:n={size}",
+            )
+            if best is None or score > best[1]:
+                best = candidate
+        if best is not None:
+            evidence.append(best)
+    return evidence
+
+
 def _bounded_grouped_pair_edges(
     artifacts: SharedArtifacts,
     params: ScoreParameters,
@@ -2837,7 +2987,7 @@ def _bounded_grouped_pair_edges(
     group_columns: tuple[str, ...],
     sort_columns: tuple[str, ...],
     deduplicate_columns: tuple[str, ...],
-) -> dict[tuple[int, ...], pd.DataFrame]:
+) -> Mapping[tuple[int, ...], pd.DataFrame]:
     """Keep only the exact deterministic top-k rows required by each group."""
 
     streamed: Mapping[tuple[int, ...], pd.DataFrame] | None = None
@@ -2854,7 +3004,7 @@ def _bounded_grouped_pair_edges(
         elif group_columns == ("replacement_order_id",):
             streamed = reduction_result.merge_groups.get(spec)
         if streamed is not None and scoring_mode == "stream":
-            return {key: value.copy(deep=False) for key, value in streamed.items()}
+            return streamed
     if scoring_mode == "stream":
         raise RuntimeError(
             "stream pair scoring requires an online reduction for every scorer"

@@ -282,6 +282,78 @@ class PairReductionPlan:
         )
 
 
+class _BoundedGroupView(
+    Mapping[tuple[int, ...], pd.DataFrame]
+):
+    """Immutable lazy group slices over one bounded columnar frame."""
+
+    def __init__(
+        self,
+        frame: pd.DataFrame | None,
+        *,
+        group_columns: tuple[str, ...],
+        ordinal_column: str,
+    ) -> None:
+        self._frame = frame
+        self._group_columns = group_columns
+        self._ordinal_column = ordinal_column
+        locations: dict[tuple[int, ...], tuple[int, int]] = {}
+        if frame is not None and not frame.empty:
+            boundary = np.zeros(len(frame), dtype=bool)
+            boundary[0] = True
+            for column in group_columns:
+                values = frame[column].to_numpy()
+                boundary[1:] |= values[1:] != values[:-1]
+            starts = np.flatnonzero(boundary)
+            ends = np.r_[starts[1:], len(frame)]
+            for start, end in zip(starts, ends, strict=True):
+                key = tuple(
+                    int(frame[column].iat[int(start)])
+                    for column in group_columns
+                )
+                locations[key] = (int(start), int(end))
+        self._locations = MappingProxyType(locations)
+
+    def __getitem__(self, key: tuple[int, ...]) -> pd.DataFrame:
+        start, end = self._locations[tuple(key)]
+        assert self._frame is not None
+        return (
+            self._frame.iloc[start:end]
+            .drop(columns=[self._ordinal_column])
+            .reset_index(drop=True)
+        )
+
+    def __iter__(self):
+        return iter(self._locations)
+
+    def __len__(self) -> int:
+        return len(self._locations)
+
+    def array(self, column: str) -> np.ndarray:
+        if self._frame is None:
+            return np.empty(0)
+        return self._frame[str(column)].to_numpy()
+
+    def iter_slices(
+        self,
+    ) -> Iterable[tuple[tuple[int, ...], int, int]]:
+        return (
+            (key, start, end)
+            for key, (start, end) in self._locations.items()
+        )
+
+    def retained_bytes(self) -> int:
+        return (
+            0
+            if self._frame is None
+            else int(
+                self._frame.memory_usage(
+                    index=True, deep=True
+                ).sum()
+            )
+        )
+
+
 @dataclass(frozen=True)
 class PairReductionResult:
     local_best: Mapping[PairScoreSignature, pd.DataFrame]
@@ -299,9 +371,13 @@ class PairReductionResult:
     def retained_bytes(self) -> int:
         frames = list(self.local_best.values())
         frames.extend(self.transformed_local_best.values())
+        group_bytes = 0
         for groups in (*self.split_groups.values(), *self.merge_groups.values()):
-            frames.extend(groups.values())
-        return sum(
+            if isinstance(groups, _BoundedGroupView):
+                group_bytes += groups.retained_bytes()
+            else:
+                frames.extend(groups.values())
+        return group_bytes + sum(
             int(frame.memory_usage(index=True, deep=True).sum()) for frame in frames
         )
 
@@ -430,39 +506,20 @@ class _BoundedGroupReducer:
             .reset_index(drop=True)
         )
 
-    def _materialize(
-        self,
-        frame: pd.DataFrame | None,
-        *,
-        group_columns: tuple[str, ...],
-    ) -> dict[tuple[int, ...], pd.DataFrame]:
-        if frame is None:
-            return {}
-        result: dict[tuple[int, ...], pd.DataFrame] = {}
-        for raw_key, members in frame.groupby(
-            list(group_columns), sort=False
-        ):
-            values = raw_key if isinstance(raw_key, tuple) else (raw_key,)
-            key = tuple(int(value) for value in values)
-            result[key] = (
-                members.drop(
-                    columns=[self._ORDINAL_COLUMN]
-                ).reset_index(drop=True)
-            )
-        return result
-
     @property
-    def split(self) -> dict[tuple[int, ...], pd.DataFrame]:
-        return self._materialize(
+    def split(self) -> Mapping[tuple[int, ...], pd.DataFrame]:
+        return _BoundedGroupView(
             self._split_frame,
             group_columns=("cancel_order_id", "cancel_seq"),
+            ordinal_column=self._ORDINAL_COLUMN,
         )
 
     @property
-    def merge(self) -> dict[tuple[int, ...], pd.DataFrame]:
-        return self._materialize(
+    def merge(self) -> Mapping[tuple[int, ...], pd.DataFrame]:
+        return _BoundedGroupView(
             self._merge_frame,
             group_columns=("replacement_order_id",),
+            ordinal_column=self._ORDINAL_COLUMN,
         )
 
     def retained_bytes(self) -> int:
@@ -1101,13 +1158,13 @@ class PairReducerSink:
             local_best=MappingProxyType(local),
             split_groups=MappingProxyType(
                 {
-                    spec: MappingProxyType(reducer.split)
+                    spec: reducer.split
                     for spec, reducer in self.groups.items()
                 }
             ),
             merge_groups=MappingProxyType(
                 {
-                    spec: MappingProxyType(reducer.merge)
+                    spec: reducer.merge
                     for spec, reducer in self.groups.items()
                 }
             ),
