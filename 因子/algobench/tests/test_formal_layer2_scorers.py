@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 import math
+from types import MappingProxyType
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -16,6 +18,10 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
     read_pair_candidate_store,
     write_pair_candidates,
+)
+from algobench.formal_response_engine import (
+    ScoredPairArrays,
+    build_pair_stock_context,
 )
 from algobench.formal_scorers import (
     score_aggressive_repost,
@@ -545,3 +551,112 @@ def test_queue_dilution_response_uses_registered_simple_response_formula():
     expected = math.exp(-0.5) * (1.0 - math.exp(-1.0))
 
     assert scores.to_dict() == pytest.approx({1: expected, 2: expected, 3: 0.0})
+
+
+def test_queue_dilution_array_transform_is_exact_for_excluded_shocks():
+    artifacts = _artifacts(
+        [
+            _life(1, 10, price=100, cancels=[_cancel(100, 100)]),
+            _life(2, 91, price=103),
+            _life(3, 98, price=102),
+            _life(4, 101, price=104),
+        ],
+        [
+            _edge(1, 100, 2, 101, old_price=100, new_price=104),
+            _edge(1, 100, 3, 102, old_price=100, new_price=104),
+            _edge(1, 100, 4, 103, old_price=100, new_price=104),
+        ],
+        event_prestate_rows=[
+            {
+                "action_order_id": 1,
+                "seq": 10,
+                "ts": _ts("09:30:00.000"),
+                "event_leg": "order",
+                "action_side": "B",
+                "ord_type": "L",
+                "price_tick": 100,
+                "qty": 100,
+                "qty_ahead_pre": 0,
+            },
+            {
+                "action_order_id": 2,
+                "seq": 91,
+                "ts": _ts("09:30:09.100"),
+                "event_leg": "order",
+                "action_side": "B",
+                "ord_type": "L",
+                "price_tick": 103,
+                "qty": 100,
+                "qty_ahead_pre": 5,
+            },
+            {
+                "action_order_id": 3,
+                "seq": 98,
+                "ts": _ts("09:30:09.800"),
+                "event_leg": "order",
+                "action_side": "B",
+                "ord_type": "L",
+                "price_tick": 102,
+                "qty": 100,
+                "qty_ahead_pre": 10,
+            },
+            {
+                "action_order_id": 1,
+                "seq": 100,
+                "ts": _ts("09:30:10.000"),
+                "event_leg": "cancel",
+                "action_side": "B",
+                "ord_type": "L",
+                "price_tick": 100,
+                "qty": 100,
+                "qty_ahead_pre": 50,
+            },
+            {
+                "action_order_id": 4,
+                "seq": 101,
+                "ts": _ts("09:30:10.000"),
+                "event_leg": "order",
+                "action_side": "B",
+                "ord_type": "L",
+                "price_tick": 104,
+                "qty": 100,
+                "qty_ahead_pre": 0,
+            },
+        ],
+    )
+    artifacts = replace(
+        artifacts,
+        pair_stock_context=build_pair_stock_context(artifacts),
+    )
+    frame = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 1, 1],
+            "cancel_seq": [100, 100, 100],
+            "replacement_order_id": [2, 3, 4],
+            "edge_score": [0.75, 0.5, np.nan],
+        }
+    )
+    expected = formal_scorers.build_pair_stream_transform(
+        artifacts,
+        BASE_PARAMS,
+        base_logic="queue_dilution_response",
+    )(frame.copy())["edge_score"].to_numpy()
+    array_transform = formal_scorers.build_pair_stream_array_transform(
+        artifacts,
+        BASE_PARAMS,
+        base_logic="queue_dilution_response",
+    )
+
+    assert array_transform is not None
+    actual = array_transform(
+        ScoredPairArrays(
+            columns=MappingProxyType(
+                {
+                    column: frame[column].to_numpy()
+                    for column in frame.columns
+                }
+            )
+        )
+    )
+
+    assert np.array_equal(actual, expected, equal_nan=True)

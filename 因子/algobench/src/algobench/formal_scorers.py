@@ -4343,6 +4343,170 @@ def build_pair_stream_array_transform(
 
         return transform
 
+    if base_logic == "queue_dilution_response":
+        if params.registered_logic == "queue_dilution_response_formal":
+            return None
+        lifecycle = context.lifecycle
+        cancel_rows = context.cancel_prestate
+        order_prestate = context.order_prestate
+        order_actions = _queue_order_actions(artifacts)
+        anchor_projection: dict[
+            tuple[int, int],
+            tuple[
+                float,
+                float,
+                tuple[tuple[int, float], ...],
+            ],
+        ] = {}
+        for cancel_order_id, cancel_sequence in cancel_rows:
+            old = lifecycle.get(int(cancel_order_id))
+            old_submit = order_prestate.get(int(cancel_order_id))
+            cancel = cancel_rows.get(
+                (int(cancel_order_id), int(cancel_sequence))
+            )
+            if old is None or old_submit is None or cancel is None:
+                continue
+            submit_ahead = _optional_non_negative(
+                old_submit.get("qty_ahead_pre")
+            )
+            cancel_ahead = _optional_non_negative(
+                cancel.get("qty_ahead_pre")
+            )
+            if submit_ahead is None or cancel_ahead is None:
+                continue
+            net_increase = max(cancel_ahead - submit_ahead, 0.0)
+            shock_strength = (
+                net_increase / cancel_ahead
+                if cancel_ahead > 0.0
+                else 0.0
+            )
+            if shock_strength == 0.0:
+                anchor_projection[
+                    (int(cancel_order_id), int(cancel_sequence))
+                ] = (0.0, cancel_ahead, ())
+                continue
+            old_side = str(old.side)
+            old_price = _effective_queue_price(old, old_submit)
+            actions = order_actions.get(old_side, ())
+            choices: list[tuple[int, float]] = []
+            if (
+                old_price is not None
+                and old_side in {"B", "S"}
+                and actions
+            ):
+                action_position = (
+                    bisect_right(
+                        actions,
+                        int(cancel_sequence),
+                        key=lambda value: value[0],
+                    )
+                    - 1
+                )
+                seen_order_ids: set[int] = set()
+                while action_position >= 0 and len(choices) < 2:
+                    action = actions[action_position]
+                    action_sequence, action_ts, action_order_id, price = (
+                        action
+                    )
+                    if action_sequence <= int(old.submit_seq):
+                        break
+                    better = (
+                        price > old_price
+                        if old_side == "B"
+                        else price < old_price
+                    )
+                    if (
+                        int(action_order_id) != int(cancel_order_id)
+                        and int(action_order_id) not in seen_order_ids
+                        and better
+                    ):
+                        seen_order_ids.add(int(action_order_id))
+                        choices.append(
+                            (
+                                int(action_order_id),
+                                _hybrid_kernel(
+                                    action_ts,
+                                    cancel.get("ts"),
+                                    action_sequence,
+                                    cancel.get("seq"),
+                                    params,
+                                ),
+                            )
+                        )
+                    action_position -= 1
+            anchor_projection[
+                (int(cancel_order_id), int(cancel_sequence))
+            ] = (
+                shock_strength,
+                cancel_ahead,
+                tuple(choices),
+            )
+        replacement_ahead = _order_prestate_numeric_by_order(
+            artifacts,
+            "qty_ahead_pre",
+        )
+
+        def transform(batch: ScoredPairArrays) -> np.ndarray:
+            cancel_ids = np.asarray(
+                batch.array("cancel_order_id"),
+                dtype=np.int64,
+            )
+            cancel_sequences = np.asarray(
+                batch.array("cancel_seq"),
+                dtype=np.int64,
+            )
+            replacement_ids = np.asarray(
+                batch.array("replacement_order_id"),
+                dtype=np.int64,
+            )
+            edge_scores = scores(batch)
+            result = np.full(batch.num_rows, np.nan, dtype=np.float64)
+            get_anchor = anchor_projection.get
+            get_replacement_ahead = replacement_ahead.get
+            for position in range(batch.num_rows):
+                replacement_id = int(replacement_ids[position])
+                new_ahead = _optional_non_negative(
+                    get_replacement_ahead(replacement_id)
+                )
+                projection = get_anchor(
+                    (
+                        int(cancel_ids[position]),
+                        int(cancel_sequences[position]),
+                    )
+                )
+                if projection is None or new_ahead is None:
+                    continue
+                shock_strength, cancel_ahead, choices = projection
+                if shock_strength == 0.0:
+                    result[position] = 0.0
+                    continue
+                shock_score = math.nan
+                for shock_order_id, time_score in choices:
+                    if shock_order_id != replacement_id:
+                        shock_score = time_score
+                        break
+                if math.isnan(shock_score):
+                    continue
+                queue_improvement = _queue_improvement(
+                    cancel_ahead,
+                    new_ahead,
+                    params,
+                )
+                edge_score = float(edge_scores[position])
+                if (
+                    math.isnan(queue_improvement)
+                    or math.isnan(edge_score)
+                ):
+                    continue
+                result[position] = (
+                    shock_strength
+                    * shock_score
+                    * (edge_score * queue_improvement)
+                )
+            return result
+
+        return transform
+
     return None
 
 
