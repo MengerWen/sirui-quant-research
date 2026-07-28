@@ -789,6 +789,46 @@ class PairReducerSink:
             if self._response_evaluator is not None
             else {}
         )
+        if (
+            response_outputs
+            and self._response_evaluator is not None
+            and (
+                self._accepted_batch_count == 1
+                or self._accepted_batch_count % 32 == 0
+            )
+        ):
+            response_telemetry = self._response_evaluator.telemetry()
+            _emit_pair_progress(
+                immediate=True,
+                phase="response_evaluator",
+                batch_index=self._accepted_batch_count,
+                accepted_pairs_total=int(self._accepted_pair_rows),
+                response_time_weighted_batch_queries=int(
+                    response_telemetry[
+                        "response_time_weighted_batch_queries"
+                    ]
+                ),
+                response_time_weighted_batch_edges=int(
+                    response_telemetry[
+                        "response_time_weighted_batch_edges"
+                    ]
+                ),
+                response_time_weighted_batch_fallbacks=int(
+                    response_telemetry[
+                        "response_time_weighted_batch_fallbacks"
+                    ]
+                ),
+                response_time_weighted_batch_fallback_reasons=dict(
+                    response_telemetry[
+                        "response_time_weighted_batch_fallback_reasons"
+                    ]
+                ),
+                response_time_weighted_range_fallbacks=int(
+                    response_telemetry[
+                        "response_time_weighted_range_fallbacks"
+                    ]
+                ),
+            )
         if derive_started is not None:
             self._phase_seconds["pair_score_derive"] += (
                 time.perf_counter() - derive_started

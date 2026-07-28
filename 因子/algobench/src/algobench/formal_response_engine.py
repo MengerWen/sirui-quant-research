@@ -1954,6 +1954,7 @@ class ResponseBatchEvaluator:
             "response_time_weighted_batch_queries": 0,
             "response_time_weighted_batch_edges": 0,
             "response_time_weighted_batch_fallbacks": 0,
+            "response_time_weighted_batch_fallback_reasons": {},
             "response_time_weighted_batch_seconds": 0.0,
             "response_time_weighted_batch_sparse_bytes": int(
                 sum(
@@ -2629,13 +2630,28 @@ class ResponseBatchEvaluator:
 
         response = self.context.response
         timestamps_ns = response.shock_timestamps.view(np.int64)
-        if (
-            self.execution_mode != "optimized"
-            or not response.block_index.enabled
-            or not len(action_sequences)
-            or np.any(action_timestamps_ns % 1_000 != 0)
-            or np.any(timestamps_ns % 1_000 != 0)
-        ):
+        if self.execution_mode != "optimized":
+            self._record_time_weighted_batch_fallback(
+                "execution_mode_not_optimized"
+            )
+            return None
+        if not response.block_index.enabled:
+            self._record_time_weighted_batch_fallback(
+                "block_index_unavailable"
+            )
+            return None
+        if not len(action_sequences):
+            self._record_time_weighted_batch_fallback("empty_batch")
+            return None
+        if np.any(action_timestamps_ns % 1_000 != 0):
+            self._record_time_weighted_batch_fallback(
+                "action_timestamp_not_microsecond_aligned"
+            )
+            return None
+        if np.any(timestamps_ns % 1_000 != 0):
+            self._record_time_weighted_batch_fallback(
+                "shock_timestamp_not_microsecond_aligned"
+            )
             return None
         kernels = {
             self.compute_groups[position].kernel_signature
@@ -2647,6 +2663,9 @@ class ResponseBatchEvaluator:
             not in self._time_weighted_block_sparse_argmax
             for kernel in kernels
         ):
+            self._record_time_weighted_batch_fallback(
+                "unsupported_kernel_or_sparse_index"
+            )
             return None
         lookback_ns = round(
             response.response_lookback_seconds * 1_000_000_000
@@ -2709,13 +2728,9 @@ class ResponseBatchEvaluator:
                 replacement_ids=replacement_ids,
             )
             if winners is None:
-                self._telemetry[
-                    "response_time_weighted_batch_fallbacks"
-                ] = int(
-                    self._telemetry[
-                        "response_time_weighted_batch_fallbacks"
-                    ]
-                ) + 1
+                self._record_time_weighted_batch_fallback(
+                    "rule_winner_unavailable"
+                )
                 return None
             raw_scores = np.zeros(len(winners), dtype=np.float64)
             shock_sequences = np.full(
@@ -2792,6 +2807,27 @@ class ResponseBatchEvaluator:
             self._telemetry["response_time_weighted_batch_seconds"]
         ) + (time.perf_counter() - started)
         return left, right, lookup
+
+    def _record_time_weighted_batch_fallback(
+        self, reason: str
+    ) -> None:
+        label = str(reason)
+        self._telemetry[
+            "response_time_weighted_batch_fallbacks"
+        ] = int(
+            self._telemetry[
+                "response_time_weighted_batch_fallbacks"
+            ]
+        ) + 1
+        reasons = dict(
+            self._telemetry[
+                "response_time_weighted_batch_fallback_reasons"
+            ]
+        )
+        reasons[label] = int(reasons.get(label, 0)) + 1
+        self._telemetry[
+            "response_time_weighted_batch_fallback_reasons"
+        ] = reasons
 
     def _batch_action_profiles(
         self,
