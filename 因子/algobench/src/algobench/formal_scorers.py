@@ -2366,6 +2366,17 @@ def _build_evidence_chain_artifact(
 
     workspace = current_scoring_workspace()
     started = time.perf_counter()
+    standard = _chain_artifact(artifacts, params)
+    if _chain_artifact_fits_evidence_window(
+        artifacts,
+        standard,
+    ):
+        if workspace is not None:
+            workspace.add_phase(
+                "chain",
+                time.perf_counter() - started,
+            )
+        return standard
     lifecycle = artifacts.lifecycle.copy(deep=True)
     evidence_end_time = artifacts.factor_window_spec.evidence_end_exclusive
     filtered_trades: list[list[dict[str, object]]] = []
@@ -2432,6 +2443,41 @@ def _build_evidence_chain_artifact(
     if workspace is not None:
         workspace.add_phase("chain", time.perf_counter() - started)
     return result
+
+
+def _chain_artifact_fits_evidence_window(
+    artifacts: SharedArtifacts,
+    artifact: ChainArtifact,
+) -> bool:
+    """Prove when the standard chain already has evidence-window semantics."""
+
+    end_time = artifacts.factor_window_spec.evidence_end_exclusive
+    for row in artifacts.lifecycle.itertuples(index=False):
+        day = pd.Timestamp(row.submit_ts).normalize()
+        end = pd.Timestamp.combine(day.date(), end_time)
+        for event in (
+            *_event_dicts(getattr(row, "trade_events", [])),
+            *_event_dicts(getattr(row, "cancel_events", [])),
+        ):
+            timestamp = event.get("ts")
+            if pd.isna(timestamp) or pd.Timestamp(timestamp) >= end:
+                return False
+    if artifact.edges.empty:
+        return True
+    cancel_time = pd.to_datetime(
+        artifact.edges["cancel_ts"],
+        errors="coerce",
+    )
+    replacement_time = pd.to_datetime(
+        artifact.edges["replacement_submit_ts"],
+        errors="coerce",
+    )
+    return bool(
+        cancel_time.notna().all()
+        and replacement_time.notna().all()
+        and cancel_time.dt.time.lt(end_time).all()
+        and replacement_time.dt.time.lt(end_time).all()
+    )
 
 
 def _aggressive_cluster_artifact(
