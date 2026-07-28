@@ -37,12 +37,23 @@ def test_renderer_is_exact_guarded_and_shell_safe() -> None:
         mode="bounded_debug",
         build_labels=False,
         canary_manifest="/tmp/canary ' manifest.json",
+        runtime_cache_root="/tmp/runtime cache",
     )
     rendered = module.render_launcher(contract)
 
     assert rendered.startswith("#!/usr/bin/env bash\nset -Eeuo pipefail\n")
     assert f"OUTPUT_ROOT={shlex.quote(hostile)}" in rendered
     assert "source scripts/server-env.sh" in rendered
+    assert "RUNTIME_CACHE_ROOT='/tmp/runtime cache'" in rendered
+    assert 'test -f "$RUNTIME_CACHE_ROOT/READY"' in rendered
+    assert 'test -f "$RUNTIME_CACHE_ROOT/REVISION"' in rendered
+    assert 'test -f "$RUNTIME_CACHE_ROOT/TREE"' in rendered
+    assert (
+        'test "$(cat "$RUNTIME_CACHE_ROOT/REVISION")" = "$BUSINESS_REVISION"'
+        in rendered
+    )
+    assert 'export SIRUI_REPO_ROOT="$RUNTIME_CACHE_ROOT/repo"' in rendered
+    assert "--runtime-cache-root" in rendered
     assert 'test "$(git branch --show-current)" = "main"' in rendered
     assert 'test -z "$(git status --porcelain)"' in rendered
     assert 'test "$(git rev-parse HEAD)" = "$BUSINESS_REVISION"' in rendered
@@ -88,6 +99,12 @@ def test_renderer_rejects_non_exact_revision_and_missing_canary_manifest() -> No
     values["business_revision"] = "b" * 40
     with pytest.raises(ValueError, match="canary requires"):
         module.LauncherContract(**values).validate()
+    with pytest.raises(ValueError, match="runtime_cache_root"):
+        module.LauncherContract(
+            **values,
+            canary_manifest="/canary.json",
+            runtime_cache_root="relative/cache",
+        ).validate()
 
 
 def test_evaluation_smoke_requires_one_day_labels_and_canary_manifest() -> None:

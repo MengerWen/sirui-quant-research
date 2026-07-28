@@ -41,6 +41,7 @@ class LauncherContract:
     build_labels: bool
     canary_manifest: str | None = None
     frozen_parameters_root: str | None = None
+    runtime_cache_root: str | None = None
 
     def validate(self) -> None:
         if self.task_name not in TASK_NAMES:
@@ -52,6 +53,11 @@ class LauncherContract:
             ("output_root", self.output_root),
             ("persistent_scratch_root", self.persistent_scratch_root),
             ("hot_scratch_root", self.hot_scratch_root),
+            *(
+                (("runtime_cache_root", self.runtime_cache_root),)
+                if self.runtime_cache_root
+                else ()
+            ),
         ):
             if not PurePosixPath(value).is_absolute() or "\n" in value:
                 raise ValueError(f"{name} must be an absolute POSIX path")
@@ -137,6 +143,7 @@ def render_launcher(contract: LauncherContract) -> str:
         "BUILD_LABELS": str(contract.build_labels).lower(),
         "CANARY_MANIFEST": contract.canary_manifest or "",
         "FROZEN_PARAMETERS_ROOT": contract.frozen_parameters_root or "",
+        "RUNTIME_CACHE_ROOT": contract.runtime_cache_root or "",
         "TASK_ARGV_JSON": argv_json,
     }
     assignments = "\n".join(f"{name}={_q(value)}" for name, value in values.items())
@@ -151,6 +158,17 @@ RUN_MANIFEST="$OUTPUT_ROOT/RUN_MANIFEST.json"
 START_EPOCH="$(date +%s)"
 
 cd "$SERVER_REPO_PATH"
+if [[ -n "$RUNTIME_CACHE_ROOT" ]]; then
+  test -d "$RUNTIME_CACHE_ROOT/repo"
+  test -d "$RUNTIME_CACHE_ROOT/site-packages"
+  test -f "$RUNTIME_CACHE_ROOT/READY"
+  test -f "$RUNTIME_CACHE_ROOT/REVISION"
+  test -f "$RUNTIME_CACHE_ROOT/TREE"
+  test "$(cat "$RUNTIME_CACHE_ROOT/REVISION")" = "$BUSINESS_REVISION"
+  test "$(cat "$RUNTIME_CACHE_ROOT/TREE")" = "$(git rev-parse HEAD^{{tree}})"
+  export SIRUI_REPO_ROOT="$RUNTIME_CACHE_ROOT/repo"
+  export PYTHONPATH="$RUNTIME_CACHE_ROOT/site-packages:$RUNTIME_CACHE_ROOT/repo/因子/algobench/src:$RUNTIME_CACHE_ROOT/repo/因子/clusterlob/src:$RUNTIME_CACHE_ROOT/repo/因子/factor_lab/src:$RUNTIME_CACHE_ROOT/repo/因子/lowlat/src:$RUNTIME_CACHE_ROOT/repo/lv2_snapshot_workspace/src${{PYTHONPATH:+:$PYTHONPATH}}"
+fi
 source scripts/server-env.sh
 test "$(git branch --show-current)" = "main"
 test -z "$(git status --porcelain)"
@@ -182,6 +200,7 @@ python scripts/build_intraday_feasibility_result.py \
   --build-labels "$BUILD_LABELS" \
   --canary-manifest "$CANARY_MANIFEST" \
   --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+  --runtime-cache-root "$RUNTIME_CACHE_ROOT" \
   --task-argv-json {_q(argv_json)} \
   --json-output "$RUN_MANIFEST"
 
@@ -220,6 +239,7 @@ python scripts/build_intraday_feasibility_result.py \
   --build-labels "$BUILD_LABELS" \
   --canary-manifest "$CANARY_MANIFEST" \
   --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+  --runtime-cache-root "$RUNTIME_CACHE_ROOT" \
   --task-argv-json {_q(argv_json)} \
   --guard-pointer "$GUARD_POINTER" \
   --business-exit-code "$BUSINESS_EXIT_CODE" \
@@ -264,6 +284,7 @@ def build_parser() -> argparse.ArgumentParser:
     labels.add_argument("--no-build-labels", action="store_true")
     parser.add_argument("--canary-manifest")
     parser.add_argument("--frozen-parameters-root")
+    parser.add_argument("--runtime-cache-root")
     parser.add_argument("--output", type=Path, required=True)
     return parser
 
@@ -288,6 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         build_labels=bool(args.build_labels),
         canary_manifest=args.canary_manifest,
         frozen_parameters_root=args.frozen_parameters_root,
+        runtime_cache_root=args.runtime_cache_root,
     )
     rendered = render_launcher(contract)
     target = args.output.expanduser().resolve()

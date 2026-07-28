@@ -335,6 +335,44 @@ def _common(tmp_path: Path) -> tuple[list[str], Path]:
     return common, output
 
 
+def test_run_manifest_records_version_bound_runtime_cache(
+    tmp_path: Path,
+) -> None:
+    common, output = _common(tmp_path)
+    revision = common[common.index("--business-revision") + 1]
+    runtime_cache = tmp_path / "runtime-cache"
+    (runtime_cache / "repo").mkdir(parents=True)
+    (runtime_cache / "site-packages").mkdir()
+    (runtime_cache / "REVISION").write_text(
+        revision + "\n",
+        encoding="utf-8",
+    )
+    (runtime_cache / "TREE").write_text("f" * 40 + "\n", encoding="utf-8")
+    (runtime_cache / "READY").write_text("ready\n", encoding="utf-8")
+    run_manifest = output / "RUN_MANIFEST.json"
+
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--write-run-manifest",
+            *common,
+            "--runtime-cache-root",
+            str(runtime_cache),
+            "--json-output",
+            str(run_manifest),
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+    )
+
+    payload = json.loads(run_manifest.read_text(encoding="utf-8"))
+    assert payload["runtime_cache"]["root"] == str(runtime_cache.resolve())
+    assert payload["runtime_cache"]["revision"] == revision
+    assert payload["runtime_cache"]["tree"] == "f" * 40
+    assert payload["runtime_cache"]["ready"] is True
+
+
 def test_result_builder_is_fail_closed_and_records_guard_resources(
     tmp_path: Path,
 ) -> None:

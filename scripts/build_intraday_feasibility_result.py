@@ -160,6 +160,43 @@ def _manifest_payload(args: argparse.Namespace) -> dict[str, Any]:
         if args.frozen_parameters_root
         else None
     )
+    runtime_cache = (
+        Path(args.runtime_cache_root).expanduser().resolve()
+        if args.runtime_cache_root
+        else None
+    )
+    runtime_cache_evidence = None
+    if runtime_cache is not None:
+        revision_marker = runtime_cache / "REVISION"
+        tree_marker = runtime_cache / "TREE"
+        ready_marker = runtime_cache / "READY"
+        cached_repo = runtime_cache / "repo"
+        site_packages = runtime_cache / "site-packages"
+        required = (
+            revision_marker,
+            tree_marker,
+            ready_marker,
+            cached_repo,
+            site_packages,
+        )
+        missing = tuple(str(path) for path in required if not path.exists())
+        if missing:
+            raise FileNotFoundError(
+                f"runtime cache contract is incomplete: {missing}"
+            )
+        cached_revision = revision_marker.read_text(
+            encoding="utf-8"
+        ).strip()
+        if cached_revision != revision:
+            raise ValueError("runtime cache revision differs from business revision")
+        runtime_cache_evidence = {
+            "root": str(runtime_cache),
+            "revision": cached_revision,
+            "tree": tree_marker.read_text(encoding="utf-8").strip(),
+            "ready": True,
+            "revision_marker_sha256": _sha256(revision_marker),
+            "tree_marker_sha256": _sha256(tree_marker),
+        }
     universe_hash = _sha256(canary) if canary and canary.is_file() else None
     return {
         "schema_version": "intraday_feasibility_run_manifest_v1",
@@ -187,6 +224,7 @@ def _manifest_payload(args: argparse.Namespace) -> dict[str, Any]:
         "universe_hash": universe_hash,
         "frozen_parameters_root": str(frozen) if frozen else None,
         "frozen_parameters_sha256": _tree_sha256(frozen) if frozen else None,
+        "runtime_cache": runtime_cache_evidence,
         "resources": _resource_config(),
         "run_contract": _study_contract(study, args.task),
     }
@@ -1087,6 +1125,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--build-labels", required=True)
     parser.add_argument("--canary-manifest", default="")
     parser.add_argument("--frozen-parameters-root", default="")
+    parser.add_argument("--runtime-cache-root", default="")
     parser.add_argument("--task-argv-json", required=True)
     parser.add_argument("--guard-pointer")
     parser.add_argument("--business-exit-code", type=int)
