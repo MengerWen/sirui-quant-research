@@ -4924,9 +4924,26 @@ def _row_scores(
 ) -> pd.Series:
     values = {
         int(row.order_id): float(scorer(row))
-        for row in artifacts.lifecycle.itertuples(index=False)
+        for row in _lifecycle_rows(artifacts)
     }
     return pd.Series(values, dtype="float64", name=name).rename_axis("order_id")
+
+
+def _lifecycle_rows(artifacts: SharedArtifacts) -> tuple[object, ...]:
+    workspace = current_scoring_workspace()
+    identity = (
+        artifacts.pair_stock_context
+        if isinstance(artifacts.pair_stock_context, PairStockContext)
+        else artifacts
+    )
+    key = ("lifecycle_namedtuples_v1", id(identity))
+
+    def build() -> tuple[object, ...]:
+        return tuple(artifacts.lifecycle.itertuples(index=False))
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
 
 
 def _score_map_series(
