@@ -2877,6 +2877,374 @@ class ResponseBatchEvaluator:
             result[signature] = cached
         return result
 
+    def _evaluate_signature_frame_batched(
+        self,
+        *,
+        group_positions: tuple[int, ...],
+        batch_lookup: tuple[
+            np.ndarray,
+            np.ndarray,
+            dict[
+                tuple[ResponseKernelSignature, int],
+                tuple[np.ndarray, np.ndarray, np.ndarray],
+            ],
+        ],
+        batch_consistencies: Mapping[int, tuple[np.ndarray, ...]],
+        cancel_ids: np.ndarray,
+        cancel_sequences: np.ndarray,
+        replacement_ids: np.ndarray,
+        replacement_sequences: np.ndarray,
+        link_scores: np.ndarray,
+        abs_delta_t: np.ndarray,
+        anchors: np.ndarray,
+        scores: np.ndarray,
+        sources: np.ndarray,
+        selected: np.ndarray,
+        candidate_state: ResponseCandidateState,
+    ) -> Mapping[ResponseComputeGroup, ResponseScoreBatch]:
+        """Reduce exact batch lookups without a Python loop over every rule."""
+
+        edge_count = len(cancel_ids)
+        lookup_left, lookup_right, rule_lookup = batch_lookup
+        lifecycle = self.context.lifecycle
+        cancel_anchor_positions = np.fromiter(
+            (
+                (
+                    -1
+                    if (
+                        position
+                        := self.context.cancel_prestate.position(
+                            (
+                                int(cancel_id),
+                                int(cancel_sequence),
+                            )
+                        )
+                    )
+                    is None
+                    else int(position)
+                )
+                for cancel_id, cancel_sequence in zip(
+                    cancel_ids,
+                    cancel_sequences,
+                    strict=True,
+                )
+            ),
+            dtype=np.int64,
+            count=edge_count,
+        )
+        available = np.fromiter(
+            (
+                lifecycle.get(int(cancel_id)) is not None
+                and lifecycle.get(int(replacement_id)) is not None
+                and math.isfinite(float(link_score))
+                for cancel_id, replacement_id, link_score in zip(
+                    cancel_ids,
+                    replacement_ids,
+                    link_scores,
+                    strict=True,
+                )
+            ),
+            dtype=bool,
+            count=edge_count,
+        )
+        self._telemetry["response_edges_seen"] = int(
+            self._telemetry["response_edges_seen"]
+        ) + edge_count
+        self._telemetry["response_edges_unavailable"] = int(
+            self._telemetry["response_edges_unavailable"]
+        ) + int(np.count_nonzero(~available))
+        queried = np.zeros(edge_count, dtype=bool)
+        scanned_winners = 0
+
+        for group_position in group_positions:
+            group = self.compute_groups[group_position]
+            consistency_arrays = batch_consistencies[group_position]
+            zero_action = np.logical_and.reduce(
+                tuple(values == 0.0 for values in consistency_arrays)
+            )
+            upper_bound = np.maximum.reduce(consistency_arrays)
+            group_scores = np.full(
+                edge_count, -math.inf, dtype=np.float64
+            )
+            group_sequences = np.full(
+                edge_count, -1, dtype=np.int64
+            )
+            group_kinds = np.full(edge_count, -1, dtype=np.int32)
+            for rule, consistencies in zip(
+                group.rule_specs,
+                consistency_arrays,
+                strict=True,
+            ):
+                rule_position = self._index_rule_positions[
+                    rule.strength_column
+                ]
+                raw_scores, shock_sequences, winners = rule_lookup[
+                    (group.kernel_signature, rule_position)
+                ]
+                rule_scores = np.minimum(
+                    np.maximum(
+                        np.multiply(raw_scores, consistencies),
+                        0.0,
+                    ),
+                    1.0,
+                )
+                kind_code = self._source_codes[rule.response_kind]
+                valid = (winners >= 0) & (consistencies != 0.0)
+                better = valid & (
+                    (rule_scores > group_scores)
+                    | (
+                        (rule_scores == group_scores)
+                        & (
+                            (shock_sequences > group_sequences)
+                            | (
+                                (shock_sequences == group_sequences)
+                                & (kind_code > group_kinds)
+                            )
+                        )
+                    )
+                )
+                group_scores[better] = rule_scores[better]
+                group_sequences[better] = shock_sequences[better]
+                group_kinds[better] = kind_code
+
+            no_shock = group_scores == -math.inf
+            group_scores[no_shock] = 0.0
+            group_kinds[no_shock] = self._source_codes["no_shock"]
+            for edge_position in range(edge_count):
+                if not available[edge_position]:
+                    selected[group_position, edge_position] = True
+                    continue
+                anchor_position = int(
+                    cancel_anchor_positions[edge_position]
+                )
+                if zero_action[edge_position]:
+                    selected[group_position, edge_position] = True
+                    scores[group_position, edge_position] = 0.0
+                    sources[group_position, edge_position] = (
+                        self._source_codes["no_shock"]
+                    )
+                    self._telemetry[
+                        "response_edges_zero_action_skipped"
+                    ] = int(
+                        self._telemetry[
+                            "response_edges_zero_action_skipped"
+                        ]
+                    ) + 1
+                    self._update_local_best(
+                        group_position=group_position,
+                        cancel_anchor_position=(
+                            None
+                            if anchor_position < 0
+                            else anchor_position
+                        ),
+                        edge_position=edge_position,
+                        score=0.0,
+                        abs_delta_t_seconds=float(
+                            abs_delta_t[edge_position]
+                        ),
+                        replacement_submit_seq=int(
+                            replacement_sequences[edge_position]
+                        ),
+                        replacement_order_id=int(
+                            replacement_ids[edge_position]
+                        ),
+                    )
+                    continue
+                current_best = (
+                    -math.inf
+                    if anchor_position < 0
+                    else float(
+                        self._local_best.score[
+                            group_position, anchor_position
+                        ]
+                    )
+                )
+                if (
+                    self.enable_edge_pruning
+                    and current_best > float(upper_bound[edge_position])
+                ):
+                    self._telemetry[
+                        "response_edge_output_upper_bound_pruned"
+                    ] = int(
+                        self._telemetry[
+                            "response_edge_output_upper_bound_pruned"
+                        ]
+                    ) + 1
+                    continue
+                queried[edge_position] = True
+                selected[group_position, edge_position] = True
+                score = float(group_scores[edge_position])
+                source_code = int(group_kinds[edge_position])
+                scores[group_position, edge_position] = score
+                sources[group_position, edge_position] = source_code
+                candidate_state.score[
+                    group_position, edge_position
+                ] = score
+                candidate_state.shock_seq[
+                    group_position, edge_position
+                ] = int(group_sequences[edge_position])
+                candidate_state.response_kind_code[
+                    group_position, edge_position
+                ] = source_code
+                self._update_local_best(
+                    group_position=group_position,
+                    cancel_anchor_position=(
+                        None
+                        if anchor_position < 0
+                        else anchor_position
+                    ),
+                    edge_position=edge_position,
+                    score=score,
+                    abs_delta_t_seconds=float(
+                        abs_delta_t[edge_position]
+                    ),
+                    replacement_submit_seq=int(
+                        replacement_sequences[edge_position]
+                    ),
+                    replacement_order_id=int(
+                        replacement_ids[edge_position]
+                    ),
+                )
+
+        available_not_queried = available & ~queried
+        self._telemetry["response_queries_avoided"] = int(
+            self._telemetry["response_queries_avoided"]
+        ) + int(np.count_nonzero(available_not_queried))
+        query_count = int(np.count_nonzero(queried))
+        self._telemetry["response_query_count"] = int(
+            self._telemetry["response_query_count"]
+        ) + query_count
+        selected_rows = lookup_right[queried] - lookup_left[queried]
+        self._telemetry["response_selected_impact_rows"] = int(
+            self._telemetry["response_selected_impact_rows"]
+        ) + int(np.sum(selected_rows, dtype=np.int64))
+        if len(selected_rows):
+            self._telemetry["response_selected_impact_rows_max"] = max(
+                int(
+                    self._telemetry[
+                        "response_selected_impact_rows_max"
+                    ]
+                ),
+                int(np.max(selected_rows)),
+            )
+        timestamps_ns = self.context.response.shock_timestamps.view(
+            np.int64
+        )
+        evidence_left = int(
+            np.searchsorted(
+                timestamps_ns,
+                self.context.response.evidence_start_ts_ns,
+                side="left",
+            )
+        )
+        self._telemetry[
+            "response_outside_lookback_rejected_count"
+        ] = int(
+            self._telemetry[
+                "response_outside_lookback_rejected_count"
+            ]
+        ) + int(
+            np.sum(
+                np.maximum(
+                    np.minimum(
+                        lookup_left[queried],
+                        lookup_right[queried],
+                    )
+                    - evidence_left,
+                    0,
+                ),
+                dtype=np.int64,
+            )
+        )
+        if query_count:
+            queried_positions = np.flatnonzero(queried)
+            nonempty = (
+                lookup_right[queried_positions]
+                > lookup_left[queried_positions]
+            )
+            positions = queried_positions[nonempty]
+            lower_timestamps = np.maximum(
+                anchors[positions]
+                - round(
+                    self.context.response.response_lookback_seconds
+                    * 1_000_000_000
+                ),
+                self.context.response.evidence_start_ts_ns,
+            )
+            lower_hits = (
+                timestamps_ns[lookup_left[positions]]
+                == lower_timestamps
+            )
+            self._telemetry[
+                "response_window_lower_bound_hits"
+            ] = int(
+                self._telemetry[
+                    "response_window_lower_bound_hits"
+                ]
+            ) + int(np.count_nonzero(lower_hits))
+        for group_position in group_positions:
+            for rule in self.compute_groups[
+                group_position
+            ].rule_specs:
+                rule_position = self._index_rule_positions[
+                    rule.strength_column
+                ]
+                winners = rule_lookup[
+                    (
+                        self.compute_groups[
+                            group_position
+                        ].kernel_signature,
+                        rule_position,
+                    )
+                ][2]
+                scanned_winners += int(
+                    np.count_nonzero(queried & (winners >= 0))
+                )
+        self._telemetry[
+            "response_time_weighted_range_queries"
+        ] = int(
+            self._telemetry[
+                "response_time_weighted_range_queries"
+            ]
+        ) + query_count
+        self._telemetry[
+            "response_time_weighted_range_positions"
+        ] = int(
+            self._telemetry[
+                "response_time_weighted_range_positions"
+            ]
+        ) + scanned_winners
+        self._telemetry["response_block_impacts_scanned"] = int(
+            self._telemetry["response_block_impacts_scanned"]
+        ) + scanned_winners
+        if edge_count:
+            self._telemetry["response_current_edge"] = (
+                f"{int(cancel_ids[-1])}:"
+                f"{int(cancel_sequences[-1])}:"
+                f"{int(replacement_ids[-1])}"
+            )
+
+        return {
+            self.compute_groups[group_position]: ResponseScoreBatch(
+                cancel_order_id=_readonly(cancel_ids.copy()),
+                replacement_order_id=_readonly(
+                    replacement_ids.copy()
+                ),
+                edge_score=_readonly(
+                    scores[group_position].copy()
+                ),
+                response_action_ts_ns=_readonly(anchors.copy()),
+                response_source_code=_readonly(
+                    sources[group_position].copy()
+                ),
+                selected_mask=_readonly(
+                    selected[group_position].copy()
+                ),
+                source_labels=self.source_labels,
+            )
+            for group_position in group_positions
+        }
+
     @property
     def local_best_scores(self) -> np.ndarray:
         return self._local_best.score
@@ -3156,6 +3524,23 @@ class ResponseBatchEvaluator:
                 )
             batch_consistencies[group_position] = tuple(
                 group_consistencies
+            )
+        if batch_lookup is not None:
+            return self._evaluate_signature_frame_batched(
+                group_positions=group_positions,
+                batch_lookup=batch_lookup,
+                batch_consistencies=batch_consistencies,
+                cancel_ids=cancel_ids,
+                cancel_sequences=cancel_sequences,
+                replacement_ids=replacement_ids,
+                replacement_sequences=replacement_sequences,
+                link_scores=link_scores,
+                abs_delta_t=abs_delta_t,
+                anchors=anchors,
+                scores=scores,
+                sources=sources,
+                selected=selected,
+                candidate_state=candidate_state,
             )
         response = self.context.response
         timestamps_ns = response.shock_timestamps.view(np.int64)
