@@ -25,6 +25,7 @@ from .formal_pairing import (
 )
 from .formal_response_engine import (
     ArrayLocalBestPairReducer,
+    PairStockContext,
     RESPONSE_EVALUATOR_IMPACT,
     RESPONSE_EXECUTION_MODES,
     ResponseBatchEvaluator,
@@ -605,47 +606,6 @@ class _BurstReducer:
         self.states[node] = _new_component_state(self.edge_number)
         return node
 
-    def _cancel_node(self, order_id: int, cancel_seq: int) -> int:
-        key = (int(order_id), int(cancel_seq))
-        node = self.cancel_nodes.get(key)
-        if node is None:
-            node = self._new_node()
-            self.cancel_nodes[key] = node
-        return node
-
-    def _replacement_node(self, order_id: int) -> int:
-        key = int(order_id)
-        node = self.replacement_nodes.get(key)
-        if node is None:
-            node = self._new_node()
-            self.replacement_nodes[key] = node
-        return node
-
-    def _join_edge(
-        self,
-        cancel_key: tuple[int, int],
-        replacement_id: int,
-    ) -> int:
-        """Join identities without allocating a throwaway node per edge."""
-
-        left = self.cancel_nodes.get(cancel_key)
-        right = self.replacement_nodes.get(replacement_id)
-        if left is None and right is None:
-            root = self._new_node()
-            self.cancel_nodes[cancel_key] = root
-            self.replacement_nodes[replacement_id] = root
-            return root
-        if left is None:
-            assert right is not None
-            root = self._find(right)
-            self.cancel_nodes[cancel_key] = root
-            return root
-        if right is None:
-            root = self._find(left)
-            self.replacement_nodes[replacement_id] = root
-            return root
-        return self._union(left, right)
-
     def _find(self, node: int) -> int:
         while self.parent[node] != node:
             self.parent[node] = self.parent[self.parent[node]]
@@ -733,58 +693,92 @@ class _BurstReducer:
             copy=False,
         )
         cancel_timestamps = frame["cancel_ts"].to_numpy(copy=False)
-        join_edge = self._join_edge
+        cancel_nodes = self.cancel_nodes
+        replacement_nodes = self.replacement_nodes
         states = self.states
+        find = self._find
+        union = self._union
         log = math.log
         isfinite = math.isfinite
-        for position in positions:
-            cancel_id = int(cancel_ids[position])
-            cancel_seq = int(cancel_sequences[position])
-            replacement_id = int(replacement_ids[position])
-            root = join_edge(
-                (cancel_id, cancel_seq),
-                replacement_id,
-            )
-            state = states[root]
-            time_value = float(time_similarity[position])
-            state["time_count"] = int(state["time_count"]) + 1
-            if not isfinite(time_value) or time_value < 0.0:
-                state["time_invalid"] = True
-            elif time_value == 0.0:
-                state["time_zero"] = True
-            else:
-                state["time_log_sum"] = float(state["time_log_sum"]) + log(
-                    time_value
+        position_number = 0
+        while position_number < len(positions):
+            first_position = int(positions[position_number])
+            cancel_id = int(cancel_ids[first_position])
+            cancel_seq = int(cancel_sequences[first_position])
+            group_stop = position_number + 1
+            while (
+                group_stop < len(positions)
+                and int(cancel_sequences[positions[group_stop]])
+                == cancel_seq
+                and int(cancel_ids[positions[group_stop]]) == cancel_id
+            ):
+                group_stop += 1
+            cancel_key = (cancel_id, cancel_seq)
+            root = cancel_nodes.get(cancel_key)
+            new_cancel = root is None
+            if root is None:
+                first_replacement_id = int(
+                    replacement_ids[first_position]
                 )
-            price_value = float(price_similarity[position])
-            state["price_count"] = int(state["price_count"]) + 1
-            if not isfinite(price_value) or price_value < 0.0:
-                state["price_invalid"] = True
-            elif price_value == 0.0:
-                state["price_zero"] = True
-            else:
-                state["price_log_sum"] = float(state["price_log_sum"]) + log(
-                    price_value
+                first_replacement_root = replacement_nodes.get(
+                    first_replacement_id
                 )
-            cancels, replacements = state["cancels"], state["replacements"]
-            assert isinstance(cancels, dict) and isinstance(replacements, dict)
-            cancels.setdefault(
-                (cancel_id, cancel_seq),
-                (
-                    self.edge_number,
-                    cancel_id,
-                    float(cancel_quantities[position]),
-                    pd.Timestamp(cancel_timestamps[position]),
-                ),
-            )
-            replacements.setdefault(
-                replacement_id,
-                (
-                    self.edge_number,
-                    float(replacement_quantities[position]),
-                ),
-            )
-            self.edge_number += 1
+                root = (
+                    self._new_node()
+                    if first_replacement_root is None
+                    else find(first_replacement_root)
+                )
+                cancel_nodes[cancel_key] = root
+            for raw_position in positions[position_number:group_stop]:
+                position = int(raw_position)
+                replacement_id = int(replacement_ids[position])
+                replacement_root = replacement_nodes.get(replacement_id)
+                if replacement_root is None:
+                    root = find(root)
+                    replacement_nodes[replacement_id] = root
+                    state = states[root]
+                    replacements = state["replacements"]
+                    assert isinstance(replacements, dict)
+                    replacements[replacement_id] = (
+                        self.edge_number,
+                        float(replacement_quantities[position]),
+                    )
+                else:
+                    root = union(root, replacement_root)
+                    state = states[root]
+                if new_cancel:
+                    cancels = state["cancels"]
+                    assert isinstance(cancels, dict)
+                    cancels[cancel_key] = (
+                        self.edge_number,
+                        cancel_id,
+                        float(cancel_quantities[position]),
+                        pd.Timestamp(cancel_timestamps[position]),
+                    )
+                    new_cancel = False
+                time_value = float(time_similarity[position])
+                state["time_count"] = int(state["time_count"]) + 1
+                if not isfinite(time_value) or time_value < 0.0:
+                    state["time_invalid"] = True
+                elif time_value == 0.0:
+                    state["time_zero"] = True
+                else:
+                    state["time_log_sum"] = float(state["time_log_sum"]) + log(
+                        time_value
+                    )
+                price_value = float(price_similarity[position])
+                state["price_count"] = int(state["price_count"]) + 1
+                if not isfinite(price_value) or price_value < 0.0:
+                    state["price_invalid"] = True
+                elif price_value == 0.0:
+                    state["price_zero"] = True
+                else:
+                    state["price_log_sum"] = float(state["price_log_sum"]) + log(
+                        price_value
+                    )
+                self.edge_number += 1
+            cancel_nodes[cancel_key] = root
+            position_number = group_stop
 
     def finish(
         self,
@@ -1087,6 +1081,10 @@ class PairReducerSink:
             tuple[object, ...],
             np.ndarray,
         ] = {}
+        cancel_anchor_positions_by_sequence: dict[
+            str,
+            np.ndarray,
+        ] = {}
         for signature in self.plan.signatures:
             started = time.perf_counter()
             projection = projected_by_sequence.get(
@@ -1104,6 +1102,26 @@ class PairReducerSink:
                 projected_columns=projection,
                 component_cache=score_component_cache,
             )
+            if isinstance(self._pair_stock_context, PairStockContext):
+                cancel_anchor_positions = (
+                    cancel_anchor_positions_by_sequence.get(
+                        signature.sequence
+                    )
+                )
+                if cancel_anchor_positions is None:
+                    cancel_anchor_positions = _readonly_array(
+                        self._pair_stock_context.cancel_prestate.positions(
+                            arrays.array("cancel_order_id"),
+                            arrays.array("cancel_seq"),
+                        )
+                    )
+                    cancel_anchor_positions_by_sequence[
+                        signature.sequence
+                    ] = cancel_anchor_positions
+                arrays = ScoredPairArrays(
+                    columns=arrays.columns,
+                    cancel_anchor_position=cancel_anchor_positions,
+                )
             scored_arrays_by_signature[signature] = arrays
             self._signature_metrics[signature]["derive_seconds"] += (
                 time.perf_counter() - started
@@ -1293,7 +1311,10 @@ class PairReducerSink:
                                         **transform_input.columns,
                                         "edge_score": transformed_scores,
                                     }
-                                )
+                                ),
+                                cancel_anchor_position=(
+                                    transform_input.cancel_anchor_position
+                                ),
                             )
                         )
                     elif isinstance(reducer, LocalBestPairReducer):

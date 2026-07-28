@@ -213,6 +213,7 @@ class ResponseScoreBatch:
 @dataclass(frozen=True)
 class ScoredPairArrays:
     columns: Mapping[str, np.ndarray]
+    cancel_anchor_position: np.ndarray | None = None
 
     @property
     def num_rows(self) -> int:
@@ -229,7 +230,14 @@ class ScoredPairArrays:
             ) from exc
 
     def retained_bytes(self) -> int:
-        return int(sum(value.nbytes for value in self.columns.values()))
+        return int(
+            sum(value.nbytes for value in self.columns.values())
+            + (
+                0
+                if self.cancel_anchor_position is None
+                else self.cancel_anchor_position.nbytes
+            )
+        )
 
 
 class ArrayLocalBestPairReducer:
@@ -295,9 +303,16 @@ class ArrayLocalBestPairReducer:
             "replacement_submit_seq"
         )
         abs_delta_t = source.array("abs_delta_t_seconds")
-        anchors = self._context.cancel_prestate.positions(
-            cancel_ids[edge_positions],
-            cancel_sequences[edge_positions],
+        anchors = (
+            self._context.cancel_prestate.positions(
+                cancel_ids[edge_positions],
+                cancel_sequences[edge_positions],
+            )
+            if source.cancel_anchor_position is None
+            else np.asarray(
+                source.cancel_anchor_position[edge_positions],
+                dtype=np.int64,
+            )
         )
         if np.any(anchors < 0):
             raise ValueError(
@@ -1602,6 +1617,50 @@ class StrengthColumn:
             )
         )
 
+    def block_maxima(
+        self,
+        *,
+        event_count: int,
+        block_size: int,
+        block_count: int,
+    ) -> np.ndarray:
+        """Reduce both response sides into contiguous block maxima once."""
+
+        events = int(event_count)
+        size = int(block_size)
+        blocks = int(block_count)
+        if events < 0 or size <= 0 or blocks < 0:
+            raise ValueError("response block dimensions are invalid")
+        if self.logical_length != events * 2:
+            raise ValueError(
+                "strength storage must contain both response sides"
+            )
+        result = np.zeros((2, blocks), dtype=np.float64)
+        if not events or not blocks:
+            return result
+        if self.dense is not None:
+            starts = np.arange(0, events, size, dtype=np.int64)
+            dense = self.dense.reshape(2, events)
+            for side_position in (0, 1):
+                result[side_position] = np.maximum.reduceat(
+                    dense[side_position],
+                    starts,
+                )
+            return result
+        assert self.sparse_positions is not None
+        assert self.sparse_values is not None
+        if not len(self.sparse_positions):
+            return result
+        sides = self.sparse_positions // events
+        within_side = self.sparse_positions % events
+        block_positions = within_side // size
+        np.maximum.at(
+            result,
+            (sides, block_positions),
+            self.sparse_values,
+        )
+        return result
+
     def retained_bytes(self) -> int:
         return int(
             (0 if self.dense is None else self.dense.nbytes)
@@ -1744,18 +1803,16 @@ class ResponseImpactBlockIndex:
             dtype=np.float64,
         )
         leaf_start = block_leaf_capacity - 1
-        for block in range(block_count):
-            start = int(block_offsets[block])
-            end = int(block_offsets[block + 1])
-            node = leaf_start + block
-            for rule_position, column in enumerate(rule_columns):
-                storage = strengths[column]
-                for side_position in (0, 1):
-                    side_start = side_position * event_count + start
-                    side_end = side_position * event_count + end
-                    maxima[side_position, rule_position, node] = (
-                        storage.max_range(side_start, side_end)
-                    )
+        for rule_position, column in enumerate(rule_columns):
+            maxima[
+                :,
+                rule_position,
+                leaf_start : leaf_start + block_count,
+            ] = strengths[column].block_maxima(
+                event_count=event_count,
+                block_size=size,
+                block_count=block_count,
+            )
         for node in range(leaf_start - 1, -1, -1):
             left = node * 2 + 1
             right = left + 1
@@ -3455,6 +3512,7 @@ class ResponseBatchEvaluator:
         directed_changes: np.ndarray,
         cancel_remaining: np.ndarray,
         replacement_quantities: np.ndarray,
+        cancel_positions: np.ndarray | None = None,
     ) -> dict[
         ResponseActionProfileSignature,
         tuple[np.ndarray, np.ndarray, np.ndarray],
@@ -3462,9 +3520,13 @@ class ResponseBatchEvaluator:
         """Compute exact action profiles once per parameter tuple and batch."""
 
         edge_count = len(cancel_ids)
-        cancel_positions = self.context.cancel_prestate.positions(
-            cancel_ids,
-            cancel_sequences,
+        cancel_positions = (
+            self.context.cancel_prestate.positions(
+                cancel_ids,
+                cancel_sequences,
+            )
+            if cancel_positions is None
+            else np.asarray(cancel_positions, dtype=np.int64)
         )
         replacement_positions = self.context.order_prestate.positions(
             replacement_ids
@@ -3603,15 +3665,20 @@ class ResponseBatchEvaluator:
         sources: np.ndarray,
         selected: np.ndarray,
         candidate_state: ResponseCandidateState,
+        cancel_anchor_positions: np.ndarray | None = None,
     ) -> Mapping[ResponseComputeGroup, ResponseScoreBatch]:
         """Reduce exact batch lookups without a Python loop over every rule."""
 
         edge_count = len(cancel_ids)
         lookup_left, lookup_right, rule_lookup = batch_lookup
         lifecycle = self.context.lifecycle
-        cancel_anchor_positions = self.context.cancel_prestate.positions(
-            cancel_ids,
-            cancel_sequences,
+        cancel_anchor_positions = (
+            self.context.cancel_prestate.positions(
+                cancel_ids,
+                cancel_sequences,
+            )
+            if cancel_anchor_positions is None
+            else np.asarray(cancel_anchor_positions, dtype=np.int64)
         )
         available = (
             (lifecycle.positions(cancel_ids) >= 0)
@@ -4127,6 +4194,7 @@ class ResponseBatchEvaluator:
                 dtype=np.float64,
             )
             sides = np.asarray(frame.array("side")).astype(str)
+            cancel_anchor_positions = frame.cancel_anchor_position
         else:
             cancel_ids = pd.to_numeric(
                 frame["cancel_order_id"], errors="raise"
@@ -4162,6 +4230,7 @@ class ResponseBatchEvaluator:
                 frame["abs_delta_t_seconds"], errors="coerce"
             ).to_numpy(dtype=np.float64)
             sides = frame["side"].astype(str).to_numpy()
+            cancel_anchor_positions = None
         action_sequences = np.minimum(
             cancel_sequences, replacement_sequences
         )
@@ -4196,6 +4265,7 @@ class ResponseBatchEvaluator:
             directed_changes=directed_changes,
             cancel_remaining=cancel_remaining,
             replacement_quantities=replacement_quantities,
+            cancel_positions=cancel_anchor_positions,
         )
         self._telemetry["response_batch_action_profile_seconds"] = float(
             self._telemetry["response_batch_action_profile_seconds"]
@@ -4257,6 +4327,7 @@ class ResponseBatchEvaluator:
                 sources=sources,
                 selected=selected,
                 candidate_state=candidate_state,
+                cancel_anchor_positions=cancel_anchor_positions,
             )
             self._telemetry["response_batch_reduce_seconds"] = float(
                 self._telemetry["response_batch_reduce_seconds"]
