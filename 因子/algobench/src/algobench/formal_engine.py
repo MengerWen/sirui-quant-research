@@ -143,6 +143,20 @@ AGGREGATION_SHARE_FIELDS = {
 }
 
 
+def _emit_formal_progress(
+    *, immediate: bool, **details: object
+) -> None:
+    try:
+        from snapshot.scheduler import update_worker_progress
+    except ImportError:
+        return
+    update_worker_progress(
+        event_type="consumer_progress",
+        immediate=immediate,
+        **details,
+    )
+
+
 class NoEvidenceOrders(ValueError):
     """Raised when a valid stock-day has no order in the formal evidence window."""
 
@@ -1761,6 +1775,18 @@ class FormalFactorEngine:
             scorer_key = planned_scorer.cache_key
             scorer_started = time.perf_counter()
             scorer_phase_before = sum(workspace.phase_seconds.values())
+            _emit_formal_progress(
+                immediate=True,
+                phase="formal_scorer_start",
+                specification_id=specification.specification_id,
+                base_logic=specification.base_logic,
+                scorer_total_seconds=float(
+                    phase_seconds["scorer_total"]
+                ),
+                aggregation_total_seconds=float(
+                    phase_seconds["aggregation_total"]
+                ),
+            )
             try:
                 def compute_scorer_output() -> pd.Series | ScorerOutput:
                     with workspace.activate():
@@ -1800,6 +1826,16 @@ class FormalFactorEngine:
                 base_logic=specification.base_logic,
                 elapsed_seconds=scorer_seconds,
                 phase_before=scorer_phase_before,
+            )
+            _emit_formal_progress(
+                immediate=True,
+                phase="formal_scorer_complete",
+                specification_id=specification.specification_id,
+                base_logic=specification.base_logic,
+                scorer_seconds=float(scorer_seconds),
+                scorer_total_seconds=float(
+                    phase_seconds["scorer_total"]
+                ),
             )
             aggregation_started = time.perf_counter()
             if aggregation_context is None:
@@ -1900,6 +1936,18 @@ class FormalFactorEngine:
             )
             phase_seconds["aggregation_total"] += (
                 time.perf_counter() - aggregation_started
+            )
+            _emit_formal_progress(
+                immediate=True,
+                phase="formal_aggregation_complete",
+                specification_id=specification.specification_id,
+                base_logic=specification.base_logic,
+                scorer_total_seconds=float(
+                    phase_seconds["scorer_total"]
+                ),
+                aggregation_total_seconds=float(
+                    phase_seconds["aggregation_total"]
+                ),
             )
 
         formal_columns = self.formal_columns
