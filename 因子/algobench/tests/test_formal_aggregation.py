@@ -175,6 +175,37 @@ def test_aggregation_context_freezes_reused_stock_day_arrays():
     assert direct == wrapped
 
 
+def test_aligned_lifecycle_series_bypasses_generic_series_normalization(
+    monkeypatch,
+):
+    import algobench.formal_aggregation as module
+
+    context = AggregationContext.from_lifecycle(
+        _known_answer_lifecycle(),
+        price_tick_scale=1.0,
+    )
+    scores = pd.Series(
+        [0.2, pd.NA, 0.5, 1.0],
+        index=pd.Index([1, 2, 3, 4], name="order_id"),
+        dtype="Float64",
+    )
+
+    monkeypatch.setattr(
+        module,
+        "_score_series",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("aligned scorer output used generic normalization")
+        ),
+    )
+
+    aligned = context.aligned_scores(scores)
+
+    assert aligned.tolist()[:1] == [pytest.approx(0.2)]
+    assert np.isnan(aligned[1])
+    assert aligned[2:].tolist() == [pytest.approx(0.5), pytest.approx(1.0)]
+    assert not aligned.flags.writeable
+
+
 def test_horizon_is_kernel_floor_duration_and_observability_stops_at_1030():
     expected = 10.0 * (-math.log(0.01))
     assert kernel_horizon_seconds(theta_wall_seconds=10.0, p=1.0) == pytest.approx(expected)

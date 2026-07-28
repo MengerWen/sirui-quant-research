@@ -1776,7 +1776,11 @@ class FormalFactorEngine:
             scorer_started = time.perf_counter()
             scorer_phase_before = sum(workspace.phase_seconds.values())
             _emit_formal_progress(
-                immediate=True,
+                # Per-factor synchronous appends serialize all worker
+                # processes on one JSONL lock.  The reporter still keeps this
+                # state for its bounded heartbeat and the scheduler emits the
+                # stock completion event synchronously.
+                immediate=False,
                 phase="formal_scorer_start",
                 specification_id=specification.specification_id,
                 base_logic=specification.base_logic,
@@ -1828,7 +1832,7 @@ class FormalFactorEngine:
                 phase_before=scorer_phase_before,
             )
             _emit_formal_progress(
-                immediate=True,
+                immediate=False,
                 phase="formal_scorer_complete",
                 specification_id=specification.specification_id,
                 base_logic=specification.base_logic,
@@ -1938,7 +1942,7 @@ class FormalFactorEngine:
                 time.perf_counter() - aggregation_started
             )
             _emit_formal_progress(
-                immediate=True,
+                immediate=False,
                 phase="formal_aggregation_complete",
                 specification_id=specification.specification_id,
                 base_logic=specification.base_logic,

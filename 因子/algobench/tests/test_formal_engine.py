@@ -682,6 +682,43 @@ def test_score_pair_dependency_builds_pairs_without_impacts(monkeypatch):
     result.pair_candidates.close()
 
 
+def test_factor_phase_progress_updates_heartbeat_state_without_sync_appends(
+    monkeypatch,
+):
+    import snapshot.scheduler as scheduler_module
+
+    calls = []
+
+    def capture_progress(**kwargs):
+        calls.append(kwargs)
+
+    monkeypatch.setattr(
+        scheduler_module,
+        "update_worker_progress",
+        capture_progress,
+    )
+    engine = _single_logic_engine(artifacts=frozenset())
+
+    engine.run_stock_day(_synthetic_events())
+
+    factor_phases = [
+        call
+        for call in calls
+        if call.get("phase")
+        in {
+            "formal_scorer_start",
+            "formal_scorer_complete",
+            "formal_aggregation_complete",
+        }
+    ]
+    assert {call["phase"] for call in factor_phases} == {
+        "formal_scorer_start",
+        "formal_scorer_complete",
+        "formal_aggregation_complete",
+    }
+    assert all(call["immediate"] is False for call in factor_phases)
+
+
 def test_stream_mode_rejects_uncovered_active_pair_scorer_before_artifacts(
     monkeypatch,
 ):

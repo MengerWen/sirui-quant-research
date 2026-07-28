@@ -218,6 +218,33 @@ class AggregationContext:
         self,
         scores: Mapping[int, float] | pd.Series,
     ) -> np.ndarray:
+        if isinstance(scores, pd.Series):
+            if scores.index.duplicated().any():
+                raise ValueError("score index must contain unique order ids")
+            try:
+                index_values = scores.index.to_numpy(
+                    dtype=np.int64,
+                    copy=False,
+                )
+                aligned = scores.to_numpy(
+                    dtype=np.float64,
+                    na_value=np.nan,
+                    copy=True,
+                )
+            except (TypeError, ValueError):
+                pass
+            else:
+                invalid = np.isfinite(aligned) & (
+                    (aligned < 0.0) | (aligned > 1.0)
+                )
+                if np.any(invalid):
+                    raise ValueError("scores must be inside [0, 1]")
+                if (
+                    len(aligned) == len(self.order_id)
+                    and np.array_equal(index_values, self.order_id)
+                ):
+                    aligned.setflags(write=False)
+                    return aligned
         score_series = _score_series(scores)
         unknown = set(score_series.index) - set(self.order_position)
         if unknown:
