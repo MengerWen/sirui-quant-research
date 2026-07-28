@@ -97,6 +97,8 @@ done
 
 ALGOBENCH_ROOT="$OUTPUT_ROOT/algobench"
 DERIVED_ROOT="$HOT_SCRATCH_ROOT/derived"
+EVALUATION_CONFIG="因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
+REGISTRY="PLAN/factor_preregister_2026q2_intraday_feasibility_v3.yaml"
 mkdir -p "$DERIVED_ROOT" "$OUTPUT_ROOT/performance"
 
 resource_args=(
@@ -109,10 +111,9 @@ resource_args=(
 )
 study_args=(
   --study-config "$STUDY_CONFIG"
-  --evaluation-config \
-    "因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
+  --evaluation-config "$EVALUATION_CONFIG"
   --evaluation-id intraday_open3m_vwap0944_0945_v1
-  --registry PLAN/factor_preregister_2026q2_intraday_feasibility_v2.yaml
+  --registry "$REGISTRY"
 )
 
 select_canary() {
@@ -140,6 +141,7 @@ for table in ("order", "trade", "cancel"):
     sql = (
         "SELECT code,COUNT(*) FROM " + sql_table
         + f" WHERE date='{day}'"
+        + f" AND data_time>='{day} 09:30:00'"
         + f" AND data_time<'{day} 09:33:00'"
         + " AND code REGEXP '^[03][0-9]{5}$'"
         + " GROUP BY code ORDER BY code"
@@ -239,6 +241,219 @@ run_panel() {
     "$@"
 }
 
+prepare_calibration_runtime_inputs() {
+  local reference_output_root
+  reference_output_root="${SIRUI_REFERENCE_OUTPUT_ROOT:-${SIRUI_OUTPUT_ROOT:?}/algobench}"
+  [[ "$reference_output_root" = /* && -d "$reference_output_root" ]] ||
+    die "formal reference output root is unavailable"
+  local liquidity_root="$ALGOBENCH_ROOT/calibration/liquidity"
+  local turnover_root="$liquidity_root/input"
+  python -u scripts/fetch_l1_turnover.py \
+    --output-root "$turnover_root" \
+    --start 2026-03-23 \
+    --end 2026-03-27
+  python -u scripts/build_liquidity_groups.py \
+    --reference-output-root "$reference_output_root" \
+    --turnover-manifest "$turnover_root/MANIFEST.json" \
+    --output-root "$liquidity_root"
+  test -s "$liquidity_root/liquidity_group_2026q2_calibweek_v1.parquet"
+  test -s "$liquidity_root/liquidity_group_2026q2_dates_v1.parquet"
+  test -s "$liquidity_root/MANIFEST.json"
+  mkdir -p "$ALGOBENCH_ROOT/anchors/raw"
+  test ! -e "$ALGOBENCH_ROOT/anchors/raw/reference"
+  ln -s \
+    "$reference_output_root/anchors/raw/reference" \
+    "$ALGOBENCH_ROOT/anchors/raw/reference"
+  test -d "$ALGOBENCH_ROOT/anchors/raw/reference"
+}
+
+ACTIVE_FROZEN_PARAMETERS_ROOT="$FROZEN_PARAMETERS_ROOT"
+
+prepare_frozen_runtime() {
+  local input_root="$FROZEN_PARAMETERS_ROOT"
+  local parameter_file="$input_root/parameters.yaml"
+  if [[ -s "$input_root/RUNTIME_BUNDLE.json" ]]; then
+    ACTIVE_FROZEN_PARAMETERS_ROOT="$input_root"
+  else
+    test -s "$parameter_file"
+    local source_values
+    source_values="$(python - "$parameter_file" <<'PY'
+from pathlib import Path
+import sys
+import yaml
+
+path = Path(sys.argv[1]).resolve()
+payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+if not isinstance(payload, dict):
+    raise SystemExit("frozen parameter payload must be a mapping")
+candidate = Path(payload["provenance"]["candidate_root"]).resolve()
+source = next(
+    (parent.parent for parent in (candidate, *candidate.parents)
+     if parent.name == "derived_day_buckets"),
+    None,
+)
+if source is None or not source.is_dir():
+    raise SystemExit("cannot resolve Task 15 algobench source root")
+revision = str(payload.get("revision", ""))
+if len(revision) != 40:
+    raise SystemExit("frozen calibration revision is invalid")
+print(source)
+print(source.parent.name)
+print(revision)
+PY
+)"
+    local source_root source_run_id source_revision
+    source_root="$(printf '%s\n' "$source_values" | sed -n '1p')"
+    source_run_id="$(printf '%s\n' "$source_values" | sed -n '2p')"
+    source_revision="$(printf '%s\n' "$source_values" | sed -n '3p')"
+    local runtime_staging="$PERSISTENT_SCRATCH_ROOT/runtime-staging"
+    local runtime_root="$PERSISTENT_SCRATCH_ROOT/runtime-bundle"
+    test ! -e "$runtime_staging"
+    test ! -e "$runtime_root"
+    python -u scripts/prepare_intraday_response_acceptance_runtime.py \
+      --source-output-root "$source_root" \
+      --source-run-id "$source_run_id" \
+      --source-revision "$source_revision" \
+      --target-revision "$BUSINESS_REVISION" \
+      --local-staging-root "$runtime_staging" \
+      --runtime-bundle-root "$runtime_root" \
+      --study-config "$STUDY_CONFIG" \
+      --evaluation-config "$EVALUATION_CONFIG" \
+      --registry "$REGISTRY" \
+      --frozen-parameters "$parameter_file"
+    ACTIVE_FROZEN_PARAMETERS_ROOT="$runtime_root"
+  fi
+
+  python - \
+    "$ACTIVE_FROZEN_PARAMETERS_ROOT" \
+    "$ALGOBENCH_ROOT" \
+    "$FROZEN_PARAMETERS_ROOT" \
+    "$BUSINESS_REVISION" <<'PY'
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import uuid
+
+runtime = Path(sys.argv[1])
+output = Path(sys.argv[2])
+frozen = Path(sys.argv[3])
+revision = sys.argv[4]
+manifest_path = runtime / "RUNTIME_BUNDLE.json"
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+if (
+    manifest.get("status") != "complete"
+    or manifest.get("target_revision") != revision
+    or manifest.get("pending_parameter_set_count") != 0
+    or manifest.get("pending_calibration_specification_count") != 0
+):
+    raise SystemExit("runtime bundle contract failed")
+baseline_relative = manifest["baseline_manifest"]["relative_path"]
+baseline_root = (runtime / baseline_relative).parent
+if not baseline_root.is_dir():
+    raise SystemExit("runtime baseline root is missing")
+liquidity_rows = manifest.get("source_liquidity_artifacts", ())
+liquidity_file = next(
+    Path(row["path"])
+    for row in liquidity_rows
+    if str(row.get("relative_path", "")).endswith(
+        "liquidity_group_2026q2_dates_v1.parquet"
+    )
+)
+liquidity_root = liquidity_file.parent
+reference_root = Path(manifest["source_reference"]["path"])
+links = {
+    output / "hist_baselines" / "hist_baseline_v1"
+    / "win_0930_0933" / "frozen": baseline_root,
+    output / "calibration" / "liquidity": liquidity_root,
+    output / "anchors" / "raw" / "reference": reference_root,
+    output / "RUNTIME_BUNDLE.json": manifest_path,
+}
+for target, source in links.items():
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    target.symlink_to(source, target_is_directory=source.is_dir())
+    if target.resolve() != source.resolve():
+        raise RuntimeError(f"runtime link mismatch: {target}")
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+handoff = {
+    "schema_version": "intraday_calibration_handoff_v2",
+    "status": "complete",
+    "created_at": datetime.now(timezone.utc).isoformat(),
+    "revision": revision,
+    "return_labels_read": False,
+    "imports": {
+        "window_id": "open3m_v1",
+        "window_token": "win_0930_0933",
+        "runtime_bundle": str(runtime),
+        "runtime_manifest_sha256": sha(manifest_path),
+    },
+    "source": {
+        "run_id": manifest.get("source_run_id"),
+        "revision": manifest.get("source_revision"),
+        "output_root": manifest.get("source_output_root"),
+    },
+    "frozen_parameters_root": str(frozen),
+    "frozen_parameter_sha256": manifest["source_frozen_parameters"]["sha256"],
+    "interday_calibration_artifacts": {"imported": False},
+}
+target = output / "CALIBRATION_HANDOFF.json"
+temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+temporary.write_text(
+    json.dumps(handoff, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    encoding="utf-8",
+)
+os.replace(temporary, target)
+PY
+}
+
+STAGE_LEDGER="$OUTPUT_ROOT/EVALUATION_STAGES.json"
+
+stage_begin() {
+  local stage="$1"
+  python scripts/record_intraday_evaluation_stage.py \
+    --event begin \
+    --stage "$stage" \
+    --ledger "$STAGE_LEDGER" \
+    --business-revision "$BUSINESS_REVISION" \
+    --study-config "$STUDY_CONFIG" \
+    --evaluation-config "$EVALUATION_CONFIG" \
+    --registry "$REGISTRY" \
+    --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+    --guard-pointer "${SIRUI_TASK_GUARD_POINTER:?}"
+}
+
+stage_end() {
+  local stage="$1"
+  local exit_code="$2"
+  local root="$3"
+  shift 3
+  local include_args=()
+  local pattern
+  for pattern in "$@"; do
+    include_args+=(--include-glob "$pattern")
+  done
+  python scripts/record_intraday_evaluation_stage.py \
+    --event end \
+    --stage "$stage" \
+    --ledger "$STAGE_LEDGER" \
+    --business-revision "$BUSINESS_REVISION" \
+    --study-config "$STUDY_CONFIG" \
+    --evaluation-config "$EVALUATION_CONFIG" \
+    --registry "$REGISTRY" \
+    --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+    --guard-pointer "${SIRUI_TASK_GUARD_POINTER:?}" \
+    --output-root "$root" \
+    "${include_args[@]}" \
+    --exit-code "$exit_code"
+}
+
 case "$TASK" in
   canary_select)
     [[ "$MODE" = sufficient_stream ]] ||
@@ -287,7 +502,8 @@ PY
     [[ "$BUILD_LABELS" = false ]] ||
       die "five_day_calibration cannot build labels"
     run_panel calibration sufficient stream
-    GATE_REPORT_ROOT="$ALGOBENCH_ROOT/candidate_gate_calibration/candidate_gate_calibration_v1"
+    prepare_calibration_runtime_inputs
+    GATE_REPORT_ROOT="$ALGOBENCH_ROOT/candidate_gate_calibration/candidate_gate_calibration_v2"
     python scripts/calibrate_candidate_gates.py \
       --study-config "$STUDY_CONFIG" \
       --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
@@ -299,6 +515,27 @@ PY
       --report-output "$GATE_REPORT_ROOT/candidate_gate_report.md" \
       --matrix-output "$GATE_REPORT_ROOT/candidate_gate_matrix.parquet" \
       --json-output "$GATE_REPORT_ROOT/candidate_gate_summary.json"
+    read -r APPROVED_XQ APPROVED_XP < <(
+      python - "$GATE_REPORT_ROOT/candidate_gate_summary.json" <<'PY'
+import json
+import sys
+
+payload = json.load(open(sys.argv[1], encoding="utf-8"))
+if payload.get("recommendation_status") != "freezable":
+    raise SystemExit("candidate-gate recommendation is not freezable")
+print(
+    payload["recommended_quantity_gate_fraction"],
+    payload["recommended_limit_price_gate_ticks"],
+)
+PY
+    )
+    python scripts/calibrate_kernel_scales.py \
+      --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+      --quantity-gate-fraction "$APPROVED_XQ" \
+      --limit-price-gate-ticks "$APPROVED_XP" \
+      --calibration-dates 2026-03-23,2026-03-24,2026-03-25,2026-03-26,2026-03-27 \
+      --json-output "$GATE_REPORT_ROOT/kernel_scale_summary.json" \
+      --report-output "$GATE_REPORT_ROOT/kernel_scale_report.md"
     ;;
   frozen_single_day)
     [[ "$MODE" = sufficient_stream ]] ||
@@ -312,8 +549,10 @@ PY
       die "frozen_single_day date is frozen"
     [[ "$BUILD_LABELS" = false ]] ||
       die "frozen_single_day cannot build labels"
+    prepare_frozen_runtime
     run_panel evaluation sufficient stream \
-      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+      --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT" \
+      --capture-exactness-evidence \
       --frozen-calibration-replay
     ;;
   evaluation_smoke)
@@ -338,8 +577,9 @@ if not isinstance(codes, list) or len(codes) != 3 or len(set(codes)) != 3:
 print(",".join(codes))
 PY
 )"
+    prepare_frozen_runtime
     run_panel evaluation sufficient stream \
-      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
+      --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT" \
       --codes "$CANARY_CODES"
     ;;
   evaluation_full)
@@ -351,8 +591,55 @@ PY
       die "evaluation_full dates are frozen"
     [[ "$BUILD_LABELS" = true ]] ||
       die "evaluation_full requires --build-labels"
+    prepare_frozen_runtime
+    stage_begin panel_labels
+    set +e
     run_panel evaluation sufficient stream \
-      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"
+      --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT"
+    PANEL_EXIT_CODE="$?"
+    set -e
+    stage_end \
+      panel_labels \
+      "$PANEL_EXIT_CODE" \
+      "$ALGOBENCH_ROOT" \
+      "panel_win0930_0933/shards/date=*.telemetry.json" \
+      "panel_win0930_0933/shards/date=*.parquet" \
+      "intraday_labels/**/*"
+    [[ "$PANEL_EXIT_CODE" -eq 0 ]]
+
+    stage_begin factor_evaluation
+    set +e
+    python -u scripts/evaluate_formal_factors.py \
+      --start 2026-04-01 \
+      --end 2026-06-30 \
+      --output-root "$ALGOBENCH_ROOT" \
+      --evaluation-config "$EVALUATION_CONFIG" \
+      --registry "$REGISTRY" \
+      --revision "$BUSINESS_REVISION"
+    EVALUATION_EXIT_CODE="$?"
+    set -e
+    stage_end \
+      factor_evaluation \
+      "$EVALUATION_EXIT_CODE" \
+      "$ALGOBENCH_ROOT" \
+      "evaluations/evaluation=intraday_open3m_vwap0944_0945_v1/**/*"
+    [[ "$EVALUATION_EXIT_CODE" -eq 0 ]]
+
+    stage_begin output_validation
+    set +e
+    python -u scripts/validate_intraday_study_outputs.py \
+      --output-root "$ALGOBENCH_ROOT" \
+      --study-config "$STUDY_CONFIG" \
+      --revision "$BUSINESS_REVISION" \
+      --json-output "$OUTPUT_ROOT/INTRADAY_VALIDATION.json"
+    VALIDATION_EXIT_CODE="$?"
+    set -e
+    stage_end \
+      output_validation \
+      "$VALIDATION_EXIT_CODE" \
+      "$OUTPUT_ROOT" \
+      "INTRADAY_VALIDATION.json"
+    [[ "$VALIDATION_EXIT_CODE" -eq 0 ]]
     ;;
 esac
 

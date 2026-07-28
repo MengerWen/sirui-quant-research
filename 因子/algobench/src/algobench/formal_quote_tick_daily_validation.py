@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
@@ -68,6 +68,11 @@ class DailyQuoteTickValidation:
     failures: tuple[str, ...]
     schema_version: str = DAILY_VALIDATION_SCHEMA_VERSION
     price_unit_semantics: str = PRICE_UNIT_SEMANTICS
+    rqdatac_version: str = ""
+    rqdatac_basic_sha256: str = ""
+    rqdata_license_source: str = ""
+    credential_present: bool = False
+    source_evidence: Mapping[str, object] = field(default_factory=dict)
 
     @property
     def status(self) -> str:

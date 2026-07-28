@@ -151,9 +151,9 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
     )
     result = {
         "schema_version": "intraday_feasibility_result_v1",
-        "status": "success",
-        "business_status": "success",
-        "acceptance_status": "pass",
+        "status": "completed",
+        "business_status": "completed",
+        "acceptance_status": "passed",
         "acceptance_failures": [],
         "task": "single_day_sweep",
         "business_revision": "a" * 40,
@@ -249,6 +249,28 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
             "forbidden_paths": [],
             "forbidden_telemetry_fields": False,
         },
+        "quote_tick_contract": {
+            "status": "passed",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "expected_stock_count": 2,
+            "metadata_covered_count": 2,
+            "metadata_missing_count": 0,
+            "metadata_conflicting_count": 0,
+            "rule_hit_count": 2,
+            "rule_uncovered_count": 0,
+            "alignment_failure_count": 0,
+            "scalar_vector_mismatch_count": 0,
+        },
+        "rqdata_corroboration": {
+            "rqdata_match_count": 2,
+            "rqdata_mismatch_count": 0,
+            "rqdata_invalid_tick_size_count": 0,
+            "rqdata_unavailable_count": 0,
+            "rqdatac_versions": ["3.5.3.1"],
+            "rqdatac_basic_sha256": [
+                "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372"
+            ],
+        },
         "forbidden_path_absence": True,
         "validations": {
             "business_exit_zero": True,
@@ -274,7 +296,7 @@ def test_summary_reports_observed_gate_and_performance_evidence(
     output = _fixture(tmp_path)
     summary = module.summarize(output)
 
-    assert summary["status"] == "pass"
+    assert summary["status"] == "passed"
     assert summary["decision"] == "proceed_five_day_calibration"
     assert summary["business_revision"] == "a" * 40
     assert summary["result_json_sha256"] == _sha256(
@@ -307,8 +329,8 @@ def test_summary_reports_observed_gate_and_performance_evidence(
     assert summary["correctness_checks"]["pair_funnel_conserved"] is True
     assert summary["correctness_checks"]["gate_sink_rows_match_candidates"] is True
     assert summary["correctness_checks"]["stock_universe_conserved"] is True
-    assert summary["business_status"] == "success"
-    assert summary["acceptance_status"] == "pass"
+    assert summary["business_status"] == "completed"
+    assert summary["acceptance_status"] == "passed"
 
 
 @pytest.mark.parametrize(
@@ -347,13 +369,13 @@ def test_summary_applies_sixty_and_one_hundred_twenty_minute_gates(
     approval = module.summarize(
         _fixture(tmp_path / "approval", wall_seconds=4000.0)
     )
-    assert approval["status"] == "pass"
+    assert approval["status"] == "passed"
     assert approval["decision"] == "require_user_approval"
 
     hard_stop = module.summarize(
         _fixture(tmp_path / "hard-stop", wall_seconds=8000.0)
     )
-    assert hard_stop["status"] == "fail"
+    assert hard_stop["status"] == "failed"
     assert hard_stop["decision"] == "hard_stop"
 
 
@@ -370,7 +392,7 @@ def test_summary_hard_stops_on_nonconserved_pair_funnel(
 
     summary = module.summarize(output)
 
-    assert summary["status"] == "fail"
+    assert summary["status"] == "failed"
     assert summary["decision"] == "hard_stop"
     assert summary["correctness_checks"]["pair_funnel_conserved"] is False
 

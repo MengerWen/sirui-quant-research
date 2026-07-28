@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 from pathlib import Path
 import re
@@ -23,7 +23,7 @@ from .formal_evaluation_specs import FactorWindowSpec
 from .formal_pair_stream import PairCandidateSink
 from .formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
-    PAIR_CANDIDATE_FINGERPRINT_VERSION_V2,
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBuildStats,
     PairCandidateBatchView,
@@ -31,7 +31,7 @@ from .formal_pairing import (
 )
 
 
-CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "calibration_pair_sufficient_v1"
+CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "calibration_pair_sufficient_v2"
 CALIBRATION_TIE_BREAK_VERSION = "structural_local_best_v1"
 CALIBRATION_TRAINING_INTERVAL_VERSION = "train_20260323_20260327_v1"
 TRAIN_START = "2026-03-23"
@@ -105,13 +105,29 @@ GATE_CALIBRATION_OPTIONAL_COLUMNS = (
     "cancel_ts",
     "replacement_submit_ts",
     "replacement_marketability",
+    "side",
+    "old_price_tick",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
 )
-GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "candidate_gate_sufficient_v1"
+GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "candidate_gate_sufficient_v2"
+FORMAL_PRICE_IDENTITY_KEYS = (
+    "price_unit_semantics",
+    "quote_metadata_schema_version",
+    "quote_metadata_hash",
+    "quote_rule_sha256",
+    "raw_units_per_tick",
+    "pair_candidate_fingerprint_version",
+)
 GATE_CALIBRATION_PERSISTED_COLUMNS = (
     *GATE_CALIBRATION_COLUMNS,
     "cancel_ts",
     "replacement_submit_ts",
     "replacement_marketability",
+    "side",
+    "old_price_tick",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
 )
 _GATE_CALIBRATION_INTEGER_COLUMNS = frozenset(
     {
@@ -131,6 +147,9 @@ _GATE_CALIBRATION_FLOAT_COLUMNS = frozenset(
         "abs_delta_t_seconds",
         "abs_delta_event_count",
         "replacement_marketability",
+        "old_price_tick",
+        "replacement_best_opponent_tick_pre",
+        "replacement_effective_price_tick_pre",
     }
 )
 
@@ -178,6 +197,7 @@ class CalibrationSelectionState:
     training_rows_after_qty: int = 0
     dropped_nontraining_rows: int = 0
     schema_version: str | None = None
+    source_metadata: dict[str, object] = field(default_factory=dict)
 
     @classmethod
     def create(cls) -> "CalibrationSelectionState":
@@ -187,7 +207,7 @@ class CalibrationSelectionState:
     def candidate_hash(self) -> str:
         digest = self.candidate_hasher.hexdigest()
         if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
-            return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}:{digest}"
+            return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}:{digest}"
         return digest
 
 
@@ -198,6 +218,7 @@ class CalibrationSufficientResult:
     training_rows_before_qty: int
     training_rows_after_qty: int
     dropped_nontraining_rows: int
+    source_metadata: Mapping[str, object] = field(default_factory=dict)
 
 
 def validate_calibration_columns(candidates: pd.DataFrame) -> None:
@@ -214,9 +235,12 @@ def validate_calibration_columns(candidates: pd.DataFrame) -> None:
 
 
 def set_calibration_schema(
-    state: CalibrationSelectionState, schema_version: str
+    state: CalibrationSelectionState,
+    schema_version: str,
+    *,
+    metadata: Mapping[str, object] | None = None,
 ) -> None:
-    _set_schema(state, schema_version)
+    _set_schema(state, schema_version, metadata=metadata)
 
 
 def update_calibration_selection(
@@ -224,6 +248,7 @@ def update_calibration_selection(
     state: CalibrationSelectionState,
     *,
     schema_version: str | None = None,
+    metadata: Mapping[str, object] | None = None,
     telemetry: dict[str, float] | None = None,
 ) -> pd.DataFrame:
     """Update the exact hash/count/local-best state with one ordered batch."""
@@ -241,7 +266,7 @@ def update_calibration_selection(
         if versions
         else schema_version or state.schema_version or "pair_candidates_v1"
     )
-    _set_schema(state, resolved_schema)
+    _set_schema(state, resolved_schema, metadata=metadata)
     work = candidates.copy()
     dates = pd.to_datetime(work["date"], errors="coerce", format="mixed")
     if dates.isna().any():
@@ -315,7 +340,7 @@ def update_calibration_selection_view(
     resolved_schema = str(
         view.metadata.get("schema_version", PAIR_CANDIDATE_SCHEMA_VERSION)
     )
-    _set_schema(state, resolved_schema)
+    _set_schema(state, resolved_schema, metadata=view.metadata)
     date_values = view.array("date")
     dates = pd.to_datetime(date_values, errors="coerce", format="mixed")
     if bool(pd.isna(dates).any()):
@@ -467,6 +492,7 @@ def finish_calibration_selection(
         training_rows_before_qty=state.training_rows_before_qty,
         training_rows_after_qty=state.training_rows_after_qty,
         dropped_nontraining_rows=state.dropped_nontraining_rows,
+        source_metadata=dict(state.source_metadata),
     )
 
 
@@ -496,10 +522,30 @@ class CalibrationSufficientSink(PairCandidateSink):
         missing = sorted(set(PAIR_CANDIDATE_ARROW_SCHEMA_V2.names) - set(schema.names))
         if missing:
             raise KeyError(f"pair stream is missing calibration base fields: {missing}")
+        if str(metadata.get("schema_version", "")) != PAIR_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError(
+                "formal calibration sufficient sink requires "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION}"
+            )
+        missing_metadata = sorted(
+            set(FORMAL_PRICE_IDENTITY_KEYS) - set(metadata)
+        )
+        if missing_metadata:
+            raise ValueError(
+                "formal calibration sufficient metadata is missing "
+                f"{missing_metadata}"
+            )
+        if metadata.get("pair_candidate_fingerprint_version") != (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ):
+            raise ValueError(
+                "formal calibration sufficient fingerprint version mismatch"
+            )
         self._metadata = dict(metadata)
         _set_schema(
             self._state,
             str(metadata.get("schema_version", PAIR_CANDIDATE_SCHEMA_VERSION)),
+            metadata=metadata,
         )
         self._begun = True
 
@@ -560,6 +606,7 @@ def calibration_sufficient_from_store(
     sink.begin(
         schema=PAIR_CANDIDATE_ARROW_SCHEMA_V2,
         metadata={
+            **dict(store._metadata),
             "schema_version": store.schema_version,
             "date": store.date,
             "code": store.code,
@@ -593,13 +640,29 @@ def write_calibration_sufficient(
         byte_size=component.stat().st_size,
         logical_fingerprint=result.candidate_hash,
     )
+    source_metadata = {
+        **dict(result.source_metadata),
+        **dict(artifact_metadata or {}),
+    }
+    _validate_source_identity(
+        {
+            **source_metadata,
+            "source_pair_schema_version": source_pair_schema_version,
+            "source_pair_fingerprint_version": (
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            ),
+        }
+    )
     return generation.commit(
         artifact_schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
         components=(artifact_component,),
         metadata={
-            **dict(artifact_metadata or {}),
+            **source_metadata,
             "candidate_hash": result.candidate_hash,
             "source_pair_schema_version": source_pair_schema_version,
+            "source_pair_fingerprint_version": (
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            ),
             "training_rows_before_qty": result.training_rows_before_qty,
             "training_rows_after_qty": result.training_rows_after_qty,
             "dropped_nontraining_rows": result.dropped_nontraining_rows,
@@ -649,11 +712,15 @@ def read_calibration_sufficient(
             "date": day,
             "code": code,
             "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "source_pair_fingerprint_version": (
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            ),
             "tie_break_version": CALIBRATION_TIE_BREAK_VERSION,
             "training_interval_version": (
                 CALIBRATION_TRAINING_INTERVAL_VERSION
             ),
         }
+        _validate_source_identity(metadata)
         if window_spec is not None:
             _validate_window_metadata(metadata, window_spec)
         result = CalibrationSufficientResult(
@@ -668,6 +735,9 @@ def read_calibration_sufficient(
             dropped_nontraining_rows=int(
                 metadata["dropped_nontraining_rows"]
             ),
+            source_metadata={
+                key: metadata[key] for key in FORMAL_PRICE_IDENTITY_KEYS
+            },
         )
         if table.num_rows > result.training_rows_after_qty:
             raise ValueError(
@@ -687,6 +757,7 @@ def read_calibration_sufficient(
     metadata = payload.get("metadata")
     if not isinstance(metadata, dict):
         raise ValueError("calibration sufficient manifest metadata is missing")
+    _validate_source_identity(metadata)
     if window_spec is not None:
         _validate_window_metadata(metadata, window_spec)
     table = pq.read_table(components["local_best"])
@@ -696,25 +767,79 @@ def read_calibration_sufficient(
         training_rows_before_qty=int(metadata["training_rows_before_qty"]),
         training_rows_after_qty=int(metadata["training_rows_after_qty"]),
         dropped_nontraining_rows=int(metadata["dropped_nontraining_rows"]),
+        source_metadata={
+            key: metadata[key] for key in FORMAL_PRICE_IDENTITY_KEYS
+        },
     )
     if table.num_rows > result.training_rows_after_qty:
         raise ValueError("calibration sufficient rows exceed accepted training rows")
     return result, metadata
 
 
-def _set_schema(state: CalibrationSelectionState, schema_version: str) -> None:
+def _set_schema(
+    state: CalibrationSelectionState,
+    schema_version: str,
+    *,
+    metadata: Mapping[str, object] | None = None,
+) -> None:
     value = str(schema_version)
     if state.schema_version is None:
         state.schema_version = value
         if value == PAIR_CANDIDATE_SCHEMA_VERSION:
             state.candidate_hasher.update(
-                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V2}\0".encode("utf-8")
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}\0".encode("utf-8")
             )
     elif state.schema_version != value:
         raise ValueError(
             "calibration candidate files mix schema versions: "
             f"{state.schema_version!r} and {value!r}"
         )
+    if value == PAIR_CANDIDATE_SCHEMA_VERSION and metadata is not None:
+        available = {
+            key: metadata[key]
+            for key in FORMAL_PRICE_IDENTITY_KEYS
+            if key in metadata
+        }
+        if available and len(available) != len(FORMAL_PRICE_IDENTITY_KEYS):
+            missing = sorted(set(FORMAL_PRICE_IDENTITY_KEYS) - set(available))
+            raise ValueError(
+                f"calibration fingerprint metadata is incomplete: {missing}"
+            )
+        if available:
+            if available["pair_candidate_fingerprint_version"] != (
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            ):
+                raise ValueError("calibration source fingerprint version mismatch")
+            if state.source_metadata and state.source_metadata != available:
+                raise ValueError(
+                    "calibration candidate files mix quote metadata identities"
+                )
+            if not state.source_metadata:
+                state.source_metadata = dict(available)
+                for key in FORMAL_PRICE_IDENTITY_KEYS:
+                    state.candidate_hasher.update(
+                        f"{key}={available[key]}\0".encode("utf-8")
+                    )
+
+
+def _validate_source_identity(metadata: Mapping[str, object]) -> None:
+    expected = {
+        "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "source_pair_fingerprint_version": (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ),
+    }
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError("calibration sufficient source schema/fingerprint mismatch")
+    missing = sorted(set(FORMAL_PRICE_IDENTITY_KEYS) - set(metadata))
+    if missing:
+        raise ValueError(
+            f"calibration sufficient quote identity is missing: {missing}"
+        )
+    if metadata.get("pair_candidate_fingerprint_version") != (
+        PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+    ):
+        raise ValueError("calibration sufficient quote fingerprint mismatch")
 
 
 def _empty_selected_frame() -> pd.DataFrame:

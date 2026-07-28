@@ -22,7 +22,7 @@ STUDY = (
     / "因子"
     / "algobench"
     / "configs"
-    / "formal_logic_intraday_feasibility_2026q2_v2.yaml"
+    / "formal_logic_intraday_feasibility_2026q2_v3.yaml"
 )
 REVISION = "a" * 40
 
@@ -48,10 +48,34 @@ def _fixture(tmp_path):
     frame.to_parquet(candidate_root / "components.parquet", index=False)
     gate_result = calibrate_candidate_gate_batches([frame])
     assert gate_result.summary["recommendation_status"] == "freezable"
+    summary = {
+        **dict(gate_result.summary),
+        "quote_metadata_hashes": ["a" * 64],
+        "quote_tick_source_identities": [
+            {
+                "price_unit_semantics": "normalized_quote_tick_v1",
+                "quote_metadata_schema_version": "quote_tick_metadata_v1",
+                "quote_metadata_hash": "a" * 64,
+                "quote_rule_sha256": "b" * 64,
+                "raw_units_per_tick": "100",
+                "pair_candidate_fingerprint_version": (
+                    "pair_candidate_fingerprint_v4"
+                ),
+                "source_pair_schema_version": "pair_candidates_v4",
+                "source_pair_fingerprint_version": (
+                    "pair_candidate_fingerprint_v4"
+                ),
+            }
+        ],
+    }
     gate_report = tmp_path / "candidate_gate_summary.json"
     gate_report.write_text(
-        json.dumps(gate_result.summary, indent=2, sort_keys=True),
+        json.dumps(summary, indent=2, sort_keys=True),
         encoding="utf-8",
+    )
+    gate_result.matrix.to_parquet(
+        tmp_path / "candidate_gate_matrix.parquet",
+        index=False,
     )
     return frame, candidate_root, gate_result, gate_report
 
@@ -104,10 +128,10 @@ def test_freeze_writes_gate_hash_candidate_hash_revision_dates_and_no_label(
 
     persisted = yaml.safe_load(yaml_output.read_text(encoding="utf-8"))
     assert document == persisted
-    assert persisted["schema_version"] == "formal_kernel_params_intraday_gate_v2"
+    assert persisted["schema_version"] == "formal_kernel_params_intraday_gate_v3"
     assert persisted["revision"] == REVISION
     assert persisted["approval"] == {
-        "source": "explicit_cli_values",
+        "source": "deterministic_gate_report_recommendation",
         "quantity_gate_fraction": quantity,
         "limit_price_gate_ticks": price,
         "automatic_recommendation_accepted_implicitly": False,
@@ -133,7 +157,7 @@ def test_freeze_writes_gate_hash_candidate_hash_revision_dates_and_no_label(
     assert persisted["scale_evidence"]["theta_price_ticks"]["lane_filter"] == (
         "ordinary_limit_only"
     )
-    assert "Explicit user-approved gate" in report_output.read_text(encoding="utf-8")
+    assert "deterministic gate" in report_output.read_text(encoding="utf-8").lower()
 
 
 @pytest.mark.parametrize(

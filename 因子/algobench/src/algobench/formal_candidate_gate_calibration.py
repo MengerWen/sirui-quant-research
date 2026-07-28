@@ -19,13 +19,18 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .formal_calibration_sufficient import (
+    FORMAL_PRICE_IDENTITY_KEYS,
     GATE_CALIBRATION_COLUMNS,
     GATE_CALIBRATION_OPTIONAL_COLUMNS,
     validate_gate_calibration_columns,
 )
+from .formal_pairing import (
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4,
+    PAIR_CANDIDATE_SCHEMA_VERSION,
+)
 
 
-CANDIDATE_GATE_CALIBRATION_SCHEMA_VERSION = "candidate_gate_calibration_v1"
+CANDIDATE_GATE_CALIBRATION_SCHEMA_VERSION = "candidate_gate_calibration_v2"
 DEFAULT_SELECTION_DATES = (
     "2026-03-23",
     "2026-03-24",
@@ -196,6 +201,23 @@ class _CalibrationState:
         }
     )
     peak_rss_bytes: int = 0
+    source_identities: set[tuple[tuple[str, str], ...]] = field(
+        default_factory=set
+    )
+    price_distance_tick_counts: Counter[str] = field(
+        default_factory=Counter
+    )
+    base_gap_tick_counts: Counter[str] = field(default_factory=Counter)
+    price_cage_strata: Counter[
+        tuple[str, str, int, str]
+    ] = field(default_factory=Counter)
+    price_cage_two_percent_min: dict[tuple[str, str], float] = field(
+        default_factory=dict
+    )
+    price_cage_two_percent_max: dict[tuple[str, str], float] = field(
+        default_factory=dict
+    )
+    price_cage_evidence_missing_count: int = 0
 
     def __post_init__(self) -> None:
         self.cells = {
@@ -261,6 +283,23 @@ class _CompactCalibrationState:
     process_workers: int = 1
     candidate_partitions_processed: int = 0
     peak_partition_rows: int = 0
+    source_identities: set[tuple[tuple[str, str], ...]] = field(
+        default_factory=set
+    )
+    price_distance_tick_counts: Counter[str] = field(
+        default_factory=Counter
+    )
+    base_gap_tick_counts: Counter[str] = field(default_factory=Counter)
+    price_cage_strata: Counter[
+        tuple[str, str, int, str]
+    ] = field(default_factory=Counter)
+    price_cage_two_percent_min: dict[tuple[str, str], float] = field(
+        default_factory=dict
+    )
+    price_cage_two_percent_max: dict[tuple[str, str], float] = field(
+        default_factory=dict
+    )
+    price_cage_evidence_missing_count: int = 0
 
     def __post_init__(self) -> None:
         self.cells = {
@@ -283,6 +322,7 @@ class _CandidateFileCalibration:
     path: str
     state: _CompactCalibrationState
     partition_identities: tuple[tuple[str, str], ...]
+    source_identities: tuple[tuple[tuple[str, str], ...], ...]
 
 
 def calibrate_candidate_gate_batches(
@@ -356,6 +396,7 @@ def calibrate_candidate_gate_parquet(
     config: GateCalibrationConfig | None = None,
     batch_size: int = 250_000,
     process_workers: int = 1,
+    require_source_identity: bool = False,
     progress_callback: Callable[[Mapping[str, object]], None] | None = None,
 ) -> CandidateGateCalibrationResult:
     """Calibrate parquet buckets without retaining winners for the full universe.
@@ -378,7 +419,10 @@ def calibrate_candidate_gate_parquet(
     started = time.perf_counter()
     if workers == 1:
         completed = (
-            _calibrate_candidate_file(str(path), resolved) for path in files
+            _calibrate_candidate_file(
+                str(path), resolved, require_source_identity
+            )
+            for path in files
         )
         for file_index, file_result in enumerate(completed, start=1):
             _merge_candidate_file_result(
@@ -401,6 +445,7 @@ def calibrate_candidate_gate_parquet(
                     _calibrate_candidate_file,
                     str(path),
                     resolved,
+                    require_source_identity,
                 ): path
                 for path in files[:workers]
             }
@@ -432,6 +477,7 @@ def calibrate_candidate_gate_parquet(
                                 _calibrate_candidate_file,
                                 str(path),
                                 resolved,
+                                require_source_identity,
                             )
                         ] = path
                         next_file += 1
@@ -479,7 +525,12 @@ def write_candidate_gate_outputs(
     }
 
 
-def _update_state(state: _CalibrationState, frame: pd.DataFrame) -> None:
+def _update_state(
+    state: _CalibrationState,
+    frame: pd.DataFrame,
+    *,
+    raw_units_per_tick: int | None = None,
+) -> None:
     if frame.empty:
         return
     state.rows_seen += len(frame)
@@ -493,6 +544,11 @@ def _update_state(state: _CalibrationState, frame: pd.DataFrame) -> None:
     splits = split_values.loc[in_window].astype(str).to_numpy()
     state.rows_in_window += len(work)
     _update_candidate_hash(state, work)
+    _update_price_cage_evidence(
+        state,
+        work,
+        raw_units_per_tick=raw_units_per_tick,
+    )
 
     dates = work["date"].astype(str).to_numpy()
     codes = work["code"].astype(str).to_numpy()
@@ -610,14 +666,157 @@ def _update_state(state: _CalibrationState, frame: pd.DataFrame) -> None:
     state.phase_seconds["score_seconds"] += time.perf_counter() - score_started
 
 
+def _tick_bin(value: float) -> str:
+    if not np.isfinite(value):
+        return "non_integral"
+    rounded = int(round(float(value)))
+    if abs(float(value) - rounded) > 1e-9:
+        return "non_integral"
+    if rounded <= 5:
+        return str(max(0, rounded))
+    if rounded <= 10:
+        return "6-10"
+    return "11+"
+
+
+def _price_layer(base_ticks: float) -> str:
+    if base_ticks < 500.0:
+        return "lt_5"
+    if base_ticks < 1000.0:
+        return "5_to_10"
+    if base_ticks < 2000.0:
+        return "10_to_20"
+    return "ge_20"
+
+
+def _update_minimum(
+    values: dict[tuple[str, str], float],
+    key: tuple[str, str],
+    value: float,
+) -> None:
+    values[key] = min(values.get(key, value), value)
+
+
+def _update_maximum(
+    values: dict[tuple[str, str], float],
+    key: tuple[str, str],
+    value: float,
+) -> None:
+    values[key] = max(values.get(key, value), value)
+
+
+def _update_price_cage_evidence(
+    state: _CalibrationState | _CompactCalibrationState,
+    frame: pd.DataFrame,
+    *,
+    raw_units_per_tick: int | None,
+) -> None:
+    ordinary = frame["price_gate_lane"].astype(str).eq("limit_tick")
+    ordinary_distance = pd.to_numeric(
+        frame.loc[ordinary, "price_gate_distance_ticks"],
+        errors="coerce",
+    )
+    for value in ordinary_distance.dropna().to_numpy(dtype=np.float64):
+        state.price_distance_tick_counts[_tick_bin(float(value))] += 1
+    required = {
+        "side",
+        "replacement_best_opponent_tick_pre",
+        "replacement_effective_price_tick_pre",
+    }
+    if (
+        not ordinary.any()
+        or raw_units_per_tick is None
+        or int(raw_units_per_tick) <= 0
+        or not required.issubset(frame.columns)
+    ):
+        state.price_cage_evidence_missing_count += int(ordinary.sum())
+        return
+    units = float(raw_units_per_tick)
+    work = frame.loc[ordinary].copy()
+    base_raw = pd.to_numeric(
+        work["replacement_best_opponent_tick_pre"],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64)
+    effective_raw = pd.to_numeric(
+        work["replacement_effective_price_tick_pre"],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64)
+    distances = pd.to_numeric(
+        work["price_gate_distance_ticks"],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64)
+    sides = work["side"].astype(str).str.upper().to_numpy()
+    valid = (
+        np.isfinite(base_raw)
+        & np.isfinite(effective_raw)
+        & np.isfinite(distances)
+        & (base_raw > 0.0)
+        & (effective_raw > 0.0)
+        & np.isin(sides, ("B", "S"))
+    )
+    state.price_cage_evidence_missing_count += int((~valid).sum())
+    for index in np.flatnonzero(valid):
+        base_ticks = float(base_raw[index] / units)
+        two_percent_ticks = 0.02 * base_ticks
+        branch = (
+            "ten_tick"
+            if two_percent_ticks <= 10.0
+            else "two_percent"
+        )
+        layer = _price_layer(base_ticks)
+        key = (layer, branch)
+        _update_minimum(
+            state.price_cage_two_percent_min,
+            key,
+            two_percent_ticks,
+        )
+        _update_maximum(
+            state.price_cage_two_percent_max,
+            key,
+            two_percent_ticks,
+        )
+        directed_gap_raw = (
+            effective_raw[index] - base_raw[index]
+            if sides[index] == "B"
+            else base_raw[index] - effective_raw[index]
+        )
+        base_gap_ticks = max(0.0, float(directed_gap_raw / units))
+        state.base_gap_tick_counts[_tick_bin(base_gap_ticks)] += 1
+        cage_bound = max(10.0, two_percent_ticks)
+        within_cage = base_gap_ticks <= cage_bound + 1e-9
+        for price_gate in state.config.price_grid:
+            prefix = (layer, branch, int(price_gate))
+            state.price_cage_strata[(*prefix, "checked")] += 1
+            if float(distances[index]) <= float(price_gate):
+                state.price_cage_strata[(*prefix, "accepted")] += 1
+            if within_cage:
+                state.price_cage_strata[(*prefix, "base_gap_within_cage")] += 1
+            else:
+                state.price_cage_strata[(*prefix, "base_gap_above_cage")] += 1
+
+
 def _calibrate_candidate_file(
     path_value: str,
     config: GateCalibrationConfig,
+    require_source_identity: bool = False,
 ) -> _CandidateFileCalibration:
     path = Path(path_value)
     state = _CompactCalibrationState(config)
     read_started = time.perf_counter()
     parquet = pq.ParquetFile(path)
+    source_identities = _read_candidate_source_identities(
+        parquet,
+        required=require_source_identity,
+    )
+    state.source_identities.update(source_identities)
+    raw_unit_values = {
+        int(dict(raw_identity).get("raw_units_per_tick", 0))
+        for raw_identity in source_identities
+    }
+    raw_unit_values.discard(0)
+    raw_units_per_tick = (
+        next(iter(raw_unit_values)) if len(raw_unit_values) == 1 else None
+    )
     validate_gate_calibration_columns(parquet.schema_arrow.names)
     available_optional = [
         column
@@ -646,12 +845,14 @@ def _calibrate_candidate_file(
             _merge_compact_partition(
                 state,
                 partition.reset_index(drop=True),
+                raw_units_per_tick=raw_units_per_tick,
             )
     state.peak_rss_bytes = max(state.peak_rss_bytes, _current_rss_bytes())
     return _CandidateFileCalibration(
         path=str(path),
         state=state,
         partition_identities=tuple(identities),
+        source_identities=source_identities,
     )
 
 
@@ -668,6 +869,7 @@ def _merge_candidate_file_result(
                 f"date={identity[0]} code={identity[1]}"
             )
     seen_partitions.update(file_result.partition_identities)
+    state.source_identities.update(file_result.source_identities)
     _merge_compact_states(state, file_result.state)
 
 
@@ -683,6 +885,19 @@ def _merge_compact_states(
     target.hash_sum = (target.hash_sum + source.hash_sum) & ((1 << 64) - 1)
     target.hash_xor ^= source.hash_xor
     target.special_rows += source.special_rows
+    target.price_distance_tick_counts.update(
+        source.price_distance_tick_counts
+    )
+    target.base_gap_tick_counts.update(source.base_gap_tick_counts)
+    target.price_cage_strata.update(source.price_cage_strata)
+    target.price_cage_evidence_missing_count += (
+        source.price_cage_evidence_missing_count
+    )
+    for key, value in source.price_cage_two_percent_min.items():
+        _update_minimum(target.price_cage_two_percent_min, key, value)
+    for key, value in source.price_cage_two_percent_max.items():
+        _update_maximum(target.price_cage_two_percent_max, key, value)
+    target.source_identities.update(source.source_identities)
     target.anchor_counts.update(source.anchor_counts)
     target.anchor_dimension_counts.update(source.anchor_dimension_counts)
     target.candidate_partitions_processed += (
@@ -749,9 +964,15 @@ def _emit_file_progress(
 def _merge_compact_partition(
     state: _CompactCalibrationState,
     frame: pd.DataFrame,
+    *,
+    raw_units_per_tick: int | None = None,
 ) -> None:
     local = _CalibrationState(state.config)
-    _update_state(local, frame)
+    _update_state(
+        local,
+        frame,
+        raw_units_per_tick=raw_units_per_tick,
+    )
     state.candidate_partitions_processed += 1
     state.peak_partition_rows = max(state.peak_partition_rows, len(frame))
     state.rows_seen += local.rows_seen
@@ -760,6 +981,18 @@ def _merge_compact_partition(
     state.hash_sum = (state.hash_sum + local.hash_sum) & ((1 << 64) - 1)
     state.hash_xor ^= local.hash_xor
     state.special_rows += local.special_rows
+    state.price_distance_tick_counts.update(
+        local.price_distance_tick_counts
+    )
+    state.base_gap_tick_counts.update(local.base_gap_tick_counts)
+    state.price_cage_strata.update(local.price_cage_strata)
+    state.price_cage_evidence_missing_count += (
+        local.price_cage_evidence_missing_count
+    )
+    for key, value in local.price_cage_two_percent_min.items():
+        _update_minimum(state.price_cage_two_percent_min, key, value)
+    for key, value in local.price_cage_two_percent_max.items():
+        _update_maximum(state.price_cage_two_percent_max, key, value)
     for name, seconds in local.phase_seconds.items():
         state.phase_seconds[name] += seconds
     for split in _SPLITS:
@@ -932,6 +1165,18 @@ def _assemble_result(
         ],
         "stability_checks": stability_checks,
         "candidate_hash": state.candidate_hash,
+        "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "source_pair_fingerprint_version": (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ),
+        "price_unit_semantics": "normalized_quote_tick_v1",
+        "quote_metadata_hashes": sorted(
+            dict(identity).get("quote_metadata_hash", "")
+            for identity in state.source_identities
+        ),
+        "quote_tick_source_identities": [
+            dict(identity) for identity in sorted(state.source_identities)
+        ],
         "candidate_rows_seen": state.rows_seen,
         "candidate_rows_in_calibration_window": state.rows_in_window,
         "special_lane_fraction": (
@@ -945,6 +1190,7 @@ def _assemble_result(
         "placebo_read": False,
         "randomness_used": False,
         "parameters_frozen": False,
+        "price_cage_stratification": _price_cage_summary(state),
         **dict(summary_extra or {}),
     }
     report = _render_report(matrix, summary)
@@ -953,6 +1199,96 @@ def _assemble_result(
         summary=summary,
         report_markdown=report,
     )
+
+
+def _price_cage_summary(
+    state: _CalibrationState | _CompactCalibrationState,
+) -> dict[str, object]:
+    bins = ("0", "1", "2", "3", "4", "5", "6-10", "11+", "non_integral")
+    strata: list[dict[str, object]] = []
+    identities = sorted(
+        {
+            (layer, branch, price_gate)
+            for layer, branch, price_gate, _metric in state.price_cage_strata
+        }
+    )
+    for layer, branch, price_gate in identities:
+        prefix = (layer, branch, price_gate)
+        checked = int(state.price_cage_strata[(*prefix, "checked")])
+        accepted = int(state.price_cage_strata[(*prefix, "accepted")])
+        within = int(
+            state.price_cage_strata[(*prefix, "base_gap_within_cage")]
+        )
+        above = int(
+            state.price_cage_strata[(*prefix, "base_gap_above_cage")]
+        )
+        range_key = (layer, branch)
+        strata.append(
+            {
+                "base_price_layer": layer,
+                "price_cage_branch": branch,
+                "limit_price_gate_ticks": int(price_gate),
+                "two_percent_ticks_min": state.price_cage_two_percent_min.get(
+                    range_key
+                ),
+                "two_percent_ticks_max": state.price_cage_two_percent_max.get(
+                    range_key
+                ),
+                "checked_count": checked,
+                "accepted_count": accepted,
+                "rejected_count": checked - accepted,
+                "base_gap_within_cage_count": within,
+                "base_gap_above_cage_count": above,
+                "conserved": (
+                    0 <= accepted <= checked and within + above == checked
+                ),
+            }
+        )
+    checked_at_first_gate = sum(
+        row["checked_count"]
+        for row in strata
+        if row["limit_price_gate_ticks"] == state.config.price_grid[0]
+    )
+    all_conserved = bool(strata) and all(
+        row["conserved"] is True for row in strata
+    )
+    evidence_complete = (
+        state.price_cage_evidence_missing_count == 0
+        and checked_at_first_gate > 0
+        and all_conserved
+    )
+    return {
+        "schema_version": "price_cage_stratification_v1",
+        "status": "complete" if evidence_complete else "incomplete",
+        "rule_clauses": ["3.3.16", "3.3.18"],
+        "base_price_layers_yuan": ["<5", "5-10", "10-20", ">=20"],
+        "price_grid_ticks": list(state.config.price_grid),
+        "replacement_old_tick_distance_histogram": {
+            name: int(state.price_distance_tick_counts.get(name, 0))
+            for name in bins
+        },
+        "replacement_base_adverse_gap_tick_histogram": {
+            name: int(state.base_gap_tick_counts.get(name, 0))
+            for name in bins
+        },
+        "pair_distance_gt5_count": int(
+            state.price_distance_tick_counts.get("6-10", 0)
+            + state.price_distance_tick_counts.get("11+", 0)
+        ),
+        "pair_distance_gt10_count": int(
+            state.price_distance_tick_counts.get("11+", 0)
+        ),
+        "evidence_missing_count": int(
+            state.price_cage_evidence_missing_count
+        ),
+        "strata": strata,
+        "all_strata_conserved": all_conserved,
+        "interpretation_status": "interpretation_unresolved",
+        "interpretation_reason": (
+            "descriptive rule-boundary evidence does not by itself establish "
+            "that Xp convergence was caused by the exchange price cage"
+        ),
+    }
 
 
 def _cell_metrics(
@@ -1362,6 +1698,81 @@ def _update_candidate_hash(state: _CalibrationState, frame: pd.DataFrame) -> Non
     state.hash_xor ^= int(np.bitwise_xor.reduce(row_hashes))
 
 
+def _source_identity_token(
+    identities: set[tuple[tuple[str, str], ...]],
+) -> str:
+    return json.dumps(
+        [dict(identity) for identity in sorted(identities)],
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def _read_candidate_source_identities(
+    parquet: pq.ParquetFile,
+    *,
+    required: bool,
+) -> tuple[tuple[tuple[str, str], ...], ...]:
+    file_metadata = parquet.metadata.metadata or {}
+    payloads: list[Mapping[str, object]] = []
+    bucket_payload = file_metadata.get(b"sirui_gate_source_identities")
+    if bucket_payload is not None:
+        decoded = json.loads(bucket_payload.decode("utf-8"))
+        if not isinstance(decoded, Mapping):
+            raise ValueError("gate day-bucket source identities are invalid")
+        for code, value in decoded.items():
+            if not isinstance(value, Mapping):
+                raise ValueError("gate day-bucket source identity is invalid")
+            payloads.append({**dict(value), "code": str(code).zfill(6)})
+    fragment_payload = file_metadata.get(b"sirui_derived_fragment")
+    if fragment_payload is not None:
+        decoded = json.loads(fragment_payload.decode("utf-8"))
+        metadata = decoded.get("metadata") if isinstance(decoded, Mapping) else None
+        if not isinstance(metadata, Mapping):
+            raise ValueError("gate calibration fragment metadata is invalid")
+        payloads.append(dict(metadata))
+    if not payloads:
+        if required:
+            raise ValueError("gate calibration source quote identity is missing")
+        return ()
+    identities: list[tuple[tuple[str, str], ...]] = []
+    for metadata in payloads:
+        required_keys = set(FORMAL_PRICE_IDENTITY_KEYS) | {
+            "source_pair_schema_version",
+            "source_pair_fingerprint_version",
+        }
+        missing = sorted(required_keys - set(metadata))
+        if missing:
+            raise ValueError(
+                f"gate calibration source identity is missing: {missing}"
+            )
+        if metadata.get("source_pair_schema_version") != (
+            PAIR_CANDIDATE_SCHEMA_VERSION
+        ):
+            raise ValueError("gate calibration source pair schema mismatch")
+        if metadata.get("source_pair_fingerprint_version") != (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ):
+            raise ValueError("gate calibration source fingerprint mismatch")
+        if metadata.get("pair_candidate_fingerprint_version") != (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ):
+            raise ValueError("gate calibration candidate fingerprint mismatch")
+        identity_keys = (
+            *FORMAL_PRICE_IDENTITY_KEYS,
+            "source_pair_schema_version",
+            "source_pair_fingerprint_version",
+        )
+        identities.append(
+            tuple(
+                (key, str(metadata[key]))
+                for key in identity_keys
+            )
+        )
+    return tuple(sorted(set(identities)))
+
+
 def _batch_frame(batch: pa.RecordBatch | pa.Table | pd.DataFrame) -> pd.DataFrame:
     if isinstance(batch, pd.DataFrame):
         validate_gate_calibration_columns(batch.columns)
@@ -1503,6 +1914,59 @@ def _render_report(
             f"{row.stability_adjacent_grid_top1_agreement:.6f} | "
             f"{'yes' if row.pareto_frontier else 'no'} | "
             f"{'yes' if row.knee_recommended else 'no'} |"
+        )
+    cage = summary["price_cage_stratification"]
+    lines.extend(
+        [
+            "",
+            "## Exchange price-cage stratification",
+            "",
+            f"- Evidence status: **{cage['status']}**",
+            (
+                "- Rule clauses: "
+                + ", ".join(str(value) for value in cage["rule_clauses"])
+            ),
+            (
+                "- Replacement/old ordinary tick-distance histogram: `"
+                + json.dumps(
+                    cage["replacement_old_tick_distance_histogram"],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+                + "`"
+            ),
+            (
+                "- Replacement/base adverse-gap tick histogram: `"
+                + json.dumps(
+                    cage["replacement_base_adverse_gap_tick_histogram"],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+                + "`"
+            ),
+            (
+                "- Interpretation: **"
+                f"{cage['interpretation_status']}** — "
+                f"{cage['interpretation_reason']}"
+            ),
+            "",
+            "| Base price layer | Cage branch | Xp ticks | 2% ticks min | 2% ticks max | checked | accepted | rejected | base gap above cage | conserved |",
+            "|:---|:---|---:|---:|---:|---:|---:|---:|---:|:---:|",
+        ]
+    )
+    for row in cage["strata"]:
+        lines.append(
+            "| "
+            f"{row['base_price_layer']} | {row['price_cage_branch']} | "
+            f"{row['limit_price_gate_ticks']} | "
+            f"{float(row['two_percent_ticks_min']):.6f} | "
+            f"{float(row['two_percent_ticks_max']):.6f} | "
+            f"{row['checked_count']} | {row['accepted_count']} | "
+            f"{row['rejected_count']} | "
+            f"{row['base_gap_above_cage_count']} | "
+            f"{'yes' if row['conserved'] else 'no'} |"
         )
     lines.extend(
         [

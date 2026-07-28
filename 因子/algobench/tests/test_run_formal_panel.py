@@ -405,10 +405,15 @@ def _write_v2_gate_bundle(module, root: Path) -> tuple[Path, object]:
     path.write_text(
         yaml.safe_dump(
             {
-                "schema_version": "formal_kernel_params_intraday_gate_v2",
-                "study_id": "formal_logic_intraday_feasibility_2026q2_v2",
+                "schema_version": "formal_kernel_params_intraday_gate_v3",
+                "study_id": "formal_logic_intraday_feasibility_2026q2_v3",
                 "pair_schema": "pair_candidates_v4",
-                "candidate_gate_schema": "candidate_gate_calibration_v1",
+                "candidate_gate_schema": "candidate_gate_calibration_v2",
+                "price_unit_semantics": "normalized_quote_tick_v1",
+                "quote_metadata_hashes": ["c" * 64],
+                "quote_tick_source_identities": [
+                    {"quote_metadata_hash": "c" * 64}
+                ],
                 "factor_window_id": window.window_id,
                 "factor_window_token": window.output_token,
                 "factor_window_spec_hash": window.spec_hash,
@@ -447,11 +452,11 @@ def _v2_study_arguments(module, *, phase: str, scratch: Path) -> list[str]:
     is_calibration = phase == "calibration"
     return [
         "--study-config",
-        str(config_root / "formal_logic_intraday_feasibility_2026q2_v2.yaml"),
+        str(config_root / "formal_logic_intraday_feasibility_2026q2_v3.yaml"),
         "--evaluation-config",
         str(config_root / "formal_evaluation_intraday_2026q2_v1.yaml"),
         "--registry",
-        str(REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"),
+        str(REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday_feasibility_v3.yaml"),
         "--phase",
         phase,
         "--start",
@@ -471,6 +476,43 @@ def _v2_study_arguments(module, *, phase: str, scratch: Path) -> list[str]:
         "--derived-scratch-root",
         str(scratch),
     ]
+
+
+def test_v3_calibration_enables_fail_closed_daily_quote_validation(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda path: object())
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda *_args, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=(),
+                window_runs={},
+                label_runs={},
+                scheduler_run=None,
+            )
+        ),
+    )
+    arguments = _v2_study_arguments(
+        module,
+        phase="calibration",
+        scratch=tmp_path / "scratch",
+    )
+    arguments.append("--no-build-labels")
+
+    assert module.main(arguments) == 0
+    assert captured["require_quote_tick_daily_validation"] is True
+    assert (
+        captured["candidate_gate_configs_by_window"][
+            "open3m_v1"
+        ].limit_price_gate_ticks
+        == 10
+    )
 
 
 def test_cli_evaluation_rejects_missing_frozen_parameters_before_runner(
@@ -668,17 +710,9 @@ def test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle(
     )
     arguments.extend(("--frozen-parameters-root", str(bundle_path.parent)))
 
-    assert module.main(arguments) == 0
-    assert captured["frozen_parameters_by_window"] == {
-        "open3m_v1": bundle_path.resolve()
-    }
-    assert (
-        captured["candidate_gate_configs_by_window"]["open3m_v1"]
-        == expected_gate
-    )
-    assert captured["frozen_gate_bundle_hashes_by_window"]["open3m_v1"] == (
-        hashlib.sha256(bundle_path.read_bytes()).hexdigest()
-    )
+    with pytest.raises(ValueError, match="pending_calibration"):
+        module.main(arguments)
+    assert captured == {}
 
 
 def test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels(
@@ -722,14 +756,13 @@ def test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels(
         )
     )
 
-    assert module.main(arguments) == 0
-    assert captured["build_labels"] is False
-    assert captured["phase"] == "evaluation"
-    assert (
-        captured["candidate_gate_configs_by_window"]["open3m_v1"]
-        == expected_gate
-    )
+    with pytest.raises(ValueError, match="pending_calibration"):
+        module.main(arguments)
+    assert captured == {}
 
     arguments[arguments.index("--no-build-labels")] = "--build-labels"
-    with pytest.raises(ValueError, match="frozen calibration replay requires"):
+    with pytest.raises(
+        ValueError,
+        match="frozen calibration replay requires|pending_calibration",
+    ):
         module.main(arguments)

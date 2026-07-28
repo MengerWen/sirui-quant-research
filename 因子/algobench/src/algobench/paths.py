@@ -431,7 +431,7 @@ def formal_calibration_pair_sufficient_root(
     return (
         Path(output_root)
         / "calibration_pair_sufficient"
-        / "calibration_pair_sufficient_v1"
+        / "calibration_pair_sufficient_v2"
         / _formal_window_token(window_token)
         / f"code={code}"
         / f"date={date}"
@@ -444,7 +444,7 @@ def formal_candidate_gate_calibration_root(output_root: str | Path) -> Path:
     return (
         Path(output_root)
         / "candidate_gate_calibration"
-        / "candidate_gate_calibration_v1"
+        / "candidate_gate_calibration_v2"
     )
 
 

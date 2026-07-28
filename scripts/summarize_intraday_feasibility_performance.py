@@ -264,9 +264,20 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     overlap_rejected = int(funnel.get("overlap_rejected_count", -1))
     candidate_accepted = int(funnel.get("candidate_accepted_count", -1))
     candidate_rows = int(funnel.get("candidate_rows", -1))
+    run_contract = result.get("run_contract")
+    phase = (
+        str(run_contract.get("phase", "calibration"))
+        if isinstance(run_contract, Mapping)
+        else "calibration"
+    )
+    expected_funnel_contract = (
+        "calibration_sweep_only_v3"
+        if phase == "calibration"
+        else "evaluation_v3"
+    )
     pair_funnel_conserved = (
         funnel.get("schema_version") == "pair_candidate_funnel_v1"
-        and funnel.get("contract") == "calibration_sweep_only_v3"
+        and funnel.get("contract") == expected_funnel_contract
         and raw_pairs >= 0
         and accepted_pairs >= 0
         and min(
@@ -363,21 +374,41 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     response = result.get("response_window", {})
     no_label = result.get("no_label_audit", {})
     placebo = result.get("placebo_absence", {})
+    quote_tick = _mapping(
+        result.get("quote_tick_contract"),
+        "quote tick contract",
+    )
+    rqdata = _mapping(
+        result.get("rqdata_corroboration"),
+        "RQData corroboration",
+    )
     forbidden_candidates = _forbidden_candidate_paths_absent(root)
     telemetry_and_result = (result, *telemetry)
     day_bucket_reconciliation = result.get("day_bucket_reconciliation")
     day_bucket_rows_conserved = (
-        isinstance(day_bucket_reconciliation, list)
-        and len(day_bucket_reconciliation) == len(telemetry)
-        and all(
-            isinstance(value, Mapping)
-            and value.get("conserved") is True
-            and int(value.get("gate_candidate_row_count", -1))
-            == int(value.get("candidate_rows", -2))
-            for value in day_bucket_reconciliation
+        phase != "calibration"
+        or (
+            isinstance(day_bucket_reconciliation, list)
+            and len(day_bucket_reconciliation) == len(telemetry)
+            and all(
+                isinstance(value, Mapping)
+                and value.get("conserved") is True
+                and int(value.get("gate_candidate_row_count", -1))
+                == int(value.get("candidate_rows", -2))
+                for value in day_bucket_reconciliation
+            )
         )
     )
-    required_sink_names = ("calibration", "gate_calibration", "summary")
+    sink_reconciliation = result.get("sink_reconciliation")
+    required_sink_names = (
+        tuple(sink_reconciliation.get("required_sinks", ()))
+        if isinstance(sink_reconciliation, Mapping)
+        else (
+            ("calibration", "gate_calibration", "summary")
+            if phase == "calibration"
+            else ()
+        )
+    )
     gate_sink_rows_match_candidates = all(
         isinstance(sink_telemetry.get(name), Mapping)
         and int(sink_telemetry[name].get("instance_count", 0))
@@ -385,10 +416,25 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         and int(sink_telemetry[name].get("consume_rows", -1))
         == candidate_rows
         for name in required_sink_names
+    ) and bool(required_sink_names)
+    evaluation_stages = result.get("evaluation_stages")
+    evaluation_stages_complete = (
+        result.get("task") != "evaluation_full"
+        or (
+            isinstance(evaluation_stages, Mapping)
+            and evaluation_stages.get("status") == "completed"
+            and isinstance(evaluation_stages.get("intraday_validation"), Mapping)
+            and evaluation_stages["intraday_validation"].get("status")
+            == "complete"
+        )
     )
     checks = {
-        "business_result_success": result.get("business_status") == "success",
-        "result_acceptance_pass": result.get("acceptance_status") == "pass",
+        "business_result_success": (
+            result.get("business_status") == "completed"
+        ),
+        "result_acceptance_pass": (
+            result.get("acceptance_status") == "passed"
+        ),
         "guard_exit_zero": int(guard.get("exit_code", -1)) == 0,
         "guard_not_killed": guard.get("killed_by_guard") is False,
         "watchdog_not_triggered": (
@@ -400,8 +446,35 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "pair_funnel_conserved": pair_funnel_conserved,
         "gate_sink_rows_match_candidates": gate_sink_rows_match_candidates,
         "day_bucket_rows_match_candidates": day_bucket_rows_conserved,
+        "evaluation_stages_complete": evaluation_stages_complete,
         "stock_universe_conserved": stock_universe_conserved,
         "resource_evidence_complete": True,
+        "quote_tick_contract_passed": (
+            quote_tick.get("status") == "passed"
+            and quote_tick.get("price_unit_semantics")
+            == "normalized_quote_tick_v1"
+            and int(quote_tick.get("expected_stock_count", -1))
+            == expected_stock_count
+            and int(quote_tick.get("metadata_covered_count", -1))
+            == expected_stock_count
+            and int(quote_tick.get("metadata_missing_count", -1)) == 0
+            and int(quote_tick.get("metadata_conflicting_count", -1)) == 0
+            and int(quote_tick.get("rule_uncovered_count", -1)) == 0
+            and int(quote_tick.get("alignment_failure_count", -1)) == 0
+            and int(quote_tick.get("scalar_vector_mismatch_count", -1)) == 0
+        ),
+        "rqdata_corroboration_passed": (
+            int(rqdata.get("rqdata_match_count", -1))
+            == expected_stock_count
+            and int(rqdata.get("rqdata_mismatch_count", -1)) == 0
+            and int(rqdata.get("rqdata_invalid_tick_size_count", -1)) == 0
+            and int(rqdata.get("rqdata_unavailable_count", -1)) == 0
+            and rqdata.get("rqdatac_versions") == ["3.5.3.1"]
+            and rqdata.get("rqdatac_basic_sha256")
+            == [
+                "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372"
+            ]
+        ),
         "candidate_not_truncated": not any(
             _contains_true_key(value, "candidate_truncated")
             for value in telemetry_and_result
@@ -473,15 +546,15 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "schema_version": "intraday_feasibility_performance_summary_v1",
         "business_status": result.get("business_status"),
         "acceptance_status": (
-            "pass"
+            "passed"
             if correctness_passed and wall_seconds <= HARD_STOP_SECONDS
-            else "fail"
+            else "failed"
         ),
         "acceptance_failures": acceptance_failures,
         "status": (
-            "pass"
+            "passed"
             if correctness_passed and wall_seconds <= HARD_STOP_SECONDS
-            else "fail"
+            else "failed"
         ),
         "decision": decision,
         "business_revision": result.get("business_revision"),
@@ -517,6 +590,8 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
             hottest.get("accepted_pair_count", 0)
         ),
         "no_placebo_confirmed": checks["placebo_absent"],
+        "quote_tick_contract": dict(quote_tick),
+        "rqdata_corroboration": dict(rqdata),
         "forbidden_candidate_paths_absent": forbidden_candidates,
         "output_and_scratch_usage": dict(outputs),
         "stage_breakdown_seconds": dict(stages),
@@ -551,7 +626,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (FileNotFoundError, KeyError, OSError, TypeError, ValueError) as exc:
         print(
             json.dumps(
-                {"status": "fail", "error": str(exc)},
+                {"status": "failed", "error": str(exc)},
                 ensure_ascii=False,
                 sort_keys=True,
             )
@@ -560,7 +635,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.json_output:
         _atomic_json(args.json_output.expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
-    return 0 if payload["status"] == "pass" else 1
+    return 0 if payload["status"] == "passed" else 1
 
 
 if __name__ == "__main__":

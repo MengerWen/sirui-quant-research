@@ -33,6 +33,14 @@ from algobench.formal_pairing import (
 
 
 DAY = "2026-03-24"
+PRICE_IDENTITY = {
+    "price_unit_semantics": "normalized_quote_tick_v1",
+    "quote_metadata_schema_version": "quote_tick_metadata_v1",
+    "quote_metadata_hash": "a" * 64,
+    "quote_rule_sha256": "b" * 64,
+    "raw_units_per_tick": 100,
+    "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v4",
+}
 
 
 def _candidate(
@@ -216,8 +224,8 @@ def test_columnar_reference_freezes_hash_ties_extremes_and_batch_boundaries():
         )
 
     assert legacy.candidate_hash == (
-        "pair_candidate_fingerprint_v2:"
-        "5af9dccac59e4f124b3b8ea8935a0d37d5bf7c95a29f696d853dfc1963703f07"
+        "pair_candidate_fingerprint_v4:"
+        "fd6c531b387b69752a0136437333f2b9868627cba29d0285628328fe03bee695"
     )
     assert legacy.training_rows_before_qty == 7
     assert legacy.training_rows_after_qty == 6
@@ -276,7 +284,7 @@ def test_v1_and_v2_inputs_select_identical_rows_but_keep_hash_contracts():
 
     assert_frame_equal(v1.rows.to_pandas(), v2.rows.to_pandas(), check_exact=True)
     assert v1.candidate_hash != v2.candidate_hash
-    assert v2.candidate_hash.startswith("pair_candidate_fingerprint_v2:")
+    assert v2.candidate_hash.startswith("pair_candidate_fingerprint_v4:")
 
 
 def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
@@ -377,7 +385,12 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
 
 def test_sufficient_generation_round_trip_is_manifest_gated(tmp_path):
     state = CalibrationSelectionState.create()
-    update_calibration_selection(pd.DataFrame([_candidate()]), state)
+    update_calibration_selection(
+        pd.DataFrame([_candidate()]),
+        state,
+        schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
+        metadata=PRICE_IDENTITY,
+    )
     result = finish_calibration_selection(state)
     root = tmp_path / "calibration"
     generation = begin_artifact_generation(root)
@@ -390,9 +403,31 @@ def test_sufficient_generation_round_trip_is_manifest_gated(tmp_path):
     assert manifest == root / "manifest.json"
     assert metadata["candidate_hash"] == result.candidate_hash
     assert metadata["source_pair_schema_version"] == PAIR_CANDIDATE_SCHEMA_VERSION
+    assert metadata["quote_metadata_hash"] == PRICE_IDENTITY[
+        "quote_metadata_hash"
+    ]
     assert metadata["tie_break_version"]
     assert metadata["training_interval_version"]
     assert_frame_equal(loaded.rows.to_pandas(), result.rows.to_pandas(), check_exact=True)
+
+
+def test_v4_candidate_hash_binds_quote_metadata_and_semantics():
+    frame = pd.DataFrame([_candidate()])
+    hashes = []
+    for metadata in (
+        PRICE_IDENTITY,
+        {**PRICE_IDENTITY, "quote_metadata_hash": "c" * 64},
+        {**PRICE_IDENTITY, "price_unit_semantics": "diagnostic_other"},
+    ):
+        state = CalibrationSelectionState.create()
+        update_calibration_selection(
+            frame,
+            state,
+            schema_version=PAIR_CANDIDATE_SCHEMA_VERSION,
+            metadata=metadata,
+        )
+        hashes.append(finish_calibration_selection(state).candidate_hash)
+    assert len(set(hashes)) == 3
 
 
 def test_empty_batch_selection_is_well_formed():

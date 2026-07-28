@@ -19,6 +19,25 @@ TELEMETRY_SCHEMA_VERSION = "formal_price_tick_telemetry_v1"
 TICK_BIN_NAMES = ("0", "1", "2", "3", "4", "5", "6-10", "11+")
 
 
+def raw_distance_bin_names(raw_units_per_tick: int) -> tuple[str, ...]:
+    units = int(raw_units_per_tick)
+    if units <= 0:
+        raise QuoteTickContractError(
+            "invalid_raw_units_per_tick",
+            "raw_units_per_tick must be positive",
+        )
+    return (
+        "0",
+        str(units),
+        str(2 * units),
+        str(3 * units),
+        str(4 * units),
+        str(5 * units),
+        f"{6 * units}-{10 * units}",
+        f"{11 * units}+",
+    )
+
+
 def tick_distance_histogram(values: object) -> dict[str, int]:
     numeric = np.asarray(values, dtype=np.float64)
     if numeric.ndim != 1:
@@ -58,7 +77,11 @@ class PriceTickTelemetry:
     scalar_vector_mismatch_count: int = 0
     raw_distance_sum: int = 0
     raw_distance_max: int = 0
+    raw_units_per_tick: int = 0
     tick_histogram: dict[str, int] = field(
+        default_factory=lambda: {name: 0 for name in TICK_BIN_NAMES}
+    )
+    raw_distance_histogram: dict[str, int] = field(
         default_factory=lambda: {name: 0 for name in TICK_BIN_NAMES}
     )
 
@@ -74,10 +97,17 @@ class PriceTickTelemetry:
             values = values.reshape(-1)
         self.checked_rows += len(values) + int(unobservable_count)
         self.unobservable_rows += int(unobservable_count)
+        units = int(raw_units_per_tick)
+        if self.raw_units_per_tick not in (0, units):
+            raise QuoteTickContractError(
+                "raw_units_per_tick_mismatch",
+                "telemetry cannot merge different quote tick units",
+            )
+        self.raw_units_per_tick = units
         try:
             ticks = raw_gaps_to_ticks(
                 values,
-                raw_units_per_tick,
+                units,
                 absolute=True,
             )
         except QuoteTickContractError:
@@ -94,10 +124,23 @@ class PriceTickTelemetry:
         histogram = tick_distance_histogram(ticks)
         for name, count in histogram.items():
             self.tick_histogram[name] += int(count)
+            self.raw_distance_histogram[name] += int(count)
 
     def merge(self, other: "PriceTickTelemetry") -> None:
         if not isinstance(other, PriceTickTelemetry):
             raise TypeError("other must be PriceTickTelemetry")
+        if (
+            self.raw_units_per_tick
+            and other.raw_units_per_tick
+            and self.raw_units_per_tick != other.raw_units_per_tick
+        ):
+            raise QuoteTickContractError(
+                "raw_units_per_tick_mismatch",
+                "telemetry cannot merge different quote tick units",
+            )
+        self.raw_units_per_tick = (
+            self.raw_units_per_tick or other.raw_units_per_tick
+        )
         for name in (
             "checked_rows",
             "observable_rows",
@@ -114,6 +157,9 @@ class PriceTickTelemetry:
         )
         for name in TICK_BIN_NAMES:
             self.tick_histogram[name] += int(other.tick_histogram[name])
+            self.raw_distance_histogram[name] += int(
+                other.raw_distance_histogram[name]
+            )
 
     def as_payload(
         self,
@@ -147,6 +193,16 @@ class PriceTickTelemetry:
             "alignment_failure_count": int(self.alignment_failure_count),
             "raw_distance_sum": int(self.raw_distance_sum),
             "raw_distance_max": int(self.raw_distance_max),
+            "raw_price_distance_histogram": {
+                raw_name: int(self.raw_distance_histogram[tick_name])
+                for raw_name, tick_name in zip(
+                    raw_distance_bin_names(
+                        self.raw_units_per_tick or 1
+                    ),
+                    TICK_BIN_NAMES,
+                    strict=True,
+                )
+            },
             "normalized_tick_distance_histogram": dict(self.tick_histogram),
             "marketability_underflow_count": int(
                 self.marketability_underflow_count

@@ -432,6 +432,15 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--formal-label-config differs from --study-config")
         if args.phase == "calibration" and args.build_labels:
             raise ValueError("calibration cannot build outcome labels")
+        if (
+            args.phase == "evaluation"
+            and study.frozen_parameter_binding.get("status")
+            != "frozen"
+        ):
+            raise ValueError(
+                "evaluation cannot start while frozen_parameter_binding "
+                "is pending_calibration"
+            )
         if args.phase == "evaluation" and args.frozen_parameters_root is None:
             raise ValueError("evaluation requires --frozen-parameters-root")
     cfg = load_config(args.config)
@@ -459,6 +468,11 @@ def main(argv: list[str] | None = None) -> int:
         profile_code=args.profile_code or "",
         profile_date=args.profile_date or "",
         profile_output=args.profile_output,
+        require_quote_tick_daily_validation=bool(
+            study is not None
+            and study.frozen_parameter_schema
+            == "formal_kernel_params_intraday_gate_v3"
+        ),
     )
     if args.evaluation_ids:
         specs = load_formal_evaluation_specs(args.evaluation_config)
@@ -478,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         if (
             study is not None
             and study.frozen_parameter_schema
-            == "formal_kernel_params_intraday_gate_v2"
+            == "formal_kernel_params_intraday_gate_v3"
         ):
             candidate_gates_by_window = {}
             frozen_gate_hashes_by_window = {}

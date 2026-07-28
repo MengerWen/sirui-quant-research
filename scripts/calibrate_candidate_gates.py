@@ -82,6 +82,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.candidate_root,
         config=config,
         process_workers=args.workers,
+        require_source_identity=(
+            study.get("candidate_gate_schema")
+            == "candidate_gate_calibration_v2"
+        ),
         progress_callback=_print_progress,
     )
     output_root = formal_candidate_gate_calibration_root(args.output_root)
@@ -112,7 +116,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         json.dumps(
             {
-                "status": "complete",
+                "status": (
+                    "complete"
+                    if summary["recommendation_status"] == "freezable"
+                    else "not_freezable"
+                ),
                 "recommendation_status": summary["recommendation_status"],
                 "recommended_quantity_gate_fraction": summary[
                     "recommended_quantity_gate_fraction"
@@ -131,7 +139,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             sort_keys=True,
         )
     )
-    return 0
+    return 0 if summary["recommendation_status"] == "freezable" else 2
 
 
 def _load_study(path: Path) -> dict[str, object]:
@@ -156,6 +164,15 @@ def _load_study(path: Path) -> dict[str, object]:
         raise ValueError("candidate-gate calibration requires a three-second horizon")
     if pairing.get("pair_candidate_window_events") is not None:
         raise ValueError("candidate-gate calibration requires no event cap")
+    if payload.get("study_id") == "formal_logic_intraday_feasibility_2026q2_v3":
+        expected = {
+            "pair_schema": "pair_candidates_v4",
+            "candidate_gate_schema": "candidate_gate_calibration_v2",
+            "frozen_parameter_schema": "formal_kernel_params_intraday_gate_v3",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+        }
+        if any(payload.get(key) != value for key, value in expected.items()):
+            raise ValueError("v3 study schema/price-unit contract mismatch")
     return payload
 
 

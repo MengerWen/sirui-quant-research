@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sys
 
 import pandas as pd
@@ -19,7 +20,7 @@ from algobench.formal_derived_fragments import (
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_engine import CandidateGateConfig
-from algobench.formal_study import EXPECTED_EVALUATIONS
+from algobench.formal_study import EXPECTED_EVALUATIONS, load_formal_study
 from algobench.historical_baselines import empty_hist_observation_primitives
 from algobench.paths import hist_baseline_frozen_root
 
@@ -48,7 +49,7 @@ REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday.yaml"
 FEASIBILITY_REGISTRY = (
     REPO_ROOT
     / "PLAN"
-    / "factor_preregister_2026q2_intraday_feasibility_v2.yaml"
+    / "factor_preregister_2026q2_intraday_feasibility_v3.yaml"
 )
 
 
@@ -268,9 +269,13 @@ def _write_frozen_gate_bundle(
     )
     candidate_hash = "a" * 64
     payload = {
-        "schema_version": "formal_kernel_params_intraday_gate_v2",
-        "study_id": "formal_logic_intraday_feasibility_2026q2_v2",
+        "schema_version": "formal_kernel_params_intraday_gate_v3",
+        "study_id": "formal_logic_intraday_feasibility_2026q2_v3",
         "pair_schema": "pair_candidates_v4",
+        "candidate_gate_schema": "candidate_gate_calibration_v2",
+        "price_unit_semantics": "normalized_quote_tick_v1",
+        "quote_metadata_hashes": ["d" * 64],
+        "quote_tick_source_identities": [{"quote_metadata_hash": "d" * 64}],
         "factor_window_id": window.window_id,
         "factor_window_token": window.output_token,
         "factor_window_spec_hash": window.spec_hash,
@@ -323,8 +328,9 @@ def test_parameter_build_copies_approved_frozen_gate_bundle(
             {
                 "frozen_parameter_binding": {
                     "schema_version": (
-                        "intraday_candidate_gate_binding_v1"
+                        "intraday_candidate_gate_binding_v2"
                     ),
+                    "status": "frozen",
                     "calibration_revision": payload["revision"],
                     "approved_quantity_gate_fraction": 0.3,
                     "approved_limit_price_gate_ticks": 0,
@@ -390,8 +396,9 @@ def test_parameter_build_rejects_unbound_frozen_gate_bundle(
             {
                 "frozen_parameter_binding": {
                     "schema_version": (
-                        "intraday_candidate_gate_binding_v1"
+                        "intraday_candidate_gate_binding_v2"
                     ),
+                    "status": "frozen",
                     "calibration_revision": payload["revision"],
                     "approved_quantity_gate_fraction": 0.2,
                     "approved_limit_price_gate_ticks": 0,
@@ -597,3 +604,73 @@ def test_runtime_bundle_reads_committed_source_without_copying_day_buckets(
         for path in source.rglob("*")
         if path.is_file()
     } == source_inventory_before
+
+
+def test_runtime_accepts_passed_v3_feasibility_calibration_source(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    source_revision = "c7fecb6102e82efe87c5e203de71fd45931f9732"
+    run_root = tmp_path / "task15_run"
+    source = run_root / "algobench"
+    _write_source(
+        source,
+        source_run_id=run_root.name,
+        source_revision=source_revision,
+    )
+    (source / "RUN_IDENTITY.json").unlink()
+    shutil.rmtree(source / "reports")
+    (run_root / "RUN_MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "business_revision": source_revision,
+                "output_root": str(run_root.resolve()),
+            }
+        ),
+        encoding="utf-8",
+    )
+    (run_root / "INTRADAY_FEASIBILITY_RESULT.json").write_text(
+        json.dumps(
+            {
+                "task": "five_day_calibration",
+                "status": "completed",
+                "business_status": "completed",
+                "acceptance_status": "passed",
+                "business_revision": source_revision,
+                "start": "2026-03-23",
+                "end": "2026-03-27",
+                "no_label_audit": {"confirmed": True},
+                "run_contract": {
+                    "factor_window_id": "open3m_v1",
+                    "pair_schema": "pair_candidates_v4",
+                },
+                "guard": {"exit_code": 0},
+            }
+        ),
+        encoding="utf-8",
+    )
+    study = load_formal_study(STUDY_CONFIG)
+    window = load_formal_evaluation_specs(
+        EVALUATION_CONFIG
+    ).factor_windows["open3m_v1"]
+
+    evidence, tracked = module._validate_source(
+        source_root=source,
+        source_run_id=run_root.name,
+        source_revision=source_revision,
+        study=study,
+        window=window,
+        required_baseline_kinds=("activity",),
+    )
+
+    assert evidence["source_dates"] == [
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+    ]
+    assert evidence["guard"]["exit_code"] == 0
+    assert (
+        run_root / "INTRADAY_FEASIBILITY_RESULT.json"
+    ) in tracked

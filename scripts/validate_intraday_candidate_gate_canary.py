@@ -93,7 +93,7 @@ def _manifest_schema(component: Path) -> str | None:
         else None,
     )
     return next(
-        (str(value) for value in candidates if value == "pair_candidates_v3"),
+        (str(value) for value in candidates if value == "pair_candidates_v4"),
         None,
     )
 
@@ -113,8 +113,8 @@ def _validate_pairs(
         if missing:
             failures.append(f"{path}: missing pair columns {missing}")
             continue
-        if _manifest_schema(path) != "pair_candidates_v3":
-            failures.append(f"{path}: manifest is not pair_candidates_v3")
+        if _manifest_schema(path) != "pair_candidates_v4":
+            failures.append(f"{path}: manifest is not pair_candidates_v4")
         columns = set(REQUIRED_PAIR_COLUMNS)
         if DERIVED_PAIR_COLUMN in available:
             columns.add(DERIVED_PAIR_COLUMN)
@@ -238,12 +238,12 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
     result_path = root / "INTRADAY_FEASIBILITY_RESULT.json"
     result = _json(result_path)
     failures: list[str] = []
-    if result.get("status") != "success":
-        failures.append("run result is not success")
+    if result.get("status") != "completed":
+        failures.append("run result is not completed")
     if result.get("study_config_sha256") != _sha256(config):
         failures.append("study config SHA-256 mismatch")
-    if result.get("pair_schema") != "pair_candidates_v3":
-        failures.append("result pair schema is not pair_candidates_v3")
+    if result.get("pair_schema") != "pair_candidates_v4":
+        failures.append("result pair schema is not pair_candidates_v4")
     if result.get("pair_candidate_window_events", "missing") is not None:
         failures.append("pair event cap must be null")
     candidate_gate = result.get("candidate_gate", {})
@@ -323,7 +323,7 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
             "special_marketability": not any("marketability" in value for value in failures),
             "response_window": not any("response" in value for value in failures),
             "placebo_absent": not any("placebo" in value for value in failures),
-            "pair_schema_v3": result.get("pair_schema") == "pair_candidates_v3",
+            "pair_schema_v4": result.get("pair_schema") == "pair_candidates_v4",
             "config_hash_match": result.get("study_config_sha256") == _sha256(config),
             "frozen_hash_match": not any("frozen" in value for value in failures),
         },

@@ -29,7 +29,7 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
 )
 
 
-FROZEN_PARAMETER_SCHEMA_VERSION = "formal_kernel_params_intraday_gate_v2"
+FROZEN_PARAMETER_SCHEMA_VERSION = "formal_kernel_params_intraday_gate_v3"
 _REVISION = re.compile(r"^[0-9a-f]{40}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -64,6 +64,14 @@ def freeze_parameters(
         raise ValueError("approved quantity gate is not present in the gate report grid")
     if price_gate not in tuple(int(value) for value in gate["price_grid"]):
         raise ValueError("approved price gate is not present in the gate report grid")
+    if quantity_gate != float(gate["recommended_quantity_gate_fraction"]):
+        raise ValueError(
+            "quantity gate must equal the deterministic gate-report recommendation"
+        )
+    if price_gate != int(gate["recommended_limit_price_gate_ticks"]):
+        raise ValueError(
+            "price gate must equal the deterministic gate-report recommendation"
+        )
     calibration = study.get("calibration")
     if not isinstance(calibration, Mapping):
         raise ValueError("study config is missing calibration")
@@ -71,6 +79,15 @@ def freeze_parameters(
         raise ValueError("study calibration must attest return_labels_read=false")
     if calibration.get("placebo_enabled") is not False:
         raise ValueError("study calibration must attest placebo_enabled=false")
+    expected_study_contract = {
+        "study_id": "formal_logic_intraday_feasibility_2026q2_v3",
+        "pair_schema": "pair_candidates_v4",
+        "candidate_gate_schema": "candidate_gate_calibration_v2",
+        "frozen_parameter_schema": FROZEN_PARAMETER_SCHEMA_VERSION,
+        "price_unit_semantics": "normalized_quote_tick_v1",
+    }
+    if any(study.get(key) != value for key, value in expected_study_contract.items()):
+        raise ValueError("study config is not the v3 quote-tick calibration contract")
     dates = tuple(
         str(value)
         for value in (
@@ -94,6 +111,12 @@ def freeze_parameters(
     if scales.candidate_hash != reported_candidate_hash:
         raise ValueError("candidate root hash does not match the approved gate report")
     gate_report_hash = _sha256(gate_path)
+    matrix_path = gate_path.with_name("candidate_gate_matrix.parquet")
+    if not matrix_path.is_file():
+        raise FileNotFoundError(
+            "candidate gate matrix must accompany the gate report"
+        )
+    matrix_hash = _sha256(matrix_path)
     created_utc = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     scale_values = scales.scale_values()
     evaluation_config = _repo_path(study.get("evaluation_config"))
@@ -114,13 +137,18 @@ def freeze_parameters(
         "study_id": str(study.get("study_id", "")),
         "pair_schema": str(study.get("pair_schema", "")),
         "candidate_gate_schema": str(study.get("candidate_gate_schema", "")),
+        "price_unit_semantics": str(study.get("price_unit_semantics", "")),
+        "quote_metadata_hashes": list(gate["quote_metadata_hashes"]),
+        "quote_tick_source_identities": list(
+            gate["quote_tick_source_identities"]
+        ),
         "factor_window_id": factor_window.window_id,
         "factor_window_token": factor_window.output_token,
         "factor_window_spec_hash": factor_window.spec_hash,
         "revision": normalized_revision,
         "created_utc": created_utc,
         "approval": {
-            "source": "explicit_cli_values",
+            "source": "deterministic_gate_report_recommendation",
             "quantity_gate_fraction": quantity_gate,
             "limit_price_gate_ticks": price_gate,
             "automatic_recommendation_accepted_implicitly": False,
@@ -163,6 +191,8 @@ def freeze_parameters(
         "provenance": {
             "gate_report": str(gate_path),
             "gate_report_sha256": gate_report_hash,
+            "candidate_gate_matrix": str(matrix_path),
+            "candidate_gate_matrix_sha256": matrix_hash,
             "candidate_root": str(candidate_path),
             "candidate_hash": scales.candidate_hash,
             "study_config": str(study_path),
@@ -232,7 +262,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _validate_gate_report(gate: Mapping[str, object]) -> None:
-    if gate.get("schema_version") != "candidate_gate_calibration_v1":
+    if gate.get("schema_version") != "candidate_gate_calibration_v2":
         raise ValueError("unsupported gate report schema")
     if gate.get("recommendation_status") != "freezable":
         raise ValueError("gate report is not freezable")
@@ -248,6 +278,24 @@ def _validate_gate_report(gate: Mapping[str, object]) -> None:
         tuple(gate.get("price_grid", ()))
     ) != 6:
         raise ValueError("gate report grid inventory is incomplete")
+    if gate.get("source_pair_schema_version") != "pair_candidates_v4":
+        raise ValueError("gate report source pair schema mismatch")
+    if gate.get("source_pair_fingerprint_version") != (
+        "pair_candidate_fingerprint_v4"
+    ):
+        raise ValueError("gate report source fingerprint mismatch")
+    if gate.get("price_unit_semantics") != "normalized_quote_tick_v1":
+        raise ValueError("gate report price-unit semantics mismatch")
+    hashes = gate.get("quote_metadata_hashes")
+    identities = gate.get("quote_tick_source_identities")
+    if (
+        not isinstance(hashes, list)
+        or not hashes
+        or any(not isinstance(value, str) or not value for value in hashes)
+    ):
+        raise ValueError("gate report quote metadata hashes are incomplete")
+    if not isinstance(identities, list) or not identities:
+        raise ValueError("gate report quote source identities are incomplete")
 
 
 def _render_freeze_report(
@@ -264,7 +312,7 @@ def _render_freeze_report(
         f"- Revision: `{document['revision']}`",
         f"- Created UTC: `{document['created_utc']}`",
         (
-            "- Explicit user-approved gate: "
+            "- Deterministic gate-report recommendation: "
             f"`Xq={approval['quantity_gate_fraction']}`, "
             f"`Xp={approval['limit_price_gate_ticks']}` ticks"
         ),

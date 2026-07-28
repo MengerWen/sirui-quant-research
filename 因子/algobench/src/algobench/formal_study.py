@@ -167,13 +167,19 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     is_intraday_feasibility_v2 = (
         study_id == "formal_logic_intraday_feasibility_2026q2_v2"
     )
+    is_intraday_feasibility_v3 = (
+        study_id == "formal_logic_intraday_feasibility_2026q2_v3"
+    )
+    is_intraday_feasibility = (
+        is_intraday_feasibility_v2 or is_intraday_feasibility_v3
+    )
     expected_inventory = (
         (
             177,
             12,
             ("ctrl05", "f08", "f09", "f39", "f48", "f49", "f50", "f53"),
         )
-        if is_intraday_feasibility_v2
+        if is_intraday_feasibility
         else (177, 12, ("f08", "f09", "f48", "f49", "f50", "f53"))
     )
     if len(selection.base_active_records) != expected_inventory[0]:
@@ -228,20 +234,33 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     frozen_parameter_schema = None
     response_lookback_seconds = None
     frozen_parameter_binding: Mapping[str, object] = MappingProxyType({})
-    if is_intraday_feasibility_v2:
+    if is_intraday_feasibility:
         pair_schema = _text(raw, "pair_schema")
         candidate_gate_schema = _text(raw, "candidate_gate_schema")
         frozen_parameter_schema = _text(raw, "frozen_parameter_schema")
+        expected_schemas = (
+            (
+                "pair_candidates_v4",
+                "candidate_gate_calibration_v2",
+                "formal_kernel_params_intraday_gate_v3",
+            )
+            if is_intraday_feasibility_v3
+            else (
+                "pair_candidates_v3",
+                "candidate_gate_calibration_v1",
+                "formal_kernel_params_intraday_gate_v2",
+            )
+        )
         if (
             pair_schema,
             candidate_gate_schema,
             frozen_parameter_schema,
-        ) != (
-            "pair_candidates_v4",
-            "candidate_gate_calibration_v1",
-            "formal_kernel_params_intraday_gate_v2",
-        ):
+        ) != expected_schemas:
             raise ValueError("intraday feasibility schema contract mismatch")
+        if is_intraday_feasibility_v3 and raw.get("price_unit_semantics") != (
+            "normalized_quote_tick_v1"
+        ):
+            raise ValueError("intraday feasibility price-unit semantics mismatch")
         pairing_raw = raw.get("candidate_pairing")
         response_raw = raw.get("response")
         if not isinstance(pairing_raw, Mapping) or not isinstance(

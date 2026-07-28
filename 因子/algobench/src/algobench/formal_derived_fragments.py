@@ -17,6 +17,7 @@ import pyarrow.parquet as pq
 
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    FORMAL_PRICE_IDENTITY_KEYS,
     GATE_CALIBRATION_ARROW_SCHEMA,
     GATE_CALIBRATION_PERSISTED_COLUMNS,
     GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
@@ -26,6 +27,7 @@ from .formal_calibration_sufficient import (
 from .formal_pair_stream import PairCandidateSink
 from .formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBatchView,
     PairCandidateBuildStats,
@@ -153,8 +155,13 @@ def write_calibration_fragment(
         schema_version=CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
         logical_fingerprint=result.candidate_hash,
         metadata={
+            **dict(result.source_metadata),
             **dict(artifact_metadata or {}),
             "candidate_hash": result.candidate_hash,
+            "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "source_pair_fingerprint_version": (
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            ),
             "training_rows_before_qty": result.training_rows_before_qty,
             "training_rows_after_qty": result.training_rows_after_qty,
             "dropped_nontraining_rows": result.dropped_nontraining_rows,
@@ -201,6 +208,15 @@ class GateCalibrationCandidateSink(PairCandidateSink):
                 f"gate calibration sink requires "
                 f"{PAIR_CANDIDATE_SCHEMA_VERSION} batches"
             )
+        missing_identity = sorted(set(FORMAL_PRICE_IDENTITY_KEYS) - set(metadata))
+        if missing_identity:
+            raise ValueError(
+                f"gate calibration quote identity is missing: {missing_identity}"
+            )
+        if metadata.get("pair_candidate_fingerprint_version") != (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ):
+            raise ValueError("gate calibration fingerprint version mismatch")
         missing = sorted(set(PAIR_CANDIDATE_ARROW_SCHEMA_V3.names) - set(schema.names))
         if missing:
             raise KeyError(f"pair stream is missing gate calibration fields: {missing}")
@@ -269,8 +285,18 @@ class GateCalibrationCandidateSink(PairCandidateSink):
             logical_fingerprint=self._hasher.hexdigest(),
             run_id=self._run_id,
             metadata={
+                **{
+                    key: self._stream_metadata[key]
+                    for key in FORMAL_PRICE_IDENTITY_KEYS
+                },
                 **self._artifact_metadata,
+                "date": self._date,
+                "code": self._code,
                 "return_labels_read": False,
+                "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+                "source_pair_fingerprint_version": (
+                    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                ),
                 "persisted_columns": list(GATE_CALIBRATION_PERSISTED_COLUMNS),
             },
         )

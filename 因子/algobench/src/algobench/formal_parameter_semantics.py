@@ -18,15 +18,21 @@ from .formal_preregister_loader import StudyRegistrySelection
 
 
 PARAMETER_SEMANTICS_SCHEMA_VERSION = "formal-parameter-semantics-v1"
-INTRADAY_FEASIBILITY_STUDY_ID = (
+LEGACY_INTRADAY_FEASIBILITY_STUDY_ID = (
     "formal_logic_intraday_feasibility_2026q2_v2"
+)
+INTRADAY_FEASIBILITY_STUDY_ID = (
+    "formal_logic_intraday_feasibility_2026q2_v3"
 )
 INTRADAY_FEASIBILITY_EVALUATION_ID = (
     "intraday_open3m_vwap0944_0945_v1"
 )
 PENDING_CALIBRATION = "pending_calibration"
-INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
+LEGACY_INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
     "intraday_candidate_gate_binding_v1"
+)
+INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
+    "intraday_candidate_gate_binding_v2"
 )
 INTRADAY_QUANTITY_GATE_GRID = frozenset((0.05, 0.1, 0.2, 0.3, 0.5, 1.0))
 INTRADAY_PRICE_GATE_GRID = frozenset((0, 1, 2, 3, 5, 10))
@@ -242,7 +248,11 @@ def validate_intraday_feasibility_study_document(
     if not isinstance(value, Mapping):
         raise ValueError("intraday feasibility study must be a mapping")
     document = deepcopy(dict(value))
-    if document.get("study_id") != INTRADAY_FEASIBILITY_STUDY_ID:
+    study_id = document.get("study_id")
+    if study_id not in {
+        LEGACY_INTRADAY_FEASIBILITY_STUDY_ID,
+        INTRADAY_FEASIBILITY_STUDY_ID,
+    }:
         raise ValueError("intraday feasibility study_id mismatch")
     if document.get("evaluation_ids") != [
         INTRADAY_FEASIBILITY_EVALUATION_ID
@@ -278,6 +288,23 @@ def validate_intraday_feasibility_study_document(
         integer=True,
     )
     validate_intraday_candidate_gate_binding(document)
+    if study_id == INTRADAY_FEASIBILITY_STUDY_ID:
+        if document.get("pair_schema") != "pair_candidates_v4":
+            raise ValueError("v3 intraday feasibility requires pair_candidates_v4")
+        if document.get("candidate_gate_schema") != "candidate_gate_calibration_v2":
+            raise ValueError(
+                "v3 intraday feasibility requires candidate_gate_calibration_v2"
+            )
+        if document.get("frozen_parameter_schema") != (
+            "formal_kernel_params_intraday_gate_v3"
+        ):
+            raise ValueError(
+                "v3 intraday feasibility requires formal_kernel_params_intraday_gate_v3"
+            )
+        if document.get("price_unit_semantics") != "normalized_quote_tick_v1":
+            raise ValueError(
+                "v3 intraday feasibility requires normalized_quote_tick_v1"
+            )
     if phase == "evaluation":
         if quantity_gate == PENDING_CALIBRATION:
             raise ValueError(
@@ -334,12 +361,25 @@ def validate_intraday_candidate_gate_binding(
     quantity_pending = quantity_gate == PENDING_CALIBRATION
     price_pending = price_gate == PENDING_CALIBRATION
     binding = document.get("frozen_parameter_binding")
+    study_id = document.get("study_id")
     if quantity_pending or price_pending:
         if not (quantity_pending and price_pending):
             raise ValueError("candidate gates cannot mix pending and frozen values")
+        if study_id == INTRADAY_FEASIBILITY_STUDY_ID:
+            expected_pending = {
+                "schema_version": INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA,
+                "status": PENDING_CALIBRATION,
+            }
+            if not isinstance(binding, Mapping) or dict(binding) != expected_pending:
+                raise ValueError(
+                    "v3 pending candidate gates require the exact pending "
+                    "frozen_parameter_binding"
+                )
+            return MappingProxyType(dict(binding))
         if binding is not None:
             raise ValueError(
-                "pending candidate gates cannot declare frozen_parameter_binding"
+                "legacy pending candidate gates cannot declare "
+                "frozen_parameter_binding"
             )
         return MappingProxyType({})
 
@@ -357,8 +397,15 @@ def validate_intraday_candidate_gate_binding(
         raise ValueError(
             "frozen candidate gates require frozen_parameter_binding"
         )
-    if binding.get("schema_version") != INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA:
+    expected_binding_schema = (
+        INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA
+        if study_id == INTRADAY_FEASIBILITY_STUDY_ID
+        else LEGACY_INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA
+    )
+    if binding.get("schema_version") != expected_binding_schema:
         raise ValueError("frozen_parameter_binding schema mismatch")
+    if study_id == INTRADAY_FEASIBILITY_STUDY_ID and binding.get("status") != "frozen":
+        raise ValueError("v3 frozen_parameter_binding status must be frozen")
     approval_record = binding.get("approval_record")
     if not isinstance(approval_record, str) or not approval_record.strip():
         raise ValueError("frozen_parameter_binding approval_record is required")

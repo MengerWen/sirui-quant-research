@@ -137,3 +137,31 @@ def test_evaluation_smoke_requires_one_day_labels_and_canary_manifest() -> None:
     multiple_days = dict(values, end="2026-04-02")
     with pytest.raises(ValueError, match="evaluation_smoke requires exactly one day"):
         module.LauncherContract(**multiple_days).validate()
+
+
+def test_canary_selector_uses_closed_open_factor_window() -> None:
+    wrapper = (
+        REPO_ROOT
+        / "scripts"
+        / "run_intraday_feasibility_server_task.sh"
+    ).read_text(encoding="utf-8")
+
+    assert "data_time>='{day} 09:30:00'" in wrapper
+    assert "data_time<'{day} 09:33:00'" in wrapper
+
+
+def test_evaluation_full_records_three_fail_closed_stages() -> None:
+    wrapper = (
+        REPO_ROOT
+        / "scripts"
+        / "run_intraday_feasibility_server_task.sh"
+    ).read_text(encoding="utf-8")
+
+    assert "stage_begin panel_labels" in wrapper
+    assert "stage_begin factor_evaluation" in wrapper
+    assert "stage_begin output_validation" in wrapper
+    assert "scripts/evaluate_formal_factors.py" in wrapper
+    assert "scripts/validate_intraday_study_outputs.py" in wrapper
+    assert wrapper.index("stage_begin panel_labels") < wrapper.index(
+        "stage_begin factor_evaluation"
+    ) < wrapper.index("stage_begin output_validation")

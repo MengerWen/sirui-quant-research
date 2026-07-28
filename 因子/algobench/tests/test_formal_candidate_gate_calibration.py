@@ -11,6 +11,9 @@ from algobench.formal_candidate_gate_calibration import (
     DEFAULT_PRICE_GRID,
     DEFAULT_QUANTITY_GRID,
     GateCalibrationConfig,
+    _CalibrationState,
+    _finish,
+    _update_state,
     calibrate_candidate_gate_batches,
     calibrate_candidate_gate_parquet,
     discover_candidate_parquet_files,
@@ -112,6 +115,44 @@ def test_streaming_grid_outputs_all_cells_and_fixed_three_plus_two_split():
     assert result.summary["return_labels_read"] is False
     assert result.summary["placebo_read"] is False
     assert "NOT FROZEN" in result.report_markdown
+
+
+def test_price_cage_stratification_is_tick_normalized_and_conserved():
+    frame = candidate_fixture()
+    frame["side"] = np.where(
+        frame["replacement_order_id"].mod(2).eq(0), "S", "B"
+    )
+    frame["replacement_best_opponent_tick_pre"] = np.where(
+        frame["code"].eq("000001"), 40_000.0, 100_000.0
+    )
+    directed_gap = np.where(frame["code"].eq("000001"), 1_000.0, 2_000.0)
+    frame["replacement_effective_price_tick_pre"] = np.where(
+        frame["side"].eq("B"),
+        frame["replacement_best_opponent_tick_pre"] + directed_gap,
+        frame["replacement_best_opponent_tick_pre"] - directed_gap,
+    )
+    ordinary = frame["price_gate_lane"].eq("limit_tick")
+    frame.loc[ordinary, "price_gate_distance_ticks"] = 1.0
+
+    state = _CalibrationState(GateCalibrationConfig())
+    _update_state(state, frame, raw_units_per_tick=100)
+    result = _finish(state)
+    cage = result.summary["price_cage_stratification"]
+
+    assert cage["status"] == "complete"
+    assert cage["replacement_old_tick_distance_histogram"]["1"] == int(
+        ordinary.sum()
+    )
+    assert cage["replacement_base_adverse_gap_tick_histogram"]["6-10"] > 0
+    assert cage["replacement_base_adverse_gap_tick_histogram"]["11+"] > 0
+    assert cage["evidence_missing_count"] == 0
+    assert cage["all_strata_conserved"] is True
+    assert cage["interpretation_status"] == "interpretation_unresolved"
+    assert {
+        (row["base_price_layer"], row["price_cage_branch"])
+        for row in cage["strata"]
+    } == {("lt_5", "ten_tick"), ("10_to_20", "two_percent")}
+    assert "Exchange price-cage stratification" in result.report_markdown
 
 
 def test_special_lane_ignores_tick_grid_but_quantity_gate_still_applies():

@@ -29,7 +29,8 @@ from .formal_artifact_commit import (
     ArtifactGeneration,
     resolve_artifact_components,
 )
-from .formal_candidate_gates import CandidateGateConfig
+from .formal_candidate_gates import CandidateGateConfig, evaluate_price_gate
+from .formal_price_tick_telemetry import PriceTickTelemetry
 from .formal_price_units import (
     PRICE_UNIT_SEMANTICS,
     QUOTE_METADATA_SCHEMA_VERSION,
@@ -900,6 +901,7 @@ class _CandidateBatchResult:
     overlap_lookup_seconds: float
     gate_seconds: float
     arrow_encode_seconds: float
+    price_tick_telemetry: Mapping[str, object]
 
 
 @dataclass(frozen=True)
@@ -2227,6 +2229,7 @@ class _CandidateGateArrays:
     qty_rejected_count: int
     limit_price_rejected_count: int
     special_price_unobservable_rejected_count: int
+    price_tick_telemetry: Mapping[str, object]
 
 
 def _evaluate_candidate_gates_vectorized(
@@ -2409,6 +2412,141 @@ def _evaluate_candidate_gates_vectorized(
         & ~limit_rejected
         & ~price_accepted
     )
+    ordinary_telemetry = PriceTickTelemetry()
+    ordinary_raw_gap = np.abs(
+        np.asarray(replacement_price_raw, dtype=np.int64)
+        - np.asarray(old_price_raw, dtype=np.int64)
+    )
+    ordinary_telemetry.consume_raw_gaps(
+        ordinary_raw_gap[limit_observable],
+        raw_units_per_tick=raw_units_per_tick,
+        unobservable_count=int(
+            np.count_nonzero(limit_lane & ~limit_observable)
+        ),
+    )
+    special_telemetry = PriceTickTelemetry()
+    adverse_raw_gap = np.where(
+        side_code == 1,
+        np.maximum(
+            np.asarray(opponent_raw, dtype=np.int64)
+            - np.asarray(effective_raw, dtype=np.int64),
+            0,
+        ),
+        np.maximum(
+            np.asarray(effective_raw, dtype=np.int64)
+            - np.asarray(opponent_raw, dtype=np.int64),
+            0,
+        ),
+    )
+    special_distance_observable = special_lane & np.isfinite(marketability)
+    special_telemetry.consume_raw_gaps(
+        adverse_raw_gap[special_distance_observable],
+        raw_units_per_tick=raw_units_per_tick,
+        unobservable_count=int(
+            np.count_nonzero(special_lane & ~special_distance_observable)
+        ),
+    )
+    special_telemetry.marketability_underflow_count = int(
+        np.count_nonzero(
+            special_non_market
+            & np.isfinite(adverse_gap)
+            & (marketability == 0.0)
+        )
+    )
+    reconcile_count = min(len(old), 64)
+    reconcile_mismatch = 0
+    ordinary_reconcile_count = 0
+    ordinary_reconcile_mismatch = 0
+    special_reconcile_count = 0
+    special_reconcile_mismatch = 0
+    order_types = np.asarray(("", "L", "M", "U"), dtype=object)
+    side_names = np.asarray(("", "B", "S"), dtype=object)
+    for index in range(reconcile_count):
+        scalar = evaluate_price_gate(
+            side=side_names[int(side_code[index])],
+            cancel_ord_type=order_types[int(old_kind[index])],
+            replacement_ord_type=order_types[int(new_kind[index])],
+            cancel_price_tick=old_price_raw[index],
+            replacement_price_tick=replacement_price_raw[index],
+            replacement_best_opponent_tick_pre=opponent_raw[index],
+            replacement_effective_price_tick_pre=effective_raw[index],
+            limit_price_gate_ticks=config.limit_price_gate_ticks,
+            raw_units_per_tick=raw_units_per_tick,
+        )
+        vector_lane = str(price_lane[index]) or None
+        mismatch = scalar.lane != vector_lane
+        if config.limit_price_gate_ticks is not None:
+            mismatch = mismatch or bool(scalar.accepted) != bool(
+                price_accepted[index]
+            )
+        if (
+            scalar.lane == "limit_tick"
+            and math.isfinite(scalar.distance_ticks)
+        ):
+            mismatch = mismatch or not math.isclose(
+                scalar.distance_ticks,
+                float(limit_distance[index]),
+                rel_tol=0.0,
+                abs_tol=0.0,
+            )
+        if (
+            scalar.lane == "special_or_marketable"
+            and math.isfinite(scalar.marketability)
+        ):
+            mismatch = mismatch or not math.isclose(
+                scalar.marketability,
+                float(marketability[index]),
+                rel_tol=1e-15,
+                abs_tol=1e-15,
+            )
+        reconcile_mismatch += int(mismatch)
+        if scalar.lane == "limit_tick":
+            ordinary_reconcile_count += 1
+            ordinary_reconcile_mismatch += int(mismatch)
+        elif scalar.lane == "special_or_marketable":
+            special_reconcile_count += 1
+            special_reconcile_mismatch += int(mismatch)
+    ordinary_telemetry.scalar_vector_reconciliation_count = (
+        ordinary_reconcile_count
+    )
+    ordinary_telemetry.scalar_vector_mismatch_count = (
+        ordinary_reconcile_mismatch
+    )
+    special_telemetry.scalar_vector_reconciliation_count = (
+        special_reconcile_count
+    )
+    special_telemetry.scalar_vector_mismatch_count = (
+        special_reconcile_mismatch
+    )
+    price_tick_telemetry = {
+        "schema_version": "formal_pair_price_tick_telemetry_v1",
+        "price_unit_semantics": PRICE_UNIT_SEMANTICS,
+        "quote_metadata_schema_version": quote_tick_metadata.schema_version,
+        "quote_metadata_hash": quote_tick_metadata.metadata_hash,
+        "quote_rule_sha256": quote_tick_metadata.source_sha256,
+        "raw_units_per_tick": raw_units_per_tick,
+        "ordinary_lane_count": int(np.count_nonzero(limit_lane)),
+        "special_or_marketable_lane_count": int(
+            np.count_nonzero(special_lane)
+        ),
+        "unclassified_lane_count": int(
+            len(price_lane)
+            - np.count_nonzero(limit_lane)
+            - np.count_nonzero(special_lane)
+        ),
+        "ordinary": ordinary_telemetry.as_payload(
+            quote_metadata_hash=quote_tick_metadata.metadata_hash,
+            quote_rule_sha256=quote_tick_metadata.source_sha256,
+            lane="ordinary_limit",
+        ),
+        "special_or_marketable": special_telemetry.as_payload(
+            quote_metadata_hash=quote_tick_metadata.metadata_hash,
+            quote_rule_sha256=quote_tick_metadata.source_sha256,
+            lane="special_or_marketable",
+        ),
+        "scalar_vector_reconciliation_count": reconcile_count,
+        "scalar_vector_mismatch_count": reconcile_mismatch,
+    }
     return _CandidateGateArrays(
         accepted=accepted,
         qty_gate_distance_fraction=qty_distance,
@@ -2422,6 +2560,7 @@ def _evaluate_candidate_gates_vectorized(
         special_price_unobservable_rejected_count=int(
             np.count_nonzero(special_unobservable)
         ),
+        price_tick_telemetry=price_tick_telemetry,
     )
 
 
@@ -2496,6 +2635,9 @@ def _candidate_record_batch(
             overlap_lookup_seconds=0.0,
             gate_seconds=0.0,
             arrow_encode_seconds=0.0,
+            price_tick_telemetry=_empty_price_tick_telemetry(
+                quote_tick_metadata
+            ),
         )
 
     cancel_index = cancel_index[eligible_positions]
@@ -2536,6 +2678,7 @@ def _candidate_record_batch(
             overlap_lookup_seconds=0.0,
             gate_seconds=gate_seconds,
             arrow_encode_seconds=0.0,
+            price_tick_telemetry=gates.price_tick_telemetry,
         )
 
     cancel_index = cancel_index[gate_positions]
@@ -2599,6 +2742,7 @@ def _candidate_record_batch(
             overlap_lookup_seconds=overlap_seconds,
             gate_seconds=gate_seconds,
             arrow_encode_seconds=0.0,
+            price_tick_telemetry=gates.price_tick_telemetry,
         )
     encode_started = time.perf_counter()
     cancel_index = cancel_index[accepted_positions]
@@ -2750,7 +2894,39 @@ def _candidate_record_batch(
         overlap_lookup_seconds=overlap_seconds,
         gate_seconds=gate_seconds,
         arrow_encode_seconds=time.perf_counter() - encode_started,
+        price_tick_telemetry=gates.price_tick_telemetry,
     )
+
+
+def _empty_price_tick_telemetry(
+    metadata: QuoteTickMetadata,
+) -> dict[str, object]:
+    empty = PriceTickTelemetry(
+        raw_units_per_tick=metadata.raw_units_per_tick
+    )
+    return {
+        "schema_version": "formal_pair_price_tick_telemetry_v1",
+        "price_unit_semantics": PRICE_UNIT_SEMANTICS,
+        "quote_metadata_schema_version": metadata.schema_version,
+        "quote_metadata_hash": metadata.metadata_hash,
+        "quote_rule_sha256": metadata.source_sha256,
+        "raw_units_per_tick": metadata.raw_units_per_tick,
+        "ordinary_lane_count": 0,
+        "special_or_marketable_lane_count": 0,
+        "unclassified_lane_count": 0,
+        "ordinary": empty.as_payload(
+            quote_metadata_hash=metadata.metadata_hash,
+            quote_rule_sha256=metadata.source_sha256,
+            lane="ordinary_limit",
+        ),
+        "special_or_marketable": empty.as_payload(
+            quote_metadata_hash=metadata.metadata_hash,
+            quote_rule_sha256=metadata.source_sha256,
+            lane="special_or_marketable",
+        ),
+        "scalar_vector_reconciliation_count": 0,
+        "scalar_vector_mismatch_count": 0,
+    }
 
 
 def _empty_v3_record_batch() -> pa.RecordBatch:

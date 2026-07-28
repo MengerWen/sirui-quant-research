@@ -510,7 +510,7 @@ def _observed_positive_half_saturation_chunks(
 
 def _candidate_hash(*, count: int, value_sum: int, value_xor: int) -> str:
     payload = (
-        "candidate_gate_calibration_v1\0"
+        "candidate_gate_calibration_v2\0"
         f"{count}\0{value_sum:016x}\0{value_xor:016x}"
     )
     return hashlib.sha256(payload.encode("ascii")).hexdigest()

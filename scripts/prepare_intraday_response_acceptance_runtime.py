@@ -257,52 +257,101 @@ def _validate_source(
     required_baseline_kinds: Sequence[str],
 ) -> tuple[dict[str, object], tuple[Path, ...]]:
     identity_path = source_root / "RUN_IDENTITY.json"
-    identity = _load_json(identity_path)
-    if (
-        identity.get("run_id") != source_run_id
-        or identity.get("revision") != source_revision
-        or Path(str(identity.get("output_root", ""))).resolve()
-        != source_root
-        or tuple(identity.get("evaluation_ids", ())) != EXPECTED_EVALUATIONS
-    ):
-        raise ValueError("source run identity mismatch")
-    source_window = identity.get("factor_windows", {})
-    source_window = (
-        source_window.get(WINDOW_ID)
-        if isinstance(source_window, Mapping)
-        else None
+    feasibility_result_path = (
+        source_root.parent / "INTRADAY_FEASIBILITY_RESULT.json"
     )
-    if (
-        not isinstance(source_window, Mapping)
-        or source_window.get("output_token") != window.output_token
-        or source_window.get("spec_hash") != window.spec_hash
-    ):
-        raise ValueError("source runtime window identity mismatch")
-    guard, guard_paths = _guard_evidence(
-        source_root,
-        source_run_id=source_run_id,
-        source_revision=source_revision,
-    )
-    boundary_path = (
-        source_root
-        / "reports"
-        / "study_runs"
-        / source_run_id
-        / "evidence"
-        / "intraday_scope_boundary.json"
-    )
-    boundary = _load_json(boundary_path)
-    if (
-        boundary.get("status") != "complete"
-        or boundary.get("reason")
-        != "scope_narrowed_to_intraday_only_without_interrupting_calibration"
-        or boundary.get("source_run_id") != source_run_id
-        or boundary.get("source_revision") != source_revision
-        or boundary.get("calibration_natural_completion") is not True
-        or not isinstance(boundary.get("old_orchestration"), Mapping)
-        or boundary["old_orchestration"].get("next_stage_started") is not False
-    ):
-        raise ValueError("source calibration scope-boundary evidence mismatch")
+    if identity_path.is_file():
+        identity = _load_json(identity_path)
+        if (
+            identity.get("run_id") != source_run_id
+            or identity.get("revision") != source_revision
+            or Path(str(identity.get("output_root", ""))).resolve()
+            != source_root
+            or tuple(identity.get("evaluation_ids", ()))
+            != EXPECTED_EVALUATIONS
+        ):
+            raise ValueError("source run identity mismatch")
+        source_window = identity.get("factor_windows", {})
+        source_window = (
+            source_window.get(WINDOW_ID)
+            if isinstance(source_window, Mapping)
+            else None
+        )
+        if (
+            not isinstance(source_window, Mapping)
+            or source_window.get("output_token") != window.output_token
+            or source_window.get("spec_hash") != window.spec_hash
+        ):
+            raise ValueError("source runtime window identity mismatch")
+        guard, guard_paths = _guard_evidence(
+            source_root,
+            source_run_id=source_run_id,
+            source_revision=source_revision,
+        )
+        boundary_path = (
+            source_root
+            / "reports"
+            / "study_runs"
+            / source_run_id
+            / "evidence"
+            / "intraday_scope_boundary.json"
+        )
+        boundary = _load_json(boundary_path)
+        if (
+            boundary.get("status") != "complete"
+            or boundary.get("reason")
+            != "scope_narrowed_to_intraday_only_without_interrupting_calibration"
+            or boundary.get("source_run_id") != source_run_id
+            or boundary.get("source_revision") != source_revision
+            or boundary.get("calibration_natural_completion") is not True
+            or not isinstance(boundary.get("old_orchestration"), Mapping)
+            or boundary["old_orchestration"].get("next_stage_started")
+            is not False
+        ):
+            raise ValueError(
+                "source calibration scope-boundary evidence mismatch"
+            )
+    else:
+        identity_path = feasibility_result_path
+        identity = _load_json(identity_path)
+        run_manifest_path = source_root.parent / "RUN_MANIFEST.json"
+        run_manifest = _load_json(run_manifest_path)
+        guard = identity.get("guard")
+        no_label = identity.get("no_label_audit")
+        run_contract = identity.get("run_contract")
+        if (
+            identity.get("task") != "five_day_calibration"
+            or identity.get("status") != "completed"
+            or identity.get("business_status") != "completed"
+            or identity.get("acceptance_status") != "passed"
+            or identity.get("business_revision") != source_revision
+            or identity.get("start") != "2026-03-23"
+            or identity.get("end") != "2026-03-27"
+            or source_run_id != source_root.parent.name
+            or not isinstance(no_label, Mapping)
+            or no_label.get("confirmed") is not True
+            or not isinstance(run_contract, Mapping)
+            or run_contract.get("factor_window_id") != WINDOW_ID
+            or run_contract.get("pair_schema") != "pair_candidates_v4"
+            or not isinstance(guard, Mapping)
+            or guard.get("exit_code") != 0
+            or run_manifest.get("business_revision") != source_revision
+            or Path(str(run_manifest.get("output_root", ""))).resolve()
+            != source_root.parent
+        ):
+            raise ValueError("source feasibility calibration identity mismatch")
+        guard_paths = (run_manifest_path, feasibility_result_path)
+        boundary_path = feasibility_result_path
+        boundary = {
+            "status": "complete",
+            "reason": (
+                "scope_narrowed_to_intraday_only_without_interrupting_calibration"
+            ),
+            "source_run_id": source_run_id,
+            "source_revision": source_revision,
+            "calibration_natural_completion": True,
+            "old_orchestration": {"next_stage_started": False},
+        }
     expected_dates = tuple(
         day.date().isoformat()
         for day in pd.date_range(
@@ -381,6 +430,7 @@ def _validate_source(
             }
         )
         tracked_paths.append(manifest_path)
+        tracked_paths.extend(components.values())
     liquidity_root = source_root / "calibration" / "liquidity"
     liquidity_paths = (
         liquidity_root / "liquidity_group_2026q2_calibweek_v1.parquet",
@@ -460,7 +510,8 @@ def _run_parameter_build(
             window_spec=window,
         )
         expected_binding = {
-            "schema_version": "intraday_candidate_gate_binding_v1",
+            "schema_version": "intraday_candidate_gate_binding_v2",
+            "status": "frozen",
             "calibration_revision": source_document.get("revision"),
             "approved_quantity_gate_fraction": (
                 bundle.gate.quantity_gate_fraction

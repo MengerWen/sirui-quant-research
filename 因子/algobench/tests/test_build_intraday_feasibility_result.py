@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pandas as pd
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "build_intraday_feasibility_result.py"
@@ -71,6 +73,11 @@ def _calibration_telemetry() -> list[dict[str, object]]:
         "overlap_rejected_count": 10,
         "candidate_accepted_count": 240,
         "candidate_rows": 240,
+        "required_sinks": [
+            "calibration",
+            "gate_calibration",
+            "summary",
+        ],
         "sink_consumed_rows": {
             name: 240
             for name in ("calibration", "gate_calibration", "summary")
@@ -80,6 +87,123 @@ def _calibration_telemetry() -> list[dict[str, object]]:
         "all_sink_rows_conserved": True,
     }
     return [row]
+
+
+def _write_candidate_gate_report(root: Path) -> Path:
+    report_root = (
+        root
+        / "candidate_gate_calibration"
+        / "candidate_gate_calibration_v2"
+    )
+    report_root.mkdir(parents=True)
+    quantities = [0.05, 0.10, 0.20, 0.30, 0.50, 1.00]
+    prices = [0, 1, 2, 3, 5, 10]
+    rows = []
+    for quantity_index, quantity in enumerate(quantities):
+        for price_index, price in enumerate(prices):
+            accepted = 10 * quantity_index + price_index
+            rows.append(
+                {
+                    "quantity_gate_fraction": quantity,
+                    "limit_price_gate_ticks": price,
+                    "accepted_edge_count": accepted,
+                    "candidate_coverage": accepted / 100.0,
+                    "stability_accepted_edge_count": accepted + 1,
+                    "stability_candidate_coverage": (accepted + 1) / 100.0,
+                }
+            )
+    pd.DataFrame(rows).to_parquet(
+        report_root / "candidate_gate_matrix.parquet",
+        index=False,
+    )
+    candidate_hash = "a" * 64
+    summary = {
+        "schema_version": "candidate_gate_calibration_v2",
+        "recommendation_status": "freezable",
+        "quantity_grid": quantities,
+        "price_grid": prices,
+        "grid_cell_count": 36,
+        "stability_checks": {"stable": True},
+        "candidate_hash": candidate_hash,
+        "quote_metadata_hashes": ["b" * 64],
+        "quote_tick_source_identities": [
+            {
+                "quote_metadata_hash": "b" * 64,
+                "quote_metadata_schema_version": (
+                    "formal_quote_tick_metadata_v1"
+                ),
+                "quote_rule_sha256": "c" * 64,
+                "raw_units_per_tick": "100",
+                "price_unit_semantics": "normalized_quote_tick_v1",
+                "source_pair_schema_version": "pair_candidates_v4",
+                "source_pair_fingerprint_version": (
+                    "pair_candidate_fingerprint_v4"
+                ),
+                "pair_candidate_fingerprint_version": (
+                    "pair_candidate_fingerprint_v4"
+                ),
+            }
+        ],
+        "recommended_quantity_gate_fraction": 0.20,
+        "recommended_limit_price_gate_ticks": 2,
+        "price_cage_stratification": {
+            "schema_version": "price_cage_stratification_v1",
+            "status": "complete",
+            "all_strata_conserved": True,
+            "replacement_old_tick_distance_histogram": {"1": 5},
+            "strata": [{"conserved": True}],
+        },
+    }
+    report_root.joinpath("candidate_gate_summary.json").write_text(
+        json.dumps(summary),
+        encoding="utf-8",
+    )
+    report_root.joinpath("candidate_gate_report.md").write_text(
+        "# report\n",
+        encoding="utf-8",
+    )
+    report_root.joinpath("kernel_scale_summary.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "formal_kernel_scales_intraday_gate_v2",
+                "candidate_hash": candidate_hash,
+                "quantity_gate_fraction": 0.20,
+                "limit_price_gate_ticks": 2,
+            }
+        ),
+        encoding="utf-8",
+    )
+    report_root.joinpath("kernel_scale_report.md").write_text(
+        "# scales\n",
+        encoding="utf-8",
+    )
+    return report_root
+
+
+def test_candidate_gate_report_evidence_requires_complete_freezable_grid(
+    tmp_path: Path,
+) -> None:
+    module = _module()
+    report_root = _write_candidate_gate_report(tmp_path)
+
+    evidence, failures = module._candidate_gate_report_evidence(tmp_path)
+
+    assert failures == []
+    assert evidence["status"] == "passed"
+    assert evidence["matrix_grid_cell_count"] == 36
+    assert evidence["price_cage_stratification"]["status"] == "complete"
+
+    summary_path = report_root / "candidate_gate_summary.json"
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    summary["price_cage_stratification"][
+        "replacement_old_tick_distance_histogram"
+    ]["1"] = 0
+    summary_path.write_text(json.dumps(summary), encoding="utf-8")
+
+    evidence, failures = module._candidate_gate_report_evidence(tmp_path)
+
+    assert evidence["status"] == "failed"
+    assert "candidate_gate_one_tick_candidate_missing" in failures
 
 
 def test_calibration_v3_funnel_uses_real_upstream_counters() -> None:
@@ -114,6 +238,30 @@ def test_nonzero_candidates_cannot_have_zero_calibration_funnel() -> None:
     assert funnel["candidate_rows"] == 240
     assert funnel["raw_enumerated_pair_count"] == 0
     assert "nonzero_candidates_with_zero_raw_funnel" in failures
+
+
+def test_evaluation_funnel_uses_reported_sink_inventory() -> None:
+    module = _module()
+    telemetry = _calibration_telemetry()
+    row = telemetry[0]
+    row["pair_sink_telemetry"] = {
+        "summary": {"instance_count": 3, "consume_rows": 240}
+    }
+    row["pair_candidate_funnel"]["contract"] = "evaluation_v3"
+    row["pair_candidate_funnel"]["required_sinks"] = ["summary"]
+    row["pair_candidate_funnel"]["sink_consumed_rows"] = {"summary": 240}
+    sinks = module._aggregate_sink_telemetry(telemetry)
+
+    funnel, failures = module._calibration_v3_funnel(
+        telemetry,
+        sinks,
+        calibration_sweep_only=False,
+    )
+
+    assert failures == []
+    assert funnel["contract"] == "evaluation_v3"
+    assert funnel["required_sinks"] == ["summary"]
+    assert funnel["sink_consumed_rows"] == {"summary": 240}
 
 
 def test_expected_available_and_no_evidence_universe_contract() -> None:
@@ -434,9 +582,9 @@ def test_result_builder_is_fail_closed_and_records_guard_resources(
     )
     assert completed.returncode == 0
     payload = json.loads(result.read_text(encoding="utf-8"))
-    assert payload["status"] == "success"
-    assert payload["business_status"] == "success"
-    assert payload["acceptance_status"] == "pass"
+    assert payload["status"] == "completed"
+    assert payload["business_status"] == "completed"
+    assert payload["acceptance_status"] == "passed"
     assert payload["acceptance_failures"] == []
     assert payload["resource_usage"]["memory_peak_bytes"] == 1234
     assert payload["guard"]["manifest_sha256"]

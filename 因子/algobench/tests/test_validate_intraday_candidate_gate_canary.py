@@ -68,7 +68,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
     study = tmp_path / "study.yaml"
     study.write_text("study_id: fixture\n", encoding="utf-8")
     result = {
-        "status": "success",
+        "status": "completed",
         "study_config_sha256": __import__("hashlib").sha256(
             study.read_bytes()
         ).hexdigest(),

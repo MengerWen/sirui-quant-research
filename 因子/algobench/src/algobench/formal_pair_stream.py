@@ -27,6 +27,7 @@ from .formal_price_units import (
     QuoteTickMetadata,
     resolve_quote_tick_metadata,
 )
+from .formal_price_tick_telemetry import raw_distance_bin_names
 
 
 PAIR_STREAM_TELEMETRY_PHASES = (
@@ -62,6 +63,7 @@ class PairStreamTelemetry:
     enabled: bool
     phase_seconds: Mapping[str, float]
     sinks: Mapping[str, Mapping[str, int | float]]
+    price_tick_telemetry: Mapping[str, object]
 
     def __post_init__(self) -> None:
         phases = {
@@ -79,6 +81,11 @@ class PairStreamTelemetry:
         }
         object.__setattr__(self, "phase_seconds", MappingProxyType(phases))
         object.__setattr__(self, "sinks", MappingProxyType(sinks))
+        object.__setattr__(
+            self,
+            "price_tick_telemetry",
+            MappingProxyType(dict(self.price_tick_telemetry)),
+        )
 
     def as_payload(self) -> dict[str, object]:
         return {
@@ -87,6 +94,7 @@ class PairStreamTelemetry:
             "sinks": {
                 name: dict(values) for name, values in self.sinks.items()
             },
+            "price_tick_telemetry": dict(self.price_tick_telemetry),
         }
 
 
@@ -610,6 +618,123 @@ class ParquetPairCandidateSink:
         return int(self._replacement_order_ids.nbytes)
 
 
+def _new_price_tick_accumulator(
+    metadata: Mapping[str, object],
+) -> dict[str, object]:
+    bins = {
+        name: 0
+        for name in ("0", "1", "2", "3", "4", "5", "6-10", "11+")
+    }
+    raw_bins = {
+        name: 0
+        for name in raw_distance_bin_names(
+            int(metadata["raw_units_per_tick"])
+        )
+    }
+
+    def lane(name: str) -> dict[str, object]:
+        return {
+            "schema_version": "formal_price_tick_telemetry_v1",
+            "price_unit_semantics": metadata["price_unit_semantics"],
+            "lane": name,
+            "checked_rows": 0,
+            "observable_rows": 0,
+            "unobservable_rows": 0,
+            "alignment_failure_count": 0,
+            "raw_distance_sum": 0,
+            "raw_distance_max": 0,
+            "raw_price_distance_histogram": dict(raw_bins),
+            "normalized_tick_distance_histogram": dict(bins),
+            "marketability_underflow_count": 0,
+            "scalar_vector_reconciliation_count": 0,
+            "scalar_vector_mismatch_count": 0,
+            "quote_metadata_hash": metadata["quote_metadata_hash"],
+            "quote_rule_sha256": metadata["quote_rule_sha256"],
+        }
+
+    return {
+        "schema_version": "formal_pair_price_tick_telemetry_v1",
+        "price_unit_semantics": metadata["price_unit_semantics"],
+        "quote_metadata_schema_version": metadata[
+            "quote_metadata_schema_version"
+        ],
+        "quote_metadata_hash": metadata["quote_metadata_hash"],
+        "quote_rule_sha256": metadata["quote_rule_sha256"],
+        "raw_units_per_tick": int(metadata["raw_units_per_tick"]),
+        "ordinary_lane_count": 0,
+        "special_or_marketable_lane_count": 0,
+        "unclassified_lane_count": 0,
+        "ordinary": lane("ordinary_limit"),
+        "special_or_marketable": lane("special_or_marketable"),
+        "scalar_vector_reconciliation_count": 0,
+        "scalar_vector_mismatch_count": 0,
+    }
+
+
+def _merge_price_tick_accumulator(
+    target: dict[str, object],
+    source: Mapping[str, object],
+) -> None:
+    identity_keys = (
+        "schema_version",
+        "price_unit_semantics",
+        "quote_metadata_schema_version",
+        "quote_metadata_hash",
+        "quote_rule_sha256",
+        "raw_units_per_tick",
+    )
+    if any(target.get(key) != source.get(key) for key in identity_keys):
+        raise ValueError("price tick telemetry identity mismatch")
+    for name in (
+        "ordinary_lane_count",
+        "special_or_marketable_lane_count",
+        "unclassified_lane_count",
+        "scalar_vector_reconciliation_count",
+        "scalar_vector_mismatch_count",
+    ):
+        target[name] = int(target[name]) + int(source.get(name, 0))
+    scalar_fields = (
+        "checked_rows",
+        "observable_rows",
+        "unobservable_rows",
+        "alignment_failure_count",
+        "raw_distance_sum",
+        "marketability_underflow_count",
+        "scalar_vector_reconciliation_count",
+        "scalar_vector_mismatch_count",
+    )
+    histogram_fields = (
+        "raw_price_distance_histogram",
+        "normalized_tick_distance_histogram",
+    )
+    for lane_name in ("ordinary", "special_or_marketable"):
+        target_lane = target[lane_name]
+        source_lane = source.get(lane_name)
+        if not isinstance(target_lane, dict) or not isinstance(
+            source_lane, Mapping
+        ):
+            raise ValueError("price tick lane telemetry is missing")
+        for name in scalar_fields:
+            target_lane[name] = int(target_lane[name]) + int(
+                source_lane.get(name, 0)
+            )
+        target_lane["raw_distance_max"] = max(
+            int(target_lane["raw_distance_max"]),
+            int(source_lane.get("raw_distance_max", 0)),
+        )
+        for histogram_name in histogram_fields:
+            target_histogram = target_lane[histogram_name]
+            source_histogram = source_lane.get(histogram_name)
+            if not isinstance(target_histogram, dict) or not isinstance(
+                source_histogram, Mapping
+            ):
+                raise ValueError("price tick histogram is missing")
+            for name in target_histogram:
+                target_histogram[name] = int(target_histogram[name]) + int(
+                    source_histogram.get(name, 0)
+                )
+
+
 def produce_pair_candidate_stream(
     lifecycle: pd.DataFrame,
     event_prestate: pd.DataFrame,
@@ -740,6 +865,7 @@ def produce_pair_candidate_stream(
     enumeration_basic_rejected_count = 0
     enumeration_segment_rejected_count = 0
     enumeration_missing_segment_rejected_count = 0
+    price_tick_telemetry = _new_price_tick_accumulator(metadata)
 
     def collect_enumeration_audit(audit: pairing._PairEnumerationAudit) -> None:
         nonlocal enumeration_raw_pair_count
@@ -794,6 +920,10 @@ def produce_pair_candidate_stream(
                     event_limit=event_limit,
                     candidate_gate_config=gate_config,
                     quote_tick_metadata=quote_metadata,
+                )
+                _merge_price_tick_accumulator(
+                    price_tick_telemetry,
+                    candidate.price_tick_telemetry,
                 )
                 basic_rejected_count += candidate.basic_rejected_count
                 segment_rejected_count += candidate.segment_rejected_count
@@ -941,6 +1071,7 @@ def produce_pair_candidate_stream(
             enabled=telemetry_enabled,
             phase_seconds=phase_seconds,
             sinks=sink_telemetry,
+            price_tick_telemetry=price_tick_telemetry,
         )
         result_stats = next(
             (

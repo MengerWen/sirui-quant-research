@@ -21,6 +21,7 @@ from .formal_artifact_commit import (
 from .formal_derived_fragments import (
     CALIBRATION_KIND,
     DERIVED_FRAGMENT_KINDS,
+    GATE_CALIBRATION_KIND,
     DerivedFragment,
     remove_owned_fragment,
     validate_derived_scratch_root,
@@ -220,6 +221,22 @@ def merge_day_fragments(
                 )
             relative = f"{kind}/bucket={bucket:03d}.parquet"
             target = generation.component_path(relative)
+            if kind == GATE_CALIBRATION_KIND:
+                source_identities = {
+                    value.code: dict(value.metadata or {})
+                    for value in values
+                }
+                table = table.replace_schema_metadata(
+                    {
+                        **dict(table.schema.metadata or {}),
+                        b"sirui_gate_source_identities": json.dumps(
+                            source_identities,
+                            ensure_ascii=False,
+                            sort_keys=True,
+                            separators=(",", ":"),
+                        ).encode("utf-8"),
+                    }
+                )
             pq.write_table(table, target, compression="zstd")
             logical_fingerprint = hashlib.sha256(
                 json.dumps(

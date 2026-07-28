@@ -15,6 +15,7 @@ import time
 from typing import Any, Iterable, Mapping, Sequence
 import uuid
 
+import pyarrow.parquet as pq
 import yaml
 
 
@@ -65,6 +66,235 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     os.replace(temporary, path)
 
 
+def _candidate_gate_report_evidence(
+    algobench_root: Path,
+) -> tuple[dict[str, Any], list[str]]:
+    root = (
+        algobench_root
+        / "candidate_gate_calibration"
+        / "candidate_gate_calibration_v2"
+    )
+    paths = {
+        "matrix": root / "candidate_gate_matrix.parquet",
+        "summary": root / "candidate_gate_summary.json",
+        "report": root / "candidate_gate_report.md",
+        "kernel_scale_summary": root / "kernel_scale_summary.json",
+        "kernel_scale_report": root / "kernel_scale_report.md",
+    }
+    evidence: dict[str, Any] = {
+        "schema_version": "candidate_gate_report_evidence_v1",
+        "root": str(root.resolve()),
+        "files": {
+            name: {
+                "path": str(path.resolve()),
+                "exists": path.is_file(),
+                "sha256": _sha256(path) if path.is_file() else None,
+            }
+            for name, path in paths.items()
+        },
+    }
+    failures = [
+        f"candidate_gate_{name}_missing"
+        for name, path in paths.items()
+        if not path.is_file()
+    ]
+    if failures:
+        evidence["status"] = "failed"
+        evidence["failures"] = sorted(failures)
+        return evidence, sorted(failures)
+
+    try:
+        summary = _json(paths["summary"])
+        scales = _json(paths["kernel_scale_summary"])
+        matrix = pq.ParquetFile(paths["matrix"]).read().to_pandas()
+    except (OSError, TypeError, ValueError, KeyError) as exc:
+        failures.append(
+            f"candidate_gate_artifact_unreadable:{type(exc).__name__}"
+        )
+        evidence["status"] = "failed"
+        evidence["failures"] = sorted(failures)
+        return evidence, sorted(failures)
+
+    quantity_grid = [0.05, 0.10, 0.20, 0.30, 0.50, 1.00]
+    price_grid = [0, 1, 2, 3, 5, 10]
+    required_columns = {
+        "quantity_gate_fraction",
+        "limit_price_gate_ticks",
+        "accepted_edge_count",
+        "candidate_coverage",
+        "stability_accepted_edge_count",
+        "stability_candidate_coverage",
+    }
+    if summary.get("schema_version") != "candidate_gate_calibration_v2":
+        failures.append("candidate_gate_summary_schema_mismatch")
+    if summary.get("recommendation_status") != "freezable":
+        failures.append("candidate_gate_recommendation_not_freezable")
+    if summary.get("quantity_grid") != quantity_grid:
+        failures.append("candidate_gate_quantity_grid_mismatch")
+    if summary.get("price_grid") != price_grid:
+        failures.append("candidate_gate_price_grid_mismatch")
+    if summary.get("grid_cell_count") != 36:
+        failures.append("candidate_gate_grid_cell_count_mismatch")
+    stability = summary.get("stability_checks")
+    if (
+        not isinstance(stability, Mapping)
+        or not stability
+        or not all(value is True for value in stability.values())
+    ):
+        failures.append("candidate_gate_stability_checks_failed")
+    candidate_hash = summary.get("candidate_hash")
+    if not SHA256_PATTERN.fullmatch(str(candidate_hash)):
+        failures.append("candidate_gate_candidate_hash_invalid")
+    quote_hashes = summary.get("quote_metadata_hashes")
+    if (
+        not isinstance(quote_hashes, list)
+        or not quote_hashes
+        or any(
+            not SHA256_PATTERN.fullmatch(str(value))
+            for value in quote_hashes
+        )
+    ):
+        failures.append("candidate_gate_quote_metadata_hashes_invalid")
+    identities = summary.get("quote_tick_source_identities")
+    if not isinstance(identities, list) or not identities:
+        failures.append("candidate_gate_quote_source_identity_missing")
+    elif any(
+        not isinstance(identity, Mapping)
+        or identity.get("price_unit_semantics")
+        != "normalized_quote_tick_v1"
+        or identity.get("quote_metadata_schema_version")
+        != "formal_quote_tick_metadata_v1"
+        or identity.get("source_pair_schema_version")
+        != "pair_candidates_v4"
+        or identity.get("source_pair_fingerprint_version")
+        != "pair_candidate_fingerprint_v4"
+        or identity.get("pair_candidate_fingerprint_version")
+        != "pair_candidate_fingerprint_v4"
+        or str(identity.get("raw_units_per_tick")) != "100"
+        or not SHA256_PATTERN.fullmatch(
+            str(identity.get("quote_metadata_hash"))
+        )
+        or not SHA256_PATTERN.fullmatch(
+            str(identity.get("quote_rule_sha256"))
+        )
+        for identity in identities
+    ):
+        failures.append("candidate_gate_quote_source_identity_invalid")
+
+    cage = summary.get("price_cage_stratification")
+    if not isinstance(cage, Mapping):
+        failures.append("candidate_gate_price_cage_missing")
+        cage = {}
+    else:
+        if cage.get("schema_version") != "price_cage_stratification_v1":
+            failures.append("candidate_gate_price_cage_schema_mismatch")
+        if cage.get("status") != "complete":
+            failures.append("candidate_gate_price_cage_incomplete")
+        if cage.get("all_strata_conserved") is not True:
+            failures.append("candidate_gate_price_cage_not_conserved")
+        strata = cage.get("strata")
+        if (
+            not isinstance(strata, list)
+            or not strata
+            or any(
+                not isinstance(row, Mapping)
+                or row.get("conserved") is not True
+                for row in strata
+            )
+        ):
+            failures.append("candidate_gate_price_cage_strata_invalid")
+        distance_histogram = cage.get(
+            "replacement_old_tick_distance_histogram"
+        )
+        if (
+            not isinstance(distance_histogram, Mapping)
+            or int(distance_histogram.get("1", 0)) <= 0
+        ):
+            failures.append("candidate_gate_one_tick_candidate_missing")
+
+    if not required_columns.issubset(matrix.columns):
+        failures.append("candidate_gate_matrix_columns_missing")
+    else:
+        keys = {
+            (float(row.quantity_gate_fraction), int(row.limit_price_gate_ticks))
+            for row in matrix.itertuples(index=False)
+        }
+        expected_keys = {
+            (quantity, price)
+            for quantity in quantity_grid
+            for price in price_grid
+        }
+        if len(matrix) != 36 or keys != expected_keys:
+            failures.append("candidate_gate_matrix_grid_mismatch")
+        price_sensitive = False
+        monotonic = True
+        for quantity in quantity_grid:
+            selected = matrix.loc[
+                matrix["quantity_gate_fraction"].eq(quantity)
+            ].sort_values("limit_price_gate_ticks")
+            for column in (
+                "accepted_edge_count",
+                "candidate_coverage",
+                "stability_accepted_edge_count",
+                "stability_candidate_coverage",
+            ):
+                values = selected[column].astype(float)
+                price_sensitive = price_sensitive or values.nunique() > 1
+                monotonic = monotonic and values.is_monotonic_increasing
+        for price in price_grid:
+            selected = matrix.loc[
+                matrix["limit_price_gate_ticks"].eq(price)
+            ].sort_values("quantity_gate_fraction")
+            for column in (
+                "accepted_edge_count",
+                "candidate_coverage",
+                "stability_accepted_edge_count",
+                "stability_candidate_coverage",
+            ):
+                monotonic = monotonic and selected[
+                    column
+                ].astype(float).is_monotonic_increasing
+        if not price_sensitive:
+            failures.append("candidate_gate_price_grid_not_identifiable")
+        if not monotonic:
+            failures.append("candidate_gate_matrix_not_monotonic")
+
+    if scales.get("schema_version") != "formal_kernel_scales_intraday_gate_v2":
+        failures.append("candidate_gate_kernel_scale_schema_mismatch")
+    if scales.get("candidate_hash") != candidate_hash:
+        failures.append("candidate_gate_kernel_candidate_hash_mismatch")
+    if scales.get("quantity_gate_fraction") != summary.get(
+        "recommended_quantity_gate_fraction"
+    ):
+        failures.append("candidate_gate_kernel_quantity_gate_mismatch")
+    if scales.get("limit_price_gate_ticks") != summary.get(
+        "recommended_limit_price_gate_ticks"
+    ):
+        failures.append("candidate_gate_kernel_price_gate_mismatch")
+
+    evidence.update(
+        {
+            "status": "passed" if not failures else "failed",
+            "failures": sorted(set(failures)),
+            "recommendation_status": summary.get("recommendation_status"),
+            "recommended_quantity_gate_fraction": summary.get(
+                "recommended_quantity_gate_fraction"
+            ),
+            "recommended_limit_price_gate_ticks": summary.get(
+                "recommended_limit_price_gate_ticks"
+            ),
+            "candidate_hash": candidate_hash,
+            "quote_metadata_hashes": quote_hashes,
+            "quote_tick_source_identities": identities,
+            "stability_checks": stability,
+            "price_cage_stratification": cage,
+            "matrix_grid_cell_count": len(matrix),
+            "kernel_scales": scales,
+        }
+    )
+    return evidence, sorted(set(failures))
+
+
 def _tree_usage(root: Path) -> dict[str, int]:
     files = tuple(path for path in root.rglob("*") if path.is_file()) if root.exists() else ()
     return {
@@ -86,6 +316,47 @@ def _tree_sha256(root: Path) -> str | None:
         digest.update(_sha256(path).encode("ascii"))
         digest.update(b"\0")
     return digest.hexdigest()
+
+
+def _frozen_parameter_identity(root: Path | None) -> dict[str, Any] | None:
+    if root is None:
+        return None
+    candidates = (
+        root if root.is_file() else root / "parameters.yaml",
+        root
+        / "calibration"
+        / "open3m_v1"
+        / "parameters"
+        / "params_frozen.yaml",
+    )
+    path = next((value for value in candidates if value.is_file()), None)
+    if path is None:
+        raise FileNotFoundError(
+            f"frozen parameter file is missing under {root}"
+        )
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(document, Mapping):
+        raise ValueError("frozen parameter document must be a mapping")
+    provenance = document.get("provenance")
+    gate = document.get("candidate_gate")
+    if not isinstance(provenance, Mapping) or not isinstance(gate, Mapping):
+        raise ValueError("frozen parameter evidence is incomplete")
+    return {
+        "path": str(path.resolve()),
+        "sha256": _sha256(path),
+        "schema_version": document.get("schema_version"),
+        "revision": document.get("revision"),
+        "pair_schema": document.get("pair_schema"),
+        "candidate_gate_schema": document.get("candidate_gate_schema"),
+        "price_unit_semantics": document.get("price_unit_semantics"),
+        "candidate_hash": provenance.get("candidate_hash"),
+        "gate_report_sha256": provenance.get("gate_report_sha256"),
+        "candidate_gate_matrix_sha256": provenance.get(
+            "candidate_gate_matrix_sha256"
+        ),
+        "quote_metadata_hashes": document.get("quote_metadata_hashes"),
+        "candidate_gate": dict(gate),
+    }
 
 
 def _resource_config() -> dict[str, int | str | None]:
@@ -224,6 +495,7 @@ def _manifest_payload(args: argparse.Namespace) -> dict[str, Any]:
         "universe_hash": universe_hash,
         "frozen_parameters_root": str(frozen) if frozen else None,
         "frozen_parameters_sha256": _tree_sha256(frozen) if frozen else None,
+        "frozen_parameter_identity": _frozen_parameter_identity(frozen),
         "runtime_cache": runtime_cache_evidence,
         "resources": _resource_config(),
         "run_contract": _study_contract(study, args.task),
@@ -305,6 +577,128 @@ def _guard_payload(pointer: Path | None) -> tuple[str | None, dict[str, Any]]:
     return str(manifest.resolve()), _json(manifest)
 
 
+def _evaluation_stage_evidence(
+    output_root: Path,
+    *,
+    manifest: Mapping[str, Any],
+    guard_pointer: Path | None,
+    guard_manifest: str | None,
+) -> tuple[dict[str, Any], list[str]]:
+    failures: list[str] = []
+    path = output_root / "EVALUATION_STAGES.json"
+    if not path.is_file():
+        return {}, ["evaluation_stage_ledger_missing"]
+    payload = _json(path)
+    expected_order = (
+        "panel_labels",
+        "factor_evaluation",
+        "output_validation",
+    )
+    stages = payload.get("stages")
+    if (
+        payload.get("schema_version") != "intraday_evaluation_stages_v1"
+        or payload.get("status") != "completed"
+        or tuple(payload.get("stage_order", ())) != expected_order
+        or not isinstance(stages, Mapping)
+    ):
+        failures.append("evaluation_stage_ledger_contract_failed")
+        stages = {}
+    expected_pointer = str(guard_pointer) if guard_pointer else None
+    identities: set[str] = set()
+    stage_evidence: dict[str, Any] = {}
+    for name in expected_order:
+        record = stages.get(name)
+        if not isinstance(record, Mapping):
+            failures.append(f"evaluation_stage_missing:{name}")
+            continue
+        identity = record.get("input_identity")
+        if isinstance(identity, Mapping):
+            identities.add(
+                json.dumps(
+                    identity,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+            )
+        else:
+            failures.append(f"evaluation_stage_input_missing:{name}")
+            identity = {}
+        output_hash = str(record.get("output_manifest_sha256", ""))
+        if (
+            record.get("status") != "completed"
+            or record.get("exit_code") != 0
+            or record.get("failures")
+            or not record.get("started_at")
+            or not record.get("ended_at")
+            or record.get("guard_pointer") != expected_pointer
+            or not SHA256_PATTERN.fullmatch(output_hash)
+            or not record.get("output_inventory")
+        ):
+            failures.append(f"evaluation_stage_failed:{name}")
+        if (
+            identity.get("business_revision")
+            != manifest.get("business_revision")
+            or identity.get("study_config_sha256")
+            != manifest.get("study_config_sha256")
+            or identity.get("frozen_parameters_sha256")
+            != manifest.get("frozen_parameters_sha256")
+        ):
+            failures.append(f"evaluation_stage_identity_mismatch:{name}")
+        for key in ("evaluation_config_sha256", "registry_sha256"):
+            if not SHA256_PATTERN.fullmatch(str(identity.get(key, ""))):
+                failures.append(
+                    f"evaluation_stage_identity_missing:{name}:{key}"
+                )
+        stage_evidence[name] = dict(record)
+    if len(identities) != 1:
+        failures.append("evaluation_stage_input_identity_not_constant")
+    evaluation_manifest = (
+        output_root
+        / "algobench"
+        / "evaluations"
+        / "evaluation=intraday_open3m_vwap0944_0945_v1"
+        / "manifest.json"
+    )
+    validation_path = output_root / "INTRADAY_VALIDATION.json"
+    validation = _json(validation_path) if validation_path.is_file() else {}
+    if not evaluation_manifest.is_file():
+        failures.append("formal_evaluation_manifest_missing")
+    if validation.get("status") != "complete":
+        failures.append("intraday_validation_not_complete")
+    return {
+        "schema_version": payload.get("schema_version"),
+        "status": payload.get("status"),
+        "ledger": str(path),
+        "ledger_sha256": _sha256(path),
+        "guard_manifest": guard_manifest,
+        "guard_manifest_sha256": (
+            _sha256(Path(guard_manifest))
+            if guard_manifest and Path(guard_manifest).is_file()
+            else None
+        ),
+        "stages": stage_evidence,
+        "evaluation_manifest": (
+            str(evaluation_manifest)
+            if evaluation_manifest.is_file()
+            else None
+        ),
+        "evaluation_manifest_sha256": (
+            _sha256(evaluation_manifest)
+            if evaluation_manifest.is_file()
+            else None
+        ),
+        "intraday_validation": (
+            {
+                "path": str(validation_path),
+                "sha256": _sha256(validation_path),
+                "status": validation.get("status"),
+            }
+            if validation_path.is_file()
+            else None
+        ),
+    }, sorted(set(failures))
+
+
 def _aggregate_sink_telemetry(
     telemetry: Sequence[Mapping[str, Any]],
 ) -> dict[str, dict[str, int | float]]:
@@ -330,6 +724,8 @@ def _aggregate_sink_telemetry(
 def _calibration_v3_funnel(
     telemetry: Sequence[Mapping[str, Any]],
     sink_telemetry: Mapping[str, Mapping[str, Any]],
+    *,
+    calibration_sweep_only: bool = True,
 ) -> tuple[dict[str, Any], list[str]]:
     failures: list[str] = []
 
@@ -386,7 +782,27 @@ def _calibration_v3_funnel(
     if candidate_rows > 0 and raw == 0:
         failures.append("nonzero_candidates_with_zero_raw_funnel")
 
-    required_sinks = ("calibration", "gate_calibration", "summary")
+    expected_contract = (
+        "calibration_sweep_only_v3"
+        if calibration_sweep_only
+        else "evaluation_v3"
+    )
+    if calibration_sweep_only:
+        required_sinks = ("calibration", "gate_calibration", "summary")
+    else:
+        day_required_sinks = {
+            tuple(str(value) for value in day_funnel.get("required_sinks", ()))
+            for day in telemetry
+            for day_funnel in (day.get("pair_candidate_funnel"),)
+            if isinstance(day_funnel, Mapping)
+        }
+        if len(day_required_sinks) != 1:
+            failures.append("evaluation_required_sinks_not_consistent")
+            required_sinks = tuple(sorted(sink_telemetry))
+        else:
+            required_sinks = next(iter(day_required_sinks))
+        if not required_sinks:
+            failures.append("evaluation_required_sinks_empty")
     sink_rows: dict[str, int] = {}
     for name in required_sinks:
         metrics = sink_telemetry.get(name)
@@ -430,9 +846,11 @@ def _calibration_v3_funnel(
             continue
         if (
             reported.get("schema_version") != "pair_candidate_funnel_v1"
-            or reported.get("contract") != "calibration_sweep_only_v3"
+            or reported.get("contract") != expected_contract
         ):
             failures.append(f"day_pair_funnel_contract_mismatch:{date}")
+        if tuple(reported.get("required_sinks", ())) != required_sinks:
+            failures.append(f"day_pair_required_sinks_mismatch:{date}")
         for reported_name, telemetry_name in day_field_mapping.items():
             if int(reported.get(reported_name, -1)) != int(
                 day.get(telemetry_name, -2)
@@ -477,7 +895,7 @@ def _calibration_v3_funnel(
                     )
     return {
         "schema_version": "pair_candidate_funnel_v1",
-        "contract": "calibration_sweep_only_v3",
+        "contract": expected_contract,
         "raw_enumerated_pair_count": raw,
         "basic_rejected_count": basic,
         "segment_rejected_count": segment,
@@ -493,9 +911,13 @@ def _calibration_v3_funnel(
         "overlap_rejected_count": overlap_rejected,
         "candidate_accepted_count": candidate_accepted,
         "candidate_rows": candidate_rows,
-        "calibration_sink_consumed_rows": sink_rows["calibration"],
-        "gate_calibration_sink_consumed_rows": sink_rows["gate_calibration"],
-        "summary_sink_consumed_rows": sink_rows["summary"],
+        "required_sinks": list(required_sinks),
+        "sink_consumed_rows": dict(sorted(sink_rows.items())),
+        "calibration_sink_consumed_rows": sink_rows.get("calibration"),
+        "gate_calibration_sink_consumed_rows": sink_rows.get(
+            "gate_calibration"
+        ),
+        "summary_sink_consumed_rows": sink_rows.get("summary"),
         "upstream_conserved": upstream_conserved,
         "candidate_conserved": candidate_conserved,
         "all_sink_rows_conserved": all_sink_rows_conserved,
@@ -759,6 +1181,183 @@ def _full_candidate_artifacts_absent(root: Path) -> bool:
     )
 
 
+def _quote_tick_summary(
+    telemetry: Sequence[Mapping[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+    failures: list[str] = []
+    contracts: list[Mapping[str, Any]] = []
+    validations: dict[str, Any] = {}
+    histograms: dict[str, Any] = {}
+    for day in telemetry:
+        date = str(day.get("date", "unknown"))
+        contract = day.get("quote_tick_contract")
+        if not isinstance(contract, Mapping):
+            failures.append(f"quote_tick_contract_missing:{date}")
+        else:
+            contracts.append(contract)
+            if (
+                contract.get("price_unit_semantics")
+                != "normalized_quote_tick_v1"
+            ):
+                failures.append(f"price_unit_semantics_mismatch:{date}")
+            if contract.get("status") != "passed":
+                failures.append(f"quote_tick_contract_failed:{date}")
+        validation = day.get("quote_tick_daily_validation")
+        if not isinstance(validation, Mapping):
+            failures.append(f"quote_tick_daily_validation_missing:{date}")
+        else:
+            validations[date] = dict(validation)
+            if validation.get("status") != "passed":
+                failures.append(f"quote_tick_daily_validation_failed:{date}")
+        distances = day.get("price_distance_histograms")
+        if not isinstance(distances, Mapping):
+            failures.append(f"price_distance_histograms_missing:{date}")
+        else:
+            histograms[date] = dict(distances)
+    expected = sum(int(value.get("expected_stock_count", 0)) for value in contracts)
+    covered = sum(
+        int(value.get("metadata_covered_count", 0)) for value in contracts
+    )
+    missing = sum(
+        int(value.get("metadata_missing_count", 0)) for value in contracts
+    )
+    conflicting = sum(
+        int(value.get("metadata_conflicting_count", 0)) for value in contracts
+    )
+    rule_hits = sum(int(value.get("rule_hit_count", 0)) for value in contracts)
+    rule_uncovered = sum(
+        int(value.get("rule_uncovered_count", 0)) for value in contracts
+    )
+    alignment = sum(
+        int(value.get("alignment_failure_count", 0)) for value in contracts
+    )
+    scalar_mismatch = sum(
+        int(value.get("scalar_vector_mismatch_count", 0))
+        for value in contracts
+    )
+    quote_hashes = sorted(
+        {
+            str(item)
+            for value in contracts
+            for item in value.get("quote_metadata_hashes", ())
+            if str(item)
+        }
+    )
+    rule_hashes = sorted(
+        {
+            str(item)
+            for value in contracts
+            for item in value.get("quote_rule_sha256", ())
+            if str(item)
+        }
+    )
+    if contracts:
+        if covered + missing + conflicting != expected:
+            failures.append("quote_metadata_reconciliation_mismatch")
+        if rule_hits + rule_uncovered != expected:
+            failures.append("quote_rule_coverage_reconciliation_mismatch")
+        if missing:
+            failures.append("quote_metadata_missing")
+        if conflicting:
+            failures.append("quote_metadata_conflicting")
+        if rule_uncovered:
+            failures.append("quote_rule_uncovered")
+        if alignment:
+            failures.append("post_round_tick_alignment_failure")
+        if scalar_mismatch:
+            failures.append("scalar_vector_tick_mismatch")
+    rqdata = {
+        name: sum(
+            int(value.get(name, 0))
+            for value in validations.values()
+        )
+        for name in (
+            "rqdata_match_count",
+            "rqdata_mismatch_count",
+            "rqdata_invalid_tick_size_count",
+            "rqdata_unavailable_count",
+        )
+    }
+    rqdatac_versions = sorted(
+        {
+            str(value.get("rqdatac_version", "")).strip()
+            for value in validations.values()
+            if str(value.get("rqdatac_version", "")).strip()
+        }
+    )
+    rqdatac_basic_hashes = sorted(
+        {
+            str(value.get("rqdatac_basic_sha256", "")).strip()
+            for value in validations.values()
+            if str(value.get("rqdatac_basic_sha256", "")).strip()
+        }
+    )
+    rqdata_license_sources = sorted(
+        {
+            str(value.get("rqdata_license_source", "")).strip()
+            for value in validations.values()
+            if str(value.get("rqdata_license_source", "")).strip()
+        }
+    )
+    credential_present = sorted(
+        {
+            bool(value.get("credential_present", False))
+            for value in validations.values()
+        }
+    )
+    rqdata.update(
+        {
+            "rqdatac_versions": rqdatac_versions,
+            "rqdatac_basic_sha256": rqdatac_basic_hashes,
+            "rqdata_license_sources": rqdata_license_sources,
+            "credential_present": credential_present,
+        }
+    )
+    if rqdata["rqdata_mismatch_count"]:
+        failures.append("rqdata_tick_size_mismatch")
+    if rqdata["rqdata_invalid_tick_size_count"]:
+        failures.append("rqdata_invalid_tick_size")
+    if rqdata["rqdata_unavailable_count"]:
+        failures.append("rqdata_unavailable")
+    if validations and (
+        rqdatac_versions != ["3.5.3.1"]
+        or rqdatac_basic_hashes
+        != [
+            "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372"
+        ]
+        or rqdata_license_sources != ["server_secure_runtime"]
+    ):
+        failures.append("rqdata_provenance_mismatch")
+    contract_summary = {
+        "schema_version": "formal_quote_tick_contract_summary_v1",
+        "price_unit_semantics": "normalized_quote_tick_v1",
+        "expected_stock_count": expected,
+        "metadata_covered_count": covered,
+        "metadata_missing_count": missing,
+        "metadata_conflicting_count": conflicting,
+        "rule_hit_count": rule_hits,
+        "rule_uncovered_count": rule_uncovered,
+        "alignment_failure_count": alignment,
+        "scalar_vector_mismatch_count": scalar_mismatch,
+        "quote_metadata_hashes": quote_hashes,
+        "quote_rule_sha256": rule_hashes,
+        "status": "passed" if not failures else "failed",
+    }
+    evidence = {
+        "quote_tick_daily_validation": dict(sorted(validations.items())),
+        "price_distance_histograms": dict(sorted(histograms.items())),
+        "quote_rule_coverage": {
+            "expected_identity_count": expected,
+            "rule_hit_count": rule_hits,
+            "rule_uncovered_count": rule_uncovered,
+            "source_sha256": rule_hashes,
+            "reconciled": rule_hits + rule_uncovered == expected,
+        },
+        "rqdata_corroboration": rqdata,
+    }
+    return contract_summary, evidence, sorted(set(failures))
+
+
 def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
     run_manifest_path = Path(args.output_root) / "RUN_MANIFEST.json"
     manifest = _json(run_manifest_path)
@@ -821,6 +1420,7 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
     pair_funnel, funnel_failures = _calibration_v3_funnel(
         telemetry,
         sink_telemetry,
+        calibration_sweep_only=phase == "calibration",
     )
     stock_progress: list[dict[str, Any]] = []
     for value in telemetry:
@@ -840,6 +1440,9 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
     stock_universe, universe_failures = _stock_universe_contract(
         telemetry,
         stock_progress,
+    )
+    quote_tick_contract, quote_evidence, quote_failures = (
+        _quote_tick_summary(telemetry)
     )
     day_bucket_reconciliation, day_bucket_failures = (
         _day_bucket_reconciliation(telemetry)
@@ -888,6 +1491,24 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
             and manifest.get("local_revision") == args.business_revision
         ),
     }
+    evaluation_stages: dict[str, Any] = {}
+    evaluation_stage_failures: list[str] = []
+    if args.task == "evaluation_full":
+        evaluation_stages, evaluation_stage_failures = (
+            _evaluation_stage_evidence(
+                output_root,
+                manifest=manifest,
+                guard_pointer=pointer,
+                guard_manifest=guard_path,
+            )
+        )
+    candidate_gate_report: dict[str, Any] = {}
+    candidate_gate_report_failures: list[str] = []
+    if args.task == "five_day_calibration":
+        (
+            candidate_gate_report,
+            candidate_gate_report_failures,
+        ) = _candidate_gate_report_evidence(algobench_root)
     resource_usage = dict(guard.get("resource_usage", {})) if guard else {}
     resource_evidence = (
         dict(guard.get("resource_evidence", {})) if guard else {}
@@ -896,7 +1517,7 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
     algobench_usage = _tree_usage(algobench_root)
     persistent_usage = _tree_usage(persistent)
     hot_usage = _tree_usage(hot)
-    business_status = "success" if business_exit == 0 else "failed"
+    business_status = "completed" if business_exit == 0 else "failed"
     acceptance_failures = [
         f"validation_failed:{name}"
         for name, passed in validations.items()
@@ -905,11 +1526,18 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
     strict_acceptance = args.task in {
         "single_day_sweep",
         "five_day_calibration",
+        "frozen_single_day",
+        "evaluation_smoke",
+        "evaluation_full",
     }
     if strict_acceptance:
         acceptance_failures.extend(funnel_failures)
         acceptance_failures.extend(universe_failures)
-        acceptance_failures.extend(day_bucket_failures)
+        if phase == "calibration":
+            acceptance_failures.extend(day_bucket_failures)
+        acceptance_failures.extend(quote_failures)
+        acceptance_failures.extend(evaluation_stage_failures)
+        acceptance_failures.extend(candidate_gate_report_failures)
         acceptance_failures.extend(
             _candidate_identity_failures(telemetry)
         )
@@ -969,10 +1597,10 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
         if hot_usage["files"] != 0 or hot_usage["bytes"] != 0:
             acceptance_failures.append("hot_scratch_not_empty")
     acceptance_failures = sorted(set(acceptance_failures))
-    acceptance_status = "pass" if not acceptance_failures else "fail"
+    acceptance_status = "passed" if not acceptance_failures else "failed"
     status = (
-        "success"
-        if business_status == "success" and acceptance_status == "pass"
+        "completed"
+        if business_status == "completed" and acceptance_status == "passed"
         else "failed"
     )
     generated_canary = output_root / "CANARY_MANIFEST.json"
@@ -1005,6 +1633,9 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
         or _first_consistent(telemetry, "expected_codes_hash"),
         "frozen_parameters_root": manifest.get("frozen_parameters_root"),
         "frozen_parameters_sha256": manifest.get("frozen_parameters_sha256"),
+        "frozen_parameter_identity": manifest.get(
+            "frozen_parameter_identity"
+        ),
         "start": manifest["start"],
         "end": manifest["end"],
         "wall_seconds": wall_seconds,
@@ -1035,9 +1666,40 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
         },
         "stock_day_progress": stock_progress,
         "stock_universe": stock_universe,
+        "universe_reconciliation": stock_universe,
         "day_bucket_reconciliation": day_bucket_reconciliation,
         "sink_telemetry": sink_telemetry,
+        "sink_reconciliation": {
+            "required_sinks": pair_funnel["required_sinks"],
+            "candidate_rows": pair_funnel["candidate_rows"],
+            "all_sink_rows_conserved": pair_funnel[
+                "all_sink_rows_conserved"
+            ],
+        },
         "pair_funnel": pair_funnel,
+        "funnel_reconciliation": pair_funnel,
+        "quote_tick_contract": quote_tick_contract,
+        "quote_metadata_hashes": quote_tick_contract[
+            "quote_metadata_hashes"
+        ],
+        **quote_evidence,
+        "evaluation_stages": evaluation_stages,
+        "intraday_validation": evaluation_stages.get(
+            "intraday_validation"
+        ),
+        "candidate_gate_report": candidate_gate_report,
+        "resource_evidence_status": {
+            "status": (
+                "complete"
+                if not _complete_resource_evidence(
+                    resource_usage, resource_evidence
+                )
+                else "incomplete"
+            ),
+            "failures": _complete_resource_evidence(
+                resource_usage, resource_evidence
+            ),
+        },
         "pair_schema": _first_consistent(
             telemetry, "pair_candidate_schema_version"
         )

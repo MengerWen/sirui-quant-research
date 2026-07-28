@@ -696,6 +696,8 @@ class FrozenGateBundle:
     schema_version: str
     bundle_sha256: str
     candidate_hash: str
+    price_unit_semantics: str
+    quote_metadata_hashes: tuple[str, ...]
     gate: CandidateGateConfig
 
 
@@ -704,7 +706,7 @@ def load_frozen_gate_bundle(
     *,
     window_spec: FactorWindowSpec,
 ) -> FrozenGateBundle:
-    """Load the v2 open3m gate contract without consulting runtime defaults."""
+    """Load the v3 quote-tick open3m gate contract without runtime defaults."""
 
     source = Path(path).expanduser().resolve()
     if not source.is_file():
@@ -712,8 +714,15 @@ def load_frozen_gate_bundle(
     document = yaml.safe_load(source.read_text(encoding="utf-8"))
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
-    if document.get("schema_version") != "formal_kernel_params_intraday_gate_v2":
-        raise ValueError("evaluation requires formal_kernel_params_intraday_gate_v2")
+    if document.get("schema_version") != "formal_kernel_params_intraday_gate_v3":
+        raise ValueError("evaluation requires formal_kernel_params_intraday_gate_v3")
+    expected_contract = {
+        "pair_schema": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "candidate_gate_schema": "candidate_gate_calibration_v2",
+        "price_unit_semantics": "normalized_quote_tick_v1",
+    }
+    if any(document.get(key) != value for key, value in expected_contract.items()):
+        raise ValueError("frozen gate bundle quote-tick schema contract mismatch")
     _validate_frozen_window(document, window_spec)
     gate_document = document.get("candidate_gate")
     if not isinstance(gate_document, Mapping):
@@ -746,11 +755,23 @@ def load_frozen_gate_bundle(
     )
     if len(candidate_hash) != 64:
         raise ValueError("frozen gate bundle candidate hash is invalid")
+    quote_hashes = document.get("quote_metadata_hashes")
+    source_identities = document.get("quote_tick_source_identities")
+    if (
+        not isinstance(quote_hashes, list)
+        or not quote_hashes
+        or any(not isinstance(value, str) or len(value) != 64 for value in quote_hashes)
+    ):
+        raise ValueError("frozen gate bundle quote metadata hashes are invalid")
+    if not isinstance(source_identities, list) or not source_identities:
+        raise ValueError("frozen gate bundle quote source identities are missing")
     return FrozenGateBundle(
         path=source,
         schema_version=str(document["schema_version"]),
         bundle_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
         candidate_hash=candidate_hash,
+        price_unit_semantics=str(document["price_unit_semantics"]),
+        quote_metadata_hashes=tuple(str(value) for value in quote_hashes),
         gate=gate,
     )
 
@@ -2618,9 +2639,11 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
-    if document.get("schema_version") == "formal_kernel_params_intraday_gate_v2":
+    if document.get("schema_version") == "formal_kernel_params_intraday_gate_v3":
         expected_top_level = {
             "pair_schema": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "candidate_gate_schema": "candidate_gate_calibration_v2",
+            "price_unit_semantics": "normalized_quote_tick_v1",
             "factor_window_id": window_spec.window_id,
             "factor_window_token": window_spec.output_token,
             "factor_window_spec_hash": window_spec.spec_hash,
@@ -2704,7 +2727,7 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
-    if schema_version == "formal_kernel_params_intraday_gate_v2":
+    if schema_version == "formal_kernel_params_intraday_gate_v3":
         return _merge_intraday_gate_parameters(preregister, frozen)
     if schema_version not in {"formal_kernel_params_v1", "formal_kernel_params_v2"}:
         raise ValueError("unsupported frozen parameter schema_version")

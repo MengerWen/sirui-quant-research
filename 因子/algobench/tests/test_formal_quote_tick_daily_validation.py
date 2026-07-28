@@ -11,6 +11,10 @@ from algobench.formal_price_units import (
 from algobench.formal_quote_tick_daily_validation import (
     validate_daily_quote_ticks,
 )
+from algobench.formal_quote_tick_evidence import (
+    RQDataTickSizeEvidence,
+    build_formal_quote_tick_daily_validations,
+)
 
 
 PRICE_COLUMNS = (
@@ -191,4 +195,98 @@ def test_sql_contract_requires_all_daily_price_columns() -> None:
             [],
             target_date="2026-03-25",
             rqdata_tick_sizes={},
+        )
+
+
+def test_formal_daily_evidence_binds_doris_rule_and_rqdata_provenance() -> None:
+    universe = pd.DataFrame(
+        [
+            {
+                "date": "2026-03-25",
+                "code": "000001",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1991-04-03",
+            }
+        ]
+    )
+    bars = _bars().rename(columns={"code": "order_book_id"})
+    observed_sql: list[str] = []
+
+    def query(sql: str) -> pd.DataFrame:
+        observed_sql.append(sql)
+        return bars
+
+    def rqdata(codes):
+        assert tuple(codes) == ("000001",)
+        return RQDataTickSizeEvidence(
+            tick_sizes={"000001": 0.01},
+            version="3.5.3.1",
+            basic_path="/runtime/rqdatac/services/basic.py",
+            basic_sha256=(
+                "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372"
+            ),
+            license_source="server_secure_runtime",
+            credential_present=True,
+        )
+
+    payload = build_formal_quote_tick_daily_validations(
+        universe,
+        ("2026-03-25",),
+        query_runner=query,
+        rqdata_loader=rqdata,
+    )["2026-03-25"]
+
+    assert len(observed_sql) == 1
+    assert "prev_close" in observed_sql[0]
+    assert "limit_up" in observed_sql[0]
+    assert "limit_down" in observed_sql[0]
+    assert payload["status"] == "passed"
+    assert payload["expected_stock_count"] == 1
+    assert payload["metadata_covered_count"] == 1
+    assert payload["rule_hit_count"] == 1
+    assert payload["rqdata_match_count"] == 1
+    assert payload["rqdatac_version"] == "3.5.3.1"
+    assert payload["rqdatac_basic_sha256"].startswith("e4d7ecc")
+    assert payload["rqdata_license_source"] == "server_secure_runtime"
+    assert payload["credential_present"] is True
+    assert payload["source_evidence"]["daily_bar_source"] == "DorisL1.daily_bar"
+    assert len(payload["validation_hash"]) == 64
+
+
+def test_formal_daily_evidence_rejects_missing_target_bar() -> None:
+    universe = pd.DataFrame(
+        [
+            {
+                "date": "2026-03-25",
+                "code": "000001",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1991-04-03",
+            }
+        ]
+    )
+    bars = _bars(dates=("2026-03-24",)).rename(
+        columns={"code": "order_book_id"}
+    )
+    rqdata = lambda _codes: RQDataTickSizeEvidence(
+        tick_sizes={"000001": 0.01},
+        version="3.5.3.1",
+        basic_path="/runtime/basic.py",
+        basic_sha256=(
+            "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372"
+        ),
+        license_source="server_secure_runtime",
+        credential_present=False,
+    )
+
+    with pytest.raises(
+        QuoteTickContractError,
+        match="target_daily_bar_universe_mismatch",
+    ):
+        build_formal_quote_tick_daily_validations(
+            universe,
+            ("2026-03-25",),
+            query_runner=lambda _sql: bars,
+            rqdata_loader=rqdata,
         )

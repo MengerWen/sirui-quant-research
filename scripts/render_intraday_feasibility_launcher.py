@@ -12,6 +12,7 @@ import re
 import shlex
 from typing import Sequence
 
+import yaml
 
 TASK_NAMES = (
     "canary_select",
@@ -89,6 +90,29 @@ class LauncherContract:
             "evaluation_full",
         } and not self.frozen_parameters_root:
             raise ValueError(f"{self.task_name} requires --frozen-parameters-root")
+        if self.task_name in {
+            "frozen_single_day",
+            "evaluation_smoke",
+            "evaluation_full",
+        }:
+            study_path = Path(self.study_config).expanduser()
+            if study_path.is_file():
+                document = yaml.safe_load(
+                    study_path.read_text(encoding="utf-8")
+                )
+                binding = (
+                    document.get("frozen_parameter_binding")
+                    if isinstance(document, dict)
+                    else None
+                )
+                if (
+                    not isinstance(binding, dict)
+                    or binding.get("status") != "frozen"
+                ):
+                    raise ValueError(
+                        f"{self.task_name} cannot start with a pending "
+                        "frozen_parameter_binding"
+                    )
 
 
 def _q(value: object) -> str:
@@ -185,6 +209,7 @@ printf '%s\\n' "$BUSINESS_REVISION" > "$OUTPUT_ROOT/.launcher-owned"
 export SIRUI_GUARD_RUNTIME_ROOT="$HOT_SCRATCH_ROOT/guard-runtime"
 export SIRUI_HOT_SCRATCH_WARNING_BYTES=4294967296
 export SIRUI_HOT_SCRATCH_HARD_LIMIT_BYTES=8589934592
+export SIRUI_TASK_GUARD_POINTER="$GUARD_POINTER"
 
 python scripts/build_intraday_feasibility_result.py \
   --write-run-manifest \

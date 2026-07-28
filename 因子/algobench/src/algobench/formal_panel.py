@@ -1,8 +1,9 @@
 """Resumable full-sample orchestration for configured formal factor windows.
 
-This module is an orchestration layer only.  It reuses accepted company Doris
-L1 reference caches, the one-plan-per-date snapshot scheduler, and the formal
-single-replay engine.  It never opens Doris directly and never uses RQData.
+This module reuses accepted company Doris L1 reference caches, the one-plan-
+per-date snapshot scheduler, and the formal single-replay engine.  New formal
+quote-tick runs also execute a bounded preflight over Doris daily bars and the
+installed RQData implementation before any L2 work starts.
 """
 
 from __future__ import annotations
@@ -418,6 +419,9 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_sink_telemetry": dict(
                 stream_telemetry.get("sinks", {})
             ),
+            "price_tick_telemetry": dict(
+                stream_telemetry.get("price_tick_telemetry", {})
+            ),
         }
     # Test doubles and legacy no-data callers may still expose an empty frame.
     if store is None or (isinstance(store, pd.DataFrame) and store.empty):
@@ -461,6 +465,7 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_candidate_batch_row_bound": 250_000,
             "pair_stream_telemetry_enabled": True,
             "pair_sink_telemetry": {},
+            "price_tick_telemetry": {},
         }
     raise TypeError("pair candidate telemetry requires a PairCandidateStore")
 
@@ -546,6 +551,9 @@ def _pair_candidate_payload_for_day(
             ),
             "pair_sink_telemetry": dict(
                 payload.get("pair_sink_telemetry", {})
+            ),
+            "price_tick_telemetry": dict(
+                payload.get("price_tick_telemetry", {})
             ),
         }
     )
@@ -768,6 +776,177 @@ def _validate_stock_progress_contract(
         raise ValueError("no-evidence stock progress status is invalid")
 
 
+def _aggregate_price_tick_telemetry(
+    stocks: Sequence[Mapping[str, object]],
+) -> dict[str, object]:
+    bins = ("0", "1", "2", "3", "4", "5", "6-10", "11+")
+
+    def lane_total() -> dict[str, object]:
+        return {
+            "checked_rows": 0,
+            "observable_rows": 0,
+            "unobservable_rows": 0,
+            "alignment_failure_count": 0,
+            "raw_distance_sum": 0,
+            "raw_distance_max": 0,
+            "raw_price_distance_histogram": {},
+            "normalized_tick_distance_histogram": {
+                name: 0 for name in bins
+            },
+            "marketability_underflow_count": 0,
+            "scalar_vector_reconciliation_count": 0,
+            "scalar_vector_mismatch_count": 0,
+        }
+
+    lanes = {
+        "ordinary": lane_total(),
+        "special_or_marketable": lane_total(),
+    }
+    by_stock: dict[str, object] = {}
+    quote_hashes: set[str] = set()
+    quote_rules: set[str] = set()
+    metadata_schemas: set[str] = set()
+    raw_units: set[int] = set()
+    missing = 0
+    conflicting = 0
+    ordinary_lane_count = 0
+    special_lane_count = 0
+    unclassified_lane_count = 0
+    for stock in stocks:
+        code = str(stock.get("code", ""))
+        raw = stock.get("price_tick_telemetry")
+        if not isinstance(raw, Mapping) or not raw:
+            missing += 1
+            continue
+        quote_hash = str(raw.get("quote_metadata_hash", ""))
+        rule_hash = str(raw.get("quote_rule_sha256", ""))
+        metadata_schema = str(
+            raw.get("quote_metadata_schema_version", "")
+        )
+        raw_unit = int(raw.get("raw_units_per_tick", 0))
+        valid_hashes = all(
+            len(value) == 64
+            and all(character in "0123456789abcdef" for character in value)
+            for value in (quote_hash, rule_hash)
+        )
+        if (
+            raw.get("price_unit_semantics")
+            != "normalized_quote_tick_v1"
+            or metadata_schema != "formal_quote_tick_metadata_v1"
+            or not valid_hashes
+            or raw_unit <= 0
+        ):
+            conflicting += 1
+            continue
+        by_stock[code] = dict(raw)
+        quote_hashes.add(quote_hash)
+        quote_rules.add(rule_hash)
+        metadata_schemas.add(metadata_schema)
+        raw_units.add(raw_unit)
+        ordinary_lane_count += int(raw.get("ordinary_lane_count", 0))
+        special_lane_count += int(
+            raw.get("special_or_marketable_lane_count", 0)
+        )
+        unclassified_lane_count += int(
+            raw.get("unclassified_lane_count", 0)
+        )
+        for lane_name, total in lanes.items():
+            source = raw.get(lane_name)
+            if not isinstance(source, Mapping):
+                raise ValueError(
+                    f"price tick telemetry lane is missing for {code}"
+                )
+            for name in (
+                "checked_rows",
+                "observable_rows",
+                "unobservable_rows",
+                "alignment_failure_count",
+                "raw_distance_sum",
+                "marketability_underflow_count",
+                "scalar_vector_reconciliation_count",
+                "scalar_vector_mismatch_count",
+            ):
+                total[name] = int(total[name]) + int(source.get(name, 0))
+            total["raw_distance_max"] = max(
+                int(total["raw_distance_max"]),
+                int(source.get("raw_distance_max", 0)),
+            )
+            for histogram_name in (
+                "raw_price_distance_histogram",
+                "normalized_tick_distance_histogram",
+            ):
+                target_histogram = total[histogram_name]
+                source_histogram = source.get(histogram_name)
+                if not isinstance(
+                    target_histogram, dict
+                ) or not isinstance(source_histogram, Mapping):
+                    raise ValueError("price distance histogram is missing")
+                histogram_bins = (
+                    tuple(source_histogram)
+                    if histogram_name == "raw_price_distance_histogram"
+                    else bins
+                )
+                for bin_name in histogram_bins:
+                    target_histogram[bin_name] = int(
+                        target_histogram.get(bin_name, 0)
+                    ) + int(source_histogram.get(bin_name, 0))
+    covered = len(by_stock)
+    expected = len(stocks)
+    alignment_failures = sum(
+        int(value["alignment_failure_count"]) for value in lanes.values()
+    )
+    scalar_mismatches = sum(
+        int(value["scalar_vector_mismatch_count"])
+        for value in lanes.values()
+    )
+    marketability_underflow = sum(
+        int(value["marketability_underflow_count"])
+        for value in lanes.values()
+    )
+    failures = []
+    if covered + missing + conflicting != expected:
+        failures.append("quote_metadata_reconciliation_mismatch")
+    if missing:
+        failures.append("quote_metadata_missing")
+    if conflicting:
+        failures.append("quote_metadata_conflicting")
+    if alignment_failures:
+        failures.append("tick_alignment_failure")
+    if scalar_mismatches:
+        failures.append("scalar_vector_tick_mismatch")
+    if marketability_underflow:
+        failures.append("marketability_underflow")
+    return {
+        "quote_tick_contract": {
+            "schema_version": "formal_quote_tick_contract_telemetry_v1",
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "expected_stock_count": expected,
+            "metadata_covered_count": covered,
+            "metadata_missing_count": missing,
+            "metadata_conflicting_count": conflicting,
+            "metadata_reconciled": (
+                covered + missing + conflicting == expected
+            ),
+            "quote_metadata_schema_versions": sorted(metadata_schemas),
+            "quote_metadata_hashes": sorted(quote_hashes),
+            "quote_rule_sha256": sorted(quote_rules),
+            "raw_units_per_tick": sorted(raw_units),
+            "rule_hit_count": covered,
+            "rule_uncovered_count": missing + conflicting,
+            "alignment_failure_count": alignment_failures,
+            "marketability_underflow_count": marketability_underflow,
+            "scalar_vector_mismatch_count": scalar_mismatches,
+            "failures": failures,
+            "status": "passed" if not failures else "failed",
+        },
+        "price_distance_histograms": lanes,
+        "price_tick_telemetry_by_stock": dict(sorted(by_stock.items())),
+        "ordinary_lane_count": ordinary_lane_count,
+        "special_or_marketable_lane_count": special_lane_count,
+        "unclassified_lane_count": unclassified_lane_count,
+    }
+
+
 def _aggregate_pair_candidate_telemetry(
     stocks: Sequence[Mapping[str, object]],
     *,
@@ -863,7 +1042,9 @@ def _aggregate_pair_candidate_telemetry(
         }
         for stock in stocks
     }
+    price_tick = _aggregate_price_tick_telemetry(stocks)
     payload = {
+        **price_tick,
         "pair_stream_telemetry_enabled": all(
             bool(stock.get("pair_stream_telemetry_enabled", False))
             for stock in stocks
@@ -1648,6 +1829,67 @@ def _engine_phase(phase: str) -> str:
     return token
 
 
+def _load_quote_tick_daily_validations(
+    universe: pd.DataFrame,
+    requested_dates: Sequence[str],
+    *,
+    required: bool,
+    loader: (
+        Callable[
+            [pd.DataFrame, Sequence[str]],
+            Mapping[str, Mapping[str, object]],
+        ]
+        | None
+    ),
+) -> dict[str, dict[str, object]]:
+    if not required:
+        return {}
+    if loader is None:
+        from .formal_quote_tick_evidence import (
+            build_formal_quote_tick_daily_validations,
+        )
+
+        loader = build_formal_quote_tick_daily_validations
+    raw = loader(universe.copy(), tuple(requested_dates))
+    if not isinstance(raw, Mapping):
+        raise TypeError("quote tick validation loader must return a mapping")
+    expected_dates = tuple(sorted(dict.fromkeys(str(day) for day in requested_dates)))
+    if set(raw) != set(expected_dates):
+        raise ValueError(
+            "quote tick daily validation dates differ from formal run dates"
+        )
+    payloads: dict[str, dict[str, object]] = {}
+    for day in expected_dates:
+        value = raw[day]
+        if not isinstance(value, Mapping):
+            raise TypeError(
+                f"quote tick daily validation must be a mapping for {day}"
+            )
+        payload = dict(value)
+        expected_stock_count = int(
+            universe.loc[universe["date"].eq(day), "code"].nunique()
+        )
+        if (
+            payload.get("schema_version")
+            != "formal_quote_tick_daily_validation_v1"
+            or payload.get("price_unit_semantics")
+            != "normalized_quote_tick_v1"
+            or payload.get("status") != "passed"
+            or int(payload.get("expected_stock_count", -1))
+            != expected_stock_count
+            or len(str(payload.get("validation_hash", ""))) != 64
+            or any(
+                character not in "0123456789abcdef"
+                for character in str(payload.get("validation_hash", ""))
+            )
+        ):
+            raise ValueError(
+                f"quote tick daily validation did not pass its formal contract: {day}"
+            )
+        payloads[day] = payload
+    return payloads
+
+
 def run_formal_panel(
     cfg: BenchConfig,
     *,
@@ -1684,6 +1926,14 @@ def run_formal_panel(
     profile_output: str | Path | None = None,
     candidate_gate_config: CandidateGateConfig | None = None,
     frozen_gate_bundle_hash: str = "",
+    require_quote_tick_daily_validation: bool = False,
+    quote_tick_validation_loader: (
+        Callable[
+            [pd.DataFrame, Sequence[str]],
+            Mapping[str, Mapping[str, object]],
+        ]
+        | None
+    ) = None,
 ) -> FormalPanelRun:
     """Run missing whole-day shards with one explicit SZSE plan per date."""
 
@@ -1848,6 +2098,12 @@ def run_formal_panel(
     )
     if requested_code_filter is not None:
         universe = universe[universe["code"].isin(requested_code_filter)].copy()
+    quote_tick_daily_validations = _load_quote_tick_daily_validations(
+        universe,
+        requested_dates,
+        required=bool(require_quote_tick_daily_validation),
+        loader=quote_tick_validation_loader,
+    )
 
     formal_columns = tuple(current_engine.formal_columns)
     if not formal_columns or len(formal_columns) != len(set(formal_columns)):
@@ -1917,6 +2173,15 @@ def run_formal_panel(
             "telemetry": telemetry,
             "availability": availability,
             "availability_manifest": availability_manifest,
+            **(
+                {
+                    "quote_tick_daily_validation": (
+                        quote_tick_daily_validations[day]
+                    )
+                }
+                if day in quote_tick_daily_validations
+                else {}
+            ),
         }
     day_universe_prepare_seconds = (
         time.perf_counter() - universe_prepare_started
@@ -2634,6 +2899,15 @@ def run_formal_panel(
             "skipped_specification_count": sum(
                 counts.get("skipped", 0) for counts in factor_counts.values()
             ),
+            **(
+                {
+                    "quote_tick_daily_validation": context[
+                        "quote_tick_daily_validation"
+                    ]
+                }
+                if "quote_tick_daily_validation" in context
+                else {}
+            ),
             **_aggregate_pair_candidate_telemetry(
                 pair_candidate_stocks,
                 calibration_sweep_only=phase == "calibration",
@@ -2729,6 +3003,14 @@ def run_formal_windows(
     profile_code: str = "",
     profile_date: str = "",
     profile_output: str | Path | None = None,
+    require_quote_tick_daily_validation: bool = False,
+    quote_tick_validation_loader: (
+        Callable[
+            [pd.DataFrame, Sequence[str]],
+            Mapping[str, Mapping[str, object]],
+        ]
+        | None
+    ) = None,
 ) -> FormalMultiWindowRun:
     """Build multiple formal windows from one extracted stock-day slice.
 
@@ -3066,6 +3348,12 @@ def run_formal_windows(
     )
     if requested_code_filter is not None:
         universe = universe[universe["code"].isin(requested_code_filter)].copy()
+    quote_tick_daily_validations = _load_quote_tick_daily_validations(
+        universe,
+        requested_dates,
+        required=bool(require_quote_tick_daily_validation),
+        loader=quote_tick_validation_loader,
+    )
 
     contexts: dict[str, dict[str, dict[str, object]]] = {
         window.window_id: {} for window in windows
@@ -3156,6 +3444,15 @@ def run_formal_windows(
                 "telemetry": telemetry,
                 "availability": availability,
                 "availability_manifest": availability_manifest,
+                **(
+                    {
+                        "quote_tick_daily_validation": (
+                            quote_tick_daily_validations[day]
+                        )
+                    }
+                    if day in quote_tick_daily_validations
+                    else {}
+                ),
             }
         for label_spec in active_label_specs:
             family_id = label_spec.family_id
@@ -4397,6 +4694,15 @@ def _finalize_formal_day(
         ),
         "skipped_specification_count": sum(
             counts.get("skipped", 0) for counts in factor_counts.values()
+        ),
+        **(
+            {
+                "quote_tick_daily_validation": context[
+                    "quote_tick_daily_validation"
+                ]
+            }
+            if "quote_tick_daily_validation" in context
+            else {}
         ),
         **_aggregate_pair_candidate_telemetry(
             pair_candidate_stocks,

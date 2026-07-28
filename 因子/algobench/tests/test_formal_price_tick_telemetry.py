@@ -36,6 +36,8 @@ def test_telemetry_reconciles_checked_observable_and_histogram_rows() -> None:
     assert sum(payload["normalized_tick_distance_histogram"].values()) == 4
     assert payload["normalized_tick_distance_histogram"]["1"] == 1
     assert payload["normalized_tick_distance_histogram"]["11+"] == 1
+    assert payload["raw_price_distance_histogram"]["100"] == 1
+    assert payload["raw_price_distance_histogram"]["1100+"] == 1
 
 
 def test_telemetry_fails_on_alignment_or_scalar_vector_mismatch() -> None:
