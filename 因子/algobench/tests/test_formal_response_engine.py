@@ -290,41 +290,56 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
             ),
         ),
     )
+    repeated_edge_count = 257
+    single_edge_columns = {
+        "cancel_order_id": np.asarray([7], dtype=np.int64),
+        "cancel_seq": np.asarray([300], dtype=np.int64),
+        "cancel_ts": np.asarray(
+            [action.to_datetime64()],
+            dtype="datetime64[ns]",
+        ),
+        "replacement_order_id": np.asarray([3], dtype=np.int64),
+        "replacement_submit_seq": np.asarray([301], dtype=np.int64),
+        "replacement_submit_ts": np.asarray(
+            [
+                (
+                    action + pd.Timedelta(milliseconds=1)
+                ).to_datetime64()
+            ],
+            dtype="datetime64[ns]",
+        ),
+        "directed_price_change_ticks": np.asarray(
+            [1.0], dtype=np.float64
+        ),
+        "cancel_remaining_before": np.asarray(
+            [10.0], dtype=np.float64
+        ),
+        "replacement_submit_qty": np.asarray(
+            [8.0], dtype=np.float64
+        ),
+        "edge_score": np.asarray([0.8], dtype=np.float64),
+        "abs_delta_t_seconds": np.asarray(
+            [0.001], dtype=np.float64
+        ),
+        "side": np.asarray(["B"], dtype=object),
+    }
+    repeated_columns = {
+        name: np.repeat(values, repeated_edge_count)
+        for name, values in single_edge_columns.items()
+    }
+    repeated_actions = (
+        action.to_datetime64()
+        + np.arange(repeated_edge_count).astype("timedelta64[us]")
+    ).astype("datetime64[ns]")
+    repeated_columns["cancel_ts"] = repeated_actions
+    repeated_columns["replacement_submit_ts"] = (
+        repeated_actions + np.timedelta64(1, "ms")
+    )
+    repeated_columns["edge_score"] = np.linspace(
+        0.8, 0.6, repeated_edge_count, dtype=np.float64
+    )
     frame = ScoredPairArrays(
-        columns=MappingProxyType(
-            {
-                "cancel_order_id": np.asarray([7], dtype=np.int64),
-                "cancel_seq": np.asarray([300], dtype=np.int64),
-                "cancel_ts": np.asarray(
-                    [action.to_datetime64()],
-                    dtype="datetime64[ns]",
-                ),
-                "replacement_order_id": np.asarray([3], dtype=np.int64),
-                "replacement_submit_seq": np.asarray([301], dtype=np.int64),
-                "replacement_submit_ts": np.asarray(
-                    [
-                        (
-                            action + pd.Timedelta(milliseconds=1)
-                        ).to_datetime64()
-                    ],
-                    dtype="datetime64[ns]",
-                ),
-                "directed_price_change_ticks": np.asarray(
-                    [1.0], dtype=np.float64
-                ),
-                "cancel_remaining_before": np.asarray(
-                    [10.0], dtype=np.float64
-                ),
-                "replacement_submit_qty": np.asarray(
-                    [8.0], dtype=np.float64
-                ),
-                "edge_score": np.asarray([0.8], dtype=np.float64),
-                "abs_delta_t_seconds": np.asarray(
-                    [0.001], dtype=np.float64
-                ),
-                "side": np.asarray(["B"], dtype=object),
-            }
-        )
+        columns=MappingProxyType(repeated_columns)
     )
     evaluator = ResponseBatchEvaluator(
         context=context,
@@ -380,7 +395,19 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         actual.source_labels[int(actual.response_source_code[0])]
         == expected[2]
     )
-    assert evaluator.telemetry()["response_time_weighted_range_queries"] == 1
+    assert (
+        evaluator.telemetry()["response_time_weighted_range_queries"]
+        > 0
+    )
+    assert (
+        evaluator.telemetry()["response_time_weighted_range_queries"]
+        <= repeated_edge_count
+    )
+    assert evaluator.telemetry()["response_time_weighted_batch_queries"] == 1
+    assert (
+        evaluator.telemetry()["response_time_weighted_batch_edges"]
+        == repeated_edge_count
+    )
     assert (
         evaluator.telemetry()["response_time_weighted_range_fallbacks"]
         == 0
@@ -393,7 +420,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     )
     assert (
         evaluator.telemetry()["response_block_impacts_scanned"]
-        < event_count
+        <= repeated_edge_count
     )
     assert (
         evaluator.telemetry()["response_block_impacts_scanned"]
