@@ -2883,7 +2883,7 @@ def _candidate_record_batch(
         pa.array(candidate_gate_hash, type=pa.string()),
     ]
     batch = pa.RecordBatch.from_arrays(
-        arrays,
+        [_record_batch_array(value) for value in arrays],
         schema=PAIR_CANDIDATE_ARROW_SCHEMA_V4,
     )
     return _CandidateBatchResult(
@@ -2947,6 +2947,20 @@ def _empty_v3_record_batch() -> pa.RecordBatch:
         [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V4],
         schema=PAIR_CANDIDATE_ARROW_SCHEMA_V4,
     )
+
+
+def _record_batch_array(
+    value: pa.Array | pa.ChunkedArray,
+) -> pa.Array:
+    """Collapse Arrow-backed pandas results before RecordBatch construction."""
+
+    if isinstance(value, pa.ChunkedArray):
+        value = value.combine_chunks()
+    if not isinstance(value, pa.Array):
+        raise TypeError(
+            "pair candidate encoding did not produce an Arrow Array"
+        )
+    return value
 
 
 def build_pair_candidate_store(

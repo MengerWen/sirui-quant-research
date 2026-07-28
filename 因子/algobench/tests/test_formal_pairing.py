@@ -10,6 +10,7 @@ import pytest
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
+    _record_batch_array,
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_BASE_COLUMNS_V2,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -32,6 +33,19 @@ from _formal_pairing_reference import REFERENCE_COLUMNS
 
 DAY = "2024-01-02"
 RAW_UNITS_PER_TICK = 100
+
+
+def test_record_batch_array_collapses_arrow_backed_chunks() -> None:
+    value = _record_batch_array(
+        pa.chunked_array(
+            [pa.array([1.0]), pa.array([2.0])],
+            type=pa.float64(),
+        )
+    )
+
+    assert isinstance(value, pa.Array)
+    assert value.to_pylist() == [1.0, 2.0]
+    assert pa.RecordBatch.from_arrays([value], names=["value"]).num_rows == 2
 
 
 def _ts(value: str) -> pd.Timestamp:
