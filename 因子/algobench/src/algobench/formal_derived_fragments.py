@@ -257,13 +257,18 @@ class GateCalibrationCandidateSink(PairCandidateSink):
     def consume_view(self, view: PairCandidateBatchView) -> None:
         if self._writer is None:
             raise RuntimeError("gate calibration sink is not active")
-        arrays = [
-            _gate_projected_array(
-                view.array(field.name),
-                field.type,
-            )
-            for field in GATE_CALIBRATION_ARROW_SCHEMA
-        ]
+        arrays: list[pa.Array] = []
+        for field in GATE_CALIBRATION_ARROW_SCHEMA:
+            try:
+                values = view.array(field.name)
+                arrays.append(
+                    _gate_projected_array(values, field.type)
+                )
+            except Exception as exc:
+                raise TypeError(
+                    "gate calibration projection failed for "
+                    f"column={field.name!r}"
+                ) from exc
         projected = pa.RecordBatch.from_arrays(
             arrays,
             schema=GATE_CALIBRATION_ARROW_SCHEMA,

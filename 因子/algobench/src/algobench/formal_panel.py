@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import threading
 import time
+import traceback
 from types import MappingProxyType
 from typing import Callable, Mapping, Sequence
 from uuid import uuid4
@@ -1434,18 +1435,22 @@ class FormalPanelConsumer:
             if pair_execution.create_calibration_sink
             else None
         )
-        result = engine.run_stock_day(
-            events,
-            code=item.code,
-            date=item.date,
-            historical_baselines=historical_baselines,
-            pair_candidate_staging_path=pair_target,
-            pair_candidate_sinks=tuple(
-                sink
-                for sink in (calibration_sink, gate_calibration_sink)
-                if sink is not None
-            ),
-        )
+        try:
+            result = engine.run_stock_day(
+                events,
+                code=item.code,
+                date=item.date,
+                historical_baselines=historical_baselines,
+                pair_candidate_staging_path=pair_target,
+                pair_candidate_sinks=tuple(
+                    sink
+                    for sink in (calibration_sink, gate_calibration_sink)
+                    if sink is not None
+                ),
+            )
+        except BaseException:
+            traceback.print_exc()
+            raise
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
         persist_full_pairs = pair_execution.persist_full_pairs
