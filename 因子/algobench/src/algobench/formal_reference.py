@@ -116,7 +116,7 @@ def load_formal_dates(
         start_date=start,
         end_date=end,
     )
-    dates = calendar["date"].map(_cached_date)
+    dates = _date_series(calendar["date"])
     if dates.eq("").any():
         raise FormalReferenceError("accepted L1 trading_calendar contains invalid dates")
     if dates.duplicated().any():
@@ -224,7 +224,7 @@ def load_formal_universe(
         end_date=requested[-1],
     )
     st_status["code"] = st_status["code"].astype("string").str.strip()
-    st_status["date"] = st_status["date"].map(_cached_date)
+    st_status["date"] = _date_series(st_status["date"])
     st_status = st_status[
         st_status["date"].isin(requested)
         & st_status["code"].str.fullmatch(r"[03]\d{5}", na=False)
@@ -277,7 +277,7 @@ def load_formal_turnover(
         end_date=end,
     )
     frame["code"] = frame["code"].astype("string").str.zfill(6)
-    frame["date"] = frame["date"].map(_cached_date)
+    frame["date"] = _date_series(frame["date"])
     return frame.loc[frame["date"].between(start, end)].reset_index(drop=True)
 
 
@@ -299,7 +299,7 @@ def load_formal_tradability(
         end_date=end,
     )
     frame["code"] = frame["code"].astype("string").str.zfill(6)
-    frame["date"] = frame["date"].map(_cached_date)
+    frame["date"] = _date_series(frame["date"])
     return frame.loc[frame["date"].between(start, end)].reset_index(drop=True)
 
 
@@ -485,3 +485,10 @@ def _cached_date(value: object) -> str:
         return ""
     parsed = pd.to_datetime(value, errors="coerce")
     return "" if pd.isna(parsed) else parsed.date().isoformat()
+
+
+def _date_series(values: pd.Series) -> pd.Series:
+    """Canonicalize one date column without per-row parser dispatch."""
+
+    parsed = pd.to_datetime(values, errors="coerce")
+    return parsed.dt.strftime("%Y-%m-%d").fillna("")

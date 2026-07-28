@@ -60,6 +60,20 @@ TRANSFORM_PAIR_LOGICS = frozenset(
     }
 )
 
+BOUNDED_GROUP_COLUMNS = (
+    "cancel_order_id",
+    "cancel_seq",
+    "cancel_ts",
+    "cancel_event_qty",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "replacement_submit_qty",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+    "time_similarity",
+    "price_similarity",
+)
+
 
 @dataclass(frozen=True, order=True)
 class PairScoreSignature:
@@ -441,7 +455,12 @@ class _BoundedGroupReducer:
     def consume(self, frame: pd.DataFrame) -> None:
         if frame.empty:
             return
-        with_ordinal = frame.copy()
+        missing = sorted(set(BOUNDED_GROUP_COLUMNS) - set(frame.columns))
+        if missing:
+            raise KeyError(
+                f"bounded pair group frame missing columns: {missing}"
+            )
+        with_ordinal = frame.loc[:, BOUNDED_GROUP_COLUMNS].copy()
         with_ordinal[self._ORDINAL_COLUMN] = np.arange(
             self._next_ordinal,
             self._next_ordinal + len(frame),
@@ -574,22 +593,43 @@ def _new_component_state(first_seen: int) -> dict[str, object]:
 class _BurstReducer:
     def __init__(self, spec: BurstReductionSpec) -> None:
         self.spec = spec
-        self.parent: dict[tuple[object, ...], tuple[object, ...]] = {}
-        self.states: dict[tuple[object, ...], dict[str, object]] = {}
+        self.parent: list[int] = []
+        self.cancel_nodes: dict[tuple[int, int], int] = {}
+        self.replacement_nodes: dict[int, int] = {}
+        self.states: dict[int, dict[str, object]] = {}
         self.edge_number = 0
 
-    def _find(self, node: tuple[object, ...]) -> tuple[object, ...]:
-        if node not in self.parent:
-            self.parent[node] = node
-            self.states[node] = _new_component_state(self.edge_number)
+    def _new_node(self) -> int:
+        node = len(self.parent)
+        self.parent.append(node)
+        self.states[node] = _new_component_state(self.edge_number)
+        return node
+
+    def _cancel_node(self, order_id: int, cancel_seq: int) -> int:
+        key = (int(order_id), int(cancel_seq))
+        node = self.cancel_nodes.get(key)
+        if node is None:
+            node = self._new_node()
+            self.cancel_nodes[key] = node
+        return node
+
+    def _replacement_node(self, order_id: int) -> int:
+        key = int(order_id)
+        node = self.replacement_nodes.get(key)
+        if node is None:
+            node = self._new_node()
+            self.replacement_nodes[key] = node
+        return node
+
+    def _find(self, node: int) -> int:
         while self.parent[node] != node:
             self.parent[node] = self.parent[self.parent[node]]
             node = self.parent[node]
         return node
 
     def _union(
-        self, left: tuple[object, ...], right: tuple[object, ...]
-    ) -> tuple[object, ...]:
+        self, left: int, right: int
+    ) -> int:
         roots = self._find(left), self._find(right)
         if roots[0] == roots[1]:
             return roots[0]
@@ -622,37 +662,87 @@ class _BurstReducer:
 
     def consume(self, frame: pd.DataFrame) -> None:
         horizon_multiplier = (-math.log(0.01)) ** (1.0 / self.spec.signature.p)
-        close = frame.loc[
-            pd.to_numeric(frame["abs_delta_t_seconds"], errors="coerce").le(
-                self.spec.signature.theta_wall_seconds * horizon_multiplier
+        delta_time = pd.to_numeric(
+            frame["abs_delta_t_seconds"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        delta_events = pd.to_numeric(
+            frame["abs_delta_event_count"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        positions = np.flatnonzero(
+            (delta_time <= self.spec.signature.theta_wall_seconds * horizon_multiplier)
+            & (
+                delta_events
+                <= self.spec.signature.theta_events * horizon_multiplier
             )
-            & pd.to_numeric(
-                frame["abs_delta_event_count"], errors="coerce"
-            ).le(self.spec.signature.theta_events * horizon_multiplier)
-        ]
-        for row in close.itertuples(index=False):
-            cancel_key = ("c", int(row.cancel_order_id), int(row.cancel_seq))
-            replacement_key = ("r", int(row.replacement_order_id))
-            root = self._union(cancel_key, replacement_key)
+        )
+        if not len(positions):
+            return
+        cancel_ids = frame["cancel_order_id"].to_numpy(
+            dtype=np.int64,
+            copy=False,
+        )
+        cancel_sequences = frame["cancel_seq"].to_numpy(
+            dtype=np.int64,
+            copy=False,
+        )
+        replacement_ids = frame["replacement_order_id"].to_numpy(
+            dtype=np.int64,
+            copy=False,
+        )
+        time_similarity = frame["time_similarity"].to_numpy(
+            dtype=np.float64,
+            copy=False,
+        )
+        price_similarity = frame["price_similarity"].to_numpy(
+            dtype=np.float64,
+            copy=False,
+        )
+        cancel_quantities = frame["cancel_event_qty"].to_numpy(
+            dtype=np.float64,
+            copy=False,
+        )
+        replacement_quantities = frame["replacement_submit_qty"].to_numpy(
+            dtype=np.float64,
+            copy=False,
+        )
+        cancel_timestamps = frame["cancel_ts"].to_numpy(copy=False)
+        for position in positions:
+            cancel_id = int(cancel_ids[position])
+            cancel_seq = int(cancel_sequences[position])
+            replacement_id = int(replacement_ids[position])
+            root = self._union(
+                self._cancel_node(cancel_id, cancel_seq),
+                self._replacement_node(replacement_id),
+            )
             state = self.states[root]
-            _update_geometric(state, "time", row.time_similarity)
-            _update_geometric(state, "price", row.price_similarity)
+            _update_geometric(
+                state,
+                "time",
+                time_similarity[position],
+            )
+            _update_geometric(
+                state,
+                "price",
+                price_similarity[position],
+            )
             cancels, replacements = state["cancels"], state["replacements"]
             assert isinstance(cancels, dict) and isinstance(replacements, dict)
             cancels.setdefault(
-                (int(row.cancel_order_id), int(row.cancel_seq)),
+                (cancel_id, cancel_seq),
                 (
                     self.edge_number,
-                    int(row.cancel_order_id),
-                    float(row.cancel_event_qty),
-                    pd.Timestamp(row.cancel_ts),
+                    cancel_id,
+                    float(cancel_quantities[position]),
+                    pd.Timestamp(cancel_timestamps[position]),
                 ),
             )
             replacements.setdefault(
-                int(row.replacement_order_id),
+                replacement_id,
                 (
                     self.edge_number,
-                    float(row.replacement_submit_qty),
+                    float(replacement_quantities[position]),
                 ),
             )
             self.edge_number += 1

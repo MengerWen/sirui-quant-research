@@ -64,6 +64,7 @@ from .formal_scoring_workspace import (
 )
 from .formal_pair_reducers import (
     _BoundedGroupView,
+    BOUNDED_GROUP_COLUMNS,
     BurstReductionSpec,
     GroupReductionSpec,
     PairReductionResult,
@@ -244,10 +245,15 @@ def score_cancel_presence(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
     del params
-    return _row_scores(
+    values, valid = _non_negative_values(
+        artifacts.lifecycle["cancelled_qty"]
+    )
+    scores = np.full(len(values), np.nan, dtype=np.float64)
+    scores[valid] = (values[valid] > 0.0).astype(np.float64)
+    return _lifecycle_score_series(
         artifacts,
         "cancel_presence",
-        lambda row: _indicator_positive(row.cancelled_qty),
+        scores,
     )
 
 
@@ -255,61 +261,96 @@ def score_cancel_fraction(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
     del params
-    return _row_scores(
+    values, valid = _fraction_values(
+        artifacts.lifecycle["cancel_ratio"]
+    )
+    scores = np.full(len(values), np.nan, dtype=np.float64)
+    scores[valid] = values[valid]
+    return _lifecycle_score_series(
         artifacts,
         "cancel_fraction",
-        lambda row: _fraction(row.cancel_ratio),
+        scores,
     )
 
 
 def score_cancel_urgency(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    def score(row: object) -> float:
-        cancel_fraction = _fraction(row.cancel_ratio)
-        if math.isnan(cancel_fraction):
-            return math.nan
-        if cancel_fraction == 0.0:
-            return 0.0
-        kernel = _hybrid_kernel(
-            row.submit_ts,
-            row.first_cancel_ts,
-            row.submit_seq,
-            row.first_cancel_seq,
-            params,
-        )
-        return cancel_fraction * kernel
-
-    return _row_scores(artifacts, "cancel_urgency", score)
+    lifecycle = artifacts.lifecycle
+    cancel_fraction, valid_fraction = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid_fraction & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid_fraction & ~zero
+    kernels = _hybrid_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        lifecycle["submit_seq"],
+        lifecycle["first_cancel_seq"],
+        params,
+    )
+    scores[active] = cancel_fraction[active] * kernels[active]
+    return _lifecycle_score_series(artifacts, "cancel_urgency", scores)
 
 
 def score_subhuman_latency_cancel(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    def score(row: object) -> float:
-        cancel_fraction = _fraction(row.cancel_ratio)
-        if math.isnan(cancel_fraction):
-            return math.nan
-        if cancel_fraction == 0.0:
-            return 0.0
-        distance = wall_time_distance(row.submit_ts, row.first_cancel_ts)
-        kernel = stretched_exponential_kernel(
-            distance,
-            theta=params.theta_wall_seconds,
-            p=params.p,
-        )
-        return cancel_fraction * kernel
-
-    return _row_scores(artifacts, "subhuman_latency_cancel", score)
+    lifecycle = artifacts.lifecycle
+    cancel_fraction, valid_fraction = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid_fraction & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid_fraction & ~zero
+    kernels = _wall_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        theta=params.theta_wall_seconds,
+        p=params.p,
+    )
+    scores[active] = cancel_fraction[active] * kernels[active]
+    return _lifecycle_score_series(
+        artifacts,
+        "subhuman_latency_cancel",
+        scores,
+    )
 
 
 def score_fleeting_unfilled(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
-    return _row_scores(
+    lifecycle = artifacts.lifecycle
+    cancel_fraction, valid_cancel = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    fill_fraction, valid_fill = _fraction_values(
+        lifecycle["fill_ratio"]
+    )
+    valid = valid_cancel & valid_fill
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid & ~zero
+    kernels = _hybrid_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        lifecycle["submit_seq"],
+        lifecycle["first_cancel_seq"],
+        params,
+    )
+    scores[active] = (
+        kernels[active]
+        * cancel_fraction[active]
+        * (1.0 - fill_fraction[active])
+    )
+    return _lifecycle_score_series(
         artifacts,
         "fleeting_unfilled",
-        lambda row: _fleeting_score(row, params),
+        scores,
     )
 
 
@@ -3615,40 +3656,56 @@ def _best_split_group_view(
         tuple[tuple[int, ...], float, pd.Timestamp, str]
     ] = []
     start_size = max(int(minimum_size), 1)
+    theta_qty = params_or_positive(params.theta_qty, "theta_qty")
     for key, start, end in groups.iter_slices():
-        best: tuple[
-            tuple[int, ...], float, pd.Timestamp, str
-        ] | None = None
-        for size in range(start_size, end - start + 1):
-            stop = start + size
-            score = _reallocation_group_score_arrays(
-                time_similarity[start:stop],
-                price_similarity[start:stop],
-                total_new=float(
-                    replacement_quantities[start:stop].sum()
-                ),
-                total_cancel=float(cancel_quantities[start]),
-                theta_qty=params.theta_qty,
+        length = end - start
+        time_prefix = _geometric_mean_prefix_exact(
+            time_similarity[start:end]
+        )
+        price_prefix = _geometric_mean_prefix_exact(
+            price_similarity[start:end]
+        )
+        total_new = 0.0
+        best_score = -math.inf
+        best_size = 0
+        for offset in range(length):
+            total_new += float(replacement_quantities[start + offset])
+            size = offset + 1
+            if size < start_size:
+                continue
+            quantity_score = math.exp(
+                -abs(
+                    math.log(
+                        (total_new + 1e-12)
+                        / (float(cancel_quantities[start]) + 1e-12)
+                    )
+                )
+                / theta_qty
+            )
+            score = _geometric_mean_three_exact(
+                float(time_prefix[offset]),
+                quantity_score,
+                float(price_prefix[offset]),
             )
             if math.isnan(score):
                 continue
+            if score > best_score:
+                best_score = score
+                best_size = size
+        if best_size:
+            stop = start + best_size
             order_ids = (
                 int(key[0]),
-                *(
-                    int(value)
-                    for value in replacement_ids[start:stop]
-                ),
+                *(int(value) for value in replacement_ids[start:stop]),
             )
-            candidate = (
-                tuple(dict.fromkeys(order_ids)),
-                score,
-                pd.Timestamp(cancel_timestamps[start]),
-                f"split:{int(key[0])}:{int(key[1])}:n={size}",
+            evidence.append(
+                (
+                    tuple(dict.fromkeys(order_ids)),
+                    best_score,
+                    pd.Timestamp(cancel_timestamps[start]),
+                    f"split:{int(key[0])}:{int(key[1])}:n={best_size}",
+                )
             )
-            if best is None or score > best[1]:
-                best = candidate
-        if best is not None:
-            evidence.append(best)
     return evidence
 
 
@@ -3677,35 +3734,56 @@ def _best_merge_group_view(
     evidence: list[
         tuple[tuple[int, ...], float, pd.Timestamp, str]
     ] = []
+    theta_qty = params_or_positive(params.theta_qty, "theta_qty")
     for key, start, end in groups.iter_slices():
-        best: tuple[
-            tuple[int, ...], float, pd.Timestamp, str
-        ] | None = None
-        for size in range(2, end - start + 1):
-            stop = start + size
-            score = _reallocation_group_score_arrays(
-                time_similarity[start:stop],
-                price_similarity[start:stop],
-                total_new=float(replacement_quantities[start]),
-                total_cancel=float(cancel_quantities[start:stop].sum()),
-                theta_qty=params.theta_qty,
+        length = end - start
+        time_prefix = _geometric_mean_prefix_exact(
+            time_similarity[start:end]
+        )
+        price_prefix = _geometric_mean_prefix_exact(
+            price_similarity[start:end]
+        )
+        total_cancel = 0.0
+        best_score = -math.inf
+        best_size = 0
+        for offset in range(length):
+            total_cancel += float(cancel_quantities[start + offset])
+            size = offset + 1
+            if size < 2:
+                continue
+            quantity_score = math.exp(
+                -abs(
+                    math.log(
+                        (float(replacement_quantities[start]) + 1e-12)
+                        / (total_cancel + 1e-12)
+                    )
+                )
+                / theta_qty
+            )
+            score = _geometric_mean_three_exact(
+                float(time_prefix[offset]),
+                quantity_score,
+                float(price_prefix[offset]),
             )
             if math.isnan(score):
                 continue
+            if score > best_score:
+                best_score = score
+                best_size = size
+        if best_size:
+            stop = start + best_size
             order_ids = (
                 *(int(value) for value in cancel_ids[start:stop]),
                 int(key[0]),
             )
-            candidate = (
-                tuple(dict.fromkeys(order_ids)),
-                score,
-                pd.Timestamp(cancel_timestamps[start:stop].max()),
-                f"merge:{int(key[0])}:n={size}",
+            evidence.append(
+                (
+                    tuple(dict.fromkeys(order_ids)),
+                    best_score,
+                    pd.Timestamp(cancel_timestamps[start:stop].max()),
+                    f"merge:{int(key[0])}:n={best_size}",
+                )
             )
-            if best is None or score > best[1]:
-                best = candidate
-        if best is not None:
-            evidence.append(best)
     return evidence
 
 
@@ -3750,6 +3828,7 @@ def _bounded_grouped_pair_edges(
             values = raw_key if isinstance(raw_key, tuple) else (raw_key,)
             key = tuple(int(value) for value in values)
             current = groups.get(key)
+            members = members.loc[:, BOUNDED_GROUP_COLUMNS]
             combined = (
                 members.copy()
                 if current is None
@@ -3997,6 +4076,30 @@ def _geometric_mean_array_exact(values: np.ndarray) -> float:
     if has_zero:
         return 0.0
     return math.exp(log_sum / count)
+
+
+def _geometric_mean_prefix_exact(values: np.ndarray) -> np.ndarray:
+    """Return every scalar-prefix geometric mean in one ordered pass."""
+
+    result = np.empty(len(values), dtype=np.float64)
+    log_sum = 0.0
+    has_zero = False
+    invalid = False
+    for position, value in enumerate(values):
+        number = float(value)
+        if not math.isfinite(number) or number < 0.0:
+            invalid = True
+        elif number == 0.0:
+            has_zero = True
+        else:
+            log_sum += math.log(number)
+        if invalid:
+            result[position] = math.nan
+        elif has_zero:
+            result[position] = 0.0
+        else:
+            result[position] = math.exp(log_sum / (position + 1))
+    return result
 
 
 def _geometric_mean_three_exact(
@@ -5895,6 +5998,139 @@ def _optional_signed(value: object) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _non_negative_values(
+    values: pd.Series,
+) -> tuple[np.ndarray, np.ndarray]:
+    numeric = pd.to_numeric(values, errors="coerce").to_numpy(
+        dtype=np.float64,
+        copy=False,
+    )
+    valid = np.isfinite(numeric) & (numeric >= 0.0)
+    return numeric, valid
+
+
+def _fraction_values(
+    values: pd.Series,
+) -> tuple[np.ndarray, np.ndarray]:
+    numeric, valid = _non_negative_values(values)
+    return numeric, valid & (numeric <= 1.0)
+
+
+def _wall_distance_values(
+    starts: pd.Series,
+    ends: pd.Series,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    start_values = pd.to_datetime(
+        starts,
+        errors="coerce",
+    ).to_numpy(dtype="datetime64[ns]", copy=False)
+    end_values = pd.to_datetime(
+        ends,
+        errors="coerce",
+    ).to_numpy(dtype="datetime64[ns]", copy=False)
+    valid = ~np.isnat(start_values) & ~np.isnat(end_values)
+    start_ns = start_values.view(np.int64)
+    end_ns = end_values.view(np.int64)
+    start_day_ns = (
+        start_values.astype("datetime64[D]")
+        .astype("datetime64[ns]")
+        .view(np.int64)
+    )
+    end_day_ns = (
+        end_values.astype("datetime64[D]")
+        .astype("datetime64[ns]")
+        .view(np.int64)
+    )
+    evidence_start_ns = 9 * 3_600_000_000_000 + 30 * 60_000_000_000
+    evidence_end_ns = 10 * 3_600_000_000_000 + 30 * 60_000_000_000
+    within = (
+        valid
+        & (start_day_ns == end_day_ns)
+        & (start_ns >= start_day_ns + evidence_start_ns)
+        & (start_ns < start_day_ns + evidence_end_ns)
+        & (end_ns >= end_day_ns + evidence_start_ns)
+        & (end_ns < end_day_ns + evidence_end_ns)
+    )
+    distance = np.abs(end_ns - start_ns).astype(np.float64) / 1_000_000_000.0
+    return distance, valid, within
+
+
+def _wall_kernel_values(
+    starts: pd.Series,
+    ends: pd.Series,
+    *,
+    theta: float,
+    p: float,
+) -> np.ndarray:
+    distance, valid, within = _wall_distance_values(starts, ends)
+    result = np.full(len(distance), np.nan, dtype=np.float64)
+    result[valid & ~within] = 0.0
+    selected = valid & within
+    result[selected] = np.exp(
+        -np.power(distance[selected] / float(theta), float(p))
+    )
+    return result
+
+
+def _hybrid_kernel_values(
+    starts: pd.Series,
+    ends: pd.Series,
+    start_sequences: pd.Series,
+    end_sequences: pd.Series,
+    params: ScoreParameters,
+) -> np.ndarray:
+    distance, valid_time, within = _wall_distance_values(starts, ends)
+    start_seq = pd.to_numeric(
+        start_sequences,
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=False)
+    end_seq = pd.to_numeric(
+        end_sequences,
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=False)
+    valid = valid_time & np.isfinite(start_seq) & np.isfinite(end_seq)
+    result = np.full(len(distance), np.nan, dtype=np.float64)
+    result[valid & ~within] = 0.0
+    selected = valid & within
+    event_distance = np.maximum(
+        np.abs(end_seq[selected] - start_seq[selected]) - 1.0,
+        0.0,
+    )
+    wall = np.exp(
+        -np.power(
+            distance[selected] / float(params.theta_wall_seconds),
+            float(params.p),
+        )
+    )
+    event = np.exp(
+        -np.power(
+            event_distance / float(params.theta_events),
+            float(params.p),
+        )
+    )
+    result[selected] = np.sqrt(wall * event)
+    return result
+
+
+def _lifecycle_score_series(
+    artifacts: SharedArtifacts,
+    name: str,
+    values: np.ndarray,
+) -> pd.Series:
+    return pd.Series(
+        np.asarray(values, dtype=np.float64),
+        index=pd.Index(
+            artifacts.lifecycle["order_id"].to_numpy(
+                dtype=np.int64,
+                copy=False,
+            ),
+            name="order_id",
+        ),
+        dtype="float64",
+        name=name,
+    )
 
 
 def _row_scores(

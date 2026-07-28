@@ -2880,21 +2880,20 @@ class ResponseBatchEvaluator:
             full_left = (query_left + size - 1) // size
             full_right = query_right // size
             full_length = full_right - full_left
+            full_power = np.full(
+                len(full_length),
+                -1,
+                dtype=np.int64,
+            )
+            has_full_blocks = full_length > 0
+            full_power[has_full_blocks] = np.floor(
+                np.log2(full_length[has_full_blocks])
+            ).astype(np.int64)
             block_winner = np.full(
                 len(edge_positions), -1, dtype=np.int64
             )
-            for power in np.unique(
-                np.floor(
-                    np.log2(full_length[full_length > 0])
-                ).astype(np.int64)
-            ):
-                mask = full_length > 0
-                mask &= (
-                    np.floor(
-                        np.log2(np.maximum(full_length, 1))
-                    ).astype(np.int64)
-                    == power
-                )
+            for power in np.unique(full_power[has_full_blocks]):
+                mask = full_power == power
                 query_positions = np.flatnonzero(mask)
                 width = 1 << int(power)
                 level = levels[int(power)][
