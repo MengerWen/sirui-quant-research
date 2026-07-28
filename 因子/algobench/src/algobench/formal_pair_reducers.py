@@ -937,6 +937,44 @@ class PairReducerSink:
                 # for unrelated signatures.  The scorer re-raises it later.
                 self._transform_errors[spec] = exc
                 self._transform_metrics[spec]["errors"] += 1
+        if (
+            response_outputs
+            and (
+                self._accepted_batch_count == 1
+                or self._accepted_batch_count % 32 == 0
+            )
+        ):
+            response_specs = tuple(
+                spec
+                for spec in self.transform_reducers
+                if _is_response_logic(spec.base_logic)
+            )
+            _emit_pair_progress(
+                immediate=True,
+                phase="response_reducers",
+                batch_index=self._accepted_batch_count,
+                accepted_pairs_total=int(self._accepted_pair_rows),
+                response_transform_seconds=float(
+                    sum(
+                        float(
+                            self._transform_metrics[spec]["seconds"]
+                        )
+                        for spec in response_specs
+                    )
+                ),
+                response_transform_edges=int(
+                    sum(
+                        int(self._transform_metrics[spec]["edges"])
+                        for spec in response_specs
+                    )
+                ),
+                response_transform_errors=int(
+                    sum(
+                        int(self._transform_metrics[spec]["errors"])
+                        for spec in response_specs
+                    )
+                ),
+            )
         if reduce_started is not None:
             self._phase_seconds["pair_score_reduce"] += (
                 time.perf_counter() - reduce_started

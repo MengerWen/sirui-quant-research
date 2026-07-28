@@ -289,51 +289,107 @@ class ResponseArrayLocalBestReducer:
             "replacement_submit_seq"
         )
         abs_delta_t = source.array("abs_delta_t_seconds")
-        for edge_position in np.flatnonzero(response.selected_mask):
-            score = float(response.edge_score[edge_position])
-            if not math.isfinite(score):
-                continue
-            anchor = self._context.cancel_prestate.position(
-                (
-                    int(cancel_ids[edge_position]),
-                    int(cancel_sequences[edge_position]),
+        edge_positions = np.flatnonzero(response.selected_mask)
+        if not len(edge_positions):
+            return
+        finite = np.isfinite(response.edge_score[edge_positions])
+        edge_positions = edge_positions[finite]
+        if not len(edge_positions):
+            return
+        anchors = self._context.cancel_prestate.positions(
+            cancel_ids[edge_positions],
+            cancel_sequences[edge_positions],
+        )
+        available = anchors >= 0
+        edge_positions = edge_positions[available]
+        anchors = anchors[available]
+        if not len(edge_positions):
+            return
+
+        candidate_scores = response.edge_score[edge_positions]
+        candidate_abs_delta_t = abs_delta_t[edge_positions]
+        candidate_replacement_sequences = replacement_sequences[
+            edge_positions
+        ]
+        candidate_replacement_ids = replacement_ids[edge_positions]
+        order = np.lexsort(
+            (
+                edge_positions,
+                candidate_replacement_ids,
+                candidate_replacement_sequences,
+                candidate_abs_delta_t,
+                -candidate_scores,
+                anchors,
+            )
+        )
+        ordered_anchors = anchors[order]
+        first_for_anchor = np.r_[
+            True,
+            ordered_anchors[1:] != ordered_anchors[:-1],
+        ]
+        winner_offsets = order[first_for_anchor]
+        winner_edges = edge_positions[winner_offsets]
+        winner_anchors = anchors[winner_offsets]
+        winner_scores = response.edge_score[winner_edges]
+        winner_abs_delta_t = abs_delta_t[winner_edges]
+        winner_replacement_sequences = replacement_sequences[winner_edges]
+        winner_replacement_ids = replacement_ids[winner_edges]
+
+        current_scores = self._score[winner_anchors]
+        current_abs_delta_t = self._abs_delta_t[winner_anchors]
+        current_replacement_sequences = self._replacement_seq[
+            winner_anchors
+        ]
+        current_replacement_ids = self._replacement_id[winner_anchors]
+        same_score = winner_scores == current_scores
+        same_time = same_score & (
+            winner_abs_delta_t == current_abs_delta_t
+        )
+        same_sequence = same_time & (
+            winner_replacement_sequences
+            == current_replacement_sequences
+        )
+        better = (
+            (winner_scores > current_scores)
+            | (
+                same_score
+                & (winner_abs_delta_t < current_abs_delta_t)
+            )
+            | (
+                same_time
+                & (
+                    winner_replacement_sequences
+                    < current_replacement_sequences
                 )
             )
-            if anchor is None:
-                continue
-            candidate = (
-                score,
-                -float(abs_delta_t[edge_position]),
-                -int(replacement_sequences[edge_position]),
-                -int(replacement_ids[edge_position]),
+            | (
+                same_sequence
+                & (winner_replacement_ids < current_replacement_ids)
             )
-            existing = (
-                float(self._score[anchor]),
-                -float(self._abs_delta_t[anchor]),
-                -int(self._replacement_seq[anchor]),
-                -int(self._replacement_id[anchor]),
-            )
-            if candidate <= existing:
-                continue
-            self._score[anchor] = score
-            self._abs_delta_t[anchor] = float(
-                abs_delta_t[edge_position]
-            )
-            self._replacement_seq[anchor] = int(
-                replacement_sequences[edge_position]
-            )
-            self._replacement_id[anchor] = int(
-                replacement_ids[edge_position]
-            )
-            self._populated[anchor] = True
-            self._response_action_ts_ns[anchor] = int(
-                response.response_action_ts_ns[edge_position]
-            )
-            self._response_source_code[anchor] = int(
-                response.response_source_code[edge_position]
-            )
-            for name, values in source.columns.items():
-                self._winner_columns[name][anchor] = values[edge_position]
+        )
+        if not np.any(better):
+            return
+        winner_edges = winner_edges[better]
+        winner_anchors = winner_anchors[better]
+        self._score[winner_anchors] = response.edge_score[winner_edges]
+        self._abs_delta_t[winner_anchors] = abs_delta_t[winner_edges]
+        self._replacement_seq[winner_anchors] = replacement_sequences[
+            winner_edges
+        ]
+        self._replacement_id[winner_anchors] = replacement_ids[
+            winner_edges
+        ]
+        self._populated[winner_anchors] = True
+        self._response_action_ts_ns[winner_anchors] = (
+            response.response_action_ts_ns[winner_edges]
+        )
+        self._response_source_code[winner_anchors] = (
+            response.response_source_code[winner_edges]
+        )
+        for name, values in source.columns.items():
+            self._winner_columns[name][winner_anchors] = values[
+                winner_edges
+            ]
 
     def finish(self, *, stats: object) -> pd.DataFrame:
         del stats
@@ -882,6 +938,7 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
 class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
     order_ids: np.ndarray
     sequences: np.ndarray
+    key_values: np.ndarray
     columns: Mapping[str, np.ndarray]
 
     @classmethod
@@ -894,6 +951,15 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
             return cls(
                 order_ids=_readonly(np.empty(0, dtype=np.int64)),
                 sequences=_readonly(np.empty(0, dtype=np.int64)),
+                key_values=_readonly(
+                    np.empty(
+                        0,
+                        dtype=[
+                            ("order_id", np.int64),
+                            ("sequence", np.int64),
+                        ],
+                    )
+                ),
                 columns=MappingProxyType({}),
             )
         selected = frame.loc[
@@ -921,9 +987,19 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
                 for name in selected.columns
             }
         )
+        key_values = np.empty(
+            len(order),
+            dtype=[
+                ("order_id", np.int64),
+                ("sequence", np.int64),
+            ],
+        )
+        key_values["order_id"] = ordered_ids
+        key_values["sequence"] = ordered_sequences
         return cls(
             order_ids=ordered_ids,
             sequences=ordered_sequences,
+            key_values=_readonly(key_values),
             columns=columns,
         )
 
@@ -944,6 +1020,42 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
         if position >= right or int(self.sequences[position]) != sequence:
             return None
         return position
+
+    def positions(
+        self,
+        order_ids: np.ndarray,
+        sequences: np.ndarray,
+    ) -> np.ndarray:
+        """Return exact row positions for vectorized cancel identities."""
+
+        query_order_ids = np.asarray(order_ids, dtype=np.int64)
+        query_sequences = np.asarray(sequences, dtype=np.int64)
+        if query_order_ids.shape != query_sequences.shape:
+            raise ValueError(
+                "cancel order-id and sequence arrays have different shapes"
+            )
+        queries = np.empty(
+            query_order_ids.shape,
+            dtype=self.key_values.dtype,
+        )
+        queries["order_id"] = query_order_ids
+        queries["sequence"] = query_sequences
+        offsets = np.searchsorted(self.key_values, queries)
+        result = np.full(query_order_ids.shape, -1, dtype=np.int64)
+        available = offsets < len(self.key_values)
+        if not np.any(available):
+            return result
+        available_positions = np.flatnonzero(available)
+        available_offsets = offsets[available]
+        matches = (
+            self.key_values[available_offsets]
+            == queries[available]
+        )
+        if np.any(matches):
+            result[available_positions[matches]] = available_offsets[
+                matches
+            ]
+        return result
 
     def get(
         self,
@@ -977,6 +1089,7 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
         return int(
             self.order_ids.nbytes
             + self.sequences.nbytes
+            + self.key_values.nbytes
             + sum(array.nbytes for array in self.columns.values())
         )
 

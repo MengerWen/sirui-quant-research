@@ -913,3 +913,68 @@ def test_response_array_reducer_materializes_only_bounded_winners():
         "own_bbo_aggressive",
         "own_bbo_aggressive",
     ]
+
+
+def test_response_array_reducer_vectorizes_anchor_lookup_and_tie_breaks():
+    context = build_pair_stock_context(_empty_artifacts())
+    positions = context.cancel_prestate.positions(
+        np.asarray([7, 3, 999], dtype=np.int64),
+        np.asarray([71, 31, 1], dtype=np.int64),
+    )
+    assert positions.tolist() == [1, 0, -1]
+
+    source = ScoredPairArrays(
+        columns=MappingProxyType(
+            {
+                "cancel_order_id": np.asarray(
+                    [7, 7, 7, 7, 3, 999], dtype=np.int64
+                ),
+                "cancel_seq": np.asarray(
+                    [71, 71, 71, 71, 31, 1], dtype=np.int64
+                ),
+                "replacement_order_id": np.asarray(
+                    [9, 10, 11, 8, 4, 1000], dtype=np.int64
+                ),
+                "replacement_submit_seq": np.asarray(
+                    [80, 82, 81, 81, 32, 2], dtype=np.int64
+                ),
+                "abs_delta_t_seconds": np.asarray(
+                    [0.4, 0.2, 0.2, 0.2, 0.1, 0.1],
+                    dtype=np.float64,
+                ),
+                "sequence_mode": np.asarray(
+                    ["cancel_first"] * 6, dtype=object
+                ),
+                "edge_score": np.asarray(
+                    [0.9, 0.8, 0.7, 0.6, 0.5, 0.4],
+                    dtype=np.float64,
+                ),
+                "winner_marker": np.asarray(
+                    ["score", "time", "sequence", "id", "other", "missing"],
+                    dtype=object,
+                ),
+            }
+        )
+    )
+    response = ResponseScoreBatch(
+        cancel_order_id=source.array("cancel_order_id"),
+        replacement_order_id=source.array("replacement_order_id"),
+        edge_score=np.asarray(
+            [0.6, 0.6, 0.6, 0.6, 0.7, 0.9],
+            dtype=np.float64,
+        ),
+        response_action_ts_ns=np.arange(6, dtype=np.int64),
+        response_source_code=np.zeros(6, dtype=np.int32),
+        selected_mask=np.ones(6, dtype=bool),
+        source_labels=("own_bbo_aggressive",),
+    )
+    reducer = ResponseArrayLocalBestReducer()
+    reducer.bind_context(context)
+
+    reducer.consume_response(source, response)
+    result = reducer.finish(stats=None)
+
+    assert result["cancel_order_id"].tolist() == [3, 7]
+    assert result["replacement_order_id"].tolist() == [4, 8]
+    assert result["winner_marker"].tolist() == ["other", "id"]
+    assert result["edge_score"].tolist() == [0.7, 0.6]
