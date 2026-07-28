@@ -237,6 +237,25 @@ def build_order_chains(
 
     prestate = _order_prestate_map(event_prestate)
     edges_by_chain = _group_edges_by_chain(matched)
+    cancel_order_ids = pd.to_numeric(
+        matched["cancel_order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    replacement_order_ids = pd.to_numeric(
+        matched["replacement_order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    edge_score_values = _numeric_array(matched, "edge_score")
+    quantity_similarity_values = _numeric_array(
+        matched,
+        "quantity_similarity",
+    )
+    quantity_log_error_values = _numeric_array(
+        matched,
+        "abs_log_qty_ratio_cancelled",
+    )
+    directed_values = _numeric_array(
+        matched,
+        "directed_price_change_ticks",
+    )
     rows: list[dict[str, object]] = []
     for order_ids_set in ordered_components:
         ordered_ids = tuple(
@@ -246,11 +265,9 @@ def build_order_chains(
             )
         )
         chain_id = chain_by_order[ordered_ids[0]]
-        group = edges_by_chain[chain_id]
-        sources = set(pd.to_numeric(group["cancel_order_id"], errors="raise").astype(int))
-        targets = set(
-            pd.to_numeric(group["replacement_order_id"], errors="raise").astype(int)
-        )
+        positions = edges_by_chain[chain_id]
+        sources = set(int(value) for value in cancel_order_ids[positions])
+        targets = set(int(value) for value in replacement_order_ids[positions])
         root_ids = tuple(value for value in ordered_ids if value not in targets)
         tail_ids = tuple(value for value in ordered_ids if value not in sources)
         if not root_ids:
@@ -258,14 +275,18 @@ def build_order_chains(
         if not tail_ids:
             tail_ids = (ordered_ids[-1],)
 
-        edge_scores = _numeric_values(group, "edge_score")
-        quantity_similarity = _numeric_values(group, "quantity_similarity")
+        edge_scores = _finite_values(edge_score_values[positions])
+        quantity_similarity = _finite_values(
+            quantity_similarity_values[positions]
+        )
         if not quantity_similarity:
-            log_error = _numeric_values(group, "abs_log_qty_ratio_cancelled")
+            log_error = _finite_values(
+                quantity_log_error_values[positions]
+            )
             quantity_similarity = [math.exp(-value) for value in log_error]
         else:
             log_error = [-math.log(max(value, 1e-300)) for value in quantity_similarity]
-        directed = _numeric_values(group, "directed_price_change_ticks")
+        directed = _finite_values(directed_values[positions])
         absolute = [abs(value) for value in directed]
         nonzero_directed = [value for value in directed if value != 0.0]
         direction_consistency = (
@@ -300,7 +321,7 @@ def build_order_chains(
                 "root_order_ids": root_ids,
                 "tail_order_ids": tail_ids,
                 "node_count": len(ordered_ids),
-                "edge_count": len(group),
+                "edge_count": len(positions),
                 "edge_quality_mean": _mean(edge_scores),
                 "edge_quality_q20": _quantile(edge_scores, 0.2),
                 "edge_quality_geomean": _geometric_mean(edge_scores),
@@ -334,17 +355,16 @@ def build_order_chains(
 
 def _group_edges_by_chain(
     matched: pd.DataFrame,
-) -> Mapping[str, pd.DataFrame]:
+) -> Mapping[str, np.ndarray]:
     """Partition matched edges once instead of scanning all edges per chain."""
 
+    grouped: dict[str, list[int]] = {}
+    for position, chain_id in enumerate(matched["chain_id"]):
+        grouped.setdefault(str(chain_id), []).append(position)
     return MappingProxyType(
         {
-            str(chain_id): group.copy()
-            for chain_id, group in matched.groupby(
-                "chain_id",
-                sort=False,
-                observed=True,
-            )
+            chain_id: np.asarray(positions, dtype=np.int64)
+            for chain_id, positions in grouped.items()
         }
     )
 
@@ -694,11 +714,21 @@ def _volume_alignment_rows(
     return _mean(similarities) if similarities else 0.0
 
 
-def _numeric_values(frame: pd.DataFrame, column: str) -> list[float]:
+def _numeric_array(frame: pd.DataFrame, column: str) -> np.ndarray:
     if column not in frame.columns:
-        return []
-    values = pd.to_numeric(frame[column], errors="coerce")
-    return [float(value) for value in values if pd.notna(value) and math.isfinite(float(value))]
+        return np.full(len(frame), np.nan, dtype=np.float64)
+    return pd.to_numeric(
+        frame[column],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64)
+
+
+def _finite_values(values: np.ndarray) -> list[float]:
+    return [
+        float(value)
+        for value in values
+        if math.isfinite(float(value))
+    ]
 
 
 def _event_dicts(value: object) -> list[dict[str, object]]:

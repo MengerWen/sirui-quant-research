@@ -878,21 +878,25 @@ class PairReducerSink:
         derive_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
-        base_started = time.perf_counter()
-        base_frame = pd.DataFrame(
-            {
-                column: view.array(column)
-                for column in PAIR_CANDIDATE_BASE_COLUMNS
-            }
-        )
-        self._pandas_dataframe_build_count += 1
-        self._base_projection_seconds += time.perf_counter() - base_started
+        scored_arrays_by_signature: dict[
+            PairScoreSignature,
+            ScoredPairArrays,
+        ] = {}
         scored_by_signature: dict[PairScoreSignature, pd.DataFrame] = {}
         for signature in self.plan.signatures:
-            scored_by_signature[signature] = self._score_view_signature(
+            started = time.perf_counter()
+            arrays = self._score_view_signature_arrays(
                 view,
-                base_frame,
                 signature,
+            )
+            scored_arrays_by_signature[signature] = arrays
+            scored_by_signature[signature] = _scored_pair_arrays_frame(
+                arrays,
+                signature,
+            )
+            self._pandas_dataframe_build_count += 1
+            self._signature_metrics[signature]["derive_seconds"] += (
+                time.perf_counter() - started
             )
         array_response_signatures = {
             spec.signature
@@ -900,10 +904,7 @@ class PairReducerSink:
             if spec.identity in self._array_response_identities
         }
         response_scored_arrays = {
-            signature: self._score_view_signature_arrays(
-                view,
-                signature,
-            )
+            signature: scored_arrays_by_signature[signature]
             for signature in array_response_signatures
         }
         response_batches = (
@@ -1546,6 +1547,40 @@ class PairReducerSink:
         return ScoredPairArrays(
             columns=MappingProxyType(columns)
         )
+
+
+def _scored_pair_arrays_frame(
+    arrays: ScoredPairArrays,
+    signature: PairScoreSignature,
+) -> pd.DataFrame:
+    quantity_column = {
+        "cancelled": "abs_log_qty_ratio_cancelled",
+        "residual": "abs_log_qty_ratio_residual",
+        "best_of_cancelled_or_residual": "qty_log_distance_best",
+    }.get(signature.quantity_component)
+    if quantity_column is None:
+        raise ValueError(
+            "unsupported quantity component: "
+            f"{signature.quantity_component!r}"
+        )
+    columns = tuple(
+        dict.fromkeys(
+            (
+                *PAIR_CANDIDATE_BASE_COLUMNS,
+                "abs_delta_t_seconds",
+                "abs_delta_event_count",
+                quantity_column,
+                "time_similarity",
+                "quantity_similarity",
+                "price_similarity",
+                "edge_score",
+            )
+        )
+    )
+    return pd.DataFrame(
+        {column: arrays.array(column) for column in columns},
+        columns=columns,
+    )
 
 
 def _score_record_batch(

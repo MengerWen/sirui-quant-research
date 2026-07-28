@@ -1416,7 +1416,7 @@ def score_cost_improving_completed_cycle(
         artifacts.lifecycle,
         window_spec=artifacts.factor_window_spec,
     )
-    all_print_timestamps = [value[0] for value in all_prints]
+    trade_index = _CausalTradeIndex.from_prints(all_prints)
     ordered_edges = chain_artifact.edges.sort_values(
         ["cancel_seq", "replacement_submit_seq"],
         kind="mergesort",
@@ -1443,8 +1443,7 @@ def score_cost_improving_completed_cycle(
         references = _causal_cost_references(
             first,
             cancel,
-            all_prints,
-            all_print_timestamps,
+            trade_index,
             cancel_ts=cancel_ts,
             params=params,
         )
@@ -4878,11 +4877,75 @@ def _causal_trade_prints(
     return sorted(by_identity.values(), key=lambda value: value[0])
 
 
+@dataclass(frozen=True)
+class _CausalTradeIndex:
+    timestamps: tuple[pd.Timestamp, ...]
+    timestamp_ns: np.ndarray
+    prices: np.ndarray
+    quantities: np.ndarray
+    quantity_prefix: np.ndarray
+    price_quantity_prefix: np.ndarray
+    price_prefix: np.ndarray
+    price_square_prefix: np.ndarray
+    interval_value_prefix: np.ndarray
+
+    @classmethod
+    def from_prints(
+        cls,
+        prints: list[tuple[pd.Timestamp, float, float]],
+    ) -> "_CausalTradeIndex":
+        timestamps = tuple(value[0] for value in prints)
+        timestamp_ns = np.asarray(
+            [int(value.value) for value in timestamps],
+            dtype=np.int64,
+        )
+        prices = np.asarray([value[1] for value in prints], dtype=np.float64)
+        quantities = np.asarray([value[2] for value in prints], dtype=np.float64)
+
+        def prefix(values: np.ndarray) -> np.ndarray:
+            return np.concatenate(
+                (
+                    np.zeros(1, dtype=np.float64),
+                    np.cumsum(values, dtype=np.float64),
+                )
+            )
+
+        interval_values = (
+            prices[:-1]
+            * (timestamp_ns[1:] - timestamp_ns[:-1]).astype(np.float64)
+            / 1_000_000_000.0
+            if len(prices) > 1
+            else np.empty(0, dtype=np.float64)
+        )
+        arrays = (
+            timestamp_ns,
+            prices,
+            quantities,
+            prefix(quantities),
+            prefix(prices * quantities),
+            prefix(prices),
+            prefix(prices * prices),
+            prefix(interval_values),
+        )
+        for values in arrays:
+            values.setflags(write=False)
+        return cls(
+            timestamps=timestamps,
+            timestamp_ns=timestamp_ns,
+            prices=prices,
+            quantities=quantities,
+            quantity_prefix=arrays[3],
+            price_quantity_prefix=arrays[4],
+            price_prefix=arrays[5],
+            price_square_prefix=arrays[6],
+            interval_value_prefix=arrays[7],
+        )
+
+
 def _causal_cost_references(
     edge: pd.Series,
     cancel: pd.Series | None,
-    prints: list[tuple[pd.Timestamp, float, float]],
-    print_timestamps: list[pd.Timestamp],
+    trade_index: _CausalTradeIndex,
     *,
     cancel_ts: pd.Timestamp,
     params: ScoreParameters,
@@ -4907,29 +4970,68 @@ def _causal_cost_references(
     ):
         return None
     start = cancel_ts - pd.Timedelta(seconds=params.theta_wall_seconds)
-    left = bisect_left(print_timestamps, start)
-    right = bisect_left(print_timestamps, cancel_ts, lo=left)
-    recent = prints[left:right]
-    if not recent:
+    left = bisect_left(trade_index.timestamps, start)
+    right = bisect_left(
+        trade_index.timestamps,
+        cancel_ts,
+        lo=left,
+    )
+    if right <= left:
         return None
-    total_qty = sum(value[2] for value in recent)
+    total_qty = float(
+        trade_index.quantity_prefix[right]
+        - trade_index.quantity_prefix[left]
+    )
     if total_qty <= 0.0:
         return None
-    vwap = sum(value[1] * value[2] for value in recent) / total_qty
-    durations: list[float] = []
-    for index, value in enumerate(recent):
-        next_ts = recent[index + 1][0] if index + 1 < len(recent) else cancel_ts
-        durations.append(max((next_ts - value[0]).total_seconds(), 0.0))
-    duration_total = sum(durations)
+    vwap = float(
+        (
+            trade_index.price_quantity_prefix[right]
+            - trade_index.price_quantity_prefix[left]
+        )
+        / total_qty
+    )
+    cancel_ns = int(cancel_ts.value)
+    duration_total = max(
+        (cancel_ns - int(trade_index.timestamp_ns[left]))
+        / 1_000_000_000.0,
+        0.0,
+    )
+    interval_value = float(
+        trade_index.interval_value_prefix[right - 1]
+        - trade_index.interval_value_prefix[left]
+    )
+    tail_duration = max(
+        (cancel_ns - int(trade_index.timestamp_ns[right - 1]))
+        / 1_000_000_000.0,
+        0.0,
+    )
     twap = (
-        sum(value[1] * duration for value, duration in zip(recent, durations))
+        (
+            interval_value
+            + float(trade_index.prices[right - 1]) * tail_duration
+        )
         / duration_total
         if duration_total > 0.0
-        else sum(value[1] for value in recent) / len(recent)
+        else float(
+            (
+                trade_index.price_prefix[right]
+                - trade_index.price_prefix[left]
+            )
+            / (right - left)
+        )
     )
-    prices = [value[1] for value in recent]
-    mean = sum(prices) / len(prices)
-    variance = sum((value - mean) ** 2 for value in prices) / len(prices)
+    count = right - left
+    price_sum = float(
+        trade_index.price_prefix[right]
+        - trade_index.price_prefix[left]
+    )
+    mean = price_sum / count
+    price_square_sum = float(
+        trade_index.price_square_prefix[right]
+        - trade_index.price_square_prefix[left]
+    )
+    variance = max(price_square_sum / count - mean * mean, 0.0)
     normalizer = max(spread, math.sqrt(variance), 1.0)
     references = [old_price, (bid + ask) / 2.0, microprice, vwap, twap, opponent]
     if any(not math.isfinite(value) or value <= 0.0 for value in references):
