@@ -1418,17 +1418,20 @@ def score_cost_improving_completed_cycle(
         window_spec=artifacts.factor_window_spec,
     )
     trade_index = _CausalTradeIndex.from_prints(all_prints)
-    ordered_edges = chain_artifact.edges.sort_values(
-        ["cancel_seq", "replacement_submit_seq"],
-        kind="mergesort",
-    )
-    first_edge_by_chain = {
-        str(row["chain_id"]): row
-        for row in ordered_edges.drop_duplicates(
-            "chain_id",
-            keep="first",
-        ).to_dict("records")
-    }
+    if chain_artifact.edges.empty:
+        first_edge_by_chain: dict[str, dict[str, object]] = {}
+    else:
+        ordered_edges = chain_artifact.edges.sort_values(
+            ["cancel_seq", "replacement_submit_seq"],
+            kind="mergesort",
+        )
+        first_edge_by_chain = {
+            str(row["chain_id"]): row
+            for row in ordered_edges.drop_duplicates(
+                "chain_id",
+                keep="first",
+            ).to_dict("records")
+        }
     scores: dict[str, float] = {}
     anchors: dict[str, pd.Timestamp] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
@@ -3219,17 +3222,89 @@ def _matched_pair_output(
         if edges.attrs.get("formal_matching_mode") == params.matching
         else match_candidate_edges(edges, mode=params.matching)
     )
-    evidence = [
-        (
-            (int(row.cancel_order_id), int(row.replacement_order_id)),
-            float(row.edge_score),
-            pd.Timestamp(row.cancel_ts),
-            f"{row.sequence_mode}:{int(row.cancel_seq)}",
-        )
-        for row in matched.itertuples(index=False)
-        if not pd.isna(row.edge_score)
-    ]
-    return _evidence_output(artifacts, name, evidence)
+    order_ids, _ = _order_axis(artifacts)
+    order_index = pd.Index(order_ids, dtype="int64")
+    scores = np.zeros(len(order_ids), dtype=np.float64)
+    anchors = _pair_base_horizon_anchors(artifacts).copy()
+    if not matched.empty:
+        edge_scores = pd.to_numeric(
+            matched["edge_score"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64, copy=False)
+        finite = np.isfinite(edge_scores)
+        invalid = finite & ((edge_scores < 0.0) | (edge_scores > 1.0))
+        if np.any(invalid):
+            raise ValueError("evidence score must be inside [0, 1]")
+        if np.any(finite):
+            edge_scores = edge_scores[finite]
+            cancel_ids = pd.to_numeric(
+                matched.loc[finite, "cancel_order_id"],
+                errors="raise",
+            ).to_numpy(dtype=np.int64, copy=False)
+            replacement_ids = pd.to_numeric(
+                matched.loc[finite, "replacement_order_id"],
+                errors="raise",
+            ).to_numpy(dtype=np.int64, copy=False)
+            edge_anchor_ns = (
+                pd.to_datetime(
+                    matched.loc[finite, "cancel_ts"],
+                    errors="coerce",
+                )
+                .to_numpy(dtype="datetime64[ns]", copy=False)
+                .view(np.int64)
+            )
+            evidence_ids = np.concatenate((cancel_ids, replacement_ids))
+            evidence_positions = order_index.get_indexer(evidence_ids)
+            unknown_mask = evidence_positions < 0
+            if np.any(unknown_mask):
+                raise KeyError(
+                    "evidence references unknown order ids: "
+                    f"{sorted(set(evidence_ids[unknown_mask].tolist()))}"
+                )
+            evidence_scores = np.concatenate((edge_scores, edge_scores))
+            evidence_anchor_ns = np.concatenate(
+                (edge_anchor_ns, edge_anchor_ns)
+            )
+            np.maximum.at(scores, evidence_positions, evidence_scores)
+
+            winning = evidence_scores == scores[evidence_positions]
+            nat_ns = np.datetime64("NaT", "ns").view(np.int64)
+            winning_anchor_ns = np.full(
+                len(order_ids),
+                nat_ns,
+                dtype=np.int64,
+            )
+            np.maximum.at(
+                winning_anchor_ns,
+                evidence_positions[winning],
+                evidence_anchor_ns[winning],
+            )
+            touched = np.zeros(len(order_ids), dtype=bool)
+            touched[evidence_positions] = True
+            anchor_ns = anchors.view(np.int64)
+            positive = touched & (scores > 0.0)
+            anchor_ns[positive] = winning_anchor_ns[positive]
+            zero = touched & ~positive
+            replace_zero = zero & (
+                (anchor_ns == nat_ns)
+                | (winning_anchor_ns > anchor_ns)
+            )
+            anchor_ns[replace_zero] = winning_anchor_ns[replace_zero]
+
+    index = pd.Index(order_ids, name="order_id")
+    return ScorerOutput(
+        scores=pd.Series(
+            scores,
+            index=index,
+            dtype="float64",
+            name=name,
+        ),
+        horizon_anchors=pd.Series(
+            anchors,
+            index=index,
+            name="pair_cancel_ts",
+        ),
+    )
 
 
 def _evidence_output(

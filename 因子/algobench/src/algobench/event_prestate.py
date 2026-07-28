@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, insort
 from collections import deque
 from dataclasses import dataclass
 
@@ -101,10 +102,11 @@ class _SubmitMeta:
 class _FenwickTree:
     """Integer prefix sums with O(log n) point updates and tail appends."""
 
-    __slots__ = ("_tree",)
+    __slots__ = ("_tree", "_total")
 
     def __init__(self, size: int = 0) -> None:
         self._tree = [0] * (int(size) + 1)
+        self._total = 0
 
     @property
     def size(self) -> int:
@@ -114,16 +116,21 @@ class _FenwickTree:
         index = len(self._tree)
         lower = index - (index & -index)
         covered = self.prefix_sum(index - 1) - self.prefix_sum(lower)
-        self._tree.append(covered + int(value))
+        change = int(value)
+        self._tree.append(covered + change)
+        self._total += change
         return index
 
     def add(self, index: int, delta: int) -> None:
         position = int(index)
         if position <= 0 or position > self.size:
             raise IndexError(f"Fenwick index out of range: {position}")
-        while position <= self.size:
-            self._tree[position] += int(delta)
+        change = int(delta)
+        size = len(self._tree) - 1
+        while position <= size:
+            self._tree[position] += change
             position += position & -position
+        self._total += change
 
     def prefix_sum(self, index: int) -> int:
         position = min(max(int(index), 0), self.size)
@@ -135,7 +142,7 @@ class _FenwickTree:
 
     @property
     def total(self) -> int:
-        return self.prefix_sum(self.size)
+        return int(self._total)
 
     def find_by_order(self, rank: int) -> int:
         """Return the 1-based index containing one positive prefix rank."""
@@ -143,11 +150,12 @@ class _FenwickTree:
         target = int(rank)
         if target <= 0 or target > self.total:
             raise IndexError(f"Fenwick rank out of range: {target}")
+        size = len(self._tree) - 1
         index = 0
-        bit = 1 << (self.size.bit_length() - 1)
+        bit = 1 << (size.bit_length() - 1)
         while bit:
             candidate = index + bit
-            if candidate <= self.size and self._tree[candidate] < target:
+            if candidate <= size and self._tree[candidate] < target:
                 target -= self._tree[candidate]
                 index = candidate
             bit >>= 1
@@ -155,14 +163,13 @@ class _FenwickTree:
 
 
 class _DepthIndex:
-    """Fixed-coordinate depth totals and active levels in logarithmic time."""
+    """Fixed-coordinate depth totals with directly sliceable active levels."""
 
     __slots__ = (
         "_prices",
         "_price_positions",
         "_quantities",
-        "_quantity_trees",
-        "_active_trees",
+        "_active_positions",
         "_totals",
     )
 
@@ -180,14 +187,7 @@ class _DepthIndex:
             "B": np.zeros(size, dtype=np.int64),
             "S": np.zeros(size, dtype=np.int64),
         }
-        self._quantity_trees = {
-            "B": _FenwickTree(size),
-            "S": _FenwickTree(size),
-        }
-        self._active_trees = {
-            "B": _FenwickTree(size),
-            "S": _FenwickTree(size),
-        }
+        self._active_positions: dict[str, list[int]] = {"B": [], "S": []}
         self._totals = {"B": 0, "S": 0}
 
     def price_position(self, price_tick: int) -> int:
@@ -215,23 +215,30 @@ class _DepthIndex:
         if change == 0:
             return
         self._quantities[normalized][position] = updated
-        self._quantity_trees[normalized].add(position + 1, change)
         self._totals[normalized] += change
         if previous == 0 and updated > 0:
-            self._active_trees[normalized].add(position + 1, 1)
+            insort(self._active_positions[normalized], position)
         elif previous > 0 and updated == 0:
-            self._active_trees[normalized].add(position + 1, -1)
+            active = self._active_positions[normalized]
+            active_position = bisect_left(active, position)
+            if (
+                active_position >= len(active)
+                or active[active_position] != position
+            ):
+                raise RuntimeError(
+                    "active depth position missing during zero transition"
+                )
+            active.pop(active_position)
 
     def total(self, side: int | str) -> int:
         return int(self._totals[_depth_side(side)])
 
     def best(self, side: int | str) -> tuple[int | None, int]:
         normalized = _depth_side(side)
-        active = self._active_trees[normalized]
-        if active.total == 0:
+        active = self._active_positions[normalized]
+        if not active:
             return None, 0
-        rank = active.total if normalized == "B" else 1
-        position = active.find_by_order(rank) - 1
+        position = active[-1] if normalized == "B" else active[0]
         return (
             int(self._prices[position]),
             int(self._quantities[normalized][position]),
@@ -243,22 +250,19 @@ class _DepthIndex:
         n: int,
     ) -> tuple[np.ndarray, np.ndarray]:
         normalized = _depth_side(side)
-        count = min(max(int(n), 0), self._active_trees[normalized].total)
+        active = self._active_positions[normalized]
+        active_total = len(active)
+        count = min(max(int(n), 0), active_total)
         if count == 0:
             return (
                 np.empty(0, dtype=np.int64),
                 np.empty(0, dtype=np.int64),
             )
-        active = self._active_trees[normalized]
         if normalized == "B":
-            ranks = range(active.total, active.total - count, -1)
+            selected = active[-count:][::-1]
         else:
-            ranks = range(1, count + 1)
-        positions = np.fromiter(
-            (active.find_by_order(rank) - 1 for rank in ranks),
-            dtype=np.int64,
-            count=count,
-        )
+            selected = active[:count]
+        positions = np.asarray(selected, dtype=np.intp)
         return (
             self._prices[positions].copy(),
             self._quantities[normalized][positions].copy(),

@@ -221,6 +221,26 @@ def test_incremental_depth_index_matches_orderbook_random_stream():
         )
 
 
+def test_fenwick_cached_total_matches_prefix_sum_under_appends_and_updates():
+    rng = np.random.default_rng(20260728)
+    tree = prestate_module._FenwickTree()
+    values: list[int] = []
+
+    for _ in range(200):
+        if not values or rng.random() < 0.35:
+            value = int(rng.integers(0, 100))
+            values.append(value)
+            tree.append(value)
+        else:
+            position = int(rng.integers(0, len(values)))
+            delta = int(rng.integers(-values[position], 50))
+            values[position] += delta
+            tree.add(position + 1, delta)
+
+        assert tree.total == sum(values)
+        assert tree.total == tree.prefix_sum(tree.size)
+
+
 def test_event_prestate_schema_is_evidence_only_and_pre_only():
     frame = build_event_prestate(_causal_windows(), top_n=2, trade_lookback_ms=1000)
 

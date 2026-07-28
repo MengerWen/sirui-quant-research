@@ -315,6 +315,54 @@ def test_soft_repost_store_batches_equal_legacy_frame(tmp_path):
     )
 
 
+def test_matched_pair_output_vector_reduction_preserves_max_score_and_latest_tie():
+    artifacts = _artifacts(
+        [
+            _life(1, 10, cancels=[_cancel(100, 100)]),
+            _life(2, 101),
+            _life(3, 102),
+        ],
+        [],
+    )
+    matched = pd.DataFrame(
+        [
+            {
+                "cancel_order_id": 1,
+                "replacement_order_id": 2,
+                "edge_score": 0.4,
+                "cancel_ts": _ts("09:30:10.100"),
+            },
+            {
+                "cancel_order_id": 1,
+                "replacement_order_id": 3,
+                "edge_score": 0.8,
+                "cancel_ts": _ts("09:30:10.200"),
+            },
+            {
+                "cancel_order_id": 1,
+                "replacement_order_id": 2,
+                "edge_score": 0.8,
+                "cancel_ts": _ts("09:30:10.300"),
+            },
+        ]
+    )
+    matched.attrs["formal_matching_mode"] = BASE_PARAMS.matching
+
+    output = formal_scorers._matched_pair_output(
+        artifacts,
+        "test_pair",
+        matched,
+        BASE_PARAMS,
+    )
+
+    assert output.scores.to_dict() == {1: 0.8, 2: 0.8, 3: 0.8}
+    assert output.horizon_anchors.to_dict() == {
+        1: _ts("09:30:10.300"),
+        2: _ts("09:30:10.300"),
+        3: _ts("09:30:10.200"),
+    }
+
+
 def test_residual_size_uses_remaining_before_cancel_not_cancel_event_qty():
     cancel = _cancel(100, 40, before=100)
     artifacts = _artifacts(

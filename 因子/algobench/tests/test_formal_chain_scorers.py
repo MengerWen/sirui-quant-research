@@ -403,6 +403,19 @@ def test_ctrl_periodic_scores_periodic_sequence_above_event_driven_sequence():
     assert event_score < 0.5
 
 
+def test_cost_improving_cycle_handles_empty_pair_edge_schema():
+    artifacts = _active_artifacts(
+        [0.0, 1.0, 2.0, 3.0],
+        [0.0, 0.0, 0.0, 0.0],
+    )
+
+    scores = _scores(
+        score_cost_improving_completed_cycle(artifacts, PARAMS)
+    )
+
+    assert scores.tolist() == [0.0, 0.0, 0.0, 0.0]
+
+
 def test_chain_horizon_uses_tail_and_right_censors_near_1030():
     early = score_long_run_saturation(
         _chain_artifacts([100, 100, 100], terminal_tail_seconds=600.0), PARAMS
