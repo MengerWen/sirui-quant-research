@@ -337,7 +337,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         plan=plan,
         execution_mode="optimized",
     )
-    baseline._time_weighted_node_maxima = {}
+    baseline._time_weighted_event_maxima = {}
     baseline._time_weighted_origins = {}
     baseline_result = baseline.evaluate(None, {signature: frame})[identity]
     compare_response_batches_exact(
@@ -395,6 +395,20 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     )
     assert (
         evaluator.telemetry()["response_time_weighted_bound_bytes"] > 0
+    )
+    weighted_tree = evaluator._time_weighted_event_maxima[kernel]
+    assert weighted_tree.dtype == np.float32
+    assert not weighted_tree.flags.writeable
+    assert (
+        evaluator.telemetry()["response_time_weighted_bound_bytes"]
+        + context.response.block_index.actual_block_tree_bytes
+        <= context.response.block_index.index_budget_bytes
+    )
+    assert (
+        evaluator.telemetry()["response_time_weighted_leaf_scans"] > 0
+    )
+    assert (
+        evaluator.telemetry()["response_time_weighted_leaf_scans"] <= 8
     )
 
 
