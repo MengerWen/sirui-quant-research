@@ -2259,7 +2259,7 @@ class ResponseBatchEvaluator:
                 result.setdefault(int(order_id), set()).add(position)
         return result
 
-    def _time_weighted_batch_rule_winner_positions(
+    def _time_weighted_batch_rule_range_winners_no_exclusion(
         self,
         *,
         kernel: ResponseKernelSignature,
@@ -2267,10 +2267,8 @@ class ResponseBatchEvaluator:
         left: np.ndarray,
         right: np.ndarray,
         side_positions: np.ndarray,
-        cancel_ids: np.ndarray,
-        replacement_ids: np.ndarray,
     ) -> np.ndarray | None:
-        """Return exact p=1 rule winners for an entire candidate batch."""
+        """Return exact p=1 rule winners without trigger-ID exclusions."""
 
         levels = self._time_weighted_block_sparse_argmax.get(kernel)
         weighted_all = self._time_weighted_event_values.get(kernel)
@@ -2407,35 +2405,150 @@ class ResponseBatchEvaluator:
             )
             winner[edge_positions] = selected
 
-        response = self.context.response
-        for edge_position in np.flatnonzero(winner >= 0):
-            selected = int(winner[edge_position])
-            cancel_positions = self._trigger_event_positions_by_order.get(
-                int(cancel_ids[edge_position])
+        return winner
+
+    def _time_weighted_batch_rule_winner_positions(
+        self,
+        *,
+        kernel: ResponseKernelSignature,
+        rule_position: int,
+        left: np.ndarray,
+        right: np.ndarray,
+        side_positions: np.ndarray,
+        cancel_ids: np.ndarray,
+        replacement_ids: np.ndarray,
+    ) -> np.ndarray | None:
+        """Return exact p=1 winners with batched first exclusion retries."""
+
+        winner = (
+            self._time_weighted_batch_rule_range_winners_no_exclusion(
+                kernel=kernel,
+                rule_position=rule_position,
+                left=left,
+                right=right,
+                side_positions=side_positions,
+            )
+        )
+        if winner is None:
+            return None
+
+        def excluded(edge_position: int, selected: int) -> bool:
+            cancel_positions = (
+                self._trigger_event_positions_by_order.get(
+                    int(cancel_ids[edge_position])
+                )
             )
             replacement_positions = (
                 self._trigger_event_positions_by_order.get(
                     int(replacement_ids[edge_position])
                 )
             )
-            if (
-                cancel_positions is None
-                or selected not in cancel_positions
-            ) and (
-                replacement_positions is None
-                or selected not in replacement_positions
+            return (
+                cancel_positions is not None
+                and selected in cancel_positions
+            ) or (
+                replacement_positions is not None
+                and selected in replacement_positions
+            )
+
+        rejected = np.asarray(
+            [
+                edge_position
+                for edge_position in np.flatnonzero(winner >= 0)
+                if excluded(
+                    int(edge_position),
+                    int(winner[edge_position]),
+                )
+            ],
+            dtype=np.int64,
+        )
+        if not len(rejected):
+            return winner
+        self._telemetry["response_exclusion_rejects"] = int(
+            self._telemetry["response_exclusion_rejects"]
+        ) + len(rejected)
+
+        rejected_winners = winner[rejected]
+        split_left = np.concatenate(
+            (left[rejected], rejected_winners + 1)
+        )
+        split_right = np.concatenate(
+            (rejected_winners, right[rejected])
+        )
+        split_sides = np.concatenate(
+            (side_positions[rejected], side_positions[rejected])
+        )
+        split_winners = (
+            self._time_weighted_batch_rule_range_winners_no_exclusion(
+                kernel=kernel,
+                rule_position=rule_position,
+                left=split_left,
+                right=split_right,
+                side_positions=split_sides,
+            )
+        )
+        if split_winners is None:
+            return None
+        count = len(rejected)
+        left_winners = split_winners[:count]
+        right_winners = split_winners[count:]
+        weighted = self._time_weighted_event_values[kernel]
+        replacement_winners = np.full(count, -1, dtype=np.int64)
+        for side_position in (0, 1):
+            mask = side_positions[rejected] == side_position
+            if not np.any(mask):
+                continue
+            left_positions = left_winners[mask]
+            right_positions = right_winners[mask]
+            left_safe = np.maximum(left_positions, 0)
+            right_safe = np.maximum(right_positions, 0)
+            left_values = np.where(
+                left_positions >= 0,
+                weighted[
+                    side_position, rule_position, left_safe
+                ],
+                -math.inf,
+            )
+            right_values = np.where(
+                right_positions >= 0,
+                weighted[
+                    side_position, rule_position, right_safe
+                ],
+                -math.inf,
+            )
+            choose_right = (right_values > left_values) | (
+                (right_values == left_values)
+                & (right_positions > left_positions)
+            )
+            replacement_winners[mask] = np.where(
+                choose_right, right_positions, left_positions
+            )
+        winner[rejected] = replacement_winners
+        self._telemetry[
+            "response_time_weighted_range_exclusion_retries"
+        ] = int(
+            self._telemetry[
+                "response_time_weighted_range_exclusion_retries"
+            ]
+        ) + len(rejected)
+
+        for edge_position in rejected:
+            selected = int(winner[edge_position])
+            if selected < 0 or not excluded(
+                int(edge_position), selected
             ):
                 continue
-            self._telemetry["response_exclusion_rejects"] = int(
-                self._telemetry["response_exclusion_rejects"]
-            ) + 1
             replacement = self._time_weighted_rule_winner_excluding(
                 kernel=kernel,
                 side_position=int(side_positions[edge_position]),
                 rule_position=int(rule_position),
                 left=int(left[edge_position]),
                 right=int(right[edge_position]),
-                excluded_position=selected,
+                excluded_position=int(
+                    rejected_winners[
+                        np.searchsorted(rejected, edge_position)
+                    ]
+                ),
                 cancel_id=int(cancel_ids[edge_position]),
                 replacement_id=int(replacement_ids[edge_position]),
             )
@@ -2565,34 +2678,41 @@ class ResponseBatchEvaluator:
                     winner_positions
                 ]
                 shock_timestamps = timestamps_ns[winner_positions]
-                wall_distance = (
-                    np.abs(
-                        action_timestamps_ns[valid]
-                        - shock_timestamps
-                    )
-                    // 1_000
-                ).astype(np.float64) / 1_000_000.0
-                event_distance = np.maximum(
-                    np.abs(
-                        action_sequences[valid]
-                        - shock_sequences[valid]
-                    )
-                    - 1,
-                    0,
-                ).astype(np.float64)
-                wall = np.exp(
-                    -np.power(
-                        wall_distance / kernel.theta_wall_seconds,
-                        kernel.p,
-                    )
+                time_scores = np.fromiter(
+                    (
+                        _response_time_kernel_hybrid_exact(
+                            shock_ts_ns=int(shock_timestamp),
+                            action_ts_ns=int(action_timestamp),
+                            shock_seq=int(shock_sequence),
+                            action_seq=int(action_sequence),
+                            theta_wall_seconds=(
+                                kernel.theta_wall_seconds
+                            ),
+                            theta_events=kernel.theta_events,
+                            p=kernel.p,
+                            boundary_start_ts_ns=(
+                                response.kernel_boundary_start_ts_ns
+                            ),
+                            boundary_end_ts_ns=(
+                                response.kernel_boundary_end_ts_ns
+                            ),
+                        )
+                        for (
+                            shock_timestamp,
+                            action_timestamp,
+                            shock_sequence,
+                            action_sequence,
+                        ) in zip(
+                            shock_timestamps,
+                            action_timestamps_ns[valid],
+                            shock_sequences[valid],
+                            action_sequences[valid],
+                            strict=True,
+                        )
+                    ),
+                    dtype=np.float64,
+                    count=len(winner_positions),
                 )
-                event = np.exp(
-                    -np.power(
-                        event_distance / kernel.theta_events,
-                        kernel.p,
-                    )
-                )
-                time_scores = np.sqrt(wall * event)
                 column = response.block_index.rule_columns[
                     rule_position
                 ]
@@ -2605,25 +2725,7 @@ class ResponseBatchEvaluator:
                     strength_positions
                 )
                 scores = np.multiply(strengths, time_scores)
-                action_in_bounds = (
-                    action_timestamps_ns[valid]
-                    >= response.kernel_boundary_start_ts_ns
-                ) & (
-                    action_timestamps_ns[valid]
-                    < response.kernel_boundary_end_ts_ns
-                )
-                shock_in_bounds = (
-                    shock_timestamps
-                    >= response.kernel_boundary_start_ts_ns
-                ) & (
-                    shock_timestamps
-                    < response.kernel_boundary_end_ts_ns
-                )
-                raw_scores[edge_positions] = np.where(
-                    action_in_bounds & shock_in_bounds,
-                    scores,
-                    0.0,
-                )
+                raw_scores[edge_positions] = scores
             lookup[(kernel, rule_position)] = (
                 raw_scores,
                 shock_sequences,
@@ -2639,6 +2741,141 @@ class ResponseBatchEvaluator:
             self._telemetry["response_time_weighted_batch_seconds"]
         ) + (time.perf_counter() - started)
         return left, right, lookup
+
+    def _batch_action_profiles(
+        self,
+        *,
+        signatures: tuple[ResponseActionProfileSignature, ...],
+        cancel_ids: np.ndarray,
+        cancel_sequences: np.ndarray,
+        replacement_ids: np.ndarray,
+        directed_changes: np.ndarray,
+        cancel_remaining: np.ndarray,
+        replacement_quantities: np.ndarray,
+    ) -> dict[
+        ResponseActionProfileSignature,
+        tuple[np.ndarray, np.ndarray, np.ndarray],
+    ]:
+        """Compute exact action profiles once per parameter tuple and batch."""
+
+        edge_count = len(cancel_ids)
+        queue_evidence = np.zeros(edge_count, dtype=np.float64)
+        for edge_position in range(edge_count):
+            cancel = self.context.cancel_prestate.get(
+                (
+                    int(cancel_ids[edge_position]),
+                    int(cancel_sequences[edge_position]),
+                )
+            )
+            replacement = self.context.order_prestate.get(
+                int(replacement_ids[edge_position])
+            )
+            old_ahead = _finite_non_negative(
+                None
+                if cancel is None
+                else cancel.get("qty_ahead_pre")
+            )
+            new_ahead = _finite_non_negative(
+                None
+                if replacement is None
+                else replacement.get("qty_ahead_pre")
+            )
+            if (
+                old_ahead is not None
+                and new_ahead is not None
+                and old_ahead > 0.0
+            ):
+                queue_evidence[edge_position] = (
+                    max(old_ahead - new_ahead, 0.0) / old_ahead
+                )
+
+        parameter_cache: dict[
+            tuple[float, float, float],
+            tuple[np.ndarray, np.ndarray, np.ndarray],
+        ] = {}
+        result: dict[
+            ResponseActionProfileSignature,
+            tuple[np.ndarray, np.ndarray, np.ndarray],
+        ] = {}
+        for signature in signatures:
+            parameter_key = (
+                signature.c_price,
+                signature.c_quantity_reduction,
+                signature.c_queue_improvement,
+            )
+            cached = parameter_cache.get(parameter_key)
+            if cached is None:
+                aggressive = np.fromiter(
+                    (
+                        (
+                            sat(max(float(directed), 0.0), c=signature.c_price)
+                            if math.isfinite(float(directed))
+                            else 0.0
+                        )
+                        for directed in directed_changes
+                    ),
+                    dtype=np.float64,
+                    count=edge_count,
+                )
+                retreat_price = np.fromiter(
+                    (
+                        (
+                            sat(max(-float(directed), 0.0), c=signature.c_price)
+                            if math.isfinite(float(directed))
+                            else 0.0
+                        )
+                        for directed in directed_changes
+                    ),
+                    dtype=np.float64,
+                    count=edge_count,
+                )
+                quantity_reduction = np.fromiter(
+                    (
+                        (
+                            sat(
+                                max(
+                                    float(old_quantity)
+                                    - float(new_quantity),
+                                    0.0,
+                                )
+                                / float(old_quantity),
+                                c=signature.c_quantity_reduction,
+                            )
+                            if (
+                                math.isfinite(float(old_quantity))
+                                and float(old_quantity) > 0.0
+                                and math.isfinite(float(new_quantity))
+                                and float(new_quantity) >= 0.0
+                            )
+                            else 0.0
+                        )
+                        for old_quantity, new_quantity in zip(
+                            cancel_remaining,
+                            replacement_quantities,
+                            strict=True,
+                        )
+                    ),
+                    dtype=np.float64,
+                    count=edge_count,
+                )
+                retreat = np.maximum(
+                    retreat_price, quantity_reduction
+                )
+                queue = np.fromiter(
+                    (
+                        sat(
+                            float(evidence),
+                            c=signature.c_queue_improvement,
+                        )
+                        for evidence in queue_evidence
+                    ),
+                    dtype=np.float64,
+                    count=edge_count,
+                )
+                cached = (aggressive, retreat, queue)
+                parameter_cache[parameter_key] = cached
+            result[signature] = cached
+        return result
 
     @property
     def local_best_scores(self) -> np.ndarray:
@@ -2867,6 +3104,59 @@ class ResponseBatchEvaluator:
             replacement_ids=replacement_ids,
             group_positions=group_positions,
         )
+        action_signatures = tuple(
+            dict.fromkeys(
+                self.compute_groups[
+                    group_position
+                ].action_profile_signature
+                for group_position in group_positions
+            )
+        )
+        batch_profiles = self._batch_action_profiles(
+            signatures=action_signatures,
+            cancel_ids=cancel_ids,
+            cancel_sequences=cancel_sequences,
+            replacement_ids=replacement_ids,
+            directed_changes=directed_changes,
+            cancel_remaining=cancel_remaining,
+            replacement_quantities=replacement_quantities,
+        )
+        action_mode_positions = {
+            "aggressive": 0,
+            "retreat": 1,
+            "queue": 2,
+        }
+        batch_consistencies: dict[int, tuple[np.ndarray, ...]] = {}
+        for group_position in group_positions:
+            group = self.compute_groups[group_position]
+            profile_arrays = batch_profiles[
+                group.action_profile_signature
+            ]
+            group_consistencies = []
+            for rule in group.rule_specs:
+                mode_position = action_mode_positions.get(
+                    rule.action_mode
+                )
+                if mode_position is None:
+                    raise ValueError(
+                        "unknown response action mode: "
+                        f"{rule.action_mode!r}"
+                    )
+                group_consistencies.append(
+                    np.minimum(
+                        np.maximum(
+                            np.multiply(
+                                link_scores,
+                                profile_arrays[mode_position],
+                            ),
+                            0.0,
+                        ),
+                        1.0,
+                    )
+                )
+            batch_consistencies[group_position] = tuple(
+                group_consistencies
+            )
         response = self.context.response
         timestamps_ns = response.shock_timestamps.view(np.int64)
         evidence_left = int(
@@ -2906,11 +3196,6 @@ class ResponseBatchEvaluator:
             cancel_anchor_position = self.context.cancel_prestate.position(
                 (cancel_id, cancel_seq)
             )
-            profile_cache: dict[
-                ResponseActionProfileSignature,
-                tuple[float, float, float],
-            ] = {}
-            profiles: dict[int, tuple[float, float, float]] = {}
             consistencies_by_group: dict[int, tuple[float, ...]] = {}
             query_groups: list[int] = []
             for group_position in group_positions:
@@ -2918,33 +3203,9 @@ class ResponseBatchEvaluator:
                 self._telemetry["response_current_output"] = (
                     f"{group.base_logic}:{group.evaluator}"
                 )
-                action_signature = group.action_profile_signature
-                profile = profile_cache.get(action_signature)
-                if profile is None:
-                    profile = _response_action_profile_values(
-                        self.context,
-                        action_signature,
-                        cancel_id=cancel_id,
-                        cancel_seq=cancel_seq,
-                        replacement_id=replacement_id,
-                        directed_price_change=float(
-                            directed_changes[edge_position]
-                        ),
-                        cancel_remaining_before=float(
-                            cancel_remaining[edge_position]
-                        ),
-                        replacement_submit_qty=float(
-                            replacement_quantities[edge_position]
-                        ),
-                    )
-                    profile_cache[action_signature] = profile
-                profiles[group_position] = profile
                 consistencies = tuple(
-                    _response_consistency(
-                        link_score,
-                        _action_mode_value(profile, rule.action_mode),
-                    )
-                    for rule in group.rule_specs
+                    float(values[edge_position])
+                    for values in batch_consistencies[group_position]
                 )
                 consistencies_by_group[group_position] = consistencies
                 upper_bound = max(consistencies, default=0.0)

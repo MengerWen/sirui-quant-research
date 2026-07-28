@@ -217,7 +217,9 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
             ),
             "shock_event_pos": position,
             "shock_etype": "order",
-            "trigger_order_ids": (7,) if position == 200 else (),
+            "trigger_order_ids": (
+                (7,) if position in (200, 201) else ()
+            ),
             **{
                 column: (
                     float(strengths[position])
@@ -367,7 +369,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     consistency = 0.8 * (1.0 - math.exp(-1.0))
     candidates = []
     for position in range(event_count):
-        if position == 200:
+        if position in (200, 201):
             continue
         time_score = time_kernels(
             rows[position * 2]["shock_ts"],
