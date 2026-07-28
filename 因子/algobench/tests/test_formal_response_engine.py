@@ -14,7 +14,7 @@ from algobench.formal_impacts import (
     MARKET_IMPACT_STRENGTH_COLUMNS,
 )
 from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
-from algobench.formal_primitives import time_kernels
+from algobench.formal_primitives import sat, time_kernels
 from algobench.formal_response_engine import (
     ArrayLocalBestPairReducer,
     CancelColumnarLookup,
@@ -617,6 +617,178 @@ def test_response_best_states_are_bounded_and_preserve_ties_across_updates():
     assert local.abs_delta_t_seconds[0, 1] == 1.0
     assert not should_prune_response_output(0.5, 0.5)
     assert should_prune_response_output(0.5000000000000001, 0.5)
+
+
+def test_response_local_best_batch_matches_scalar_updates_exactly():
+    rng = np.random.default_rng(20260728)
+    anchors = rng.integers(-1, 17, size=2_000, dtype=np.int64)
+    scores = rng.choice(
+        np.asarray([0.0, 0.2, 0.5, 0.9, np.nan]),
+        size=len(anchors),
+    )
+    absolute_deltas = rng.choice(
+        np.asarray([0.0, 0.1, 0.2, 1.0]),
+        size=len(anchors),
+    )
+    sequences = rng.integers(1, 100, size=len(anchors), dtype=np.int64)
+    order_ids = rng.integers(
+        1, 1_000, size=len(anchors), dtype=np.int64
+    )
+    expected = ResponseLocalBestState.allocate(
+        compute_group_count=1,
+        cancel_anchor_count=17,
+    )
+    actual = ResponseLocalBestState.allocate(
+        compute_group_count=1,
+        cancel_anchor_count=17,
+    )
+
+    for start, end in ((0, 731), (731, len(anchors))):
+        for position in range(start, end):
+            if anchors[position] < 0 or not math.isfinite(
+                float(scores[position])
+            ):
+                continue
+            expected.update(
+                compute_group_position=0,
+                cancel_anchor_position=int(anchors[position]),
+                score=float(scores[position]),
+                abs_delta_t_seconds=float(absolute_deltas[position]),
+                replacement_submit_seq=int(sequences[position]),
+                replacement_order_id=int(order_ids[position]),
+            )
+        actual.update_batch(
+            compute_group_position=0,
+            cancel_anchor_positions=anchors[start:end],
+            scores=scores[start:end],
+            abs_delta_t_seconds=absolute_deltas[start:end],
+            replacement_submit_sequences=sequences[start:end],
+            replacement_order_ids=order_ids[start:end],
+        )
+
+    assert np.array_equal(actual.score, expected.score)
+    assert np.array_equal(
+        actual.abs_delta_t_seconds, expected.abs_delta_t_seconds
+    )
+    assert np.array_equal(
+        actual.replacement_submit_seq,
+        expected.replacement_submit_seq,
+    )
+    assert np.array_equal(
+        actual.replacement_order_id, expected.replacement_order_id
+    )
+
+
+def test_response_action_profiles_match_scalar_edge_contract_exactly():
+    context = build_pair_stock_context(_empty_artifacts())
+    evaluator = object.__new__(ResponseBatchEvaluator)
+    evaluator.context = context
+    signature = ResponseActionProfileSignature(
+        semantics="replacement_action_profile_v1",
+        c_price=0.3,
+        c_quantity_reduction=0.7,
+        c_queue_improvement=0.4,
+    )
+    cancel_ids = np.asarray([7, 3, 999, 7, 3], dtype=np.int64)
+    cancel_sequences = np.asarray(
+        [71, 31, 1, 999, 31], dtype=np.int64
+    )
+    replacement_ids = np.asarray(
+        [3, 7, 3, 7, 999], dtype=np.int64
+    )
+    directed = np.asarray(
+        [1.0, -2.0, np.nan, np.inf, 0.0], dtype=np.float64
+    )
+    old_quantities = np.asarray(
+        [10.0, 10.0, 0.0, np.nan, 5.0], dtype=np.float64
+    )
+    new_quantities = np.asarray(
+        [8.0, 12.0, 1.0, 2.0, -1.0], dtype=np.float64
+    )
+
+    actual = evaluator._batch_action_profiles(
+        signatures=(signature,),
+        cancel_ids=cancel_ids,
+        cancel_sequences=cancel_sequences,
+        replacement_ids=replacement_ids,
+        directed_changes=directed,
+        cancel_remaining=old_quantities,
+        replacement_quantities=new_quantities,
+    )[signature]
+    expected_aggressive = []
+    expected_retreat = []
+    expected_queue = []
+    for position in range(len(cancel_ids)):
+        directed_value = float(directed[position])
+        aggressive = (
+            sat(max(directed_value, 0.0), c=signature.c_price)
+            if math.isfinite(directed_value)
+            else 0.0
+        )
+        retreat_price = (
+            sat(max(-directed_value, 0.0), c=signature.c_price)
+            if math.isfinite(directed_value)
+            else 0.0
+        )
+        old_quantity = float(old_quantities[position])
+        new_quantity = float(new_quantities[position])
+        quantity = (
+            sat(
+                max(old_quantity - new_quantity, 0.0) / old_quantity,
+                c=signature.c_quantity_reduction,
+            )
+            if (
+                math.isfinite(old_quantity)
+                and old_quantity > 0.0
+                and math.isfinite(new_quantity)
+                and new_quantity >= 0.0
+            )
+            else 0.0
+        )
+        cancel = context.cancel_prestate.get(
+            (int(cancel_ids[position]), int(cancel_sequences[position]))
+        )
+        replacement = context.order_prestate.get(
+            int(replacement_ids[position])
+        )
+        old_ahead = None if cancel is None else cancel.get("qty_ahead_pre")
+        new_ahead = (
+            None
+            if replacement is None
+            else replacement.get("qty_ahead_pre")
+        )
+        queue_evidence = (
+            max(float(old_ahead) - float(new_ahead), 0.0)
+            / float(old_ahead)
+            if (
+                old_ahead is not None
+                and new_ahead is not None
+                and math.isfinite(float(old_ahead))
+                and float(old_ahead) > 0.0
+                and math.isfinite(float(new_ahead))
+                and float(new_ahead) >= 0.0
+            )
+            else 0.0
+        )
+        expected_aggressive.append(aggressive)
+        expected_retreat.append(max(retreat_price, quantity))
+        expected_queue.append(
+            sat(queue_evidence, c=signature.c_queue_improvement)
+        )
+
+    for actual_values, expected_values in zip(
+        actual,
+        (
+            expected_aggressive,
+            expected_retreat,
+            expected_queue,
+        ),
+        strict=True,
+    ):
+        assert np.array_equal(
+            actual_values,
+            np.asarray(expected_values, dtype=np.float64),
+        )
 
 
 def test_response_batch_comparator_fails_closed_with_context():

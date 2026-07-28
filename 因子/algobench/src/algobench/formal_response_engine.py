@@ -758,6 +758,122 @@ class ResponseLocalBestState:
                 replacement_order_id
             )
 
+    def update_batch(
+        self,
+        *,
+        compute_group_position: int,
+        cancel_anchor_positions: np.ndarray,
+        scores: np.ndarray,
+        abs_delta_t_seconds: np.ndarray,
+        replacement_submit_sequences: np.ndarray,
+        replacement_order_ids: np.ndarray,
+    ) -> None:
+        """Apply the exact local-best key once per winning anchor."""
+
+        anchors = np.asarray(cancel_anchor_positions, dtype=np.int64)
+        candidate_scores = np.asarray(scores, dtype=np.float64)
+        candidate_abs = np.asarray(
+            abs_delta_t_seconds, dtype=np.float64
+        )
+        candidate_sequences = np.asarray(
+            replacement_submit_sequences, dtype=np.int64
+        )
+        candidate_ids = np.asarray(
+            replacement_order_ids, dtype=np.int64
+        )
+        if not (
+            anchors.shape
+            == candidate_scores.shape
+            == candidate_abs.shape
+            == candidate_sequences.shape
+            == candidate_ids.shape
+        ):
+            raise ValueError(
+                "response local-best batch arrays have different shapes"
+            )
+        eligible = (anchors >= 0) & np.isfinite(candidate_scores)
+        if not np.any(eligible):
+            return
+        positions = np.flatnonzero(eligible)
+        if not np.all(np.isfinite(candidate_abs[positions])):
+            for position in positions:
+                self.update(
+                    compute_group_position=compute_group_position,
+                    cancel_anchor_position=int(anchors[position]),
+                    score=float(candidate_scores[position]),
+                    abs_delta_t_seconds=float(candidate_abs[position]),
+                    replacement_submit_seq=int(
+                        candidate_sequences[position]
+                    ),
+                    replacement_order_id=int(candidate_ids[position]),
+                )
+            return
+        order = positions[
+            np.lexsort(
+                (
+                    -candidate_ids[positions],
+                    -candidate_sequences[positions],
+                    -candidate_abs[positions],
+                    candidate_scores[positions],
+                    anchors[positions],
+                )
+            )
+        ]
+        ordered_anchors = anchors[order]
+        group_ends = np.r_[
+            ordered_anchors[1:] != ordered_anchors[:-1],
+            True,
+        ]
+        winners = order[group_ends]
+        winner_anchors = anchors[winners]
+        group = int(compute_group_position)
+        existing_scores = self.score[group, winner_anchors]
+        existing_abs = self.abs_delta_t_seconds[
+            group, winner_anchors
+        ]
+        existing_sequences = self.replacement_submit_seq[
+            group, winner_anchors
+        ]
+        existing_ids = self.replacement_order_id[
+            group, winner_anchors
+        ]
+        winner_scores = candidate_scores[winners]
+        winner_abs = candidate_abs[winners]
+        winner_sequences = candidate_sequences[winners]
+        winner_ids = candidate_ids[winners]
+        better = (winner_scores > existing_scores) | (
+            (winner_scores == existing_scores)
+            & (
+                (winner_abs < existing_abs)
+                | (
+                    (winner_abs == existing_abs)
+                    & (
+                        (winner_sequences < existing_sequences)
+                        | (
+                            (
+                                winner_sequences
+                                == existing_sequences
+                            )
+                            & (winner_ids < existing_ids)
+                        )
+                    )
+                )
+            )
+        )
+        if not np.any(better):
+            return
+        target_anchors = winner_anchors[better]
+        self.score[group, target_anchors] = winner_scores[better]
+        self.abs_delta_t_seconds[group, target_anchors] = winner_abs[
+            better
+        ]
+        self.replacement_submit_seq[group, target_anchors] = (
+            winner_sequences[better]
+        )
+        self.replacement_order_id[group, target_anchors] = winner_ids[
+            better
+        ]
+
     def retained_bytes(self) -> int:
         return int(
             self.score.nbytes
@@ -2821,35 +2937,12 @@ class ResponseBatchEvaluator:
         if winner is None:
             return None
 
-        def excluded(edge_position: int, selected: int) -> bool:
-            cancel_positions = (
-                self._trigger_event_positions_by_order.get(
-                    int(cancel_ids[edge_position])
-                )
+        rejected = np.flatnonzero(
+            self._batch_trigger_excluded(
+                selected_positions=winner,
+                cancel_ids=cancel_ids,
+                replacement_ids=replacement_ids,
             )
-            replacement_positions = (
-                self._trigger_event_positions_by_order.get(
-                    int(replacement_ids[edge_position])
-                )
-            )
-            return (
-                cancel_positions is not None
-                and selected in cancel_positions
-            ) or (
-                replacement_positions is not None
-                and selected in replacement_positions
-            )
-
-        rejected = np.asarray(
-            [
-                edge_position
-                for edge_position in np.flatnonzero(winner >= 0)
-                if excluded(
-                    int(edge_position),
-                    int(winner[edge_position]),
-                )
-            ],
-            dtype=np.int64,
         )
         if not len(rejected):
             return winner
@@ -2921,11 +3014,14 @@ class ResponseBatchEvaluator:
             ]
         ) + len(rejected)
 
-        for edge_position in rejected:
+        retry_excluded = self._batch_trigger_excluded(
+            selected_positions=winner[rejected],
+            cancel_ids=cancel_ids[rejected],
+            replacement_ids=replacement_ids[rejected],
+        )
+        for edge_position in rejected[retry_excluded]:
             selected = int(winner[edge_position])
-            if selected < 0 or not excluded(
-                int(edge_position), selected
-            ):
+            if selected < 0:
                 continue
             replacement = self._time_weighted_rule_winner_excluding(
                 kernel=kernel,
@@ -2996,6 +3092,51 @@ class ResponseBatchEvaluator:
                 ) + 1
             winner[edge_position] = replacement
         return winner
+
+    def _batch_trigger_excluded(
+        self,
+        *,
+        selected_positions: np.ndarray,
+        cancel_ids: np.ndarray,
+        replacement_ids: np.ndarray,
+    ) -> np.ndarray:
+        """Test exact trigger exclusions without one Python call per edge."""
+
+        selected = np.asarray(selected_positions, dtype=np.int64)
+        cancel = np.asarray(cancel_ids, dtype=np.int64)
+        replacement = np.asarray(replacement_ids, dtype=np.int64)
+        if not (
+            selected.shape == cancel.shape == replacement.shape
+        ):
+            raise ValueError(
+                "response trigger exclusion arrays have different shapes"
+            )
+        excluded = np.zeros(selected.shape, dtype=bool)
+        available = selected >= 0
+        if not np.any(available):
+            return excluded
+        response = self.context.response
+        edge_positions = np.flatnonzero(available)
+        selected_available = selected[available]
+        starts = response.trigger_offsets[selected_available]
+        counts = (
+            response.trigger_offsets[selected_available + 1] - starts
+        )
+        if not len(counts):
+            return excluded
+        for offset in range(int(np.max(counts, initial=0))):
+            active = counts > offset
+            if not np.any(active):
+                break
+            active_edges = edge_positions[active]
+            triggers = response.trigger_order_ids[
+                starts[active] + offset
+            ]
+            excluded[active_edges] |= (
+                (triggers == cancel[active_edges])
+                | (triggers == replacement[active_edges])
+            )
+        return excluded
 
     def _time_weighted_batch_lookup(
         self,
@@ -3214,35 +3355,85 @@ class ResponseBatchEvaluator:
         """Compute exact action profiles once per parameter tuple and batch."""
 
         edge_count = len(cancel_ids)
+        cancel_positions = self.context.cancel_prestate.positions(
+            cancel_ids,
+            cancel_sequences,
+        )
+        replacement_positions = self.context.order_prestate.positions(
+            replacement_ids
+        )
+        old_ahead = np.full(edge_count, np.nan, dtype=np.float64)
+        new_ahead = np.full(edge_count, np.nan, dtype=np.float64)
+        cancel_ahead = self.context.cancel_prestate.columns.get(
+            "qty_ahead_pre"
+        )
+        replacement_ahead = self.context.order_prestate.columns.get(
+            "qty_ahead_pre"
+        )
+        cancel_available = cancel_positions >= 0
+        replacement_available = replacement_positions >= 0
+        if cancel_ahead is not None and np.any(cancel_available):
+            old_ahead[cancel_available] = np.asarray(
+                cancel_ahead[cancel_positions[cancel_available]],
+                dtype=np.float64,
+            )
+        if replacement_ahead is not None and np.any(
+            replacement_available
+        ):
+            new_ahead[replacement_available] = np.asarray(
+                replacement_ahead[
+                    replacement_positions[replacement_available]
+                ],
+                dtype=np.float64,
+            )
         queue_evidence = np.zeros(edge_count, dtype=np.float64)
-        for edge_position in range(edge_count):
-            cancel = self.context.cancel_prestate.get(
-                (
-                    int(cancel_ids[edge_position]),
-                    int(cancel_sequences[edge_position]),
-                )
+        queue_available = (
+            np.isfinite(old_ahead)
+            & (old_ahead > 0.0)
+            & np.isfinite(new_ahead)
+            & (new_ahead >= 0.0)
+        )
+        queue_evidence[queue_available] = (
+            np.maximum(
+                old_ahead[queue_available]
+                - new_ahead[queue_available],
+                0.0,
             )
-            replacement = self.context.order_prestate.get(
-                int(replacement_ids[edge_position])
+            / old_ahead[queue_available]
+        )
+
+        directed = np.asarray(directed_changes, dtype=np.float64)
+        old_quantity = np.asarray(
+            cancel_remaining, dtype=np.float64
+        )
+        new_quantity = np.asarray(
+            replacement_quantities, dtype=np.float64
+        )
+        aggressive_evidence = np.where(
+            np.isfinite(directed),
+            np.maximum(directed, 0.0),
+            0.0,
+        )
+        retreat_price_evidence = np.where(
+            np.isfinite(directed),
+            np.maximum(-directed, 0.0),
+            0.0,
+        )
+        quantity_evidence = np.zeros(edge_count, dtype=np.float64)
+        quantity_available = (
+            np.isfinite(old_quantity)
+            & (old_quantity > 0.0)
+            & np.isfinite(new_quantity)
+            & (new_quantity >= 0.0)
+        )
+        quantity_evidence[quantity_available] = (
+            np.maximum(
+                old_quantity[quantity_available]
+                - new_quantity[quantity_available],
+                0.0,
             )
-            old_ahead = _finite_non_negative(
-                None
-                if cancel is None
-                else cancel.get("qty_ahead_pre")
-            )
-            new_ahead = _finite_non_negative(
-                None
-                if replacement is None
-                else replacement.get("qty_ahead_pre")
-            )
-            if (
-                old_ahead is not None
-                and new_ahead is not None
-                and old_ahead > 0.0
-            ):
-                queue_evidence[edge_position] = (
-                    max(old_ahead - new_ahead, 0.0) / old_ahead
-                )
+            / old_quantity[quantity_available]
+        )
 
         parameter_cache: dict[
             tuple[float, float, float],
@@ -3260,72 +3451,21 @@ class ResponseBatchEvaluator:
             )
             cached = parameter_cache.get(parameter_key)
             if cached is None:
-                aggressive = np.fromiter(
-                    (
-                        (
-                            sat(max(float(directed), 0.0), c=signature.c_price)
-                            if math.isfinite(float(directed))
-                            else 0.0
-                        )
-                        for directed in directed_changes
-                    ),
-                    dtype=np.float64,
-                    count=edge_count,
+                aggressive = 1.0 - np.exp(
+                    -aggressive_evidence / signature.c_price
                 )
-                retreat_price = np.fromiter(
-                    (
-                        (
-                            sat(max(-float(directed), 0.0), c=signature.c_price)
-                            if math.isfinite(float(directed))
-                            else 0.0
-                        )
-                        for directed in directed_changes
-                    ),
-                    dtype=np.float64,
-                    count=edge_count,
+                retreat_price = 1.0 - np.exp(
+                    -retreat_price_evidence / signature.c_price
                 )
-                quantity_reduction = np.fromiter(
-                    (
-                        (
-                            sat(
-                                max(
-                                    float(old_quantity)
-                                    - float(new_quantity),
-                                    0.0,
-                                )
-                                / float(old_quantity),
-                                c=signature.c_quantity_reduction,
-                            )
-                            if (
-                                math.isfinite(float(old_quantity))
-                                and float(old_quantity) > 0.0
-                                and math.isfinite(float(new_quantity))
-                                and float(new_quantity) >= 0.0
-                            )
-                            else 0.0
-                        )
-                        for old_quantity, new_quantity in zip(
-                            cancel_remaining,
-                            replacement_quantities,
-                            strict=True,
-                        )
-                    ),
-                    dtype=np.float64,
-                    count=edge_count,
+                quantity_reduction = 1.0 - np.exp(
+                    -quantity_evidence
+                    / signature.c_quantity_reduction
                 )
                 retreat = np.maximum(
                     retreat_price, quantity_reduction
                 )
-                queue = np.fromiter(
-                    (
-                        sat(
-                            float(evidence),
-                            c=signature.c_queue_improvement,
-                        )
-                        for evidence in queue_evidence
-                    ),
-                    dtype=np.float64,
-                    count=edge_count,
+                queue = 1.0 - np.exp(
+                    -queue_evidence / signature.c_queue_improvement
                 )
                 cached = (aggressive, retreat, queue)
                 parameter_cache[parameter_key] = cached
@@ -3434,101 +3574,77 @@ class ResponseBatchEvaluator:
             no_shock = group_scores == -math.inf
             group_scores[no_shock] = 0.0
             group_kinds[no_shock] = self._source_codes["no_shock"]
-            for edge_position in range(edge_count):
-                if not available[edge_position]:
-                    selected[group_position, edge_position] = True
-                    continue
-                anchor_position = int(
-                    cancel_anchor_positions[edge_position]
-                )
-                if zero_action[edge_position]:
-                    selected[group_position, edge_position] = True
-                    scores[group_position, edge_position] = 0.0
-                    sources[group_position, edge_position] = (
-                        self._source_codes["no_shock"]
-                    )
-                    self._telemetry[
-                        "response_edges_zero_action_skipped"
-                    ] = int(
-                        self._telemetry[
-                            "response_edges_zero_action_skipped"
-                        ]
-                    ) + 1
-                    self._update_local_best(
-                        group_position=group_position,
-                        cancel_anchor_position=(
-                            None
-                            if anchor_position < 0
-                            else anchor_position
-                        ),
-                        edge_position=edge_position,
-                        score=0.0,
-                        abs_delta_t_seconds=float(
-                            abs_delta_t[edge_position]
-                        ),
-                        replacement_submit_seq=int(
-                            replacement_sequences[edge_position]
-                        ),
-                        replacement_order_id=int(
-                            replacement_ids[edge_position]
-                        ),
-                    )
-                    continue
-                current_best = (
-                    -math.inf
-                    if anchor_position < 0
-                    else float(
-                        self._local_best.score[
-                            group_position, anchor_position
-                        ]
-                    )
-                )
-                if (
-                    self.enable_edge_pruning
-                    and current_best > float(upper_bound[edge_position])
-                ):
-                    self._telemetry[
-                        "response_edge_output_upper_bound_pruned"
-                    ] = int(
-                        self._telemetry[
-                            "response_edge_output_upper_bound_pruned"
-                        ]
-                    ) + 1
-                    continue
-                queried[edge_position] = True
-                selected[group_position, edge_position] = True
-                score = float(group_scores[edge_position])
-                source_code = int(group_kinds[edge_position])
-                scores[group_position, edge_position] = score
-                sources[group_position, edge_position] = source_code
-                candidate_state.score[
-                    group_position, edge_position
-                ] = score
-                candidate_state.shock_seq[
-                    group_position, edge_position
-                ] = int(group_sequences[edge_position])
-                candidate_state.response_kind_code[
-                    group_position, edge_position
-                ] = source_code
-                self._update_local_best(
-                    group_position=group_position,
-                    cancel_anchor_position=(
-                        None
-                        if anchor_position < 0
-                        else anchor_position
-                    ),
-                    edge_position=edge_position,
-                    score=score,
-                    abs_delta_t_seconds=float(
-                        abs_delta_t[edge_position]
-                    ),
-                    replacement_submit_seq=int(
-                        replacement_sequences[edge_position]
-                    ),
-                    replacement_order_id=int(
-                        replacement_ids[edge_position]
-                    ),
-                )
+            unavailable = ~available
+            selected[group_position, unavailable] = True
+            zero_available = available & zero_action
+            selected[group_position, zero_available] = True
+            scores[group_position, zero_available] = 0.0
+            sources[group_position, zero_available] = self._source_codes[
+                "no_shock"
+            ]
+            zero_count = int(np.count_nonzero(zero_available))
+            self._telemetry[
+                "response_edges_zero_action_skipped"
+            ] = int(
+                self._telemetry[
+                    "response_edges_zero_action_skipped"
+                ]
+            ) + zero_count
+
+            local_candidate_scores = np.where(
+                zero_action, 0.0, group_scores
+            )
+            prior_best = self._batch_prior_local_best_scores(
+                group_position=group_position,
+                cancel_anchor_positions=cancel_anchor_positions,
+                candidate_scores=local_candidate_scores,
+                available=available,
+            )
+            normal = available & ~zero_action
+            pruned = (
+                normal
+                & self.enable_edge_pruning
+                & (prior_best > upper_bound)
+            )
+            pruned_count = int(np.count_nonzero(pruned))
+            self._telemetry[
+                "response_edge_output_upper_bound_pruned"
+            ] = int(
+                self._telemetry[
+                    "response_edge_output_upper_bound_pruned"
+                ]
+            ) + pruned_count
+            group_queried = normal & ~pruned
+            queried |= group_queried
+            selected[group_position, group_queried] = True
+            scores[group_position, group_queried] = group_scores[
+                group_queried
+            ]
+            sources[group_position, group_queried] = group_kinds[
+                group_queried
+            ]
+            candidate_state.score[
+                group_position, group_queried
+            ] = group_scores[group_queried]
+            candidate_state.shock_seq[
+                group_position, group_queried
+            ] = group_sequences[group_queried]
+            candidate_state.response_kind_code[
+                group_position, group_queried
+            ] = group_kinds[group_queried]
+            local_updates = zero_available | group_queried
+            self._local_best.update_batch(
+                compute_group_position=group_position,
+                cancel_anchor_positions=cancel_anchor_positions[
+                    local_updates
+                ],
+                scores=scores[group_position, local_updates],
+                abs_delta_t_seconds=abs_delta_t[local_updates],
+                replacement_submit_sequences=replacement_sequences[
+                    local_updates
+                ],
+                replacement_order_ids=replacement_ids[local_updates],
+            )
 
         available_not_queried = available & ~queried
         self._telemetry["response_queries_avoided"] = int(
@@ -3668,6 +3784,49 @@ class ResponseBatchEvaluator:
             )
             for group_position in group_positions
         }
+
+    def _batch_prior_local_best_scores(
+        self,
+        *,
+        group_position: int,
+        cancel_anchor_positions: np.ndarray,
+        candidate_scores: np.ndarray,
+        available: np.ndarray,
+    ) -> np.ndarray:
+        """Return the exact score visible immediately before each edge."""
+
+        anchors = np.asarray(cancel_anchor_positions, dtype=np.int64)
+        values = np.asarray(candidate_scores, dtype=np.float64)
+        eligible = np.asarray(available, dtype=bool) & (anchors >= 0)
+        prior = np.full(anchors.shape, -math.inf, dtype=np.float64)
+        positions = np.flatnonzero(eligible)
+        if not len(positions):
+            return prior
+        ordered = positions[
+            np.lexsort((positions, anchors[positions]))
+        ]
+        ordered_anchors = anchors[ordered]
+        starts = np.r_[
+            0,
+            np.flatnonzero(
+                ordered_anchors[1:] != ordered_anchors[:-1]
+            )
+            + 1,
+        ]
+        ends = np.r_[starts[1:], len(ordered)]
+        for start, end in zip(starts, ends, strict=True):
+            anchor = int(ordered_anchors[start])
+            group_edges = ordered[start:end]
+            existing = float(
+                self._local_best.score[group_position, anchor]
+            )
+            prior[group_edges[0]] = existing
+            if len(group_edges) > 1:
+                prior[group_edges[1:]] = np.maximum(
+                    existing,
+                    np.maximum.accumulate(values[group_edges[:-1]]),
+                )
+        return prior
 
     @property
     def local_best_scores(self) -> np.ndarray:
