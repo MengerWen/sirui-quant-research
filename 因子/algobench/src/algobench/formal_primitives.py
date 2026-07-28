@@ -8,6 +8,7 @@ import math
 from numbers import Real
 from typing import Hashable, Iterable
 
+import numpy as np
 import pandas as pd
 
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
@@ -372,6 +373,43 @@ def bbo_proximity(distance_ticks: float, *, theta_bbo: float) -> float:
     return math.exp(-distance / _positive(theta_bbo, "theta_bbo"))
 
 
+def positive_exponential_decay(
+    distance: float,
+    *,
+    theta: float,
+) -> float:
+    """Return a positive float approximation of ``exp(-distance/theta)``.
+
+    A finite, observable distance can be larger than the float64 exponential
+    range.  Saturating only those underflowed values at the smallest positive
+    float preserves their ordering boundary without misclassifying them as
+    missing observations.
+    """
+
+    value = _non_negative(distance, "distance")
+    scale = _positive(theta, "theta")
+    return max(math.exp(-(value / scale)), math.ulp(0.0))
+
+
+def positive_exponential_decay_array(
+    distances: np.ndarray,
+    *,
+    theta: float,
+) -> np.ndarray:
+    """Vectorized float64 counterpart of :func:`positive_exponential_decay`."""
+
+    values = np.asarray(distances, dtype=np.float64)
+    if np.any(~np.isfinite(values)) or np.any(values < 0.0):
+        raise ValueError("distances must be finite and non-negative")
+    scale = _positive(theta, "theta")
+    with np.errstate(under="ignore"):
+        result = np.exp(-(values / scale))
+    return np.maximum(
+        result,
+        np.nextafter(np.float64(0.0), np.float64(1.0)),
+    )
+
+
 def marketability(
     side: str,
     ord_type: str,
@@ -403,7 +441,10 @@ def marketability(
         return math.nan
 
     adverse_gap = max(opponent - effective, 0.0) if sign > 0 else max(effective - opponent, 0.0)
-    return math.exp(-((adverse_gap / tick) / theta))
+    return positive_exponential_decay(
+        adverse_gap / tick,
+        theta=theta,
+    )
 
 
 def execution_speed(

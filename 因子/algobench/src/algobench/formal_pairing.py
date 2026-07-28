@@ -31,6 +31,7 @@ from .formal_artifact_commit import (
 )
 from .formal_candidate_gates import CandidateGateConfig, evaluate_price_gate
 from .formal_price_tick_telemetry import PriceTickTelemetry
+from .formal_primitives import positive_exponential_decay_array
 from .formal_price_units import (
     PRICE_UNIT_SEMANTICS,
     QUOTE_METADATA_SCHEMA_VERSION,
@@ -2387,10 +2388,10 @@ def _evaluate_candidate_gates_vectorized(
         np.maximum(opponent - effective, 0.0),
         np.maximum(effective - opponent, 0.0),
     )
-    with np.errstate(over="ignore", invalid="ignore"):
-        marketability[special_non_market] = np.exp(
-            -adverse_gap[special_non_market]
-        )
+    marketability[special_non_market] = positive_exponential_decay_array(
+        adverse_gap[special_non_market],
+        theta=1.0,
+    )
     special_accepted = (
         special_lane
         & np.isfinite(marketability)

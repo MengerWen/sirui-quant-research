@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -738,6 +739,38 @@ def test_quantity_and_price_gates_run_before_overlap_lookup(
     assert store.stats.overlap_checked_count == 10
     assert store.stats.candidate_row_count == 10
     assert store.stats.pair_gate_seconds >= 0.0
+
+
+def test_vector_gate_keeps_observable_special_marketability_underflow(
+    tmp_path,
+):
+    cancelled = _order(
+        1,
+        10,
+        1_000,
+        qty=100,
+        cancels=[_cancel(100, 10_000, 100, 0)],
+    )
+    cancelled["ord_type"] = "M"
+    replacement = _order(2, 101, 10_100, qty=100, price=100)
+    replacement["pre_best_ask_tick"] = 1_100 * RAW_UNITS_PER_TICK
+
+    store = pairing.build_pair_candidate_store(
+        pd.DataFrame([cancelled, replacement]),
+        _prestate(100, 1),
+        staging_path=tmp_path / "underflow.parquet",
+        candidate_gate_config=CandidateGateConfig(
+            pair_horizon_seconds=3.0,
+            quantity_gate_fraction=1.0,
+            limit_price_gate_ticks=10,
+        ),
+    )
+    frame = store.to_frame(include_derived=True)
+
+    assert store.stats.pair_special_price_unobservable_rejected_count == 0
+    assert store.stats.pair_gate_accepted_count == 1
+    assert frame["price_gate_lane"].tolist() == ["special_or_marketable"]
+    assert frame["replacement_marketability"].tolist() == [math.ulp(0.0)]
 
 
 def test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base():

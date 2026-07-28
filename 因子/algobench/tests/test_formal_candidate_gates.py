@@ -160,6 +160,25 @@ def test_raw_price_gap_is_normalized_before_gate_and_marketability() -> None:
     assert special.marketability == pytest.approx(math.exp(-1 / 2))
 
 
+def test_observable_special_lane_survives_marketability_float_underflow() -> None:
+    result = evaluate_price_gate(
+        side="B",
+        cancel_ord_type="M",
+        replacement_ord_type="L",
+        cancel_price_tick=100_000,
+        replacement_price_tick=100_000,
+        replacement_best_opponent_tick_pre=200_000,
+        replacement_effective_price_tick_pre=None,
+        limit_price_gate_ticks=10,
+        raw_units_per_tick=100,
+    )
+
+    assert result.lane == "special_or_marketable"
+    assert result.accepted is True
+    assert result.marketability == math.ulp(0.0)
+    assert result.rejection_reason is None
+
+
 @pytest.mark.parametrize(
     (
         "cancel_ord_type",

@@ -49,6 +49,7 @@ from .formal_pairing import (
 from .formal_primitives import (
     bbo_proximity,
     marketability,
+    positive_exponential_decay_array,
     sat,
     stretched_exponential_kernel,
     time_kernels,
@@ -3168,9 +3169,9 @@ def _marketability_by_order(
             adverse_gap_raw[soft_orders],
             _raw_units_per_tick(artifacts),
         )
-        result[soft_orders] = np.exp(
-            -adverse_gap[soft_orders]
-            / float(params.theta_marketability_ticks)
+        result[soft_orders] = positive_exponential_decay_array(
+            adverse_gap[soft_orders],
+            theta=float(params.theta_marketability_ticks),
         )
         return {
             int(order_id): float(value)

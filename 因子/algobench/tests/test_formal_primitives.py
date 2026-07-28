@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from datetime import time
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -18,6 +19,7 @@ from algobench.formal_primitives import (
     link_score_full,
     link_score_minus_price,
     marketability,
+    positive_exponential_decay_array,
     price_distance,
     price_similarity,
     quantity_similarity,
@@ -195,6 +197,24 @@ def test_bbo_marketability_and_execution_speed_are_causal_soft_scores():
     ) == pytest.approx(math.exp(-1.0))
 
     assert execution_speed(100, trade_qtys=[20, 30], time_kernel_values=[1.0, 0.5]) == pytest.approx(0.35)
+
+
+def test_marketability_saturates_observable_float_underflow_as_positive():
+    smallest_positive = math.ulp(0.0)
+
+    assert marketability(
+        "B",
+        "L",
+        100,
+        opponent_best_tick_pre=1_100,
+    ) == smallest_positive
+    np.testing.assert_array_equal(
+        positive_exponential_decay_array(
+            np.asarray([0.0, 1_000.0]),
+            theta=1.0,
+        ),
+        np.asarray([1.0, smallest_positive]),
+    )
 
 
 def test_full_and_minus_price_links_use_powers_and_same_side_gate():
