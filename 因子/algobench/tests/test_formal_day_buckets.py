@@ -65,10 +65,20 @@ def _calibration(code: str) -> CalibrationSufficientResult:
     }
     return CalibrationSufficientResult(
         rows=pa.Table.from_pandas(pd.DataFrame([values]), preserve_index=False),
-        candidate_hash=f"pair_candidate_fingerprint_v2:{code}",
+        candidate_hash=f"pair_candidate_fingerprint_v4:{code}",
         training_rows_before_qty=1,
         training_rows_after_qty=1,
         dropped_nontraining_rows=0,
+        source_metadata={
+            "price_unit_semantics": "normalized_quote_tick_v1",
+            "quote_metadata_schema_version": "formal_quote_tick_metadata_v1",
+            "quote_metadata_hash": "a" * 64,
+            "quote_rule_sha256": "b" * 64,
+            "raw_units_per_tick": 100,
+            "pair_candidate_fingerprint_version": (
+                "pair_candidate_fingerprint_v4"
+            ),
+        },
     )
 
 
@@ -92,6 +102,8 @@ def _fragments(scratch: Path, run_id: str, code: str):
             if column == "qty_reference_selected"
             else "limit_tick"
             if column == "price_gate_lane"
+            else "B"
+            if column == "side"
             else pd.Timestamp(f"{DAY} 09:31:00")
             if column in {"cancel_ts", "replacement_submit_ts"}
             else 1

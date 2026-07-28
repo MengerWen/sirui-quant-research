@@ -2425,20 +2425,33 @@ def _evaluate_candidate_gates_vectorized(
         ),
     )
     special_telemetry = PriceTickTelemetry()
+    special_raw_observable = (
+        np.isfinite(opponent_raw) & np.isfinite(effective_raw)
+    )
+    opponent_raw_integer = np.zeros(old_price.shape, dtype=np.int64)
+    effective_raw_integer = np.zeros(old_price.shape, dtype=np.int64)
+    opponent_raw_integer[special_raw_observable] = np.asarray(
+        opponent_raw[special_raw_observable],
+        dtype=np.int64,
+    )
+    effective_raw_integer[special_raw_observable] = np.asarray(
+        effective_raw[special_raw_observable],
+        dtype=np.int64,
+    )
     adverse_raw_gap = np.where(
         side_code == 1,
         np.maximum(
-            np.asarray(opponent_raw, dtype=np.int64)
-            - np.asarray(effective_raw, dtype=np.int64),
+            opponent_raw_integer - effective_raw_integer,
             0,
         ),
         np.maximum(
-            np.asarray(effective_raw, dtype=np.int64)
-            - np.asarray(opponent_raw, dtype=np.int64),
+            effective_raw_integer - opponent_raw_integer,
             0,
         ),
     )
-    special_distance_observable = special_lane & np.isfinite(marketability)
+    special_distance_observable = (
+        special_lane & np.isfinite(marketability) & special_raw_observable
+    )
     special_telemetry.consume_raw_gaps(
         adverse_raw_gap[special_distance_observable],
         raw_units_per_tick=raw_units_per_tick,

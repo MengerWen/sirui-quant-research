@@ -47,10 +47,15 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert '--response-execution-mode "$response_mode"' in text
     assert (
         'run_panel evaluation sufficient stream \\\n'
-        '      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \\\n'
+        '      --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT" \\\n'
+        "      --capture-exactness-evidence \\\n"
         "      --frozen-calibration-replay"
     ) in text
-    assert 'run_panel evaluation sufficient stream \\\n      --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \\\n      --codes "$CANARY_CODES"' in text
+    assert (
+        'run_panel evaluation sufficient stream \\\n'
+        '      --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT" \\\n'
+        '      --codes "$CANARY_CODES"'
+    ) in text
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")
