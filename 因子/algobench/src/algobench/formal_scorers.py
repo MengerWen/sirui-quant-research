@@ -7,6 +7,7 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
 from statistics import NormalDist
 import time
+from types import MappingProxyType
 from typing import Callable, Mapping
 
 import pandas as pd
@@ -2226,6 +2227,8 @@ def _collect_local_best_pair_edges(
             value = None
         if value is not None:
             streamed = value.copy(deep=False)
+            if params.matching == "match_local_best":
+                streamed.attrs["formal_matching_mode"] = "match_local_best"
             if scoring_mode == "stream":
                 if workspace is not None:
                     workspace.store("matching", cache_key, streamed.copy(deep=True))
@@ -2509,8 +2512,8 @@ def _chain_output(
     artifact: ChainArtifact,
     score_by_chain: dict[str, float],
 ) -> ScorerOutput:
-    order_ids = tuple(int(value) for value in artifacts.lifecycle["order_id"])
-    scores = {order_id: 0.0 for order_id in order_ids}
+    order_ids, positions = _order_axis(artifacts)
+    scores = np.zeros(len(order_ids), dtype=np.float64)
     unavailable: set[int] = set()
     for chain in artifact.chains.itertuples(index=False):
         score = float(score_by_chain.get(str(chain.chain_id), math.nan))
@@ -2519,15 +2522,17 @@ def _chain_output(
             unavailable.update(ids)
             continue
         for order_id in ids:
-            scores[order_id] = max(scores[order_id], score)
+            position = positions[order_id]
+            scores[position] = max(scores[position], score)
     for order_id in unavailable:
-        scores[order_id] = math.nan
+        scores[positions[order_id]] = math.nan
     return ScorerOutput(
         scores=pd.Series(
             scores,
+            index=pd.Index(order_ids, name="order_id"),
             dtype="float64",
             name=name,
-        ).rename_axis("order_id"),
+        ),
         horizon_anchors=_chain_horizon_anchors(
             artifacts,
             artifact,
@@ -2670,25 +2675,27 @@ def _aggressive_cluster_output(
     artifact: AggressiveClusterArtifact,
     score_by_cluster: dict[str, float],
 ) -> ScorerOutput:
-    order_ids = tuple(int(value) for value in artifacts.lifecycle["order_id"])
-    scores = {order_id: 0.0 for order_id in order_ids}
+    order_ids, positions = _order_axis(artifacts)
+    scores = np.zeros(len(order_ids), dtype=np.float64)
     unavailable: set[int] = set()
     for cluster in artifact.clusters.itertuples(index=False):
         ids = tuple(int(value) for value in cluster.order_ids)
         score = float(score_by_cluster.get(str(cluster.cluster_id), math.nan))
         if math.isfinite(score):
             for order_id in ids:
-                scores[order_id] = max(scores[order_id], score)
+                position = positions[order_id]
+                scores[position] = max(scores[position], score)
         else:
             unavailable.update(ids)
     for order_id in unavailable:
-        scores[order_id] = math.nan
+        scores[positions[order_id]] = math.nan
     return ScorerOutput(
         scores=pd.Series(
             scores,
+            index=pd.Index(order_ids, name="order_id"),
             dtype="float64",
             name=name,
-        ).rename_axis("order_id"),
+        ),
         horizon_anchors=_cluster_horizon_anchors(
             artifacts,
             artifact,
@@ -2966,7 +2973,11 @@ def _matched_pair_output(
     edges: pd.DataFrame,
     params: ScoreParameters,
 ) -> ScorerOutput:
-    matched = match_candidate_edges(edges, mode=params.matching)
+    matched = (
+        edges
+        if edges.attrs.get("formal_matching_mode") == params.matching
+        else match_candidate_edges(edges, mode=params.matching)
+    )
     evidence = [
         (
             (int(row.cancel_order_id), int(row.replacement_order_id)),
@@ -2985,18 +2996,9 @@ def _evidence_output(
     name: str,
     evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]],
 ) -> ScorerOutput:
-    order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
-    known = set(order_ids)
-    scores = {order_id: 0.0 for order_id in order_ids}
-    anchors: dict[int, pd.Timestamp | pd.NaT] = {
-        order_id: pd.NaT for order_id in order_ids
-    }
-    # A cancellation with no selected replacement is a determinable zero once
-    # its cancellation horizon fits.  Unrelated non-cancel orders have no pair
-    # anchor and remain outside this factor's determinable denominator.
-    for row in artifacts.lifecycle.itertuples(index=False):
-        if not pd.isna(row.last_cancel_ts):
-            anchors[int(row.order_id)] = pd.Timestamp(row.last_cancel_ts)
+    order_ids, positions = _order_axis(artifacts)
+    scores = np.zeros(len(order_ids), dtype=np.float64)
+    anchors = _pair_base_horizon_anchors(artifacts).copy()
     for ids, score, anchor, source in evidence:
         if math.isnan(float(score)):
             continue
@@ -3005,32 +3007,98 @@ def _evidence_output(
             score=score,
             source=source,
         )
-        unknown = set(assignment.order_ids) - known
+        unknown = {
+            int(order_id)
+            for order_id in assignment.order_ids
+            if int(order_id) not in positions
+        }
         if unknown:
             raise KeyError(
                 f"evidence references unknown order ids: {sorted(unknown)}"
             )
         timestamp = pd.Timestamp(anchor)
         for order_id in assignment.order_ids:
-            order_id = int(order_id)
-            current = scores[order_id]
-            current_anchor = anchors.get(order_id, pd.NaT)
+            position = positions[int(order_id)]
+            current = scores[position]
+            current_anchor = anchors[position]
             if assignment.score > current or (
                 assignment.score == current
                 and (pd.isna(current_anchor) or timestamp > pd.Timestamp(current_anchor))
             ):
-                scores[order_id] = float(assignment.score)
-                anchors[order_id] = timestamp
+                scores[position] = float(assignment.score)
+                anchors[position] = timestamp.to_datetime64()
+    index = pd.Index(order_ids, name="order_id")
     return ScorerOutput(
         scores=pd.Series(
             scores,
+            index=index,
             dtype="float64",
             name=name,
-        ).rename_axis("order_id"),
-        horizon_anchors=pd.Series(anchors, name="pair_cancel_ts").rename_axis(
-            "order_id"
+        ),
+        horizon_anchors=pd.Series(
+            anchors,
+            index=index,
+            name="pair_cancel_ts",
         ),
     )
+
+
+def _order_axis(
+    artifacts: SharedArtifacts,
+) -> tuple[tuple[int, ...], Mapping[int, int]]:
+    workspace = current_scoring_workspace()
+    identity = (
+        artifacts.pair_stock_context
+        if isinstance(artifacts.pair_stock_context, PairStockContext)
+        else artifacts
+    )
+    key = ("order_axis_v1", id(identity))
+
+    def build() -> tuple[tuple[int, ...], Mapping[int, int]]:
+        order_ids = tuple(int(value) for value in artifacts.lifecycle["order_id"])
+        if len(set(order_ids)) != len(order_ids):
+            raise ValueError("formal scorer lifecycle requires unique order_id")
+        return (
+            order_ids,
+            MappingProxyType(
+                {order_id: position for position, order_id in enumerate(order_ids)}
+            ),
+        )
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
+
+
+def _pair_base_horizon_anchors(
+    artifacts: SharedArtifacts,
+) -> np.ndarray:
+    """Return cached cancellation anchors in lifecycle order."""
+
+    workspace = current_scoring_workspace()
+    identity = (
+        artifacts.pair_stock_context
+        if isinstance(artifacts.pair_stock_context, PairStockContext)
+        else artifacts
+    )
+    key = ("pair_base_horizon_anchors_v1", id(identity))
+
+    def build() -> np.ndarray:
+        values = (
+            artifacts.lifecycle["last_cancel_ts"]
+            if "last_cancel_ts" in artifacts.lifecycle.columns
+            else pd.Series(pd.NaT, index=artifacts.lifecycle.index)
+        )
+        anchors = pd.to_datetime(
+            values,
+            errors="coerce",
+        ).to_numpy(dtype="datetime64[ns]", copy=True)
+        anchors.setflags(write=False)
+        return anchors
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
 
 
 def _run_evidence_output(

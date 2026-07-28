@@ -5,6 +5,7 @@ import math
 import pandas as pd
 import pytest
 
+import algobench.formal_chains as formal_chains
 from algobench.formal_chains import (
     AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
     CHAIN_SCHEMA_VERSION,
@@ -165,6 +166,53 @@ def test_chain_v1_connected_component_statistics_have_known_answers():
     assert chain["completion_ratio"] == 1.0
     assert chain["chain_end_ts"] == _ts("09:30:21")
     assert artifact.edges["chain_id"].nunique() == 1
+
+
+def test_chain_edges_are_partitioned_once_not_rescanned_per_component(monkeypatch):
+    lifecycle_rows = []
+    edge_rows = []
+    prices = []
+    for number in range(1, 41):
+        old = number * 2 - 1
+        new = number * 2
+        lifecycle_rows.extend(
+            [
+                _life(old, old * 10, "09:30:00", price=100),
+                _life(new, new * 10, "09:30:01", price=100),
+            ]
+        )
+        prices.extend([100, 100])
+        edge_rows.append(
+            _scored_edge(
+                old,
+                old * 10 + 1,
+                new,
+                new * 10,
+                score=0.9,
+                quantity_similarity=1.0,
+                old_price=100,
+                new_price=100,
+            )
+        )
+
+    calls = 0
+    original = formal_chains._group_edges_by_chain
+
+    def counted(frame):
+        nonlocal calls
+        calls += 1
+        return original(frame)
+
+    monkeypatch.setattr(formal_chains, "_group_edges_by_chain", counted)
+    artifact = build_order_chains(
+        pd.DataFrame(lifecycle_rows),
+        _order_prestate(prices),
+        pd.DataFrame(edge_rows),
+        matching="match_local_best",
+    )
+
+    assert len(artifact.chains) == 40
+    assert calls == 1
 
 
 def _aggressive_trade(

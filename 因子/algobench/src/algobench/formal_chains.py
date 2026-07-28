@@ -182,7 +182,11 @@ def build_order_chains(
         },
         "scored_edges",
     )
-    matched = match_candidate_edges(scored_edges, mode=matching).copy()
+    matched = (
+        scored_edges.copy()
+        if scored_edges.attrs.get("formal_matching_mode") == matching
+        else match_candidate_edges(scored_edges, mode=matching).copy()
+    )
     if matched.empty:
         matched["chain_id"] = pd.Series(dtype="string")
         return ChainArtifact(edges=matched, chains=_empty_chains())
@@ -232,6 +236,7 @@ def build_order_chains(
     ).astype(int).map(chain_by_order)
 
     prestate = _order_prestate_map(event_prestate)
+    edges_by_chain = _group_edges_by_chain(matched)
     rows: list[dict[str, object]] = []
     for order_ids_set in ordered_components:
         ordered_ids = tuple(
@@ -241,7 +246,7 @@ def build_order_chains(
             )
         )
         chain_id = chain_by_order[ordered_ids[0]]
-        group = matched.loc[matched["chain_id"].eq(chain_id)].copy()
+        group = edges_by_chain[chain_id]
         sources = set(pd.to_numeric(group["cancel_order_id"], errors="raise").astype(int))
         targets = set(
             pd.to_numeric(group["replacement_order_id"], errors="raise").astype(int)
@@ -325,6 +330,23 @@ def build_order_chains(
     chains.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
     matched.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
     return ChainArtifact(edges=matched.reset_index(drop=True), chains=chains)
+
+
+def _group_edges_by_chain(
+    matched: pd.DataFrame,
+) -> Mapping[str, pd.DataFrame]:
+    """Partition matched edges once instead of scanning all edges per chain."""
+
+    return MappingProxyType(
+        {
+            str(chain_id): group.copy()
+            for chain_id, group in matched.groupby(
+                "chain_id",
+                sort=False,
+                observed=True,
+            )
+        }
+    )
 
 
 def build_aggressive_clusters(
@@ -420,20 +442,28 @@ def build_aggressive_clusters(
             nodes=_empty_aggressive_nodes(), clusters=_empty_aggressive_clusters()
         )
 
-    nodes = pd.DataFrame(node_rows, columns=AGGRESSIVE_NODE_COLUMNS)
     clusters: list[list[int]] = []
     link_quality: dict[tuple[int, int], float] = {}
     horizon_multiplier = (-math.log(0.01)) ** (1.0 / power)
-    for _, side_nodes in nodes.groupby("side", sort=True):
-        ordered = side_nodes.sort_values(
-            ["aggressive_first_seq", "order_id"], kind="mergesort"
+    indices_by_side: dict[str, list[int]] = {}
+    for index, node in enumerate(node_rows):
+        indices_by_side.setdefault(str(node["side"]), []).append(index)
+    for side in sorted(indices_by_side):
+        ordered_indices = sorted(
+            indices_by_side[side],
+            key=lambda index: (
+                int(node_rows[index]["aggressive_first_seq"]),
+                int(node_rows[index]["order_id"]),
+            ),
         )
         current: list[int] = []
-        previous: pd.Series | None = None
-        for index, node in ordered.iterrows():
-            if previous is None:
-                current = [int(index)]
+        previous_index: int | None = None
+        for index in ordered_indices:
+            node = node_rows[index]
+            if previous_index is None:
+                current = [index]
             else:
+                previous = node_rows[previous_index]
                 wall = max(
                     (
                         pd.Timestamp(node["aggressive_first_ts"])
@@ -453,33 +483,44 @@ def build_aggressive_clusters(
                 )
                 if not connected:
                     clusters.append(current)
-                    current = [int(index)]
+                    current = [index]
                 else:
-                    current.append(int(index))
-                    link_quality[(int(previous.name), int(index))] = math.sqrt(
+                    current.append(index)
+                    link_quality[(previous_index, index)] = math.sqrt(
                         stretched_exponential_kernel(wall, theta=wall_scale, p=power)
                         * stretched_exponential_kernel(events, theta=event_scale, p=power)
                     )
-            previous = node
+            previous_index = index
         if current:
             clusters.append(current)
 
     cluster_rows: list[dict[str, object]] = []
     for number, indices in enumerate(
-        sorted(clusters, key=lambda values: int(nodes.loc[values, "aggressive_first_seq"].min())),
+        sorted(
+            clusters,
+            key=lambda values: min(
+                int(node_rows[index]["aggressive_first_seq"])
+                for index in values
+            ),
+        ),
         start=1,
     ):
         cluster_id = f"aggr_{number:06d}"
-        nodes.loc[indices, "cluster_id"] = cluster_id
-        group = nodes.loc[indices].sort_values(
-            ["aggressive_first_seq", "order_id"], kind="mergesort"
+        group_indices = sorted(
+            indices,
+            key=lambda index: (
+                int(node_rows[index]["aggressive_first_seq"]),
+                int(node_rows[index]["order_id"]),
+            ),
         )
-        group_indices = list(group.index)
+        group = [node_rows[index] for index in group_indices]
+        for node in group:
+            node["cluster_id"] = cluster_id
         intervals = [
             max(
                 (
-                    pd.Timestamp(group.iloc[position]["aggressive_first_ts"])
-                    - pd.Timestamp(group.iloc[position - 1]["aggressive_first_ts"])
+                    pd.Timestamp(group[position]["aggressive_first_ts"])
+                    - pd.Timestamp(group[position - 1]["aggressive_first_ts"])
                 ).total_seconds(),
                 0.0,
             )
@@ -489,8 +530,9 @@ def build_aggressive_clusters(
             link_quality[(int(group_indices[position - 1]), int(group_indices[position]))]
             for position in range(1, len(group_indices))
         ]
-        quantities = pd.to_numeric(group["submit_qty"], errors="coerce").to_numpy(
-            dtype="float64"
+        quantities = np.asarray(
+            [node["submit_qty"] for node in group],
+            dtype="float64",
         )
         valid_quantities = quantities[np.isfinite(quantities) & (quantities > 0.0)]
         quantity_stability = (
@@ -498,23 +540,36 @@ def build_aggressive_clusters(
             if len(valid_quantities) == len(group) and len(valid_quantities) > 0
             else math.nan
         )
-        total_aggressive = float(group["aggressive_traded_qty"].sum())
-        depths = pd.to_numeric(
-            group["opponent_depth_topn_pre"], errors="coerce"
-        ).dropna()
+        total_aggressive = float(
+            np.sum(
+                np.asarray(
+                    [node["aggressive_traded_qty"] for node in group],
+                    dtype="float64",
+                )
+            )
+        )
+        depths = np.asarray(
+            [node["opponent_depth_topn_pre"] for node in group],
+            dtype="float64",
+        )
+        valid_depths = depths[np.isfinite(depths)]
         depth_consumption = (
-            sat(total_aggressive / float(depths.iloc[0]), c=depth_scale)
-            if not depths.empty and float(depths.iloc[0]) > 0.0
+            sat(total_aggressive / float(valid_depths[0]), c=depth_scale)
+            if len(valid_depths) and float(valid_depths[0]) > 0.0
             else math.nan
         )
-        responses = pd.to_numeric(group["state_response"], errors="coerce")
+        responses = np.asarray(
+            [node["state_response"] for node in group],
+            dtype="float64",
+        )
+        later_responses = responses[1:]
         state_response = (
-            float(responses.iloc[1:].mean())
-            if len(responses) > 1 and responses.iloc[1:].notna().any()
+            float(np.nanmean(later_responses))
+            if len(later_responses) and np.isfinite(later_responses).any()
             else 0.0
         )
-        volume_alignment = _volume_alignment(group, qty_scale)
-        submitted_total = float(pd.to_numeric(group["submit_qty"], errors="coerce").sum())
+        volume_alignment = _volume_alignment_rows(group, qty_scale)
+        submitted_total = float(np.nansum(quantities))
         completion = (
             min(total_aggressive / submitted_total, 1.0)
             if submitted_total > 0.0
@@ -524,13 +579,19 @@ def build_aggressive_clusters(
             {
                 "schema_version": AGGRESSIVE_CLUSTER_SCHEMA_VERSION,
                 "cluster_id": cluster_id,
-                "date": str(group.iloc[0]["date"]),
-                "code": str(group.iloc[0]["code"]),
-                "side": str(group.iloc[0]["side"]),
-                "order_ids": tuple(int(value) for value in group["order_id"]),
+                "date": str(group[0]["date"]),
+                "code": str(group[0]["code"]),
+                "side": str(group[0]["side"]),
+                "order_ids": tuple(int(node["order_id"]) for node in group),
                 "node_count": len(group),
-                "cluster_start_ts": pd.Timestamp(group["aggressive_first_ts"].min()),
-                "cluster_end_ts": pd.Timestamp(group["aggressive_last_ts"].max()),
+                "cluster_start_ts": min(
+                    pd.Timestamp(node["aggressive_first_ts"])
+                    for node in group
+                ),
+                "cluster_end_ts": max(
+                    pd.Timestamp(node["aggressive_last_ts"])
+                    for node in group
+                ),
                 "interval_seconds": tuple(float(value) for value in intervals),
                 "interval_cv": _coefficient_of_variation(intervals),
                 "edge_time_quality_mean": _mean(qualities) if qualities else 0.0,
@@ -543,6 +604,7 @@ def build_aggressive_clusters(
             }
         )
 
+    nodes = pd.DataFrame(node_rows, columns=AGGRESSIVE_NODE_COLUMNS)
     nodes = nodes.sort_values(["aggressive_first_seq", "order_id"], kind="mergesort")
     nodes = nodes.reset_index(drop=True).loc[:, AGGRESSIVE_NODE_COLUMNS]
     result = pd.DataFrame(cluster_rows, columns=AGGRESSIVE_CLUSTER_COLUMNS)
@@ -558,10 +620,11 @@ def _order_prestate_map(event_prestate: pd.DataFrame) -> Mapping[int, Mapping[st
     orders = event_prestate.loc[event_prestate["event_leg"].astype(str).eq("order")]
     if orders["action_order_id"].duplicated().any():
         raise ValueError("order prestate contains duplicate action_order_id")
+    records = orders.to_dict(orient="records")
     return MappingProxyType(
         {
-            int(row["action_order_id"]): row
-            for _, row in orders.iterrows()
+            int(row["action_order_id"]): MappingProxyType(row)
+            for row in records
         }
     )
 
@@ -607,6 +670,22 @@ def _volume_alignment(group: pd.DataFrame, theta_qty: float) -> float:
     for row in group.iloc[1:].itertuples(index=False):
         submitted = _optional_non_negative(row.submit_qty)
         recent = _optional_non_negative(row.recent_trade_qty_pre)
+        if submitted is None or recent is None or submitted <= 0.0 or recent <= 0.0:
+            continue
+        similarities.append(
+            math.exp(-abs(math.log(submitted / recent)) / theta_qty)
+        )
+    return _mean(similarities) if similarities else 0.0
+
+
+def _volume_alignment_rows(
+    rows: list[dict[str, object]],
+    theta_qty: float,
+) -> float:
+    similarities: list[float] = []
+    for row in rows[1:]:
+        submitted = _optional_non_negative(row["submit_qty"])
+        recent = _optional_non_negative(row["recent_trade_qty_pre"])
         if submitted is None or recent is None or submitted <= 0.0 or recent <= 0.0:
             continue
         similarities.append(
