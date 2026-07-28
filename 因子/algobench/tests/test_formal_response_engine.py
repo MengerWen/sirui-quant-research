@@ -126,7 +126,7 @@ def _response_boundary_artifacts() -> SharedArtifacts:
     )
 
 
-def test_pair_context_uses_readonly_columnar_lookups_without_key_dicts():
+def test_pair_context_uses_readonly_columnar_lookups_with_scalar_indexes():
     artifacts = _empty_artifacts()
 
     context = build_pair_stock_context(artifacts)
@@ -141,6 +141,14 @@ def test_pair_context_uses_readonly_columnar_lookups_without_key_dicts():
     assert not context.cancel_prestate.order_ids.flags.writeable
     assert isinstance(context.lifecycle.columns, MappingProxyType)
     assert isinstance(context.cancel_prestate.columns, MappingProxyType)
+    assert isinstance(context.lifecycle.position_by_key, MappingProxyType)
+    assert isinstance(context.cancel_prestate.position_by_key, MappingProxyType)
+    assert context.lifecycle.position(3) == 0
+    assert context.lifecycle.position(7) == 1
+    assert context.lifecycle.position(999) is None
+    assert context.cancel_prestate.position((3, 31)) == 0
+    assert context.cancel_prestate.position((7, 71)) == 1
+    assert context.cancel_prestate.position((3, 999)) is None
     assert context.retained_bytes() > 0
 
 

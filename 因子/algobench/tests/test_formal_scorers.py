@@ -739,6 +739,113 @@ def test_queue_order_actions_is_columnar_sorted_and_workspace_cached(
     )
 
 
+def test_execution_speed_columnar_projection_matches_scalar_reference():
+    import algobench.formal_scorers as module
+
+    rng = np.random.default_rng(20260728)
+    lifecycle_rows: list[dict[str, object]] = []
+    start = pd.Timestamp(f"{DAY} 09:30:00")
+    for position in range(60):
+        submitted = float(rng.integers(10, 1000))
+        submit_seq = int(rng.integers(1, 10_000))
+        submit_ts = start + pd.Timedelta(
+            milliseconds=int(rng.integers(0, 1_000))
+        )
+        quantities = rng.random(int(rng.integers(0, 6)))
+        if len(quantities):
+            quantities = quantities / quantities.sum() * submitted * 0.9
+        lifecycle_rows.append(
+            {
+                "order_id": position + 1,
+                "submit_qty": submitted,
+                "submit_seq": submit_seq,
+                "submit_ts": submit_ts,
+                "trade_events": [
+                    {
+                        "qty": float(qty),
+                        "seq": submit_seq + int(offset) + 1,
+                        "ts": submit_ts
+                        + pd.Timedelta(milliseconds=10 * int(offset + 1)),
+                    }
+                    for offset, qty in enumerate(quantities)
+                ],
+            }
+        )
+    lifecycle_rows.extend(
+        (
+            {
+                "order_id": 101,
+                "submit_qty": 0.0,
+                "submit_seq": 1,
+                "submit_ts": start,
+                "trade_events": [],
+            },
+            {
+                "order_id": 102,
+                "submit_qty": 10.0,
+                "submit_seq": 1,
+                "submit_ts": start,
+                "trade_events": [
+                    {"qty": -1.0, "seq": 2, "ts": start}
+                ],
+            },
+            {
+                "order_id": 103,
+                "submit_qty": 10.0,
+                "submit_seq": 1,
+                "submit_ts": start,
+                "trade_events": [
+                    {"qty": 11.0, "seq": 2, "ts": start}
+                ],
+            },
+            {
+                "order_id": 104,
+                "submit_qty": 10.0,
+                "submit_seq": 1,
+                "submit_ts": pd.Timestamp(f"{DAY} 09:29:59.999"),
+                "trade_events": [
+                    {
+                        "qty": 1.0,
+                        "seq": 2,
+                        "ts": pd.Timestamp(f"{DAY} 09:30:00"),
+                    }
+                ],
+            },
+        )
+    )
+    lifecycle = pd.DataFrame(lifecycle_rows)
+    artifacts = SharedArtifacts(
+        code=CODE,
+        date=DAY,
+        lifecycle=lifecycle,
+        event_prestate=pd.DataFrame(),
+        order_prestate=pd.DataFrame(),
+        pair_candidates=None,
+    )
+    expected = {
+        int(row.order_id): module._execution_speed(row, PARAMS)
+        for row in lifecycle.itertuples(index=False)
+    }
+    workspace = ScoringWorkspace()
+
+    with workspace.activate():
+        actual = module._execution_speed_by_order(artifacts, PARAMS)
+        projection = module._execution_speed_projection(artifacts)
+        assert projection is module._execution_speed_projection(artifacts)
+
+    assert actual.keys() == expected.keys()
+    for order_id, reference in expected.items():
+        if math.isnan(reference):
+            assert math.isnan(actual[order_id])
+        else:
+            assert actual[order_id] == pytest.approx(
+                reference,
+                rel=1e-12,
+                abs=1e-12,
+            )
+    assert workspace.cache_counts["order_projection_cache_hit"] >= 1
+
+
 @pytest.mark.parametrize(
     "scorer",
     (

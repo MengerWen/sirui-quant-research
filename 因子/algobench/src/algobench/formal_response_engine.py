@@ -869,6 +869,7 @@ class ColumnarRow:
 class IntColumnarLookup(Mapping[int, ColumnarRow]):
     key_values: np.ndarray
     columns: Mapping[str, np.ndarray]
+    position_by_key: Mapping[int, int]
 
     @classmethod
     def from_frame(
@@ -898,17 +899,19 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
                 for name in frame.columns
             }
         )
-        return cls(key_values=keys, columns=columns)
+        return cls(
+            key_values=keys,
+            columns=columns,
+            position_by_key=MappingProxyType(
+                {
+                    int(key): int(position)
+                    for position, key in enumerate(keys)
+                }
+            ),
+        )
 
     def position(self, key: int) -> int | None:
-        value = int(key)
-        position = int(np.searchsorted(self.key_values, value))
-        if (
-            position >= len(self.key_values)
-            or int(self.key_values[position]) != value
-        ):
-            return None
-        return position
+        return self.position_by_key.get(int(key))
 
     def get(self, key: int, default: object = None) -> ColumnarRow | object:
         position = self.position(int(key))
@@ -931,6 +934,7 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
         return int(
             self.key_values.nbytes
             + sum(array.nbytes for array in self.columns.values())
+            + len(self.position_by_key) * 32
         )
 
 
@@ -940,6 +944,7 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
     sequences: np.ndarray
     key_values: np.ndarray
     columns: Mapping[str, np.ndarray]
+    position_by_key: Mapping[tuple[int, int], int]
 
     @classmethod
     def from_event_prestate(
@@ -961,6 +966,7 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
                     )
                 ),
                 columns=MappingProxyType({}),
+                position_by_key=MappingProxyType({}),
             )
         selected = frame.loc[
             frame["event_leg"].astype(str).eq("cancel")
@@ -1001,25 +1007,22 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
             sequences=ordered_sequences,
             key_values=_readonly(key_values),
             columns=columns,
+            position_by_key=MappingProxyType(
+                {
+                    (int(order_id), int(sequence)): int(position)
+                    for position, (order_id, sequence) in enumerate(
+                        zip(
+                            ordered_ids,
+                            ordered_sequences,
+                            strict=True,
+                        )
+                    )
+                }
+            ),
         )
 
     def position(self, key: tuple[int, int]) -> int | None:
-        order_id, sequence = int(key[0]), int(key[1])
-        left = int(np.searchsorted(self.order_ids, order_id, side="left"))
-        right = int(np.searchsorted(self.order_ids, order_id, side="right"))
-        if left >= right:
-            return None
-        offset = int(
-            np.searchsorted(
-                self.sequences[left:right],
-                sequence,
-                side="left",
-            )
-        )
-        position = left + offset
-        if position >= right or int(self.sequences[position]) != sequence:
-            return None
-        return position
+        return self.position_by_key.get((int(key[0]), int(key[1])))
 
     def positions(
         self,
@@ -1091,6 +1094,7 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
             + self.sequences.nbytes
             + self.key_values.nbytes
             + sum(array.nbytes for array in self.columns.values())
+            + len(self.position_by_key) * 56
         )
 
 

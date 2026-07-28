@@ -28,7 +28,7 @@ from .formal_engine import (
     ScorerOutput,
     SharedArtifacts,
 )
-from .formal_evaluation_specs import FactorWindowSpec
+from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .historical_baselines import (
     lifetime_cdf_from_histogram,
     response_consistency_bucket,
@@ -2853,10 +2853,251 @@ def _execution_speed_by_order(
     )
 
     def build() -> dict[int, float]:
+        (
+            order_ids,
+            submitted,
+            start_ns,
+            start_seq,
+            event_order_positions,
+            event_qty,
+            event_ns,
+            event_seq,
+        ) = _execution_speed_projection(artifacts)
+        order_count = len(order_ids)
+        result = np.full(order_count, np.nan, dtype=np.float64)
+        valid_submitted = np.isfinite(submitted) & (submitted > 0.0)
+        result[valid_submitted] = 0.0
+        if len(event_order_positions):
+            positions = event_order_positions
+            event_start_ns = start_ns[positions]
+            event_start_seq = start_seq[positions]
+            valid_event_inputs = (
+                np.isfinite(event_qty)
+                & (event_qty >= 0.0)
+                & (event_ns != np.iinfo(np.int64).min)
+                & (event_start_ns != np.iinfo(np.int64).min)
+                & np.isfinite(event_seq)
+                & np.isfinite(event_start_seq)
+            )
+            start_days = np.floor_divide(
+                event_start_ns,
+                86_400_000_000_000,
+            )
+            end_days = np.floor_divide(event_ns, 86_400_000_000_000)
+            start_wall_ns = event_start_ns - (
+                start_days * 86_400_000_000_000
+            )
+            end_wall_ns = event_ns - (end_days * 86_400_000_000_000)
+            window = default_factor_window_spec()
+            window_start_ns = (
+                (
+                    window.evidence_start.hour * 3600
+                    + window.evidence_start.minute * 60
+                    + window.evidence_start.second
+                )
+                * 1_000_000_000
+                + window.evidence_start.microsecond * 1000
+            )
+            window_end_ns = (
+                (
+                    window.evidence_end_exclusive.hour * 3600
+                    + window.evidence_end_exclusive.minute * 60
+                    + window.evidence_end_exclusive.second
+                )
+                * 1_000_000_000
+                + window.evidence_end_exclusive.microsecond * 1000
+            )
+            within_boundary = valid_event_inputs & (
+                (start_days == end_days)
+                & (start_wall_ns >= window_start_ns)
+                & (start_wall_ns < window_end_ns)
+                & (end_wall_ns >= window_start_ns)
+                & (end_wall_ns < window_end_ns)
+            )
+            invalid_order = np.zeros(order_count, dtype=bool)
+            np.logical_or.at(
+                invalid_order,
+                positions,
+                ~valid_event_inputs,
+            )
+            valid_positions = positions[valid_event_inputs]
+            if len(valid_positions):
+                kernels = np.zeros(
+                    int(np.count_nonzero(valid_event_inputs)),
+                    dtype=np.float64,
+                )
+                within_valid = within_boundary[valid_event_inputs]
+                if np.any(within_valid):
+                    input_start_ns = event_start_ns[valid_event_inputs]
+                    input_event_ns = event_ns[valid_event_inputs]
+                    input_start_seq = event_start_seq[valid_event_inputs]
+                    input_event_seq = event_seq[valid_event_inputs]
+                    wall_seconds = (
+                        np.abs(
+                            input_event_ns[within_valid]
+                            - input_start_ns[within_valid]
+                        ).astype(np.float64)
+                        / 1_000_000_000.0
+                    )
+                    event_distance = np.maximum(
+                        np.abs(
+                            input_event_seq[within_valid]
+                            - input_start_seq[within_valid]
+                        )
+                        - 1.0,
+                        0.0,
+                    )
+                    wall_kernel = np.exp(
+                        -np.power(
+                            wall_seconds
+                            / float(params.theta_wall_seconds),
+                            float(params.p),
+                        )
+                    )
+                    event_kernel = np.exp(
+                        -np.power(
+                            event_distance / float(params.theta_events),
+                            float(params.p),
+                        )
+                    )
+                    kernels[within_valid] = np.sqrt(
+                        wall_kernel * event_kernel
+                    )
+                traded = np.zeros(order_count, dtype=np.float64)
+                weighted = np.zeros(order_count, dtype=np.float64)
+                np.add.at(
+                    traded,
+                    valid_positions,
+                    event_qty[valid_event_inputs],
+                )
+                np.add.at(
+                    weighted,
+                    valid_positions,
+                    event_qty[valid_event_inputs] * kernels,
+                )
+                result[valid_submitted] = (
+                    weighted[valid_submitted] / submitted[valid_submitted]
+                )
+                invalid_order |= traded > submitted
+            result[invalid_order] = np.nan
         return {
-            int(row.order_id): _execution_speed(row, params)
-            for row in artifacts.lifecycle.itertuples(index=False)
+            int(order_id): float(value)
+            for order_id, value in zip(order_ids, result, strict=True)
         }
+
+    if workspace is None:
+        return build()
+    return workspace.get_or_compute("order_projection", key, build)
+
+
+def _execution_speed_projection(
+    artifacts: SharedArtifacts,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+]:
+    workspace = current_scoring_workspace()
+    context = artifacts.pair_stock_context
+    identity = context if isinstance(context, PairStockContext) else artifacts
+    key = ("execution_speed_projection_v1", id(identity))
+
+    def build() -> tuple[
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+    ]:
+        lifecycle = artifacts.lifecycle
+        order_ids = pd.to_numeric(
+            lifecycle["order_id"],
+            errors="raise",
+        ).to_numpy(dtype=np.int64)
+        submitted = pd.to_numeric(
+            lifecycle["submit_qty"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64)
+        start_ns = pd.to_datetime(
+            lifecycle["submit_ts"],
+            errors="coerce",
+        ).astype("int64").to_numpy(dtype=np.int64)
+        start_seq = pd.to_numeric(
+            lifecycle["submit_seq"],
+            errors="coerce",
+        ).to_numpy(dtype=np.float64)
+        events_by_order = tuple(
+            _event_dicts(value) for value in lifecycle["trade_events"]
+        )
+        event_counts = np.fromiter(
+            (len(events) for events in events_by_order),
+            dtype=np.int64,
+            count=len(events_by_order),
+        )
+        event_order_positions = np.repeat(
+            np.arange(len(order_ids), dtype=np.int64),
+            event_counts,
+        )
+        events = tuple(
+            event
+            for order_events in events_by_order
+            for event in order_events
+        )
+        if events:
+            event_qty = pd.to_numeric(
+                pd.Series(
+                    (event.get("qty") for event in events),
+                    dtype="object",
+                ),
+                errors="coerce",
+            ).to_numpy(dtype=np.float64)
+            event_ns = pd.to_datetime(
+                pd.Series(
+                    (event.get("ts") for event in events),
+                    dtype="object",
+                ),
+                errors="coerce",
+            ).astype("int64").to_numpy(dtype=np.int64)
+            event_seq = pd.to_numeric(
+                pd.Series(
+                    (event.get("seq") for event in events),
+                    dtype="object",
+                ),
+                errors="coerce",
+            ).to_numpy(dtype=np.float64)
+        else:
+            event_qty = np.empty(0, dtype=np.float64)
+            event_ns = np.empty(0, dtype=np.int64)
+            event_seq = np.empty(0, dtype=np.float64)
+        for values in (
+            order_ids,
+            submitted,
+            start_ns,
+            start_seq,
+            event_order_positions,
+            event_qty,
+            event_ns,
+            event_seq,
+        ):
+            values.setflags(write=False)
+        return (
+            order_ids,
+            submitted,
+            start_ns,
+            start_seq,
+            event_order_positions,
+            event_qty,
+            event_ns,
+            event_seq,
+        )
 
     if workspace is None:
         return build()
