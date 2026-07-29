@@ -23,7 +23,7 @@ from .formal_evaluation_specs import FactorWindowSpec
 from .formal_pair_stream import PairCandidateSink
 from .formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
-    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4,
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V5,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBuildStats,
     PairCandidateBatchView,
@@ -85,32 +85,49 @@ IDENTITY_COLUMNS = ("date", "code", "cancel_order_id", "cancel_seq")
 _FORBIDDEN_COLUMN = re.compile(
     r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))", re.IGNORECASE
 )
-GATE_CALIBRATION_COLUMNS = (
+FIXED_POLICY_KERNEL_COLUMNS = (
     "date",
     "code",
+    "candidate_policy_schema_version",
+    "candidate_policy_hash",
+    "quantity_gate_fraction",
+    "price_hard_gate_applied",
+    "quote_tick_rule_hash",
     "cancel_order_id",
     "cancel_seq",
     "replacement_order_id",
     "replacement_submit_seq",
     "sequence_mode",
-    "qty_gate_distance_fraction",
-    "qty_reference_selected",
-    "price_gate_lane",
-    "price_gate_distance_ticks",
+    "quantity_distance_fraction",
+    "quantity_selected_source",
+    "ordinary_price_distance_ticks",
+    "bbo_distance_ticks",
+    "special_marketability_tick_gap",
+    "candidate_accepted_before_overlap",
+    "overlap_accepted",
     "abs_delta_t_seconds",
     "abs_delta_event_count",
 )
-GATE_CALIBRATION_OPTIONAL_COLUMNS = (
+FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS = (
     "liquidity_group",
     "cancel_ts",
     "replacement_submit_ts",
-    "replacement_marketability",
     "side",
     "old_price_tick",
     "replacement_best_opponent_tick_pre",
     "replacement_effective_price_tick_pre",
 )
-GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "candidate_gate_sufficient_v2"
+FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION = (
+    "fixed_policy_kernel_sufficient_v1"
+)
+# Compatibility names remain importable by old diagnostic tooling. Their
+# values identify the new formal contract, preventing v2 artifacts from being
+# silently treated as fixed-policy sufficient statistics.
+GATE_CALIBRATION_COLUMNS = FIXED_POLICY_KERNEL_COLUMNS
+GATE_CALIBRATION_OPTIONAL_COLUMNS = FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS
+GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = (
+    FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION
+)
 FORMAL_PRICE_IDENTITY_KEYS = (
     "price_unit_semantics",
     "quote_metadata_schema_version",
@@ -118,17 +135,20 @@ FORMAL_PRICE_IDENTITY_KEYS = (
     "quote_rule_sha256",
     "raw_units_per_tick",
     "pair_candidate_fingerprint_version",
+    "candidate_policy_schema_version",
+    "candidate_policy_hash",
+    "price_semantics_version",
 )
-GATE_CALIBRATION_PERSISTED_COLUMNS = (
-    *GATE_CALIBRATION_COLUMNS,
+FIXED_POLICY_KERNEL_PERSISTED_COLUMNS = (
+    *FIXED_POLICY_KERNEL_COLUMNS,
     "cancel_ts",
     "replacement_submit_ts",
-    "replacement_marketability",
     "side",
     "old_price_tick",
     "replacement_best_opponent_tick_pre",
     "replacement_effective_price_tick_pre",
 )
+GATE_CALIBRATION_PERSISTED_COLUMNS = FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
 _GATE_CALIBRATION_INTEGER_COLUMNS = frozenset(
     {
         "cancel_order_id",
@@ -142,14 +162,23 @@ _GATE_CALIBRATION_TIMESTAMP_COLUMNS = frozenset(
 )
 _GATE_CALIBRATION_FLOAT_COLUMNS = frozenset(
     {
-        "qty_gate_distance_fraction",
-        "price_gate_distance_ticks",
+        "quantity_gate_fraction",
+        "quantity_distance_fraction",
+        "ordinary_price_distance_ticks",
+        "bbo_distance_ticks",
+        "special_marketability_tick_gap",
         "abs_delta_t_seconds",
         "abs_delta_event_count",
-        "replacement_marketability",
         "old_price_tick",
         "replacement_best_opponent_tick_pre",
         "replacement_effective_price_tick_pre",
+    }
+)
+_GATE_CALIBRATION_BOOLEAN_COLUMNS = frozenset(
+    {
+        "price_hard_gate_applied",
+        "candidate_accepted_before_overlap",
+        "overlap_accepted",
     }
 )
 
@@ -161,6 +190,8 @@ def _gate_calibration_arrow_field(column: str) -> pa.Field:
         return pa.field(column, pa.timestamp("ns"), nullable=False)
     if column in _GATE_CALIBRATION_FLOAT_COLUMNS:
         return pa.field(column, pa.float64(), nullable=True)
+    if column in _GATE_CALIBRATION_BOOLEAN_COLUMNS:
+        return pa.field(column, pa.bool_(), nullable=False)
     return pa.field(column, pa.string(), nullable=False)
 
 
@@ -207,7 +238,7 @@ class CalibrationSelectionState:
     def candidate_hash(self) -> str:
         digest = self.candidate_hasher.hexdigest()
         if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
-            return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}:{digest}"
+            return f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}:{digest}"
         return digest
 
 
@@ -536,7 +567,7 @@ class CalibrationSufficientSink(PairCandidateSink):
                 f"{missing_metadata}"
             )
         if metadata.get("pair_candidate_fingerprint_version") != (
-            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
         ):
             raise ValueError(
                 "formal calibration sufficient fingerprint version mismatch"
@@ -649,7 +680,7 @@ def write_calibration_sufficient(
             **source_metadata,
             "source_pair_schema_version": source_pair_schema_version,
             "source_pair_fingerprint_version": (
-                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
             ),
         }
     )
@@ -661,7 +692,7 @@ def write_calibration_sufficient(
             "candidate_hash": result.candidate_hash,
             "source_pair_schema_version": source_pair_schema_version,
             "source_pair_fingerprint_version": (
-                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
             ),
             "training_rows_before_qty": result.training_rows_before_qty,
             "training_rows_after_qty": result.training_rows_after_qty,
@@ -713,7 +744,7 @@ def read_calibration_sufficient(
             "code": code,
             "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
             "source_pair_fingerprint_version": (
-                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
             ),
             "tie_break_version": CALIBRATION_TIE_BREAK_VERSION,
             "training_interval_version": (
@@ -787,7 +818,7 @@ def _set_schema(
         state.schema_version = value
         if value == PAIR_CANDIDATE_SCHEMA_VERSION:
             state.candidate_hasher.update(
-                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}\0".encode("utf-8")
+                f"{PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}\0".encode("utf-8")
             )
     elif state.schema_version != value:
         raise ValueError(
@@ -807,7 +838,7 @@ def _set_schema(
             )
         if available:
             if available["pair_candidate_fingerprint_version"] != (
-                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
             ):
                 raise ValueError("calibration source fingerprint version mismatch")
             if state.source_metadata and state.source_metadata != available:
@@ -826,7 +857,7 @@ def _validate_source_identity(metadata: Mapping[str, object]) -> None:
     expected = {
         "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
         "source_pair_fingerprint_version": (
-            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
         ),
     }
     if any(metadata.get(key) != value for key, value in expected.items()):
@@ -837,7 +868,7 @@ def _validate_source_identity(metadata: Mapping[str, object]) -> None:
             f"calibration sufficient quote identity is missing: {missing}"
         )
     if metadata.get("pair_candidate_fingerprint_version") != (
-        PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
     ):
         raise ValueError("calibration sufficient quote fingerprint mismatch")
 

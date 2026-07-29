@@ -66,7 +66,7 @@ def _calibration(code: str) -> CalibrationSufficientResult:
     }
     return CalibrationSufficientResult(
         rows=pa.Table.from_pandas(pd.DataFrame([values]), preserve_index=False),
-        candidate_hash=f"pair_candidate_fingerprint_v4:{code}",
+        candidate_hash=f"pair_candidate_fingerprint_v5:{code}",
         training_rows_before_qty=1,
         training_rows_after_qty=1,
         dropped_nontraining_rows=0,
@@ -77,8 +77,11 @@ def _calibration(code: str) -> CalibrationSufficientResult:
             "quote_rule_sha256": "b" * 64,
             "raw_units_per_tick": 100,
             "pair_candidate_fingerprint_version": (
-                "pair_candidate_fingerprint_v4"
+                "pair_candidate_fingerprint_v5"
             ),
+            "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+            "candidate_policy_hash": "c" * 64,
+            "price_semantics_version": "continuous_price_no_hard_gate_v1",
         },
     )
 
@@ -100,15 +103,21 @@ def _fragments(scratch: Path, run_id: str, code: str):
             else "cancel_first"
             if column == "sequence_mode"
             else "cancelled"
-            if column == "qty_reference_selected"
-            else "limit_tick"
-            if column == "price_gate_lane"
+            if column == "quantity_selected_source"
+            else "fixed_candidate_policy_v1"
+            if column == "candidate_policy_schema_version"
+            else "a" * 64
+            if column in {"candidate_policy_hash", "quote_tick_rule_hash"}
             else "B"
             if column == "side"
             else pd.Timestamp(f"{DAY} 09:31:00")
             if column in {"cancel_ts", "replacement_submit_ts"}
             else 1
             if pa.types.is_integer(
+                GATE_CALIBRATION_ARROW_SCHEMA.field(column).type
+            )
+            else False
+            if pa.types.is_boolean(
                 GATE_CALIBRATION_ARROW_SCHEMA.field(column).type
             )
             else 1.0

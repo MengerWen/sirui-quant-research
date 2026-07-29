@@ -39,6 +39,7 @@ from .formal_calibration_sufficient import (
     write_calibration_sufficient,
 )
 from .formal_candidate_gates import CandidateGateConfig
+from .formal_fixed_candidate_policy import FIXED_CANDIDATE_POLICY
 from .formal_engine import (
     EngineConfig,
     FormalFactorEngine,
@@ -206,6 +207,10 @@ _PAIR_CANDIDATE_COUNTER_FIELDS = (
     "pair_raw_time_window_count",
     "pair_qty_gate_rejected_count",
     "pair_limit_price_gate_rejected_count",
+    "pair_quantity_unobservable_rejected_count",
+    "pair_quantity_distance_rejected_count",
+    "pair_ordinary_price_unobservable_rejected_count",
+    "pair_ordinary_price_distance_rejected_count",
     "pair_special_price_unobservable_rejected_count",
     "pair_gate_accepted_count",
     "pair_candidate_raw_pair_count",
@@ -345,6 +350,18 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_limit_price_gate_rejected_count": int(
                 stats.pair_limit_price_gate_rejected_count
             ),
+            "pair_quantity_unobservable_rejected_count": int(
+                stats.pair_quantity_unobservable_rejected_count
+            ),
+            "pair_quantity_distance_rejected_count": int(
+                stats.pair_quantity_distance_rejected_count
+            ),
+            "pair_ordinary_price_unobservable_rejected_count": int(
+                stats.pair_ordinary_price_unobservable_rejected_count
+            ),
+            "pair_ordinary_price_distance_rejected_count": int(
+                stats.pair_ordinary_price_distance_rejected_count
+            ),
             "pair_special_price_unobservable_rejected_count": int(
                 stats.pair_special_price_unobservable_rejected_count
             ),
@@ -395,6 +412,11 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
                 else "summary"
             ),
             "pair_candidate_schema_version": store.schema_version,
+            "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+            "candidate_policy_hash": FIXED_CANDIDATE_POLICY.policy_hash,
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": "continuous_price_no_hard_gate_v1",
             "pair_candidate_persisted_column_count": len(
                 PAIR_CANDIDATE_BASE_COLUMNS
             ),
@@ -430,6 +452,10 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             "pair_raw_time_window_count": 0,
             "pair_qty_gate_rejected_count": 0,
             "pair_limit_price_gate_rejected_count": 0,
+            "pair_quantity_unobservable_rejected_count": 0,
+            "pair_quantity_distance_rejected_count": 0,
+            "pair_ordinary_price_unobservable_rejected_count": 0,
+            "pair_ordinary_price_distance_rejected_count": 0,
             "pair_special_price_unobservable_rejected_count": 0,
             "pair_gate_accepted_count": 0,
             "pair_no_event_cap": True,
@@ -453,6 +479,11 @@ def _pair_candidate_telemetry(store: object) -> dict[str, object]:
             ).hexdigest(),
             "pair_candidate_store_mode": "parquet",
             "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+            "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+            "candidate_policy_hash": FIXED_CANDIDATE_POLICY.policy_hash,
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": "continuous_price_no_hard_gate_v1",
             "pair_candidate_persisted_column_count": len(
                 PAIR_CANDIDATE_BASE_COLUMNS
             ),
@@ -483,6 +514,16 @@ def _pair_candidate_payload_for_day(
     )
     normalized.setdefault("pair_qty_gate_rejected_count", 0)
     normalized.setdefault("pair_limit_price_gate_rejected_count", 0)
+    normalized.setdefault("pair_quantity_unobservable_rejected_count", 0)
+    normalized.setdefault(
+        "pair_quantity_distance_rejected_count",
+        normalized.get("pair_qty_gate_rejected_count", 0),
+    )
+    normalized.setdefault("pair_ordinary_price_unobservable_rejected_count", 0)
+    normalized.setdefault(
+        "pair_ordinary_price_distance_rejected_count",
+        normalized.get("pair_limit_price_gate_rejected_count", 0),
+    )
     normalized.setdefault(
         "pair_special_price_unobservable_rejected_count",
         0,
@@ -519,6 +560,30 @@ def _pair_candidate_payload_for_day(
             ),
             "pair_candidate_schema_version": str(
                 normalized["pair_candidate_schema_version"]
+            ),
+            "candidate_policy_schema_version": str(
+                normalized.get(
+                    "candidate_policy_schema_version",
+                    "fixed_candidate_policy_v1",
+                )
+            ),
+            "candidate_policy_hash": str(
+                normalized.get(
+                    "candidate_policy_hash",
+                    FIXED_CANDIDATE_POLICY.policy_hash,
+                )
+            ),
+            "quantity_gate_fraction": float(
+                normalized.get("quantity_gate_fraction", 0.10)
+            ),
+            "ordinary_price_hard_gate": bool(
+                normalized.get("ordinary_price_hard_gate", False)
+            ),
+            "price_semantics_version": str(
+                normalized.get(
+                    "price_semantics_version",
+                    "continuous_price_no_hard_gate_v1",
+                )
             ),
             "pair_candidate_persisted_column_count": int(
                 normalized["pair_candidate_persisted_column_count"]
@@ -653,8 +718,16 @@ def _pair_candidate_funnel_payload(
     missing_segment = int(
         values["pair_candidate_missing_segment_rejected_count"]
     )
-    quantity = int(values["pair_qty_gate_rejected_count"])
-    limit_price = int(values["pair_limit_price_gate_rejected_count"])
+    quantity_unobservable = int(
+        values["pair_quantity_unobservable_rejected_count"]
+    )
+    quantity_distance = int(values["pair_quantity_distance_rejected_count"])
+    ordinary_price_unobservable = int(
+        values["pair_ordinary_price_unobservable_rejected_count"]
+    )
+    ordinary_price_distance = int(
+        values["pair_ordinary_price_distance_rejected_count"]
+    )
     special_price = int(
         values["pair_special_price_unobservable_rejected_count"]
     )
@@ -667,8 +740,10 @@ def _pair_candidate_funnel_payload(
         basic,
         segment,
         missing_segment,
-        quantity,
-        limit_price,
+        quantity_unobservable,
+        quantity_distance,
+        ordinary_price_unobservable,
+        ordinary_price_distance,
         special_price,
         gate_accepted,
         overlap_checked,
@@ -684,8 +759,10 @@ def _pair_candidate_funnel_payload(
         basic
         + segment
         + missing_segment
-        + quantity
-        + limit_price
+        + quantity_unobservable
+        + quantity_distance
+        + ordinary_price_unobservable
+        + ordinary_price_distance
         + special_price
         + overlap_checked
     )
@@ -716,22 +793,27 @@ def _pair_candidate_funnel_payload(
         and all(sink_rows[name] == candidate_rows for name in required_sinks)
     )
     return {
-        "schema_version": "pair_candidate_funnel_v1",
+        "schema_version": "pair_candidate_funnel_v2",
         "contract": (
-            "calibration_sweep_only_v3"
+            "fixed_policy_calibration_v1"
             if calibration_sweep_only
-            else "evaluation_v3"
+            else "fixed_policy_evaluation_v1"
         ),
         "raw_enumerated_pair_count": raw,
         "basic_rejected_count": basic,
         "segment_rejected_count": segment,
         "missing_segment_rejected_count": missing_segment,
-        "quantity_gate_rejected_count": quantity,
-        "limit_price_gate_rejected_count": limit_price,
+        "quantity_unobservable_rejected_count": quantity_unobservable,
+        "quantity_distance_rejected_count": quantity_distance,
+        "ordinary_price_unobservable_rejected_count": ordinary_price_unobservable,
+        "ordinary_price_distance_rejected_count": ordinary_price_distance,
         "special_price_unobservable_rejected_count": special_price,
-        "price_marketability_gate_rejected_count": (
-            limit_price + special_price
+        "quantity_gate_rejected_count": (
+            quantity_unobservable + quantity_distance
         ),
+        "limit_price_gate_rejected_count": ordinary_price_distance,
+        "price_marketability_gate_rejected_count": special_price,
+        "price_hard_gate_applied": False,
         "gate_accepted_count": gate_accepted,
         "overlap_checked_count": overlap_checked,
         "overlap_rejected_count": overlap_rejected,
@@ -1088,6 +1170,22 @@ def _aggregate_pair_candidate_telemetry(
             int(stock["pair_limit_price_gate_rejected_count"])
             for stock in stocks
         ),
+        "pair_quantity_unobservable_rejected_count": sum(
+            int(stock["pair_quantity_unobservable_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_quantity_distance_rejected_count": sum(
+            int(stock["pair_quantity_distance_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_ordinary_price_unobservable_rejected_count": sum(
+            int(stock["pair_ordinary_price_unobservable_rejected_count"])
+            for stock in stocks
+        ),
+        "pair_ordinary_price_distance_rejected_count": sum(
+            int(stock["pair_ordinary_price_distance_rejected_count"])
+            for stock in stocks
+        ),
         "pair_special_price_unobservable_rejected_count": sum(
             int(stock["pair_special_price_unobservable_rejected_count"])
             for stock in stocks
@@ -1145,6 +1243,11 @@ def _aggregate_pair_candidate_telemetry(
             store_modes[0] if len(store_modes) == 1 else "mixed"
         ),
         "pair_candidate_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
+        "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+        "candidate_policy_hash": FIXED_CANDIDATE_POLICY.policy_hash,
+        "quantity_gate_fraction": 0.10,
+        "ordinary_price_hard_gate": False,
+        "price_semantics_version": "continuous_price_no_hard_gate_v1",
         "pair_candidate_persisted_column_count": len(
             PAIR_CANDIDATE_BASE_COLUMNS
         ),

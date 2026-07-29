@@ -22,7 +22,7 @@ from algobench.formal_calibration_sufficient import (
 )
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
-    PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+    PAIR_CANDIDATE_ARROW_SCHEMA_V5,
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
@@ -39,7 +39,10 @@ PRICE_IDENTITY = {
     "quote_metadata_hash": "a" * 64,
     "quote_rule_sha256": "b" * 64,
     "raw_units_per_tick": 100,
-    "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v4",
+    "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v5",
+    "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+    "candidate_policy_hash": "c" * 64,
+    "price_semantics_version": "continuous_price_no_hard_gate_v1",
 }
 
 
@@ -128,10 +131,22 @@ def _columnar_fixture() -> tuple[pd.DataFrame, pa.RecordBatch]:
     frame["price_gate_distance_ticks"] = frame["abs_price_diff_ticks"]
     frame["replacement_marketability"] = 0.0
     frame["candidate_gate_config_hash"] = "a" * 64
+    frame["candidate_policy_schema_version"] = "fixed_candidate_policy_v1"
+    frame["candidate_policy_hash"] = "c" * 64
+    frame["quantity_gate_fraction"] = 0.10
+    frame["quantity_distance_fraction"] = frame["qty_gate_distance_fraction"]
+    frame["quantity_selected_source"] = frame["qty_reference_selected"]
+    frame["ordinary_price_distance_ticks"] = frame["price_gate_distance_ticks"]
+    frame["bbo_distance_ticks"] = frame["price_gate_distance_ticks"]
+    frame["special_marketability_tick_gap"] = np.nan
+    frame["price_hard_gate_applied"] = False
+    frame["quote_tick_rule_hash"] = "b" * 64
+    frame["candidate_accepted_before_overlap"] = True
+    frame["overlap_accepted"] = True
     base = frame.loc[:, list(PAIR_CANDIDATE_BASE_COLUMNS)]
     table = pa.Table.from_pandas(
         base,
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
         preserve_index=False,
         safe=True,
     )
@@ -224,8 +239,8 @@ def test_columnar_reference_freezes_hash_ties_extremes_and_batch_boundaries():
         )
 
     assert legacy.candidate_hash == (
-        "pair_candidate_fingerprint_v4:"
-        "fd6c531b387b69752a0136437333f2b9868627cba29d0285628328fe03bee695"
+        "pair_candidate_fingerprint_v5:"
+        "912f4158f6ade0321ac770420115b5597b559f605156ebe77af29837e98b61cf"
     )
     assert legacy.training_rows_before_qty == 7
     assert legacy.training_rows_after_qty == 6
@@ -284,7 +299,7 @@ def test_v1_and_v2_inputs_select_identical_rows_but_keep_hash_contracts():
 
     assert_frame_equal(v1.rows.to_pandas(), v2.rows.to_pandas(), check_exact=True)
     assert v1.candidate_hash != v2.candidate_hash
-    assert v2.candidate_hash.startswith("pair_candidate_fingerprint_v4:")
+    assert v2.candidate_hash.startswith("pair_candidate_fingerprint_v5:")
 
 
 def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):

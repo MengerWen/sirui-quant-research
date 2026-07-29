@@ -155,7 +155,7 @@ def test_event_replay_mode_is_part_of_day_fingerprint():
         "create_reducer_sink": False,
             "persist_full_pairs": False,
             "require_exact_shadow_compare": False,
-            "required_pair_schema_version": "pair_candidates_v4",
+            "required_pair_schema_version": "pair_candidates_v5",
             "failure_reason": None,
         }
 
@@ -238,7 +238,7 @@ def test_candidate_gate_and_frozen_bundle_hash_are_part_of_day_fingerprint():
     )
 
     assert first_fingerprint["pair_candidate_schema_version"] == (
-        "pair_candidates_v4"
+        "pair_candidates_v5"
     )
     assert first_fingerprint["candidate_gate_config_hash"] == (
         first_gate.config_hash
@@ -494,8 +494,8 @@ def test_consumer_sufficient_stream_creates_no_pair_generation(
     ):
         assert aggregated[name] == output.payload[name]
     funnel = aggregated["pair_candidate_funnel"]
-    assert funnel["schema_version"] == "pair_candidate_funnel_v1"
-    assert funnel["contract"] == "calibration_sweep_only_v3"
+    assert funnel["schema_version"] == "pair_candidate_funnel_v2"
+    assert funnel["contract"] == "fixed_policy_calibration_v1"
     assert funnel["upstream_conserved"] is True
     assert funnel["candidate_conserved"] is True
     assert funnel["all_sink_rows_conserved"] is True
@@ -643,7 +643,7 @@ class _FakeScheduler:
                             "pair_candidate_max_output_batch_rows": 7,
                             "pair_candidate_build_seconds": 0.02,
                             "pair_candidate_store_mode": "parquet",
-                            "pair_candidate_schema_version": "pair_candidates_v4",
+                            "pair_candidate_schema_version": "pair_candidates_v5",
                             "pair_candidate_persisted_column_count": 15,
                             "pair_candidate_derived_column_count": 6,
                             "pair_candidate_segment_rejected_count": 3,
@@ -1375,8 +1375,8 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
         assert telemetry["pair_candidate_max_stock_arrow_bytes"] == 1200
         assert telemetry["pair_candidate_max_output_batch_rows"] == 7
         assert telemetry["pair_candidate_batch_bound_respected"] is True
-        assert telemetry["pair_candidate_schema_version"] == "pair_candidates_v4"
-        assert telemetry["pair_candidate_persisted_column_count"] == 26
+        assert telemetry["pair_candidate_schema_version"] == "pair_candidates_v5"
+        assert telemetry["pair_candidate_persisted_column_count"] == 38
         assert telemetry["pair_candidate_derived_column_count"] == 6
         assert telemetry["pair_candidate_segment_rejected_count"] == 6
         assert telemetry["pair_candidate_missing_segment_rejected_count"] == 2
@@ -1421,7 +1421,7 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             "create_reducer_sink": False,
             "persist_full_pairs": True,
             "require_exact_shadow_compare": False,
-            "required_pair_schema_version": "pair_candidates_v4",
+            "required_pair_schema_version": "pair_candidates_v5",
             "failure_reason": None,
         }
         assert {

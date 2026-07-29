@@ -26,8 +26,8 @@ from .formal_calibration_sufficient import (
 )
 from .formal_pair_stream import PairCandidateSink
 from .formal_pairing import (
-    PAIR_CANDIDATE_ARROW_SCHEMA_V3,
-    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4,
+    PAIR_CANDIDATE_ARROW_SCHEMA_V5,
+    PAIR_CANDIDATE_FINGERPRINT_VERSION_V5,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBatchView,
     PairCandidateBuildStats,
@@ -160,7 +160,7 @@ def write_calibration_fragment(
             "candidate_hash": result.candidate_hash,
             "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
             "source_pair_fingerprint_version": (
-                PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
             ),
             "training_rows_before_qty": result.training_rows_before_qty,
             "training_rows_after_qty": result.training_rows_after_qty,
@@ -214,10 +214,10 @@ class GateCalibrationCandidateSink(PairCandidateSink):
                 f"gate calibration quote identity is missing: {missing_identity}"
             )
         if metadata.get("pair_candidate_fingerprint_version") != (
-            PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
         ):
             raise ValueError("gate calibration fingerprint version mismatch")
-        missing = sorted(set(PAIR_CANDIDATE_ARROW_SCHEMA_V3.names) - set(schema.names))
+        missing = sorted(set(PAIR_CANDIDATE_ARROW_SCHEMA_V5.names) - set(schema.names))
         if missing:
             raise KeyError(f"pair stream is missing gate calibration fields: {missing}")
         if str(metadata.get("date", "")) != self._date:
@@ -303,7 +303,7 @@ class GateCalibrationCandidateSink(PairCandidateSink):
                 "return_labels_read": False,
                 "source_pair_schema_version": PAIR_CANDIDATE_SCHEMA_VERSION,
                 "source_pair_fingerprint_version": (
-                    PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+                    PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
                 ),
                 "persisted_columns": list(GATE_CALIBRATION_PERSISTED_COLUMNS),
             },
