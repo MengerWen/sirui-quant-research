@@ -98,8 +98,30 @@ done
 
 ALGOBENCH_ROOT="$OUTPUT_ROOT/algobench"
 DERIVED_ROOT="$HOT_SCRATCH_ROOT/derived"
-EVALUATION_CONFIG="因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
-REGISTRY="PLAN/factor_preregister_2026q2_intraday_feasibility_v3.yaml"
+mapfile -t STUDY_BINDINGS < <(
+  python - "$STUDY_CONFIG" <<'PY'
+from pathlib import Path
+import sys
+import yaml
+
+path = Path(sys.argv[1])
+document = yaml.safe_load(path.read_text(encoding="utf-8"))
+if not isinstance(document, dict):
+    raise SystemExit("study config must contain a mapping")
+for key in ("evaluation_config", "registry"):
+    value = str(document.get(key, "")).strip()
+    if not value:
+        raise SystemExit(f"study config is missing {key}")
+    target = Path(value)
+    if not target.is_file():
+        raise SystemExit(f"study binding does not exist: {key}={value}")
+    print(value)
+PY
+)
+[[ "${#STUDY_BINDINGS[@]}" -eq 2 ]] ||
+  die "study config bindings are incomplete"
+EVALUATION_CONFIG="${STUDY_BINDINGS[0]}"
+REGISTRY="${STUDY_BINDINGS[1]}"
 mkdir -p "$DERIVED_ROOT" "$OUTPUT_ROOT/performance"
 
 resource_args=(

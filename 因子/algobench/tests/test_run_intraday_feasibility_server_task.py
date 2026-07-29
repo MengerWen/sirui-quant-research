@@ -32,6 +32,12 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
         assert task in text
     assert 'die "unknown task: $TASK"' in text
     assert 'die "unknown mode: $MODE"' in text
+    assert 'for key in ("evaluation_config", "registry")' in text
+    assert 'REGISTRY="${STUDY_BINDINGS[1]}"' in text
+    assert (
+        'REGISTRY="PLAN/factor_preregister_2026q2_intraday_feasibility_v3.yaml"'
+        not in text
+    )
     assert "business revision must be a full lowercase Git SHA" in text
     assert "output root already exists without launcher ownership" in text
     assert '[[ "$NO_RESUME" -eq 1 ]]' in text
