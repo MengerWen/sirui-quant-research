@@ -72,6 +72,7 @@ def test_renderer_is_exact_guarded_and_shell_safe() -> None:
     )
     assert "export SIRUI_HOT_SCRATCH_WARNING_BYTES=4294967296" in rendered
     assert "export SIRUI_HOT_SCRATCH_HARD_LIMIT_BYTES=8589934592" in rendered
+    assert '--watchdog-path "$HOT_SCRATCH_ROOT"' in rendered
     assert (
         'find "$HOT_SCRATCH_ROOT" -mindepth 1 -depth -type d -empty -delete'
         in rendered

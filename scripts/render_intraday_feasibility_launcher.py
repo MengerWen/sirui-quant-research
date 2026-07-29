@@ -244,6 +244,7 @@ python -u scripts/run_guarded.py \
   --watchdog-path "$FORMAL_LOG" \
   --watchdog-path "$OUTPUT_ROOT/algobench/performance" \
   --watchdog-path "$PERSISTENT_SCRATCH_ROOT" \
+  --watchdog-path "$HOT_SCRATCH_ROOT" \
   --watchdog-cpu-progress \
   --watchdog-cpu-min-delta-seconds 60 \
   -- \

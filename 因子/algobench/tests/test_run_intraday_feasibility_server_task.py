@@ -87,6 +87,18 @@ def test_wrapper_has_valid_shell_and_all_task_routes() -> None:
     )[1].split("    fi", 1)[0].split("    else", 1)[1]
     assert "--quantity-grid" not in fixed_branch
     assert "--price-grid" not in fixed_branch
+    assert 'KERNEL_LOCAL_ROOT="$HOT_SCRATCH_ROOT/kernel-calibration"' in text
+    assert 'KERNEL_LOCAL_SPOOL_ROOT="$KERNEL_LOCAL_ROOT/spool"' in text
+    assert '--scratch-root "$KERNEL_LOCAL_SPOOL_ROOT"' in text
+    assert '--scratch-root "$PERSISTENT_SCRATCH_ROOT"' not in fixed_branch
+    assert 'KERNEL_LOCAL_FS_TYPE="$(stat -f -c %T ' in text
+    assert "kernel calibration spool root must not use FUSE/object storage" in text
+    assert 'cp -- "$KERNEL_LOCAL_JSON" "$OUTPUT_ROOT/kernel_scales.json"' in text
+    assert (
+        'cp -- "$KERNEL_LOCAL_REPORT" "$OUTPUT_ROOT/kernel_scales.md"' in text
+    )
+    assert 'KERNEL_SCALE_SHA256SUMS' in text
+    assert 'rmdir "$KERNEL_LOCAL_SPOOL_ROOT" "$KERNEL_LOCAL_ROOT"' in text
 
 
 def _base(root: Path) -> list[str]:

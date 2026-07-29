@@ -566,13 +566,45 @@ PY
         --json-output "$GATE_REPORT_ROOT/kernel_scale_summary.json" \
         --report-output "$GATE_REPORT_ROOT/kernel_scale_report.md"
     else
+      KERNEL_LOCAL_ROOT="$HOT_SCRATCH_ROOT/kernel-calibration"
+      KERNEL_LOCAL_SPOOL_ROOT="$KERNEL_LOCAL_ROOT/spool"
+      KERNEL_LOCAL_JSON="$KERNEL_LOCAL_ROOT/kernel_scales.json"
+      KERNEL_LOCAL_REPORT="$KERNEL_LOCAL_ROOT/kernel_scales.md"
+      KERNEL_LOCAL_HASHES="$KERNEL_LOCAL_ROOT/KERNEL_SCALE_SHA256SUMS"
+      KERNEL_PERSISTENT_HASHES="$PERSISTENT_SCRATCH_ROOT/KERNEL_SCALE_SHA256SUMS"
+      [[ "$KERNEL_LOCAL_ROOT" = /tmp/* ]] ||
+        die "kernel calibration spool root must be run-scoped local /tmp"
+      mkdir "$KERNEL_LOCAL_ROOT" "$KERNEL_LOCAL_SPOOL_ROOT"
+      KERNEL_LOCAL_FS_TYPE="$(stat -f -c %T "$KERNEL_LOCAL_SPOOL_ROOT")"
+      case "$KERNEL_LOCAL_FS_TYPE" in
+        fuse*|s3fs)
+          die "kernel calibration spool root must not use FUSE/object storage"
+          ;;
+      esac
       python scripts/calibrate_kernel_scales.py \
         --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
         --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
         --stability-dates 2026-03-26,2026-03-27 \
-        --scratch-root "$PERSISTENT_SCRATCH_ROOT" \
-        --json-output "$OUTPUT_ROOT/kernel_scales.json" \
-        --report-output "$OUTPUT_ROOT/kernel_scales.md"
+        --scratch-root "$KERNEL_LOCAL_SPOOL_ROOT" \
+        --json-output "$KERNEL_LOCAL_JSON" \
+        --report-output "$KERNEL_LOCAL_REPORT"
+      test -z "$(
+        find "$KERNEL_LOCAL_SPOOL_ROOT" -mindepth 1 -print -quit
+      )"
+      (
+        cd "$KERNEL_LOCAL_ROOT"
+        sha256sum kernel_scales.json kernel_scales.md \
+          > KERNEL_SCALE_SHA256SUMS
+      )
+      cp -- "$KERNEL_LOCAL_JSON" "$OUTPUT_ROOT/kernel_scales.json"
+      cp -- "$KERNEL_LOCAL_REPORT" "$OUTPUT_ROOT/kernel_scales.md"
+      cp -- "$KERNEL_LOCAL_HASHES" "$KERNEL_PERSISTENT_HASHES"
+      (
+        cd "$OUTPUT_ROOT"
+        sha256sum -c "$KERNEL_PERSISTENT_HASHES"
+      )
+      rm -- "$KERNEL_LOCAL_JSON" "$KERNEL_LOCAL_REPORT" "$KERNEL_LOCAL_HASHES"
+      rmdir "$KERNEL_LOCAL_SPOOL_ROOT" "$KERNEL_LOCAL_ROOT"
     fi
     ;;
   frozen_single_day)
