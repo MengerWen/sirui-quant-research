@@ -9,7 +9,9 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import shutil
 import sys
+import tempfile
 from typing import Iterable, Iterator, Mapping, Sequence
 
 import numpy as np
@@ -79,6 +81,23 @@ REGISTERED_SCALE_DEFAULTS: Mapping[str, float] = {
     "theta_marketability_ticks": 1.0,
 }
 _HASH_MASK = (1 << 64) - 1
+_FIXED_SCALE_SOURCE_CONTRACT = {
+    "theta_wall_seconds": ("abs_delta_t_seconds", "all_accepted"),
+    "theta_events": ("abs_delta_event_count", "all_accepted"),
+    "theta_qty": (
+        "log1p(quantity_distance_fraction)",
+        "all_accepted",
+    ),
+    "theta_price_ticks": (
+        "ordinary_price_distance_ticks",
+        "ordinary_limit_only",
+    ),
+    "theta_bbo_ticks": ("bbo_distance_ticks", "ordinary_limit_only"),
+    "theta_marketability_ticks": (
+        "special_marketability_tick_gap",
+        "special_or_marketable_only",
+    ),
+}
 
 
 def validate_gate_calibration_columns(columns: object) -> None:
@@ -376,8 +395,9 @@ def calibrate_fixed_policy_kernel_scales(
     stability_dates: Sequence[str],
     theta_stability_ratio_min: float = 0.5,
     theta_stability_ratio_max: float = 2.0,
+    scratch_parent: str | Path | None = None,
 ) -> FixedPolicyKernelScaleResult:
-    """Estimate every continuous kernel under the immutable fixed policy."""
+    """Estimate every continuous kernel with bounded, exact disk spooling."""
 
     selection = _normalized_unique_dates(selection_dates, "selection_dates")
     stability = _normalized_unique_dates(stability_dates, "stability_dates")
@@ -389,52 +409,227 @@ def calibrate_fixed_policy_kernel_scales(
     if not (math.isfinite(lower) and math.isfinite(upper) and 0 < lower <= upper):
         raise ValueError("theta stability bounds must be finite, positive, and ordered")
 
-    frames: list[pd.DataFrame] = []
-    for batch in batches:
-        frame = _fixed_policy_batch_frame(batch)
-        work = _normalize_fixed_policy_frame(frame)
-        selected = work.loc[work["date"].isin(all_dates)]
-        if not selected.empty:
-            frames.append(selected)
-    if not frames:
-        raise ValueError("fixed-policy source has no rows in calibration dates")
-    combined = pd.concat(frames, ignore_index=True)
-    policy_schemas = set(combined["candidate_policy_schema_version"])
-    if policy_schemas != {FIXED_CANDIDATE_POLICY_SCHEMA_VERSION}:
-        raise ValueError("fixed-policy calibration rejects diagnostic/legacy candidates")
-    policy_hashes = set(combined["candidate_policy_hash"])
-    if len(policy_hashes) != 1:
-        raise ValueError("fixed-policy candidates mix policy hashes")
-    quantity_gates = combined["quantity_gate_fraction"].to_numpy(dtype=np.float64)
-    if not bool(
-        np.all(
-            np.isfinite(quantity_gates)
-            & np.isclose(
-                quantity_gates,
-                FIXED_QUANTITY_GATE_FRACTION,
-                rtol=0.0,
-                atol=0.0,
-            )
-        )
-    ):
-        raise ValueError("fixed-policy candidates do not bind quantity gate 0.10")
-    if bool(combined["price_hard_gate_applied"].astype(bool).any()):
-        raise ValueError("ordinary price hard gate is forbidden in fixed-policy data")
-    if not bool(
-        combined["candidate_accepted_before_overlap"].astype(bool).all()
-        and combined["overlap_accepted"].astype(bool).all()
-    ):
-        raise ValueError("kernel sufficient rows must contain accepted overlap edges only")
-
-    selection_frame = combined.loc[combined["date"].isin(selection)]
-    stability_frame = combined.loc[combined["date"].isin(stability)]
-    if selection_frame.empty or stability_frame.empty:
-        raise ValueError("selection and stability periods must both contain candidates")
-    selection_estimates, _, _, _ = _estimate_fixed_period(selection_frame)
-    stability_estimates, _, _, _ = _estimate_fixed_period(stability_frame)
-    final_estimates, ordinary_edges, special_edges, accepted_edges = (
-        _estimate_fixed_period(combined)
+    scratch_base = (
+        None
+        if scratch_parent is None
+        else Path(scratch_parent).expanduser().resolve()
     )
+    if scratch_base is not None:
+        scratch_base.mkdir(parents=True, exist_ok=True)
+    periods = ("selection", "stability")
+    period_dates = {
+        "selection": frozenset(selection),
+        "stability": frozenset(stability),
+    }
+    counters = {
+        period: {
+            name: {"positive": 0, "zero": 0, "missing": 0}
+            for name in REGISTERED_SCALE_DEFAULTS
+        }
+        for period in periods
+    }
+    period_rows = {period: 0 for period in periods}
+    candidate_rows = 0
+    ordinary_edges = 0
+    special_edges = 0
+    policy_schemas: set[str] = set()
+    policy_hashes: set[str] = set()
+    hash_count = 0
+    hash_sum = 0
+    hash_xor = 0
+
+    with tempfile.TemporaryDirectory(
+        prefix="kernel-scale-spool-",
+        dir=None if scratch_base is None else str(scratch_base),
+    ) as temporary:
+        spool_root = Path(temporary)
+        spool_paths = {
+            period: {
+                name: spool_root / f"{period}.{name}.float64"
+                for name in REGISTERED_SCALE_DEFAULTS
+            }
+            for period in periods
+        }
+        handles = {
+            period: {
+                name: spool_paths[period][name].open("wb")
+                for name in REGISTERED_SCALE_DEFAULTS
+            }
+            for period in periods
+        }
+        try:
+            for batch in batches:
+                frame = _fixed_policy_batch_frame(batch)
+                work = _normalize_fixed_policy_frame(frame)
+                work = work.loc[work["date"].isin(all_dates)].reset_index(
+                    drop=True
+                )
+                if work.empty:
+                    continue
+                candidate_rows += len(work)
+                policy_schemas.update(
+                    work["candidate_policy_schema_version"].astype(str)
+                )
+                policy_hashes.update(work["candidate_policy_hash"].astype(str))
+                quantity_gates = work["quantity_gate_fraction"].to_numpy(
+                    dtype=np.float64
+                )
+                if not bool(
+                    np.all(
+                        np.isfinite(quantity_gates)
+                        & np.isclose(
+                            quantity_gates,
+                            FIXED_QUANTITY_GATE_FRACTION,
+                            rtol=0.0,
+                            atol=0.0,
+                        )
+                    )
+                ):
+                    raise ValueError(
+                        "fixed-policy candidates do not bind quantity gate 0.10"
+                    )
+                if bool(work["price_hard_gate_applied"].astype(bool).any()):
+                    raise ValueError(
+                        "ordinary price hard gate is forbidden in fixed-policy data"
+                    )
+                if not bool(
+                    work["candidate_accepted_before_overlap"].astype(bool).all()
+                    and work["overlap_accepted"].astype(bool).all()
+                ):
+                    raise ValueError(
+                        "kernel sufficient rows must contain accepted overlap "
+                        "edges only"
+                    )
+
+                row_hashes = pd.util.hash_pandas_object(
+                    work.loc[:, sorted(FIXED_POLICY_KERNEL_COLUMNS)],
+                    index=False,
+                ).to_numpy(dtype=np.uint64)
+                hash_count += len(row_hashes)
+                hash_sum = (
+                    hash_sum + int(row_hashes.sum(dtype=np.uint64))
+                ) & _HASH_MASK
+                hash_xor ^= int(np.bitwise_xor.reduce(row_hashes))
+
+                ordinary = np.isfinite(
+                    work["ordinary_price_distance_ticks"].to_numpy(
+                        dtype=np.float64
+                    )
+                )
+                special = np.isfinite(
+                    work["special_marketability_tick_gap"].to_numpy(
+                        dtype=np.float64
+                    )
+                )
+                ordinary_edges += int(np.count_nonzero(ordinary))
+                special_edges += int(np.count_nonzero(special))
+                values = {
+                    "theta_wall_seconds": work[
+                        "abs_delta_t_seconds"
+                    ].to_numpy(dtype=np.float64),
+                    "theta_events": work["abs_delta_event_count"].to_numpy(
+                        dtype=np.float64
+                    ),
+                    "theta_qty": np.log1p(
+                        work["quantity_distance_fraction"].to_numpy(
+                            dtype=np.float64
+                        )
+                    ),
+                    "theta_price_ticks": work[
+                        "ordinary_price_distance_ticks"
+                    ].to_numpy(dtype=np.float64),
+                    "theta_bbo_ticks": work["bbo_distance_ticks"].to_numpy(
+                        dtype=np.float64
+                    ),
+                    "theta_marketability_ticks": work[
+                        "special_marketability_tick_gap"
+                    ].to_numpy(dtype=np.float64),
+                }
+                lane_masks = {
+                    "theta_wall_seconds": np.ones(len(work), dtype=bool),
+                    "theta_events": np.ones(len(work), dtype=bool),
+                    "theta_qty": np.ones(len(work), dtype=bool),
+                    "theta_price_ticks": ordinary,
+                    "theta_bbo_ticks": ordinary,
+                    "theta_marketability_ticks": special,
+                }
+                dates = work["date"].astype(str).to_numpy()
+                for period in periods:
+                    period_mask = np.isin(
+                        dates,
+                        tuple(period_dates[period]),
+                    )
+                    period_rows[period] += int(np.count_nonzero(period_mask))
+                    for name in REGISTERED_SCALE_DEFAULTS:
+                        selected = values[name][period_mask & lane_masks[name]]
+                        finite = np.isfinite(selected)
+                        positive = selected[finite & (selected > 0.0)]
+                        counter = counters[period][name]
+                        counter["positive"] += int(positive.size)
+                        counter["zero"] += int(
+                            np.count_nonzero(finite & (selected == 0.0))
+                        )
+                        counter["missing"] += int(np.count_nonzero(~finite))
+                        if positive.size:
+                            np.asarray(
+                                positive,
+                                dtype="<f8",
+                            ).tofile(handles[period][name])
+        finally:
+            for period_handles in handles.values():
+                for handle in period_handles.values():
+                    handle.close()
+
+        if candidate_rows == 0:
+            raise ValueError(
+                "fixed-policy source has no rows in calibration dates"
+            )
+        if policy_schemas != {FIXED_CANDIDATE_POLICY_SCHEMA_VERSION}:
+            raise ValueError(
+                "fixed-policy calibration rejects diagnostic/legacy candidates"
+            )
+        if len(policy_hashes) != 1:
+            raise ValueError("fixed-policy candidates mix policy hashes")
+        if any(period_rows[period] == 0 for period in periods):
+            raise ValueError(
+                "selection and stability periods must both contain candidates"
+            )
+
+        estimates_by_period = {
+            period: {
+                name: _fixed_scale_estimate_from_spool(
+                    spool_paths[period][name],
+                    counters[period][name],
+                    name=name,
+                )
+                for name in REGISTERED_SCALE_DEFAULTS
+            }
+            for period in periods
+        }
+        final_estimates: dict[str, ScaleEstimate] = {}
+        for name in REGISTERED_SCALE_DEFAULTS:
+            all_path = spool_root / f"all.{name}.float64"
+            with all_path.open("wb") as destination:
+                for period in periods:
+                    with spool_paths[period][name].open("rb") as source:
+                        shutil.copyfileobj(
+                            source,
+                            destination,
+                            length=16 * 1024 * 1024,
+                        )
+            combined_counts = {
+                key: sum(counters[period][name][key] for period in periods)
+                for key in ("positive", "zero", "missing")
+            }
+            final_estimates[name] = _fixed_scale_estimate_from_spool(
+                all_path,
+                combined_counts,
+                name=name,
+            )
+            all_path.unlink()
+        selection_estimates = estimates_by_period["selection"]
+        stability_estimates = estimates_by_period["stability"]
+
     ratios = {
         name: stability_estimates[name].value / selection_estimates[name].value
         for name in REGISTERED_SCALE_DEFAULTS
@@ -452,9 +647,13 @@ def calibrate_fixed_policy_kernel_scales(
         quantity_gate_fraction=FIXED_QUANTITY_GATE_FRACTION,
         ordinary_price_hard_gate=False,
         price_semantics_version=PRICE_SEMANTICS_VERSION,
-        candidate_hash=_fixed_policy_candidate_hash(combined),
-        candidate_rows_in_calibration_dates=len(combined),
-        accepted_edge_count=accepted_edges,
+        candidate_hash=_fixed_policy_candidate_hash_from_parts(
+            count=hash_count,
+            value_sum=hash_sum,
+            value_xor=hash_xor,
+        ),
+        candidate_rows_in_calibration_dates=candidate_rows,
+        accepted_edge_count=candidate_rows,
         ordinary_lane_edge_count=ordinary_edges,
         special_lane_edge_count=special_edges,
         selection_dates=selection,
@@ -498,6 +697,7 @@ def calibrate_fixed_policy_kernel_scales_from_root(
     stability_dates: Sequence[str],
     theta_stability_ratio_min: float = 0.5,
     theta_stability_ratio_max: float = 2.0,
+    scratch_parent: str | Path | None = None,
 ) -> FixedPolicyKernelScaleResult:
     return calibrate_fixed_policy_kernel_scales(
         iter_fixed_policy_kernel_batches(candidate_root),
@@ -505,6 +705,7 @@ def calibrate_fixed_policy_kernel_scales_from_root(
         stability_dates=stability_dates,
         theta_stability_ratio_min=theta_stability_ratio_min,
         theta_stability_ratio_max=theta_stability_ratio_max,
+        scratch_parent=scratch_parent,
     )
 
 
@@ -873,20 +1074,72 @@ def _normalized_unique_dates(
 
 
 def _fixed_policy_candidate_hash(frame: pd.DataFrame) -> str:
-    canonical = frame.loc[:, sorted(FIXED_POLICY_KERNEL_COLUMNS)].sort_values(
-        ["date", "code", "cancel_seq", "replacement_submit_seq"],
-        kind="mergesort",
+    row_hashes = pd.util.hash_pandas_object(
+        frame.loc[:, sorted(FIXED_POLICY_KERNEL_COLUMNS)],
+        index=False,
+    ).to_numpy(dtype=np.uint64)
+    return _fixed_policy_candidate_hash_from_parts(
+        count=len(row_hashes),
+        value_sum=int(row_hashes.sum(dtype=np.uint64)),
+        value_xor=int(np.bitwise_xor.reduce(row_hashes)),
     )
-    row_hashes = pd.util.hash_pandas_object(canonical, index=False).to_numpy(
-        dtype=np.uint64
-    )
+
+
+def _fixed_policy_candidate_hash_from_parts(
+    *,
+    count: int,
+    value_sum: int,
+    value_xor: int,
+) -> str:
     payload = (
         f"{FIXED_POLICY_KERNEL_SCALE_SCHEMA_VERSION}\0"
-        f"{len(row_hashes)}\0"
-        f"{int(row_hashes.sum(dtype=np.uint64)):016x}\0"
-        f"{int(np.bitwise_xor.reduce(row_hashes)):016x}"
+        f"{int(count)}\0"
+        f"{int(value_sum) & _HASH_MASK:016x}\0"
+        f"{int(value_xor) & _HASH_MASK:016x}"
     )
     return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
+def _fixed_scale_estimate_from_spool(
+    path: Path,
+    counts: Mapping[str, int],
+    *,
+    name: str,
+) -> ScaleEstimate:
+    positive_count = int(counts["positive"])
+    if positive_count <= 0:
+        raise ValueError(
+            f"{name} has no positive observations under the fixed policy"
+        )
+    expected_bytes = positive_count * np.dtype("<f8").itemsize
+    if path.stat().st_size != expected_bytes:
+        raise ValueError(f"{name} positive-value spool size mismatch")
+    values = np.memmap(
+        path,
+        dtype="<f8",
+        mode="r+",
+        shape=(positive_count,),
+    )
+    middle = positive_count // 2
+    if positive_count % 2:
+        values.partition(middle)
+        median = float(values[middle])
+    else:
+        values.partition((middle - 1, middle))
+        median = (float(values[middle - 1]) + float(values[middle])) / 2.0
+    values.flush()
+    del values
+    source_column, lane_filter = _FIXED_SCALE_SOURCE_CONTRACT[name]
+    return ScaleEstimate(
+        value=half_saturation_scale(median),
+        positive_median=median,
+        positive_sample_count=positive_count,
+        source_column=source_column,
+        lane_filter=lane_filter,
+        fallback_default_not_calibrated=False,
+        zero_sample_count=int(counts["zero"]),
+        missing_sample_count=int(counts["missing"]),
+    )
 
 
 def _extend(
@@ -1000,6 +1253,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--stability-dates", required=True)
     parser.add_argument("--theta-stability-ratio-min", type=float, default=0.5)
     parser.add_argument("--theta-stability-ratio-max", type=float, default=2.0)
+    parser.add_argument("--scratch-root")
     parser.add_argument("--json-output")
     parser.add_argument("--report-output")
     args = parser.parse_args(arguments)
@@ -1010,6 +1264,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             stability_dates=_csv(args.stability_dates),
             theta_stability_ratio_min=args.theta_stability_ratio_min,
             theta_stability_ratio_max=args.theta_stability_ratio_max,
+            scratch_parent=args.scratch_root,
         )
         payload = result.as_serializable()
         if args.json_output:

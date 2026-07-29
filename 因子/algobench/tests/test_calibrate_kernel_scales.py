@@ -330,6 +330,46 @@ def test_fixed_policy_calibrates_all_scales_and_keeps_over_ten_tick_prices():
     assert set(result.scales) == set(calibration.REGISTERED_SCALE_DEFAULTS)
 
 
+def test_fixed_policy_streaming_is_exact_order_invariant_and_cleans_scratch(
+    tmp_path,
+):
+    frame = _fixed_policy_candidates()
+    normalized = calibration._normalize_fixed_policy_frame(frame)
+    expected_selection, _, _, _ = calibration._estimate_fixed_period(
+        normalized.loc[
+            normalized["date"].isin(("2026-03-23", "2026-03-24", "2026-03-25"))
+        ]
+    )
+    expected_stability, _, _, _ = calibration._estimate_fixed_period(
+        normalized.loc[
+            normalized["date"].isin(("2026-03-26", "2026-03-27"))
+        ]
+    )
+    expected_all, _, _, _ = calibration._estimate_fixed_period(normalized)
+    expected_hash = calibration._fixed_policy_candidate_hash(normalized)
+
+    first = calibration.calibrate_fixed_policy_kernel_scales(
+        (frame.iloc[index : index + 1] for index in range(len(frame))),
+        selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+        stability_dates=("2026-03-26", "2026-03-27"),
+        scratch_parent=tmp_path,
+    )
+    shuffled = frame.sample(frac=1.0, random_state=20260729)
+    second = calibration.calibrate_fixed_policy_kernel_scales(
+        [shuffled.iloc[:3], shuffled.iloc[3:]],
+        selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+        stability_dates=("2026-03-26", "2026-03-27"),
+        scratch_parent=tmp_path,
+    )
+
+    assert first == second
+    assert first.candidate_hash == expected_hash
+    assert first.selection_scales == expected_selection
+    assert first.stability_scales == expected_stability
+    assert first.scales == expected_all
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_fixed_policy_empty_positive_scale_fails_closed():
     frame = _fixed_policy_candidates()
     frame["bbo_distance_ticks"] = np.where(

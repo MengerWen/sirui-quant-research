@@ -570,6 +570,7 @@ PY
         --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
         --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
         --stability-dates 2026-03-26,2026-03-27 \
+        --scratch-root "$PERSISTENT_SCRATCH_ROOT" \
         --json-output "$OUTPUT_ROOT/kernel_scales.json" \
         --report-output "$OUTPUT_ROOT/kernel_scales.md"
     fi
