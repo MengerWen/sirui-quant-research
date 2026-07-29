@@ -10,9 +10,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from algobench.formal_calibration_sufficient import (
-    GATE_CALIBRATION_ARROW_SCHEMA,
-    GATE_CALIBRATION_PERSISTED_COLUMNS,
-    GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    FIXED_POLICY_KERNEL_ARROW_SCHEMA,
+    FIXED_POLICY_KERNEL_PERSISTED_COLUMNS,
+    FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION,
     REAL_COLUMNS,
     CalibrationSufficientResult,
     read_calibration_sufficient,
@@ -114,15 +114,15 @@ def _fragments(scratch: Path, run_id: str, code: str):
             if column in {"cancel_ts", "replacement_submit_ts"}
             else 1
             if pa.types.is_integer(
-                GATE_CALIBRATION_ARROW_SCHEMA.field(column).type
+                FIXED_POLICY_KERNEL_ARROW_SCHEMA.field(column).type
             )
             else False
             if pa.types.is_boolean(
-                GATE_CALIBRATION_ARROW_SCHEMA.field(column).type
+                FIXED_POLICY_KERNEL_ARROW_SCHEMA.field(column).type
             )
             else 1.0
         )
-        for column in GATE_CALIBRATION_PERSISTED_COLUMNS
+        for column in FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
     }
     gate = write_derived_fragment(
         scratch,
@@ -132,9 +132,9 @@ def _fragments(scratch: Path, run_id: str, code: str):
         code=code,
         table=pa.Table.from_pylist(
             [gate_values],
-            schema=GATE_CALIBRATION_ARROW_SCHEMA,
+            schema=FIXED_POLICY_KERNEL_ARROW_SCHEMA,
         ),
-        schema_version=GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+        schema_version=FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION,
         logical_fingerprint=f"gate:{code}",
     )
     return calibration, gate

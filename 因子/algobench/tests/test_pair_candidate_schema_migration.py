@@ -262,14 +262,14 @@ def test_v2_reader_does_not_invent_v3_gate_columns(tmp_path):
         )
 
 
-def test_v2_store_is_read_only_and_cannot_be_finalized_as_v4(tmp_path):
+def test_v2_store_is_read_only_and_cannot_be_finalized_as_v5(tmp_path):
     staging = tmp_path / "staging.parquet"
     final = tmp_path / "final.parquet"
     pairing.write_pair_candidates(_v2_frame(), staging)
     store = pairing.read_pair_candidate_store(staging)
     store._owns_path = True
 
-    with pytest.raises(ValueError, match="only pair_candidates_v4"):
+    with pytest.raises(ValueError, match="only pair_candidates_v5"):
         pairing.write_pair_candidates(store, final)
     assert staging.is_file()
     assert not final.exists()

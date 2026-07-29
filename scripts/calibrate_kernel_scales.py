@@ -27,7 +27,7 @@ if str(SRC) not in sys.path:
 from algobench.formal_calibration_sufficient import (  # noqa: E402
     FIXED_POLICY_KERNEL_COLUMNS,
     FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS,
-    validate_gate_calibration_columns as validate_fixed_policy_kernel_columns,
+    validate_fixed_policy_kernel_columns,
 )
 from algobench.formal_candidate_gate_calibration import (  # noqa: E402
     discover_candidate_parquet_files,

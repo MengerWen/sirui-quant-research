@@ -120,14 +120,32 @@ FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS = (
 FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION = (
     "fixed_policy_kernel_sufficient_v1"
 )
-# Compatibility names remain importable by old diagnostic tooling. Their
-# values identify the new formal contract, preventing v2 artifacts from being
-# silently treated as fixed-policy sufficient statistics.
-GATE_CALIBRATION_COLUMNS = FIXED_POLICY_KERNEL_COLUMNS
-GATE_CALIBRATION_OPTIONAL_COLUMNS = FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS
-GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = (
-    FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION
+GATE_CALIBRATION_COLUMNS = (
+    "date",
+    "code",
+    "cancel_order_id",
+    "cancel_seq",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "sequence_mode",
+    "qty_gate_distance_fraction",
+    "qty_reference_selected",
+    "price_gate_lane",
+    "price_gate_distance_ticks",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
 )
+GATE_CALIBRATION_OPTIONAL_COLUMNS = (
+    "liquidity_group",
+    "cancel_ts",
+    "replacement_submit_ts",
+    "replacement_marketability",
+    "side",
+    "old_price_tick",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
+)
+GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = "candidate_gate_sufficient_v2"
 FORMAL_PRICE_IDENTITY_KEYS = (
     "price_unit_semantics",
     "quote_metadata_schema_version",
@@ -148,7 +166,16 @@ FIXED_POLICY_KERNEL_PERSISTED_COLUMNS = (
     "replacement_best_opponent_tick_pre",
     "replacement_effective_price_tick_pre",
 )
-GATE_CALIBRATION_PERSISTED_COLUMNS = FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
+GATE_CALIBRATION_PERSISTED_COLUMNS = (
+    *GATE_CALIBRATION_COLUMNS,
+    "cancel_ts",
+    "replacement_submit_ts",
+    "replacement_marketability",
+    "side",
+    "old_price_tick",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
+)
 _GATE_CALIBRATION_INTEGER_COLUMNS = frozenset(
     {
         "cancel_order_id",
@@ -167,6 +194,9 @@ _GATE_CALIBRATION_FLOAT_COLUMNS = frozenset(
         "ordinary_price_distance_ticks",
         "bbo_distance_ticks",
         "special_marketability_tick_gap",
+        "qty_gate_distance_fraction",
+        "price_gate_distance_ticks",
+        "replacement_marketability",
         "abs_delta_t_seconds",
         "abs_delta_event_count",
         "old_price_tick",
@@ -201,11 +231,20 @@ GATE_CALIBRATION_ARROW_SCHEMA = pa.schema(
         for column in GATE_CALIBRATION_PERSISTED_COLUMNS
     ]
 )
+FIXED_POLICY_KERNEL_ARROW_SCHEMA = pa.schema(
+    [
+        _gate_calibration_arrow_field(column)
+        for column in FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
+    ]
+)
 
 
-def validate_gate_calibration_columns(columns: Mapping[str, object] | Any) -> None:
-    """Reject label-bearing or incomplete schemas before reading row data."""
-
+def _validate_candidate_columns(
+    columns: Mapping[str, object] | Any,
+    *,
+    required: tuple[str, ...],
+    label: str,
+) -> None:
     if isinstance(columns, (pd.Index, list, tuple, set, frozenset)):
         source = columns
     else:
@@ -214,9 +253,31 @@ def validate_gate_calibration_columns(columns: Mapping[str, object] | Any) -> No
     forbidden = sorted(name for name in names if _FORBIDDEN_COLUMN.search(name))
     if forbidden:
         raise ValueError(f"forbidden label/return/target/IC columns: {forbidden}")
-    missing = sorted(set(GATE_CALIBRATION_COLUMNS) - set(names))
+    missing = sorted(set(required) - set(names))
     if missing:
-        raise KeyError(f"candidate table is missing gate calibration columns: {missing}")
+        raise KeyError(f"candidate table is missing {label} columns: {missing}")
+
+
+def validate_gate_calibration_columns(columns: Mapping[str, object] | Any) -> None:
+    """Validate legacy candidate-gate diagnostics without making them formal."""
+
+    _validate_candidate_columns(
+        columns,
+        required=GATE_CALIBRATION_COLUMNS,
+        label="gate calibration",
+    )
+
+
+def validate_fixed_policy_kernel_columns(
+    columns: Mapping[str, object] | Any,
+) -> None:
+    """Validate the v5 fixed-policy kernel calibration projection."""
+
+    _validate_candidate_columns(
+        columns,
+        required=FIXED_POLICY_KERNEL_COLUMNS,
+        label="fixed-policy kernel",
+    )
 
 
 @dataclass

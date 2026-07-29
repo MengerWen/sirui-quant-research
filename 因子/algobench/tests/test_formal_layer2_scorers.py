@@ -14,6 +14,7 @@ from algobench.formal_engine import ScoreParameters, ScorerOutput, SharedArtifac
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_COLUMNS,
+    PAIR_CANDIDATE_FIXED_POLICY_COLUMNS,
     PAIR_CANDIDATE_GATE_COLUMNS,
     PAIR_CANDIDATE_SCHEMA_VERSION,
     read_pair_candidate_store,
@@ -52,7 +53,13 @@ GATE_CONFIG = CandidateGateConfig(
     limit_price_gate_ticks=10,
 )
 TEST_PAIR_COLUMNS = tuple(
-    dict.fromkeys((*PAIR_CANDIDATE_COLUMNS, *PAIR_CANDIDATE_GATE_COLUMNS))
+    dict.fromkeys(
+        (
+            *PAIR_CANDIDATE_COLUMNS,
+            *PAIR_CANDIDATE_GATE_COLUMNS,
+            *PAIR_CANDIDATE_FIXED_POLICY_COLUMNS,
+        )
+    )
 )
 QUOTE_METADATA = resolve_quote_tick_metadata(date=DAY, code="000001")
 PAIR_ARTIFACT_METADATA = {
@@ -69,7 +76,14 @@ PAIR_ARTIFACT_METADATA = {
     "quote_metadata_hash": QUOTE_METADATA.metadata_hash,
     "quote_rule_sha256": QUOTE_METADATA.source_sha256,
     "raw_units_per_tick": QUOTE_METADATA.raw_units_per_tick,
-    "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v4",
+    "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v5",
+    "quantity_reference": "best_of_cancelled_or_residual",
+    "ordinary_price_hard_gate": True,
+    "price_distance_threshold": 10.0,
+    "price_distance_threshold_unit": "quote_ticks",
+    "candidate_policy_schema_version": "diagnostic_candidate_gate_v2",
+    "candidate_policy_hash": GATE_CONFIG.config_hash,
+    "price_semantics_version": "diagnostic_limit_tick_gate_v2",
 }
 BASE_PARAMS = ScoreParameters(
     theta_wall_seconds=1.0,
@@ -217,6 +231,24 @@ def _edge(
             "price_gate_distance_ticks": abs(price_change),
             "replacement_marketability": 0.0,
             "candidate_gate_config_hash": GATE_CONFIG.config_hash,
+            "candidate_policy_schema_version": (
+                "diagnostic_candidate_gate_v2"
+            ),
+            "candidate_policy_hash": GATE_CONFIG.config_hash,
+            "quantity_gate_fraction": 1.0,
+            "quantity_distance_fraction": (
+                max(replacement_qty, qty_reference_value)
+                / min(replacement_qty, qty_reference_value)
+                - 1.0
+            ),
+            "quantity_selected_source": qty_reference,
+            "ordinary_price_distance_ticks": abs(price_change),
+            "bbo_distance_ticks": 1.0,
+            "special_marketability_tick_gap": np.nan,
+            "price_hard_gate_applied": True,
+            "quote_tick_rule_hash": QUOTE_METADATA.source_sha256,
+            "candidate_accepted_before_overlap": True,
+            "overlap_accepted": True,
             "old_price_tick": old_price,
             "new_price_tick": new_price,
             "price_change_ticks": price_change,
@@ -307,7 +339,9 @@ def test_soft_repost_store_batches_equal_legacy_frame(tmp_path):
     ]
     path = tmp_path / "pairs.parquet"
     write_pair_candidates(
-        artifacts.pair_candidates[list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        artifacts.pair_candidates[
+            list(PAIR_CANDIDATE_CANONICAL_COLUMNS)
+        ],
         path,
         artifact_metadata=PAIR_ARTIFACT_METADATA,
     )
@@ -481,7 +515,9 @@ def test_grouped_pair_evidence_is_exact_across_store_batches(tmp_path):
     )
     path = tmp_path / "grouped-pairs.parquet"
     write_pair_candidates(
-        artifacts.pair_candidates[list(PAIR_CANDIDATE_CANONICAL_COLUMNS)],
+        artifacts.pair_candidates[
+            list(PAIR_CANDIDATE_CANONICAL_COLUMNS)
+        ],
         path,
         artifact_metadata=PAIR_ARTIFACT_METADATA,
     )

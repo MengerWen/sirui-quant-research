@@ -18,9 +18,9 @@ import pyarrow.parquet as pq
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
     FORMAL_PRICE_IDENTITY_KEYS,
-    GATE_CALIBRATION_ARROW_SCHEMA,
-    GATE_CALIBRATION_PERSISTED_COLUMNS,
-    GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    FIXED_POLICY_KERNEL_ARROW_SCHEMA,
+    FIXED_POLICY_KERNEL_PERSISTED_COLUMNS,
+    FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION,
     REAL_COLUMNS,
     CalibrationSufficientResult,
 )
@@ -195,7 +195,9 @@ class GateCalibrationCandidateSink(PairCandidateSink):
         self._stream_metadata: dict[str, object] = {}
         self._hasher = hashlib.sha256()
         self._hasher.update(
-            f"{GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION}\0".encode("utf-8")
+            f"{FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION}\0".encode(
+                "utf-8"
+            )
         )
         self._row_count = 0
         self.result: DerivedFragment | None = None
@@ -242,7 +244,7 @@ class GateCalibrationCandidateSink(PairCandidateSink):
         self._stream_metadata = dict(metadata)
         self._writer = pq.ParquetWriter(
             temporary,
-            GATE_CALIBRATION_ARROW_SCHEMA,
+            FIXED_POLICY_KERNEL_ARROW_SCHEMA,
             compression="snappy",
         )
 
@@ -258,7 +260,7 @@ class GateCalibrationCandidateSink(PairCandidateSink):
         if self._writer is None:
             raise RuntimeError("gate calibration sink is not active")
         arrays: list[pa.Array] = []
-        for field in GATE_CALIBRATION_ARROW_SCHEMA:
+        for field in FIXED_POLICY_KERNEL_ARROW_SCHEMA:
             try:
                 values = view.array(field.name)
                 arrays.append(
@@ -271,11 +273,13 @@ class GateCalibrationCandidateSink(PairCandidateSink):
                 ) from exc
         projected = pa.RecordBatch.from_arrays(
             arrays,
-            schema=GATE_CALIBRATION_ARROW_SCHEMA,
+            schema=FIXED_POLICY_KERNEL_ARROW_SCHEMA,
         )
         self._writer.write_batch(projected)
         self._hasher.update(
-            view.pandas_row_hash_bytes(GATE_CALIBRATION_PERSISTED_COLUMNS)
+            view.pandas_row_hash_bytes(
+                FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
+            )
         )
         self._row_count += projected.num_rows
 
@@ -287,7 +291,7 @@ class GateCalibrationCandidateSink(PairCandidateSink):
             kind=GATE_CALIBRATION_KIND,
             date=self._date,
             code=self._code,
-            schema_version=GATE_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+            schema_version=FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION,
             path=str(self._target),
             row_count=self._row_count,
             logical_fingerprint=self._hasher.hexdigest(),
@@ -305,7 +309,9 @@ class GateCalibrationCandidateSink(PairCandidateSink):
                 "source_pair_fingerprint_version": (
                     PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
                 ),
-                "persisted_columns": list(GATE_CALIBRATION_PERSISTED_COLUMNS),
+                "persisted_columns": list(
+                    FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
+                ),
             },
         )
         self._writer.add_key_value_metadata(
@@ -489,7 +495,9 @@ def remove_owned_fragment(
 def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
     expected = {
         CALIBRATION_KIND: tuple(REAL_COLUMNS),
-        GATE_CALIBRATION_KIND: tuple(GATE_CALIBRATION_PERSISTED_COLUMNS),
+        GATE_CALIBRATION_KIND: tuple(
+            FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
+        ),
         **{
             fragment_kind: tuple(
                 HIST_OBSERVATION_PRIMITIVE_COLUMNS[frame_kind]
