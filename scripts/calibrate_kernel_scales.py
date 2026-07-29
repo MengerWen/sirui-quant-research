@@ -40,6 +40,8 @@ FIXED_POLICY_KERNEL_SCALE_SCHEMA_VERSION = (
 )
 FIXED_CANDIDATE_POLICY_SCHEMA_VERSION = "fixed_candidate_policy_v1"
 FIXED_QUANTITY_GATE_FRACTION = 0.10
+QUANTITY_GATE_BOUNDARY_RTOL = 1e-12
+QUANTITY_GATE_BOUNDARY_ATOL = 1e-15
 PRICE_SEMANTICS_VERSION = "continuous_price_no_hard_gate_v1"
 # Legacy gate columns remain available only to the diagnostic API below.
 GATE_CALIBRATION_COLUMNS = (
@@ -752,7 +754,17 @@ def _normalize_fixed_policy_frame(frame: pd.DataFrame) -> pd.DataFrame:
     quantity = work["quantity_distance_fraction"].to_numpy(dtype=np.float64)
     if bool(np.any(np.isfinite(quantity) & (quantity < 0.0))):
         raise ValueError("fixed-policy candidates contain negative quantity distance")
-    if bool(np.any(np.isfinite(quantity) & (quantity > FIXED_QUANTITY_GATE_FRACTION))):
+    beyond_quantity_gate = (
+        np.isfinite(quantity)
+        & (quantity > FIXED_QUANTITY_GATE_FRACTION)
+        & ~np.isclose(
+            quantity,
+            FIXED_QUANTITY_GATE_FRACTION,
+            rtol=QUANTITY_GATE_BOUNDARY_RTOL,
+            atol=QUANTITY_GATE_BOUNDARY_ATOL,
+        )
+    )
+    if bool(np.any(beyond_quantity_gate)):
         raise ValueError("fixed-policy sufficient row bypasses the 10% quantity gate")
     ordinary = np.isfinite(
         work["ordinary_price_distance_ticks"].to_numpy(dtype=np.float64)

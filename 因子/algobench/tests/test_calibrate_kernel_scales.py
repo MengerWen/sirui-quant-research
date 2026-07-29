@@ -356,3 +356,24 @@ def test_fixed_policy_rejects_legacy_or_price_gated_rows():
             selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
             stability_dates=("2026-03-26", "2026-03-27"),
         )
+
+
+def test_fixed_policy_accepts_only_machine_precision_quantity_boundary():
+    frame = _fixed_policy_candidates()
+    frame["quantity_distance_fraction"] = 0.10000000000000009
+
+    result = calibration.calibrate_fixed_policy_kernel_scales(
+        [frame],
+        selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+        stability_dates=("2026-03-26", "2026-03-27"),
+    )
+
+    assert result.accepted_edge_count == len(frame)
+
+    frame.loc[0, "quantity_distance_fraction"] = 0.100001
+    with pytest.raises(ValueError, match="bypasses the 10% quantity gate"):
+        calibration.calibrate_fixed_policy_kernel_scales(
+            [frame],
+            selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+            stability_dates=("2026-03-26", "2026-03-27"),
+        )
