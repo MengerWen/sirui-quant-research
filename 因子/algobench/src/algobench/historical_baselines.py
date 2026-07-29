@@ -2010,11 +2010,24 @@ def validate_hist_baseline_bundle(
     current_date: str,
     code: str,
     window_spec: FactorWindowSpec | None = None,
+    frozen_calibration_replay_through_date: str = "",
 ) -> None:
-    """Enforce effective-date identity and strict version_date < current_date."""
+    """Enforce causal versions, with one explicit frozen calibration replay bound."""
 
     day = pd.Timestamp(current_date).date().isoformat()
     stock = str(code).zfill(6)
+    replay_through = str(frozen_calibration_replay_through_date).strip()
+    replay_bound = None
+    if replay_through:
+        replay_bound = pd.Timestamp(replay_through)
+        if pd.isna(replay_bound) or replay_bound.date().isoformat() != replay_through:
+            raise ValueError(
+                "frozen calibration replay bound must be a canonical date"
+            )
+        if replay_bound < pd.Timestamp(day):
+            raise ValueError(
+                "frozen calibration replay bound precedes the current date"
+            )
     for kind, frame in bundle.items():
         if kind not in BASELINE_KINDS:
             raise ValueError(f"unsupported historical baseline kind: {kind!r}")
@@ -2049,9 +2062,25 @@ def validate_hist_baseline_bundle(
         if versions.isna().any():
             raise ValueError(f"historical baseline {kind} contains invalid version_date")
         if versions.ge(pd.Timestamp(day)).any():
-            raise ValueError(
-                f"historical baseline {kind} requires version_date < current date {day}"
-            )
+            if replay_bound is None:
+                raise ValueError(
+                    f"historical baseline {kind} requires version_date < "
+                    f"current date {day}"
+                )
+            if (
+                "lookup_mode" not in frame
+                or set(frame["lookup_mode"].astype(str)) != {
+                    FROZEN_LOOKUP_MODE
+                }
+            ):
+                raise ValueError(
+                    "frozen calibration replay requires a frozen lookup table"
+                )
+            if versions.gt(replay_bound).any():
+                raise ValueError(
+                    f"frozen calibration replay baseline {kind} exceeds "
+                    f"bound {replay_through}"
+                )
         if window_spec is not None:
             _validate_window_columns(
                 frame,

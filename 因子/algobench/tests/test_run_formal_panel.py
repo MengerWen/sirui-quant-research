@@ -318,6 +318,97 @@ def test_cli_repeated_evaluation_ids_select_multiwindow_runner(monkeypatch) -> N
     assert captured["build_labels"] is True
 
 
+def test_cli_bounds_explicit_frozen_calibration_replay(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    captured = {}
+    phase = SimpleNamespace(
+        start="2026-04-01",
+        end="2026-06-30",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        event_replay_mode="fused",
+    )
+    calibration = SimpleNamespace(
+        start="2026-03-23",
+        end="2026-03-27",
+    )
+    study = SimpleNamespace(
+        calibration=calibration,
+        evaluation=phase,
+        resources={
+            "workers": 2,
+            "compute_workers": 16,
+            "compute_queue_depth": 32,
+            "parser_threads": 4,
+            "materialized_day_limit": 2,
+            "worker_internal_threads": 1,
+        },
+        evaluation_ids=("intraday_open3m_vwap0944_0945_v1",),
+        evaluation_config=module.DEFAULT_FORMAL_EVALUATION_CONFIG.resolve(),
+        registry=module.DEFAULT_FORMAL_FACTOR_PREREGISTER.resolve(),
+        formal_label_config=module.DEFAULT_FORMAL_LABEL_CONFIG.resolve(),
+        frozen_parameter_binding={"status": "frozen"},
+        frozen_parameter_schema=None,
+    )
+    monkeypatch.setattr(module, "load_formal_study", lambda _path: study)
+    monkeypatch.setattr(module, "load_config", lambda _path: object())
+    monkeypatch.setattr(
+        module,
+        "_validate_selected_frozen_parameters",
+        lambda **_kwargs: {"open3m_v1": tmp_path / "params.yaml"},
+    )
+    monkeypatch.setattr(
+        module,
+        "run_formal_windows",
+        lambda _cfg, **kwargs: (
+            captured.update(kwargs)
+            or SimpleNamespace(
+                dates=("2026-03-25",),
+                window_runs={},
+                label_runs={},
+                scheduler_run=None,
+            )
+        ),
+    )
+
+    assert (
+        module.main(
+            [
+                "--study-config",
+                str(tmp_path / "study.yaml"),
+                "--phase",
+                "evaluation",
+                "--start",
+                "2026-03-25",
+                "--end",
+                "2026-03-25",
+                "--train-artifact-mode",
+                "sufficient",
+                "--pair-scoring-mode",
+                "stream",
+                "--event-replay-mode",
+                "fused",
+                "--compute-queue-depth",
+                "32",
+                "--evaluation-id",
+                "intraday_open3m_vwap0944_0945_v1",
+                "--frozen-parameters-root",
+                str(tmp_path / "runtime"),
+                "--frozen-calibration-replay",
+                "--no-build-labels",
+            ]
+        )
+        == 0
+    )
+    assert (
+        captured["frozen_calibration_replay_through_date"]
+        == "2026-03-27"
+    )
+
+
 def _write_parameter_manifest(
     module,
     root: Path,

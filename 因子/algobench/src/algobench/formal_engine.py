@@ -851,6 +851,7 @@ class EngineConfig:
     pair_scoring_mode: str = "store"
     response_execution_mode: str = "legacy"
     capture_exactness_evidence: bool = False
+    frozen_calibration_replay_through_date: str = ""
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
 
@@ -971,6 +972,24 @@ class EngineConfig:
             "capture_exactness_evidence",
             bool(self.capture_exactness_evidence),
         )
+        replay_through = str(
+            self.frozen_calibration_replay_through_date
+        ).strip()
+        if replay_through:
+            parsed_replay_through = pd.Timestamp(replay_through)
+            if (
+                pd.isna(parsed_replay_through)
+                or parsed_replay_through.date().isoformat() != replay_through
+            ):
+                raise ValueError(
+                    "frozen_calibration_replay_through_date must be a "
+                    "canonical date or empty"
+                )
+        object.__setattr__(
+            self,
+            "frozen_calibration_replay_through_date",
+            replay_through,
+        )
         object.__setattr__(self, "output_root", Path(self.output_root).expanduser().resolve())
 
     @property
@@ -993,6 +1012,9 @@ class EngineConfig:
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
             "response_execution_mode": self.response_execution_mode,
+            "frozen_calibration_replay_through_date": (
+                self.frozen_calibration_replay_through_date
+            ),
             "factor_window_id": self.window_spec.window_id,
             "factor_window_token": self.window_spec.output_token,
             "factor_window_spec_hash": self.window_spec.spec_hash,
@@ -1768,6 +1790,9 @@ class FormalFactorEngine:
             current_date=artifacts.date,
             code=artifacts.code,
             window_spec=self.config.window_spec,
+            frozen_calibration_replay_through_date=(
+                self.config.frozen_calibration_replay_through_date
+            ),
         )
         phase_seconds["baseline_validation"] = (
             time.perf_counter() - baseline_validation_started

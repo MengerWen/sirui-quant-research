@@ -582,6 +582,59 @@ def test_frozen_liquidity_group_rejects_missing_day_for_known_stock(
         )
 
 
+def test_baseline_validation_allows_only_explicit_bounded_frozen_replay():
+    frame = pd.DataFrame(
+        {
+            "baseline_schema_version": [
+                historical_baselines.HIST_BASELINE_SCHEMA_VERSION
+            ],
+            "lookup_mode": [historical_baselines.FROZEN_LOOKUP_MODE],
+            "effective_date": ["2026-03-25"],
+            "version_date": ["2026-03-27"],
+            "code": ["000001"],
+            "calibration": ["calib_histmed_liqfallback"],
+        }
+    )
+    bundle = {"activity": frame}
+
+    with pytest.raises(
+        ValueError,
+        match="requires version_date < current date",
+    ):
+        validate_hist_baseline_bundle(
+            bundle,
+            current_date="2026-03-25",
+            code="000001",
+        )
+
+    validate_hist_baseline_bundle(
+        bundle,
+        current_date="2026-03-25",
+        code="000001",
+        frozen_calibration_replay_through_date="2026-03-27",
+    )
+
+    with pytest.raises(ValueError, match="exceeds bound"):
+        validate_hist_baseline_bundle(
+            {
+                "activity": frame.assign(version_date="2026-03-28"),
+            },
+            current_date="2026-03-25",
+            code="000001",
+            frozen_calibration_replay_through_date="2026-03-27",
+        )
+
+    with pytest.raises(ValueError, match="requires a frozen lookup table"):
+        validate_hist_baseline_bundle(
+            {
+                "activity": frame.assign(lookup_mode="date_versioned"),
+            },
+            current_date="2026-03-25",
+            code="000001",
+            frozen_calibration_replay_through_date="2026-03-27",
+        )
+
+
 def test_baseline_builder_rejects_forbidden_future_column():
     observations = _activity_observations().assign(future_return=0.01)
     with pytest.raises(ValueError, match="forbidden outcome/future columns"):

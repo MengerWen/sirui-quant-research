@@ -337,6 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     study = None
+    frozen_calibration_replay = False
     profiler_fields = (
         args.profile_code is not None,
         args.profile_date is not None,
@@ -463,6 +464,11 @@ def main(argv: list[str] | None = None) -> int:
         event_replay_mode=args.event_replay_mode,
         response_execution_mode=args.response_execution_mode,
         capture_exactness_evidence=args.capture_exactness_evidence,
+        frozen_calibration_replay_through_date=(
+            study.calibration.end
+            if frozen_calibration_replay and study is not None
+            else ""
+        ),
         derived_scratch_root=args.derived_scratch_root,
         derived_bucket_count=args.derived_bucket_count,
         profile_code=args.profile_code or "",

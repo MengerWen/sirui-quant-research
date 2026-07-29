@@ -1319,6 +1319,7 @@ class FormalPanelConsumer:
         default_factory=CandidateGateConfig
     )
     frozen_gate_bundle_hash: str = ""
+    frozen_calibration_replay_through_date: str = ""
 
     def __post_init__(self) -> None:
         if not isinstance(self.window_spec, FactorWindowSpec):
@@ -1491,6 +1492,7 @@ class FormalPanelConsumer:
             self.candidate_gate_config.limit_price_gate_ticks,
             self.candidate_gate_config.response_lookback_seconds,
             self.frozen_gate_bundle_hash,
+            self.frozen_calibration_replay_through_date,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
@@ -1831,6 +1833,7 @@ def _cached_engine(
     limit_price_gate_ticks: int | None = None,
     response_lookback_seconds: float = 1.0,
     frozen_gate_bundle_hash: str = "",
+    frozen_calibration_replay_through_date: str = "",
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -1855,6 +1858,9 @@ def _cached_engine(
             limit_price_gate_ticks=limit_price_gate_ticks,
             response_lookback_seconds=response_lookback_seconds,
             frozen_gate_bundle_hash=frozen_gate_bundle_hash,
+            frozen_calibration_replay_through_date=(
+                frozen_calibration_replay_through_date
+            ),
             window_spec=window_spec,
         ),
     )
@@ -2034,6 +2040,7 @@ def run_formal_panel(
     profile_output: str | Path | None = None,
     candidate_gate_config: CandidateGateConfig | None = None,
     frozen_gate_bundle_hash: str = "",
+    frozen_calibration_replay_through_date: str = "",
     require_quote_tick_daily_validation: bool = False,
     quote_tick_validation_loader: (
         Callable[
@@ -2094,6 +2101,9 @@ def run_formal_panel(
             limit_price_gate_ticks=runtime_gate.limit_price_gate_ticks,
             response_lookback_seconds=runtime_gate.response_lookback_seconds,
             frozen_gate_bundle_hash=frozen_gate_bundle_hash,
+            frozen_calibration_replay_through_date=(
+                frozen_calibration_replay_through_date
+            ),
         )
     )
     if engine is not None and candidate_gate_config is not None:
@@ -2112,6 +2122,11 @@ def run_formal_panel(
         current_engine.config,
         "frozen_gate_bundle_hash",
         str(frozen_gate_bundle_hash).strip().lower(),
+    )
+    active_frozen_calibration_replay_through_date = getattr(
+        current_engine.config,
+        "frozen_calibration_replay_through_date",
+        str(frozen_calibration_replay_through_date).strip(),
     )
     window_spec = getattr(
         current_engine.config, "window_spec", default_factor_window_spec()
@@ -2366,6 +2381,9 @@ def run_formal_panel(
                 window_spec=window_spec,
                 candidate_gate_config=active_candidate_gate,
                 frozen_gate_bundle_hash=active_frozen_gate_hash,
+                frozen_calibration_replay_through_date=(
+                    active_frozen_calibration_replay_through_date
+                ),
             ),
         )
         for name, consumer in extra_consumers:
@@ -3106,6 +3124,7 @@ def run_formal_windows(
     event_replay_mode: str = "legacy",
     response_execution_mode: str = "legacy",
     capture_exactness_evidence: bool = False,
+    frozen_calibration_replay_through_date: str = "",
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     profile_code: str = "",
@@ -3360,6 +3379,9 @@ def run_formal_windows(
                         runtime_gate.response_lookback_seconds
                     ),
                     frozen_gate_bundle_hash=frozen_gate_hash,
+                    frozen_calibration_replay_through_date=(
+                        frozen_calibration_replay_through_date
+                    ),
                     window_spec=window,
                 ),
             )
@@ -3779,6 +3801,11 @@ def run_formal_windows(
                     active_engines[window.window_id].config,
                     "frozen_gate_bundle_hash",
                     bundle_hash_by_window.get(window.window_id, ""),
+                ),
+                frozen_calibration_replay_through_date=getattr(
+                    active_engines[window.window_id].config,
+                    "frozen_calibration_replay_through_date",
+                    "",
                 ),
             )
             scheduler.register(
