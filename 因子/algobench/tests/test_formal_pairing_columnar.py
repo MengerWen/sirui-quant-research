@@ -773,6 +773,43 @@ def test_vector_gate_keeps_observable_special_marketability_underflow(
     assert frame["replacement_marketability"].tolist() == [math.ulp(0.0)]
 
 
+def test_market_order_vendor_price_payload_does_not_enter_tick_distance(
+    tmp_path,
+):
+    cancelled = _order(
+        1,
+        10,
+        1_000,
+        qty=100,
+        price=100,
+        cancels=[_cancel(100, 10_000, 100, 0)],
+    )
+    replacement = _order(2, 101, 10_100, qty=100, price=100)
+    replacement["ord_type"] = "M"
+    replacement["submit_price_tick"] = 151_074
+    replacement["effective_price_tick_pre"] = 151_074
+
+    store = pairing.build_pair_candidate_store(
+        pd.DataFrame([cancelled, replacement]),
+        _prestate(100, 1),
+        staging_path=tmp_path / "market-price-payload.parquet",
+        candidate_gate_config=CandidateGateConfig(
+            pair_horizon_seconds=3.0,
+            quantity_gate_fraction=0.10,
+            limit_price_gate_ticks=None,
+        ),
+    )
+    frame = store.to_frame(include_derived=True)
+
+    assert store.stats.pair_gate_accepted_count == 1
+    assert store.stats.pair_special_price_unobservable_rejected_count == 0
+    assert frame["price_gate_lane"].tolist() == ["special_or_marketable"]
+    assert frame["replacement_marketability"].tolist() == [1.0]
+    assert frame["old_price_tick"].tolist() == [100.0]
+    assert frame["directed_price_change_ticks"].isna().all()
+    assert frame["special_marketability_tick_gap"].tolist() == [0.0]
+
+
 def test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base():
     lifecycle = pd.DataFrame(
         [

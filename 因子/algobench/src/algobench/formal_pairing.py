@@ -2457,19 +2457,24 @@ def _evaluate_candidate_gates_vectorized(
         replacement_price_raw,
         orders.effective_price_tick_pre[replacement],
     )
+    market_order = new_kind == 2
     replacement_price = np.full(
         replacement_price_raw.shape, np.nan, dtype=np.float64
     )
     old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
     opponent = np.full(opponent_raw.shape, np.nan, dtype=np.float64)
     effective = np.full(effective_raw.shape, np.nan, dtype=np.float64)
-    for raw, output in (
-        (replacement_price_raw, replacement_price),
-        (old_price_raw, old_price),
-        (opponent_raw, opponent),
-        (effective_raw, effective),
+    for raw, output, applicable in (
+        (replacement_price_raw, replacement_price, new_kind == 1),
+        (
+            old_price_raw,
+            old_price,
+            (old_kind == 1) & (new_kind == 1),
+        ),
+        (opponent_raw, opponent, ~market_order),
+        (effective_raw, effective, ~market_order),
     ):
-        positive = np.asarray(raw) > 0
+        positive = applicable & (np.asarray(raw) > 0)
         if np.any(positive):
             output[positive] = raw_prices_to_ticks(
                 np.asarray(raw)[positive],
@@ -2483,7 +2488,6 @@ def _evaluate_candidate_gates_vectorized(
         effective >= opponent,
         effective <= opponent,
     )
-    market_order = new_kind == 2
     special_lane = recognised & (
         market_order
         | (old_kind != new_kind)
@@ -2597,14 +2601,30 @@ def _evaluate_candidate_gates_vectorized(
             0,
         ),
     )
-    special_distance_observable = (
-        special_lane & np.isfinite(marketability) & special_raw_observable
+    special_non_market_distance_observable = (
+        special_non_market
+        & np.isfinite(marketability)
+        & special_raw_observable
+    )
+    market_distance_observable = market_order & recognised
+    special_raw_gaps = np.concatenate(
+        (
+            adverse_raw_gap[special_non_market_distance_observable],
+            np.zeros(
+                int(np.count_nonzero(market_distance_observable)),
+                dtype=np.int64,
+            ),
+        )
     )
     special_telemetry.consume_raw_gaps(
-        adverse_raw_gap[special_distance_observable],
+        special_raw_gaps,
         raw_units_per_tick=raw_units_per_tick,
         unobservable_count=int(
-            np.count_nonzero(special_lane & ~special_distance_observable)
+            np.count_nonzero(
+                special_lane
+                & ~market_order
+                & ~special_non_market_distance_observable
+            )
         ),
     )
     special_telemetry.marketability_underflow_count = int(
@@ -2988,22 +3008,29 @@ def _candidate_record_batch(
     raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
     old_price_raw = orders.submit_price_tick[old]
     new_price_raw = orders.submit_price_tick[replacement]
+    old_kind = orders.ord_type_code[old]
+    new_kind = orders.ord_type_code[replacement]
     old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
     new_price = np.full(new_price_raw.shape, np.nan, dtype=np.float64)
-    valid_prices = (
-        np.isfinite(old_price_raw)
+    valid_old_limit_price = (
+        (old_kind == 1)
+        & np.isfinite(old_price_raw)
         & (old_price_raw > 0)
+    )
+    valid_new_limit_price = (
+        (new_kind == 1)
         & np.isfinite(new_price_raw)
         & (new_price_raw > 0)
     )
-    old_price[valid_prices] = raw_prices_to_ticks(
-        old_price_raw[valid_prices],
+    old_price[valid_old_limit_price] = raw_prices_to_ticks(
+        old_price_raw[valid_old_limit_price],
         raw_units_per_tick,
     )
-    new_price[valid_prices] = raw_prices_to_ticks(
-        new_price_raw[valid_prices],
+    new_price[valid_new_limit_price] = raw_prices_to_ticks(
+        new_price_raw[valid_new_limit_price],
         raw_units_per_tick,
     )
+    valid_prices = valid_old_limit_price & valid_new_limit_price
     change = new_price - old_price
     directed = np.where(orders.side_code[old] == 1, change, -change)
     selected_cancel_spreads = np.asarray(

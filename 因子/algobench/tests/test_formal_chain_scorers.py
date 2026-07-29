@@ -354,6 +354,28 @@ def test_repricing_run_propagates_missing_price_evidence_without_failure():
     assert scores.isna().all()
 
 
+def test_iceberg_replenishment_ignores_market_order_vendor_price_payload():
+    artifacts = _active_artifacts(
+        [0.0, 1.0, 2.0],
+        [0.0, 0.0, 0.0],
+    )
+    lifecycle = artifacts.lifecycle.copy(deep=True)
+    lifecycle.loc[1, "ord_type"] = "M"
+    lifecycle.loc[1, "submit_price_tick"] = 151_074
+    market_payload = SharedArtifacts(
+        **{
+            **artifacts.__dict__,
+            "lifecycle": lifecycle,
+        }
+    )
+
+    scores = _scores(
+        score_iceberg_like_replenishment(market_payload, PARAMS)
+    )
+
+    assert scores.tolist() == [0.0, 0.0, 0.0]
+
+
 def _active_artifacts(intervals: list[float], recent_trade_qty: list[float]) -> SharedArtifacts:
     rows: list[dict[str, object]] = []
     prestates: list[dict[str, object]] = []

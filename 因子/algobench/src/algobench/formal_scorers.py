@@ -1641,6 +1641,12 @@ def score_iceberg_like_replenishment(
         new = lifecycle.iloc[1:]
         old_sides = old["side"].astype(str).to_numpy()
         new_sides = new["side"].astype(str).to_numpy()
+        old_kinds = (
+            old["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+        )
+        new_kinds = (
+            new["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+        )
         old_trade_ts = pd.to_datetime(
             old["last_trade_ts"],
             errors="coerce",
@@ -1674,6 +1680,8 @@ def score_iceberg_like_replenishment(
         )
         valid = (
             (old_sides == new_sides)
+            & (old_kinds == "L")
+            & (new_kinds == "L")
             & ~old_trade_ts.isna().to_numpy()
             & (new_submit_ts.to_numpy() >= old_trade_ts.to_numpy())
             & np.isfinite(time_scores)
