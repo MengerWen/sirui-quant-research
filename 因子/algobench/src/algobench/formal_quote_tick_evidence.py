@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 import pandas as pd
+import yaml
 
 from .anchors import l1_io
 from .formal_price_units import (
@@ -29,6 +30,7 @@ from .formal_price_units import (
 )
 from .formal_quote_tick_daily_validation import (
     DAILY_PRICE_COLUMNS,
+    RULE_3315_EXEMPTIONS,
     DailyQuoteTickValidation,
     validate_daily_quote_ticks,
 )
@@ -41,6 +43,14 @@ EXPECTED_RQDATAC_BASIC_SHA256 = (
 RQDATA_LICENSE_SOURCE = "server_secure_runtime"
 DAILY_BAR_SOURCE = "DorisL1.daily_bar"
 HISTORY_CALENDAR_DAYS = 45
+EXEMPTION_CATALOG_SCHEMA_VERSION = (
+    "formal_quote_tick_exemption_catalog_v1"
+)
+DEFAULT_EXEMPTION_CATALOG = (
+    Path(__file__).resolve().parents[2]
+    / "configs"
+    / "szse_quote_tick_exemptions_v1.yaml"
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +61,133 @@ class RQDataTickSizeEvidence:
     basic_sha256: str
     license_source: str
     credential_present: bool
+
+
+@dataclass(frozen=True)
+class Rule3315ExemptionCatalog:
+    reasons: Mapping[tuple[str, str], str]
+    evidence: Mapping[tuple[str, str], Mapping[str, str]]
+    source_path: str
+    source_sha256: str
+
+
+def load_rule_3315_exemption_catalog(
+    path: str | Path = DEFAULT_EXEMPTION_CATALOG,
+) -> Rule3315ExemptionCatalog:
+    """Load the frozen, source-bound non-IPO rule 3.3.15 inventory."""
+
+    source = Path(path).expanduser().resolve()
+    if not source.is_file():
+        raise QuoteTickContractError(
+            "missing_quote_exemption_catalog", f"not found: {source}"
+        )
+    source_bytes = source.read_bytes()
+    document = yaml.safe_load(source_bytes.decode("utf-8"))
+    if not isinstance(document, Mapping):
+        raise QuoteTickContractError(
+            "invalid_quote_exemption_catalog",
+            "catalog must contain a mapping",
+        )
+    if (
+        document.get("schema_version")
+        != EXEMPTION_CATALOG_SCHEMA_VERSION
+    ):
+        raise QuoteTickContractError(
+            "quote_exemption_catalog_schema_mismatch",
+            f"expected={EXEMPTION_CATALOG_SCHEMA_VERSION}",
+        )
+    if str(document.get("rule_clause", "")).strip() != "3.3.15":
+        raise QuoteTickContractError(
+            "quote_exemption_catalog_rule_mismatch",
+            "catalog must bind rule clause 3.3.15",
+        )
+    values = document.get("entries")
+    if not isinstance(values, list):
+        raise QuoteTickContractError(
+            "invalid_quote_exemption_catalog",
+            "entries must be a list",
+        )
+    required = {
+        "date",
+        "code",
+        "reason",
+        "source_title",
+        "source_notice_date",
+        "source_url",
+    }
+    reasons: dict[tuple[str, str], str] = {}
+    evidence: dict[tuple[str, str], dict[str, str]] = {}
+    for index, value in enumerate(values):
+        if not isinstance(value, Mapping):
+            raise QuoteTickContractError(
+                "invalid_quote_exemption_catalog",
+                f"entry {index} must be a mapping",
+            )
+        missing = sorted(required.difference(value))
+        if missing:
+            raise QuoteTickContractError(
+                "quote_exemption_catalog_entry_missing",
+                f"entry {index} missing={missing}",
+            )
+        try:
+            day = pd.Timestamp(value["date"]).date().isoformat()
+            notice_day = pd.Timestamp(
+                value["source_notice_date"]
+            ).date().isoformat()
+        except (TypeError, ValueError) as exc:
+            raise QuoteTickContractError(
+                "invalid_quote_exemption_catalog_date",
+                f"entry {index}",
+            ) from exc
+        code = str(value["code"]).strip().split(".", 1)[0].zfill(6)
+        reason = str(value["reason"]).strip()
+        title = str(value["source_title"]).strip()
+        url = str(value["source_url"]).strip()
+        if (
+            len(code) != 6
+            or not code.isdigit()
+            or not code.startswith(("0", "3"))
+        ):
+            raise QuoteTickContractError(
+                "invalid_quote_exemption_catalog_code",
+                f"entry {index} code={code!r}",
+            )
+        if reason not in RULE_3315_EXEMPTIONS:
+            raise QuoteTickContractError(
+                "invalid_quote_exemption_catalog_reason",
+                f"entry {index} reason={reason!r}",
+            )
+        if (
+            not title
+            or not url.startswith("https://")
+            or notice_day > day
+        ):
+            raise QuoteTickContractError(
+                "invalid_quote_exemption_catalog_provenance",
+                f"entry {index}",
+            )
+        identity = (day, code)
+        if identity in reasons:
+            raise QuoteTickContractError(
+                "duplicate_quote_exemption_catalog_identity",
+                f"identity={identity}",
+            )
+        reasons[identity] = reason
+        evidence[identity] = {
+            "date": day,
+            "code": code,
+            "reason": reason,
+            "rule_clause": "3.3.15",
+            "source_title": title,
+            "source_notice_date": notice_day,
+            "source_url": url,
+        }
+    return Rule3315ExemptionCatalog(
+        reasons=reasons,
+        evidence=evidence,
+        source_path=str(source),
+        source_sha256=hashlib.sha256(source_bytes).hexdigest(),
+    )
 
 
 def load_rqdata_tick_size_evidence(
@@ -125,6 +262,7 @@ def build_formal_quote_tick_daily_validations(
         Callable[[Sequence[str]], RQDataTickSizeEvidence] | None
     ) = None,
     history_calendar_days: int = HISTORY_CALENDAR_DAYS,
+    exemption_catalog_path: str | Path = DEFAULT_EXEMPTION_CATALOG,
 ) -> dict[str, dict[str, object]]:
     """Return one passed, hash-bound validation payload per target date."""
 
@@ -217,6 +355,9 @@ def build_formal_quote_tick_daily_validations(
         sorted(requested_codes)
     )
     rules = load_quote_tick_rules()
+    exemption_catalog = load_rule_3315_exemption_catalog(
+        exemption_catalog_path
+    )
     listed_dates = {
         str(row.code): pd.Timestamp(row.listed_date).date().isoformat()
         for row in days.sort_values(["code", "date"])
@@ -235,6 +376,33 @@ def build_formal_quote_tick_daily_validations(
         first_five = tuple(day for day in trading_days if day >= listed)[:5]
         for day in first_five:
             exemptions[(day, code)] = "ipo_first_five_days"
+    explicit_exemptions = {
+        identity: reason
+        for identity, reason in exemption_catalog.reasons.items()
+        if identity[0] in dates and identity[1] in requested_codes
+    }
+    missing_explicit_identities = sorted(
+        set(explicit_exemptions).difference(
+            set(
+                days[["date", "code"]]
+                .drop_duplicates()
+                .itertuples(index=False, name=None)
+            )
+        )
+    )
+    if missing_explicit_identities:
+        raise QuoteTickContractError(
+            "quote_exemption_catalog_universe_mismatch",
+            f"missing identities={missing_explicit_identities}",
+        )
+    for identity, reason in explicit_exemptions.items():
+        existing = exemptions.get(identity)
+        if existing is not None and existing != reason:
+            raise QuoteTickContractError(
+                "quote_exemption_catalog_conflict",
+                f"identity={identity} derived={existing} explicit={reason}",
+            )
+        exemptions[identity] = reason
 
     query_sha256 = hashlib.sha256(sql.encode("utf-8")).hexdigest()
     payloads: dict[str, dict[str, object]] = {}
@@ -312,6 +480,32 @@ def build_formal_quote_tick_daily_validations(
             expected_codes=expected_codes,
             target_bar_absence_reasons=target_bar_absence_reasons,
         )
+        target_explicit_evidence = [
+            dict(exemption_catalog.evidence[identity])
+            for identity in sorted(explicit_exemptions)
+            if identity[0] == target
+        ]
+        expected_explicit_counts = {
+            reason: sum(
+                row["reason"] == reason
+                for row in target_explicit_evidence
+            )
+            for reason in sorted(RULE_3315_EXEMPTIONS)
+        }
+        mismatched_explicit_counts = {
+            reason: {
+                "expected": count,
+                "observed": int(result.exemption_counts.get(reason, 0)),
+            }
+            for reason, count in expected_explicit_counts.items()
+            if count
+            and int(result.exemption_counts.get(reason, 0)) != count
+        }
+        if mismatched_explicit_counts:
+            raise QuoteTickContractError(
+                "quote_exemption_catalog_daily_mismatch",
+                f"{target}: {mismatched_explicit_counts}",
+            )
         result = replace(
             result,
             rqdatac_version=rqdata.version,
@@ -333,6 +527,18 @@ def build_formal_quote_tick_daily_validations(
                 "target_daily_bar_missing_codes": missing_target_codes,
                 "target_daily_bar_absence_reasons": (
                     target_bar_absence_reasons
+                ),
+                "rule_3315_exemption_catalog_path": (
+                    exemption_catalog.source_path
+                ),
+                "rule_3315_exemption_catalog_sha256": (
+                    exemption_catalog.source_sha256
+                ),
+                "rule_3315_explicit_exemption_count": len(
+                    target_explicit_evidence
+                ),
+                "rule_3315_explicit_exemptions": (
+                    target_explicit_evidence
                 ),
                 "rqdatac_basic_path": rqdata.basic_path,
             },

@@ -14,6 +14,7 @@ from algobench.formal_quote_tick_daily_validation import (
 from algobench.formal_quote_tick_evidence import (
     RQDataTickSizeEvidence,
     build_formal_quote_tick_daily_validations,
+    load_rule_3315_exemption_catalog,
 )
 
 
@@ -355,3 +356,218 @@ def test_formal_daily_evidence_audits_delisting_date_bar_absence() -> None:
     assert payload["source_evidence"][
         "target_daily_bar_absence_reasons"
     ] == {"000002": "delisted_on_target_date"}
+
+
+def test_rule_3315_catalog_binds_four_delisting_first_days() -> None:
+    catalog = load_rule_3315_exemption_catalog()
+
+    assert catalog.reasons == {
+        ("2026-06-18", "300029"): "delisting_consolidation_first_day",
+        ("2026-06-23", "000004"): "delisting_consolidation_first_day",
+        ("2026-06-23", "002808"): "delisting_consolidation_first_day",
+        ("2026-06-26", "002898"): "delisting_consolidation_first_day",
+    }
+    assert len(catalog.source_sha256) == 64
+    assert all(
+        row["rule_clause"] == "3.3.15"
+        and row["source_url"].startswith("https://")
+        for row in catalog.evidence.values()
+    )
+
+
+def test_formal_daily_evidence_applies_source_bound_rule_3315_catalog(
+    tmp_path,
+) -> None:
+    target = "2026-06-23"
+    universe = pd.DataFrame(
+        [
+            {
+                "date": target,
+                "code": "000004",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1990-12-01",
+            }
+        ]
+    )
+    bars = _bars(
+        dates=(target,),
+        code="000004",
+        values=(2.76, 0.27, 0.44, 0.26, 0.31, 0.0, 0.0),
+    ).rename(columns={"code": "order_book_id"})
+    catalog_path = tmp_path / "exemptions.yaml"
+    catalog_path.write_text(
+        """
+schema_version: formal_quote_tick_exemption_catalog_v1
+catalog_id: test
+rule_clause: "3.3.15"
+entries:
+  - date: "2026-06-23"
+    code: "000004"
+    reason: delisting_consolidation_first_day
+    source_title: test official termination notice
+    source_notice_date: "2026-06-12"
+    source_url: https://www.szse.cn/test
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    def rqdata(_codes):
+        return RQDataTickSizeEvidence(
+            tick_sizes={"000004": 0.01},
+            version="3.5.3.1",
+            basic_path="/runtime/basic.py",
+            basic_sha256=(
+                "e4d7ecc7186fc7d16ce86e4365d1a9cb"
+                "5fad854426bc893ba566f4e2a7cc3372"
+            ),
+            license_source="server_secure_runtime",
+            credential_present=False,
+        )
+
+    payload = build_formal_quote_tick_daily_validations(
+        universe,
+        (target,),
+        query_runner=lambda _sql: bars,
+        rqdata_loader=rqdata,
+        exemption_catalog_path=catalog_path,
+    )[target]
+
+    assert payload["status"] == "passed"
+    assert payload["exemption_counts"][
+        "delisting_consolidation_first_day"
+    ] == 1
+    source = payload["source_evidence"]
+    assert source["rule_3315_explicit_exemption_count"] == 1
+    assert source["rule_3315_explicit_exemptions"] == [
+        {
+            "date": target,
+            "code": "000004",
+            "reason": "delisting_consolidation_first_day",
+            "rule_clause": "3.3.15",
+            "source_title": "test official termination notice",
+            "source_notice_date": "2026-06-12",
+            "source_url": "https://www.szse.cn/test",
+        }
+    ]
+    assert len(source["rule_3315_exemption_catalog_sha256"]) == 64
+
+
+def test_rule_3315_catalog_entry_requires_matching_zero_limit_row(
+    tmp_path,
+) -> None:
+    target = "2026-06-23"
+    universe = pd.DataFrame(
+        [
+            {
+                "date": target,
+                "code": "000004",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1990-12-01",
+            }
+        ]
+    )
+    bars = _bars(dates=(target,), code="000004").rename(
+        columns={"code": "order_book_id"}
+    )
+    catalog_path = tmp_path / "exemptions.yaml"
+    catalog_path.write_text(
+        """
+schema_version: formal_quote_tick_exemption_catalog_v1
+catalog_id: test
+rule_clause: "3.3.15"
+entries:
+  - date: "2026-06-23"
+    code: "000004"
+    reason: delisting_consolidation_first_day
+    source_title: test official termination notice
+    source_notice_date: "2026-06-12"
+    source_url: https://www.szse.cn/test
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    rqdata = lambda _codes: RQDataTickSizeEvidence(
+        tick_sizes={"000004": 0.01},
+        version="3.5.3.1",
+        basic_path="/runtime/basic.py",
+        basic_sha256=(
+            "e4d7ecc7186fc7d16ce86e4365d1a9cb"
+            "5fad854426bc893ba566f4e2a7cc3372"
+        ),
+        license_source="server_secure_runtime",
+        credential_present=False,
+    )
+
+    with pytest.raises(
+        QuoteTickContractError,
+        match="quote_exemption_catalog_daily_mismatch",
+    ):
+        build_formal_quote_tick_daily_validations(
+            universe,
+            (target,),
+            query_runner=lambda _sql: bars,
+            rqdata_loader=rqdata,
+            exemption_catalog_path=catalog_path,
+        )
+
+
+def test_rule_3315_catalog_is_scoped_to_requested_codes(tmp_path) -> None:
+    target = "2026-06-23"
+    universe = pd.DataFrame(
+        [
+            {
+                "date": target,
+                "code": "000001",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1991-04-03",
+            }
+        ]
+    )
+    bars = _bars(dates=(target,), code="000001").rename(
+        columns={"code": "order_book_id"}
+    )
+    catalog_path = tmp_path / "exemptions.yaml"
+    catalog_path.write_text(
+        """
+schema_version: formal_quote_tick_exemption_catalog_v1
+catalog_id: test
+rule_clause: "3.3.15"
+entries:
+  - date: "2026-06-23"
+    code: "000004"
+    reason: delisting_consolidation_first_day
+    source_title: unrelated official termination notice
+    source_notice_date: "2026-06-12"
+    source_url: https://www.szse.cn/test
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    rqdata = lambda _codes: RQDataTickSizeEvidence(
+        tick_sizes={"000001": 0.01},
+        version="3.5.3.1",
+        basic_path="/runtime/basic.py",
+        basic_sha256=(
+            "e4d7ecc7186fc7d16ce86e4365d1a9cb"
+            "5fad854426bc893ba566f4e2a7cc3372"
+        ),
+        license_source="server_secure_runtime",
+        credential_present=False,
+    )
+
+    payload = build_formal_quote_tick_daily_validations(
+        universe,
+        (target,),
+        query_runner=lambda _sql: bars,
+        rqdata_loader=rqdata,
+        exemption_catalog_path=catalog_path,
+    )[target]
+
+    assert payload["status"] == "passed"
+    assert payload["source_evidence"][
+        "rule_3315_explicit_exemption_count"
+    ] == 0

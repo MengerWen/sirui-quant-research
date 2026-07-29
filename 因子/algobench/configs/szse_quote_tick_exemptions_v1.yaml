@@ -1,0 +1,28 @@
+schema_version: formal_quote_tick_exemption_catalog_v1
+catalog_id: szse_quote_tick_exemptions_v1
+rule_clause: "3.3.15"
+entries:
+  - date: "2026-06-18"
+    code: "300029"
+    reason: delisting_consolidation_first_day
+    source_title: 关于江苏华盛天龙光电设备股份有限公司股票终止上市的公告
+    source_notice_date: "2026-06-10"
+    source_url: https://www.szse.cn/disclosure/notice/company/
+  - date: "2026-06-23"
+    code: "000004"
+    reason: delisting_consolidation_first_day
+    source_title: 关于深圳国华网安科技股份有限公司股票终止上市的公告
+    source_notice_date: "2026-06-12"
+    source_url: https://www.szse.cn/disclosure/notice/t20260612_621020.html
+  - date: "2026-06-23"
+    code: "002808"
+    reason: delisting_consolidation_first_day
+    source_title: 关于苏州恒久光电科技股份有限公司股票终止上市的公告
+    source_notice_date: "2026-06-12"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20260612_621019.html
+  - date: "2026-06-26"
+    code: "002898"
+    reason: delisting_consolidation_first_day
+    source_title: 关于赛隆药业集团股份有限公司股票终止上市的公告
+    source_notice_date: "2026-06-17"
+    source_url: https://www.szse.cn/disclosure/notice/company/
