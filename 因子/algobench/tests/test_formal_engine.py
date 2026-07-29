@@ -1030,6 +1030,44 @@ def test_empty_sufficient_stream_never_constructs_parquet_sink(
     assert not list(tmp_path.rglob("*.parquet"))
 
 
+def test_empty_score_stream_retains_quote_tick_identity_without_parquet(
+    tmp_path, monkeypatch
+):
+    import algobench.formal_pair_stream as stream_module
+
+    def forbidden(*args, **kwargs):
+        del args, kwargs
+        raise AssertionError("Parquet sink must not be constructed")
+
+    monkeypatch.setattr(stream_module, "ParquetPairCandidateSink", forbidden)
+    engine = FormalFactorEngine(
+        catalog=PreregisterCatalog.from_document(
+            _synthetically_calibrated_document()
+        ),
+        scorer_registry=build_formal_scorer_registry(),
+        config=EngineConfig(
+            output_root=tmp_path,
+            phase="score",
+            train_artifact_mode="sufficient",
+            pair_scoring_mode="stream",
+        ),
+    )
+    no_evidence = pd.DataFrame(
+        [_event(100, "10:30:00.000", "cancel", order_id=999, qty=1)]
+    )
+
+    result = engine.run_stock_day(no_evidence)
+
+    assert isinstance(result.pair_candidates, ReducedPairCandidateSource)
+    assert result.pair_candidates.empty
+    price_tick = result.pair_candidates.stream_telemetry["price_tick_telemetry"]
+    assert len(price_tick["quote_metadata_hash"]) == 64
+    assert len(price_tick["quote_rule_sha256"]) == 64
+    assert price_tick["raw_units_per_tick"] == 100
+    assert not list(tmp_path.rglob("*.parquet"))
+    assert not (tmp_path / ".pair-candidate-staging").exists()
+
+
 def test_invalid_sufficient_store_plan_fails_before_artifact_creation(
     tmp_path, monkeypatch
 ):

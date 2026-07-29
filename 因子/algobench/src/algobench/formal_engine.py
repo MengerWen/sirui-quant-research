@@ -2292,33 +2292,28 @@ class FormalFactorEngine:
         )
         diagnostics = tuple(column for column in row if column.startswith("diag__"))
         output = pd.DataFrame([row], columns=[*identity, *self.formal_columns, *diagnostics])
-        persist = dependency_closure(persisted_artifacts(self.config.phase))
         execution = (
             pair_execution_plan
             or self.pair_execution_plan()
         ).require_valid()
-        empty_pairs = (
-            _produce_pair_candidate_source(
-                pd.DataFrame(
-                    columns=[
-                        "date", "code", "channel_no", "order_id", "submit_seq",
-                        "submit_ts", "side", "submit_price_tick", "submit_qty",
-                        "trade_events", "cancel_events",
-                    ]
-                ),
-                pd.DataFrame(
-                    columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
-                ),
-                execution=execution,
-                pair_scoring_mode=self.config.pair_scoring_mode,
-                pair_candidate_staging_path=pair_candidate_staging_path,
-                pair_candidate_sinks=pair_candidate_sinks,
-                date=date,
-                code=code,
-                window_token=self.config.window_spec.output_token,
-            )
-            if Artifact.PAIRS in persist
-            else None
+        empty_pairs = _produce_pair_candidate_source(
+            pd.DataFrame(
+                columns=[
+                    "date", "code", "channel_no", "order_id", "submit_seq",
+                    "submit_ts", "side", "submit_price_tick", "submit_qty",
+                    "trade_events", "cancel_events",
+                ]
+            ),
+            pd.DataFrame(
+                columns=["seq", "event_leg", "action_order_id", "spread_ticks_pre"]
+            ),
+            execution=execution,
+            pair_scoring_mode=self.config.pair_scoring_mode,
+            pair_candidate_staging_path=pair_candidate_staging_path,
+            pair_candidate_sinks=pair_candidate_sinks,
+            date=date,
+            code=code,
+            window_token=self.config.window_spec.output_token,
         )
         return FormalStockDayResult(
             row=output,
