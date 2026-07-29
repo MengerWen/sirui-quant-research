@@ -20,7 +20,7 @@ from algobench.formal_pair_stream import (
     produce_pair_candidate_stream,
 )
 from algobench.formal_pairing import (
-    PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+    PAIR_CANDIDATE_ARROW_SCHEMA_V5,
     PairCandidateBatchConfig,
     PairCandidateBuildStats,
     build_pair_candidate_store,
@@ -417,7 +417,7 @@ def test_summary_matches_parquet_without_creating_an_artifact(tmp_path):
     store.close()
 
 
-def test_v4_fingerprint_binds_quote_metadata_identity(tmp_path):
+def test_v5_fingerprint_binds_policy_and_quote_metadata_identity(tmp_path):
     lifecycle, prestate = _inputs(replacements=1)
     store = build_pair_candidate_store(
         lifecycle,
@@ -446,7 +446,7 @@ def test_summary_retained_bytes_scale_with_unique_order_ids_not_edges():
 
     one = PairStreamSummarySink()
     one.begin(
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
         metadata=recording.metadata,
     )
     one.consume(batch)
@@ -454,7 +454,7 @@ def test_summary_retained_bytes_scale_with_unique_order_ids_not_edges():
 
     repeated = PairStreamSummarySink()
     repeated.begin(
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
         metadata=recording.metadata,
     )
     for _ in range(100):
@@ -470,7 +470,7 @@ def test_summary_abort_clears_mutable_state():
     summary = PairStreamSummarySink()
     assert recording.metadata is not None
     summary.begin(
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V3,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
         metadata=recording.metadata,
     )
     summary.consume(recording.batches[0])

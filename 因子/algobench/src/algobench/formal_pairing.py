@@ -30,6 +30,11 @@ from .formal_artifact_commit import (
     resolve_artifact_components,
 )
 from .formal_candidate_gates import CandidateGateConfig, evaluate_price_gate
+from .formal_fixed_candidate_policy import (
+    FIXED_CANDIDATE_POLICY,
+    FIXED_CANDIDATE_POLICY_SCHEMA_VERSION,
+    PRICE_SEMANTICS_VERSION,
+)
 from .formal_price_tick_telemetry import PriceTickTelemetry
 from .formal_primitives import positive_exponential_decay_array
 from .formal_price_units import (
@@ -43,10 +48,12 @@ from .formal_price_units import (
 PAIR_CANDIDATE_SCHEMA_VERSION_V1 = "pair_candidates_v1"
 PAIR_CANDIDATE_SCHEMA_VERSION_V2 = "pair_candidates_v2"
 PAIR_CANDIDATE_SCHEMA_VERSION_V3 = "pair_candidates_v3"
-PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v4"
+PAIR_CANDIDATE_SCHEMA_VERSION_V4 = "pair_candidates_v4"
+PAIR_CANDIDATE_SCHEMA_VERSION = "pair_candidates_v5"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V2 = "pair_candidate_fingerprint_v2"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V3 = "pair_candidate_fingerprint_v3"
 PAIR_CANDIDATE_FINGERPRINT_VERSION_V4 = "pair_candidate_fingerprint_v4"
+PAIR_CANDIDATE_FINGERPRINT_VERSION_V5 = "pair_candidate_fingerprint_v5"
 DEFAULT_SEGMENT_ID = "continuous_0930_1030"
 PAIR_CANDIDATE_COLUMNS_V1 = (
     "schema_version",
@@ -114,9 +121,27 @@ PAIR_CANDIDATE_GATE_COLUMNS = (
     "replacement_marketability",
     "candidate_gate_config_hash",
 )
-PAIR_CANDIDATE_BASE_COLUMNS = (
+PAIR_CANDIDATE_BASE_COLUMNS_V4 = (
     *PAIR_CANDIDATE_BASE_COLUMNS_V2,
     *PAIR_CANDIDATE_GATE_COLUMNS,
+)
+PAIR_CANDIDATE_FIXED_POLICY_COLUMNS = (
+    "candidate_policy_schema_version",
+    "candidate_policy_hash",
+    "quantity_gate_fraction",
+    "quantity_distance_fraction",
+    "quantity_selected_source",
+    "ordinary_price_distance_ticks",
+    "bbo_distance_ticks",
+    "special_marketability_tick_gap",
+    "price_hard_gate_applied",
+    "quote_tick_rule_hash",
+    "candidate_accepted_before_overlap",
+    "overlap_accepted",
+)
+PAIR_CANDIDATE_BASE_COLUMNS = (
+    *PAIR_CANDIDATE_BASE_COLUMNS_V4,
+    *PAIR_CANDIDATE_FIXED_POLICY_COLUMNS,
 )
 PAIR_CANDIDATE_DERIVED_COLUMNS = (
     "abs_delta_t_seconds",
@@ -129,6 +154,11 @@ PAIR_CANDIDATE_DERIVED_COLUMNS = (
 PAIR_CANDIDATE_FILE_METADATA_KEYS = ("schema_version", "date", "code")
 PAIR_CANDIDATE_CANONICAL_COLUMNS = (
     *PAIR_CANDIDATE_BASE_COLUMNS,
+    *PAIR_CANDIDATE_DERIVED_COLUMNS,
+    *PAIR_CANDIDATE_FILE_METADATA_KEYS,
+)
+PAIR_CANDIDATE_CANONICAL_COLUMNS_V4 = (
+    *PAIR_CANDIDATE_BASE_COLUMNS_V4,
     *PAIR_CANDIDATE_DERIVED_COLUMNS,
     *PAIR_CANDIDATE_FILE_METADATA_KEYS,
 )
@@ -164,6 +194,11 @@ _V1_FLOAT_COLUMNS = (
     "qty_log_distance_best",
     "price_gate_distance_ticks",
     "replacement_marketability",
+    "quantity_gate_fraction",
+    "quantity_distance_fraction",
+    "ordinary_price_distance_ticks",
+    "bbo_distance_ticks",
+    "special_marketability_tick_gap",
 )
 
 
@@ -172,7 +207,13 @@ def _arrow_field_for_pair_column(column: str) -> pa.Field:
         return pa.field(column, pa.int64(), nullable=False)
     if column in ("cancel_ts", "replacement_submit_ts"):
         return pa.field(column, pa.timestamp("ns"), nullable=False)
-    if column in ("replace_live_at_cancel", "replace_traded_before_cancel"):
+    if column in (
+        "replace_live_at_cancel",
+        "replace_traded_before_cancel",
+        "price_hard_gate_applied",
+        "candidate_accepted_before_overlap",
+        "overlap_accepted",
+    ):
         return pa.field(column, pa.bool_(), nullable=False)
     if column in _V1_FLOAT_COLUMNS:
         return pa.field(column, pa.float64(), nullable=True)
@@ -186,9 +227,15 @@ PAIR_CANDIDATE_ARROW_SCHEMA_V2 = pa.schema(
     [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS_V2]
 )
 PAIR_CANDIDATE_ARROW_SCHEMA_V3 = pa.schema(
-    [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS]
+    [
+        _arrow_field_for_pair_column(column)
+        for column in PAIR_CANDIDATE_BASE_COLUMNS_V4
+    ]
 )
 PAIR_CANDIDATE_ARROW_SCHEMA_V4 = PAIR_CANDIDATE_ARROW_SCHEMA_V3
+PAIR_CANDIDATE_ARROW_SCHEMA_V5 = pa.schema(
+    [_arrow_field_for_pair_column(column) for column in PAIR_CANDIDATE_BASE_COLUMNS]
+)
 _DERIVED_DEPENDENCIES = {
     "abs_delta_t_seconds": ("cancel_ts", "replacement_submit_ts"),
     "abs_delta_event_count": ("cancel_seq", "replacement_submit_seq"),
@@ -213,6 +260,10 @@ _AUDIT_METADATA_KEYS = (
     "pair_limit_price_gate_rejected_count",
     "pair_special_price_unobservable_rejected_count",
     "pair_gate_accepted_count",
+    "pair_quantity_unobservable_rejected_count",
+    "pair_quantity_distance_rejected_count",
+    "pair_ordinary_price_unobservable_rejected_count",
+    "pair_ordinary_price_distance_rejected_count",
 )
 _STATS_METADATA_KEYS = (
     "order_count",
@@ -250,6 +301,31 @@ PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS = (
     "factor_window_id",
     "factor_window_spec_hash",
     "candidate_gate_config_hash",
+    "price_unit_semantics",
+    "quote_metadata_schema_version",
+    "quote_metadata_hash",
+    "quote_rule_sha256",
+    "raw_units_per_tick",
+    "pair_candidate_fingerprint_version",
+)
+PAIR_CANDIDATE_V5_REQUIRED_METADATA_KEYS = (
+    "schema_version",
+    "date",
+    "code",
+    "pair_candidate_window_seconds",
+    "pair_candidate_window_events",
+    "quantity_gate_fraction",
+    "quantity_reference",
+    "ordinary_price_hard_gate",
+    "price_distance_threshold",
+    "price_distance_threshold_unit",
+    "response_lookback_seconds",
+    "factor_window_id",
+    "factor_window_spec_hash",
+    "candidate_gate_config_hash",
+    "candidate_policy_schema_version",
+    "candidate_policy_hash",
+    "price_semantics_version",
     "price_unit_semantics",
     "quote_metadata_schema_version",
     "quote_metadata_hash",
@@ -344,6 +420,10 @@ class PairCandidateBuildStats:
     pair_limit_price_gate_rejected_count: int
     pair_special_price_unobservable_rejected_count: int
     pair_gate_accepted_count: int
+    pair_quantity_unobservable_rejected_count: int = 0
+    pair_quantity_distance_rejected_count: int = 0
+    pair_ordinary_price_unobservable_rejected_count: int = 0
+    pair_ordinary_price_distance_rejected_count: int = 0
     dispatch_seconds: float = 0.0
     sink_finish_seconds: float = 0.0
     fingerprint_seconds: float = 0.0
@@ -362,12 +442,26 @@ class PairCandidateBuildStats:
             raise ValueError(
                 "accepted_pair_count must equal candidate_row_count"
             )
+        fixed_policy_counters_reconcile = (
+            self.pair_qty_gate_rejected_count
+            == self.pair_quantity_unobservable_rejected_count
+            + self.pair_quantity_distance_rejected_count
+            and self.pair_limit_price_gate_rejected_count
+            == self.pair_ordinary_price_distance_rejected_count
+        )
         early_rejected = (
             self.basic_rejected_count
             + self.segment_rejected_count
             + self.missing_segment_rejected_count
-            + self.pair_qty_gate_rejected_count
-            + self.pair_limit_price_gate_rejected_count
+            + (
+                self.pair_quantity_unobservable_rejected_count
+                + self.pair_quantity_distance_rejected_count
+                + self.pair_ordinary_price_unobservable_rejected_count
+                + self.pair_ordinary_price_distance_rejected_count
+                if fixed_policy_counters_reconcile
+                else self.pair_qty_gate_rejected_count
+                + self.pair_limit_price_gate_rejected_count
+            )
             + self.pair_special_price_unobservable_rejected_count
         )
         if self.raw_pair_count != early_rejected + self.overlap_checked_count:
@@ -409,6 +503,7 @@ class PairCandidateStore:
             PAIR_CANDIDATE_SCHEMA_VERSION_V1,
             PAIR_CANDIDATE_SCHEMA_VERSION_V2,
             PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V4,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             raise ValueError(f"unsupported pair candidate schema: {self.schema_version!r}")
@@ -431,6 +526,12 @@ class PairCandidateStore:
         default_columns = (
             PAIR_CANDIDATE_BASE_COLUMNS_V2
             if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+            else PAIR_CANDIDATE_BASE_COLUMNS_V4
+            if self.schema_version
+            in {
+                PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                PAIR_CANDIDATE_SCHEMA_VERSION_V4,
+            }
             else PAIR_CANDIDATE_BASE_COLUMNS
         )
         requested = tuple(columns) if columns is not None else default_columns
@@ -441,6 +542,12 @@ class PairCandidateStore:
                 *PAIR_CANDIDATE_FILE_METADATA_KEYS,
             )
             if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+            else PAIR_CANDIDATE_CANONICAL_COLUMNS_V4
+            if self.schema_version
+            in {
+                PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                PAIR_CANDIDATE_SCHEMA_VERSION_V4,
+            }
             else PAIR_CANDIDATE_CANONICAL_COLUMNS
         )
         unknown = sorted(set(requested) - set(allowed_columns))
@@ -462,6 +569,7 @@ class PairCandidateStore:
         if self.schema_version in {
             PAIR_CANDIDATE_SCHEMA_VERSION_V2,
             PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V4,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             physical -= set(needs_derived)
@@ -473,8 +581,13 @@ class PairCandidateStore:
                 PAIR_CANDIDATE_BASE_COLUMNS
                 if self.schema_version
                 in {
-                    PAIR_CANDIDATE_SCHEMA_VERSION_V3,
                     PAIR_CANDIDATE_SCHEMA_VERSION,
+                }
+                else PAIR_CANDIDATE_BASE_COLUMNS_V4
+                if self.schema_version
+                in {
+                    PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                    PAIR_CANDIDATE_SCHEMA_VERSION_V4,
                 }
                 else PAIR_CANDIDATE_BASE_COLUMNS_V2
                 if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
@@ -504,6 +617,7 @@ class PairCandidateStore:
             if self.schema_version in {
                 PAIR_CANDIDATE_SCHEMA_VERSION_V2,
                 PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                PAIR_CANDIDATE_SCHEMA_VERSION_V4,
                 PAIR_CANDIDATE_SCHEMA_VERSION,
             }:
                 derived = (
@@ -560,6 +674,12 @@ class PairCandidateStore:
             else list(
                 PAIR_CANDIDATE_BASE_COLUMNS_V2
                 if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+                else PAIR_CANDIDATE_BASE_COLUMNS_V4
+                if self.schema_version
+                in {
+                    PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                    PAIR_CANDIDATE_SCHEMA_VERSION_V4,
+                }
                 else PAIR_CANDIDATE_BASE_COLUMNS
             )
         )
@@ -624,6 +744,12 @@ class PairCandidateStore:
         columns = list(
             PAIR_CANDIDATE_BASE_COLUMNS_V2
             if self.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
+            else PAIR_CANDIDATE_BASE_COLUMNS_V4
+            if self.schema_version
+            in {
+                PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+                PAIR_CANDIDATE_SCHEMA_VERSION_V4,
+            }
             else PAIR_CANDIDATE_BASE_COLUMNS
         )
         if include_derived:
@@ -892,6 +1018,9 @@ class _CandidateBatchResult:
     basic_rejected_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
+    quantity_unobservable_rejected_count: int
+    quantity_distance_rejected_count: int
+    ordinary_price_unobservable_rejected_count: int
     qty_gate_rejected_count: int
     limit_price_gate_rejected_count: int
     special_price_unobservable_rejected_count: int
@@ -2226,7 +2355,12 @@ class _CandidateGateArrays:
     qty_reference_selected: np.ndarray
     price_gate_lane: np.ndarray
     price_gate_distance_ticks: np.ndarray
+    bbo_distance_ticks: np.ndarray
+    special_marketability_tick_gap: np.ndarray
     replacement_marketability: np.ndarray
+    quantity_unobservable_rejected_count: int
+    quantity_distance_rejected_count: int
+    ordinary_price_unobservable_rejected_count: int
     qty_rejected_count: int
     limit_price_rejected_count: int
     special_price_unobservable_rejected_count: int
@@ -2294,10 +2428,12 @@ def _evaluate_candidate_gates_vectorized(
                 / selected_reference[quantity_observable]
             )
         )
-    quantity_accepted = quantity_observable
+    quantity_accepted = quantity_observable.copy()
     if config.quantity_gate_fraction is not None:
         quantity_accepted &= (
-            qty_distance <= config.quantity_gate_fraction
+            np.maximum(replacement_qty, selected_reference)
+            <= np.minimum(replacement_qty, selected_reference)
+            * (1.0 + config.quantity_gate_fraction)
         )
 
     side_code = orders.side_code[old]
@@ -2404,12 +2540,23 @@ def _evaluate_candidate_gates_vectorized(
     price_lane[limit_lane] = "limit_tick"
     price_lane[special_lane] = "special_or_marketable"
 
-    quantity_rejected = ~quantity_accepted
+    quantity_unobservable = ~quantity_observable
+    quantity_distance_rejected = quantity_observable & ~quantity_accepted
+    quantity_rejected = (
+        quantity_unobservable | quantity_distance_rejected
+    )
+    ordinary_unobservable = (
+        quantity_accepted & limit_lane & ~limit_observable
+    )
     limit_rejected = (
-        quantity_accepted & limit_lane & ~limit_accepted
+        quantity_accepted
+        & limit_lane
+        & limit_observable
+        & ~limit_accepted
     )
     special_unobservable = (
         quantity_accepted
+        & ~ordinary_unobservable
         & ~limit_rejected
         & ~price_accepted
     )
@@ -2489,10 +2636,9 @@ def _evaluate_candidate_gates_vectorized(
         )
         vector_lane = str(price_lane[index]) or None
         mismatch = scalar.lane != vector_lane
-        if config.limit_price_gate_ticks is not None:
-            mismatch = mismatch or bool(scalar.accepted) != bool(
-                price_accepted[index]
-            )
+        mismatch = mismatch or bool(scalar.accepted) != bool(
+            price_accepted[index]
+        )
         if (
             scalar.lane == "limit_tick"
             and math.isfinite(scalar.distance_ticks)
@@ -2560,7 +2706,31 @@ def _evaluate_candidate_gates_vectorized(
         ),
         "scalar_vector_reconciliation_count": reconcile_count,
         "scalar_vector_mismatch_count": reconcile_mismatch,
+        "ordinary_price_distance_gt_10_retained_count": int(
+            np.count_nonzero(
+                quantity_accepted
+                & limit_accepted
+                & np.isfinite(limit_distance)
+                & (limit_distance > 10.0)
+            )
+        ),
+        "ordinary_price_distance_rejected_count": int(
+            np.count_nonzero(limit_rejected)
+        ),
+        "ordinary_price_hard_gate_applied": (
+            config.limit_price_gate_ticks is not None
+        ),
     }
+    bbo_distance = np.full(old_price.shape, np.nan, dtype=np.float64)
+    bbo_observable = opponent_valid & effective_valid
+    bbo_distance[bbo_observable] = np.abs(
+        effective[bbo_observable] - opponent[bbo_observable]
+    )
+    special_tick_gap = np.full(old_price.shape, np.nan, dtype=np.float64)
+    special_tick_gap[special_lane & bbo_observable] = adverse_gap[
+        special_lane & bbo_observable
+    ]
+    special_tick_gap[market_order & recognised] = 0.0
     return _CandidateGateArrays(
         accepted=accepted,
         qty_gate_distance_fraction=qty_distance,
@@ -2568,7 +2738,18 @@ def _evaluate_candidate_gates_vectorized(
         qty_reference_selected=qty_reference,
         price_gate_lane=price_lane,
         price_gate_distance_ticks=limit_distance,
+        bbo_distance_ticks=bbo_distance,
+        special_marketability_tick_gap=special_tick_gap,
         replacement_marketability=marketability,
+        quantity_unobservable_rejected_count=int(
+            np.count_nonzero(quantity_unobservable)
+        ),
+        quantity_distance_rejected_count=int(
+            np.count_nonzero(quantity_distance_rejected)
+        ),
+        ordinary_price_unobservable_rejected_count=int(
+            np.count_nonzero(ordinary_unobservable)
+        ),
         qty_rejected_count=int(np.count_nonzero(quantity_rejected)),
         limit_price_rejected_count=int(np.count_nonzero(limit_rejected)),
         special_price_unobservable_rejected_count=int(
@@ -2639,6 +2820,9 @@ def _candidate_record_batch(
             basic_rejected_count=basic_rejected,
             segment_rejected_count=segment_rejected,
             missing_segment_rejected_count=missing_segment_rejected,
+            quantity_unobservable_rejected_count=0,
+            quantity_distance_rejected_count=0,
+            ordinary_price_unobservable_rejected_count=0,
             qty_gate_rejected_count=0,
             limit_price_gate_rejected_count=0,
             special_price_unobservable_rejected_count=0,
@@ -2678,6 +2862,15 @@ def _candidate_record_batch(
             basic_rejected_count=basic_rejected,
             segment_rejected_count=segment_rejected,
             missing_segment_rejected_count=missing_segment_rejected,
+            quantity_unobservable_rejected_count=(
+                gates.quantity_unobservable_rejected_count
+            ),
+            quantity_distance_rejected_count=(
+                gates.quantity_distance_rejected_count
+            ),
+            ordinary_price_unobservable_rejected_count=(
+                gates.ordinary_price_unobservable_rejected_count
+            ),
             qty_gate_rejected_count=gates.qty_rejected_count,
             limit_price_gate_rejected_count=(
                 gates.limit_price_rejected_count
@@ -2703,6 +2896,10 @@ def _candidate_record_batch(
     qty_reference = gates.qty_reference_selected[gate_positions]
     price_gate_lane = gates.price_gate_lane[gate_positions]
     price_gate_distance = gates.price_gate_distance_ticks[gate_positions]
+    bbo_distance = gates.bbo_distance_ticks[gate_positions]
+    special_marketability_tick_gap = (
+        gates.special_marketability_tick_gap[gate_positions]
+    )
     replacement_marketability = gates.replacement_marketability[
         gate_positions
     ]
@@ -2742,6 +2939,15 @@ def _candidate_record_batch(
             basic_rejected_count=basic_rejected,
             segment_rejected_count=segment_rejected,
             missing_segment_rejected_count=missing_segment_rejected,
+            quantity_unobservable_rejected_count=(
+                gates.quantity_unobservable_rejected_count
+            ),
+            quantity_distance_rejected_count=(
+                gates.quantity_distance_rejected_count
+            ),
+            ordinary_price_unobservable_rejected_count=(
+                gates.ordinary_price_unobservable_rejected_count
+            ),
             qty_gate_rejected_count=gates.qty_rejected_count,
             limit_price_gate_rejected_count=(
                 gates.limit_price_rejected_count
@@ -2771,6 +2977,10 @@ def _candidate_record_batch(
     qty_reference = qty_reference[accepted_positions]
     price_gate_lane = price_gate_lane[accepted_positions]
     price_gate_distance = price_gate_distance[accepted_positions]
+    bbo_distance = bbo_distance[accepted_positions]
+    special_marketability_tick_gap = special_marketability_tick_gap[
+        accepted_positions
+    ]
     replacement_marketability = replacement_marketability[
         accepted_positions
     ]
@@ -2832,6 +3042,21 @@ def _candidate_record_batch(
         candidate_gate_config.config_hash,
         len(cancel_index),
     )
+    fixed_policy = (
+        candidate_gate_config.quantity_gate_fraction
+        == FIXED_CANDIDATE_POLICY.quantity_gate_fraction
+        and candidate_gate_config.limit_price_gate_ticks is None
+    )
+    candidate_policy_schema_version = (
+        FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
+        if fixed_policy
+        else "diagnostic_candidate_gate_v2"
+    )
+    candidate_policy_hash = (
+        FIXED_CANDIDATE_POLICY.policy_hash
+        if fixed_policy
+        else candidate_gate_config.config_hash
+    )
 
     arrays = [
         pa.array(orders.channel_no[old], type=pa.int64()),
@@ -2882,10 +3107,54 @@ def _candidate_record_batch(
             from_pandas=True,
         ),
         pa.array(candidate_gate_hash, type=pa.string()),
+        pa.array(
+            np.repeat(candidate_policy_schema_version, len(cancel_index)),
+            type=pa.string(),
+        ),
+        pa.array(
+            np.repeat(candidate_policy_hash, len(cancel_index)),
+            type=pa.string(),
+        ),
+        pa.array(
+            np.repeat(
+                candidate_gate_config.quantity_gate_fraction,
+                len(cancel_index),
+            ),
+            type=pa.float64(),
+        ),
+        pa.array(qty_gate_distance, type=pa.float64()),
+        pa.array(qty_reference, type=pa.string()),
+        pa.array(
+            price_gate_distance,
+            type=pa.float64(),
+            from_pandas=True,
+        ),
+        pa.array(bbo_distance, type=pa.float64(), from_pandas=True),
+        pa.array(
+            special_marketability_tick_gap,
+            type=pa.float64(),
+            from_pandas=True,
+        ),
+        pa.array(
+            np.repeat(
+                candidate_gate_config.limit_price_gate_ticks is not None,
+                len(cancel_index),
+            ),
+            type=pa.bool_(),
+        ),
+        pa.array(
+            np.repeat(
+                quote_tick_metadata.source_sha256,
+                len(cancel_index),
+            ),
+            type=pa.string(),
+        ),
+        pa.array(np.ones(len(cancel_index), dtype=bool), type=pa.bool_()),
+        pa.array(np.ones(len(cancel_index), dtype=bool), type=pa.bool_()),
     ]
     batch = pa.RecordBatch.from_arrays(
         [_record_batch_array(value) for value in arrays],
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V4,
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
     )
     return _CandidateBatchResult(
         batch=batch,
@@ -2894,6 +3163,15 @@ def _candidate_record_batch(
         basic_rejected_count=basic_rejected,
         segment_rejected_count=segment_rejected,
         missing_segment_rejected_count=missing_segment_rejected,
+        quantity_unobservable_rejected_count=(
+            gates.quantity_unobservable_rejected_count
+        ),
+        quantity_distance_rejected_count=(
+            gates.quantity_distance_rejected_count
+        ),
+        ordinary_price_unobservable_rejected_count=(
+            gates.ordinary_price_unobservable_rejected_count
+        ),
         qty_gate_rejected_count=gates.qty_rejected_count,
         limit_price_gate_rejected_count=(
             gates.limit_price_rejected_count
@@ -2945,8 +3223,8 @@ def _empty_price_tick_telemetry(
 
 def _empty_v3_record_batch() -> pa.RecordBatch:
     return pa.RecordBatch.from_arrays(
-        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V4],
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V4,
+        [pa.array([], type=field.type) for field in PAIR_CANDIDATE_ARROW_SCHEMA_V5],
+        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
     )
 
 
@@ -3393,14 +3671,17 @@ def write_pair_candidates(
         schema = PAIR_CANDIDATE_ARROW_SCHEMA_V2
     elif version in {
         PAIR_CANDIDATE_SCHEMA_VERSION_V3,
-        PAIR_CANDIDATE_SCHEMA_VERSION,
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4,
     }:
-        base_columns = PAIR_CANDIDATE_BASE_COLUMNS
+        base_columns = PAIR_CANDIDATE_BASE_COLUMNS_V4
         schema = (
             PAIR_CANDIDATE_ARROW_SCHEMA_V4
-            if version == PAIR_CANDIDATE_SCHEMA_VERSION
+            if version == PAIR_CANDIDATE_SCHEMA_VERSION_V4
             else PAIR_CANDIDATE_ARROW_SCHEMA_V3
         )
+    elif version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        base_columns = PAIR_CANDIDATE_BASE_COLUMNS
+        schema = PAIR_CANDIDATE_ARROW_SCHEMA_V5
     else:
         raise ValueError(
             f"columnar pair frame has unsupported schema version: {version!r}"
@@ -3415,8 +3696,10 @@ def write_pair_candidates(
     metadata = {
         key: frame.attrs.get(f"pair_candidate_{key}")
         for key in (
-            PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS
+            PAIR_CANDIDATE_V5_REQUIRED_METADATA_KEYS
             if version == PAIR_CANDIDATE_SCHEMA_VERSION
+            else PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS
+            if version == PAIR_CANDIDATE_SCHEMA_VERSION_V4
             else PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS
         )
         if f"pair_candidate_{key}" in frame.attrs
@@ -3463,14 +3746,28 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
     metadata = _decoded_parquet_metadata(parquet)
     if names == PAIR_CANDIDATE_BASE_COLUMNS:
         version = metadata.get("schema_version", "")
-        if version not in {
-            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
-            PAIR_CANDIDATE_SCHEMA_VERSION,
-        }:
+        if version != PAIR_CANDIDATE_SCHEMA_VERSION:
             raise ValueError(
                 "columnar pair candidate metadata must declare "
-                f"{PAIR_CANDIDATE_SCHEMA_VERSION_V3!r} or "
                 f"{PAIR_CANDIDATE_SCHEMA_VERSION!r}; got {version!r}"
+            )
+        _validate_columnar_pair_metadata(
+            metadata,
+            schema_version=version,
+            parquet=parquet,
+        )
+        date = metadata.get("date", "")
+        code = metadata.get("code", "")
+    elif names == PAIR_CANDIDATE_BASE_COLUMNS_V4:
+        version = metadata.get("schema_version", "")
+        if version not in {
+            PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V4,
+        }:
+            raise ValueError(
+                "legacy columnar pair candidate metadata must declare "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION_V3!r} or "
+                f"{PAIR_CANDIDATE_SCHEMA_VERSION_V4!r}; got {version!r}"
             )
         _validate_columnar_pair_metadata(
             metadata,
@@ -3591,6 +3888,24 @@ def read_pair_candidate_store(path: str | Path) -> PairCandidateStore:
             "pair_gate_accepted_count",
             default=overlap_checked,
         ),
+        pair_quantity_unobservable_rejected_count=_metadata_int(
+            metadata,
+            "pair_quantity_unobservable_rejected_count",
+        ),
+        pair_quantity_distance_rejected_count=_metadata_int(
+            metadata,
+            "pair_quantity_distance_rejected_count",
+            default=qty_rejected,
+        ),
+        pair_ordinary_price_unobservable_rejected_count=_metadata_int(
+            metadata,
+            "pair_ordinary_price_unobservable_rejected_count",
+        ),
+        pair_ordinary_price_distance_rejected_count=_metadata_int(
+            metadata,
+            "pair_ordinary_price_distance_rejected_count",
+            default=limit_rejected,
+        ),
     )
     return PairCandidateStore(
         path=source,
@@ -3651,8 +3966,11 @@ def pair_candidate_fingerprint(
         PAIR_CANDIDATE_SCHEMA_VERSION_V3: (
             PAIR_CANDIDATE_FINGERPRINT_VERSION_V3
         ),
-        PAIR_CANDIDATE_SCHEMA_VERSION: (
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4: (
             PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        ),
+        PAIR_CANDIDATE_SCHEMA_VERSION: (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
         ),
     }[schema_version]
     canonical_columns = _canonical_columns_for_schema(schema_version)
@@ -3666,6 +3984,9 @@ def pair_candidate_fingerprint(
             "quote_metadata_hash",
             "quote_rule_sha256",
             "raw_units_per_tick",
+            "candidate_policy_schema_version",
+            "candidate_policy_hash",
+            "price_semantics_version",
         ):
             if key not in metadata:
                 raise ValueError(
@@ -3741,6 +4062,7 @@ def _pair_candidate_source_schema(
             PAIR_CANDIDATE_SCHEMA_VERSION_V1,
             PAIR_CANDIDATE_SCHEMA_VERSION_V2,
             PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V4,
             PAIR_CANDIDATE_SCHEMA_VERSION,
         }:
             return str(declared)
@@ -3748,6 +4070,8 @@ def _pair_candidate_source_schema(
         return PAIR_CANDIDATE_SCHEMA_VERSION
     if versions == [PAIR_CANDIDATE_SCHEMA_VERSION_V3]:
         return PAIR_CANDIDATE_SCHEMA_VERSION_V3
+    if versions == [PAIR_CANDIDATE_SCHEMA_VERSION_V4]:
+        return PAIR_CANDIDATE_SCHEMA_VERSION_V4
     if versions == [PAIR_CANDIDATE_SCHEMA_VERSION_V2]:
         return PAIR_CANDIDATE_SCHEMA_VERSION_V2
     if versions in ([], [PAIR_CANDIDATE_SCHEMA_VERSION_V1]):
@@ -3799,8 +4123,10 @@ def _canonical_columns_for_schema(
 ) -> tuple[str, ...]:
     if schema_version in {
         PAIR_CANDIDATE_SCHEMA_VERSION_V3,
-        PAIR_CANDIDATE_SCHEMA_VERSION,
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4,
     }:
+        return PAIR_CANDIDATE_CANONICAL_COLUMNS_V4
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
         return PAIR_CANDIDATE_CANONICAL_COLUMNS
     if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2:
         return (
@@ -4153,14 +4479,17 @@ def _validate_columnar_pair_metadata(
 ) -> None:
     if schema_version not in {
         PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4,
         PAIR_CANDIDATE_SCHEMA_VERSION,
     }:
         raise ValueError(
             f"unsupported columnar pair metadata schema: {schema_version!r}"
         )
     required = (
-        PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS
+        PAIR_CANDIDATE_V5_REQUIRED_METADATA_KEYS
         if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        else PAIR_CANDIDATE_V4_REQUIRED_METADATA_KEYS
+        if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V4
         else PAIR_CANDIDATE_V3_REQUIRED_METADATA_KEYS
     )
     missing = sorted(
@@ -4184,8 +4513,12 @@ def _validate_columnar_pair_metadata(
             "quantity_gate_fraction",
         )
         price_gate = _optional_metadata_integer(
-            metadata["limit_price_gate_ticks"],
-            "limit_price_gate_ticks",
+            (
+                metadata["price_distance_threshold"]
+                if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+                else metadata["limit_price_gate_ticks"]
+            ),
+            "price_distance_threshold",
         )
         config = CandidateGateConfig(
             pair_horizon_seconds=float(
@@ -4207,7 +4540,10 @@ def _validate_columnar_pair_metadata(
         raise ValueError(
             f"{schema_version} candidate_gate_config_hash mismatch"
         )
-    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+    if schema_version in {
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4,
+        PAIR_CANDIDATE_SCHEMA_VERSION,
+    }:
         if str(metadata["price_unit_semantics"]) != PRICE_UNIT_SEMANTICS:
             raise ValueError(
                 f"{schema_version} price_unit_semantics mismatch"
@@ -4235,12 +4571,64 @@ def _validate_columnar_pair_metadata(
             raise ValueError(
                 f"{schema_version} raw_units_per_tick must be positive"
             )
-        if (
-            str(metadata["pair_candidate_fingerprint_version"])
-            != PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        expected_fingerprint = (
+            PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
+            if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+            else PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+        )
+        if str(metadata["pair_candidate_fingerprint_version"]) != (
+            expected_fingerprint
         ):
             raise ValueError(
                 f"{schema_version} fingerprint version mismatch"
+            )
+    if schema_version == PAIR_CANDIDATE_SCHEMA_VERSION:
+        hard_gate = str(metadata["ordinary_price_hard_gate"]).lower()
+        expected_hard_gate = "true" if price_gate is not None else "false"
+        if hard_gate != expected_hard_gate:
+            raise ValueError(
+                f"{schema_version} ordinary price hard-gate metadata mismatch"
+            )
+        expected_unit = (
+            "quote_ticks" if price_gate is not None else "not_applicable"
+        )
+        if str(metadata["price_distance_threshold_unit"]) != expected_unit:
+            raise ValueError(
+                f"{schema_version} price threshold unit mismatch"
+            )
+        fixed_policy = (
+            quantity_gate == FIXED_CANDIDATE_POLICY.quantity_gate_fraction
+            and price_gate is None
+        )
+        expected_policy_schema = (
+            FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
+            if fixed_policy
+            else "diagnostic_candidate_gate_v2"
+        )
+        expected_policy_hash = (
+            FIXED_CANDIDATE_POLICY.policy_hash
+            if fixed_policy
+            else config.config_hash
+        )
+        if (
+            str(metadata["candidate_policy_schema_version"])
+            != expected_policy_schema
+            or str(metadata["candidate_policy_hash"])
+            != expected_policy_hash
+        ):
+            raise ValueError(
+                f"{schema_version} candidate policy identity mismatch"
+            )
+        expected_price_semantics = (
+            PRICE_SEMANTICS_VERSION
+            if price_gate is None
+            else "diagnostic_limit_tick_gate_v2"
+        )
+        if str(metadata["price_semantics_version"]) != (
+            expected_price_semantics
+        ):
+            raise ValueError(
+                f"{schema_version} price semantics mismatch"
             )
     if parquet is not None and parquet.metadata.num_rows:
         observed: set[str] = set()
@@ -4380,6 +4768,7 @@ def _write_columnar_frame(
     }
     if schema_version in {
         PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4,
         PAIR_CANDIDATE_SCHEMA_VERSION,
     }:
         _validate_columnar_pair_metadata(
@@ -4438,10 +4827,11 @@ def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
     names = tuple(parquet.schema_arrow.names)
     expected = (
         PAIR_CANDIDATE_BASE_COLUMNS
-        if store.schema_version
-        in {
+        if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION
+        else PAIR_CANDIDATE_BASE_COLUMNS_V4
+        if store.schema_version in {
             PAIR_CANDIDATE_SCHEMA_VERSION_V3,
-            PAIR_CANDIDATE_SCHEMA_VERSION,
+            PAIR_CANDIDATE_SCHEMA_VERSION_V4,
         }
         else PAIR_CANDIDATE_BASE_COLUMNS_V2
         if store.schema_version == PAIR_CANDIDATE_SCHEMA_VERSION_V2
@@ -4455,6 +4845,7 @@ def _validate_pair_candidate_store(store: PairCandidateStore) -> None:
         raise ValueError("pair candidate stats row count does not match Parquet metadata")
     if store.schema_version in {
         PAIR_CANDIDATE_SCHEMA_VERSION_V3,
+        PAIR_CANDIDATE_SCHEMA_VERSION_V4,
         PAIR_CANDIDATE_SCHEMA_VERSION,
     }:
         metadata = _decoded_parquet_metadata(parquet)

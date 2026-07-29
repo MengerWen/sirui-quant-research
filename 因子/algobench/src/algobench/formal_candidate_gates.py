@@ -94,6 +94,7 @@ class PriceGateResult:
     accepted: bool
     distance_ticks: float
     marketability: float
+    marketability_tick_gap: float
     rejection_reason: str | None
 
 
@@ -105,6 +106,26 @@ def symmetric_ratio_distance(first: object, second: object) -> float:
     if left is None or right is None:
         return math.inf
     return max(left, right) / min(left, right) - 1.0
+
+
+def symmetric_ratio_within_fraction(
+    first: object,
+    second: object,
+    maximum_fraction: object,
+) -> bool:
+    """Compare the ratio boundary without rounding the displayed distance."""
+
+    left = _coerce_positive_or_none(first)
+    right = _coerce_positive_or_none(second)
+    maximum = _optional_non_negative_finite(
+        maximum_fraction,
+        "maximum_fraction",
+    )
+    if left is None or right is None or maximum is None:
+        return False
+    smaller = min(left, right)
+    larger = max(left, right)
+    return larger <= smaller * (1.0 + maximum)
 
 
 def quantity_gate_distances(
@@ -171,6 +192,7 @@ def evaluate_price_gate(
             accepted=True,
             distance_ticks=math.nan,
             marketability=1.0,
+            marketability_tick_gap=0.0,
             rejection_reason=None,
         )
 
@@ -226,6 +248,15 @@ def evaluate_price_gate(
             accepted=True,
             distance_ticks=math.nan,
             marketability=replacement_marketability,
+            marketability_tick_gap=raw_gap_to_ticks(
+                (
+                    max(opponent - effective_price, 0.0)
+                    if normalised_side == "B"
+                    else max(effective_price - opponent, 0.0)
+                ),
+                raw_units_per_tick,
+                absolute=True,
+            ),
             rejection_reason=None,
         )
 
@@ -243,10 +274,11 @@ def evaluate_price_gate(
     if limit_price_gate_ticks is None:
         return PriceGateResult(
             lane=LIMIT_TICK_LANE,
-            accepted=False,
+            accepted=True,
             distance_ticks=distance,
             marketability=math.nan,
-            rejection_reason="limit_price_gate_unconfigured",
+            marketability_tick_gap=math.nan,
+            rejection_reason=None,
         )
     if (
         isinstance(limit_price_gate_ticks, bool)
@@ -262,6 +294,7 @@ def evaluate_price_gate(
         accepted=accepted,
         distance_ticks=distance,
         marketability=math.nan,
+        marketability_tick_gap=math.nan,
         rejection_reason=(
             None if accepted else "limit_tick_distance_exceeds_gate"
         ),
@@ -277,6 +310,7 @@ def _rejected_price_result(
         accepted=False,
         distance_ticks=math.nan,
         marketability=math.nan,
+        marketability_tick_gap=math.nan,
         rejection_reason=reason,
     )
 

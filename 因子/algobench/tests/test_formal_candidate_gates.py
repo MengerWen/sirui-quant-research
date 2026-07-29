@@ -240,7 +240,7 @@ def test_special_lane_fails_closed_when_effective_price_is_unobservable():
     assert result.rejection_reason == "replacement_marketability_unobservable"
 
 
-def test_non_marketable_limit_cannot_bypass_an_unconfigured_tick_gate():
+def test_non_marketable_limit_has_no_hard_gate_when_threshold_is_none():
     result = evaluate_price_gate(
         side="S",
         cancel_ord_type="L",
@@ -254,5 +254,6 @@ def test_non_marketable_limit_cannot_bypass_an_unconfigured_tick_gate():
     )
 
     assert result.lane == "limit_tick"
-    assert result.accepted is False
-    assert result.rejection_reason == "limit_price_gate_unconfigured"
+    assert result.accepted is True
+    assert result.distance_ticks == 0
+    assert result.rejection_reason is None

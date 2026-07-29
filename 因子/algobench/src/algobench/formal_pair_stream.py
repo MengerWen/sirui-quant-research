@@ -206,7 +206,7 @@ class PairStreamSummarySink:
         if self._begun:
             raise RuntimeError("pair stream summary sink has already begun")
         missing = sorted(
-            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V4.names)
+            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
             - set(schema.names)
         )
         if missing:
@@ -220,7 +220,7 @@ class PairStreamSummarySink:
         self._metadata = dict(metadata)
         self._fingerprint_hasher = hashlib.sha256()
         self._fingerprint_hasher.update(
-            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}\0".encode(
+            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}\0".encode(
                 "utf-8"
             )
         )
@@ -230,6 +230,9 @@ class PairStreamSummarySink:
             "quote_metadata_hash",
             "quote_rule_sha256",
             "raw_units_per_tick",
+            "candidate_policy_schema_version",
+            "candidate_policy_hash",
+            "price_semantics_version",
         ):
             if key not in self._metadata:
                 raise ValueError(
@@ -277,7 +280,7 @@ class PairStreamSummarySink:
             ),
             replacement_order_ids=self._replacement_order_ids,
             logical_fingerprint=(
-                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V4}:"
+                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}:"
                 f"{self._fingerprint_hasher.hexdigest()}"
             ),
         )
@@ -818,7 +821,17 @@ def produce_pair_candidate_stream(
         "pair_candidate_window_seconds": wall_limit,
         "pair_candidate_window_events": event_limit,
         "quantity_gate_fraction": gate_config.quantity_gate_fraction,
+        "quantity_reference": "best_of_cancelled_or_residual",
         "limit_price_gate_ticks": gate_config.limit_price_gate_ticks,
+        "ordinary_price_hard_gate": (
+            gate_config.limit_price_gate_ticks is not None
+        ),
+        "price_distance_threshold": gate_config.limit_price_gate_ticks,
+        "price_distance_threshold_unit": (
+            "quote_ticks"
+            if gate_config.limit_price_gate_ticks is not None
+            else "not_applicable"
+        ),
         "response_lookback_seconds": gate_config.response_lookback_seconds,
         "factor_window_id": str(
             lifecycle.attrs.get("factor_window_id", "")
@@ -827,13 +840,32 @@ def produce_pair_candidate_stream(
             lifecycle.attrs.get("factor_window_spec_hash", "")
         ),
         "candidate_gate_config_hash": gate_config.config_hash,
+        "candidate_policy_schema_version": (
+            pairing.FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
+            if gate_config.quantity_gate_fraction
+            == pairing.FIXED_CANDIDATE_POLICY.quantity_gate_fraction
+            and gate_config.limit_price_gate_ticks is None
+            else "diagnostic_candidate_gate_v2"
+        ),
+        "candidate_policy_hash": (
+            pairing.FIXED_CANDIDATE_POLICY.policy_hash
+            if gate_config.quantity_gate_fraction
+            == pairing.FIXED_CANDIDATE_POLICY.quantity_gate_fraction
+            and gate_config.limit_price_gate_ticks is None
+            else gate_config.config_hash
+        ),
+        "price_semantics_version": (
+            pairing.PRICE_SEMANTICS_VERSION
+            if gate_config.limit_price_gate_ticks is None
+            else "diagnostic_limit_tick_gate_v2"
+        ),
         "price_unit_semantics": PRICE_UNIT_SEMANTICS,
         "quote_metadata_schema_version": quote_metadata.schema_version,
         "quote_metadata_hash": quote_metadata.metadata_hash,
         "quote_rule_sha256": quote_metadata.source_sha256,
         "raw_units_per_tick": quote_metadata.raw_units_per_tick,
         "pair_candidate_fingerprint_version": (
-            pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V4
+            pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
         ),
     }
     dispatcher = _PairSinkDispatcher(
@@ -853,6 +885,9 @@ def produce_pair_candidate_stream(
     segment_rejected_count = 0
     missing_segment_rejected_count = 0
     qty_gate_rejected_count = 0
+    quantity_unobservable_rejected_count = 0
+    quantity_distance_rejected_count = 0
+    ordinary_price_unobservable_rejected_count = 0
     limit_price_gate_rejected_count = 0
     special_price_unobservable_rejected_count = 0
     gate_accepted_count = 0
@@ -880,7 +915,7 @@ def produce_pair_candidate_stream(
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
         dispatcher.begin(
-            schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V4,
+            schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5,
             metadata=metadata,
         )
         prepare_seconds = time.perf_counter() - started
@@ -929,6 +964,15 @@ def produce_pair_candidate_stream(
                 segment_rejected_count += candidate.segment_rejected_count
                 missing_segment_rejected_count += candidate.missing_segment_rejected_count
                 qty_gate_rejected_count += candidate.qty_gate_rejected_count
+                quantity_unobservable_rejected_count += (
+                    candidate.quantity_unobservable_rejected_count
+                )
+                quantity_distance_rejected_count += (
+                    candidate.quantity_distance_rejected_count
+                )
+                ordinary_price_unobservable_rejected_count += (
+                    candidate.ordinary_price_unobservable_rejected_count
+                )
                 limit_price_gate_rejected_count += (
                     candidate.limit_price_gate_rejected_count
                 )
@@ -998,6 +1042,18 @@ def produce_pair_candidate_stream(
                 special_price_unobservable_rejected_count
             ),
             pair_gate_accepted_count=gate_accepted_count,
+            pair_quantity_unobservable_rejected_count=(
+                quantity_unobservable_rejected_count
+            ),
+            pair_quantity_distance_rejected_count=(
+                quantity_distance_rejected_count
+            ),
+            pair_ordinary_price_unobservable_rejected_count=(
+                ordinary_price_unobservable_rejected_count
+            ),
+            pair_ordinary_price_distance_rejected_count=(
+                limit_price_gate_rejected_count
+            ),
             dispatch_seconds=dispatch_seconds,
         )
         results, sink_finish_seconds = dispatcher.finish(stats=stats)
