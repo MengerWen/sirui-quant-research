@@ -471,7 +471,10 @@ def main(argv: list[str] | None = None) -> int:
         require_quote_tick_daily_validation=bool(
             study is not None
             and study.frozen_parameter_schema
-            == "formal_kernel_params_intraday_gate_v3"
+            in {
+                "formal_kernel_params_intraday_gate_v3",
+                "formal_kernel_params_intraday_fixed_policy_v1",
+            }
         ),
     )
     if args.evaluation_ids:
@@ -489,33 +492,61 @@ def main(argv: list[str] | None = None) -> int:
         )
         candidate_gates_by_window = None
         frozen_gate_hashes_by_window = None
-        if (
-            study is not None
-            and study.frozen_parameter_schema
-            == "formal_kernel_params_intraday_gate_v3"
-        ):
+        if study is not None and study.frozen_parameter_schema in {
+            "formal_kernel_params_intraday_gate_v3",
+            "formal_kernel_params_intraday_fixed_policy_v1",
+        }:
             candidate_gates_by_window = {}
             frozen_gate_hashes_by_window = {}
             if args.phase == "calibration":
-                if not study.calibration.gate_sweep_mode:
-                    raise ValueError(
-                        "pending candidate gates are allowed only in gate-sweep mode"
-                    )
-                gate = CandidateGateConfig(
-                    pair_horizon_seconds=study.candidate_pairing[
-                        "pair_candidate_window_seconds"
-                    ],
-                    event_horizon=study.candidate_pairing[
-                        "pair_candidate_window_events"
-                    ],
-                    quantity_gate_fraction=(
-                        study.calibration.gate_sweep_quantity_gate_fraction
-                    ),
-                    limit_price_gate_ticks=(
-                        study.calibration.gate_sweep_limit_price_gate_ticks
-                    ),
-                    response_lookback_seconds=study.response_lookback_seconds,
+                fixed_policy = (
+                    study.frozen_parameter_schema
+                    == "formal_kernel_params_intraday_fixed_policy_v1"
                 )
+                if fixed_policy:
+                    if (
+                        study.calibration.gate_sweep_mode
+                        or study.calibration.candidate_policy_search
+                    ):
+                        raise ValueError(
+                            "v4 calibration forbids candidate-policy search"
+                        )
+                    gate = CandidateGateConfig(
+                        pair_horizon_seconds=study.candidate_pairing[
+                            "pair_candidate_window_seconds"
+                        ],
+                        event_horizon=study.candidate_pairing[
+                            "pair_candidate_window_events"
+                        ],
+                        quantity_gate_fraction=0.10,
+                        limit_price_gate_ticks=None,
+                        response_lookback_seconds=(
+                            study.response_lookback_seconds
+                        ),
+                    )
+                else:
+                    if not study.calibration.gate_sweep_mode:
+                        raise ValueError(
+                            "pending candidate gates are allowed only in "
+                            "gate-sweep mode"
+                        )
+                    gate = CandidateGateConfig(
+                        pair_horizon_seconds=study.candidate_pairing[
+                            "pair_candidate_window_seconds"
+                        ],
+                        event_horizon=study.candidate_pairing[
+                            "pair_candidate_window_events"
+                        ],
+                        quantity_gate_fraction=(
+                            study.calibration.gate_sweep_quantity_gate_fraction
+                        ),
+                        limit_price_gate_ticks=(
+                            study.calibration.gate_sweep_limit_price_gate_ticks
+                        ),
+                        response_lookback_seconds=(
+                            study.response_lookback_seconds
+                        ),
+                    )
                 for window_id in selected_window_ids:
                     candidate_gates_by_window[window_id] = gate
                     frozen_gate_hashes_by_window[window_id] = ""

@@ -50,6 +50,11 @@ from .formal_aggregation import (
 )
 from .formal_lifecycle import build_formal_lifecycle
 from .formal_candidate_gates import CandidateGateConfig
+from .formal_fixed_candidate_policy import (
+    FIXED_CANDIDATE_POLICY,
+    FIXED_CANDIDATE_POLICY_SCHEMA_VERSION,
+    PRICE_SEMANTICS_VERSION,
+)
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .formal_naming import render_formal_column_for_window
 from .formal_preregister_loader import apply_study_exclusions, load_preregister_document
@@ -706,7 +711,7 @@ def load_frozen_gate_bundle(
     *,
     window_spec: FactorWindowSpec,
 ) -> FrozenGateBundle:
-    """Load the v3 quote-tick open3m gate contract without runtime defaults."""
+    """Load the formal fixed-policy bundle without runtime gate defaults."""
 
     source = Path(path).expanduser().resolve()
     if not source.is_file():
@@ -714,34 +719,43 @@ def load_frozen_gate_bundle(
     document = yaml.safe_load(source.read_text(encoding="utf-8"))
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
-    if document.get("schema_version") != "formal_kernel_params_intraday_gate_v3":
-        raise ValueError("evaluation requires formal_kernel_params_intraday_gate_v3")
+    schema_version = str(document.get("schema_version", ""))
+    if schema_version != "formal_kernel_params_intraday_fixed_policy_v1":
+        raise ValueError(
+            "evaluation requires formal_kernel_params_intraday_fixed_policy_v1"
+        )
     expected_contract = {
         "pair_schema": PAIR_CANDIDATE_SCHEMA_VERSION,
-        "candidate_gate_schema": "candidate_gate_calibration_v2",
+        "candidate_policy_schema_version": (
+            FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
+        ),
+        "candidate_policy_hash": FIXED_CANDIDATE_POLICY.policy_hash,
         "price_unit_semantics": "normalized_quote_tick_v1",
+        "price_semantics_version": PRICE_SEMANTICS_VERSION,
+        "quantity_gate_fraction": 0.10,
+        "ordinary_price_hard_gate": False,
     }
     if any(document.get(key) != value for key, value in expected_contract.items()):
-        raise ValueError("frozen gate bundle quote-tick schema contract mismatch")
+        raise ValueError("frozen fixed-policy bundle schema contract mismatch")
     _validate_frozen_window(document, window_spec)
-    gate_document = document.get("candidate_gate")
+    gate_document = document.get("candidate_policy")
     if not isinstance(gate_document, Mapping):
-        raise ValueError("frozen gate bundle is missing candidate_gate")
+        raise ValueError("frozen bundle is missing candidate_policy")
     gate = CandidateGateConfig(
         pair_horizon_seconds=gate_document.get("pair_candidate_window_seconds"),
         event_horizon=gate_document.get("pair_candidate_window_events"),
         quantity_gate_fraction=gate_document.get("quantity_gate_fraction"),
-        limit_price_gate_ticks=gate_document.get("limit_price_gate_ticks"),
+        limit_price_gate_ticks=None,
         response_lookback_seconds=gate_document.get("response_lookback_seconds"),
     )
     if gate.pair_horizon_seconds != 3.0:
         raise ValueError("frozen gate pair horizon must be exactly 3 seconds")
     if gate.event_horizon is not None:
         raise ValueError("frozen gate event horizon must be null")
-    if gate.quantity_gate_fraction is None:
-        raise ValueError("frozen quantity_gate_fraction remains pending")
-    if gate.limit_price_gate_ticks is None:
-        raise ValueError("frozen limit_price_gate_ticks remains pending")
+    if gate.quantity_gate_fraction != 0.10:
+        raise ValueError("frozen quantity_gate_fraction must be exactly 0.10")
+    if gate.limit_price_gate_ticks is not None:
+        raise ValueError("frozen ordinary price hard gate must be disabled")
     if gate.response_lookback_seconds != 1.0:
         raise ValueError("frozen response lookback must be exactly 1 second")
     declared_hash = str(document.get("candidate_gate_config_hash", "")).strip()
@@ -749,31 +763,71 @@ def load_frozen_gate_bundle(
         raise ValueError("frozen candidate gate config hash mismatch")
     provenance = document.get("provenance")
     candidate_hash = (
-        str(provenance.get("candidate_hash", "")).strip()
+        str(provenance.get("kernel_candidate_hash", "")).strip()
         if isinstance(provenance, Mapping)
         else ""
     )
-    if len(candidate_hash) != 64:
-        raise ValueError("frozen gate bundle candidate hash is invalid")
-    quote_hashes = document.get("quote_metadata_hashes")
-    source_identities = document.get("quote_tick_source_identities")
-    if (
-        not isinstance(quote_hashes, list)
-        or not quote_hashes
-        or any(not isinstance(value, str) or len(value) != 64 for value in quote_hashes)
+    if len(candidate_hash) != 64 or any(
+        character not in "0123456789abcdef" for character in candidate_hash
     ):
-        raise ValueError("frozen gate bundle quote metadata hashes are invalid")
-    if not isinstance(source_identities, list) or not source_identities:
-        raise ValueError("frozen gate bundle quote source identities are missing")
+        raise ValueError("frozen gate bundle candidate hash is invalid")
+    quote_evidence = document.get("quote_tick_evidence")
+    if not isinstance(quote_evidence, Mapping) or not quote_evidence:
+        raise ValueError("frozen bundle quote tick evidence is missing")
+    quote_hashes = _collect_sha256_values(
+        quote_evidence,
+        keys={"quote_metadata_hash", "sha256"},
+    )
+    declared_content_hash = str(
+        document.get("bundle_content_sha256", "")
+    ).strip()
+    portable = {
+        key: value
+        for key, value in document.items()
+        if key not in {"created_utc", "bundle_content_sha256"}
+    }
+    actual_content_hash = hashlib.sha256(
+        json.dumps(
+            portable,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    if declared_content_hash != actual_content_hash:
+        raise ValueError("frozen bundle content hash mismatch")
     return FrozenGateBundle(
         path=source,
         schema_version=str(document["schema_version"]),
-        bundle_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+        bundle_sha256=declared_content_hash,
         candidate_hash=candidate_hash,
         price_unit_semantics=str(document["price_unit_semantics"]),
-        quote_metadata_hashes=tuple(str(value) for value in quote_hashes),
+        quote_metadata_hashes=tuple(sorted(quote_hashes)),
         gate=gate,
     )
+
+
+def _collect_sha256_values(
+    value: object,
+    *,
+    keys: set[str],
+) -> set[str]:
+    values: set[str] = set()
+    if isinstance(value, Mapping):
+        for raw_key, child in value.items():
+            key = str(raw_key)
+            if (
+                key in keys
+                and isinstance(child, str)
+                and len(child) == 64
+                and all(character in "0123456789abcdef" for character in child)
+            ):
+                values.add(child)
+            values.update(_collect_sha256_values(child, keys=keys))
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            values.update(_collect_sha256_values(child, keys=keys))
+    return values
 
 
 @dataclass(frozen=True)
@@ -2639,15 +2693,39 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
-    if document.get("schema_version") == "formal_kernel_params_intraday_gate_v3":
+    if document.get("schema_version") in {
+        "formal_kernel_params_intraday_gate_v3",
+        "formal_kernel_params_intraday_fixed_policy_v1",
+    }:
+        fixed_policy = (
+            document.get("schema_version")
+            == "formal_kernel_params_intraday_fixed_policy_v1"
+        )
         expected_top_level = {
             "pair_schema": PAIR_CANDIDATE_SCHEMA_VERSION,
-            "candidate_gate_schema": "candidate_gate_calibration_v2",
             "price_unit_semantics": "normalized_quote_tick_v1",
             "factor_window_id": window_spec.window_id,
             "factor_window_token": window_spec.output_token,
             "factor_window_spec_hash": window_spec.spec_hash,
         }
+        if fixed_policy:
+            expected_top_level.update(
+                {
+                    "candidate_policy_schema_version": (
+                        FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
+                    ),
+                    "candidate_policy_hash": (
+                        FIXED_CANDIDATE_POLICY.policy_hash
+                    ),
+                    "price_semantics_version": PRICE_SEMANTICS_VERSION,
+                    "quantity_gate_fraction": 0.10,
+                    "ordinary_price_hard_gate": False,
+                }
+            )
+        else:
+            expected_top_level["candidate_gate_schema"] = (
+                "candidate_gate_calibration_v2"
+            )
         mismatches = {
             key: (value, document.get(key))
             for key, value in expected_top_level.items()
@@ -2727,7 +2805,10 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
-    if schema_version == "formal_kernel_params_intraday_gate_v3":
+    if schema_version in {
+        "formal_kernel_params_intraday_gate_v3",
+        "formal_kernel_params_intraday_fixed_policy_v1",
+    }:
         return _merge_intraday_gate_parameters(preregister, frozen)
     if schema_version not in {"formal_kernel_params_v1", "formal_kernel_params_v2"}:
         raise ValueError("unsupported frozen parameter schema_version")
@@ -2862,8 +2943,9 @@ def _merge_intraday_gate_parameters(
         "schema_version": frozen.get("schema_version"),
         "revision": frozen.get("revision"),
         "candidate_gate_config_hash": frozen.get("candidate_gate_config_hash"),
-        "candidate_gate": dict(frozen.get("candidate_gate", {})),
+        "candidate_policy": dict(frozen.get("candidate_policy", {})),
         "calibration": dict(frozen.get("calibration", {})),
+        "bundle_content_sha256": frozen.get("bundle_content_sha256"),
     }
     return effective
 

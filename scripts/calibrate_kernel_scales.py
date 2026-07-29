@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+import re
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -24,9 +25,9 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from algobench.formal_calibration_sufficient import (  # noqa: E402
-    GATE_CALIBRATION_COLUMNS,
-    GATE_CALIBRATION_OPTIONAL_COLUMNS,
-    validate_gate_calibration_columns,
+    FIXED_POLICY_KERNEL_COLUMNS,
+    FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS,
+    validate_gate_calibration_columns as validate_fixed_policy_kernel_columns,
 )
 from algobench.formal_candidate_gate_calibration import (  # noqa: E402
     discover_candidate_parquet_files,
@@ -34,6 +35,38 @@ from algobench.formal_candidate_gate_calibration import (  # noqa: E402
 
 
 KERNEL_SCALE_SCHEMA_VERSION = "formal_kernel_scales_intraday_gate_v2"
+FIXED_POLICY_KERNEL_SCALE_SCHEMA_VERSION = (
+    "formal_kernel_scales_intraday_fixed_policy_v1"
+)
+FIXED_CANDIDATE_POLICY_SCHEMA_VERSION = "fixed_candidate_policy_v1"
+FIXED_QUANTITY_GATE_FRACTION = 0.10
+PRICE_SEMANTICS_VERSION = "continuous_price_no_hard_gate_v1"
+# Legacy gate columns remain available only to the diagnostic API below.
+GATE_CALIBRATION_COLUMNS = (
+    "date",
+    "code",
+    "cancel_order_id",
+    "cancel_seq",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "sequence_mode",
+    "qty_gate_distance_fraction",
+    "qty_reference_selected",
+    "price_gate_lane",
+    "price_gate_distance_ticks",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+)
+GATE_CALIBRATION_OPTIONAL_COLUMNS = (
+    "liquidity_group",
+    "cancel_ts",
+    "replacement_submit_ts",
+    "replacement_marketability",
+    "side",
+    "old_price_tick",
+    "replacement_best_opponent_tick_pre",
+    "replacement_effective_price_tick_pre",
+)
 HALF_SATURATION_LOG2 = math.log(2.0)
 REGISTERED_SCALE_DEFAULTS: Mapping[str, float] = {
     "theta_wall_seconds": 1.0,
@@ -46,6 +79,31 @@ REGISTERED_SCALE_DEFAULTS: Mapping[str, float] = {
 _HASH_MASK = (1 << 64) - 1
 
 
+def validate_gate_calibration_columns(columns: object) -> None:
+    source = (
+        columns
+        if isinstance(columns, (pd.Index, list, tuple, set, frozenset))
+        else getattr(columns, "names", columns)
+    )
+    names = tuple(str(value) for value in source)
+    forbidden = sorted(
+        name
+        for name in names
+        if re.search(
+            r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))",
+            name,
+            re.IGNORECASE,
+        )
+    )
+    if forbidden:
+        raise ValueError(f"forbidden label/return/target/IC columns: {forbidden}")
+    missing = sorted(set(GATE_CALIBRATION_COLUMNS) - set(names))
+    if missing:
+        raise KeyError(
+            f"candidate table is missing gate calibration columns: {missing}"
+        )
+
+
 @dataclass(frozen=True)
 class ScaleEstimate:
     value: float
@@ -54,6 +112,8 @@ class ScaleEstimate:
     source_column: str
     lane_filter: str
     fallback_default_not_calibrated: bool
+    zero_sample_count: int = 0
+    missing_sample_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -79,6 +139,45 @@ class GatedKernelScaleResult:
                 name: asdict(estimate) for name, estimate in self.scales.items()
             },
         }
+
+
+@dataclass(frozen=True)
+class FixedPolicyKernelScaleResult:
+    schema_version: str
+    candidate_policy_schema_version: str
+    candidate_policy_hash: str
+    quantity_gate_fraction: float
+    ordinary_price_hard_gate: bool
+    price_semantics_version: str
+    candidate_hash: str
+    candidate_rows_in_calibration_dates: int
+    accepted_edge_count: int
+    ordinary_lane_edge_count: int
+    special_lane_edge_count: int
+    selection_dates: tuple[str, ...]
+    stability_dates: tuple[str, ...]
+    calibration_dates: tuple[str, ...]
+    theta_stability_ratio_min: float
+    theta_stability_ratio_max: float
+    selection_scales: Mapping[str, ScaleEstimate]
+    stability_scales: Mapping[str, ScaleEstimate]
+    scales: Mapping[str, ScaleEstimate]
+    stability_ratios: Mapping[str, float]
+    stability_status: str
+    acceptance_status: str
+    acceptance_failures: tuple[str, ...]
+
+    def scale_values(self) -> dict[str, float]:
+        return {name: estimate.value for name, estimate in self.scales.items()}
+
+    def as_serializable(self) -> dict[str, object]:
+        payload = asdict(self)
+        for key in ("selection_scales", "stability_scales", "scales"):
+            payload[key] = {
+                name: asdict(estimate)
+                for name, estimate in getattr(self, key).items()
+            }
+        return payload
 
 
 def half_saturation_scale(positive_median: float) -> float:
@@ -268,6 +367,145 @@ def calibrate_gated_kernel_scales(
     )
 
 
+def calibrate_fixed_policy_kernel_scales(
+    batches: Iterable[pa.RecordBatch | pa.Table | pd.DataFrame],
+    *,
+    selection_dates: Sequence[str],
+    stability_dates: Sequence[str],
+    theta_stability_ratio_min: float = 0.5,
+    theta_stability_ratio_max: float = 2.0,
+) -> FixedPolicyKernelScaleResult:
+    """Estimate every continuous kernel under the immutable fixed policy."""
+
+    selection = _normalized_unique_dates(selection_dates, "selection_dates")
+    stability = _normalized_unique_dates(stability_dates, "stability_dates")
+    if set(selection) & set(stability):
+        raise ValueError("selection_dates and stability_dates must be disjoint")
+    all_dates = (*selection, *stability)
+    lower = float(theta_stability_ratio_min)
+    upper = float(theta_stability_ratio_max)
+    if not (math.isfinite(lower) and math.isfinite(upper) and 0 < lower <= upper):
+        raise ValueError("theta stability bounds must be finite, positive, and ordered")
+
+    frames: list[pd.DataFrame] = []
+    for batch in batches:
+        frame = _fixed_policy_batch_frame(batch)
+        work = _normalize_fixed_policy_frame(frame)
+        selected = work.loc[work["date"].isin(all_dates)]
+        if not selected.empty:
+            frames.append(selected)
+    if not frames:
+        raise ValueError("fixed-policy source has no rows in calibration dates")
+    combined = pd.concat(frames, ignore_index=True)
+    policy_schemas = set(combined["candidate_policy_schema_version"])
+    if policy_schemas != {FIXED_CANDIDATE_POLICY_SCHEMA_VERSION}:
+        raise ValueError("fixed-policy calibration rejects diagnostic/legacy candidates")
+    policy_hashes = set(combined["candidate_policy_hash"])
+    if len(policy_hashes) != 1:
+        raise ValueError("fixed-policy candidates mix policy hashes")
+    quantity_gates = combined["quantity_gate_fraction"].to_numpy(dtype=np.float64)
+    if not bool(
+        np.all(
+            np.isfinite(quantity_gates)
+            & np.isclose(
+                quantity_gates,
+                FIXED_QUANTITY_GATE_FRACTION,
+                rtol=0.0,
+                atol=0.0,
+            )
+        )
+    ):
+        raise ValueError("fixed-policy candidates do not bind quantity gate 0.10")
+    if bool(combined["price_hard_gate_applied"].astype(bool).any()):
+        raise ValueError("ordinary price hard gate is forbidden in fixed-policy data")
+    if not bool(
+        combined["candidate_accepted_before_overlap"].astype(bool).all()
+        and combined["overlap_accepted"].astype(bool).all()
+    ):
+        raise ValueError("kernel sufficient rows must contain accepted overlap edges only")
+
+    selection_frame = combined.loc[combined["date"].isin(selection)]
+    stability_frame = combined.loc[combined["date"].isin(stability)]
+    if selection_frame.empty or stability_frame.empty:
+        raise ValueError("selection and stability periods must both contain candidates")
+    selection_estimates, _, _, _ = _estimate_fixed_period(selection_frame)
+    stability_estimates, _, _, _ = _estimate_fixed_period(stability_frame)
+    final_estimates, ordinary_edges, special_edges, accepted_edges = (
+        _estimate_fixed_period(combined)
+    )
+    ratios = {
+        name: stability_estimates[name].value / selection_estimates[name].value
+        for name in REGISTERED_SCALE_DEFAULTS
+    }
+    failures = tuple(
+        f"{name} stability ratio {ratio:.12g} outside [{lower}, {upper}]"
+        for name, ratio in ratios.items()
+        if not (lower <= ratio <= upper)
+    )
+    stable = not failures
+    return FixedPolicyKernelScaleResult(
+        schema_version=FIXED_POLICY_KERNEL_SCALE_SCHEMA_VERSION,
+        candidate_policy_schema_version=FIXED_CANDIDATE_POLICY_SCHEMA_VERSION,
+        candidate_policy_hash=next(iter(policy_hashes)),
+        quantity_gate_fraction=FIXED_QUANTITY_GATE_FRACTION,
+        ordinary_price_hard_gate=False,
+        price_semantics_version=PRICE_SEMANTICS_VERSION,
+        candidate_hash=_fixed_policy_candidate_hash(combined),
+        candidate_rows_in_calibration_dates=len(combined),
+        accepted_edge_count=accepted_edges,
+        ordinary_lane_edge_count=ordinary_edges,
+        special_lane_edge_count=special_edges,
+        selection_dates=selection,
+        stability_dates=stability,
+        calibration_dates=all_dates,
+        theta_stability_ratio_min=lower,
+        theta_stability_ratio_max=upper,
+        selection_scales=selection_estimates,
+        stability_scales=stability_estimates,
+        scales=final_estimates,
+        stability_ratios=ratios,
+        stability_status="passed" if stable else "failed",
+        acceptance_status="passed" if stable else "failed",
+        acceptance_failures=failures,
+    )
+
+
+def iter_fixed_policy_kernel_batches(
+    candidate_root: str | Path,
+    *,
+    batch_size: int = 250_000,
+) -> Iterator[pa.RecordBatch]:
+    for path in discover_candidate_parquet_files(candidate_root):
+        parquet = pq.ParquetFile(path)
+        validate_fixed_policy_kernel_columns(parquet.schema_arrow.names)
+        optional = [
+            column
+            for column in FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS
+            if column in parquet.schema_arrow.names
+        ]
+        yield from parquet.iter_batches(
+            columns=[*FIXED_POLICY_KERNEL_COLUMNS, *optional],
+            batch_size=batch_size,
+        )
+
+
+def calibrate_fixed_policy_kernel_scales_from_root(
+    candidate_root: str | Path,
+    *,
+    selection_dates: Sequence[str],
+    stability_dates: Sequence[str],
+    theta_stability_ratio_min: float = 0.5,
+    theta_stability_ratio_max: float = 2.0,
+) -> FixedPolicyKernelScaleResult:
+    return calibrate_fixed_policy_kernel_scales(
+        iter_fixed_policy_kernel_batches(candidate_root),
+        selection_dates=selection_dates,
+        stability_dates=stability_dates,
+        theta_stability_ratio_min=theta_stability_ratio_min,
+        theta_stability_ratio_max=theta_stability_ratio_max,
+    )
+
+
 def iter_kernel_candidate_batches(
     candidate_root: str | Path,
     *,
@@ -343,7 +581,7 @@ def render_scale_report(result: GatedKernelScaleResult) -> str:
     return "\n".join(lines)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def _legacy_main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate-root", required=True)
     parser.add_argument("--quantity-gate-fraction", required=True, type=float)
@@ -465,6 +703,180 @@ def _normalize_candidate_frame(frame: pd.DataFrame) -> pd.DataFrame:
     return work
 
 
+def _fixed_policy_batch_frame(
+    batch: pa.RecordBatch | pa.Table | pd.DataFrame,
+) -> pd.DataFrame:
+    if isinstance(batch, pd.DataFrame):
+        validate_fixed_policy_kernel_columns(batch.columns)
+        return batch.copy()
+    if isinstance(batch, pa.RecordBatch):
+        validate_fixed_policy_kernel_columns(batch.schema.names)
+        return pa.Table.from_batches([batch]).to_pandas()
+    if isinstance(batch, pa.Table):
+        validate_fixed_policy_kernel_columns(batch.schema.names)
+        return batch.to_pandas()
+    raise TypeError("fixed-policy candidate batch must be pandas or Arrow")
+
+
+def _normalize_fixed_policy_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    optional = [
+        column
+        for column in FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS
+        if column in frame
+    ]
+    work = frame.loc[:, [*FIXED_POLICY_KERNEL_COLUMNS, *optional]].copy()
+    work["date"] = pd.to_datetime(work["date"], errors="coerce").dt.date.astype(str)
+    if work["date"].eq("NaT").any():
+        raise ValueError("fixed-policy candidate table contains invalid dates")
+    work["code"] = work["code"].astype(str).str.zfill(6)
+    for column in (
+        "cancel_order_id",
+        "cancel_seq",
+        "replacement_order_id",
+        "replacement_submit_seq",
+    ):
+        numeric = pd.to_numeric(work[column], errors="coerce")
+        if numeric.isna().any():
+            raise ValueError(f"fixed-policy candidate table contains invalid {column}")
+        work[column] = numeric.astype(np.int64)
+    for column in (
+        "quantity_gate_fraction",
+        "quantity_distance_fraction",
+        "ordinary_price_distance_ticks",
+        "bbo_distance_ticks",
+        "special_marketability_tick_gap",
+        "abs_delta_t_seconds",
+        "abs_delta_event_count",
+    ):
+        work[column] = pd.to_numeric(work[column], errors="coerce")
+    quantity = work["quantity_distance_fraction"].to_numpy(dtype=np.float64)
+    if bool(np.any(np.isfinite(quantity) & (quantity < 0.0))):
+        raise ValueError("fixed-policy candidates contain negative quantity distance")
+    if bool(np.any(np.isfinite(quantity) & (quantity > FIXED_QUANTITY_GATE_FRACTION))):
+        raise ValueError("fixed-policy sufficient row bypasses the 10% quantity gate")
+    ordinary = np.isfinite(
+        work["ordinary_price_distance_ticks"].to_numpy(dtype=np.float64)
+    )
+    special = np.isfinite(
+        work["special_marketability_tick_gap"].to_numpy(dtype=np.float64)
+    )
+    if bool(np.any(ordinary == special)):
+        raise ValueError(
+            "each fixed-policy row must identify exactly one observable price lane"
+        )
+    for column in (
+        "candidate_policy_schema_version",
+        "candidate_policy_hash",
+        "quantity_selected_source",
+        "quote_tick_rule_hash",
+    ):
+        work[column] = work[column].astype(str)
+        if work[column].str.strip().eq("").any():
+            raise ValueError(f"fixed-policy candidate table has blank {column}")
+    return work
+
+
+def _estimate_fixed_period(
+    frame: pd.DataFrame,
+) -> tuple[dict[str, ScaleEstimate], int, int, int]:
+    ordinary = np.isfinite(
+        frame["ordinary_price_distance_ticks"].to_numpy(dtype=np.float64)
+    )
+    special = np.isfinite(
+        frame["special_marketability_tick_gap"].to_numpy(dtype=np.float64)
+    )
+    quantity = np.log1p(
+        frame["quantity_distance_fraction"].to_numpy(dtype=np.float64)
+    )
+    inventory = {
+        "theta_wall_seconds": (
+            frame["abs_delta_t_seconds"].to_numpy(dtype=np.float64),
+            np.ones(len(frame), dtype=bool),
+            "abs_delta_t_seconds",
+            "all_accepted",
+        ),
+        "theta_events": (
+            frame["abs_delta_event_count"].to_numpy(dtype=np.float64),
+            np.ones(len(frame), dtype=bool),
+            "abs_delta_event_count",
+            "all_accepted",
+        ),
+        "theta_qty": (
+            quantity,
+            np.ones(len(frame), dtype=bool),
+            "log1p(quantity_distance_fraction)",
+            "all_accepted",
+        ),
+        "theta_price_ticks": (
+            frame["ordinary_price_distance_ticks"].to_numpy(dtype=np.float64),
+            ordinary,
+            "ordinary_price_distance_ticks",
+            "ordinary_limit_only",
+        ),
+        "theta_bbo_ticks": (
+            frame["bbo_distance_ticks"].to_numpy(dtype=np.float64),
+            ordinary,
+            "bbo_distance_ticks",
+            "ordinary_limit_only",
+        ),
+        "theta_marketability_ticks": (
+            frame["special_marketability_tick_gap"].to_numpy(dtype=np.float64),
+            special,
+            "special_marketability_tick_gap",
+            "special_or_marketable_only",
+        ),
+    }
+    estimates: dict[str, ScaleEstimate] = {}
+    for name, (values, lane_mask, source, lane) in inventory.items():
+        selected = np.asarray(values, dtype=np.float64)[lane_mask]
+        positive = selected[np.isfinite(selected) & (selected > 0.0)]
+        if positive.size == 0:
+            raise ValueError(
+                f"{name} has no positive observations under the fixed policy"
+            )
+        zero_count = int(np.count_nonzero(np.isfinite(selected) & (selected == 0.0)))
+        missing_count = int(np.count_nonzero(~np.isfinite(selected)))
+        median = float(np.median(positive))
+        estimates[name] = ScaleEstimate(
+            value=half_saturation_scale(median),
+            positive_median=median,
+            positive_sample_count=int(positive.size),
+            source_column=source,
+            lane_filter=lane,
+            fallback_default_not_calibrated=False,
+            zero_sample_count=zero_count,
+            missing_sample_count=missing_count,
+        )
+    return estimates, int(ordinary.sum()), int(special.sum()), len(frame)
+
+
+def _normalized_unique_dates(
+    dates: Sequence[str],
+    name: str,
+) -> tuple[str, ...]:
+    normalized = tuple(pd.Timestamp(value).date().isoformat() for value in dates)
+    if not normalized or len(set(normalized)) != len(normalized):
+        raise ValueError(f"{name} must be non-empty and unique")
+    return normalized
+
+
+def _fixed_policy_candidate_hash(frame: pd.DataFrame) -> str:
+    canonical = frame.loc[:, sorted(FIXED_POLICY_KERNEL_COLUMNS)].sort_values(
+        ["date", "code", "cancel_seq", "replacement_submit_seq"],
+        kind="mergesort",
+    )
+    row_hashes = pd.util.hash_pandas_object(canonical, index=False).to_numpy(
+        dtype=np.uint64
+    )
+    payload = (
+        f"{FIXED_POLICY_KERNEL_SCALE_SCHEMA_VERSION}\0"
+        f"{len(row_hashes)}\0"
+        f"{int(row_hashes.sum(dtype=np.uint64)):016x}\0"
+        f"{int(np.bitwise_xor.reduce(row_hashes)):016x}"
+    )
+    return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
 def _extend(
     target: list[np.ndarray],
     series: pd.Series,
@@ -521,6 +933,90 @@ def _csv(value: str) -> tuple[str, ...]:
     if not values:
         raise ValueError("calibration dates must not be empty")
     return values
+
+
+def render_fixed_policy_scale_report(
+    result: FixedPolicyKernelScaleResult,
+) -> str:
+    lines = [
+        "# Fixed-Policy Continuous Kernel Scales",
+        "",
+        f"- Schema: `{result.schema_version}`",
+        f"- Candidate policy: `{result.candidate_policy_schema_version}`",
+        f"- Candidate policy hash: `{result.candidate_policy_hash}`",
+        f"- Quantity hard gate: `{result.quantity_gate_fraction}`",
+        "- Ordinary price hard gate: **disabled**",
+        f"- Price semantics: `{result.price_semantics_version}`",
+        f"- Candidate hash: `{result.candidate_hash}`",
+        f"- Selection dates: {', '.join(result.selection_dates)}",
+        f"- Stability dates: {', '.join(result.stability_dates)}",
+        f"- Stability status: **{result.stability_status}**",
+        "- Labels/returns read: **no**",
+        "- Randomness or synthetic samples used: **no**",
+        "",
+        "| Scale | Final | Selection | Stability | Ratio | Positive N | Zero N | Missing N |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, estimate in result.scales.items():
+        lines.append(
+            f"| `{name}` | {estimate.value:.12g} | "
+            f"{result.selection_scales[name].value:.12g} | "
+            f"{result.stability_scales[name].value:.12g} | "
+            f"{result.stability_ratios[name]:.12g} | "
+            f"{estimate.positive_sample_count} | {estimate.zero_sample_count} | "
+            f"{estimate.missing_sample_count} |"
+        )
+    if result.acceptance_failures:
+        lines.extend(("", "## Acceptance failures", ""))
+        lines.extend(f"- {failure}" for failure in result.acceptance_failures)
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    legacy_flags = {
+        "--quantity-gate-fraction",
+        "--limit-price-gate-ticks",
+        "--calibration-dates",
+    }
+    if legacy_flags & set(arguments):
+        return _legacy_main(arguments)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--candidate-root", required=True)
+    parser.add_argument("--selection-dates", required=True)
+    parser.add_argument("--stability-dates", required=True)
+    parser.add_argument("--theta-stability-ratio-min", type=float, default=0.5)
+    parser.add_argument("--theta-stability-ratio-max", type=float, default=2.0)
+    parser.add_argument("--json-output")
+    parser.add_argument("--report-output")
+    args = parser.parse_args(arguments)
+    try:
+        result = calibrate_fixed_policy_kernel_scales_from_root(
+            args.candidate_root,
+            selection_dates=_csv(args.selection_dates),
+            stability_dates=_csv(args.stability_dates),
+            theta_stability_ratio_min=args.theta_stability_ratio_min,
+            theta_stability_ratio_max=args.theta_stability_ratio_max,
+        )
+        payload = result.as_serializable()
+        if args.json_output:
+            path = Path(args.json_output).expanduser().resolve()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+                + "\n",
+                encoding="utf-8",
+            )
+        if args.report_output:
+            path = Path(args.report_output).expanduser().resolve()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(render_fixed_policy_scale_report(result), encoding="utf-8")
+    except (OSError, TypeError, ValueError, KeyError) as exc:
+        print(f"fixed-policy kernel calibration failed: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+    return 0
 
 
 if __name__ == "__main__":

@@ -260,3 +260,99 @@ def test_inconsistent_explicit_quantity_log_distance_fails_closed():
             limit_price_gate_ticks=2,
             calibration_dates=tuple(sorted(frame["date"].unique())),
         )
+
+
+def _fixed_policy_candidates() -> pd.DataFrame:
+    rows = []
+    for day_index, day in enumerate(
+        (
+            "2026-03-23",
+            "2026-03-24",
+            "2026-03-25",
+            "2026-03-26",
+            "2026-03-27",
+        )
+    ):
+        for lane_index, lane in enumerate(("ordinary", "special")):
+            identity = day_index * 10 + lane_index + 1
+            rows.append(
+                {
+                    "date": day,
+                    "code": "000001",
+                    "candidate_policy_schema_version": (
+                        "fixed_candidate_policy_v1"
+                    ),
+                    "candidate_policy_hash": "a" * 64,
+                    "quantity_gate_fraction": 0.10,
+                    "price_hard_gate_applied": False,
+                    "quote_tick_rule_hash": "b" * 64,
+                    "cancel_order_id": identity,
+                    "cancel_seq": identity * 10,
+                    "replacement_order_id": identity + 100,
+                    "replacement_submit_seq": identity * 10 + 2,
+                    "sequence_mode": "cancel_first",
+                    "quantity_distance_fraction": 0.05,
+                    "quantity_selected_source": "cancelled",
+                    "ordinary_price_distance_ticks": (
+                        20.0 if lane == "ordinary" else np.nan
+                    ),
+                    "bbo_distance_ticks": (
+                        3.0 if lane == "ordinary" else np.nan
+                    ),
+                    "special_marketability_tick_gap": (
+                        2.0 if lane == "special" else np.nan
+                    ),
+                    "candidate_accepted_before_overlap": True,
+                    "overlap_accepted": True,
+                    "abs_delta_t_seconds": 0.5,
+                    "abs_delta_event_count": 2.0,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_fixed_policy_calibrates_all_scales_and_keeps_over_ten_tick_prices():
+    frame = _fixed_policy_candidates()
+    result = calibration.calibrate_fixed_policy_kernel_scales(
+        [frame.iloc[:4], frame.iloc[4:]],
+        selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+        stability_dates=("2026-03-26", "2026-03-27"),
+    )
+
+    assert result.schema_version == (
+        "formal_kernel_scales_intraday_fixed_policy_v1"
+    )
+    assert result.quantity_gate_fraction == 0.10
+    assert result.ordinary_price_hard_gate is False
+    assert result.ordinary_lane_edge_count == 5
+    assert result.scales["theta_price_ticks"].positive_median == 20.0
+    assert result.stability_status == "passed"
+    assert set(result.scales) == set(calibration.REGISTERED_SCALE_DEFAULTS)
+
+
+def test_fixed_policy_empty_positive_scale_fails_closed():
+    frame = _fixed_policy_candidates()
+    frame["bbo_distance_ticks"] = np.where(
+        frame["ordinary_price_distance_ticks"].notna(),
+        0.0,
+        np.nan,
+    )
+
+    with pytest.raises(ValueError, match="theta_bbo_ticks has no positive"):
+        calibration.calibrate_fixed_policy_kernel_scales(
+            [frame],
+            selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+            stability_dates=("2026-03-26", "2026-03-27"),
+        )
+
+
+def test_fixed_policy_rejects_legacy_or_price_gated_rows():
+    frame = _fixed_policy_candidates()
+    frame.loc[0, "price_hard_gate_applied"] = True
+
+    with pytest.raises(ValueError, match="price hard gate"):
+        calibration.calibrate_fixed_policy_kernel_scales(
+            [frame],
+            selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
+            stability_dates=("2026-03-26", "2026-03-27"),
+        )
