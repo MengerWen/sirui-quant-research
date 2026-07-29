@@ -452,6 +452,18 @@ def test_summary_keeps_expected_and_available_universe_distinct(
         "stock_day_progress_count": 3,
         "stock_day_progress_unique_count": 3,
     }
+    result["task"] = "frozen_single_day"
+    result["run_contract"] = {"phase": "evaluation"}
+    result["pair_funnel"]["contract"] = "fixed_policy_evaluation_v1"
+    result["sink_telemetry"] = {
+        "score": {"instance_count": 2, "consume_rows": 250},
+        "summary": {"instance_count": 3, "consume_rows": 250},
+    }
+    result["sink_reconciliation"] = {
+        "all_sink_rows_conserved": True,
+        "candidate_rows": 250,
+        "required_sinks": ["score", "summary"],
+    }
     result_path.write_text(json.dumps(result), encoding="utf-8")
 
     summary = module.summarize(output)
@@ -460,3 +472,4 @@ def test_summary_keeps_expected_and_available_universe_distinct(
     assert summary["available_stock_count"] == 2
     assert summary["no_evidence_stock_count"] == 1
     assert summary["stock_count"] == 3
+    assert summary["correctness_checks"]["gate_sink_rows_match_candidates"] is True

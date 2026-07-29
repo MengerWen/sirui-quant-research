@@ -424,10 +424,17 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
             else ()
         )
     )
+
+    def expected_sink_instance_count(name: str) -> int:
+        # Evaluation reducers are only constructed for stock-days with
+        # evidence.  The summary stream still covers every expected identity,
+        # including schema-complete no-evidence rows.
+        return available_stock_count if name == "score" else expected_stock_count
+
     gate_sink_rows_match_candidates = all(
         isinstance(sink_telemetry.get(name), Mapping)
         and int(sink_telemetry[name].get("instance_count", 0))
-        == expected_stock_count
+        == expected_sink_instance_count(name)
         and int(sink_telemetry[name].get("consume_rows", -1))
         == candidate_rows
         for name in required_sink_names
