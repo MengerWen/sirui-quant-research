@@ -24,6 +24,9 @@ LEGACY_INTRADAY_FEASIBILITY_STUDY_ID = (
 INTRADAY_FEASIBILITY_STUDY_ID = (
     "formal_logic_intraday_feasibility_2026q2_v3"
 )
+FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID = (
+    "formal_logic_intraday_feasibility_2026q2_v4"
+)
 INTRADAY_FEASIBILITY_EVALUATION_ID = (
     "intraday_open3m_vwap0944_0945_v1"
 )
@@ -33,6 +36,9 @@ LEGACY_INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
 )
 INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
     "intraday_candidate_gate_binding_v2"
+)
+INTRADAY_FIXED_CANDIDATE_POLICY_BINDING_SCHEMA = (
+    "intraday_fixed_candidate_policy_binding_v1"
 )
 INTRADAY_QUANTITY_GATE_GRID = frozenset((0.05, 0.1, 0.2, 0.3, 0.5, 1.0))
 INTRADAY_PRICE_GATE_GRID = frozenset((0, 1, 2, 3, 5, 10))
@@ -206,6 +212,39 @@ def validate_parameter_semantics(value: object) -> dict[str, object]:
             "forbidden_ambiguous",
         }:
             raise ValueError(f"legacy alias {alias} requires an explicit mode")
+    if document.get("study_id") == FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID:
+        if any(
+            name in parameters
+            for name in (
+                "limit_price_gate_ticks",
+                "price_gate_ticks",
+                "ordinary_price_gate_ticks",
+            )
+        ):
+            raise ValueError(
+                "v4 parameter semantics cannot declare a price hard gate"
+            )
+        quantity = parameters.get("quantity_gate_fraction")
+        ordinary_price = parameters.get("ordinary_price_hard_gate")
+        if (
+            not isinstance(quantity, Mapping)
+            or quantity.get("frozen_value") != 0.10
+            or quantity.get("calibrator") != "user_approved_fixed_policy"
+            or not isinstance(ordinary_price, Mapping)
+            or ordinary_price.get("frozen_value") is not False
+            or ordinary_price.get("calibrator") != "fixed_disabled"
+        ):
+            raise ValueError("v4 fixed candidate policy semantics mismatch")
+        if calibration.get("candidate_policy_search") is not False:
+            raise ValueError("v4 parameter semantics cannot search policy gates")
+        if calibration.get("kernel_scale_calibration") is not True:
+            raise ValueError("v4 parameter semantics must calibrate kernels")
+        ratio = calibration.get("theta_stability_ratio")
+        if not isinstance(ratio, Mapping) or dict(ratio) != {
+            "minimum": 0.5,
+            "maximum": 2.0,
+        }:
+            raise ValueError("v4 theta stability ratio is not preregistered")
     return document
 
 
@@ -252,6 +291,7 @@ def validate_intraday_feasibility_study_document(
     if study_id not in {
         LEGACY_INTRADAY_FEASIBILITY_STUDY_ID,
         INTRADAY_FEASIBILITY_STUDY_ID,
+        FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID,
     }:
         raise ValueError("intraday feasibility study_id mismatch")
     if document.get("evaluation_ids") != [
@@ -268,25 +308,72 @@ def validate_intraday_feasibility_study_document(
         "best_of_cancelled_or_residual"
     ):
         raise ValueError("quantity_reference contract mismatch")
-    if candidate_pairing.get("price_lane_semantics") != (
-        "limit_tick_or_special_marketable_v1"
-    ):
+    is_fixed_policy = (
+        study_id == FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID
+    )
+    expected_price_lane = (
+        "continuous_price_no_hard_gate_v1"
+        if is_fixed_policy
+        else "limit_tick_or_special_marketable_v1"
+    )
+    if candidate_pairing.get("price_lane_semantics") != expected_price_lane:
         raise ValueError("price_lane_semantics contract mismatch")
     if candidate_pairing.get("sequence") != "seq_both":
         raise ValueError("candidate pairing sequence must be seq_both")
 
-    quantity_gate = candidate_pairing.get("quantity_gate_fraction")
-    price_gate = candidate_pairing.get("limit_price_gate_ticks")
-    _validate_gate_value(
-        quantity_gate,
-        name="quantity_gate_fraction",
-        integer=False,
-    )
-    _validate_gate_value(
-        price_gate,
-        name="limit_price_gate_ticks",
-        integer=True,
-    )
+    if is_fixed_policy:
+        forbidden_price_gates = {
+            "limit_price_gate_ticks",
+            "price_gate_ticks",
+            "ordinary_price_gate_ticks",
+            "price_hard_gate_ticks",
+            "xp",
+        }
+        present = forbidden_price_gates.intersection(candidate_pairing)
+        if present:
+            raise ValueError(
+                "v4 candidate pairing contains a forbidden price hard gate: "
+                + ", ".join(sorted(present))
+            )
+        if "quantity_gate_fraction" in candidate_pairing:
+            raise ValueError(
+                "v4 quantity policy must be declared only in candidate_policy"
+            )
+        policy = _mapping(document, "candidate_policy")
+        quantity_policy = _mapping(policy, "quantity")
+        ordinary_policy = _mapping(policy, "ordinary_price")
+        special_policy = _mapping(policy, "special_marketability")
+        if (
+            policy.get("schema_version") != "fixed_candidate_policy_v1"
+            or quantity_policy.get("mode")
+            != "symmetric_fraction_hard_gate"
+            or quantity_policy.get("max_fraction") != 0.10
+            or quantity_policy.get("reference")
+            != "best_of_cancelled_or_residual"
+            or quantity_policy.get("provenance")
+            != "user_approved_fixed_policy"
+            or ordinary_policy.get("eligibility_mode") != "continuous_only"
+            or ordinary_policy.get("hard_distance_gate") is not False
+            or ordinary_policy.get("require_observable_tick_gap") is not True
+            or special_policy.get("require_observable_tick_gap") is not True
+            or special_policy.get("kernel") != "exp_negative_tick_gap"
+        ):
+            raise ValueError("v4 fixed candidate policy contract mismatch")
+        quantity_gate = 0.10
+        price_gate = None
+    else:
+        quantity_gate = candidate_pairing.get("quantity_gate_fraction")
+        price_gate = candidate_pairing.get("limit_price_gate_ticks")
+        _validate_gate_value(
+            quantity_gate,
+            name="quantity_gate_fraction",
+            integer=False,
+        )
+        _validate_gate_value(
+            price_gate,
+            name="limit_price_gate_ticks",
+            integer=True,
+        )
     validate_intraday_candidate_gate_binding(document)
     if study_id == INTRADAY_FEASIBILITY_STUDY_ID:
         if document.get("pair_schema") != "pair_candidates_v4":
@@ -305,13 +392,45 @@ def validate_intraday_feasibility_study_document(
             raise ValueError(
                 "v3 intraday feasibility requires normalized_quote_tick_v1"
             )
+    if is_fixed_policy:
+        if document.get("pair_schema") != "pair_candidates_v5":
+            raise ValueError(
+                "v4 intraday feasibility requires pair_candidates_v5"
+            )
+        if document.get("candidate_gate_schema") != (
+            "fixed_candidate_policy_v1"
+        ):
+            raise ValueError(
+                "v4 intraday feasibility requires fixed_candidate_policy_v1"
+            )
+        if document.get("frozen_parameter_schema") != (
+            "formal_kernel_params_intraday_fixed_policy_v1"
+        ):
+            raise ValueError(
+                "v4 intraday feasibility requires the fixed_policy "
+                "frozen parameter schema"
+            )
+        if document.get("price_unit_semantics") != "normalized_quote_tick_v1":
+            raise ValueError(
+                "v4 intraday feasibility requires normalized_quote_tick_v1"
+            )
+        if document.get("price_semantics_version") != (
+            "continuous_price_no_hard_gate_v1"
+        ):
+            raise ValueError("v4 continuous price semantics mismatch")
     if phase == "evaluation":
-        if quantity_gate == PENDING_CALIBRATION:
+        if is_fixed_policy:
+            binding = _mapping(document, "frozen_parameter_binding")
+            if binding.get("status") != "frozen":
+                raise ValueError(
+                    "evaluation requires frozen fixed candidate policy binding"
+                )
+        elif quantity_gate == PENDING_CALIBRATION:
             raise ValueError(
                 "evaluation requires frozen quantity_gate_fraction; "
                 "found pending_calibration"
             )
-        if price_gate == PENDING_CALIBRATION:
+        if not is_fixed_policy and price_gate == PENDING_CALIBRATION:
             raise ValueError(
                 "evaluation requires frozen limit_price_gate_ticks; "
                 "found pending_calibration"
@@ -341,6 +460,13 @@ def validate_intraday_feasibility_study_document(
         "2026-03-27",
     ]:
         raise ValueError("candidate calibration stability dates mismatch")
+    if is_fixed_policy:
+        if calibration.get("candidate_policy_search") is not False:
+            raise ValueError("v4 calibration cannot search candidate policy")
+        if calibration.get("kernel_scale_calibration") is not True:
+            raise ValueError("v4 calibration must calibrate kernel scales")
+        if calibration.get("gate_sweep_mode") is not False:
+            raise ValueError("v4 calibration cannot use a gate grid")
 
     evaluation = _mapping(document, "evaluation")
     if evaluation.get("evaluation_ids") != [
@@ -356,12 +482,61 @@ def validate_intraday_candidate_gate_binding(
     """Validate either the pre-freeze pending state or a hashed approval binding."""
 
     candidate_pairing = _mapping(document, "candidate_pairing")
+    study_id = document.get("study_id")
+    if study_id == FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID:
+        binding = document.get("frozen_parameter_binding")
+        if not isinstance(binding, Mapping):
+            raise ValueError("v4 requires frozen_parameter_binding")
+        if binding.get("schema_version") != (
+            INTRADAY_FIXED_CANDIDATE_POLICY_BINDING_SCHEMA
+        ):
+            raise ValueError("v4 frozen_parameter_binding schema mismatch")
+        status = binding.get("status")
+        if status == PENDING_CALIBRATION:
+            if dict(binding) != {
+                "schema_version": (
+                    INTRADAY_FIXED_CANDIDATE_POLICY_BINDING_SCHEMA
+                ),
+                "status": PENDING_CALIBRATION,
+            }:
+                raise ValueError(
+                    "v4 pending binding must contain only schema and status"
+                )
+            return MappingProxyType(dict(binding))
+        if status != "frozen":
+            raise ValueError("v4 frozen_parameter_binding status is invalid")
+        if binding.get("quantity_gate_fraction") != 0.10:
+            raise ValueError("v4 binding quantity policy mismatch")
+        if binding.get("ordinary_price_hard_gate") is not False:
+            raise ValueError("v4 binding ordinary price policy mismatch")
+        if binding.get("price_semantics_version") != (
+            "continuous_price_no_hard_gate_v1"
+        ):
+            raise ValueError("v4 binding price semantics mismatch")
+        revision = binding.get("calibration_revision")
+        if not isinstance(revision, str) or not _GIT_REVISION_PATTERN.fullmatch(
+            revision
+        ):
+            raise ValueError("v4 binding calibration_revision is invalid")
+        for key in (
+            "candidate_policy_hash",
+            "fixed_policy_report_sha256",
+            "kernel_scale_report_sha256",
+            "candidate_hash",
+            "frozen_parameters_sha256",
+            "bundle_sha256",
+        ):
+            value = binding.get(key)
+            if not isinstance(value, str) or not _SHA256_PATTERN.fullmatch(
+                value
+            ):
+                raise ValueError(f"v4 frozen_parameter_binding {key} is invalid")
+        return MappingProxyType(dict(binding))
     quantity_gate = candidate_pairing.get("quantity_gate_fraction")
     price_gate = candidate_pairing.get("limit_price_gate_ticks")
     quantity_pending = quantity_gate == PENDING_CALIBRATION
     price_pending = price_gate == PENDING_CALIBRATION
     binding = document.get("frozen_parameter_binding")
-    study_id = document.get("study_id")
     if quantity_pending or price_pending:
         if not (quantity_pending and price_pending):
             raise ValueError("candidate gates cannot mix pending and frozen values")

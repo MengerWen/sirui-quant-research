@@ -66,6 +66,8 @@ class StudyPhase:
     gate_sweep_mode: bool = False
     gate_sweep_quantity_gate_fraction: float | None = None
     gate_sweep_limit_price_gate_ticks: int | None = None
+    candidate_policy_search: bool = False
+    kernel_scale_calibration: bool = False
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class FormalStudyConfig:
     pair_schema: str | None
     candidate_gate_schema: str | None
     frozen_parameter_schema: str | None
+    candidate_policy: Mapping[str, object]
     candidate_pairing: Mapping[str, object]
     frozen_parameter_binding: Mapping[str, object]
     response_lookback_seconds: float | None
@@ -170,8 +173,13 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     is_intraday_feasibility_v3 = (
         study_id == "formal_logic_intraday_feasibility_2026q2_v3"
     )
+    is_intraday_feasibility_v4 = (
+        study_id == "formal_logic_intraday_feasibility_2026q2_v4"
+    )
     is_intraday_feasibility = (
-        is_intraday_feasibility_v2 or is_intraday_feasibility_v3
+        is_intraday_feasibility_v2
+        or is_intraday_feasibility_v3
+        or is_intraday_feasibility_v4
     )
     expected_inventory = (
         (
@@ -233,12 +241,20 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     candidate_gate_schema = None
     frozen_parameter_schema = None
     response_lookback_seconds = None
+    candidate_policy: Mapping[str, object] = MappingProxyType({})
     frozen_parameter_binding: Mapping[str, object] = MappingProxyType({})
     if is_intraday_feasibility:
         pair_schema = _text(raw, "pair_schema")
         candidate_gate_schema = _text(raw, "candidate_gate_schema")
         frozen_parameter_schema = _text(raw, "frozen_parameter_schema")
         expected_schemas = (
+            (
+                "pair_candidates_v5",
+                "fixed_candidate_policy_v1",
+                "formal_kernel_params_intraday_fixed_policy_v1",
+            )
+            if is_intraday_feasibility_v4
+            else
             (
                 "pair_candidates_v4",
                 "candidate_gate_calibration_v2",
@@ -257,7 +273,9 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             frozen_parameter_schema,
         ) != expected_schemas:
             raise ValueError("intraday feasibility schema contract mismatch")
-        if is_intraday_feasibility_v3 and raw.get("price_unit_semantics") != (
+        if (
+            is_intraday_feasibility_v3 or is_intraday_feasibility_v4
+        ) and raw.get("price_unit_semantics") != (
             "normalized_quote_tick_v1"
         ):
             raise ValueError("intraday feasibility price-unit semantics mismatch")
@@ -271,6 +289,52 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             raise ValueError("intraday feasibility pair horizon must be 3 seconds")
         if pairing_raw.get("pair_candidate_window_events") is not None:
             raise ValueError("intraday feasibility event horizon must be null")
+        if is_intraday_feasibility_v4:
+            forbidden_price_gates = {
+                "limit_price_gate_ticks",
+                "price_gate_ticks",
+                "ordinary_price_gate_ticks",
+                "price_hard_gate_ticks",
+                "xp",
+            }
+            present = forbidden_price_gates.intersection(pairing_raw)
+            if present:
+                raise ValueError(
+                    "v4 candidate pairing contains a forbidden price hard gate: "
+                    + ", ".join(sorted(present))
+                )
+            policy_raw = raw.get("candidate_policy")
+            if not isinstance(policy_raw, Mapping):
+                raise ValueError("v4 candidate_policy is missing")
+            quantity_policy = policy_raw.get("quantity")
+            ordinary_policy = policy_raw.get("ordinary_price")
+            special_policy = policy_raw.get("special_marketability")
+            if (
+                policy_raw.get("schema_version")
+                != "fixed_candidate_policy_v1"
+                or not isinstance(quantity_policy, Mapping)
+                or quantity_policy.get("mode")
+                != "symmetric_fraction_hard_gate"
+                or quantity_policy.get("max_fraction") != 0.10
+                or quantity_policy.get("reference")
+                != "best_of_cancelled_or_residual"
+                or quantity_policy.get("provenance")
+                != "user_approved_fixed_policy"
+                or not isinstance(ordinary_policy, Mapping)
+                or ordinary_policy.get("eligibility_mode")
+                != "continuous_only"
+                or ordinary_policy.get("hard_distance_gate") is not False
+                or ordinary_policy.get("require_observable_tick_gap") is not True
+                or not isinstance(special_policy, Mapping)
+                or special_policy.get("require_observable_tick_gap") is not True
+                or special_policy.get("kernel") != "exp_negative_tick_gap"
+            ):
+                raise ValueError("v4 fixed candidate policy contract mismatch")
+            if raw.get("price_semantics_version") != (
+                "continuous_price_no_hard_gate_v1"
+            ):
+                raise ValueError("v4 continuous price semantics mismatch")
+            candidate_policy = MappingProxyType(dict(policy_raw))
         frozen_parameter_binding = validate_intraday_candidate_gate_binding(raw)
         if pairing_raw.get("sequence") != "seq_both":
             raise ValueError("intraday feasibility sequence must be seq_both")
@@ -283,13 +347,23 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             "first_of_cancel_or_replacement_submit"
         ):
             raise ValueError("intraday feasibility response action anchor mismatch")
-        if not calibration.gate_sweep_mode:
-            raise ValueError("pending gates require calibration gate-sweep mode")
-        if (
-            calibration.gate_sweep_quantity_gate_fraction,
-            calibration.gate_sweep_limit_price_gate_ticks,
-        ) != (1.0, 10):
-            raise ValueError("calibration gate-sweep upper bounds are not frozen")
+        if is_intraday_feasibility_v4:
+            if calibration.gate_sweep_mode:
+                raise ValueError("v4 calibration cannot use gate-sweep mode")
+            if calibration.candidate_policy_search:
+                raise ValueError("v4 calibration cannot search candidate policy")
+            if not calibration.kernel_scale_calibration:
+                raise ValueError("v4 calibration must calibrate kernel scales")
+        else:
+            if not calibration.gate_sweep_mode:
+                raise ValueError("pending gates require calibration gate-sweep mode")
+            if (
+                calibration.gate_sweep_quantity_gate_fraction,
+                calibration.gate_sweep_limit_price_gate_ticks,
+            ) != (1.0, 10):
+                raise ValueError(
+                    "calibration gate-sweep upper bounds are not frozen"
+                )
         if evaluation.gate_sweep_mode:
             raise ValueError("evaluation cannot run in gate-sweep mode")
         if raw.get("factor_window_id") != "open3m_v1":
@@ -317,6 +391,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         pair_schema=pair_schema,
         candidate_gate_schema=candidate_gate_schema,
         frozen_parameter_schema=frozen_parameter_schema,
+        candidate_policy=candidate_policy,
         candidate_pairing=candidate_pairing,
         frozen_parameter_binding=frozen_parameter_binding,
         response_lookback_seconds=response_lookback_seconds,
@@ -381,6 +456,12 @@ def _phase(value: object, *, expected_phase: str) -> StudyPhase:
         ),
         gate_sweep_limit_price_gate_ticks=_optional_int(
             value.get("gate_sweep_limit_price_gate_ticks")
+        ),
+        candidate_policy_search=bool(
+            value.get("candidate_policy_search", False)
+        ),
+        kernel_scale_calibration=bool(
+            value.get("kernel_scale_calibration", False)
         ),
     )
     if phase.phase != expected_phase:
