@@ -22,17 +22,28 @@ CANARY_MAX_PAIR_BYTES = 536_870_912
 REQUIRED_PAIR_COLUMNS = {
     "cancel_ts",
     "replacement_submit_ts",
-    "qty_gate_distance_fraction",
-    "qty_reference_selected",
+    "candidate_policy_schema_version",
+    "candidate_policy_hash",
+    "quantity_gate_fraction",
+    "quantity_distance_fraction",
+    "quantity_selected_source",
     "price_gate_lane",
-    "price_gate_distance_ticks",
+    "ordinary_price_distance_ticks",
+    "special_marketability_tick_gap",
     "replacement_marketability",
+    "price_hard_gate_applied",
+    "candidate_accepted_before_overlap",
+    "overlap_accepted",
 }
 DERIVED_PAIR_COLUMN = "abs_delta_t_seconds"
 PROJECTED_PAIR_SCHEMA = "gate_calibration_candidates_v2"
 PROJECTED_PAIR_DIRECTORY = "gate_calibration_candidates"
-PAIR_FINGERPRINT_VERSION = "pair_candidate_fingerprint_v4"
+PAIR_FINGERPRINT_VERSION = "pair_candidate_fingerprint_v5"
 PRICE_UNIT_SEMANTICS = "normalized_quote_tick_v1"
+PAIR_SCHEMA_VERSION = "pair_candidates_v5"
+POLICY_SCHEMA_VERSION = "fixed_candidate_policy_v1"
+PRICE_SEMANTICS_VERSION = "continuous_price_no_hard_gate_v1"
+QUANTITY_GATE_FRACTION = 0.10
 
 
 def _sha256(path: Path) -> str:
@@ -170,7 +181,7 @@ def _manifest_schema(component: Path) -> str | None:
         else None,
     )
     return next(
-        (str(value) for value in candidates if value == "pair_candidates_v4"),
+        (str(value) for value in candidates if value == PAIR_SCHEMA_VERSION),
         None,
     )
 
@@ -191,13 +202,18 @@ def _projected_schema(component: Path) -> str | None:
         rule_hash = str(identity.get("quote_rule_sha256", ""))
         if (
             identity.get("source_pair_schema_version")
-            != "pair_candidates_v4"
+            != PAIR_SCHEMA_VERSION
             or identity.get("source_pair_fingerprint_version")
             != PAIR_FINGERPRINT_VERSION
             or identity.get("pair_candidate_fingerprint_version")
             != PAIR_FINGERPRINT_VERSION
             or identity.get("price_unit_semantics")
             != PRICE_UNIT_SEMANTICS
+            or identity.get("candidate_policy_schema_version")
+            != POLICY_SCHEMA_VERSION
+            or identity.get("price_semantics_version")
+            != PRICE_SEMANTICS_VERSION
+            or identity.get("ordinary_price_hard_gate") is not False
             or identity.get("return_labels_read") is not False
             or len(quote_hash) != 64
             or len(rule_hash) != 64
@@ -210,7 +226,6 @@ def _validate_pairs(
     files: Sequence[Path],
     *,
     quantity_limit: float,
-    price_limit: float,
     storage_mode: str,
 ) -> tuple[int, list[str]]:
     failures: list[str] = []
@@ -227,8 +242,10 @@ def _validate_pairs(
                 failures.append(
                     f"{path}: projected source identity is invalid"
                 )
-        elif _manifest_schema(path) != "pair_candidates_v4":
-            failures.append(f"{path}: manifest is not pair_candidates_v4")
+        elif _manifest_schema(path) != PAIR_SCHEMA_VERSION:
+            failures.append(
+                f"{path}: manifest is not {PAIR_SCHEMA_VERSION}"
+            )
         columns = set(REQUIRED_PAIR_COLUMNS)
         if DERIVED_PAIR_COLUMN in available:
             columns.add(DERIVED_PAIR_COLUMN)
@@ -273,39 +290,70 @@ def _validate_pairs(
                 )
                 if timestamps.isna().any() or not timestamps.lt(cutoff).all():
                     failures.append(f"{path}: {column} is not strictly before 09:33")
-            quantity = pd.to_numeric(
-                frame["qty_gate_distance_fraction"], errors="coerce"
+            policy_schemas = frame[
+                "candidate_policy_schema_version"
+            ].astype(str)
+            policy_hashes = frame["candidate_policy_hash"].astype(str)
+            declared_quantity = pd.to_numeric(
+                frame["quantity_gate_fraction"], errors="coerce"
             )
-            references = frame["qty_reference_selected"].astype(str)
+            quantity = pd.to_numeric(
+                frame["quantity_distance_fraction"], errors="coerce"
+            )
+            references = frame["quantity_selected_source"].astype(str)
             if (
-                quantity.isna().any()
+                not policy_schemas.eq(POLICY_SCHEMA_VERSION).all()
+                or policy_hashes.str.fullmatch(r"[0-9a-f]{64}").ne(True).any()
+                or declared_quantity.isna().any()
+                or not declared_quantity.eq(QUANTITY_GATE_FRACTION).all()
+                or quantity.isna().any()
                 or not quantity.le(quantity_limit + 1e-12).all()
                 or not references.isin({"cancelled", "residual"}).all()
             ):
-                failures.append(f"{path}: quantity gate/reference invariant failed")
+                failures.append(
+                    f"{path}: fixed quantity policy/reference invariant failed"
+                )
+            if policy_hashes.nunique(dropna=False) != 1:
+                failures.append(f"{path}: candidate policy hash is not unique")
             lanes = frame["price_gate_lane"].astype(str)
             if not lanes.isin({"limit_tick", "special_or_marketable"}).all():
                 failures.append(f"{path}: unsupported price lane")
             ordinary = lanes.eq("limit_tick")
             price = pd.to_numeric(
-                frame["price_gate_distance_ticks"], errors="coerce"
+                frame["ordinary_price_distance_ticks"], errors="coerce"
             )
             if (
                 price.loc[ordinary].isna().any()
-                or not price.loc[ordinary].le(price_limit + 1e-12).all()
+                or not price.loc[ordinary].ge(0.0).all()
             ):
-                failures.append(f"{path}: ordinary Xp invariant failed")
+                failures.append(
+                    f"{path}: ordinary continuous price evidence failed"
+                )
+            hard_gate = frame["price_hard_gate_applied"].astype(bool)
+            if hard_gate.any():
+                failures.append(f"{path}: ordinary price hard gate was applied")
             special = lanes.eq("special_or_marketable")
             marketability = pd.to_numeric(
                 frame["replacement_marketability"], errors="coerce"
+            )
+            marketability_gap = pd.to_numeric(
+                frame["special_marketability_tick_gap"], errors="coerce"
             )
             if (
                 marketability.loc[special].isna().any()
                 or not marketability.loc[special].map(math.isfinite).all()
                 or not marketability.loc[special].gt(0.0).all()
                 or not marketability.loc[special].le(1.0).all()
+                or marketability_gap.loc[special].isna().any()
+                or not marketability_gap.loc[special].map(math.isfinite).all()
+                or not marketability_gap.loc[special].ge(0.0).all()
             ):
                 failures.append(f"{path}: special marketability is unobservable")
+            if (
+                not frame["candidate_accepted_before_overlap"].astype(bool).all()
+                or not frame["overlap_accepted"].astype(bool).all()
+            ):
+                failures.append(f"{path}: accepted candidate contract failed")
     return rows, failures
 
 
@@ -357,20 +405,29 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
         failures.append("run result is not completed")
     if result.get("study_config_sha256") != _sha256(config):
         failures.append("study config SHA-256 mismatch")
-    if result.get("pair_schema") != "pair_candidates_v4":
-        failures.append("result pair schema is not pair_candidates_v4")
+    if result.get("pair_schema") != PAIR_SCHEMA_VERSION:
+        failures.append(
+            f"result pair schema is not {PAIR_SCHEMA_VERSION}"
+        )
     if result.get("pair_candidate_window_events", "missing") is not None:
         failures.append("pair event cap must be null")
-    candidate_gate = result.get("candidate_gate", {})
-    if not isinstance(candidate_gate, Mapping):
-        failures.append("candidate gate result is missing")
-        candidate_gate = {}
-    quantity = float(candidate_gate.get("quantity_gate_fraction", -1))
-    price = float(candidate_gate.get("limit_price_gate_ticks", -1))
-    if (quantity, price) != (1.0, 10.0):
-        failures.append("canary must use sweep upper bounds Xq=1/Xp=10")
-    if candidate_gate.get("calibration_sweep_only") is not True:
-        failures.append("canary is not marked calibration_sweep_only")
+    candidate_policy = result.get("candidate_policy", {})
+    if not isinstance(candidate_policy, Mapping):
+        failures.append("candidate policy result is missing")
+        candidate_policy = {}
+    quantity = float(
+        candidate_policy.get("quantity_gate_fraction", -1)
+    )
+    policy_hash = str(candidate_policy.get("policy_hash", ""))
+    if (
+        candidate_policy.get("schema_version") != POLICY_SCHEMA_VERSION
+        or quantity != QUANTITY_GATE_FRACTION
+        or candidate_policy.get("ordinary_price_hard_gate") is not False
+        or candidate_policy.get("price_semantics_version")
+        != PRICE_SEMANTICS_VERSION
+        or len(policy_hash) != 64
+    ):
+        failures.append("canary fixed candidate policy identity mismatch")
     files, storage_mode = _candidate_files(root / "algobench")
     if not files:
         failures.append("canary has no candidate evidence files")
@@ -379,7 +436,6 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
         pair_rows, pair_failures = _validate_pairs(
             files,
             quantity_limit=quantity,
-            price_limit=price,
             storage_mode=storage_mode,
         )
         failures.extend(pair_failures)
@@ -446,7 +502,7 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
     elif frozen_hash is not None:
         failures.append("unexpected frozen parameters hash")
     payload = {
-        "schema_version": "intraday_candidate_gate_canary_validation_v1",
+        "schema_version": "intraday_fixed_policy_canary_validation_v1",
         "status": "pass" if not failures else "fail",
         "output_root": str(root),
         "study_config": str(config),
@@ -459,12 +515,22 @@ def validate(output_root: Path, study_config: Path) -> dict[str, Any]:
             "pair_abs_delta_t_lte_3s": not any("abs_delta_t" in value for value in failures),
             "pair_events_before_0933": not any("09:33" in value for value in failures),
             "pair_event_cap_null": result.get("pair_candidate_window_events", "missing") is None,
-            "ordinary_xp": not any("ordinary Xp" in value for value in failures),
-            "dual_quantity_reference": not any("quantity gate" in value for value in failures),
+            "ordinary_price_continuous": not any(
+                "continuous price" in value
+                or "hard gate" in value
+                for value in failures
+            ),
+            "fixed_quantity_policy": not any(
+                "fixed quantity" in value for value in failures
+            ),
             "special_marketability": not any("marketability" in value for value in failures),
             "response_window": not any("response" in value for value in failures),
             "placebo_absent": not any("placebo" in value for value in failures),
-            "pair_schema_v4": result.get("pair_schema") == "pair_candidates_v4",
+            "pair_schema_v5": result.get("pair_schema")
+            == PAIR_SCHEMA_VERSION,
+            "candidate_policy_identity": not any(
+                "candidate policy" in value for value in failures
+            ),
             "candidate_evidence_reconciled": not any(
                 "candidate evidence" in value
                 or "candidate rows" in value

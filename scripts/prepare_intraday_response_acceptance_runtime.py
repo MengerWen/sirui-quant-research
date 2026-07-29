@@ -320,7 +320,7 @@ def _validate_source(
         no_label = identity.get("no_label_audit")
         run_contract = identity.get("run_contract")
         if (
-            identity.get("task") != "five_day_calibration"
+            identity.get("task") != "five_day_kernel_calibration"
             or identity.get("status") != "completed"
             or identity.get("business_status") != "completed"
             or identity.get("acceptance_status") != "passed"
@@ -332,7 +332,7 @@ def _validate_source(
             or no_label.get("confirmed") is not True
             or not isinstance(run_contract, Mapping)
             or run_contract.get("factor_window_id") != WINDOW_ID
-            or run_contract.get("pair_schema") != "pair_candidates_v4"
+            or run_contract.get("pair_schema") != "pair_candidates_v5"
             or not isinstance(guard, Mapping)
             or guard.get("exit_code") != 0
             or run_manifest.get("business_revision") != source_revision
@@ -509,18 +509,34 @@ def _run_parameter_build(
             source,
             window_spec=window,
         )
+        provenance = source_document.get("provenance")
+        if not isinstance(provenance, Mapping):
+            raise ValueError("frozen parameter provenance is missing")
         expected_binding = {
-            "schema_version": "intraday_candidate_gate_binding_v2",
+            "schema_version": "intraday_fixed_candidate_policy_binding_v1",
             "status": "frozen",
-            "calibration_revision": source_document.get("revision"),
-            "approved_quantity_gate_fraction": (
+            "calibration_revision": source_document.get(
+                "calibration_business_revision"
+            ),
+            "quantity_gate_fraction": (
                 bundle.gate.quantity_gate_fraction
             ),
-            "approved_limit_price_gate_ticks": (
-                bundle.gate.limit_price_gate_ticks
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": (
+                "continuous_price_no_hard_gate_v1"
+            ),
+            "candidate_policy_hash": source_document.get(
+                "candidate_policy_hash"
+            ),
+            "fixed_policy_report_sha256": provenance.get(
+                "fixed_policy_report_sha256"
+            ),
+            "kernel_scale_report_sha256": provenance.get(
+                "kernel_scale_report_sha256"
             ),
             "candidate_hash": bundle.candidate_hash,
-            "frozen_parameters_sha256": bundle.bundle_sha256,
+            "frozen_parameters_sha256": file_sha256(source),
+            "bundle_sha256": bundle.bundle_sha256,
         }
         mismatches = {
             key: (expected, binding.get(key))
@@ -553,7 +569,8 @@ def _run_parameter_build(
             "factor_window_spec_hash": window.spec_hash,
             "source_frozen_parameters": {
                 "path": str(source),
-                "sha256": bundle.bundle_sha256,
+                "sha256": file_sha256(source),
+                "bundle_content_sha256": bundle.bundle_sha256,
                 "calibration_revision": source_document.get("revision"),
                 "candidate_hash": bundle.candidate_hash,
             },

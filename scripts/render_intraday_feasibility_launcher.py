@@ -19,6 +19,8 @@ TASK_NAMES = (
     "canary",
     "single_day_sweep",
     "five_day_calibration",
+    "single_day_fixed_policy",
+    "five_day_kernel_calibration",
     "frozen_single_day",
     "evaluation_smoke",
     "evaluation_full",
@@ -256,6 +258,22 @@ if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
   set -e
   if [[ "$HOT_CLEANUP_EXIT_CODE" -ne 0 ]]; then
     BUSINESS_EXIT_CODE="$HOT_CLEANUP_EXIT_CODE"
+  fi
+fi
+
+if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]] && \
+   [[ "$TASK_NAME" = single_day_fixed_policy || \
+      "$TASK_NAME" = five_day_kernel_calibration ]]; then
+  set +e
+  python scripts/build_fixed_candidate_policy_report.py \
+    --output-root "$OUTPUT_ROOT" \
+    --guard-pointer "$GUARD_POINTER" \
+    --json-output "$OUTPUT_ROOT/fixed_candidate_policy_report.json" \
+    --report-output "$OUTPUT_ROOT/fixed_candidate_policy_report.md"
+  REPORT_EXIT_CODE="$?"
+  set -e
+  if [[ "$REPORT_EXIT_CODE" -ne 0 ]]; then
+    BUSINESS_EXIT_CODE="$REPORT_EXIT_CODE"
   fi
 fi
 

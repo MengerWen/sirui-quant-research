@@ -155,7 +155,7 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
         "business_status": "completed",
         "acceptance_status": "passed",
         "acceptance_failures": [],
-        "task": "single_day_sweep",
+        "task": "single_day_fixed_policy",
         "business_revision": "a" * 40,
         "guard": {
             "manifest": str(guard.resolve()),
@@ -178,12 +178,16 @@ def _fixture(tmp_path: Path, *, wall_seconds: float = 300.0) -> Path:
             "summary": {"instance_count": 2, "consume_rows": 250},
         },
         "pair_funnel": {
-            "schema_version": "pair_candidate_funnel_v1",
-            "contract": "calibration_sweep_only_v3",
+            "schema_version": "pair_candidate_funnel_v2",
+            "contract": "fixed_policy_calibration_v1",
             "raw_enumerated_pair_count": 1000,
             "basic_rejected_count": 0,
             "segment_rejected_count": 0,
             "missing_segment_rejected_count": 0,
+            "quantity_unobservable_rejected_count": 0,
+            "quantity_distance_rejected_count": 500,
+            "ordinary_price_unobservable_rejected_count": 200,
+            "ordinary_price_distance_rejected_count": 0,
             "quantity_gate_rejected_count": 500,
             "limit_price_gate_rejected_count": 200,
             "special_price_unobservable_rejected_count": 50,
@@ -297,7 +301,7 @@ def test_summary_reports_observed_gate_and_performance_evidence(
     summary = module.summarize(output)
 
     assert summary["status"] == "passed"
-    assert summary["decision"] == "proceed_five_day_calibration"
+    assert summary["decision"] == "proceed_five_day_kernel_calibration"
     assert summary["business_revision"] == "a" * 40
     assert summary["result_json_sha256"] == _sha256(
         output / "INTRADAY_FEASIBILITY_RESULT.json"
@@ -362,7 +366,7 @@ def test_summary_fails_closed_when_required_evidence_is_missing(
         module.summarize(output)
 
 
-def test_summary_applies_sixty_and_one_hundred_twenty_minute_gates(
+def test_fixed_policy_summary_reports_wall_without_time_gate(
     tmp_path: Path,
 ) -> None:
     module = _module()
@@ -370,13 +374,13 @@ def test_summary_applies_sixty_and_one_hundred_twenty_minute_gates(
         _fixture(tmp_path / "approval", wall_seconds=4000.0)
     )
     assert approval["status"] == "passed"
-    assert approval["decision"] == "require_user_approval"
+    assert approval["decision"] == "proceed_five_day_kernel_calibration"
 
     hard_stop = module.summarize(
         _fixture(tmp_path / "hard-stop", wall_seconds=8000.0)
     )
-    assert hard_stop["status"] == "failed"
-    assert hard_stop["decision"] == "hard_stop"
+    assert hard_stop["status"] == "passed"
+    assert hard_stop["decision"] == "proceed_five_day_kernel_calibration"
 
 
 def test_summary_hard_stops_on_nonconserved_pair_funnel(

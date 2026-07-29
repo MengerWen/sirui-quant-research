@@ -174,6 +174,7 @@ def freeze_parameters(
         },
         "quote_tick_evidence": dict(policy["quote_tick_evidence"]),
         "provenance": {
+            "candidate_root": str(candidate_path),
             "fixed_policy_report_sha256": _sha256(policy_path),
             "kernel_scale_report_sha256": _sha256(scale_path),
             "policy_candidate_fingerprint_sha256": policy_candidate_hash,

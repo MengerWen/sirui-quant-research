@@ -86,6 +86,31 @@ def test_renderer_is_exact_guarded_and_shell_safe() -> None:
     assert "__BUSINESS_REVISION__" not in rendered
 
 
+def test_renderer_registers_fixed_policy_tasks_and_report_finalizer() -> None:
+    module = _module()
+
+    assert "single_day_fixed_policy" in module.TASK_NAMES
+    assert "five_day_kernel_calibration" in module.TASK_NAMES
+    contract = module.LauncherContract(
+        task_name="single_day_fixed_policy",
+        business_revision="a" * 40,
+        server_repo_path="/repo",
+        output_root="/out",
+        persistent_scratch_root="/persist",
+        hot_scratch_root="/hot",
+        study_config="study.yaml",
+        start="2026-03-25",
+        end="2026-03-25",
+        mode="sufficient_stream",
+        build_labels=False,
+    )
+    rendered = module.render_launcher(contract)
+
+    assert "build_fixed_candidate_policy_report.py" in rendered
+    assert "--guard-pointer \"$GUARD_POINTER\"" in rendered
+    assert "$OUTPUT_ROOT/fixed_candidate_policy_report.json" in rendered
+
+
 def test_renderer_rejects_non_exact_revision_and_missing_canary_manifest() -> None:
     module = _module()
     values = dict(

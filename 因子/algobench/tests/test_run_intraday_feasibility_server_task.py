@@ -15,6 +15,8 @@ TASKS = (
     "canary",
     "single_day_sweep",
     "five_day_calibration",
+    "single_day_fixed_policy",
+    "five_day_kernel_calibration",
     "frozen_single_day",
     "evaluation_smoke",
     "evaluation_full",
@@ -39,6 +41,7 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert 'die "evaluation_smoke requires exactly one day"' in text
     assert 'die "evaluation_smoke requires --build-labels"' in text
     assert 'die "evaluation_smoke requires a canary manifest"' in text
+    assert "evaluation_smoke canary manifest identity mismatch" in text
     assert 'die "frozen_single_day date is frozen"' in text
     assert 'die "frozen_single_day cannot build labels"' in text
     assert "local response_mode=fused_scan" in text
@@ -67,6 +70,17 @@ def test_wrapper_has_valid_shell_and_all_task_routes() -> None:
     assert "--resume) die" in text
     assert "--no-resume" in text
     assert "run_guarded.py" not in text
+    assert (
+        'if [[ "$TASK" = five_day_calibration ]]; then'
+        in text
+    )
+    assert "--selection-dates 2026-03-23,2026-03-24,2026-03-25" in text
+    assert "--stability-dates 2026-03-26,2026-03-27" in text
+    fixed_branch = text.split(
+        'if [[ "$TASK" = five_day_calibration ]]; then', 1
+    )[1].split("    fi", 1)[0].split("    else", 1)[1]
+    assert "--quantity-grid" not in fixed_branch
+    assert "--price-grid" not in fixed_branch
 
 
 def _base(root: Path) -> list[str]:

@@ -47,7 +47,11 @@ def _calibration_telemetry() -> list[dict[str, object]]:
             "pair_candidate_segment_rejected_count": 50,
             "pair_candidate_missing_segment_rejected_count": 25,
             "pair_qty_gate_rejected_count": 300,
-            "pair_limit_price_gate_rejected_count": 200,
+            "pair_limit_price_gate_rejected_count": 0,
+            "pair_quantity_unobservable_rejected_count": 50,
+            "pair_quantity_distance_rejected_count": 250,
+            "pair_ordinary_price_unobservable_rejected_count": 200,
+            "pair_ordinary_price_distance_rejected_count": 0,
             "pair_special_price_unobservable_rejected_count": 75,
             "pair_gate_accepted_count": 250,
             "pair_candidate_overlap_checked_count": 250,
@@ -59,14 +63,16 @@ def _calibration_telemetry() -> list[dict[str, object]]:
             },
         }
     row["pair_candidate_funnel"] = {
-        "schema_version": "pair_candidate_funnel_v1",
-        "contract": "calibration_sweep_only_v3",
+        "schema_version": "pair_candidate_funnel_v2",
+        "contract": "fixed_policy_calibration_v1",
         "raw_enumerated_pair_count": 1000,
         "basic_rejected_count": 100,
         "segment_rejected_count": 50,
         "missing_segment_rejected_count": 25,
-        "quantity_gate_rejected_count": 300,
-        "limit_price_gate_rejected_count": 200,
+        "quantity_unobservable_rejected_count": 50,
+        "quantity_distance_rejected_count": 250,
+        "ordinary_price_unobservable_rejected_count": 200,
+        "ordinary_price_distance_rejected_count": 0,
         "special_price_unobservable_rejected_count": 75,
         "gate_accepted_count": 250,
         "overlap_checked_count": 250,
@@ -214,7 +220,7 @@ def test_calibration_v3_funnel_uses_real_upstream_counters() -> None:
     funnel, failures = module._calibration_v3_funnel(telemetry, sinks)
 
     assert failures == []
-    assert funnel["contract"] == "calibration_sweep_only_v3"
+    assert funnel["contract"] == "fixed_policy_calibration_v1"
     assert funnel["raw_enumerated_pair_count"] == 1000
     assert funnel["overlap_checked_count"] == 250
     assert funnel["overlap_rejected_count"] == 10
@@ -247,7 +253,7 @@ def test_evaluation_funnel_uses_reported_sink_inventory() -> None:
     row["pair_sink_telemetry"] = {
         "summary": {"instance_count": 3, "consume_rows": 240}
     }
-    row["pair_candidate_funnel"]["contract"] = "evaluation_v3"
+    row["pair_candidate_funnel"]["contract"] = "fixed_policy_evaluation_v1"
     row["pair_candidate_funnel"]["required_sinks"] = ["summary"]
     row["pair_candidate_funnel"]["sink_consumed_rows"] = {"summary": 240}
     sinks = module._aggregate_sink_telemetry(telemetry)
@@ -259,7 +265,7 @@ def test_evaluation_funnel_uses_reported_sink_inventory() -> None:
     )
 
     assert failures == []
-    assert funnel["contract"] == "evaluation_v3"
+    assert funnel["contract"] == "fixed_policy_evaluation_v1"
     assert funnel["required_sinks"] == ["summary"]
     assert funnel["sink_consumed_rows"] == {"summary": 240}
 

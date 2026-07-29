@@ -49,7 +49,7 @@ REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_intraday.yaml"
 FEASIBILITY_REGISTRY = (
     REPO_ROOT
     / "PLAN"
-    / "factor_preregister_2026q2_intraday_feasibility_v3.yaml"
+    / "factor_preregister_2026q2_intraday_feasibility_v4.yaml"
 )
 
 
@@ -263,28 +263,51 @@ def _write_frozen_gate_bundle(
     gate = CandidateGateConfig(
         pair_horizon_seconds=3.0,
         event_horizon=None,
-        quantity_gate_fraction=0.3,
-        limit_price_gate_ticks=0,
+        quantity_gate_fraction=0.10,
+        limit_price_gate_ticks=None,
         response_lookback_seconds=1.0,
     )
     candidate_hash = "a" * 64
     payload = {
-        "schema_version": "formal_kernel_params_intraday_gate_v3",
-        "study_id": "formal_logic_intraday_feasibility_2026q2_v3",
-        "pair_schema": "pair_candidates_v4",
-        "candidate_gate_schema": "candidate_gate_calibration_v2",
+        "schema_version": (
+            "formal_kernel_params_intraday_fixed_policy_v1"
+        ),
+        "runtime_binding_schema_version": (
+            "intraday_fixed_candidate_policy_binding_v1"
+        ),
+        "study_id": "formal_logic_intraday_feasibility_2026q2_v4",
+        "pair_schema": "pair_candidates_v5",
+        "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+        "candidate_policy_hash": (
+            "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72"
+            "f9d8406c591a2ead"
+        ),
         "price_unit_semantics": "normalized_quote_tick_v1",
-        "quote_metadata_hashes": ["d" * 64],
-        "quote_tick_source_identities": [{"quote_metadata_hash": "d" * 64}],
+        "price_semantics_version": "continuous_price_no_hard_gate_v1",
+        "quantity_gate_fraction": 0.10,
+        "ordinary_price_hard_gate": False,
+        "quote_tick_evidence": {
+            "quote_metadata_hash": "d" * 64,
+            "sha256": "e" * 64,
+        },
         "factor_window_id": window.window_id,
         "factor_window_token": window.output_token,
         "factor_window_spec_hash": window.spec_hash,
+        "calibration_business_revision": "b" * 40,
         "revision": "b" * 40,
-        "candidate_gate": {
+        "candidate_policy": {
+            "schema_version": "fixed_candidate_policy_v1",
+            "policy_hash": (
+                "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72"
+                "f9d8406c591a2ead"
+            ),
             "pair_candidate_window_seconds": 3.0,
             "pair_candidate_window_events": None,
-            "quantity_gate_fraction": 0.3,
-            "limit_price_gate_ticks": 0,
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": (
+                "continuous_price_no_hard_gate_v1"
+            ),
             "response_lookback_seconds": 1.0,
         },
         "candidate_gate_config_hash": gate.config_hash,
@@ -300,8 +323,20 @@ def _write_frozen_gate_bundle(
             "return_labels_read": False,
             "placebo_read": False,
         },
-        "provenance": {"candidate_hash": candidate_hash},
+        "provenance": {
+            "kernel_candidate_hash": candidate_hash,
+            "fixed_policy_report_sha256": "f" * 64,
+            "kernel_scale_report_sha256": "1" * 64,
+        },
     }
+    payload["bundle_content_sha256"] = hashlib.sha256(
+        json.dumps(
+            payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
     path.write_text(
         yaml.safe_dump(payload, sort_keys=False),
         encoding="utf-8",
@@ -328,14 +363,25 @@ def test_parameter_build_copies_approved_frozen_gate_bundle(
             {
                 "frozen_parameter_binding": {
                     "schema_version": (
-                        "intraday_candidate_gate_binding_v2"
+                        "intraday_fixed_candidate_policy_binding_v1"
                     ),
                     "status": "frozen",
-                    "calibration_revision": payload["revision"],
-                    "approved_quantity_gate_fraction": 0.3,
-                    "approved_limit_price_gate_ticks": 0,
+                    "calibration_revision": payload[
+                        "calibration_business_revision"
+                    ],
+                    "quantity_gate_fraction": 0.10,
+                    "ordinary_price_hard_gate": False,
+                    "price_semantics_version": (
+                        "continuous_price_no_hard_gate_v1"
+                    ),
+                    "candidate_policy_hash": payload[
+                        "candidate_policy_hash"
+                    ],
+                    "fixed_policy_report_sha256": "f" * 64,
+                    "kernel_scale_report_sha256": "1" * 64,
                     "candidate_hash": candidate_hash,
                     "frozen_parameters_sha256": digest,
+                    "bundle_sha256": payload["bundle_content_sha256"],
                 }
             },
             sort_keys=False,
@@ -396,14 +442,25 @@ def test_parameter_build_rejects_unbound_frozen_gate_bundle(
             {
                 "frozen_parameter_binding": {
                     "schema_version": (
-                        "intraday_candidate_gate_binding_v2"
+                        "intraday_fixed_candidate_policy_binding_v1"
                     ),
                     "status": "frozen",
-                    "calibration_revision": payload["revision"],
-                    "approved_quantity_gate_fraction": 0.2,
-                    "approved_limit_price_gate_ticks": 0,
+                    "calibration_revision": payload[
+                        "calibration_business_revision"
+                    ],
+                    "quantity_gate_fraction": 0.2,
+                    "ordinary_price_hard_gate": False,
+                    "price_semantics_version": (
+                        "continuous_price_no_hard_gate_v1"
+                    ),
+                    "candidate_policy_hash": payload[
+                        "candidate_policy_hash"
+                    ],
+                    "fixed_policy_report_sha256": "f" * 64,
+                    "kernel_scale_report_sha256": "1" * 64,
                     "candidate_hash": candidate_hash,
                     "frozen_parameters_sha256": _sha256(frozen),
+                    "bundle_sha256": payload["bundle_content_sha256"],
                 }
             },
             sort_keys=False,
@@ -606,7 +663,7 @@ def test_runtime_bundle_reads_committed_source_without_copying_day_buckets(
     } == source_inventory_before
 
 
-def test_runtime_accepts_passed_v3_feasibility_calibration_source(
+def test_runtime_accepts_passed_fixed_policy_calibration_source(
     tmp_path: Path,
 ) -> None:
     module = _load_module()
@@ -632,7 +689,7 @@ def test_runtime_accepts_passed_v3_feasibility_calibration_source(
     (run_root / "INTRADAY_FEASIBILITY_RESULT.json").write_text(
         json.dumps(
             {
-                "task": "five_day_calibration",
+                "task": "five_day_kernel_calibration",
                 "status": "completed",
                 "business_status": "completed",
                 "acceptance_status": "passed",
@@ -642,7 +699,7 @@ def test_runtime_accepts_passed_v3_feasibility_calibration_source(
                 "no_label_audit": {"confirmed": True},
                 "run_contract": {
                     "factor_window_id": "open3m_v1",
-                    "pair_schema": "pair_candidates_v4",
+                    "pair_schema": "pair_candidates_v5",
                 },
                 "guard": {"exit_code": 0},
             }

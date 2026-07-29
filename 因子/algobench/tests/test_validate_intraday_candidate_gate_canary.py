@@ -40,18 +40,28 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
             "replacement_submit_ts": pd.to_datetime(
                 ["2026-03-25 09:31:02", "2026-03-25 09:32:01"]
             ),
-            "qty_gate_distance_fraction": [0.2, 0.5],
-            "qty_reference_selected": ["cancelled", "residual"],
+            "candidate_policy_schema_version": [
+                "fixed_candidate_policy_v1",
+                "fixed_candidate_policy_v1",
+            ],
+            "candidate_policy_hash": ["a" * 64, "a" * 64],
+            "quantity_gate_fraction": [0.10, 0.10],
+            "quantity_distance_fraction": [0.02, 0.08],
+            "quantity_selected_source": ["cancelled", "residual"],
             "price_gate_lane": ["limit_tick", "special_or_marketable"],
-            "price_gate_distance_ticks": [2.0, float("nan")],
+            "ordinary_price_distance_ticks": [12.0, float("nan")],
+            "special_marketability_tick_gap": [float("nan"), 2.0],
             "replacement_marketability": [float("nan"), 0.8],
+            "price_hard_gate_applied": [False, False],
+            "candidate_accepted_before_overlap": [True, True],
+            "overlap_accepted": [True, True],
             "abs_delta_t_seconds": [2.0, 1.0],
         }
     )
     component = pair / "components.parquet"
     frame.to_parquet(component, index=False)
     (pair / "manifest.json").write_text(
-        json.dumps({"artifact_schema_version": "pair_candidates_v4"}),
+        json.dumps({"artifact_schema_version": "pair_candidates_v5"}),
         encoding="utf-8",
     )
     audit = pd.DataFrame(
@@ -74,12 +84,16 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
         "study_config_sha256": __import__("hashlib").sha256(
             study.read_bytes()
         ).hexdigest(),
-        "pair_schema": "pair_candidates_v4",
+        "pair_schema": "pair_candidates_v5",
         "pair_candidate_window_events": None,
-        "candidate_gate": {
-            "quantity_gate_fraction": 1.0,
-            "limit_price_gate_ticks": 10,
-            "calibration_sweep_only": True,
+        "candidate_policy": {
+            "schema_version": "fixed_candidate_policy_v1",
+            "policy_hash": "a" * 64,
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": (
+                "continuous_price_no_hard_gate_v1"
+            ),
         },
         "response_window": {
             "lookback_seconds": [1.0],
@@ -101,7 +115,9 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
     return output, study, component
 
 
-def test_validator_accepts_valid_v3_gate_and_response_canary(tmp_path: Path) -> None:
+def test_validator_accepts_valid_fixed_policy_response_canary(
+    tmp_path: Path,
+) -> None:
     module = _module()
     assert module.CANARY_MAX_PAIR_ROWS == 10_000_000
     assert module.CANARY_MAX_PAIR_BYTES == 536_870_912
@@ -142,10 +158,13 @@ def test_validator_accepts_committed_projected_gate_day_buckets(
     )
     projected.parent.mkdir(parents=True)
     identity = {
-        "source_pair_schema_version": "pair_candidates_v4",
-        "source_pair_fingerprint_version": "pair_candidate_fingerprint_v4",
-        "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v4",
+        "source_pair_schema_version": "pair_candidates_v5",
+        "source_pair_fingerprint_version": "pair_candidate_fingerprint_v5",
+        "pair_candidate_fingerprint_version": "pair_candidate_fingerprint_v5",
         "price_unit_semantics": "normalized_quote_tick_v1",
+        "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+        "price_semantics_version": "continuous_price_no_hard_gate_v1",
+        "ordinary_price_hard_gate": False,
         "quote_metadata_hash": "a" * 64,
         "quote_rule_sha256": "b" * 64,
         "return_labels_read": False,
@@ -210,7 +229,7 @@ def test_validator_accepts_committed_projected_gate_day_buckets(
     )
 
 
-def test_validator_derives_abs_delta_from_real_v3_timestamp_columns(
+def test_validator_derives_abs_delta_from_fixed_policy_timestamp_columns(
     tmp_path: Path,
 ) -> None:
     module = _module()

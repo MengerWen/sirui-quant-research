@@ -288,6 +288,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", required=True)
     parser.add_argument("--result")
+    parser.add_argument("--guard-pointer")
     parser.add_argument("--json-output", required=True)
     parser.add_argument("--report-output", required=True)
     args = parser.parse_args(argv)
@@ -298,6 +299,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             raw_resources = result.get("resource_evidence")
             if not isinstance(raw_resources, Mapping):
                 raw_resources = result.get("guard")
+            if isinstance(raw_resources, Mapping):
+                resources = raw_resources
+        elif args.guard_pointer:
+            pointer = Path(args.guard_pointer).expanduser().resolve()
+            manifest_path = Path(
+                pointer.read_text(encoding="utf-8").strip()
+            ).expanduser().resolve()
+            guard = _json(manifest_path)
+            raw_resources = guard.get("resource_evidence")
             if isinstance(raw_resources, Mapping):
                 resources = raw_resources
         report = build_fixed_candidate_policy_report(

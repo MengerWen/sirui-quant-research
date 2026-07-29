@@ -54,6 +54,7 @@ done
 
 case "$TASK" in
   canary_select|canary|single_day_sweep|five_day_calibration|\
+  single_day_fixed_policy|five_day_kernel_calibration|\
   frozen_single_day|evaluation_smoke|evaluation_full) ;;
   *) die "unknown task: $TASK" ;;
 esac
@@ -287,11 +288,16 @@ payload = yaml.safe_load(path.read_text(encoding="utf-8"))
 if not isinstance(payload, dict):
     raise SystemExit("frozen parameter payload must be a mapping")
 candidate = Path(payload["provenance"]["candidate_root"]).resolve()
-source = next(
-    (parent.parent for parent in (candidate, *candidate.parents)
-     if parent.name == "derived_day_buckets"),
-    None,
-)
+if (candidate / "algobench" / "derived_day_buckets").is_dir():
+    source = candidate / "algobench"
+elif (candidate / "derived_day_buckets").is_dir():
+    source = candidate
+else:
+    source = next(
+        (parent.parent for parent in (candidate, *candidate.parents)
+         if parent.name == "derived_day_buckets"),
+        None,
+    )
 if source is None or not source.is_dir():
     raise SystemExit("cannot resolve Task 15 algobench source root")
 revision = str(payload.get("revision", ""))
@@ -485,38 +491,39 @@ PY
       --canary-debug-max-bytes 536870912 \
       --codes "$CANARY_CODES"
     ;;
-  single_day_sweep)
+  single_day_sweep|single_day_fixed_policy)
     [[ "$MODE" = sufficient_stream ]] ||
-      die "single_day_sweep requires sufficient_stream"
+      die "$TASK requires sufficient_stream"
     [[ "$START_DATE" = "$END_DATE" ]] ||
-      die "single_day_sweep requires exactly one day"
+      die "$TASK requires exactly one day"
     [[ "$BUILD_LABELS" = false ]] ||
-      die "single_day_sweep cannot build labels"
+      die "$TASK cannot build labels"
     run_panel calibration sufficient stream
     ;;
-  five_day_calibration)
+  five_day_calibration|five_day_kernel_calibration)
     [[ "$MODE" = sufficient_stream ]] ||
-      die "five_day_calibration requires sufficient_stream"
+      die "$TASK requires sufficient_stream"
     [[ "$START_DATE" = 2026-03-23 && "$END_DATE" = 2026-03-27 ]] ||
-      die "five_day_calibration dates are frozen"
+      die "$TASK dates are frozen"
     [[ "$BUILD_LABELS" = false ]] ||
-      die "five_day_calibration cannot build labels"
+      die "$TASK cannot build labels"
     run_panel calibration sufficient stream
     prepare_calibration_runtime_inputs
-    GATE_REPORT_ROOT="$ALGOBENCH_ROOT/candidate_gate_calibration/candidate_gate_calibration_v2"
-    python scripts/calibrate_candidate_gates.py \
-      --study-config "$STUDY_CONFIG" \
-      --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
-      --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
-      --stability-dates 2026-03-26,2026-03-27 \
-      --quantity-grid 0.05,0.10,0.20,0.30,0.50,1.00 \
-      --price-grid 0,1,2,3,5,10 \
-      --output-root "$GATE_REPORT_ROOT" \
-      --report-output "$GATE_REPORT_ROOT/candidate_gate_report.md" \
-      --matrix-output "$GATE_REPORT_ROOT/candidate_gate_matrix.parquet" \
-      --json-output "$GATE_REPORT_ROOT/candidate_gate_summary.json"
-    read -r APPROVED_XQ APPROVED_XP < <(
-      python - "$GATE_REPORT_ROOT/candidate_gate_summary.json" <<'PY'
+    if [[ "$TASK" = five_day_calibration ]]; then
+      GATE_REPORT_ROOT="$ALGOBENCH_ROOT/candidate_gate_calibration/candidate_gate_calibration_v2"
+      python scripts/calibrate_candidate_gates.py \
+        --study-config "$STUDY_CONFIG" \
+        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+        --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
+        --stability-dates 2026-03-26,2026-03-27 \
+        --quantity-grid 0.05,0.10,0.20,0.30,0.50,1.00 \
+        --price-grid 0,1,2,3,5,10 \
+        --output-root "$GATE_REPORT_ROOT" \
+        --report-output "$GATE_REPORT_ROOT/candidate_gate_report.md" \
+        --matrix-output "$GATE_REPORT_ROOT/candidate_gate_matrix.parquet" \
+        --json-output "$GATE_REPORT_ROOT/candidate_gate_summary.json"
+      read -r APPROVED_XQ APPROVED_XP < <(
+        python - "$GATE_REPORT_ROOT/candidate_gate_summary.json" <<'PY'
 import json
 import sys
 
@@ -528,14 +535,22 @@ print(
     payload["recommended_limit_price_gate_ticks"],
 )
 PY
-    )
-    python scripts/calibrate_kernel_scales.py \
-      --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
-      --quantity-gate-fraction "$APPROVED_XQ" \
-      --limit-price-gate-ticks "$APPROVED_XP" \
-      --calibration-dates 2026-03-23,2026-03-24,2026-03-25,2026-03-26,2026-03-27 \
-      --json-output "$GATE_REPORT_ROOT/kernel_scale_summary.json" \
-      --report-output "$GATE_REPORT_ROOT/kernel_scale_report.md"
+      )
+      python scripts/calibrate_kernel_scales.py \
+        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+        --quantity-gate-fraction "$APPROVED_XQ" \
+        --limit-price-gate-ticks "$APPROVED_XP" \
+        --calibration-dates 2026-03-23,2026-03-24,2026-03-25,2026-03-26,2026-03-27 \
+        --json-output "$GATE_REPORT_ROOT/kernel_scale_summary.json" \
+        --report-output "$GATE_REPORT_ROOT/kernel_scale_report.md"
+    else
+      python scripts/calibrate_kernel_scales.py \
+        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+        --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
+        --stability-dates 2026-03-26,2026-03-27 \
+        --json-output "$OUTPUT_ROOT/kernel_scales.json" \
+        --report-output "$OUTPUT_ROOT/kernel_scales.md"
+    fi
     ;;
   frozen_single_day)
     [[ "$MODE" = sufficient_stream ]] ||
@@ -566,12 +581,18 @@ PY
       die "evaluation_smoke requires --build-labels"
     [[ -f "$CANARY_MANIFEST" ]] ||
       die "evaluation_smoke requires a canary manifest"
-    CANARY_CODES="$(python - "$CANARY_MANIFEST" <<'PY'
+    CANARY_CODES="$(python - \
+      "$CANARY_MANIFEST" "$BUSINESS_REVISION" "$START_DATE" <<'PY'
 import json, sys
 payload = json.load(open(sys.argv[1], encoding="utf-8"))
 codes = payload.get("selected_codes")
 if payload.get("status") != "complete":
     raise SystemExit("evaluation_smoke canary manifest is incomplete")
+if (
+    payload.get("business_revision") != sys.argv[2]
+    or payload.get("date") != sys.argv[3]
+):
+    raise SystemExit("evaluation_smoke canary manifest identity mismatch")
 if not isinstance(codes, list) or len(codes) != 3 or len(set(codes)) != 3:
     raise SystemExit("evaluation_smoke canary manifest must contain three distinct codes")
 print(",".join(codes))

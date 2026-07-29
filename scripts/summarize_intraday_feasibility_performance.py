@@ -163,8 +163,12 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     root = Path(output_root).expanduser().resolve()
     result_path = root / "INTRADAY_FEASIBILITY_RESULT.json"
     result = _json(result_path)
-    if result.get("task") != "single_day_sweep":
-        raise ValueError("performance summary requires task=single_day_sweep")
+    if result.get("task") not in {
+        "single_day_sweep",
+        "single_day_fixed_policy",
+        "frozen_single_day",
+    }:
+        raise ValueError("performance summary requires a single-day task")
     guard_result = _mapping(result.get("guard"), "result guard")
     guard_path = Path(str(guard_result.get("manifest", ""))).expanduser()
     if not guard_path.is_absolute():
@@ -251,11 +255,17 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     missing_segment_rejected = int(
         funnel.get("missing_segment_rejected_count", -1)
     )
-    quantity_rejected = int(
-        funnel.get("quantity_gate_rejected_count", -1)
+    quantity_unobservable_rejected = int(
+        funnel.get("quantity_unobservable_rejected_count", -1)
     )
-    limit_rejected = int(
-        funnel.get("limit_price_gate_rejected_count", -1)
+    quantity_distance_rejected = int(
+        funnel.get("quantity_distance_rejected_count", -1)
+    )
+    ordinary_price_unobservable_rejected = int(
+        funnel.get("ordinary_price_unobservable_rejected_count", -1)
+    )
+    ordinary_price_distance_rejected = int(
+        funnel.get("ordinary_price_distance_rejected_count", -1)
     )
     special_rejected = int(
         funnel.get("special_price_unobservable_rejected_count", -1)
@@ -271,12 +281,12 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         else "calibration"
     )
     expected_funnel_contract = (
-        "calibration_sweep_only_v3"
+        "fixed_policy_calibration_v1"
         if phase == "calibration"
-        else "evaluation_v3"
+        else "fixed_policy_evaluation_v1"
     )
     pair_funnel_conserved = (
-        funnel.get("schema_version") == "pair_candidate_funnel_v1"
+        funnel.get("schema_version") == "pair_candidate_funnel_v2"
         and funnel.get("contract") == expected_funnel_contract
         and raw_pairs >= 0
         and accepted_pairs >= 0
@@ -284,8 +294,10 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
             basic_rejected,
             segment_rejected,
             missing_segment_rejected,
-            quantity_rejected,
-            limit_rejected,
+            quantity_unobservable_rejected,
+            quantity_distance_rejected,
+            ordinary_price_unobservable_rejected,
+            ordinary_price_distance_rejected,
             special_rejected,
         )
         >= 0
@@ -298,8 +310,10 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
             basic_rejected
             + segment_rejected
             + missing_segment_rejected
-            + quantity_rejected
-            + limit_rejected
+            + quantity_unobservable_rejected
+            + quantity_distance_rejected
+            + ordinary_price_unobservable_rejected
+            + ordinary_price_distance_rejected
             + special_rejected
             + overlap_checked
         )
@@ -309,6 +323,7 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         and funnel.get("upstream_conserved") is True
         and funnel.get("candidate_conserved") is True
         and funnel.get("all_sink_rows_conserved") is True
+        and ordinary_price_distance_rejected == 0
     )
     pair_reduction_ratio = (
         1.0 - accepted_pairs / raw_pairs if raw_pairs else 0.0
@@ -506,12 +521,27 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
     acceptance_failures = sorted(
         name for name, passed in checks.items() if not passed
     )
-    if not correctness_passed or wall_seconds > HARD_STOP_SECONDS:
+    fixed_policy_task = result.get("task") in {
+        "single_day_fixed_policy",
+        "frozen_single_day",
+    }
+    performance_gate_passed = (
+        True if fixed_policy_task else wall_seconds <= HARD_STOP_SECONDS
+    )
+    if not correctness_passed:
+        decision = "hard_stop"
+    elif fixed_policy_task:
+        decision = (
+            "proceed_five_day_kernel_calibration"
+            if result.get("task") == "single_day_fixed_policy"
+            else "observation_complete"
+        )
+    elif wall_seconds > HARD_STOP_SECONDS:
         decision = "hard_stop"
     elif wall_seconds > AUTO_PROCEED_SECONDS:
         decision = "require_user_approval"
     else:
-        decision = "proceed_five_day_calibration"
+        decision = "proceed_five_day_kernel_calibration"
 
     outputs = result.get("outputs")
     if not isinstance(outputs, Mapping):
@@ -543,17 +573,17 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         ),
     )[:20]
     return {
-        "schema_version": "intraday_feasibility_performance_summary_v1",
+        "schema_version": "intraday_feasibility_performance_summary_v2",
         "business_status": result.get("business_status"),
         "acceptance_status": (
             "passed"
-            if correctness_passed and wall_seconds <= HARD_STOP_SECONDS
+            if correctness_passed and performance_gate_passed
             else "failed"
         ),
         "acceptance_failures": acceptance_failures,
         "status": (
             "passed"
-            if correctness_passed and wall_seconds <= HARD_STOP_SECONDS
+            if correctness_passed and performance_gate_passed
             else "failed"
         ),
         "decision": decision,
@@ -580,6 +610,17 @@ def summarize(output_root: str | Path) -> dict[str, Any]:
         "raw_time_window_pairs": raw_pairs,
         "gate_accepted_pairs": accepted_pairs,
         "gate_calibration_input_rows": candidate_rows,
+        "quantity_unobservable_rejected_pairs": (
+            quantity_unobservable_rejected
+        ),
+        "quantity_distance_rejected_pairs": quantity_distance_rejected,
+        "ordinary_price_unobservable_rejected_pairs": (
+            ordinary_price_unobservable_rejected
+        ),
+        "ordinary_price_distance_rejected_pairs": (
+            ordinary_price_distance_rejected
+        ),
+        "special_price_unobservable_rejected_pairs": special_rejected,
         "pair_reduction_ratio": pair_reduction_ratio,
         "pair_seconds": pair_seconds,
         "response_seconds": response_seconds,

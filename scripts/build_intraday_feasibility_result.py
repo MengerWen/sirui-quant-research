@@ -26,6 +26,8 @@ CALIBRATION_TASKS = {
     "canary",
     "single_day_sweep",
     "five_day_calibration",
+    "single_day_fixed_policy",
+    "five_day_kernel_calibration",
 }
 FORBIDDEN_ARTIFACT_TOKENS = ("placebo", "nonrandom", "permuted")
 RESOURCE_ENV = {
@@ -295,6 +297,92 @@ def _candidate_gate_report_evidence(
     return evidence, sorted(set(failures))
 
 
+def _fixed_policy_artifact_evidence(
+    output_root: Path,
+    *,
+    require_kernel_scales: bool,
+) -> tuple[dict[str, Any], list[str]]:
+    paths = {
+        "fixed_policy_report": output_root / "fixed_candidate_policy_report.json",
+        "kernel_scales": output_root / "kernel_scales.json",
+    }
+    evidence: dict[str, Any] = {
+        "schema_version": "fixed_policy_artifact_evidence_v1",
+        "files": {},
+    }
+    failures: list[str] = []
+    documents: dict[str, dict[str, Any]] = {}
+    for name, path in paths.items():
+        if name == "kernel_scales" and not require_kernel_scales:
+            continue
+        evidence["files"][name] = {
+            "path": str(path.resolve()),
+            "exists": path.is_file(),
+            "sha256": _sha256(path) if path.is_file() else None,
+        }
+        if not path.is_file():
+            failures.append(f"{name}_missing")
+            continue
+        try:
+            documents[name] = _json(path)
+        except (OSError, TypeError, ValueError) as exc:
+            failures.append(f"{name}_unreadable:{type(exc).__name__}")
+    policy = documents.get("fixed_policy_report")
+    if policy is not None:
+        expected = {
+            "schema_version": "fixed_candidate_policy_report_v1",
+            "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": "continuous_price_no_hard_gate_v1",
+            "acceptance_status": "passed",
+        }
+        if any(policy.get(key) != value for key, value in expected.items()):
+            failures.append("fixed_policy_report_contract_mismatch")
+        if policy.get("acceptance_failures") != []:
+            failures.append("fixed_policy_report_failures_nonempty")
+    kernels = documents.get("kernel_scales")
+    if kernels is not None:
+        expected = {
+            "schema_version": (
+                "formal_kernel_scales_intraday_fixed_policy_v1"
+            ),
+            "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": "continuous_price_no_hard_gate_v1",
+            "stability_status": "passed",
+            "acceptance_status": "passed",
+        }
+        if any(kernels.get(key) != value for key, value in expected.items()):
+            failures.append("fixed_policy_kernel_contract_mismatch")
+        scales = kernels.get("scales")
+        if (
+            not isinstance(scales, Mapping)
+            or len(scales) != 6
+            or any(
+                not isinstance(value, Mapping)
+                or int(value.get("positive_sample_count", 0)) <= 0
+                for value in scales.values()
+            )
+        ):
+            failures.append("fixed_policy_kernel_positive_samples_missing")
+    if policy is not None and kernels is not None:
+        if policy.get("candidate_policy_hash") != kernels.get(
+            "candidate_policy_hash"
+        ):
+            failures.append("fixed_policy_hash_mismatch")
+    evidence.update(
+        {
+            "status": "passed" if not failures else "failed",
+            "failures": sorted(set(failures)),
+            "fixed_policy_report": policy or {},
+            "kernel_scales": kernels or {},
+        }
+    )
+    return evidence, sorted(set(failures))
+
+
 def _tree_usage(root: Path) -> dict[str, int]:
     files = tuple(path for path in root.rglob("*") if path.is_file()) if root.exists() else ()
     return {
@@ -326,6 +414,24 @@ def _tree_sha256(root: Path) -> str | None:
     return digest.hexdigest()
 
 
+def _collect_named_sha256(value: object, names: set[str]) -> list[str]:
+    values: set[str] = set()
+    if isinstance(value, Mapping):
+        for raw_name, child in value.items():
+            name = str(raw_name)
+            if (
+                name in names
+                and isinstance(child, str)
+                and SHA256_PATTERN.fullmatch(child)
+            ):
+                values.add(child)
+            values.update(_collect_named_sha256(child, names))
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            values.update(_collect_named_sha256(child, names))
+    return sorted(values)
+
+
 def _frozen_parameter_identity(root: Path | None) -> dict[str, Any] | None:
     if root is None:
         return None
@@ -346,8 +452,12 @@ def _frozen_parameter_identity(root: Path | None) -> dict[str, Any] | None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
     provenance = document.get("provenance")
+    policy = document.get("candidate_policy")
     gate = document.get("candidate_gate")
-    if not isinstance(provenance, Mapping) or not isinstance(gate, Mapping):
+    runtime_policy = policy if isinstance(policy, Mapping) else gate
+    if not isinstance(provenance, Mapping) or not isinstance(
+        runtime_policy, Mapping
+    ):
         raise ValueError("frozen parameter evidence is incomplete")
     return {
         "path": str(path.resolve()),
@@ -356,14 +466,39 @@ def _frozen_parameter_identity(root: Path | None) -> dict[str, Any] | None:
         "revision": document.get("revision"),
         "pair_schema": document.get("pair_schema"),
         "candidate_gate_schema": document.get("candidate_gate_schema"),
+        "candidate_policy_schema_version": document.get(
+            "candidate_policy_schema_version"
+        ),
+        "candidate_policy_hash": document.get("candidate_policy_hash"),
+        "price_semantics_version": document.get("price_semantics_version"),
+        "quantity_gate_fraction": document.get("quantity_gate_fraction"),
+        "ordinary_price_hard_gate": document.get(
+            "ordinary_price_hard_gate"
+        ),
+        "bundle_content_sha256": document.get("bundle_content_sha256"),
         "price_unit_semantics": document.get("price_unit_semantics"),
-        "candidate_hash": provenance.get("candidate_hash"),
+        "candidate_hash": provenance.get(
+            "kernel_candidate_hash",
+            provenance.get("candidate_hash"),
+        ),
+        "fixed_policy_report_sha256": provenance.get(
+            "fixed_policy_report_sha256"
+        ),
+        "kernel_scale_report_sha256": provenance.get(
+            "kernel_scale_report_sha256"
+        ),
         "gate_report_sha256": provenance.get("gate_report_sha256"),
         "candidate_gate_matrix_sha256": provenance.get(
             "candidate_gate_matrix_sha256"
         ),
-        "quote_metadata_hashes": document.get("quote_metadata_hashes"),
-        "candidate_gate": dict(gate),
+        "quote_metadata_hashes": (
+            document.get("quote_metadata_hashes")
+            or _collect_named_sha256(
+                document.get("quote_tick_evidence"),
+                {"quote_metadata_hash"},
+            )
+        ),
+        "candidate_policy": dict(runtime_policy),
     }
 
 
@@ -386,6 +521,9 @@ def _study_contract(path: Path, task: str) -> dict[str, Any]:
     phase = "calibration" if task in CALIBRATION_TASKS else "evaluation"
     selected = dict(raw[phase])
     pairing = dict(raw.get("candidate_pairing", {}))
+    candidate_policy = dict(raw.get("candidate_policy", {}))
+    quantity_policy = dict(candidate_policy.get("quantity", {}))
+    ordinary_price = dict(candidate_policy.get("ordinary_price", {}))
     response = dict(raw.get("response", {}))
     return {
         "study_id": raw.get("study_id"),
@@ -393,6 +531,10 @@ def _study_contract(path: Path, task: str) -> dict[str, Any]:
         "factor_window_id": raw.get("factor_window_id"),
         "pair_schema": raw.get("pair_schema"),
         "candidate_gate_schema": raw.get("candidate_gate_schema"),
+        "candidate_policy_schema_version": candidate_policy.get(
+            "schema_version"
+        ),
+        "price_semantics_version": raw.get("price_semantics_version"),
         "pair_candidate_window_seconds": pairing.get(
             "pair_candidate_window_seconds"
         ),
@@ -400,14 +542,21 @@ def _study_contract(path: Path, task: str) -> dict[str, Any]:
             "pair_candidate_window_events"
         ),
         "quantity_gate_fraction": (
-            selected.get("gate_sweep_quantity_gate_fraction")
+            quantity_policy.get("max_fraction")
+            if candidate_policy
+            else selected.get("gate_sweep_quantity_gate_fraction")
             if phase == "calibration"
             else pairing.get("quantity_gate_fraction")
         ),
         "limit_price_gate_ticks": (
-            selected.get("gate_sweep_limit_price_gate_ticks")
+            None
+            if candidate_policy
+            else selected.get("gate_sweep_limit_price_gate_ticks")
             if phase == "calibration"
             else pairing.get("limit_price_gate_ticks")
+        ),
+        "ordinary_price_hard_gate": ordinary_price.get(
+            "hard_distance_gate"
         ),
         "calibration_sweep_only": phase == "calibration",
         "response_lookback_seconds": response.get("response_lookback_seconds"),
@@ -757,8 +906,16 @@ def _calibration_v3_funnel(
     missing_segment = counter(
         "pair_candidate_missing_segment_rejected_count"
     )
-    quantity = counter("pair_qty_gate_rejected_count")
-    limit_price = counter("pair_limit_price_gate_rejected_count")
+    quantity_unobservable = counter(
+        "pair_quantity_unobservable_rejected_count"
+    )
+    quantity_distance = counter("pair_quantity_distance_rejected_count")
+    ordinary_price_unobservable = counter(
+        "pair_ordinary_price_unobservable_rejected_count"
+    )
+    ordinary_price_distance = counter(
+        "pair_ordinary_price_distance_rejected_count"
+    )
     special_price = counter(
         "pair_special_price_unobservable_rejected_count"
     )
@@ -773,8 +930,10 @@ def _calibration_v3_funnel(
         basic
         + segment
         + missing_segment
-        + quantity
-        + limit_price
+        + quantity_unobservable
+        + quantity_distance
+        + ordinary_price_unobservable
+        + ordinary_price_distance
         + special_price
         + overlap_checked
     )
@@ -791,9 +950,9 @@ def _calibration_v3_funnel(
         failures.append("nonzero_candidates_with_zero_raw_funnel")
 
     expected_contract = (
-        "calibration_sweep_only_v3"
+        "fixed_policy_calibration_v1"
         if calibration_sweep_only
-        else "evaluation_v3"
+        else "fixed_policy_evaluation_v1"
     )
     if calibration_sweep_only:
         required_sinks = ("calibration", "gate_calibration", "summary")
@@ -832,9 +991,17 @@ def _calibration_v3_funnel(
         "missing_segment_rejected_count": (
             "pair_candidate_missing_segment_rejected_count"
         ),
-        "quantity_gate_rejected_count": "pair_qty_gate_rejected_count",
-        "limit_price_gate_rejected_count": (
-            "pair_limit_price_gate_rejected_count"
+        "quantity_unobservable_rejected_count": (
+            "pair_quantity_unobservable_rejected_count"
+        ),
+        "quantity_distance_rejected_count": (
+            "pair_quantity_distance_rejected_count"
+        ),
+        "ordinary_price_unobservable_rejected_count": (
+            "pair_ordinary_price_unobservable_rejected_count"
+        ),
+        "ordinary_price_distance_rejected_count": (
+            "pair_ordinary_price_distance_rejected_count"
         ),
         "special_price_unobservable_rejected_count": (
             "pair_special_price_unobservable_rejected_count"
@@ -853,7 +1020,7 @@ def _calibration_v3_funnel(
             failures.append(f"missing_day_pair_funnel:{date}")
             continue
         if (
-            reported.get("schema_version") != "pair_candidate_funnel_v1"
+            reported.get("schema_version") != "pair_candidate_funnel_v2"
             or reported.get("contract") != expected_contract
         ):
             failures.append(f"day_pair_funnel_contract_mismatch:{date}")
@@ -902,18 +1069,27 @@ def _calibration_v3_funnel(
                         f"day_pair_sink_rows_mismatch:{date}:{name}"
                     )
     return {
-        "schema_version": "pair_candidate_funnel_v1",
+        "schema_version": "pair_candidate_funnel_v2",
         "contract": expected_contract,
         "raw_enumerated_pair_count": raw,
         "basic_rejected_count": basic,
         "segment_rejected_count": segment,
         "missing_segment_rejected_count": missing_segment,
-        "quantity_gate_rejected_count": quantity,
-        "limit_price_gate_rejected_count": limit_price,
+        "quantity_unobservable_rejected_count": quantity_unobservable,
+        "quantity_distance_rejected_count": quantity_distance,
+        "ordinary_price_unobservable_rejected_count": (
+            ordinary_price_unobservable
+        ),
+        "ordinary_price_distance_rejected_count": ordinary_price_distance,
+        "quantity_gate_rejected_count": (
+            quantity_unobservable + quantity_distance
+        ),
+        "limit_price_gate_rejected_count": ordinary_price_distance,
         "special_price_unobservable_rejected_count": special_price,
         "price_marketability_gate_rejected_count": (
-            limit_price + special_price
+            ordinary_price_distance + special_price
         ),
+        "price_hard_gate_applied": False,
         "gate_accepted_count": gate_accepted,
         "overlap_checked_count": overlap_checked,
         "overlap_rejected_count": overlap_rejected,
@@ -935,8 +1111,18 @@ def _calibration_v3_funnel(
         "pair_candidate_basic_rejected_count": basic,
         "pair_candidate_segment_rejected_count": segment,
         "pair_candidate_missing_segment_rejected_count": missing_segment,
-        "pair_qty_gate_rejected_count": quantity,
-        "pair_limit_price_gate_rejected_count": limit_price,
+        "pair_qty_gate_rejected_count": (
+            quantity_unobservable + quantity_distance
+        ),
+        "pair_limit_price_gate_rejected_count": ordinary_price_distance,
+        "pair_quantity_unobservable_rejected_count": quantity_unobservable,
+        "pair_quantity_distance_rejected_count": quantity_distance,
+        "pair_ordinary_price_unobservable_rejected_count": (
+            ordinary_price_unobservable
+        ),
+        "pair_ordinary_price_distance_rejected_count": (
+            ordinary_price_distance
+        ),
         "pair_special_price_unobservable_rejected_count": special_price,
         "pair_gate_accepted_count": gate_accepted,
         "pair_candidate_overlap_checked_count": overlap_checked,
@@ -1108,6 +1294,34 @@ def _candidate_identity_failures(
             or _canonical_sha256(replacement_ids) != replacement_hash
         ):
             failures.append(f"replacement_id_hash_mismatch:{date}")
+    return sorted(set(failures))
+
+
+def _fixed_policy_identity_failures(
+    telemetry: Sequence[Mapping[str, Any]],
+) -> list[str]:
+    failures: list[str] = []
+    policy_hashes: set[str] = set()
+    for day in telemetry:
+        date = str(day.get("date", "unknown"))
+        expected = {
+            "pair_candidate_schema_version": "pair_candidates_v5",
+            "candidate_policy_schema_version": "fixed_candidate_policy_v1",
+            "quantity_gate_fraction": 0.10,
+            "ordinary_price_hard_gate": False,
+            "price_semantics_version": "continuous_price_no_hard_gate_v1",
+            "pair_ordinary_price_distance_rejected_count": 0,
+        }
+        for key, value in expected.items():
+            if day.get(key) != value:
+                failures.append(f"fixed_policy_identity_mismatch:{date}:{key}")
+        policy_hash = str(day.get("candidate_policy_hash", ""))
+        if not SHA256_PATTERN.fullmatch(policy_hash):
+            failures.append(f"fixed_policy_hash_invalid:{date}")
+        else:
+            policy_hashes.add(policy_hash)
+    if len(policy_hashes) != 1:
+        failures.append("fixed_policy_hash_not_unique")
     return sorted(set(failures))
 
 
@@ -1517,6 +1731,21 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
             candidate_gate_report,
             candidate_gate_report_failures,
         ) = _candidate_gate_report_evidence(algobench_root)
+    fixed_policy_artifacts: dict[str, Any] = {}
+    fixed_policy_artifact_failures: list[str] = []
+    if args.task in {
+        "single_day_fixed_policy",
+        "five_day_kernel_calibration",
+    }:
+        (
+            fixed_policy_artifacts,
+            fixed_policy_artifact_failures,
+        ) = _fixed_policy_artifact_evidence(
+            output_root,
+            require_kernel_scales=(
+                args.task == "five_day_kernel_calibration"
+            ),
+        )
     resource_usage = dict(guard.get("resource_usage", {})) if guard else {}
     resource_evidence = (
         dict(guard.get("resource_evidence", {})) if guard else {}
@@ -1534,6 +1763,8 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
     strict_acceptance = args.task in {
         "single_day_sweep",
         "five_day_calibration",
+        "single_day_fixed_policy",
+        "five_day_kernel_calibration",
         "frozen_single_day",
         "evaluation_smoke",
         "evaluation_full",
@@ -1546,9 +1777,20 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
         acceptance_failures.extend(quote_failures)
         acceptance_failures.extend(evaluation_stage_failures)
         acceptance_failures.extend(candidate_gate_report_failures)
+        acceptance_failures.extend(fixed_policy_artifact_failures)
         acceptance_failures.extend(
             _candidate_identity_failures(telemetry)
         )
+        if args.task in {
+            "single_day_fixed_policy",
+            "five_day_kernel_calibration",
+            "frozen_single_day",
+            "evaluation_smoke",
+            "evaluation_full",
+        }:
+            acceptance_failures.extend(
+                _fixed_policy_identity_failures(telemetry)
+            )
         acceptance_failures.extend(
             _complete_resource_evidence(
                 resource_usage,
@@ -1700,6 +1942,7 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
             "intraday_validation"
         ),
         "candidate_gate_report": candidate_gate_report,
+        "fixed_policy_artifacts": fixed_policy_artifacts,
         "resource_evidence_status": {
             "status": (
                 "complete"
@@ -1740,6 +1983,37 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
             ),
             "calibration_sweep_only": manifest["run_contract"].get(
                 "calibration_sweep_only"
+            ),
+        },
+        "candidate_policy": {
+            "schema_version": _coalesce(
+                _first_consistent(
+                    telemetry, "candidate_policy_schema_version"
+                ),
+                manifest["run_contract"].get(
+                    "candidate_policy_schema_version"
+                ),
+            ),
+            "policy_hash": _first_consistent(
+                telemetry, "candidate_policy_hash"
+            ),
+            "quantity_gate_fraction": _coalesce(
+                _first_consistent(telemetry, "quantity_gate_fraction"),
+                manifest["run_contract"].get("quantity_gate_fraction"),
+            ),
+            "ordinary_price_hard_gate": _coalesce(
+                _first_consistent(
+                    telemetry, "ordinary_price_hard_gate"
+                ),
+                manifest["run_contract"].get(
+                    "ordinary_price_hard_gate"
+                ),
+            ),
+            "price_semantics_version": _coalesce(
+                _first_consistent(
+                    telemetry, "price_semantics_version"
+                ),
+                manifest["run_contract"].get("price_semantics_version"),
             ),
         },
         "pair_fingerprint": _canonical_sha256(candidate_evidence_by_day),
