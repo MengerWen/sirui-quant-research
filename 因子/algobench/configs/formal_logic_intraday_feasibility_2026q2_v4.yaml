@@ -33,7 +33,17 @@ candidate_pairing:
 
 frozen_parameter_binding:
   schema_version: intraday_fixed_candidate_policy_binding_v1
-  status: pending_calibration
+  status: frozen
+  calibration_revision: 5d6a95da14cdd3de701b7163fbfd71b6948f9750
+  quantity_gate_fraction: 0.10
+  ordinary_price_hard_gate: false
+  price_semantics_version: continuous_price_no_hard_gate_v1
+  candidate_policy_hash: a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead
+  fixed_policy_report_sha256: c98ccd5bbfd1f88b143c62adb4be829afab159eb4dcea3e44bd596052fec4bee
+  kernel_scale_report_sha256: 1f1e24799f293b8ee8d0b1bed84fd4060d9c9e9b75f549f638afc8dfb4900e43
+  candidate_hash: 357881b58a28aa479a8a6f7bd7b998c3bfc3fefabf113b43347611fc327526e6
+  frozen_parameters_sha256: 9f47332fca56c76e8460bad28858e8f01d0b219843cb32f59ef62a6f671cce26
+  bundle_sha256: 290b5a4c5a7e88573ce5701fe11f094fc10729a46d50af5d2b37fd709633863c
 
 response:
   response_lookback_seconds: 1.0
