@@ -523,6 +523,39 @@ def test_frozen_liquidity_group_marks_post_calibration_stock_unobservable(
     )
 
 
+def test_frozen_liquidity_group_uses_membership_for_calibration_replay(
+    tmp_path,
+):
+    mapping = tmp_path / "calibration" / "liquidity"
+    mapping.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "date": ["2026-04-01"],
+            "code": ["000001"],
+            "liquidity_group": ["mid"],
+        }
+    ).to_parquet(
+        mapping / "liquidity_group_2026q2_dates_v1.parquet", index=False
+    )
+    pd.DataFrame(
+        {
+            "code": ["000001"],
+            "liquidity_group": ["high"],
+        }
+    ).to_parquet(
+        mapping / "liquidity_group_2026q2_calibweek_v1.parquet", index=False
+    )
+    historical_baselines._load_frozen_liquidity_mapping.cache_clear()
+    historical_baselines._load_frozen_liquidity_membership.cache_clear()
+
+    assert (
+        historical_baselines._frozen_liquidity_group(
+            str(tmp_path), "2026-03-25", "000001"
+        )
+        == "high"
+    )
+
+
 def test_frozen_liquidity_group_rejects_missing_day_for_known_stock(
     tmp_path,
 ):

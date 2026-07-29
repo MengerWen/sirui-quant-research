@@ -18,6 +18,7 @@ from uuid import uuid4
 import numpy as np
 import pandas as pd
 
+from .liquidity_groups import CALIBRATION_DATES
 from .paths import (
     hist_baseline_frozen_manifest_path,
     hist_baseline_frozen_path,
@@ -1899,7 +1900,43 @@ def _load_frozen_liquidity_mapping(output_root: str) -> pd.DataFrame:
     return frame.set_index(["date", "code"]).sort_index()
 
 
+@lru_cache(maxsize=4)
+def _load_frozen_liquidity_membership(output_root: str) -> pd.DataFrame:
+    path = (
+        Path(output_root)
+        / "calibration"
+        / "liquidity"
+        / "liquidity_group_2026q2_calibweek_v1.parquet"
+    )
+    if not path.exists():
+        raise FileNotFoundError(
+            f"missing frozen calibration-week liquidity membership: {path}"
+        )
+    frame = pd.read_parquet(path, columns=["code", "liquidity_group"])
+    frame["code"] = frame["code"].astype(str).str.zfill(6)
+    if frame["code"].duplicated().any():
+        raise ValueError(
+            "frozen calibration-week liquidity membership has duplicate codes"
+        )
+    return frame.set_index("code").sort_index()
+
+
 def _frozen_liquidity_group(output_root: str, day: str, stock: str) -> str:
+    if day in CALIBRATION_DATES:
+        membership = _load_frozen_liquidity_membership(output_root)
+        try:
+            value = membership.loc[stock, "liquidity_group"]
+        except KeyError as exc:
+            raise ValueError(
+                "missing frozen calibration-week liquidity membership for "
+                f"{day}/{stock}"
+            ) from exc
+        if isinstance(value, pd.Series) or pd.isna(value):
+            raise ValueError(
+                f"ambiguous frozen calibration-week liquidity group for {stock}"
+            )
+        return str(value)
+
     mapping = _load_frozen_liquidity_mapping(output_root)
     try:
         value = mapping.loc[(day, stock), "liquidity_group"]
