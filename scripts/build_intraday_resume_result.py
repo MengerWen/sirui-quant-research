@@ -18,6 +18,7 @@ import yaml
 
 
 SCHEMA_VERSION = "intraday_feasibility_resume_result_v1"
+CANONICAL_PANEL_SCHEMA_VERSION = "canonical_intraday_panel_evidence_v1"
 BUSINESS_SHA = "a429f9f99b2e5a1475ea39d9529f64003461b423"
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 STAGES = ("panel_labels", "factor_evaluation", "output_validation")
@@ -30,6 +31,8 @@ SUMMARY_PATTERN = re.compile(
     r"formal-multiwindow dates=\d+ windows=\d+ "
     r"processed=\d+ skipped=\d+ failed=\d+"
 )
+CONTINUATION_PREFIX = "open3m_evaluation_full_resume_"
+CANONICAL_PANEL_FILENAME = "CANONICAL_PANEL_EVIDENCE.json"
 
 
 def _json(path: Path) -> dict[str, Any]:
@@ -56,6 +59,567 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
         encoding="utf-8",
     )
     os.replace(temporary, path)
+
+
+def _require_within(path: Path, root: Path, *, label: str) -> Path:
+    resolved = path.expanduser().resolve()
+    boundary = root.expanduser().resolve()
+    if resolved != boundary and boundary not in resolved.parents:
+        raise ValueError(f"{label} escapes the continuation boundary: {resolved}")
+    return resolved
+
+
+def _continuations_root(source_output: Path) -> Path:
+    return source_output.expanduser().resolve() / "continuations"
+
+
+def _continuation_artifact(
+    continuation_root: Path,
+    relative_path: str,
+    *,
+    source_output: Path,
+) -> dict[str, Any]:
+    root = _require_within(
+        continuation_root,
+        _continuations_root(source_output),
+        label="continuation root",
+    )
+    path = _require_within(
+        root / relative_path,
+        root,
+        label="continuation artifact",
+    )
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    return {
+        "path": str(path),
+        "relative_path": relative_path,
+        "sha256": _sha256(path),
+        "bytes": path.stat().st_size,
+    }
+
+
+def _load_continuation_identity(
+    continuation_root: Path,
+    *,
+    source_output: Path,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    root = _require_within(
+        continuation_root,
+        _continuations_root(source_output),
+        label="continuation root",
+    )
+    if not root.name.startswith(CONTINUATION_PREFIX):
+        raise ValueError(f"invalid continuation identity: {root.name}")
+    result_artifact = _continuation_artifact(
+        root,
+        "INTRADAY_FEASIBILITY_RESUME_RESULT.json",
+        source_output=source_output,
+    )
+    result = _json(Path(str(result_artifact["path"])))
+    if (
+        result.get("continuation_id") != root.name
+        or Path(str(result.get("continuation_root", ""))).resolve() != root
+        or Path(str(result.get("source_output", ""))).resolve()
+        != source_output.resolve()
+        or result.get("business_revision") != BUSINESS_SHA
+        or not SHA40.fullmatch(str(result.get("execution_revision", "")))
+    ):
+        raise ValueError(f"continuation result identity mismatch: {root}")
+    ledger_artifact = _continuation_artifact(
+        root,
+        "EVALUATION_CONTINUATION_STAGES.json",
+        source_output=source_output,
+    )
+    ledger = _json(Path(str(ledger_artifact["path"])))
+    return (
+        {
+            "continuation_id": root.name,
+            "continuation_root": str(root),
+            "business_revision": result["business_revision"],
+            "execution_revision": result["execution_revision"],
+            "result": result_artifact,
+            "stage_ledger": ledger_artifact,
+        },
+        ledger,
+    )
+
+
+def _guard_pointer_for_panel(continuation_root: Path) -> Path:
+    candidates = (
+        continuation_root / "evidence" / "execution_guard" / "formal.manifest_path",
+        continuation_root / "guards" / "formal.manifest_path",
+    )
+    existing = [value.resolve() for value in candidates if value.is_file()]
+    if len(existing) != 1:
+        raise ValueError(
+            "panel continuation must contain exactly one supported guard pointer"
+        )
+    return existing[0]
+
+
+def _argv_value(argv: Sequence[object], option: str) -> str | None:
+    values = [str(value) for value in argv]
+    positions = [index for index, value in enumerate(values) if value == option]
+    if len(positions) != 1 or positions[0] + 1 >= len(values):
+        return None
+    return values[positions[0] + 1]
+
+
+def _panel_guard_evidence(
+    continuation: Mapping[str, Any],
+    ledger: Mapping[str, Any],
+    *,
+    source_output: Path,
+) -> dict[str, Any]:
+    root = Path(str(continuation["continuation_root"])).resolve()
+    pointer = _guard_pointer_for_panel(root)
+    manifest_path = Path(pointer.read_text(encoding="utf-8").strip()).resolve()
+    manifest = _json(manifest_path)
+    argv = manifest.get("argv")
+    panel_stage = ledger.get("stages", {}).get("panel_labels")
+    if (
+        not isinstance(argv, list)
+        or argv[:2]
+        != ["bash", "scripts/run_intraday_feasibility_resume_server_task.sh"]
+        or "--resume-from-factor-evaluation" in argv
+        or _argv_value(argv, "--task") != "evaluation_full_resume"
+        or _argv_value(argv, "--continuation-id")
+        != continuation["continuation_id"]
+        or Path(
+            str(_argv_value(argv, "--continuation-root") or "")
+        ).resolve()
+        != root
+        or Path(
+            str(_argv_value(argv, "--source-output-root") or "")
+        ).resolve()
+        != source_output.resolve()
+        or _argv_value(argv, "--business-revision")
+        != continuation["business_revision"]
+        or _argv_value(argv, "--execution-revision")
+        != continuation["execution_revision"]
+        or manifest.get("name") != "evaluation_full_resume"
+        or manifest.get("git_revision") != continuation["execution_revision"]
+        or not isinstance(panel_stage, Mapping)
+        or panel_stage.get("status") != "completed"
+        or panel_stage.get("exit_code") != 0
+        or panel_stage.get("failures") != []
+    ):
+        raise ValueError("referenced guard is not the actual panel execution guard")
+    watchdog = manifest.get("watchdog")
+    termination_reason = manifest.get("termination_reason")
+    if (
+        not isinstance(watchdog, Mapping)
+        or watchdog.get("triggered") is not False
+        or termination_reason
+        not in (None, "command_nonzero_exit")
+        or (
+            termination_reason == "command_nonzero_exit"
+            and manifest.get("exit_code") == 0
+        )
+        or manifest.get("guard_error") not in (None, "")
+    ):
+        raise ValueError("panel execution guard terminated abnormally")
+    return {
+        "pointer_path": str(pointer),
+        "pointer_sha256": _sha256(pointer),
+        "manifest_path": str(manifest_path),
+        "manifest_sha256": _sha256(manifest_path),
+        "manifest_name": manifest.get("name"),
+        "manifest_exit_code": manifest.get("exit_code"),
+        "manifest_termination_reason": termination_reason,
+        "manifest_git_revision": manifest.get("git_revision"),
+        "argv": list(map(str, argv)),
+        "watchdog_triggered": False,
+    }
+
+
+def _validate_panel_summary(log_path: Path) -> tuple[str, str]:
+    text = log_path.read_text(encoding="utf-8", errors="replace")
+    summaries = SUMMARY_PATTERN.findall(text)
+    if summaries != [EXPECTED_SUMMARY]:
+        raise ValueError(
+            "panel log must contain exactly the canonical 60/1/19/41/0 summary"
+        )
+    return EXPECTED_SUMMARY, _sha256(log_path)
+
+
+def _bootstrap_panel_hop(
+    panel_continuation_root: Path,
+    *,
+    source_output: Path,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    identity, ledger = _load_continuation_identity(
+        panel_continuation_root,
+        source_output=source_output,
+    )
+    panel_stage = ledger.get("stages", {}).get("panel_labels")
+    if (
+        ledger.get("schema_version") != "intraday_evaluation_stages_v1"
+        or not isinstance(panel_stage, Mapping)
+        or panel_stage.get("status") != "completed"
+        or panel_stage.get("exit_code") != 0
+    ):
+        raise ValueError("panel continuation stage ledger is incomplete")
+    log_artifact = _continuation_artifact(
+        panel_continuation_root,
+        "logs/formal.log",
+        source_output=source_output,
+    )
+    summary, log_sha = _validate_panel_summary(
+        Path(str(log_artifact["path"]))
+    )
+    if log_artifact["sha256"] != log_sha:
+        raise ValueError("panel log hash changed during canonicalization")
+    guard = _panel_guard_evidence(
+        identity,
+        ledger,
+        source_output=source_output,
+    )
+    hop = {
+        **identity,
+        "role": "panel_execution",
+        "prior_continuation_root": None,
+    }
+    panel = {
+        "panel_continuation_id": identity["continuation_id"],
+        "panel_continuation_root": identity["continuation_root"],
+        "business_revision": identity["business_revision"],
+        "execution_revision": identity["execution_revision"],
+        "formal_log": log_artifact,
+        "summary": summary,
+        "guard": guard,
+        "stage_ledger": identity["stage_ledger"],
+    }
+    return hop, panel
+
+
+def _validate_artifact_record(
+    value: object,
+    *,
+    boundary: Path,
+    label: str,
+) -> Path:
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{label} declaration is missing")
+    path = _require_within(
+        Path(str(value.get("path", ""))),
+        boundary,
+        label=label,
+    )
+    if (
+        not path.is_file()
+        or value.get("sha256") != _sha256(path)
+        or value.get("bytes") != path.stat().st_size
+    ):
+        raise ValueError(f"{label} hash or byte size changed")
+    return path
+
+
+def validate_canonical_panel_evidence(
+    evidence_path: Path,
+    *,
+    source_output: Path,
+    expected_owner_root: Path | None = None,
+) -> dict[str, Any]:
+    source = source_output.expanduser().resolve()
+    path = evidence_path.expanduser().resolve()
+    payload = _json(path)
+    owner = payload.get("owner")
+    panel = payload.get("panel")
+    chain = payload.get("inheritance_chain")
+    if (
+        payload.get("schema_version") != CANONICAL_PANEL_SCHEMA_VERSION
+        or payload.get("status") != "passed"
+        or not isinstance(owner, Mapping)
+        or not isinstance(panel, Mapping)
+        or not isinstance(chain, list)
+        or not chain
+    ):
+        raise ValueError("canonical panel evidence schema mismatch")
+    owner_root = _require_within(
+        Path(str(owner.get("continuation_root", ""))),
+        _continuations_root(source),
+        label="canonical owner",
+    )
+    if (
+        owner.get("continuation_id") != owner_root.name
+        or (
+            expected_owner_root is not None
+            and owner_root != expected_owner_root.resolve()
+        )
+    ):
+        raise ValueError("canonical panel owner identity mismatch")
+    observed_roots: set[Path] = set()
+    previous: Path | None = None
+    for index, raw_hop in enumerate(chain):
+        if not isinstance(raw_hop, Mapping):
+            raise ValueError("canonical inheritance hop is invalid")
+        root = _require_within(
+            Path(str(raw_hop.get("continuation_root", ""))),
+            _continuations_root(source),
+            label="canonical inheritance hop",
+        )
+        if root in observed_roots:
+            raise ValueError("canonical continuation chain contains a cycle")
+        observed_roots.add(root)
+        if raw_hop.get("continuation_id") != root.name:
+            raise ValueError("canonical continuation identity mismatch")
+        declared_prior = raw_hop.get("prior_continuation_root")
+        if index == 0:
+            if declared_prior is not None:
+                raise ValueError("panel continuation cannot declare a prior hop")
+        elif Path(str(declared_prior)).resolve() != previous:
+            raise ValueError("canonical continuation chain is broken")
+        _validate_artifact_record(
+            raw_hop.get("result"),
+            boundary=root,
+            label="canonical continuation result",
+        )
+        result_payload = _json(Path(str(raw_hop["result"]["path"])))
+        if (
+            result_payload.get("continuation_id") != root.name
+            or Path(
+                str(result_payload.get("continuation_root", ""))
+            ).resolve()
+            != root
+            or result_payload.get("business_revision") != BUSINESS_SHA
+            or result_payload.get("execution_revision")
+            != raw_hop.get("execution_revision")
+            or raw_hop.get("business_revision") != BUSINESS_SHA
+        ):
+            raise ValueError("canonical continuation result identity mismatch")
+        ledger_path = _validate_artifact_record(
+            raw_hop.get("stage_ledger"),
+            boundary=root,
+            label="canonical stage ledger",
+        )
+        ledger = _json(ledger_path)
+        if ledger.get("schema_version") != "intraday_evaluation_stages_v1":
+            raise ValueError("canonical stage ledger identity mismatch")
+        previous = root
+    declared_owner_prior = owner.get("prior_continuation_root")
+    if declared_owner_prior is not None and (
+        Path(str(declared_owner_prior)).resolve()
+        != Path(str(chain[-1]["continuation_root"])).resolve()
+    ):
+        raise ValueError("canonical owner prior chain is broken")
+    panel_root = Path(str(panel.get("panel_continuation_root", ""))).resolve()
+    if (
+        panel_root != Path(str(chain[0]["continuation_root"])).resolve()
+        or panel.get("panel_continuation_id") != panel_root.name
+        or panel.get("business_revision") != BUSINESS_SHA
+        or panel.get("summary") != EXPECTED_SUMMARY
+    ):
+        raise ValueError("canonical panel identity mismatch")
+    log_path = _validate_artifact_record(
+        panel.get("formal_log"),
+        boundary=panel_root,
+        label="canonical panel log",
+    )
+    _validate_panel_summary(log_path)
+    _validate_artifact_record(
+        panel.get("stage_ledger"),
+        boundary=panel_root,
+        label="canonical panel stage ledger",
+    )
+    guard = panel.get("guard")
+    if not isinstance(guard, Mapping):
+        raise ValueError("canonical panel guard is missing")
+    pointer = _require_within(
+        Path(str(guard.get("pointer_path", ""))),
+        panel_root,
+        label="canonical panel guard pointer",
+    )
+    manifest_path = Path(str(guard.get("manifest_path", ""))).resolve()
+    if (
+        not pointer.is_file()
+        or _sha256(pointer) != guard.get("pointer_sha256")
+        or not manifest_path.is_file()
+        or _sha256(manifest_path) != guard.get("manifest_sha256")
+        or Path(pointer.read_text(encoding="utf-8").strip()).resolve()
+        != manifest_path
+    ):
+        raise ValueError("canonical panel guard provenance changed")
+    manifest = _json(manifest_path)
+    if (
+        manifest.get("argv") != guard.get("argv")
+        or manifest.get("name") != guard.get("manifest_name")
+        or manifest.get("git_revision")
+        != guard.get("manifest_git_revision")
+    ):
+        raise ValueError("canonical panel guard identity changed")
+    inherited = payload.get("inherited_canonical")
+    if inherited is not None:
+        if not isinstance(inherited, Mapping) or len(chain) < 2:
+            raise ValueError("canonical inherited provenance is invalid")
+        prior_root = Path(str(chain[-1]["continuation_root"])).resolve()
+        inherited_path = _require_within(
+            Path(str(inherited.get("path", ""))),
+            prior_root,
+            label="inherited canonical panel evidence",
+        )
+        if (
+            not inherited_path.is_file()
+            or inherited.get("sha256") != _sha256(inherited_path)
+            or inherited.get("bytes") != inherited_path.stat().st_size
+        ):
+            raise ValueError("inherited canonical panel evidence changed")
+    return payload
+
+
+def _legacy_prior_root(
+    continuation_root: Path,
+    *,
+    source_output: Path,
+) -> Path | None:
+    copied = (
+        continuation_root
+        / "evidence"
+        / "prior_continuation"
+        / "INTRADAY_FEASIBILITY_RESUME_RESULT.json"
+    )
+    if not copied.is_file():
+        return None
+    payload = _json(copied)
+    prior = _require_within(
+        Path(str(payload.get("continuation_root", ""))),
+        _continuations_root(source_output),
+        label="legacy prior continuation",
+    )
+    actual = prior / "INTRADAY_FEASIBILITY_RESUME_RESULT.json"
+    if not actual.is_file() or _sha256(actual) != _sha256(copied):
+        raise ValueError("legacy prior continuation result provenance changed")
+    return prior
+
+
+def build_canonical_panel_evidence(
+    *,
+    source_output: Path,
+    owner_continuation_root: Path,
+    business_revision: str,
+    execution_revision: str,
+    prior_continuation_root: Path | None = None,
+    panel_continuation_root: Path | None = None,
+) -> dict[str, Any]:
+    source = source_output.expanduser().resolve()
+    owner_root = _require_within(
+        owner_continuation_root,
+        _continuations_root(source),
+        label="canonical owner",
+    )
+    if (
+        business_revision != BUSINESS_SHA
+        or not SHA40.fullmatch(execution_revision)
+        or owner_root.name == ""
+    ):
+        raise ValueError("canonical owner revision identity mismatch")
+    inherited_canonical: dict[str, Any] | None = None
+    chain: list[dict[str, Any]]
+    panel: dict[str, Any]
+    if prior_continuation_root is not None:
+        prior_root = _require_within(
+            prior_continuation_root,
+            _continuations_root(source),
+            label="prior continuation",
+        )
+        canonical_path = prior_root / CANONICAL_PANEL_FILENAME
+        if canonical_path.is_file():
+            prior_payload = validate_canonical_panel_evidence(
+                canonical_path,
+                source_output=source,
+                expected_owner_root=prior_root,
+            )
+            chain = [dict(value) for value in prior_payload["inheritance_chain"]]
+            panel = dict(prior_payload["panel"])
+            if Path(str(chain[-1]["continuation_root"])).resolve() != prior_root:
+                identity, _ = _load_continuation_identity(
+                    prior_root,
+                    source_output=source,
+                )
+                identity["role"] = "recovery"
+                identity["prior_continuation_root"] = str(
+                    Path(str(chain[-1]["continuation_root"])).resolve()
+                )
+                chain.append(identity)
+            inherited_canonical = {
+                "path": str(canonical_path.resolve()),
+                "sha256": _sha256(canonical_path),
+                "bytes": canonical_path.stat().st_size,
+            }
+        else:
+            if panel_continuation_root is None:
+                raise ValueError(
+                    "legacy prior chain requires an explicit panel continuation"
+                )
+            panel_root = _require_within(
+                panel_continuation_root,
+                _continuations_root(source),
+                label="panel continuation",
+            )
+            panel_hop, panel = _bootstrap_panel_hop(
+                panel_root,
+                source_output=source,
+            )
+            reverse_hops: list[dict[str, Any]] = []
+            cursor = prior_root
+            seen = {owner_root}
+            while cursor != panel_root:
+                if cursor in seen:
+                    raise ValueError("legacy continuation chain contains a cycle")
+                seen.add(cursor)
+                identity, _ = _load_continuation_identity(
+                    cursor,
+                    source_output=source,
+                )
+                previous = _legacy_prior_root(
+                    cursor,
+                    source_output=source,
+                )
+                if previous is None:
+                    raise ValueError("legacy continuation chain is broken")
+                identity["role"] = "recovery"
+                identity["prior_continuation_root"] = str(previous)
+                reverse_hops.append(identity)
+                cursor = previous
+            chain = [panel_hop, *reversed(reverse_hops)]
+    elif panel_continuation_root is not None:
+        panel_hop, panel = _bootstrap_panel_hop(
+            panel_continuation_root,
+            source_output=source,
+        )
+        chain = [panel_hop]
+    else:
+        raise ValueError(
+            "canonical panel evidence requires a prior or panel continuation"
+        )
+    roots = [Path(str(value["continuation_root"])).resolve() for value in chain]
+    if len(roots) != len(set(roots)) or owner_root in roots:
+        raise ValueError("canonical continuation chain contains a cycle")
+    for index, hop in enumerate(chain):
+        expected_prior = None if index == 0 else str(roots[index - 1])
+        if hop.get("prior_continuation_root") != expected_prior:
+            raise ValueError("canonical continuation chain is broken")
+    return {
+        "schema_version": CANONICAL_PANEL_SCHEMA_VERSION,
+        "status": "passed",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "owner": {
+            "continuation_id": owner_root.name,
+            "continuation_root": str(owner_root),
+            "business_revision": business_revision,
+            "execution_revision": execution_revision,
+            "prior_continuation_root": (
+                str(prior_continuation_root.resolve())
+                if prior_continuation_root is not None
+                else None
+            ),
+        },
+        "panel": panel,
+        "inheritance_chain": chain,
+        "inherited_canonical": inherited_canonical,
+        "failures": [],
+    }
 
 
 def _load_evidence(
@@ -237,6 +801,7 @@ def _notebook_evidence(
     continuation_root: Path,
     notebook_archive: Path,
     business_revision: str,
+    execution_revision: str,
     evaluation_manifest_sha256: object,
     failures: list[str],
 ) -> dict[str, Any]:
@@ -256,11 +821,19 @@ def _notebook_evidence(
         EXPECTED_EVALUATION_ID: evaluation_manifest_sha256
     }
     notebooks = manifest.get("notebooks")
+    manifest_provenance = manifest.get("revision_provenance")
     if not (
         manifest.get("schema_version")
         == "formal-notebook-execution-v1"
         and manifest.get("status") == "complete"
         and manifest.get("revision") == business_revision
+        and isinstance(manifest_provenance, Mapping)
+        and manifest_provenance.get("business_revision")
+        == business_revision
+        and manifest_provenance.get("execution_revision")
+        == execution_revision
+        and manifest_provenance.get("control_revision")
+        == execution_revision
         and Path(str(manifest.get("output_root", ""))).resolve()
         == algobench
         and Path(
@@ -280,6 +853,7 @@ def _notebook_evidence(
     if (
         pre.get("status") != "pending_notebooks"
         or pre.get("revision") != business_revision
+        or pre.get("revision_provenance") != manifest_provenance
         or Path(str(pre.get("output_root", ""))).resolve() != algobench
     ):
         failures.append("pre_notebook_result_contract_failed")
@@ -292,9 +866,27 @@ def _notebook_evidence(
     manifest_sha256 = (
         _sha256(manifest_path) if manifest_path.is_file() else None
     )
+    archive_declaration = study.get("outputs", {}).get("notebook_archive")
+    observability = study.get("execution_observability")
+    inherited_stages = (
+        observability.get("inherited_stage_evidence")
+        if isinstance(observability, Mapping)
+        else None
+    )
+    current_stages = (
+        observability.get("current_stage_evidence")
+        if isinstance(observability, Mapping)
+        else None
+    )
+    guard_executions = (
+        observability.get("guard_executions")
+        if isinstance(observability, Mapping)
+        else None
+    )
     if not (
         study.get("status") == "complete"
         and study.get("revision") == business_revision
+        and study.get("revision_provenance") == manifest_provenance
         and Path(str(study.get("output_root", ""))).resolve() == algobench
         and isinstance(validations, Mapping)
         and validations.get("evaluation_bindings")
@@ -308,6 +900,26 @@ def _notebook_evidence(
         == manifest_path
         and notebook_validation.get("manifest_sha256")
         == manifest_sha256
+        and isinstance(archive_declaration, Mapping)
+        and isinstance(observability, Mapping)
+        and observability.get("schema_version")
+        == "formal-resume-stage-evidence-v1"
+        and isinstance(inherited_stages, list)
+        and [value.get("stage") for value in inherited_stages]
+        == ["panel_labels", "factor_evaluation"]
+        and isinstance(current_stages, list)
+        and [value.get("stage") for value in current_stages]
+        == [
+            "calibration_handoff_and_historical_observations",
+            "output_validation",
+            "notebooks",
+        ]
+        and isinstance(guard_executions, list)
+        and len(guard_executions) == 4
+        and study.get("resource_usage", {}).get(
+            "resource_values_are_unique_guard_executions"
+        )
+        is True
     ):
         failures.append("formal_study_result_contract_failed")
 
@@ -330,6 +942,12 @@ def _notebook_evidence(
         len(archive_notebooks) != 165
         or "notebooks/NOTEBOOK_EXECUTION_MANIFEST.json"
         not in archive_names
+        or not isinstance(archive_declaration, Mapping)
+        or Path(str(archive_declaration.get("target_archive", ""))).resolve()
+        != archive_path
+        or archive_declaration.get("sha256") != archive_sha256
+        or archive_declaration.get("bytes")
+        != (archive_path.stat().st_size if archive_path.is_file() else None)
     ):
         failures.append("notebook_archive_contract_failed")
     return {
@@ -346,6 +964,16 @@ def _notebook_evidence(
         "formal_study_result_path": str(study_result_path),
         "archive_path": str(archive_path),
         "archive_sha256": archive_sha256,
+        "archive_bytes": (
+            archive_path.stat().st_size if archive_path.is_file() else None
+        ),
+        "archive_sha256_path": (
+            archive_declaration.get("target_sha256")
+            if isinstance(archive_declaration, Mapping)
+            else None
+        ),
+        "local_cache_root": manifest.get("notebook_local_cache_root"),
+        "publication": manifest.get("publication"),
     }
 
 
@@ -356,7 +984,7 @@ def build_resume_result(
     readiness_path: Path,
     stage_ledger_path: Path,
     guard_pointer_path: Path,
-    formal_log_path: Path,
+    canonical_panel_evidence_path: Path,
     source_output: Path,
     continuation_root: Path,
     hot_root: Path,
@@ -476,14 +1104,16 @@ def build_resume_result(
 
     guard = _guard_evidence(Path(guard_pointer_path), failures)
     try:
-        log_text = Path(formal_log_path).resolve().read_text(
-            encoding="utf-8", errors="replace"
+        canonical_panel = validate_canonical_panel_evidence(
+            Path(canonical_panel_evidence_path),
+            source_output=source_output,
+            expected_owner_root=continuation_root,
         )
-        summaries = SUMMARY_PATTERN.findall(log_text)
-    except OSError:
+        summaries = [str(canonical_panel["panel"]["summary"])]
+    except (OSError, TypeError, ValueError, json.JSONDecodeError):
+        canonical_panel = {}
         summaries = []
-    if summaries != [EXPECTED_SUMMARY]:
-        failures.append("panel_resume_summary_mismatch")
+        failures.append("canonical_panel_evidence_invalid")
 
     evaluation = _evaluation_evidence(
         source_output, business_revision, expected_dates, failures
@@ -524,6 +1154,7 @@ def build_resume_result(
         continuation_root=continuation_root,
         notebook_archive=Path(notebook_archive),
         business_revision=business_revision,
+        execution_revision=execution_revision,
         evaluation_manifest_sha256=evaluation.get("manifest_sha256"),
         failures=failures,
     )
@@ -578,6 +1209,7 @@ def build_resume_result(
         },
         "source_root_cause": root_cause,
         "panel_summary": summaries,
+        "canonical_panel_evidence": canonical_panel,
         "evaluation": evaluation,
         "validation": {
             "path": str(validation_path.resolve()),
@@ -595,41 +1227,84 @@ def build_resume_result(
             "post_panel": str(Path(post_panel_evidence_path).resolve()),
             "readiness": str(Path(readiness_path).resolve()),
             "stage_ledger": str(Path(stage_ledger_path).resolve()),
-            "formal_log": str(Path(formal_log_path).resolve()),
+            "canonical_panel": str(
+                Path(canonical_panel_evidence_path).resolve()
+            ),
         },
     }
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-evidence", type=Path, required=True)
-    parser.add_argument("--post-panel-evidence", type=Path, required=True)
-    parser.add_argument("--resume-readiness", type=Path, required=True)
-    parser.add_argument("--stage-ledger", type=Path, required=True)
-    parser.add_argument("--guard-pointer", type=Path, required=True)
-    parser.add_argument("--formal-log", type=Path, required=True)
+    parser.add_argument("--source-evidence", type=Path)
+    parser.add_argument("--post-panel-evidence", type=Path)
+    parser.add_argument("--resume-readiness", type=Path)
+    parser.add_argument("--stage-ledger", type=Path)
+    parser.add_argument("--guard-pointer", type=Path)
+    parser.add_argument("--canonical-panel-evidence", type=Path)
     parser.add_argument("--source-output", type=Path, required=True)
     parser.add_argument("--continuation-root", type=Path, required=True)
-    parser.add_argument("--hot-root", type=Path, required=True)
-    parser.add_argument("--study-config", type=Path, required=True)
-    parser.add_argument("--notebook-archive", type=Path, required=True)
+    parser.add_argument("--hot-root", type=Path)
+    parser.add_argument("--study-config", type=Path)
+    parser.add_argument("--notebook-archive", type=Path)
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--execution-revision", required=True)
     parser.add_argument("--continuation-id", required=True)
-    parser.add_argument("--business-exit-code", type=int, required=True)
-    parser.add_argument("--json-output", type=Path, required=True)
+    parser.add_argument("--business-exit-code", type=int)
+    parser.add_argument("--prior-continuation-root", type=Path)
+    parser.add_argument("--panel-continuation-root", type=Path)
+    parser.add_argument("--canonical-panel-output", type=Path)
+    parser.add_argument("--json-output", type=Path)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.canonical_panel_output is not None:
+        payload = build_canonical_panel_evidence(
+            source_output=args.source_output,
+            owner_continuation_root=args.continuation_root,
+            business_revision=args.business_revision,
+            execution_revision=args.execution_revision,
+            prior_continuation_root=args.prior_continuation_root,
+            panel_continuation_root=args.panel_continuation_root,
+        )
+        _atomic_json(args.canonical_panel_output.resolve(), payload)
+        print(
+            json.dumps(
+                {
+                    "status": payload["status"],
+                    "canonical_panel_evidence": str(
+                        args.canonical_panel_output.resolve()
+                    ),
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    required = {
+        "source_evidence": args.source_evidence,
+        "post_panel_evidence": args.post_panel_evidence,
+        "resume_readiness": args.resume_readiness,
+        "stage_ledger": args.stage_ledger,
+        "guard_pointer": args.guard_pointer,
+        "canonical_panel_evidence": args.canonical_panel_evidence,
+        "hot_root": args.hot_root,
+        "study_config": args.study_config,
+        "notebook_archive": args.notebook_archive,
+        "business_exit_code": args.business_exit_code,
+        "json_output": args.json_output,
+    }
+    missing = sorted(name for name, value in required.items() if value is None)
+    if missing:
+        raise ValueError(f"resume result arguments are missing: {missing}")
     payload = build_resume_result(
         source_evidence_path=args.source_evidence,
         post_panel_evidence_path=args.post_panel_evidence,
         readiness_path=args.resume_readiness,
         stage_ledger_path=args.stage_ledger,
         guard_pointer_path=args.guard_pointer,
-        formal_log_path=args.formal_log,
+        canonical_panel_evidence_path=args.canonical_panel_evidence,
         source_output=args.source_output,
         continuation_root=args.continuation_root,
         hot_root=args.hot_root,
@@ -640,6 +1315,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         continuation_id=args.continuation_id,
         business_exit_code=args.business_exit_code,
     )
+    assert args.json_output is not None
     _atomic_json(args.json_output.resolve(), payload)
     print(
         json.dumps(
