@@ -266,6 +266,9 @@ guarded calibration_handoff "$OUTPUT_ROOT" \
     --l1-guard-pointer "$GUARD_ROOT/l1_reference.manifest_path" \
     --reference-latest-complete-date "$REFERENCE_LATEST_END" \
     --panel-ready-end "$ACTUAL_END" \
+    --interval-contract "$INTERVAL_CONTRACT" \
+    --evaluation-config "$EVALUATION_CONFIG" \
+    --registry "$REGISTRY" \
     --json-output "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
 FROZEN_PARAMETERS_ROOT="$(
   jq -r '.imports.runtime_bundle' "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json"

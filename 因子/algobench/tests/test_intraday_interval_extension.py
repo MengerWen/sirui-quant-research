@@ -218,7 +218,78 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
         in text
     )
     assert '--panel-ready-end "$ACTUAL_END"' in text
+    assert '--interval-contract "$INTERVAL_CONTRACT"' in text
+    assert '--evaluation-config "$EVALUATION_CONFIG"' in text
+    assert '--registry "$REGISTRY"' in text
     assert '--frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"' in text
+
+
+def _write_frozen_liquidity(
+    root: Path,
+    *,
+    dates: list[str],
+) -> None:
+    root.mkdir(parents=True)
+    membership = pd.DataFrame(
+        {
+            "code": ["000001", "000002"],
+            "n_valid_dates": [5, 4],
+            "turnover_rate_median": [0.1, 0.2],
+            "liquidity_group": ["low", "high"],
+            "unobservable_reason": [None, None],
+            "calibration_start": ["2026-03-23"] * 2,
+            "calibration_end": ["2026-03-27"] * 2,
+        }
+    )
+    membership_path = (
+        root / "liquidity_group_2026q2_calibweek_v1.parquet"
+    )
+    membership.to_parquet(membership_path, index=False)
+    mapping = pd.MultiIndex.from_product(
+        [dates, membership["code"]],
+        names=["date", "code"],
+    ).to_frame(index=False)
+    mapping = mapping.merge(
+        membership[
+            [
+                "code",
+                "liquidity_group",
+                "turnover_rate_median",
+                "n_valid_dates",
+                "unobservable_reason",
+            ]
+        ],
+        on="code",
+        how="left",
+        validate="many_to_one",
+    )
+    mapping_path = root / "liquidity_group_2026q2_dates_v1.parquet"
+    mapping.to_parquet(mapping_path, index=False)
+    (root / "MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "liquidity-group-2026q2-calibweek-v1",
+                "return_labels_read": False,
+                "membership_file": membership_path.name,
+                "membership_file_sha256": sha256_file(membership_path),
+                "evaluation_mapping_file": mapping_path.name,
+                "evaluation_mapping_file_sha256": sha256_file(mapping_path),
+                "evaluation_start": dates[0],
+                "evaluation_end": dates[-1],
+                "group_counts": {
+                    "low": 1,
+                    "mid": 0,
+                    "high": 1,
+                    "unobservable": 0,
+                },
+                "q1": 0.1,
+                "q2": 0.2,
+            },
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
 
 def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
@@ -246,8 +317,13 @@ def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
         / "frozen"
     )
     reference = target / "anchors" / "raw" / "reference"
-    for path in (liquidity, historical, baseline, reference):
+    for path in (historical, baseline, reference):
         path.mkdir(parents=True)
+    _write_frozen_liquidity(
+        liquidity,
+        dates=["2026-01-05", "2026-01-06"],
+    )
+    interval_contract, _ = _write_contract(tmp_path)
     baseline_manifest = baseline / "MANIFEST.json"
     baseline_manifest.write_text("{}\n", encoding="utf-8")
     (runtime / "RUNTIME_BUNDLE.json").write_text(
@@ -334,18 +410,21 @@ def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
             l1_validation=validation,
             l1_guard_pointer=pointer,
             reference_latest_complete_date="2026-07-30",
-            panel_ready_end="2026-07-16",
+            panel_ready_end="2026-01-06",
+            interval_contract=interval_contract,
+            evaluation_config=EVALUATION,
+            registry=REGISTRY,
         )
     except OSError as exc:
         pytest.skip(f"directory symlinks are unavailable: {exc}")
 
     assert payload["schema_version"] == (
-        "intraday_interval_calibration_handoff_v3"
+        "intraday_interval_calibration_handoff_v4"
     )
     assert payload["business_revision"] == BUSINESS_REVISION
     assert payload["execution_revision"] == execution_revision
     assert payload["reference_latest_complete_date"] == "2026-07-30"
-    assert payload["panel_ready_end"] == "2026-07-16"
+    assert payload["panel_ready_end"] == "2026-01-06"
     assert payload["target_reference"]["mode"] == (
         "fresh_interval_reference"
     )
@@ -353,6 +432,105 @@ def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
     assert (
         target / "RUNTIME_BUNDLE.json"
     ).resolve() == (runtime / "RUNTIME_BUNDLE.json").resolve()
+    projection = payload["liquidity_projection"]["evidence"]
+    assert projection["parameter_recalibration"] is False
+    assert projection["return_labels_read"] is False
+    assert projection["source_overlap_rows_identical"] is True
+    assert projection["trading_date_count"] == 2
+    target_mapping = pd.read_parquet(
+        target
+        / "calibration"
+        / "liquidity"
+        / "liquidity_group_2026q2_dates_v1.parquet"
+    )
+    assert sorted(target_mapping["date"].unique()) == [
+        "2026-01-05",
+        "2026-01-06",
+    ]
+    assert len(target_mapping) == 4
+
+
+def test_interval_liquidity_projection_rejects_source_overlap_change(
+    tmp_path,
+):
+    module = _load_script("import_intraday_interval_runtime_handoff")
+    source = tmp_path / "source-liquidity"
+    _write_frozen_liquidity(source, dates=["2026-01-05"])
+    contract_path, _ = _write_contract(tmp_path)
+    contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    mapping_path = source / "liquidity_group_2026q2_dates_v1.parquet"
+    mapping = pd.read_parquet(mapping_path)
+    mapping.loc[0, "liquidity_group"] = "mid"
+    mapping.to_parquet(mapping_path, index=False)
+    source_manifest = json.loads(
+        (source / "MANIFEST.json").read_text(encoding="utf-8")
+    )
+    source_manifest["evaluation_mapping_file_sha256"] = sha256_file(
+        mapping_path
+    )
+    (source / "MANIFEST.json").write_text(
+        json.dumps(source_manifest, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="changes source-period rows",
+    ):
+        module._write_interval_liquidity_projection(
+            source_root=source,
+            target_root=tmp_path / "target-liquidity",
+            interval_contract=contract_path,
+            contract=contract,
+        )
+
+
+def test_formal_control_rejects_projected_liquidity_tamper(tmp_path):
+    importer = _load_script("import_intraday_interval_runtime_handoff")
+    control = _load_script("formal_study_control")
+    source = tmp_path / "source-liquidity"
+    _write_frozen_liquidity(
+        source,
+        dates=["2026-01-05", "2026-01-06"],
+    )
+    contract_path, _ = _write_contract(tmp_path)
+    contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    output_root = tmp_path / "output"
+    try:
+        projection = importer._write_interval_liquidity_projection(
+            source_root=source,
+            target_root=output_root / "calibration" / "liquidity",
+            interval_contract=contract_path,
+            contract=contract,
+        )
+    except OSError as exc:
+        pytest.skip(f"file symlinks are unavailable: {exc}")
+    payload = {"liquidity_projection": projection}
+
+    evidence = control._interval_liquidity_projection_evidence(
+        root=output_root,
+        source_liquidity=source.resolve(),
+        payload=payload,
+        revision=BUSINESS_REVISION,
+    )
+    assert evidence["source_overlap_rows_identical"] is True
+    target_mapping = (
+        output_root
+        / "calibration"
+        / "liquidity"
+        / "liquidity_group_2026q2_dates_v1.parquet"
+    )
+    frame = pd.read_parquet(target_mapping)
+    frame.loc[0, "liquidity_group"] = "mid"
+    frame.to_parquet(target_mapping, index=False)
+
+    with pytest.raises(ValueError, match="artifact mismatch"):
+        control._interval_liquidity_projection_evidence(
+            root=output_root,
+            source_liquidity=source.resolve(),
+            payload=payload,
+            revision=BUSINESS_REVISION,
+        )
 
 
 def test_panel_seed_uses_canonical_nested_availability_paths(tmp_path):

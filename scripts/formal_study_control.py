@@ -56,7 +56,10 @@ from algobench.formal_study import (  # noqa: E402
     load_formal_study,
 )
 from algobench.paths import formal_panel_root  # noqa: E402
-from intraday_interval_contract import load_interval_contract  # noqa: E402
+from intraday_interval_contract import (  # noqa: E402
+    dates_sha256,
+    load_interval_contract,
+)
 
 
 DEFAULT_STUDY_CONFIG = (
@@ -811,6 +814,7 @@ def calibration_handoff_evidence(
     if payload.get("schema_version") in (
         "intraday_calibration_handoff_v2",
         "intraday_interval_calibration_handoff_v3",
+        "intraday_interval_calibration_handoff_v4",
     ):
         return _runtime_bundle_calibration_handoff_evidence(
             config=config,
@@ -927,6 +931,274 @@ def calibration_handoff_evidence(
     }
 
 
+def _interval_liquidity_projection_evidence(
+    *,
+    root: Path,
+    source_liquidity: Path,
+    payload: Mapping[str, object],
+    revision: str,
+) -> dict[str, object]:
+    container = payload.get("liquidity_projection")
+    if not isinstance(container, Mapping):
+        raise ValueError("interval liquidity projection evidence is missing")
+    target_root = root / "calibration" / "liquidity"
+    manifest_path = Path(
+        str(container.get("manifest", ""))
+    ).expanduser().resolve()
+    if (
+        target_root.is_symlink()
+        or not target_root.is_dir()
+        or manifest_path != (target_root / "MANIFEST.json").resolve()
+        or not manifest_path.is_file()
+        or file_sha256(manifest_path) != container.get("manifest_sha256")
+    ):
+        raise ValueError("interval liquidity projection manifest mismatch")
+    evidence = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if container.get("evidence") != evidence:
+        raise ValueError("interval liquidity projection evidence changed")
+
+    contract_record = evidence.get("interval_contract")
+    if not isinstance(contract_record, Mapping):
+        raise ValueError("interval liquidity projection contract is missing")
+    contract_path = Path(
+        str(contract_record.get("path", ""))
+    ).expanduser().resolve()
+    if (
+        not contract_path.is_file()
+        or file_sha256(contract_path) != contract_record.get("sha256")
+    ):
+        raise ValueError("interval liquidity projection contract changed")
+    contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    dates = tuple(str(value) for value in contract.get("trading_dates", ()))
+    if (
+        evidence.get("schema_version")
+        != "intraday_interval_liquidity_projection_v1"
+        or evidence.get("status") != "complete"
+        or evidence.get("projection_rule")
+        != "repeat_frozen_calibration_week_membership_by_accepted_date"
+        or evidence.get("business_semantics_changed") is not False
+        or evidence.get("parameter_recalibration") is not False
+        or evidence.get("return_labels_read") is not False
+        or contract.get("schema_version")
+        != "formal-intraday-interval-extension-v1"
+        or contract.get("status") != "accepted"
+        or contract.get("business_revision") != revision
+        or contract.get("business_semantics_changed") is not False
+        or contract.get("parameter_recalibration") is not False
+        or contract.get("factor_selection") is not False
+        or not dates
+        or dates != tuple(sorted(set(dates)))
+        or contract.get("trading_date_count") != len(dates)
+        or contract.get("trading_dates_sha256") != dates_sha256(dates)
+        or evidence.get("trading_date_count") != len(dates)
+        or evidence.get("trading_dates_sha256") != dates_sha256(dates)
+        or Path(
+            str(evidence.get("source_liquidity_root", ""))
+        ).expanduser().resolve()
+        != source_liquidity
+        or Path(
+            str(evidence.get("target_liquidity_root", ""))
+        ).expanduser().resolve()
+        != target_root.resolve()
+    ):
+        raise ValueError("interval liquidity projection identity mismatch")
+
+    source_manifest_path = source_liquidity / "MANIFEST.json"
+    source_membership_path = (
+        source_liquidity
+        / "liquidity_group_2026q2_calibweek_v1.parquet"
+    )
+    source_mapping_path = (
+        source_liquidity / "liquidity_group_2026q2_dates_v1.parquet"
+    )
+    target_membership_path = (
+        target_root / "liquidity_group_2026q2_calibweek_v1.parquet"
+    )
+    target_mapping_path = (
+        target_root / "liquidity_group_2026q2_dates_v1.parquet"
+    )
+
+    def validate_record(
+        key: str,
+        expected: Path,
+        *,
+        require_symlink: bool = False,
+    ) -> Mapping[str, object]:
+        record = evidence.get(key)
+        if not isinstance(record, Mapping):
+            raise ValueError(
+                f"interval liquidity projection {key} is missing"
+            )
+        recorded_path = Path(
+            str(record.get("path", ""))
+        ).expanduser().absolute()
+        if (
+            recorded_path != expected.absolute()
+            or not expected.is_file()
+            or expected.stat().st_size != record.get("bytes")
+            or file_sha256(expected) != record.get("sha256")
+            or (require_symlink and not expected.is_symlink())
+        ):
+            raise ValueError(
+                f"interval liquidity projection artifact mismatch: {key}"
+            )
+        return record
+
+    source_manifest_record = validate_record(
+        "source_manifest", source_manifest_path
+    )
+    source_membership_record = validate_record(
+        "source_membership", source_membership_path
+    )
+    source_mapping_record = validate_record(
+        "source_mapping", source_mapping_path
+    )
+    target_membership_record = validate_record(
+        "target_membership",
+        target_membership_path,
+        require_symlink=True,
+    )
+    target_mapping_record = validate_record(
+        "target_mapping", target_mapping_path
+    )
+    if (
+        target_membership_path.resolve() != source_membership_path.resolve()
+        or Path(
+            str(target_membership_record.get("resolved_path", ""))
+        ).expanduser().resolve()
+        != source_membership_path.resolve()
+    ):
+        raise ValueError("interval liquidity membership link mismatch")
+
+    source_manifest = json.loads(
+        source_manifest_path.read_text(encoding="utf-8")
+    )
+    if (
+        source_manifest.get("schema_version")
+        != "liquidity-group-2026q2-calibweek-v1"
+        or source_manifest.get("return_labels_read") is not False
+        or source_manifest.get("membership_file_sha256")
+        != source_membership_record.get("sha256")
+        or source_manifest.get("evaluation_mapping_file_sha256")
+        != source_mapping_record.get("sha256")
+        or evidence.get("frozen_group_counts")
+        != source_manifest.get("group_counts")
+        or evidence.get("frozen_q1") != source_manifest.get("q1")
+        or evidence.get("frozen_q2") != source_manifest.get("q2")
+    ):
+        raise ValueError("interval liquidity frozen provenance mismatch")
+
+    columns = [
+        "date",
+        "code",
+        "liquidity_group",
+        "turnover_rate_median",
+        "n_valid_dates",
+        "unobservable_reason",
+    ]
+    membership_columns = columns[1:]
+    membership = pd.read_parquet(source_membership_path)
+    source_mapping = pd.read_parquet(source_mapping_path)
+    target_mapping = pd.read_parquet(target_mapping_path)
+    if (
+        not set(membership_columns).issubset(membership.columns)
+        or list(source_mapping.columns) != columns
+        or list(target_mapping.columns) != columns
+        or membership.empty
+        or membership["code"].duplicated().any()
+        or source_mapping.duplicated(["date", "code"]).any()
+        or target_mapping.duplicated(["date", "code"]).any()
+    ):
+        raise ValueError("interval liquidity projection table is invalid")
+    membership = membership.copy()
+    membership["code"] = membership["code"].astype(str).str.zfill(6)
+    membership = membership.sort_values(
+        "code", kind="mergesort"
+    ).reset_index(drop=True)
+    source_mapping = source_mapping.copy()
+    target_mapping = target_mapping.copy()
+    for frame in (source_mapping, target_mapping):
+        frame["date"] = frame["date"].astype(str)
+        frame["code"] = frame["code"].astype(str).str.zfill(6)
+        frame.sort_values(
+            ["date", "code"], kind="mergesort", inplace=True
+        )
+        frame.reset_index(drop=True, inplace=True)
+    source_dates = tuple(sorted(source_mapping["date"].unique()))
+    target_dates = tuple(sorted(target_mapping["date"].unique()))
+    overlap_dates = tuple(value for value in source_dates if value in dates)
+    if (
+        target_dates != dates
+        or not overlap_dates
+        or source_membership_record.get("row_count") != len(membership)
+        or target_membership_record.get("row_count") != len(membership)
+        or source_mapping_record.get("row_count") != len(source_mapping)
+        or source_mapping_record.get("date_count") != len(source_dates)
+        or target_mapping_record.get("row_count") != len(target_mapping)
+        or target_mapping_record.get("date_count") != len(dates)
+        or len(target_mapping) != len(dates) * len(membership)
+        or evidence.get("source_overlap_date_count") != len(overlap_dates)
+        or evidence.get("source_overlap_dates_sha256")
+        != dates_sha256(overlap_dates)
+        or evidence.get("source_overlap_rows_identical") is not True
+    ):
+        raise ValueError("interval liquidity projection coverage mismatch")
+
+    expected = pd.MultiIndex.from_product(
+        [dates, membership["code"].astype(str)],
+        names=["date", "code"],
+    ).to_frame(index=False)
+    expected = expected.merge(
+        membership[membership_columns],
+        on="code",
+        how="left",
+        validate="many_to_one",
+    ).sort_values(["date", "code"], kind="mergesort").reset_index(drop=True)
+    expected = expected[columns]
+    source_overlap = source_mapping.loc[
+        source_mapping["date"].isin(overlap_dates)
+    ].reset_index(drop=True)
+    target_overlap = target_mapping.loc[
+        target_mapping["date"].isin(overlap_dates)
+    ].reset_index(drop=True)
+    try:
+        pd.testing.assert_frame_equal(
+            target_mapping,
+            expected,
+            check_dtype=True,
+            check_like=False,
+        )
+        pd.testing.assert_frame_equal(
+            target_overlap,
+            source_overlap,
+            check_dtype=True,
+            check_like=False,
+        )
+    except AssertionError as exc:
+        raise ValueError(
+            "interval liquidity projection changes frozen values"
+        ) from exc
+    return {
+        "schema_version": evidence["schema_version"],
+        "status": "complete",
+        "manifest": str(manifest_path),
+        "manifest_sha256": file_sha256(manifest_path),
+        "interval_contract": {
+            "path": str(contract_path),
+            "sha256": file_sha256(contract_path),
+        },
+        "source_membership": dict(source_membership_record),
+        "source_mapping": dict(source_mapping_record),
+        "target_mapping": dict(target_mapping_record),
+        "trading_date_count": len(dates),
+        "trading_dates_sha256": dates_sha256(dates),
+        "source_overlap_date_count": len(overlap_dates),
+        "source_overlap_rows_identical": True,
+        "parameter_recalibration": False,
+        "return_labels_read": False,
+    }
+
+
 def _runtime_bundle_calibration_handoff_evidence(
     *,
     config,
@@ -939,12 +1211,17 @@ def _runtime_bundle_calibration_handoff_evidence(
     """Validate the feasibility pipeline's audited open3m-only handoff."""
 
     schema_version = payload.get("schema_version")
-    interval_mode = (
-        schema_version == "intraday_interval_calibration_handoff_v3"
+    interval_mode = schema_version in (
+        "intraday_interval_calibration_handoff_v3",
+        "intraday_interval_calibration_handoff_v4",
+    )
+    liquidity_projection_mode = (
+        schema_version == "intraday_interval_calibration_handoff_v4"
     )
     if schema_version not in (
         "intraday_calibration_handoff_v2",
         "intraday_interval_calibration_handoff_v3",
+        "intraday_interval_calibration_handoff_v4",
     ):
         raise ValueError("runtime-bundle calibration handoff schema mismatch")
     source = payload.get("source")
@@ -1077,7 +1354,8 @@ def _runtime_bundle_calibration_handoff_evidence(
 
     liquidity_link = root / "calibration" / "liquidity"
     source_liquidity = source_root / "calibration" / "liquidity"
-    if (
+    liquidity_projection_evidence: dict[str, object] | None = None
+    if not liquidity_projection_mode and (
         not liquidity_link.is_symlink()
         or liquidity_link.resolve() != source_liquidity.resolve()
     ):
@@ -1098,6 +1376,15 @@ def _runtime_bundle_calibration_handoff_evidence(
             raise ValueError(
                 f"runtime-bundle liquidity artifact mismatch: {artifact}"
             )
+    if liquidity_projection_mode:
+        liquidity_projection_evidence = (
+            _interval_liquidity_projection_evidence(
+                root=root,
+                source_liquidity=source_liquidity.resolve(),
+                payload=payload,
+                revision=revision,
+            )
+        )
     reference = runtime.get("source_reference")
     target_reference = root / "anchors" / "raw" / "reference"
     if not isinstance(reference, Mapping):
@@ -1406,6 +1693,8 @@ def _runtime_bundle_calibration_handoff_evidence(
             ),
             "panel_ready_end": panel_ready_end,
         }
+    if liquidity_projection_evidence is not None:
+        evidence["liquidity_projection"] = liquidity_projection_evidence
     if inherited_handoff_evidence is not None:
         evidence["inherited_handoff"] = inherited_handoff_evidence
     return evidence
