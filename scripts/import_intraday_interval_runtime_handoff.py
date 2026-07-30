@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Import an accepted intraday runtime while retaining a fresh interval L1 cache."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+from typing import Mapping, Sequence
+
+from formal_study_control import calibration_handoff_evidence
+
+
+SCHEMA_VERSION = "intraday_interval_calibration_handoff_v3"
+SOURCE_SCHEMA_VERSION = "intraday_calibration_handoff_v2"
+REFERENCE_FILES = ("manifest.md", "batch_manifest.jsonl", "preflight.parquet")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _load_json(path: Path) -> dict[str, object]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"JSON payload must be a mapping: {path}")
+    return payload
+
+
+def _git_revision() -> str:
+    return subprocess.check_output(
+        ["git", "rev-parse", "HEAD"],
+        text=True,
+    ).strip()
+
+
+def _guard_evidence(
+    pointer: Path,
+    *,
+    execution_revision: str,
+) -> dict[str, object]:
+    if not pointer.is_file():
+        raise FileNotFoundError(pointer)
+    manifest = Path(pointer.read_text(encoding="utf-8").strip()).resolve()
+    payload = _load_json(manifest)
+    argv = payload.get("argv")
+    watchdog = payload.get("watchdog")
+    if (
+        not isinstance(argv, list)
+        or "scripts/run_l1_fetch.py" not in argv
+        or payload.get("git_revision") != execution_revision
+        or payload.get("exit_code") != 0
+        or payload.get("termination_reason") is not None
+        or payload.get("guard_error") not in (None, "")
+        or not isinstance(watchdog, Mapping)
+        or watchdog.get("triggered") is not False
+    ):
+        raise ValueError("fresh interval L1 guard evidence mismatch")
+    return {
+        "pointer": str(pointer),
+        "pointer_sha256": _sha256(pointer),
+        "manifest": str(manifest),
+        "manifest_sha256": _sha256(manifest),
+        "argv": list(argv),
+    }
+
+
+def _fresh_reference_evidence(
+    validation_path: Path,
+    *,
+    target_root: Path,
+    latest_complete_date: str,
+) -> dict[str, object]:
+    payload = _load_json(validation_path)
+    reference_root = (target_root / "anchors" / "raw" / "reference").resolve()
+    datasets = payload.get("datasets")
+    if (
+        payload.get("passed") is not True
+        or payload.get("generation_count") != 1
+        or Path(str(payload.get("output_root", ""))).resolve() != target_root
+        or Path(str(payload.get("reference_root", ""))).resolve()
+        != reference_root
+        or not isinstance(datasets, Mapping)
+    ):
+        raise ValueError("fresh interval L1 validation identity mismatch")
+    for name in ("daily_price", "daily_price_adjusted", "st_status"):
+        dataset = datasets.get(name)
+        if (
+            not isinstance(dataset, Mapping)
+            or dataset.get("date_max") != latest_complete_date
+            or int(dataset.get("rows", 0)) <= 0
+        ):
+            raise ValueError(f"fresh interval L1 dataset mismatch: {name}")
+    if not reference_root.is_dir() or reference_root.is_symlink():
+        raise ValueError("fresh interval L1 reference must be a real directory")
+    artifacts = []
+    for name in REFERENCE_FILES:
+        path = reference_root / name
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        artifacts.append(
+            {
+                "name": name,
+                "path": str(path),
+                "bytes": path.stat().st_size,
+                "sha256": _sha256(path),
+            }
+        )
+    return {
+        "mode": "fresh_interval_reference",
+        "root": str(reference_root),
+        "validation_path": str(validation_path),
+        "validation_sha256": _sha256(validation_path),
+        "latest_complete_date": latest_complete_date,
+        "artifacts": artifacts,
+    }
+
+
+def _link(target: Path, source: Path) -> None:
+    source = source.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    target.symlink_to(source, target_is_directory=source.is_dir())
+    if target.resolve() != source:
+        raise RuntimeError(f"runtime handoff link mismatch: {target}")
+
+
+def build_handoff(
+    *,
+    source_output_root: str | Path,
+    target_output_root: str | Path,
+    study_config: str | Path,
+    business_revision: str,
+    execution_revision: str,
+    l1_validation: str | Path,
+    l1_guard_pointer: str | Path,
+    latest_complete_date: str,
+) -> dict[str, object]:
+    source_root = Path(source_output_root).expanduser().resolve()
+    target_root = Path(target_output_root).expanduser().resolve()
+    if source_root == target_root:
+        raise ValueError("source and target output roots must differ")
+    if execution_revision != _git_revision():
+        raise ValueError("execution revision must match the current checkout")
+    source_handoff_path = source_root / "CALIBRATION_HANDOFF.json"
+    source_handoff = _load_json(source_handoff_path)
+    if source_handoff.get("schema_version") != SOURCE_SCHEMA_VERSION:
+        raise ValueError("source must use the accepted runtime-bundle handoff")
+    inherited_evidence = calibration_handoff_evidence(
+        study_config,
+        source_root,
+        revision=business_revision,
+    )
+    if inherited_evidence.get("status") != "complete":
+        raise ValueError("source runtime-bundle handoff is not accepted")
+
+    validation_path = Path(l1_validation).expanduser().resolve()
+    reference = _fresh_reference_evidence(
+        validation_path,
+        target_root=target_root,
+        latest_complete_date=latest_complete_date,
+    )
+    guard = _guard_evidence(
+        Path(l1_guard_pointer).expanduser().resolve(),
+        execution_revision=execution_revision,
+    )
+
+    imports = source_handoff.get("imports")
+    source = source_handoff.get("source")
+    if not isinstance(imports, Mapping) or not isinstance(source, Mapping):
+        raise ValueError("source runtime-bundle handoff sections are missing")
+    runtime_root = Path(str(imports.get("runtime_bundle", ""))).resolve()
+    runtime_manifest = runtime_root / "RUNTIME_BUNDLE.json"
+    runtime = _load_json(runtime_manifest)
+    baseline = runtime.get("baseline_manifest")
+    if not isinstance(baseline, Mapping):
+        raise ValueError("runtime baseline manifest is missing")
+    baseline_root = (
+        runtime_root / str(baseline.get("relative_path", ""))
+    ).parent.resolve()
+    liquidity_root = (source_root / "calibration" / "liquidity").resolve()
+    historical_root = (
+        source_root / "calibration" / "open3m_v1" / "historical"
+    ).resolve()
+    if not historical_root.is_dir():
+        raise FileNotFoundError(historical_root)
+
+    _link(target_root / "calibration" / "liquidity", liquidity_root)
+    _link(
+        target_root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / "win_0930_0933"
+        / "frozen",
+        baseline_root,
+    )
+    _link(target_root / "RUNTIME_BUNDLE.json", runtime_manifest)
+    _link(
+        target_root / "calibration" / "open3m_v1" / "historical",
+        historical_root,
+    )
+    if any(
+        path.exists()
+        for path in (
+            target_root / "calibration" / "open1h_v1",
+            target_root
+            / "hist_baselines"
+            / "hist_baseline_v1"
+            / "win_0930_1030",
+        )
+    ):
+        raise ValueError("interval handoff imported interday calibration")
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "complete",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "revision": business_revision,
+        "business_revision": business_revision,
+        "execution_revision": execution_revision,
+        "return_labels_read": False,
+        "imports": dict(imports),
+        "source": dict(source),
+        "frozen_parameters_root": source_handoff.get(
+            "frozen_parameters_root"
+        ),
+        "frozen_parameter_sha256": source_handoff.get(
+            "frozen_parameter_sha256"
+        ),
+        "interday_calibration_artifacts": {"imported": False},
+        "inherited_handoff": {
+            "path": str(source_handoff_path),
+            "sha256": _sha256(source_handoff_path),
+            "schema_version": SOURCE_SCHEMA_VERSION,
+            "evidence": inherited_evidence,
+        },
+        "target_reference": {
+            **reference,
+            "guard": guard,
+        },
+        "target_links": {
+            "liquidity": str(target_root / "calibration" / "liquidity"),
+            "baseline": str(
+                target_root
+                / "hist_baselines"
+                / "hist_baseline_v1"
+                / "win_0930_0933"
+                / "frozen"
+            ),
+            "runtime_manifest": str(target_root / "RUNTIME_BUNDLE.json"),
+            "historical": str(
+                target_root / "calibration" / "open3m_v1" / "historical"
+            ),
+        },
+    }
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-output-root", type=Path, required=True)
+    parser.add_argument("--target-output-root", type=Path, required=True)
+    parser.add_argument("--study-config", type=Path, required=True)
+    parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--execution-revision", required=True)
+    parser.add_argument("--l1-validation", type=Path, required=True)
+    parser.add_argument("--l1-guard-pointer", type=Path, required=True)
+    parser.add_argument("--latest-complete-date", required=True)
+    parser.add_argument("--json-output", type=Path, required=True)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    payload = build_handoff(
+        source_output_root=args.source_output_root,
+        target_output_root=args.target_output_root,
+        study_config=args.study_config,
+        business_revision=args.business_revision,
+        execution_revision=args.execution_revision,
+        l1_validation=args.l1_validation,
+        l1_guard_pointer=args.l1_guard_pointer,
+        latest_complete_date=args.latest_complete_date,
+    )
+    target = args.json_output.expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        raise FileExistsError(target)
+    temporary = target.with_name(f".{target.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, target)
+    print(json.dumps({"path": str(target), "sha256": _sha256(target)}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

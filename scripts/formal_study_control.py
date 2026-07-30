@@ -808,13 +808,17 @@ def calibration_handoff_evidence(
     root = Path(output_root).expanduser().resolve()
     path = root / "CALIBRATION_HANDOFF.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
-    if payload.get("schema_version") == "intraday_calibration_handoff_v2":
+    if payload.get("schema_version") in (
+        "intraday_calibration_handoff_v2",
+        "intraday_interval_calibration_handoff_v3",
+    ):
         return _runtime_bundle_calibration_handoff_evidence(
             config=config,
             root=root,
             path=path,
             payload=payload,
             revision=revision,
+            execution_revision=execution_revision,
         )
     if (
         payload.get("schema_version") != "formal-calibration-handoff-v1"
@@ -930,9 +934,19 @@ def _runtime_bundle_calibration_handoff_evidence(
     path: Path,
     payload: Mapping[str, object],
     revision: str,
+    execution_revision: str | None = None,
 ) -> dict[str, object]:
     """Validate the feasibility pipeline's audited open3m-only handoff."""
 
+    schema_version = payload.get("schema_version")
+    interval_mode = (
+        schema_version == "intraday_interval_calibration_handoff_v3"
+    )
+    if schema_version not in (
+        "intraday_calibration_handoff_v2",
+        "intraday_interval_calibration_handoff_v3",
+    ):
+        raise ValueError("runtime-bundle calibration handoff schema mismatch")
     source = payload.get("source")
     imports = payload.get("imports")
     excluded = payload.get("interday_calibration_artifacts")
@@ -944,6 +958,15 @@ def _runtime_bundle_calibration_handoff_evidence(
     if (
         payload.get("status") != "complete"
         or payload.get("revision") != revision
+        or (
+            interval_mode
+            and payload.get("business_revision") != revision
+        )
+        or (
+            interval_mode
+            and payload.get("execution_revision")
+            != (execution_revision or revision)
+        )
         or payload.get("return_labels_read") is not False
         or imports.get("window_id") != "open3m_v1"
         or imports.get("window_token") != "win_0930_0933"
@@ -1077,22 +1100,20 @@ def _runtime_bundle_calibration_handoff_evidence(
             )
     reference = runtime.get("source_reference")
     target_reference = root / "anchors" / "raw" / "reference"
-    if (
-        not isinstance(reference, Mapping)
-        or not target_reference.is_symlink()
-        or target_reference.resolve()
-        != Path(str(reference.get("resolved_path", ""))).resolve()
-    ):
-        raise ValueError("runtime-bundle reference handoff target mismatch")
+    if not isinstance(reference, Mapping):
+        raise ValueError("runtime-bundle reference inventory is missing")
     reference_artifacts = reference.get("artifacts")
     if not isinstance(reference_artifacts, list) or not reference_artifacts:
         raise ValueError("runtime-bundle reference inventory is missing")
+    inherited_reference_root = Path(
+        str(reference.get("resolved_path", ""))
+    ).resolve()
     for record in reference_artifacts:
         if not isinstance(record, Mapping):
             raise ValueError("runtime-bundle reference inventory is invalid")
         artifact = Path(str(record.get("path", ""))).expanduser().resolve()
         if (
-            not artifact.is_relative_to(target_reference.resolve())
+            not artifact.is_relative_to(inherited_reference_root)
             or not artifact.is_file()
             or artifact.stat().st_size != record.get("bytes")
             or file_sha256(artifact) != record.get("sha256")
@@ -1100,6 +1121,149 @@ def _runtime_bundle_calibration_handoff_evidence(
             raise ValueError(
                 f"runtime-bundle reference artifact mismatch: {artifact}"
             )
+    target_reference_evidence: dict[str, object]
+    inherited_handoff_evidence: dict[str, object] | None = None
+    if interval_mode:
+        inherited = payload.get("inherited_handoff")
+        if not isinstance(inherited, Mapping):
+            raise ValueError("interval inherited handoff evidence is missing")
+        inherited_path = Path(
+            str(inherited.get("path", ""))
+        ).expanduser().resolve()
+        if (
+            not inherited_path.is_file()
+            or file_sha256(inherited_path) != inherited.get("sha256")
+            or inherited.get("schema_version")
+            != "intraday_calibration_handoff_v2"
+        ):
+            raise ValueError("interval inherited handoff changed")
+        inherited_payload = json.loads(
+            inherited_path.read_text(encoding="utf-8")
+        )
+        inherited_handoff_evidence = (
+            _runtime_bundle_calibration_handoff_evidence(
+                config=config,
+                root=inherited_path.parent,
+                path=inherited_path,
+                payload=inherited_payload,
+                revision=revision,
+            )
+        )
+        if inherited.get("evidence") != inherited_handoff_evidence:
+            raise ValueError("interval inherited handoff evidence mismatch")
+        fresh = payload.get("target_reference")
+        if not isinstance(fresh, Mapping):
+            raise ValueError("fresh interval reference evidence is missing")
+        validation_path = Path(
+            str(fresh.get("validation_path", ""))
+        ).expanduser().resolve()
+        guard = fresh.get("guard")
+        artifacts = fresh.get("artifacts")
+        if (
+            fresh.get("mode") != "fresh_interval_reference"
+            or target_reference.is_symlink()
+            or not target_reference.is_dir()
+            or Path(str(fresh.get("root", ""))).resolve()
+            != target_reference.resolve()
+            or not validation_path.is_file()
+            or file_sha256(validation_path)
+            != fresh.get("validation_sha256")
+            or not isinstance(guard, Mapping)
+            or not isinstance(artifacts, list)
+            or len(artifacts) != 3
+        ):
+            raise ValueError("fresh interval reference identity mismatch")
+        validation = json.loads(validation_path.read_text(encoding="utf-8"))
+        if (
+            validation.get("passed") is not True
+            or validation.get("generation_count") != 1
+            or Path(str(validation.get("output_root", ""))).resolve()
+            != root
+            or Path(str(validation.get("reference_root", ""))).resolve()
+            != target_reference.resolve()
+        ):
+            raise ValueError("fresh interval reference validation mismatch")
+        guard_pointer = Path(
+            str(guard.get("pointer", ""))
+        ).expanduser().resolve()
+        guard_manifest = Path(
+            str(guard.get("manifest", ""))
+        ).expanduser().resolve()
+        if (
+            not guard_pointer.is_file()
+            or file_sha256(guard_pointer) != guard.get("pointer_sha256")
+            or not guard_manifest.is_file()
+            or file_sha256(guard_manifest) != guard.get("manifest_sha256")
+        ):
+            raise ValueError("fresh interval reference guard changed")
+        guard_payload = json.loads(
+            guard_manifest.read_text(encoding="utf-8")
+        )
+        guard_argv = guard_payload.get("argv")
+        watchdog = guard_payload.get("watchdog")
+        if (
+            not isinstance(guard_argv, list)
+            or "scripts/run_l1_fetch.py" not in guard_argv
+            or guard_payload.get("git_revision")
+            != (execution_revision or revision)
+            or guard_payload.get("exit_code") != 0
+            or guard_payload.get("termination_reason") is not None
+            or guard_payload.get("guard_error") not in (None, "")
+            or not isinstance(watchdog, Mapping)
+            or watchdog.get("triggered") is not False
+        ):
+            raise ValueError("fresh interval reference guard mismatch")
+        observed_names: set[str] = set()
+        for record in artifacts:
+            if not isinstance(record, Mapping):
+                raise ValueError("fresh interval reference inventory is invalid")
+            name = str(record.get("name", ""))
+            artifact = target_reference / name
+            if (
+                name not in {
+                    "manifest.md",
+                    "batch_manifest.jsonl",
+                    "preflight.parquet",
+                }
+                or not artifact.is_file()
+                or Path(str(record.get("path", ""))).resolve()
+                != artifact.resolve()
+                or artifact.stat().st_size != record.get("bytes")
+                or file_sha256(artifact) != record.get("sha256")
+            ):
+                raise ValueError(
+                    f"fresh interval reference artifact mismatch: {artifact}"
+                )
+            observed_names.add(name)
+        if observed_names != {
+            "manifest.md",
+            "batch_manifest.jsonl",
+            "preflight.parquet",
+        }:
+            raise ValueError("fresh interval reference inventory mismatch")
+        target_reference_evidence = {
+            "mode": "fresh_interval_reference",
+            "root": str(target_reference.resolve()),
+            "validation_path": str(validation_path),
+            "validation_sha256": file_sha256(validation_path),
+            "latest_complete_date": fresh.get("latest_complete_date"),
+            "guard_pointer": str(guard_pointer),
+            "guard_pointer_sha256": file_sha256(guard_pointer),
+            "guard_manifest": str(guard_manifest),
+            "guard_manifest_sha256": file_sha256(guard_manifest),
+            "artifacts": list(artifacts),
+        }
+    else:
+        if (
+            not target_reference.is_symlink()
+            or target_reference.resolve() != inherited_reference_root
+        ):
+            raise ValueError("runtime-bundle reference handoff target mismatch")
+        target_reference_evidence = {
+            "mode": "inherited_calibration_reference",
+            "root": str(target_reference.resolve()),
+            "artifacts": list(reference_artifacts),
+        }
     baseline = runtime.get("baseline_manifest")
     if not isinstance(baseline, Mapping):
         raise ValueError("runtime-bundle baseline manifest is missing")
@@ -1124,6 +1288,31 @@ def _runtime_bundle_calibration_handoff_evidence(
         or target_runtime_manifest.resolve() != runtime_manifest_path.resolve()
     ):
         raise ValueError("runtime-bundle target links mismatch")
+    if interval_mode:
+        links = payload.get("target_links")
+        target_historical = (
+            root / "calibration" / "open3m_v1" / "historical"
+        )
+        inherited_output_root = inherited_path.parent
+        source_historical = (
+            inherited_output_root
+            / "calibration"
+            / "open3m_v1"
+            / "historical"
+        ).resolve()
+        expected_links = {
+            "liquidity": str(root / "calibration" / "liquidity"),
+            "baseline": str(target_baseline),
+            "runtime_manifest": str(target_runtime_manifest),
+            "historical": str(target_historical),
+        }
+        if (
+            not isinstance(links, Mapping)
+            or dict(links) != expected_links
+            or not target_historical.is_symlink()
+            or target_historical.resolve() != source_historical
+        ):
+            raise ValueError("interval runtime target links mismatch")
     excluded_paths = (
         root / "calibration" / "open1h_v1",
         root
@@ -1138,11 +1327,11 @@ def _runtime_bundle_calibration_handoff_evidence(
     if any(value.exists() for value in excluded_paths):
         raise ValueError("runtime-bundle handoff imported interday calibration")
 
-    return {
+    evidence = {
         "status": "complete",
         "path": str(path),
         "sha256": file_sha256(path),
-        "handoff_schema_version": "intraday_calibration_handoff_v2",
+        "handoff_schema_version": schema_version,
         "import_mode": "audited_runtime_bundle",
         "source_run_id": source_run_id,
         "source_revision": source_revision,
@@ -1160,6 +1349,13 @@ def _runtime_bundle_calibration_handoff_evidence(
         },
         "source_window_id": "open3m_v1",
         "source_window_token": "win_0930_0933",
+        "business_revision": revision,
+        "execution_revision": (
+            payload.get("execution_revision")
+            if interval_mode
+            else revision
+        ),
+        "target_reference": target_reference_evidence,
         "runtime_manifest": {
             "path": str(runtime_manifest_path),
             "sha256": file_sha256(runtime_manifest_path),
@@ -1170,6 +1366,9 @@ def _runtime_bundle_calibration_handoff_evidence(
         "target_study_inventory": _scope_inventory_payload(config),
         "interday_calibration_artifacts": dict(excluded),
     }
+    if inherited_handoff_evidence is not None:
+        evidence["inherited_handoff"] = inherited_handoff_evidence
+    return evidence
 
 
 def _resume_validation_exclusion_compatibility(
@@ -2569,7 +2768,7 @@ def _interval_guard_evidence(
     expected_tokens = {
         "l1_reference": ("scripts/run_l1_fetch.py",),
         "calibration_handoff": (
-            "scripts/import_intraday_calibration_handoff.py",
+            "scripts/import_intraday_interval_runtime_handoff.py",
         ),
         "panel_seed_import": (
             "scripts/import_intraday_interval_panel_seed.py",

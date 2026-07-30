@@ -212,29 +212,21 @@ python scripts/formal_study_control.py preflight \
   > "$EVIDENCE_ROOT/PREFLIGHT.stdout.json"
 
 guarded calibration_handoff "$OUTPUT_ROOT" \
-  bash -c '
-    set -Eeuo pipefail
-    python -u scripts/import_intraday_calibration_handoff.py \
-      --source-output-root "$1" \
-      --source-run-id "$2" \
-      --source-revision "$3" \
-      --target-output-root "$4" \
-      --target-study-config "$5" \
-      --target-revision "$6" \
-      --execution-revision "$8" \
-      --manifest-out "$4/CALIBRATION_HANDOFF.json"
-    test ! -e "$4/calibration/open3m_v1/historical"
-    ln -s "$7/calibration/open3m_v1/historical" \
-      "$4/calibration/open3m_v1/historical"
-  ' _ \
-    "$SOURCE_CALIBRATION_OUTPUT_ROOT" \
-    "$SOURCE_CALIBRATION_RUN_ID" \
-    "$SOURCE_CALIBRATION_REVISION" \
-    "$OUTPUT_ROOT" \
-    "$STUDY_CONFIG" \
-    "$BUSINESS_REVISION" \
-    "$SOURCE_OUTPUT_ROOT" \
-    "$EXECUTION_REVISION"
+  python -u scripts/import_intraday_interval_runtime_handoff.py \
+    --source-output-root "$SOURCE_OUTPUT_ROOT" \
+    --target-output-root "$OUTPUT_ROOT" \
+    --study-config "$STUDY_CONFIG" \
+    --business-revision "$BUSINESS_REVISION" \
+    --execution-revision "$EXECUTION_REVISION" \
+    --l1-validation "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json" \
+    --l1-guard-pointer "$GUARD_ROOT/l1_reference.manifest_path" \
+    --latest-complete-date "$ACTUAL_END" \
+    --json-output "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
+FROZEN_PARAMETERS_ROOT="$(
+  jq -r '.imports.runtime_bundle' "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
+)"
+[[ "$FROZEN_PARAMETERS_ROOT" = /* ]]
+[[ -s "$FROZEN_PARAMETERS_ROOT/RUNTIME_BUNDLE.json" ]]
 
 guarded panel_seed_import "$OUTPUT_ROOT" \
   python -u scripts/import_intraday_interval_panel_seed.py \
@@ -267,7 +259,7 @@ guarded panel_labels "$OUTPUT_ROOT" \
     --evaluation-config "$EVALUATION_CONFIG" \
     --evaluation-id intraday_open3m_vwap0944_0945_v1 \
     --registry "$REGISTRY" \
-    --frozen-parameters-root "$OUTPUT_ROOT" \
+    --frozen-parameters-root "$FROZEN_PARAMETERS_ROOT" \
     --build-labels \
     --output-root "$OUTPUT_ROOT" \
     --derived-scratch-root "$LOCAL_ROOT/derived" \

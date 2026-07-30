@@ -207,10 +207,143 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
         SCRIPTS / "run_intraday_interval_extension_server_task.sh"
     ).read_text(encoding="utf-8")
 
-    assert '--target-revision "$6"' in text
-    assert '--execution-revision "$8"' in text
-    assert '"$BUSINESS_REVISION"' in text
-    assert '"$EXECUTION_REVISION"' in text
+    assert "import_intraday_interval_runtime_handoff.py" in text
+    assert '--business-revision "$BUSINESS_REVISION"' in text
+    assert '--execution-revision "$EXECUTION_REVISION"' in text
+    assert '--l1-validation "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json"' in text
+    assert '--l1-guard-pointer "$GUARD_ROOT/l1_reference.manifest_path"' in text
+    assert '--frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"' in text
+
+
+def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("import_intraday_interval_runtime_handoff")
+    execution_revision = "e" * 40
+    monkeypatch.setattr(module, "_git_revision", lambda: execution_revision)
+    monkeypatch.setattr(
+        module,
+        "calibration_handoff_evidence",
+        lambda *_args, **_kwargs: {"status": "complete"},
+    )
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    runtime = tmp_path / "runtime"
+    liquidity = source / "calibration" / "liquidity"
+    historical = source / "calibration" / "open3m_v1" / "historical"
+    baseline = (
+        runtime
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / WINDOW_TOKEN
+        / "frozen"
+    )
+    reference = target / "anchors" / "raw" / "reference"
+    for path in (liquidity, historical, baseline, reference):
+        path.mkdir(parents=True)
+    baseline_manifest = baseline / "MANIFEST.json"
+    baseline_manifest.write_text("{}\n", encoding="utf-8")
+    (runtime / "RUNTIME_BUNDLE.json").write_text(
+        json.dumps(
+            {
+                "baseline_manifest": {
+                    "relative_path": baseline_manifest.relative_to(
+                        runtime
+                    ).as_posix(),
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    source_handoff = source / "CALIBRATION_HANDOFF.json"
+    source_handoff.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday_calibration_handoff_v2",
+                "imports": {
+                    "runtime_bundle": str(runtime),
+                    "window_id": WINDOW_ID,
+                    "window_token": WINDOW_TOKEN,
+                },
+                "source": {
+                    "run_id": "source-run",
+                    "revision": "c" * 40,
+                    "output_root": str(source),
+                },
+                "frozen_parameters_root": str(tmp_path / "frozen"),
+                "frozen_parameter_sha256": "d" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+    for name in module.REFERENCE_FILES:
+        (reference / name).write_text(f"{name}\n", encoding="utf-8")
+    validation = tmp_path / "validation.json"
+    validation.write_text(
+        json.dumps(
+            {
+                "passed": True,
+                "generation_count": 1,
+                "output_root": str(target),
+                "reference_root": str(reference),
+                "datasets": {
+                    name: {
+                        "date_max": "2026-07-30",
+                        "rows": 1,
+                    }
+                    for name in (
+                        "daily_price",
+                        "daily_price_adjusted",
+                        "st_status",
+                    )
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    guard_manifest = tmp_path / "guard.json"
+    guard_manifest.write_text(
+        json.dumps(
+            {
+                "argv": ["python", "scripts/run_l1_fetch.py"],
+                "git_revision": execution_revision,
+                "exit_code": 0,
+                "termination_reason": None,
+                "guard_error": None,
+                "watchdog": {"triggered": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+    pointer = tmp_path / "guard.manifest_path"
+    pointer.write_text(str(guard_manifest), encoding="utf-8")
+    try:
+        payload = module.build_handoff(
+            source_output_root=source,
+            target_output_root=target,
+            study_config=STUDY,
+            business_revision=BUSINESS_REVISION,
+            execution_revision=execution_revision,
+            l1_validation=validation,
+            l1_guard_pointer=pointer,
+            latest_complete_date="2026-07-30",
+        )
+    except OSError as exc:
+        pytest.skip(f"directory symlinks are unavailable: {exc}")
+
+    assert payload["schema_version"] == (
+        "intraday_interval_calibration_handoff_v3"
+    )
+    assert payload["business_revision"] == BUSINESS_REVISION
+    assert payload["execution_revision"] == execution_revision
+    assert payload["target_reference"]["mode"] == (
+        "fresh_interval_reference"
+    )
+    assert not reference.is_symlink()
+    assert (
+        target / "RUNTIME_BUNDLE.json"
+    ).resolve() == (runtime / "RUNTIME_BUNDLE.json").resolve()
 
 
 def _guard_manifest(path: Path, revision: str, argv: list[str]) -> Path:
@@ -249,7 +382,7 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         "l1_reference": ["python", "scripts/run_l1_fetch.py"],
         "calibration_handoff": [
             "python",
-            "scripts/import_intraday_calibration_handoff.py",
+            "scripts/import_intraday_interval_runtime_handoff.py",
         ],
         "panel_seed_import": [
             "python",
