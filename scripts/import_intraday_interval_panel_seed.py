@@ -44,6 +44,21 @@ def _load(path: Path) -> dict[str, object]:
     return payload
 
 
+def availability_paths(root: Path, day: str) -> tuple[Path, Path]:
+    """Return the canonical formal availability parquet/manifest paths."""
+
+    day_root = (
+        root
+        / "panel_win0930_0933"
+        / "l2_availability"
+        / f"date={day}"
+    )
+    return (
+        day_root / "availability.parquet",
+        day_root / "availability.manifest.json",
+    )
+
+
 def import_seed(
     *,
     source_output_root: str | Path,
@@ -95,6 +110,13 @@ def import_seed(
     (target_labels / "shards").mkdir(parents=True)
     artifacts: list[dict[str, object]] = []
     for day in source_dates:
+        source_availability, source_availability_manifest = (
+            availability_paths(source, day)
+        )
+        target_availability, target_availability_manifest = (
+            availability_paths(target, day)
+        )
+        target_availability.parent.mkdir()
         declarations = {
             "panel": (
                 source / "panel_win0930_0933" / "shards" / f"date={day}.parquet",
@@ -108,20 +130,12 @@ def import_seed(
                 target_panel / "shards" / f"date={day}.telemetry.json",
             ),
             "availability": (
-                source
-                / "panel_win0930_0933"
-                / "l2_availability"
-                / f"date={day}.parquet",
-                target_panel / "l2_availability" / f"date={day}.parquet",
+                source_availability,
+                target_availability,
             ),
             "availability_manifest": (
-                source
-                / "panel_win0930_0933"
-                / "l2_availability"
-                / f"date={day}.manifest.json",
-                target_panel
-                / "l2_availability"
-                / f"date={day}.manifest.json",
+                source_availability_manifest,
+                target_availability_manifest,
             ),
             "label": (
                 source

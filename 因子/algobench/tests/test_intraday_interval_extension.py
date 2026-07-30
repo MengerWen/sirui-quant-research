@@ -346,6 +346,24 @@ def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
     ).resolve() == (runtime / "RUNTIME_BUNDLE.json").resolve()
 
 
+def test_panel_seed_uses_canonical_nested_availability_paths(tmp_path):
+    module = _load_script("import_intraday_interval_panel_seed")
+
+    parquet, manifest = module.availability_paths(
+        tmp_path,
+        "2026-04-01",
+    )
+
+    expected = (
+        tmp_path
+        / "panel_win0930_0933"
+        / "l2_availability"
+        / "date=2026-04-01"
+    )
+    assert parquet == expected / "availability.parquet"
+    assert manifest == expected / "availability.manifest.json"
+
+
 def _guard_manifest(path: Path, revision: str, argv: list[str]) -> Path:
     manifest = path.with_suffix(".json")
     manifest.write_text(
