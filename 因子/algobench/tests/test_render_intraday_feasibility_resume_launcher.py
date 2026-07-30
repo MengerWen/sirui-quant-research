@@ -268,3 +268,32 @@ def test_resume_renderer_supports_factor_only_recovery_chain() -> None:
         '"$PRIOR_CONTINUATION_ROOT/RESUME_POST_PANEL_EVIDENCE.json"'
         in rendered
     )
+
+
+def test_resume_renderer_supports_validation_only_recovery_chain() -> None:
+    module = _module()
+    prior = (
+        "/home/wenjie/hdd-store/outputs/sirui/"
+        "open3m-continuous-feasibility/source/continuations/prior"
+    )
+    rendered = module.render_launcher(
+        _contract(
+            module,
+            prior_continuation_root=prior,
+            resume_from_output_validation=True,
+        )
+    )
+
+    assert "RESUME_FROM_OUTPUT_VALIDATION=1" in rendered
+    assert "--resume-from-output-validation" in rendered
+    assert "formal_study_control_compatibility" in rendered
+    assert "formal_study_control.patch" in rendered
+
+
+def test_resume_renderer_rejects_validation_recovery_without_prior() -> None:
+    module = _module()
+    with pytest.raises(ValueError, match="requires a prior continuation"):
+        _contract(
+            module,
+            resume_from_output_validation=True,
+        ).validate()

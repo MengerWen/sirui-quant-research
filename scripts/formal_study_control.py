@@ -583,6 +583,14 @@ def calibration_handoff_evidence(
     root = Path(output_root).expanduser().resolve()
     path = root / "CALIBRATION_HANDOFF.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema_version") == "intraday_calibration_handoff_v2":
+        return _runtime_bundle_calibration_handoff_evidence(
+            config=config,
+            root=root,
+            path=path,
+            payload=payload,
+            revision=revision,
+        )
     if (
         payload.get("schema_version") != "formal-calibration-handoff-v1"
         or payload.get("status") != "complete"
@@ -679,6 +687,255 @@ def calibration_handoff_evidence(
         "imported_artifact_count": imports.get("artifact_count"),
         "target_revision": target.get("revision"),
         "target_study_inventory": dict(scope_inventory),
+        "interday_calibration_artifacts": dict(excluded),
+    }
+
+
+def _runtime_bundle_calibration_handoff_evidence(
+    *,
+    config,
+    root: Path,
+    path: Path,
+    payload: Mapping[str, object],
+    revision: str,
+) -> dict[str, object]:
+    """Validate the feasibility pipeline's audited open3m-only handoff."""
+
+    source = payload.get("source")
+    imports = payload.get("imports")
+    excluded = payload.get("interday_calibration_artifacts")
+    if not all(
+        isinstance(value, Mapping)
+        for value in (source, imports, excluded)
+    ):
+        raise ValueError("runtime-bundle calibration handoff sections are missing")
+    if (
+        payload.get("status") != "complete"
+        or payload.get("revision") != revision
+        or payload.get("return_labels_read") is not False
+        or imports.get("window_id") != "open3m_v1"
+        or imports.get("window_token") != "win_0930_0933"
+        or excluded.get("imported") is not False
+    ):
+        raise ValueError("runtime-bundle calibration handoff contract mismatch")
+
+    source_run_id = str(source.get("run_id", ""))
+    source_revision = str(source.get("revision", ""))
+    source_root = Path(str(source.get("output_root", ""))).expanduser().resolve()
+    if (
+        not source_run_id
+        or len(source_revision) != 40
+        or any(value not in "0123456789abcdef" for value in source_revision)
+        or not source_root.is_dir()
+    ):
+        raise ValueError("runtime-bundle calibration source identity mismatch")
+
+    runtime_root = Path(
+        str(imports.get("runtime_bundle", ""))
+    ).expanduser().resolve()
+    runtime_manifest_path = runtime_root / "RUNTIME_BUNDLE.json"
+    if (
+        not runtime_manifest_path.is_file()
+        or file_sha256(runtime_manifest_path)
+        != imports.get("runtime_manifest_sha256")
+    ):
+        raise ValueError("runtime-bundle calibration manifest hash mismatch")
+    runtime = json.loads(runtime_manifest_path.read_text(encoding="utf-8"))
+    runtime_files = runtime.get("runtime_files")
+    if (
+        runtime.get("schema_version") != "formal_response_runtime_bundle_v1"
+        or runtime.get("status") != "complete"
+        or runtime.get("target_revision") != revision
+        or runtime.get("source_run_id") != source_run_id
+        or runtime.get("source_revision") != source_revision
+        or Path(str(runtime.get("source_output_root", ""))).resolve()
+        != source_root
+        or runtime.get("pending_parameter_set_count") != 0
+        or runtime.get("pending_calibration_specification_count") != 0
+        or not isinstance(runtime_files, list)
+        or runtime.get("runtime_file_count") != len(runtime_files)
+        or len(runtime_files) != 5
+    ):
+        raise ValueError("runtime-bundle calibration identity mismatch")
+    runtime_bytes = 0
+    for record in runtime_files:
+        if not isinstance(record, Mapping):
+            raise ValueError("runtime-bundle file inventory is invalid")
+        relative = Path(str(record.get("relative_path", "")))
+        artifact = (runtime_root / relative).resolve()
+        if (
+            relative.is_absolute()
+            or not artifact.is_relative_to(runtime_root)
+            or not artifact.is_file()
+            or artifact.stat().st_size != record.get("bytes")
+            or file_sha256(artifact) != record.get("sha256")
+        ):
+            raise ValueError(f"runtime-bundle artifact mismatch: {artifact}")
+        runtime_bytes += artifact.stat().st_size
+    if runtime_bytes != runtime.get("runtime_bytes"):
+        raise ValueError("runtime-bundle byte count mismatch")
+
+    frozen = runtime.get("source_frozen_parameters")
+    frozen_path = Path(
+        str(frozen.get("path", ""))
+        if isinstance(frozen, Mapping)
+        else ""
+    ).expanduser().resolve()
+    if (
+        not isinstance(frozen, Mapping)
+        or frozen.get("sha256") != payload.get("frozen_parameter_sha256")
+        or not frozen_path.is_file()
+        or file_sha256(frozen_path) != frozen.get("sha256")
+        or frozen_path.parent
+        != Path(
+            str(payload.get("frozen_parameters_root", ""))
+        ).expanduser().resolve()
+    ):
+        raise ValueError("runtime-bundle frozen parameter identity mismatch")
+    source_run_root = source_root.parent
+    run_manifest_path = source_run_root / "RUN_MANIFEST.json"
+    task_result_path = source_run_root / "SERVER_TASK_RESULT.json"
+    pointer = source_run_root / "guards" / "formal.manifest_path"
+    run_manifest = json.loads(run_manifest_path.read_text(encoding="utf-8"))
+    task_result = json.loads(task_result_path.read_text(encoding="utf-8"))
+    guard_manifest_path = Path(
+        pointer.read_text(encoding="utf-8").strip()
+    ).expanduser().resolve()
+    guard = json.loads(guard_manifest_path.read_text(encoding="utf-8"))
+    watchdog = guard.get("watchdog")
+    if (
+        run_manifest.get("task") != "five_day_kernel_calibration"
+        or run_manifest.get("business_revision") != source_revision
+        or Path(str(run_manifest.get("output_root", ""))).resolve()
+        != source_run_root
+        or task_result.get("status") != "complete"
+        or task_result.get("task") != "five_day_kernel_calibration"
+        or task_result.get("revision") != source_revision
+        or guard.get("git_revision") != source_revision
+        or guard.get("exit_code") != 0
+        or guard.get("termination_reason") is not None
+        or guard.get("guard_error") not in (None, "")
+        or not isinstance(watchdog, Mapping)
+        or watchdog.get("triggered") is not False
+    ):
+        raise ValueError("runtime-bundle source calibration did not finish naturally")
+
+    liquidity_link = root / "calibration" / "liquidity"
+    source_liquidity = source_root / "calibration" / "liquidity"
+    if (
+        not liquidity_link.is_symlink()
+        or liquidity_link.resolve() != source_liquidity.resolve()
+    ):
+        raise ValueError("runtime-bundle liquidity handoff target mismatch")
+    liquidity_artifacts = runtime.get("source_liquidity_artifacts")
+    if not isinstance(liquidity_artifacts, list) or not liquidity_artifacts:
+        raise ValueError("runtime-bundle liquidity inventory is missing")
+    for record in liquidity_artifacts:
+        if not isinstance(record, Mapping):
+            raise ValueError("runtime-bundle liquidity inventory is invalid")
+        artifact = Path(str(record.get("path", ""))).expanduser().resolve()
+        if (
+            not artifact.is_relative_to(source_liquidity.resolve())
+            or not artifact.is_file()
+            or artifact.stat().st_size != record.get("bytes")
+            or file_sha256(artifact) != record.get("sha256")
+        ):
+            raise ValueError(
+                f"runtime-bundle liquidity artifact mismatch: {artifact}"
+            )
+    reference = runtime.get("source_reference")
+    target_reference = root / "anchors" / "raw" / "reference"
+    if (
+        not isinstance(reference, Mapping)
+        or not target_reference.is_symlink()
+        or target_reference.resolve()
+        != Path(str(reference.get("resolved_path", ""))).resolve()
+    ):
+        raise ValueError("runtime-bundle reference handoff target mismatch")
+    reference_artifacts = reference.get("artifacts")
+    if not isinstance(reference_artifacts, list) or not reference_artifacts:
+        raise ValueError("runtime-bundle reference inventory is missing")
+    for record in reference_artifacts:
+        if not isinstance(record, Mapping):
+            raise ValueError("runtime-bundle reference inventory is invalid")
+        artifact = Path(str(record.get("path", ""))).expanduser().resolve()
+        if (
+            not artifact.is_relative_to(target_reference.resolve())
+            or not artifact.is_file()
+            or artifact.stat().st_size != record.get("bytes")
+            or file_sha256(artifact) != record.get("sha256")
+        ):
+            raise ValueError(
+                f"runtime-bundle reference artifact mismatch: {artifact}"
+            )
+    baseline = runtime.get("baseline_manifest")
+    if not isinstance(baseline, Mapping):
+        raise ValueError("runtime-bundle baseline manifest is missing")
+    baseline_path = runtime_root / str(baseline.get("relative_path", ""))
+    if (
+        not baseline_path.is_file()
+        or file_sha256(baseline_path) != baseline.get("sha256")
+    ):
+        raise ValueError("runtime-bundle baseline manifest hash mismatch")
+    target_baseline = (
+        root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / "win_0930_0933"
+        / "frozen"
+    )
+    target_runtime_manifest = root / "RUNTIME_BUNDLE.json"
+    if (
+        not target_baseline.is_symlink()
+        or target_baseline.resolve() != baseline_path.parent.resolve()
+        or not target_runtime_manifest.is_symlink()
+        or target_runtime_manifest.resolve() != runtime_manifest_path.resolve()
+    ):
+        raise ValueError("runtime-bundle target links mismatch")
+    excluded_paths = (
+        root / "calibration" / "open1h_v1",
+        root
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_1030",
+        root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / "win_0930_1030",
+    )
+    if any(value.exists() for value in excluded_paths):
+        raise ValueError("runtime-bundle handoff imported interday calibration")
+
+    return {
+        "status": "complete",
+        "path": str(path),
+        "sha256": file_sha256(path),
+        "handoff_schema_version": "intraday_calibration_handoff_v2",
+        "import_mode": "audited_runtime_bundle",
+        "source_run_id": source_run_id,
+        "source_revision": source_revision,
+        "source_output_root": str(source_root),
+        "source_calibration_natural_completion": True,
+        "source_guard": {
+            "pointer": str(pointer),
+            "pointer_sha256": file_sha256(pointer),
+            "manifest": str(guard_manifest_path),
+            "manifest_sha256": file_sha256(guard_manifest_path),
+            "exit_code": 0,
+            "termination_reason": None,
+            "guard_error": None,
+            "watchdog_triggered": False,
+        },
+        "source_window_id": "open3m_v1",
+        "source_window_token": "win_0930_0933",
+        "runtime_manifest": {
+            "path": str(runtime_manifest_path),
+            "sha256": file_sha256(runtime_manifest_path),
+            "artifact_count": len(runtime_files),
+            "bytes": runtime_bytes,
+        },
+        "target_revision": revision,
+        "target_study_inventory": _scope_inventory_payload(config),
         "interday_calibration_artifacts": dict(excluded),
     }
 

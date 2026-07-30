@@ -23,6 +23,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 STUDY_CONFIG = (
     REPO_ROOT / "因子" / "algobench" / "configs" / "formal_logic_eval_2026q2.yaml"
 )
+INTRADAY_STUDY_CONFIG = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_feasibility_2026q2_v4.yaml"
+)
 
 
 def _load_control():
@@ -342,6 +349,215 @@ def _write_notebooks(
         encoding="utf-8",
     )
     return manifest_path
+
+
+def test_runtime_bundle_handoff_is_verified_without_rewriting_v2(
+    tmp_path: Path,
+) -> None:
+    control = _load_control()
+    revision = "a" * 40
+    source_revision = "b" * 40
+    source_run_id = "open3m_five_day_kernel_calibration_fixture"
+    source_run_root = tmp_path / source_run_id
+    source_root = source_run_root / "algobench"
+    source_liquidity = source_root / "calibration" / "liquidity"
+    source_liquidity.mkdir(parents=True)
+    liquidity_manifest = source_liquidity / "MANIFEST.json"
+    liquidity_manifest.write_text("liquidity\n", encoding="utf-8")
+    source_reference = tmp_path / "shared-reference"
+    source_reference.mkdir()
+    reference_manifest = source_reference / "manifest.md"
+    reference_manifest.write_text("reference\n", encoding="utf-8")
+    frozen_parameters_root = tmp_path / "frozen-parameters"
+    frozen_parameters_root.mkdir()
+    frozen_parameters = frozen_parameters_root / "parameters.yaml"
+    frozen_parameters.write_text("frozen: true\n", encoding="utf-8")
+
+    output_root = tmp_path / "target" / "algobench"
+    liquidity_link = output_root / "calibration" / "liquidity"
+    liquidity_link.parent.mkdir(parents=True)
+    reference_link = output_root / "anchors" / "raw" / "reference"
+    reference_link.parent.mkdir(parents=True)
+    try:
+        liquidity_link.symlink_to(source_liquidity, target_is_directory=True)
+        reference_link.symlink_to(source_reference, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"directory symlinks are unavailable: {exc}")
+
+    runtime_root = tmp_path / "runtime-bundle"
+    runtime_files = []
+    relative_paths = [
+        Path(
+            "hist_baselines/hist_baseline_v1/"
+            "win_0930_0933/frozen/MANIFEST.json"
+        ),
+        Path("calibration/theta.yaml"),
+        Path("calibration/kernel_scales.json"),
+        Path("calibration/fixed_candidate_policy.json"),
+        Path("calibration/fixed_candidate_policy.md"),
+    ]
+    for index, relative in enumerate(relative_paths):
+        artifact = runtime_root / relative
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text(f"fixture-{index}\n", encoding="utf-8")
+        runtime_files.append(
+            {
+                "relative_path": relative.as_posix(),
+                "bytes": artifact.stat().st_size,
+                "sha256": _sha256(artifact),
+            }
+        )
+    runtime_manifest = runtime_root / "RUNTIME_BUNDLE.json"
+    runtime_manifest.write_text(
+        json.dumps(
+            {
+                "schema_version": "formal_response_runtime_bundle_v1",
+                "status": "complete",
+                "target_revision": revision,
+                "source_run_id": source_run_id,
+                "source_revision": source_revision,
+                "source_output_root": str(source_root.resolve()),
+                "pending_parameter_set_count": 0,
+                "pending_calibration_specification_count": 0,
+                "runtime_file_count": len(runtime_files),
+                "runtime_bytes": sum(row["bytes"] for row in runtime_files),
+                "runtime_files": runtime_files,
+                "source_frozen_parameters": {
+                    "path": str(frozen_parameters.resolve()),
+                    "sha256": _sha256(frozen_parameters),
+                },
+                "source_liquidity_artifacts": [
+                    {
+                        "path": str(liquidity_manifest.resolve()),
+                        "bytes": liquidity_manifest.stat().st_size,
+                        "sha256": _sha256(liquidity_manifest),
+                    }
+                ],
+                "source_reference": {
+                    "resolved_path": str(source_reference.resolve()),
+                    "artifacts": [
+                        {
+                            "path": str(reference_manifest.resolve()),
+                            "bytes": reference_manifest.stat().st_size,
+                            "sha256": _sha256(reference_manifest),
+                        }
+                    ],
+                },
+                "baseline_manifest": {
+                    "relative_path": relative_paths[0].as_posix(),
+                    "sha256": runtime_files[0]["sha256"],
+                },
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+    target_baseline = (
+        output_root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / "win_0930_0933"
+        / "frozen"
+    )
+    target_baseline.parent.mkdir(parents=True)
+    target_runtime_manifest = output_root / "RUNTIME_BUNDLE.json"
+    try:
+        target_baseline.symlink_to(
+            (runtime_root / relative_paths[0]).parent,
+            target_is_directory=True,
+        )
+        target_runtime_manifest.symlink_to(runtime_manifest)
+    except OSError as exc:
+        pytest.skip(f"runtime symlinks are unavailable: {exc}")
+
+    source_run_root.mkdir(exist_ok=True)
+    (source_run_root / "RUN_MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "task": "five_day_kernel_calibration",
+                "business_revision": source_revision,
+                "output_root": str(source_run_root.resolve()),
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+    (source_run_root / "SERVER_TASK_RESULT.json").write_text(
+        json.dumps(
+            {
+                "status": "complete",
+                "task": "five_day_kernel_calibration",
+                "revision": source_revision,
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+    guard_manifest = tmp_path / "guard.json"
+    guard_manifest.write_text(
+        json.dumps(
+            {
+                "git_revision": source_revision,
+                "exit_code": 0,
+                "termination_reason": None,
+                "guard_error": None,
+                "watchdog": {"triggered": False},
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+    pointer = source_run_root / "guards" / "formal.manifest_path"
+    pointer.parent.mkdir()
+    pointer.write_text(f"{guard_manifest.resolve()}\n", encoding="utf-8")
+
+    handoff_path = output_root / "CALIBRATION_HANDOFF.json"
+    handoff = {
+        "schema_version": "intraday_calibration_handoff_v2",
+        "status": "complete",
+        "revision": revision,
+        "return_labels_read": False,
+        "imports": {
+            "window_id": "open3m_v1",
+            "window_token": "win_0930_0933",
+            "runtime_bundle": str(runtime_root.resolve()),
+            "runtime_manifest_sha256": _sha256(runtime_manifest),
+        },
+        "source": {
+            "run_id": source_run_id,
+            "revision": source_revision,
+            "output_root": str(source_root.resolve()),
+        },
+        "frozen_parameters_root": str(frozen_parameters_root.resolve()),
+        "frozen_parameter_sha256": _sha256(frozen_parameters),
+        "interday_calibration_artifacts": {"imported": False},
+    }
+    handoff_path.write_text(
+        json.dumps(handoff, sort_keys=True),
+        encoding="utf-8",
+    )
+
+    evidence = control.calibration_handoff_evidence(
+        INTRADAY_STUDY_CONFIG,
+        output_root,
+        revision=revision,
+    )
+
+    assert evidence["status"] == "complete"
+    assert evidence["handoff_schema_version"] == "intraday_calibration_handoff_v2"
+    assert evidence["source_calibration_natural_completion"] is True
+    assert evidence["runtime_manifest"]["artifact_count"] == 5
+
+    (runtime_root / relative_paths[-1]).write_text(
+        "tampered\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="runtime-bundle artifact mismatch"):
+        control.calibration_handoff_evidence(
+            INTRADAY_STUDY_CONFIG,
+            output_root,
+            revision=revision,
+        )
 
 
 def _guard_names(revision: str, days: tuple[str, ...]) -> set[str]:

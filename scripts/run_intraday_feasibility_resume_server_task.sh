@@ -17,6 +17,7 @@ RESUME_READINESS=""
 POST_PANEL_EVIDENCE=""
 RESUME=0
 RESUME_FROM_FACTOR_EVALUATION=0
+RESUME_FROM_OUTPUT_VALIDATION=0
 PRIOR_CONTINUATION_ROOT=""
 
 die() {
@@ -59,6 +60,11 @@ while [[ "$#" -gt 0 ]]; do
       need_value "$@"; POST_PANEL_EVIDENCE="$2"; shift 2 ;;
     --resume-from-factor-evaluation)
       RESUME_FROM_FACTOR_EVALUATION=1; shift ;;
+    --resume-from-output-validation)
+      RESUME_FROM_FACTOR_EVALUATION=1
+      RESUME_FROM_OUTPUT_VALIDATION=1
+      shift
+      ;;
     --prior-continuation-root)
       need_value "$@"; PRIOR_CONTINUATION_ROOT="$2"; shift 2 ;;
     --resume) RESUME=1; shift ;;
@@ -133,6 +139,15 @@ if [[ "$RESUME_FROM_FACTOR_EVALUATION" -eq 1 ]]; then
     (.stages.panel_labels.exit_code == 0)
   ' "$PRIOR_CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json" \
     >/dev/null
+  if [[ "$RESUME_FROM_OUTPUT_VALIDATION" -eq 1 ]]; then
+    jq -e '
+      (.stages.factor_evaluation.status == "completed") and
+      (.stages.factor_evaluation.exit_code == 0) and
+      (.stages.factor_evaluation.output_manifest_sha256 |
+        test("^[0-9a-f]{64}$"))
+    ' "$PRIOR_CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json" \
+      >/dev/null
+  fi
 else
   [[ ! -e "$POST_PANEL_EVIDENCE" ]] ||
     die "post-panel evidence already exists"
@@ -480,68 +495,49 @@ prepare_formal_calibration_handoff() {
   local handoff="$ALGOBENCH_ROOT/CALIBRATION_HANDOFF.json"
   local schema
   schema="$(jq -r '.schema_version' "$handoff")"
-  if [[ "$schema" = formal-calibration-handoff-v1 ]]; then
-    return
-  fi
-  [[ "$schema" = intraday_calibration_handoff_v2 ]] ||
-    die "unsupported calibration handoff schema: $schema"
-
   local source_root source_run_id source_revision liquidity
   source_root="$(jq -r '.source.output_root' "$handoff")"
   source_run_id="$(jq -r '.source.run_id' "$handoff")"
   source_revision="$(jq -r '.source.revision' "$handoff")"
   liquidity="$ALGOBENCH_ROOT/calibration/liquidity"
-  [[ "$source_root" = /* && -d "$source_root" ]] ||
-    die "v2 handoff source root is unavailable"
-  [[ "$source_run_id" != null && "$source_revision" =~ ^[0-9a-f]{40}$ ]] ||
-    die "v2 handoff source identity is invalid"
-  [[ -L "$liquidity" ]] ||
-    die "v2 handoff liquidity path is not a symlink"
-  [[ "$(readlink -f "$liquidity")" = \
-    "$(readlink -f "$source_root/calibration/liquidity")" ]] ||
-    die "v2 handoff liquidity target mismatch"
-  [[ ! -e "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" ]] ||
-    die "formal intraday calibration buckets already exist without a v1 handoff"
-
-  local backup_root="$CONTINUATION_ROOT/evidence/pre_notebook_handoff"
-  mkdir "$backup_root"
-  mv -- "$handoff" "$backup_root/CALIBRATION_HANDOFF.v2.json"
-  mv -- "$liquidity" "$backup_root/liquidity.v2.symlink"
-  printf '%s\n' "$(readlink "$backup_root/liquidity.v2.symlink")" \
-    > "$backup_root/liquidity.v2.target"
-  sha256sum "$backup_root/CALIBRATION_HANDOFF.v2.json" \
-    > "$backup_root/CALIBRATION_HANDOFF.v2.sha256"
-
-  set +e
-  (
-    cd "$BUSINESS_CHECKOUT"
-    python -u scripts/import_intraday_calibration_handoff.py \
-      --source-output-root "$source_root" \
-      --source-run-id "$source_run_id" \
-      --source-revision "$source_revision" \
-      --target-output-root "$ALGOBENCH_ROOT" \
-      --target-study-config "$BUSINESS_STUDY_CONFIG" \
-      --target-revision "$BUSINESS_REVISION" \
-      --manifest-out "$handoff"
-  )
-  local import_exit_code="$?"
-  set -e
-  if [[ "$import_exit_code" -ne 0 ]]; then
-    if [[ -L "$liquidity" ]]; then
-      unlink "$liquidity"
-    fi
-    mv -- "$backup_root/liquidity.v2.symlink" "$liquidity"
-    mv -- "$backup_root/CALIBRATION_HANDOFF.v2.json" "$handoff"
-    die "formal calibration handoff import failed"
+  if [[ "$schema" = intraday_calibration_handoff_v2 ]]; then
+    [[ "$source_root" = /* && -d "$source_root" ]] ||
+      die "v2 handoff source root is unavailable"
+    [[ "$source_run_id" != null && "$source_revision" =~ ^[0-9a-f]{40}$ ]] ||
+      die "v2 handoff source identity is invalid"
+    [[ -L "$liquidity" ]] ||
+      die "v2 handoff liquidity path is not a symlink"
+    [[ "$(readlink -f "$liquidity")" = \
+      "$(readlink -f "$source_root/calibration/liquidity")" ]] ||
+      die "v2 handoff liquidity target mismatch"
+    jq -e \
+      --arg revision "$BUSINESS_REVISION" '
+        (.status == "complete") and
+        (.revision == $revision) and
+        (.return_labels_read == false) and
+        (.imports.window_id == "open3m_v1") and
+        (.imports.window_token == "win_0930_0933") and
+        (.imports.runtime_manifest_sha256 | test("^[0-9a-f]{64}$")) and
+        (.interday_calibration_artifacts.imported == false)
+      ' "$handoff" >/dev/null
+    local runtime_manifest
+    runtime_manifest="$(jq -r '.imports.runtime_bundle' "$handoff")/RUNTIME_BUNDLE.json"
+    [[ -s "$runtime_manifest" ]] ||
+      die "v2 runtime bundle manifest is unavailable"
+    [[ "$(sha256sum "$runtime_manifest" | awk '{print $1}')" = \
+      "$(jq -r '.imports.runtime_manifest_sha256' "$handoff")" ]] ||
+      die "v2 runtime bundle manifest hash mismatch"
+  elif [[ "$schema" = formal-calibration-handoff-v1 ]]; then
+    jq -e '
+      (.status == "complete") and
+      (.formal_result_scope == "intraday_only") and
+      (.imports.window_id == "open3m_v1") and
+      (.imports.window_token == "win_0930_0933") and
+      (.interday_calibration_artifacts.imported == false)
+    ' "$handoff" >/dev/null
+  else
+    die "unsupported calibration handoff schema: $schema"
   fi
-  jq -e '
-    (.schema_version == "formal-calibration-handoff-v1") and
-    (.status == "complete") and
-    (.formal_result_scope == "intraday_only") and
-    (.imports.window_id == "open3m_v1") and
-    (.imports.window_token == "win_0930_0933") and
-    (.interday_calibration_artifacts.imported == false)
-  ' "$handoff" >/dev/null
 
   local liquidity_manifest liquidity_membership
   local liquidity_membership_hash observation_root
@@ -583,25 +579,39 @@ prepare_formal_calibration_handoff() {
 }
 
 stage_begin factor_evaluation
-set +e
-(
-  cd "$BUSINESS_CHECKOUT"
-  python -u scripts/evaluate_formal_factors.py \
-    --start 2026-04-01 \
-    --end 2026-06-30 \
-    --output-root "$ALGOBENCH_ROOT" \
-    --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
-    --registry "$BUSINESS_REGISTRY" \
-    --revision "$BUSINESS_REVISION"
-)
-EVALUATION_EXIT_CODE="$?"
-set -e
+if [[ "$RESUME_FROM_OUTPUT_VALIDATION" -eq 1 ]]; then
+  printf '%s\n' \
+    '{"event":"inherit","stage":"factor_evaluation","status":"running"}'
+  EVALUATION_EXIT_CODE=0
+else
+  set +e
+  (
+    cd "$BUSINESS_CHECKOUT"
+    python -u scripts/evaluate_formal_factors.py \
+      --start 2026-04-01 \
+      --end 2026-06-30 \
+      --output-root "$ALGOBENCH_ROOT" \
+      --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
+      --registry "$BUSINESS_REGISTRY" \
+      --revision "$BUSINESS_REVISION"
+  )
+  EVALUATION_EXIT_CODE="$?"
+  set -e
+fi
 stage_end \
   factor_evaluation \
   "$EVALUATION_EXIT_CODE" \
   "$ALGOBENCH_ROOT" \
   "evaluations/evaluation=intraday_open3m_vwap0944_0945_v1/**/*"
 [[ "$EVALUATION_EXIT_CODE" -eq 0 ]] || die "factor evaluation failed"
+if [[ "$RESUME_FROM_OUTPUT_VALIDATION" -eq 1 ]]; then
+  [[ "$(
+    jq -r '.stages.factor_evaluation.output_manifest_sha256' "$STAGE_LEDGER"
+  )" = "$(
+    jq -r '.stages.factor_evaluation.output_manifest_sha256' \
+      "$PRIOR_CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json"
+  )" ]] || die "inherited factor evaluation artifacts changed"
+fi
 
 prepare_formal_calibration_handoff
 

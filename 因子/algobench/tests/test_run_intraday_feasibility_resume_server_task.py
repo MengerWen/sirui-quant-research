@@ -104,6 +104,7 @@ def test_resume_runner_recovers_evaluation_in_business_checkout() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
 
     assert "--resume-from-factor-evaluation)" in text
+    assert "--resume-from-output-validation)" in text
     assert "--prior-continuation-root)" in text
     assert 'git clone --shared --no-checkout' in text
     assert 'git -C "$BUSINESS_CHECKOUT" checkout --detach "$BUSINESS_REVISION"' in text
@@ -114,16 +115,30 @@ def test_resume_runner_recovers_evaluation_in_business_checkout() -> None:
         in text
     )
     assert "prepare_formal_calibration_handoff" in text
-    assert "scripts/import_intraday_calibration_handoff.py" in text
     assert "scripts/build_hist_observations.py" in text
     assert "intraday_calibration_handoff_v2" in text
     assert "formal-calibration-handoff-v1" in text
-    assert "CALIBRATION_HANDOFF.v2.json" in text
+    assert "v2 runtime bundle manifest hash mismatch" in text
     recovery = text.split(
         'EXPECTED_SUMMARY="formal-multiwindow',
         1,
     )[1].split("else", 1)[0]
     assert "run_resume_panel" not in recovery
+
+
+def test_resume_runner_can_inherit_completed_factor_evaluation() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+
+    assert 'RESUME_FROM_OUTPUT_VALIDATION=0' in text
+    assert (
+        '{"event":"inherit","stage":"factor_evaluation","status":"running"}'
+        in text
+    )
+    assert "inherited factor evaluation artifacts changed" in text
+    assert (
+        ".stages.factor_evaluation.output_manifest_sha256"
+        in text
+    )
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")

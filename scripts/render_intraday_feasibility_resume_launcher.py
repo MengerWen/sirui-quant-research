@@ -34,6 +34,7 @@ class ResumeLauncherContract:
     study_config: str
     task17_readiness: str
     prior_continuation_root: str | None = None
+    resume_from_output_validation: bool = False
 
     def validate(self) -> None:
         if self.business_revision != BUSINESS_SHA:
@@ -79,6 +80,13 @@ class ResumeLauncherContract:
         ):
             raise ValueError(
                 "prior_continuation_root must be an absolute POSIX path"
+            )
+        if (
+            self.resume_from_output_validation
+            and self.prior_continuation_root is None
+        ):
+            raise ValueError(
+                "resume_from_output_validation requires a prior continuation"
             )
         distinct = {
             self.source_output_root,
@@ -423,6 +431,9 @@ if [[ -n "$PRIOR_CONTINUATION_ROOT" ]]; then
     --resume-from-factor-evaluation
     --prior-continuation-root "$PRIOR_CONTINUATION_ROOT"
   )
+  if [[ "$RESUME_FROM_OUTPUT_VALIDATION" = 1 ]]; then
+    RECOVERY_ARGS+=(--resume-from-output-validation)
+  fi
 fi
 
 if [[ "$PREPARATION_EXIT_CODE" -eq 0 ]]; then
@@ -469,6 +480,7 @@ if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
   BUSINESS_STUDY_CONFIG="$BUSINESS_CHECKOUT/因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v4.yaml"
   BUSINESS_EVALUATION_CONFIG="$BUSINESS_CHECKOUT/因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
   BUSINESS_REGISTRY="$BUSINESS_CHECKOUT/PLAN/factor_preregister_2026q2_intraday_feasibility_v4.yaml"
+  COMPATIBILITY_EVIDENCE="$CONTINUATION_ROOT/evidence/formal_study_control_compatibility"
   SHORT_BUSINESS_REVISION="${BUSINESS_REVISION:0:8}"
   NOTEBOOK_START_EPOCH="$(date +%s)"
   set +e
@@ -478,6 +490,23 @@ if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
     test "$(git -C "$BUSINESS_CHECKOUT" rev-parse HEAD)" = \
       "$BUSINESS_REVISION"
     test -z "$(git -C "$BUSINESS_CHECKOUT" status --porcelain)"
+    mkdir "$COMPATIBILITY_EVIDENCE"
+    cp -- "$SERVER_REPO_PATH/scripts/formal_study_control.py" \
+      "$BUSINESS_CHECKOUT/scripts/formal_study_control.py"
+    test "$(
+      git -C "$BUSINESS_CHECKOUT" status --porcelain
+    )" = " M scripts/formal_study_control.py"
+    cmp --silent \
+      "$SERVER_REPO_PATH/scripts/formal_study_control.py" \
+      "$BUSINESS_CHECKOUT/scripts/formal_study_control.py"
+    git -C "$BUSINESS_CHECKOUT" diff -- \
+      scripts/formal_study_control.py \
+      > "$COMPATIBILITY_EVIDENCE/formal_study_control.patch"
+    sha256sum \
+      "$SERVER_REPO_PATH/scripts/formal_study_control.py" \
+      "$BUSINESS_CHECKOUT/scripts/formal_study_control.py" \
+      "$COMPATIBILITY_EVIDENCE/formal_study_control.patch" \
+      > "$COMPATIBILITY_EVIDENCE/SHA256SUMS"
 
     cd "$BUSINESS_CHECKOUT"
     python scripts/formal_study_control.py prepare \
@@ -669,6 +698,9 @@ def render_launcher(contract: ResumeLauncherContract) -> str:
         "STUDY_CONFIG": contract.study_config,
         "TASK17_READINESS": contract.task17_readiness,
         "PRIOR_CONTINUATION_ROOT": contract.prior_continuation_root or "",
+        "RESUME_FROM_OUTPUT_VALIDATION": (
+            1 if contract.resume_from_output_validation else 0
+        ),
     }
     assignments = "\n".join(
         f"{name}={_q(value)}" for name, value in values.items()
@@ -707,6 +739,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--study-config", required=True)
     parser.add_argument("--task17-readiness", required=True)
     parser.add_argument("--prior-continuation-root")
+    parser.add_argument(
+        "--resume-from-output-validation",
+        action="store_true",
+    )
     parser.add_argument("--output", type=Path, required=True)
     return parser
 
@@ -727,6 +763,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         study_config=args.study_config,
         task17_readiness=args.task17_readiness,
         prior_continuation_root=args.prior_continuation_root,
+        resume_from_output_validation=args.resume_from_output_validation,
     )
     rendered = render_launcher(contract)
     target = args.output.expanduser().resolve()
