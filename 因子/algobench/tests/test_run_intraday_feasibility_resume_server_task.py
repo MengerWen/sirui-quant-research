@@ -81,11 +81,11 @@ def test_resume_runner_orders_post_audit_evaluation_and_validation() -> None:
     panel_index = text.index("stage_begin panel_labels")
     post_index = text.index("--mode post-panel")
     evaluation_index = text.index(
-        "\npython -u scripts/evaluate_formal_factors.py",
+        "python -u scripts/evaluate_formal_factors.py",
         post_index,
     )
     validation_index = text.index(
-        "\npython -u scripts/validate_intraday_study_outputs.py",
+        "python -u scripts/validate_intraday_study_outputs.py",
         evaluation_index,
     )
 
@@ -98,6 +98,32 @@ def test_resume_runner_orders_post_audit_evaluation_and_validation() -> None:
     assert "EVALUATION_CONTINUATION_STAGES.json" in text
     assert 'SERVER_TASK_RESULT="$CONTINUATION_ROOT/SERVER_TASK_RESULT.json"' in text
     assert '> "$SOURCE_OUTPUT/RUN_MANIFEST.json"' not in text
+
+
+def test_resume_runner_recovers_evaluation_in_business_checkout() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+
+    assert "--resume-from-factor-evaluation)" in text
+    assert "--prior-continuation-root)" in text
+    assert 'git clone --shared --no-checkout' in text
+    assert 'git -C "$BUSINESS_CHECKOUT" checkout --detach "$BUSINESS_REVISION"' in text
+    assert 'cd "$BUSINESS_CHECKOUT"' in text
+    assert '--revision "$BUSINESS_REVISION"' in text
+    assert (
+        '"$PRIOR_CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json"'
+        in text
+    )
+    assert "prepare_formal_calibration_handoff" in text
+    assert "scripts/import_intraday_calibration_handoff.py" in text
+    assert "scripts/build_hist_observations.py" in text
+    assert "intraday_calibration_handoff_v2" in text
+    assert "formal-calibration-handoff-v1" in text
+    assert "CALIBRATION_HANDOFF.v2.json" in text
+    recovery = text.split(
+        'EXPECTED_SUMMARY="formal-multiwindow',
+        1,
+    )[1].split("else", 1)[0]
+    assert "run_resume_panel" not in recovery
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")

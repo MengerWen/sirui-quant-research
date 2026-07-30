@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
+import tarfile
 
 import pytest
 import yaml
@@ -225,6 +227,7 @@ def _fixture(tmp_path: Path) -> dict[str, object]:
         "source_output": source_output,
         "continuation_root": continuation,
         "hot_root": hot,
+        "notebook_archive": tmp_path / "formal_notebooks.tar.gz",
     }
     for name, payload in (
         ("source_evidence", source_evidence),
@@ -242,6 +245,77 @@ def _fixture(tmp_path: Path) -> dict[str, object]:
     )
     _write_json(evaluation / "manifest.json", manifest)
     _write_json(source_output / "INTRADAY_VALIDATION.json", validation)
+    evaluation_sha = hashlib.sha256(
+        (evaluation / "manifest.json").read_bytes()
+    ).hexdigest()
+    notebook_root = continuation / "notebooks"
+    notebook_root.mkdir()
+    notebook_entries = []
+    for value in range(165):
+        relative = f"layer/factor_{value:03d}.ipynb"
+        notebook_path = notebook_root / relative
+        _write_json(notebook_path, {"cells": [], "metadata": {}})
+        notebook_entries.append(
+            {
+                "record_id": f"factor_{value:03d}",
+                "relative_path": relative,
+                "sha256": hashlib.sha256(
+                    notebook_path.read_bytes()
+                ).hexdigest(),
+            }
+        )
+    notebook_manifest_path = (
+        notebook_root / "NOTEBOOK_EXECUTION_MANIFEST.json"
+    )
+    notebook_manifest = {
+        "schema_version": "formal-notebook-execution-v1",
+        "status": "complete",
+        "revision": BUSINESS_REVISION,
+        "output_root": str(algobench.resolve()),
+        "notebook_target_root": str(notebook_root.resolve()),
+        "expected": 165,
+        "generated": 165,
+        "executed": 165,
+        "failed": 0,
+        "evaluation_ids": ["intraday_open3m_vwap0944_0945_v1"],
+        "evaluation_manifest_hashes": {
+            "intraday_open3m_vwap0944_0945_v1": evaluation_sha
+        },
+        "notebooks": notebook_entries,
+    }
+    _write_json(notebook_manifest_path, notebook_manifest)
+    notebook_manifest_sha = hashlib.sha256(
+        notebook_manifest_path.read_bytes()
+    ).hexdigest()
+    _write_json(
+        algobench / "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json",
+        {
+            "status": "pending_notebooks",
+            "revision": BUSINESS_REVISION,
+            "output_root": str(algobench.resolve()),
+        },
+    )
+    _write_json(
+        algobench / "FORMAL_STUDY_RESULT.json",
+        {
+            "status": "complete",
+            "revision": BUSINESS_REVISION,
+            "output_root": str(algobench.resolve()),
+            "validations": {
+                "evaluation_bindings": [
+                    "intraday_open3m_vwap0944_0945_v1"
+                ],
+                "notebooks": {
+                    "executed": 165,
+                    "failed": 0,
+                    "manifest_path": str(notebook_manifest_path.resolve()),
+                    "manifest_sha256": notebook_manifest_sha,
+                },
+            },
+        },
+    )
+    with tarfile.open(paths["notebook_archive"], "w:gz") as archive:
+        archive.add(notebook_root, arcname="notebooks")
     return paths
 
 
@@ -257,6 +331,7 @@ def _build(module, paths: dict[str, object]):
         continuation_root=paths["continuation_root"],
         hot_root=paths["hot_root"],
         study_config=paths["study_config"],
+        notebook_archive=paths["notebook_archive"],
         business_revision=BUSINESS_REVISION,
         execution_revision=EXECUTION_REVISION,
         continuation_id=CONTINUATION_ID,
@@ -284,6 +359,9 @@ def test_resume_result_accepts_exact_complete_continuation(
         "failed_date_count": 0,
     }
     assert result["evaluation"]["bundle_count"] == 165
+    assert result["notebooks"]["executed"] == 165
+    assert result["notebooks"]["failed"] == 0
+    assert result["notebooks"]["archive_sha256"]
 
 
 @pytest.mark.parametrize(

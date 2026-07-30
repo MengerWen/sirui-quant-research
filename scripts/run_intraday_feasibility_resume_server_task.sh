@@ -16,6 +16,8 @@ SOURCE_EVIDENCE=""
 RESUME_READINESS=""
 POST_PANEL_EVIDENCE=""
 RESUME=0
+RESUME_FROM_FACTOR_EVALUATION=0
+PRIOR_CONTINUATION_ROOT=""
 
 die() {
   printf 'intraday resume task: %s\n' "$*" >&2
@@ -55,6 +57,10 @@ while [[ "$#" -gt 0 ]]; do
       need_value "$@"; RESUME_READINESS="$2"; shift 2 ;;
     --post-panel-evidence)
       need_value "$@"; POST_PANEL_EVIDENCE="$2"; shift 2 ;;
+    --resume-from-factor-evaluation)
+      RESUME_FROM_FACTOR_EVALUATION=1; shift ;;
+    --prior-continuation-root)
+      need_value "$@"; PRIOR_CONTINUATION_ROOT="$2"; shift 2 ;;
     --resume) RESUME=1; shift ;;
     --no-resume) die "--no-resume is forbidden" ;;
     *) die "unknown argument: $1" ;;
@@ -68,6 +74,15 @@ done
 [[ "$EXECUTION_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
   die "execution revision must be a full lowercase Git SHA"
 [[ "$RESUME" -eq 1 ]] || die "explicit --resume is required"
+if [[ "$RESUME_FROM_FACTOR_EVALUATION" -eq 1 ]]; then
+  [[ "$PRIOR_CONTINUATION_ROOT" = /* ]] ||
+    die "factor recovery requires an absolute prior continuation root"
+  [[ -d "$PRIOR_CONTINUATION_ROOT" ]] ||
+    die "prior continuation root does not exist"
+else
+  [[ -z "$PRIOR_CONTINUATION_ROOT" ]] ||
+    die "prior continuation root requires factor recovery mode"
+fi
 
 for value in \
   "$SOURCE_OUTPUT" \
@@ -101,8 +116,27 @@ done
 [[ -f "$STUDY_CONFIG" ]] || die "study config does not exist"
 [[ -f "$SOURCE_EVIDENCE" ]] || die "source evidence does not exist"
 [[ -f "$RESUME_READINESS" ]] || die "resume readiness does not exist"
-[[ ! -e "$POST_PANEL_EVIDENCE" ]] ||
-  die "post-panel evidence already exists"
+if [[ "$RESUME_FROM_FACTOR_EVALUATION" -eq 1 ]]; then
+  [[ -f "$POST_PANEL_EVIDENCE" ]] ||
+    die "factor recovery requires inherited post-panel evidence"
+  jq -e '
+    (.status == "passed") and
+    (.reused_artifacts_unchanged == true) and
+    (.reused_date_count == 41) and
+    (.processed_date_count == 19) and
+    (.complete_date_count == 60) and
+    (.missing_date_count == 0) and
+    ((.failures // []) | length == 0)
+  ' "$POST_PANEL_EVIDENCE" >/dev/null
+  jq -e '
+    (.stages.panel_labels.status == "completed") and
+    (.stages.panel_labels.exit_code == 0)
+  ' "$PRIOR_CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json" \
+    >/dev/null
+else
+  [[ ! -e "$POST_PANEL_EVIDENCE" ]] ||
+    die "post-panel evidence already exists"
+fi
 
 OWNERSHIP="$CONTINUATION_ID:$EXECUTION_REVISION"
 for root in \
@@ -301,6 +335,7 @@ STAGE_LEDGER="$CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json"
 GUARD_POINTER="${SIRUI_TASK_GUARD_POINTER:?}"
 FORMAL_LOG="${SIRUI_RESUME_FORMAL_LOG:?}"
 ALGOBENCH_ROOT="$SOURCE_OUTPUT/algobench"
+BUSINESS_CHECKOUT="$PERSISTENT_SCRATCH_ROOT/business-revision-checkout"
 mkdir -p "$HOT_SCRATCH_ROOT/derived"
 
 stage_begin() {
@@ -369,63 +404,196 @@ run_resume_panel() {
     --resume
 }
 
-stage_begin panel_labels
-set +e
-run_resume_panel
-PANEL_EXIT_CODE="$?"
-set -e
-stage_end \
-  panel_labels \
-  "$PANEL_EXIT_CODE" \
-  "$ALGOBENCH_ROOT" \
-  "panel_win0930_0933/shards/date=*.telemetry.json" \
-  "panel_win0930_0933/shards/date=*.parquet" \
-  "intraday_labels/**/*"
-[[ "$PANEL_EXIT_CODE" -eq 0 ]] || die "resume panel failed"
-
 EXPECTED_SUMMARY="formal-multiwindow dates=60 windows=1 processed=19 skipped=41 failed=0"
-SUMMARY_COUNT="$(
-  grep -Fxc -- "$EXPECTED_SUMMARY" "$FORMAL_LOG" 2>/dev/null || true
-)"
-[[ "$SUMMARY_COUNT" -eq 1 ]] ||
-  die "resume panel summary is not the exact 19/41/0 partition"
-if grep -E \
-  'formal-multiwindow dates=[0-9]+ windows=[0-9]+ processed=[0-9]+ skipped=[0-9]+ failed=[0-9]+' \
-  "$FORMAL_LOG" |
-  grep -Fvx -- "$EXPECTED_SUMMARY" >/dev/null
-then
-  die "an unexpected resume panel summary was observed"
+if [[ "$RESUME_FROM_FACTOR_EVALUATION" -eq 1 ]]; then
+  printf '%s\n' \
+    '{"event":"inherit","stage":"panel_labels","status":"running"}'
+  stage_begin panel_labels
+  stage_end \
+    panel_labels \
+    0 \
+    "$ALGOBENCH_ROOT" \
+    "panel_win0930_0933/shards/date=*.telemetry.json" \
+    "panel_win0930_0933/shards/date=*.parquet" \
+    "intraday_labels/**/*"
+else
+  stage_begin panel_labels
+  set +e
+  run_resume_panel
+  PANEL_EXIT_CODE="$?"
+  set -e
+  stage_end \
+    panel_labels \
+    "$PANEL_EXIT_CODE" \
+    "$ALGOBENCH_ROOT" \
+    "panel_win0930_0933/shards/date=*.telemetry.json" \
+    "panel_win0930_0933/shards/date=*.parquet" \
+    "intraday_labels/**/*"
+  [[ "$PANEL_EXIT_CODE" -eq 0 ]] || die "resume panel failed"
+
+  SUMMARY_COUNT="$(
+    grep -Fxc -- "$EXPECTED_SUMMARY" "$FORMAL_LOG" 2>/dev/null || true
+  )"
+  [[ "$SUMMARY_COUNT" -eq 1 ]] ||
+    die "resume panel summary is not the exact 19/41/0 partition"
+  if grep -E \
+    'formal-multiwindow dates=[0-9]+ windows=[0-9]+ processed=[0-9]+ skipped=[0-9]+ failed=[0-9]+' \
+    "$FORMAL_LOG" |
+    grep -Fvx -- "$EXPECTED_SUMMARY" >/dev/null
+  then
+    die "an unexpected resume panel summary was observed"
+  fi
+
+  python scripts/build_intraday_resume_source_evidence.py \
+    --mode post-panel \
+    --source-output-root "$SOURCE_OUTPUT" \
+    --source-scratch-root "$SOURCE_SCRATCH" \
+    --source-hot-root "$SOURCE_HOT" \
+    --business-revision "$BUSINESS_REVISION" \
+    --bench-config "$BENCH_CONFIG" \
+    --study-config "$STUDY_CONFIG" \
+    --pre-resume-evidence "$SOURCE_EVIDENCE" \
+    --json-output "$POST_PANEL_EVIDENCE"
+  jq -e '
+    (.status == "passed") and
+    (.reused_artifacts_unchanged == true) and
+    (.reused_date_count == 41) and
+    (.processed_date_count == 19) and
+    (.complete_date_count == 60) and
+    (.missing_date_count == 0) and
+    ((.failures // []) | length == 0)
+  ' "$POST_PANEL_EVIDENCE" >/dev/null
 fi
 
-python scripts/build_intraday_resume_source_evidence.py \
-  --mode post-panel \
-  --source-output-root "$SOURCE_OUTPUT" \
-  --source-scratch-root "$SOURCE_SCRATCH" \
-  --source-hot-root "$SOURCE_HOT" \
-  --business-revision "$BUSINESS_REVISION" \
-  --bench-config "$BENCH_CONFIG" \
-  --study-config "$STUDY_CONFIG" \
-  --pre-resume-evidence "$SOURCE_EVIDENCE" \
-  --json-output "$POST_PANEL_EVIDENCE"
-jq -e '
-  (.status == "passed") and
-  (.reused_artifacts_unchanged == true) and
-  (.reused_date_count == 41) and
-  (.processed_date_count == 19) and
-  (.complete_date_count == 60) and
-  (.missing_date_count == 0) and
-  ((.failures // []) | length == 0)
-' "$POST_PANEL_EVIDENCE" >/dev/null
+git clone --shared --no-checkout -- "$(git rev-parse --show-toplevel)" \
+  "$BUSINESS_CHECKOUT"
+git -C "$BUSINESS_CHECKOUT" checkout --detach "$BUSINESS_REVISION"
+[[ "$(git -C "$BUSINESS_CHECKOUT" rev-parse HEAD)" = "$BUSINESS_REVISION" ]] ||
+  die "business checkout revision mismatch"
+[[ -z "$(git -C "$BUSINESS_CHECKOUT" status --porcelain)" ]] ||
+  die "business checkout is dirty"
+BUSINESS_STUDY_CONFIG="$BUSINESS_CHECKOUT/因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v4.yaml"
+BUSINESS_EVALUATION_CONFIG="$BUSINESS_CHECKOUT/因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
+BUSINESS_REGISTRY="$BUSINESS_CHECKOUT/PLAN/factor_preregister_2026q2_intraday_feasibility_v4.yaml"
+
+prepare_formal_calibration_handoff() {
+  local handoff="$ALGOBENCH_ROOT/CALIBRATION_HANDOFF.json"
+  local schema
+  schema="$(jq -r '.schema_version' "$handoff")"
+  if [[ "$schema" = formal-calibration-handoff-v1 ]]; then
+    return
+  fi
+  [[ "$schema" = intraday_calibration_handoff_v2 ]] ||
+    die "unsupported calibration handoff schema: $schema"
+
+  local source_root source_run_id source_revision liquidity
+  source_root="$(jq -r '.source.output_root' "$handoff")"
+  source_run_id="$(jq -r '.source.run_id' "$handoff")"
+  source_revision="$(jq -r '.source.revision' "$handoff")"
+  liquidity="$ALGOBENCH_ROOT/calibration/liquidity"
+  [[ "$source_root" = /* && -d "$source_root" ]] ||
+    die "v2 handoff source root is unavailable"
+  [[ "$source_run_id" != null && "$source_revision" =~ ^[0-9a-f]{40}$ ]] ||
+    die "v2 handoff source identity is invalid"
+  [[ -L "$liquidity" ]] ||
+    die "v2 handoff liquidity path is not a symlink"
+  [[ "$(readlink -f "$liquidity")" = \
+    "$(readlink -f "$source_root/calibration/liquidity")" ]] ||
+    die "v2 handoff liquidity target mismatch"
+  [[ ! -e "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" ]] ||
+    die "formal intraday calibration buckets already exist without a v1 handoff"
+
+  local backup_root="$CONTINUATION_ROOT/evidence/pre_notebook_handoff"
+  mkdir "$backup_root"
+  mv -- "$handoff" "$backup_root/CALIBRATION_HANDOFF.v2.json"
+  mv -- "$liquidity" "$backup_root/liquidity.v2.symlink"
+  printf '%s\n' "$(readlink "$backup_root/liquidity.v2.symlink")" \
+    > "$backup_root/liquidity.v2.target"
+  sha256sum "$backup_root/CALIBRATION_HANDOFF.v2.json" \
+    > "$backup_root/CALIBRATION_HANDOFF.v2.sha256"
+
+  set +e
+  (
+    cd "$BUSINESS_CHECKOUT"
+    python -u scripts/import_intraday_calibration_handoff.py \
+      --source-output-root "$source_root" \
+      --source-run-id "$source_run_id" \
+      --source-revision "$source_revision" \
+      --target-output-root "$ALGOBENCH_ROOT" \
+      --target-study-config "$BUSINESS_STUDY_CONFIG" \
+      --target-revision "$BUSINESS_REVISION" \
+      --manifest-out "$handoff"
+  )
+  local import_exit_code="$?"
+  set -e
+  if [[ "$import_exit_code" -ne 0 ]]; then
+    if [[ -L "$liquidity" ]]; then
+      unlink "$liquidity"
+    fi
+    mv -- "$backup_root/liquidity.v2.symlink" "$liquidity"
+    mv -- "$backup_root/CALIBRATION_HANDOFF.v2.json" "$handoff"
+    die "formal calibration handoff import failed"
+  fi
+  jq -e '
+    (.schema_version == "formal-calibration-handoff-v1") and
+    (.status == "complete") and
+    (.formal_result_scope == "intraday_only") and
+    (.imports.window_id == "open3m_v1") and
+    (.imports.window_token == "win_0930_0933") and
+    (.interday_calibration_artifacts.imported == false)
+  ' "$handoff" >/dev/null
+
+  local liquidity_manifest liquidity_membership
+  local liquidity_membership_hash observation_root
+  liquidity_manifest="$ALGOBENCH_ROOT/calibration/liquidity/MANIFEST.json"
+  liquidity_membership="$ALGOBENCH_ROOT/calibration/liquidity/liquidity_group_2026q2_calibweek_v1.parquet"
+  observation_root="$ALGOBENCH_ROOT/calibration/open3m_v1/historical/observations"
+  [[ -s "$liquidity_manifest" && -s "$liquidity_membership" ]] ||
+    die "formal handoff liquidity evidence is incomplete"
+  liquidity_membership_hash="$(
+    jq -r '.membership_hash' "$liquidity_manifest"
+  )"
+  [[ "$liquidity_membership_hash" =~ ^[0-9a-f]{64}$ ]] ||
+    die "formal handoff liquidity membership hash is invalid"
+  (
+    cd "$BUSINESS_CHECKOUT"
+    SIRUI_LIQUIDITY_MEMBERSHIP_HASH="$liquidity_membership_hash" \
+      python -u scripts/build_hist_observations.py \
+      --output-root "$ALGOBENCH_ROOT" \
+      --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
+      --window-id open3m_v1 \
+      --registry "$BUSINESS_REGISTRY" \
+      --liquidity-membership "$liquidity_membership" \
+      --source-revision "$source_revision"
+  )
+  jq -e '
+    (.status == "complete") and
+    (.baseline_kinds == ["activity"]) and
+    (.excluded_baseline_kinds ==
+      ["cancel_intensity", "lifetime", "response_latency"]) and
+    (.tables | keys == ["activity"])
+  ' "$observation_root/MANIFEST.json" >/dev/null
+  [[ ! -e "$observation_root/cancel_intensity.parquet" ]] ||
+    die "excluded cancel observations were generated"
+  [[ ! -e "$observation_root/lifetime.parquet" ]] ||
+    die "excluded lifetime observations were generated"
+  [[ ! -e "$observation_root/response_latency.parquet" ]] ||
+    die "excluded response observations were generated"
+  chmod -R a-w "$ALGOBENCH_ROOT/calibration/open3m_v1/historical"
+}
 
 stage_begin factor_evaluation
 set +e
-python -u scripts/evaluate_formal_factors.py \
-  --start 2026-04-01 \
-  --end 2026-06-30 \
-  --output-root "$ALGOBENCH_ROOT" \
-  --evaluation-config "$EVALUATION_CONFIG" \
-  --registry "$REGISTRY" \
-  --revision "$BUSINESS_REVISION"
+(
+  cd "$BUSINESS_CHECKOUT"
+  python -u scripts/evaluate_formal_factors.py \
+    --start 2026-04-01 \
+    --end 2026-06-30 \
+    --output-root "$ALGOBENCH_ROOT" \
+    --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
+    --registry "$BUSINESS_REGISTRY" \
+    --revision "$BUSINESS_REVISION"
+)
 EVALUATION_EXIT_CODE="$?"
 set -e
 stage_end \
@@ -435,13 +603,18 @@ stage_end \
   "evaluations/evaluation=intraday_open3m_vwap0944_0945_v1/**/*"
 [[ "$EVALUATION_EXIT_CODE" -eq 0 ]] || die "factor evaluation failed"
 
+prepare_formal_calibration_handoff
+
 stage_begin output_validation
 set +e
-python -u scripts/validate_intraday_study_outputs.py \
-  --output-root "$ALGOBENCH_ROOT" \
-  --study-config "$STUDY_CONFIG" \
-  --revision "$BUSINESS_REVISION" \
-  --json-output "$SOURCE_OUTPUT/INTRADAY_VALIDATION.json"
+(
+  cd "$BUSINESS_CHECKOUT"
+  python -u scripts/validate_intraday_study_outputs.py \
+    --output-root "$ALGOBENCH_ROOT" \
+    --study-config "$BUSINESS_STUDY_CONFIG" \
+    --revision "$BUSINESS_REVISION" \
+    --json-output "$SOURCE_OUTPUT/INTRADAY_VALIDATION.json"
+)
 VALIDATION_EXIT_CODE="$?"
 set -e
 stage_end \

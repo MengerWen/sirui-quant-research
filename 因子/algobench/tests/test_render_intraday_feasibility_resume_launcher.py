@@ -116,7 +116,7 @@ def test_resume_renderer_is_exact_guarded_and_shell_safe() -> None:
     assert 'test ! -e "$PERSISTENT_SCRATCH_ROOT"' in rendered
     assert 'test ! -e "$HOT_SCRATCH_ROOT"' in rendered
     assert ".resume-launcher-owned" in rendered
-    assert rendered.count("scripts/run_guarded.py") == 1
+    assert rendered.count("scripts/run_guarded.py") == 3
     assert "--memory-max 100G" in rendered
     assert "--lock-name heavy_task" in rendered
     assert "--watchdog-timeout 7200" in rendered
@@ -160,9 +160,19 @@ def test_resume_renderer_audits_before_guard_and_always_finalizes() -> None:
         "scripts/build_intraday_resume_readiness.py"
     )
     guard_index = rendered.index("scripts/run_guarded.py")
+    notebook_index = rendered.index(
+        "scripts/build_formal_notebooks.py",
+        guard_index,
+    )
     result_index = rendered.index("scripts/build_intraday_resume_result.py")
 
-    assert source_index < readiness_index < guard_index < result_index
+    assert (
+        source_index
+        < readiness_index
+        < guard_index
+        < notebook_index
+        < result_index
+    )
     assert "RESUME_SOURCE_EVIDENCE.json" in rendered
     assert "INTRADAY_RESUME_READINESS.json" in rendered
     assert "INTRADAY_RESUME_READINESS.md" in rendered
@@ -178,6 +188,37 @@ def test_resume_renderer_audits_before_guard_and_always_finalizes() -> None:
     assert 'exit "$BUSINESS_EXIT_CODE"' in rendered
     assert 'exit "$FINALIZER_EXIT_CODE"' in rendered
     assert rendered.count("build_intraday_resume_result.py") == 1
+
+
+def test_resume_renderer_publishes_single_binding_notebooks() -> None:
+    module = _module()
+    rendered = module.render_launcher(_contract(module))
+
+    assert "scripts/formal_study_control.py prepare" in rendered
+    assert "scripts/formal_study_control.py complete" in rendered
+    assert (
+        'export SIRUI_FORMAL_OUTPUT_ROOT="$SOURCE_OUTPUT/algobench"'
+        in rendered
+    )
+    assert (
+        'export SIRUI_EXPECTED_REVISION="$BUSINESS_REVISION"'
+        in rendered
+    )
+    assert 'export SIRUI_EVALUATION_MANIFEST_HASHES=' in rendered
+    assert (
+        'export SIRUI_FORMAL_STUDY_RESULT_PATH="$PRE_NOTEBOOK_RESULT"'
+        in rendered
+    )
+    assert "factor_preregister_2026q2_intraday_feasibility_v4.yaml" in rendered
+    assert "formal_evaluation_intraday_2026q2_v1.yaml" in rendered
+    assert "--execute" in rendered
+    assert '--output-root "$NOTEBOOK_TARGET_ROOT"' in rendered
+    assert '--staging-root "$NOTEBOOK_STAGING_ROOT"' in rendered
+    assert '(.executed == 165)' in rendered
+    assert '(.failed == 0)' in rendered
+    assert "formal_notebooks.tar.gz" in rendered
+    assert '--notebook-archive "$NOTEBOOK_ARCHIVE"' in rendered
+    assert "因子/algobench/research/新factors" not in rendered
 
 
 def test_resume_renderer_rejects_bad_identity_and_root_aliases() -> None:
@@ -206,3 +247,24 @@ def test_resume_renderer_has_no_unresolved_placeholder() -> None:
     assert "__BUSINESS_REVISION__" not in rendered
     assert "__EXECUTION_REVISION__" not in rendered
     assert "printenv" not in rendered
+
+
+def test_resume_renderer_supports_factor_only_recovery_chain() -> None:
+    module = _module()
+    prior = (
+        "/home/wenjie/hdd-store/outputs/sirui/"
+        "open3m-continuous-feasibility/source/continuations/prior"
+    )
+    rendered = module.render_launcher(
+        _contract(module, prior_continuation_root=prior)
+    )
+
+    assert f"PRIOR_CONTINUATION_ROOT={shlex.quote(prior)}" in rendered
+    assert "--resume-from-factor-evaluation" in rendered
+    assert "--prior-continuation-root" in rendered
+    assert 'RESULT_FORMAL_LOG="$PRIOR_CONTINUATION_ROOT/logs/formal.log"' in rendered
+    assert "evidence/prior_continuation" in rendered
+    assert (
+        '"$PRIOR_CONTINUATION_ROOT/RESUME_POST_PANEL_EVIDENCE.json"'
+        in rendered
+    )

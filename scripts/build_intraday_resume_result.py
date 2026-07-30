@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import tarfile
 from typing import Any, Mapping, Sequence
 import uuid
 
@@ -230,6 +231,124 @@ def _evaluation_evidence(
     }
 
 
+def _notebook_evidence(
+    *,
+    source_output: Path,
+    continuation_root: Path,
+    notebook_archive: Path,
+    business_revision: str,
+    evaluation_manifest_sha256: object,
+    failures: list[str],
+) -> dict[str, Any]:
+    algobench = source_output / "algobench"
+    notebook_root = continuation_root / "notebooks"
+    manifest_path = notebook_root / "NOTEBOOK_EXECUTION_MANIFEST.json"
+    pre_path = algobench / "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
+    study_result_path = algobench / "FORMAL_STUDY_RESULT.json"
+    manifest = _load_evidence(
+        manifest_path, "notebook_manifest", failures
+    )
+    pre = _load_evidence(pre_path, "pre_notebook_result", failures)
+    study = _load_evidence(
+        study_result_path, "formal_study_result", failures
+    )
+    expected_hashes = {
+        EXPECTED_EVALUATION_ID: evaluation_manifest_sha256
+    }
+    notebooks = manifest.get("notebooks")
+    if not (
+        manifest.get("schema_version")
+        == "formal-notebook-execution-v1"
+        and manifest.get("status") == "complete"
+        and manifest.get("revision") == business_revision
+        and Path(str(manifest.get("output_root", ""))).resolve()
+        == algobench
+        and Path(
+            str(manifest.get("notebook_target_root", ""))
+        ).resolve()
+        == notebook_root
+        and manifest.get("expected") == 165
+        and manifest.get("generated") == 165
+        and manifest.get("executed") == 165
+        and manifest.get("failed") == 0
+        and manifest.get("evaluation_ids") == [EXPECTED_EVALUATION_ID]
+        and manifest.get("evaluation_manifest_hashes") == expected_hashes
+        and isinstance(notebooks, list)
+        and len(notebooks) == 165
+    ):
+        failures.append("notebook_manifest_contract_failed")
+    if (
+        pre.get("status") != "pending_notebooks"
+        or pre.get("revision") != business_revision
+        or Path(str(pre.get("output_root", ""))).resolve() != algobench
+    ):
+        failures.append("pre_notebook_result_contract_failed")
+    validations = study.get("validations")
+    notebook_validation = (
+        validations.get("notebooks")
+        if isinstance(validations, Mapping)
+        else None
+    )
+    manifest_sha256 = (
+        _sha256(manifest_path) if manifest_path.is_file() else None
+    )
+    if not (
+        study.get("status") == "complete"
+        and study.get("revision") == business_revision
+        and Path(str(study.get("output_root", ""))).resolve() == algobench
+        and isinstance(validations, Mapping)
+        and validations.get("evaluation_bindings")
+        == [EXPECTED_EVALUATION_ID]
+        and isinstance(notebook_validation, Mapping)
+        and notebook_validation.get("executed") == 165
+        and notebook_validation.get("failed") == 0
+        and Path(
+            str(notebook_validation.get("manifest_path", ""))
+        ).resolve()
+        == manifest_path
+        and notebook_validation.get("manifest_sha256")
+        == manifest_sha256
+    ):
+        failures.append("formal_study_result_contract_failed")
+
+    archive_path = Path(notebook_archive).resolve()
+    archive_sha256: str | None = None
+    archive_notebooks: list[str] = []
+    archive_names: set[str] = set()
+    try:
+        archive_sha256 = _sha256(archive_path)
+        with tarfile.open(archive_path, "r:gz") as stream:
+            archive_names = {
+                member.name.removeprefix("./") for member in stream
+            }
+        archive_notebooks = sorted(
+            name for name in archive_names if name.endswith(".ipynb")
+        )
+    except (OSError, tarfile.TarError, ValueError):
+        failures.append("notebook_archive_unreadable")
+    if (
+        len(archive_notebooks) != 165
+        or "notebooks/NOTEBOOK_EXECUTION_MANIFEST.json"
+        not in archive_names
+    ):
+        failures.append("notebook_archive_contract_failed")
+    return {
+        "count": (
+            manifest.get("executed")
+            if isinstance(manifest.get("executed"), int)
+            else 0
+        ),
+        "executed": manifest.get("executed"),
+        "failed": manifest.get("failed"),
+        "manifest_path": str(manifest_path),
+        "manifest_sha256": manifest_sha256,
+        "pre_notebook_result_path": str(pre_path),
+        "formal_study_result_path": str(study_result_path),
+        "archive_path": str(archive_path),
+        "archive_sha256": archive_sha256,
+    }
+
+
 def build_resume_result(
     *,
     source_evidence_path: Path,
@@ -242,6 +361,7 @@ def build_resume_result(
     continuation_root: Path,
     hot_root: Path,
     study_config: Path,
+    notebook_archive: Path,
     business_revision: str,
     execution_revision: str,
     continuation_id: str,
@@ -399,6 +519,15 @@ def build_resume_result(
     ):
         failures.append("automatic_retain_reject_enabled")
 
+    notebooks = _notebook_evidence(
+        source_output=source_output,
+        continuation_root=continuation_root,
+        notebook_archive=Path(notebook_archive),
+        business_revision=business_revision,
+        evaluation_manifest_sha256=evaluation.get("manifest_sha256"),
+        failures=failures,
+    )
+
     algobench = source_output / "algobench"
     forbidden = (
         algobench / "panel_win09301030",
@@ -457,6 +586,7 @@ def build_resume_result(
                 "final_evaluation_bundle_count"
             ),
         },
+        "notebooks": notebooks,
         "guard": guard,
         "forbidden_paths_present": present_forbidden,
         "hot_files": hot_files,
@@ -482,6 +612,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--continuation-root", type=Path, required=True)
     parser.add_argument("--hot-root", type=Path, required=True)
     parser.add_argument("--study-config", type=Path, required=True)
+    parser.add_argument("--notebook-archive", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--execution-revision", required=True)
     parser.add_argument("--continuation-id", required=True)
@@ -503,6 +634,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         continuation_root=args.continuation_root,
         hot_root=args.hot_root,
         study_config=args.study_config,
+        notebook_archive=args.notebook_archive,
         business_revision=args.business_revision,
         execution_revision=args.execution_revision,
         continuation_id=args.continuation_id,
