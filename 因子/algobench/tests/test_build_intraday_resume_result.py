@@ -226,6 +226,29 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
         },
         "research_result_thresholds_applied": False,
     }
+    control_script = tmp_path / "execution" / "formal_study_control.py"
+    control_script.parent.mkdir(parents=True)
+    control_script.write_text("control fixture\n", encoding="utf-8")
+    business_validator = (
+        tmp_path
+        / "business"
+        / "scripts"
+        / "validate_intraday_study_outputs.py"
+    )
+    business_validator.parent.mkdir(parents=True)
+    business_validator.write_text("validator fixture\n", encoding="utf-8")
+    revision_provenance = {
+        "schema_version": "formal-control-provenance-v1",
+        "business_revision": BUSINESS_REVISION,
+        "execution_revision": EXECUTION_REVISION,
+        "control_revision": EXECUTION_REVISION,
+        "control_script": {
+            "path": str(control_script.resolve()),
+            "sha256": hashlib.sha256(
+                control_script.read_bytes()
+            ).hexdigest(),
+        },
+    }
     validation = {
         "schema_version": "formal-intraday-validation-v1",
         "status": "complete",
@@ -233,6 +256,41 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
         "inventory": {"final_evaluation_bundle_count": 165},
         "panel": {"dates": list(DATES), "date_count": 60},
         "automatic_retain_reject": False,
+        "control_compatibility": {
+            "schema_version": (
+                "intraday-v4-validation-exclusion-compatibility-v1"
+            ),
+            "status": "applied",
+            "legacy_validator_excluded_base_factors": [
+                "f08",
+                "f09",
+                "f48",
+                "f49",
+                "f50",
+                "f53",
+            ],
+            "v4_registry_excluded_base_factors": [
+                "ctrl05",
+                "f08",
+                "f09",
+                "f39",
+                "f48",
+                "f49",
+                "f50",
+                "f53",
+            ],
+            "approved_added_base_factors": ["ctrl05", "f39"],
+            "business_semantics_changed": False,
+            "continuation_root": str(continuation.resolve()),
+            "business_validator": {
+                "path": str(business_validator.resolve()),
+                "sha256": hashlib.sha256(
+                    business_validator.read_bytes()
+                ).hexdigest(),
+                "business_revision": BUSINESS_REVISION,
+            },
+            "revision_provenance": revision_provenance,
+        },
     }
     study = tmp_path / "study.yaml"
     study.write_text(
@@ -403,13 +461,7 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
         "schema_version": "formal-notebook-execution-v1",
         "status": "complete",
         "revision": BUSINESS_REVISION,
-        "revision_provenance": {
-            "schema_version": "formal-control-provenance-v1",
-            "business_revision": BUSINESS_REVISION,
-            "execution_revision": EXECUTION_REVISION,
-            "control_revision": EXECUTION_REVISION,
-            "control_script": {"sha256": "e" * 64},
-        },
+        "revision_provenance": revision_provenance,
         "output_root": str(algobench.resolve()),
         "notebook_target_root": str(notebook_root.resolve()),
         "notebook_local_cache_root": str((tmp_path / "cache").resolve()),
@@ -555,6 +607,36 @@ def test_resume_result_accepts_exact_complete_continuation(
     assert result["notebooks"]["executed"] == 165
     assert result["notebooks"]["failed"] == 0
     assert result["notebooks"]["archive_sha256"]
+
+
+@pytest.mark.parametrize("artifact", ["control_script", "business_validator"])
+def test_resume_result_rejects_validation_provenance_script_tampering(
+    tmp_path: Path,
+    artifact: str,
+) -> None:
+    module = _module()
+    paths = _fixture(tmp_path, module)
+    validation = json.loads(
+        (
+            paths["source_output"] / "INTRADAY_VALIDATION.json"
+        ).read_text(encoding="utf-8")
+    )
+    compatibility = validation["control_compatibility"]
+    if artifact == "control_script":
+        target = Path(
+            compatibility["revision_provenance"]["control_script"]["path"]
+        )
+    else:
+        target = Path(compatibility["business_validator"]["path"])
+    target.write_text("tampered\n", encoding="utf-8")
+
+    result = _build(module, paths)
+
+    assert result["status"] == "failed"
+    assert (
+        "intraday_validation_contract_failed"
+        in result["acceptance_failures"]
+    )
 
 
 @pytest.mark.parametrize(

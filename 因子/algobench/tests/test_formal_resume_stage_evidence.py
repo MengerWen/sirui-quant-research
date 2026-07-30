@@ -435,6 +435,86 @@ def test_control_provenance_binds_actual_script_and_rejects_dirty_checkout(
         )
 
 
+def test_resume_validation_exclusion_compatibility_is_exact() -> None:
+    module = _module()
+
+    compatibility = module._resume_validation_exclusion_compatibility(
+        validator_exclusions={"f08", "f09", "f48", "f49", "f50", "f53"},
+        observed_exclusions={
+            "ctrl05",
+            "f08",
+            "f09",
+            "f39",
+            "f48",
+            "f49",
+            "f50",
+            "f53",
+        },
+    )
+
+    assert compatibility["status"] == "applied"
+    assert compatibility["approved_added_base_factors"] == ["ctrl05", "f39"]
+    assert compatibility["business_semantics_changed"] is False
+
+
+@pytest.mark.parametrize(
+    ("validator_exclusions", "observed_exclusions"),
+    [
+        (
+            {"f08", "f09", "f48", "f49", "f50"},
+            {"ctrl05", "f08", "f09", "f39", "f48", "f49", "f50", "f53"},
+        ),
+        (
+            {"f08", "f09", "f48", "f49", "f50", "f53"},
+            {"f08", "f09", "f39", "f48", "f49", "f50", "f53"},
+        ),
+        (
+            {"f08", "f09", "f48", "f49", "f50", "f53"},
+            {
+                "ctrl05",
+                "f08",
+                "f09",
+                "f39",
+                "f48",
+                "f49",
+                "f50",
+                "f53",
+                "unexpected",
+            },
+        ),
+    ],
+)
+def test_resume_validation_exclusion_compatibility_rejects_any_other_delta(
+    validator_exclusions: set[str],
+    observed_exclusions: set[str],
+) -> None:
+    module = _module()
+
+    with pytest.raises(ValueError, match="approved exact v4 delta"):
+        module._resume_validation_exclusion_compatibility(
+            validator_exclusions=validator_exclusions,
+            observed_exclusions=observed_exclusions,
+        )
+
+
+def test_formal_control_exposes_resume_validation_command() -> None:
+    module = _module()
+    parser = module.build_parser()
+
+    args = parser.parse_args(
+        [
+            "validate-resume",
+            "--output-root",
+            "output",
+            "--business-validator",
+            "business/scripts/validate_intraday_study_outputs.py",
+        ]
+    )
+
+    assert args.command == "validate-resume"
+    assert args.business_validator.name == "validate_intraday_study_outputs.py"
+
+
 def test_archive_is_built_from_local_cache_and_published_with_sha256(
     tmp_path: Path,
     monkeypatch,

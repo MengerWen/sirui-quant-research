@@ -173,6 +173,7 @@ rm -- "$HOT_SCRATCH_ROOT/.resume-launcher-owned"
   die "server HEAD differs from execution revision"
 [[ "$(git rev-parse origin/main)" = "$EXECUTION_REVISION" ]] ||
   die "origin/main differs from execution revision"
+EXECUTION_REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 SEMANTIC_PATHS=(
   因子/algobench/src
@@ -480,7 +481,7 @@ else
   ' "$POST_PANEL_EVIDENCE" >/dev/null
 fi
 
-git clone --shared --no-checkout -- "$(git rev-parse --show-toplevel)" \
+git clone --shared --no-checkout -- "$EXECUTION_REPO_ROOT" \
   "$BUSINESS_CHECKOUT"
 git -C "$BUSINESS_CHECKOUT" checkout --detach "$BUSINESS_REVISION"
 [[ "$(git -C "$BUSINESS_CHECKOUT" rev-parse HEAD)" = "$BUSINESS_REVISION" ]] ||
@@ -551,32 +552,105 @@ prepare_formal_calibration_handoff() {
   )"
   [[ "$liquidity_membership_hash" =~ ^[0-9a-f]{64}$ ]] ||
     die "formal handoff liquidity membership hash is invalid"
-  (
-    cd "$BUSINESS_CHECKOUT"
-    SIRUI_LIQUIDITY_MEMBERSHIP_HASH="$liquidity_membership_hash" \
-      python -u scripts/build_hist_observations.py \
-      --output-root "$ALGOBENCH_ROOT" \
-      --source-output-root "$source_root" \
-      --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
-      --window-id open3m_v1 \
-      --registry "$BUSINESS_REGISTRY" \
-      --liquidity-membership "$liquidity_membership" \
-      --source-revision "$source_revision"
-  )
-  jq -e '
-    (.status == "complete") and
-    (.baseline_kinds == ["activity"]) and
-    (.excluded_baseline_kinds ==
-      ["cancel_intensity", "lifetime", "response_latency"]) and
-    (.tables | keys == ["activity"])
-  ' "$observation_root/MANIFEST.json" >/dev/null
+  local observation_manifest observation_activity
+  observation_manifest="$observation_root/MANIFEST.json"
+  observation_activity="$observation_root/activity.parquet"
+
+  validate_formal_observations() {
+    local activity_sha manifest_sha
+    [[ -f "$observation_manifest" && -f "$observation_activity" ]] ||
+      die "historical observations are incomplete"
+    jq -e \
+      --arg source_revision "$source_revision" \
+      --arg liquidity_hash "$liquidity_membership_hash" '
+        (.schema_version == "hist_observations_v1") and
+        (.status == "complete") and
+        (.source_revision == $source_revision) and
+        (.factor_window_id == "open3m_v1") and
+        (.factor_window_token == "win_0930_0933") and
+        (.factor_window_spec_hash ==
+          "96b89bf8a40da5a555a38bf2c3b0fd8d044045d60b18a79928c84b0684e08c1d") and
+        (.liquidity_membership_hash == $liquidity_hash) and
+        (.evidence_start == "09:30:00") and
+        (.evidence_end_exclusive == "09:33:00") and
+        (.minute_bucket_count == 3) and
+        (.return_labels_read == false) and
+        (.baseline_kinds == ["activity"]) and
+        (.excluded_baseline_kinds ==
+          ["cancel_intensity", "lifetime", "response_latency"]) and
+        (.baseline_kind_status == {
+          "activity": {
+            "reason": "active_study_consumer",
+            "status": "included"
+          },
+          "cancel_intensity": {
+            "reason": "no_active_study_consumer",
+            "status": "omitted"
+          },
+          "lifetime": {
+            "reason": "no_active_study_consumer",
+            "status": "omitted"
+          },
+          "response_latency": {
+            "reason": "no_active_study_consumer",
+            "status": "omitted"
+          }
+        }) and
+        (.tables | keys == ["activity"]) and
+        (.tables.activity.path == "activity.parquet") and
+        (.tables.activity.row_count == 43197) and
+        (.tables.activity.sha256 | test("^[0-9a-f]{64}$")) and
+        (.observation_bundle_hash ==
+          "3339a8d7de35effe2d738c7e617e4b9153de7929a82119400e299b88dd33f4a0")
+      ' "$observation_manifest" >/dev/null
+    activity_sha="$(sha256sum "$observation_activity" | awk '{print $1}')"
+    [[ "$activity_sha" = \
+      "$(jq -r '.tables.activity.sha256' "$observation_manifest")" ]] ||
+      die "historical activity observation hash mismatch"
+    [[ "$(
+      find "$observation_root" -mindepth 1 -maxdepth 1 -type f \
+        -printf '%f\n' | sort | paste -sd, -
+    )" = "MANIFEST.json,activity.parquet" ]] ||
+      die "historical observation file inventory mismatch"
+    [[ -z "$(
+      find "$observation_root" -mindepth 1 -maxdepth 1 ! -type f \
+        -print -quit
+    )" ]] || die "historical observation path type mismatch"
+    manifest_sha="$(sha256sum "$observation_manifest" | awk '{print $1}')"
+    printf \
+      '{"event":"verified","stage":"historical_observations","manifest_sha256":"%s","activity_sha256":"%s","row_count":43197}\n' \
+      "$manifest_sha" "$activity_sha"
+  }
+
+  if [[ ! -e "$observation_manifest" && ! -e "$observation_activity" ]]; then
+    (
+      cd "$BUSINESS_CHECKOUT"
+      SIRUI_LIQUIDITY_MEMBERSHIP_HASH="$liquidity_membership_hash" \
+        python -u scripts/build_hist_observations.py \
+        --output-root "$ALGOBENCH_ROOT" \
+        --source-output-root "$source_root" \
+        --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
+        --window-id open3m_v1 \
+        --registry "$BUSINESS_REGISTRY" \
+        --liquidity-membership "$liquidity_membership" \
+        --source-revision "$source_revision"
+    )
+    validate_formal_observations
+    chmod -R a-w "$ALGOBENCH_ROOT/calibration/open3m_v1/historical"
+  elif [[ -f "$observation_manifest" && -f "$observation_activity" ]]; then
+    printf \
+      '{"event":"reuse","stage":"historical_observations","root":"%s"}\n' \
+      "$observation_root"
+    validate_formal_observations
+  else
+    die "partial historical observation publication is not reusable"
+  fi
   [[ ! -e "$observation_root/cancel_intensity.parquet" ]] ||
     die "excluded cancel observations were generated"
   [[ ! -e "$observation_root/lifetime.parquet" ]] ||
     die "excluded lifetime observations were generated"
   [[ ! -e "$observation_root/response_latency.parquet" ]] ||
     die "excluded response observations were generated"
-  chmod -R a-w "$ALGOBENCH_ROOT/calibration/open3m_v1/historical"
 }
 
 stage_begin factor_evaluation
@@ -619,11 +693,20 @@ prepare_formal_calibration_handoff
 stage_begin output_validation
 set +e
 (
-  cd "$BUSINESS_CHECKOUT"
-  python -u scripts/validate_intraday_study_outputs.py \
+  cd "$EXECUTION_REPO_ROOT"
+  CONTROL_SCRIPT_SHA256="$(
+    sha256sum scripts/formal_study_control.py | awk '{print $1}'
+  )"
+  python -u scripts/formal_study_control.py validate-resume \
     --output-root "$ALGOBENCH_ROOT" \
     --study-config "$BUSINESS_STUDY_CONFIG" \
-    --revision "$BUSINESS_REVISION" \
+    --business-revision "$BUSINESS_REVISION" \
+    --execution-revision "$EXECUTION_REVISION" \
+    --control-revision "$EXECUTION_REVISION" \
+    --control-script-sha256 "$CONTROL_SCRIPT_SHA256" \
+    --run-dir "$CONTINUATION_ROOT" \
+    --business-validator \
+      "$BUSINESS_CHECKOUT/scripts/validate_intraday_study_outputs.py" \
     --json-output "$SOURCE_OUTPUT/INTRADAY_VALIDATION.json"
 )
 VALIDATION_EXIT_CODE="$?"

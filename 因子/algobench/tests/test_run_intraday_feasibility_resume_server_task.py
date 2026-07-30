@@ -85,7 +85,7 @@ def test_resume_runner_orders_post_audit_evaluation_and_validation() -> None:
         post_index,
     )
     validation_index = text.index(
-        "python -u scripts/validate_intraday_study_outputs.py",
+        "python -u scripts/formal_study_control.py validate-resume",
         evaluation_index,
     )
 
@@ -116,6 +116,12 @@ def test_resume_runner_recovers_evaluation_in_business_checkout() -> None:
     )
     assert "prepare_formal_calibration_handoff" in text
     assert "scripts/build_hist_observations.py" in text
+    assert (
+        "python -u scripts/validate_intraday_study_outputs.py"
+        not in text
+    )
+    assert '--business-validator \\\n' in text
+    assert '--control-script-sha256 "$CONTROL_SCRIPT_SHA256"' in text
     assert "intraday_calibration_handoff_v2" in text
     assert "formal-calibration-handoff-v1" in text
     assert "v2 runtime bundle manifest hash mismatch" in text
@@ -139,6 +145,21 @@ def test_resume_runner_can_inherit_completed_factor_evaluation() -> None:
         ".stages.factor_evaluation.output_manifest_sha256"
         in text
     )
+
+
+def test_resume_runner_reuses_only_exact_historical_observations() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+
+    assert "validate_formal_observations" in text
+    assert "partial historical observation publication is not reusable" in text
+    assert '"event":"reuse","stage":"historical_observations"' in text
+    assert ".tables.activity.row_count == 43197" in text
+    assert (
+        '"3339a8d7de35effe2d738c7e617e4b9153de7929a82119400e299b88dd33f4a0"'
+        in text
+    )
+    assert "historical activity observation hash mismatch" in text
+    assert "historical observation file inventory mismatch" in text
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")

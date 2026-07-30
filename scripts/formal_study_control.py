@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -63,6 +64,15 @@ PRE_NOTEBOOK_SCHEMA_VERSION = "formal-logic-study-pre-notebook-v1"
 NOTEBOOK_SCHEMA_VERSION = "formal-notebook-execution-v1"
 CONTROL_PROVENANCE_SCHEMA_VERSION = "formal-control-provenance-v1"
 RESUME_STAGE_EVIDENCE_SCHEMA_VERSION = "formal-resume-stage-evidence-v1"
+RESUME_VALIDATION_COMPATIBILITY_SCHEMA_VERSION = (
+    "intraday-v4-validation-exclusion-compatibility-v1"
+)
+RESUME_V4_EXCLUDED_BASE_FACTORS = frozenset(
+    {"f08", "f09", "f39", "f48", "f49", "f50", "f53", "ctrl05"}
+)
+LEGACY_VALIDATOR_EXCLUDED_BASE_FACTORS = frozenset(
+    {"f08", "f09", "f48", "f49", "f50", "f53"}
+)
 LIQUIDITY_DATE_MAPPING = (
     "calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet"
 )
@@ -1002,11 +1012,153 @@ def _runtime_bundle_calibration_handoff_evidence(
     }
 
 
+def _resume_validation_exclusion_compatibility(
+    *,
+    validator_exclusions: object,
+    observed_exclusions: object,
+) -> dict[str, object]:
+    legacy = frozenset(str(value) for value in validator_exclusions)
+    observed = frozenset(str(value) for value in observed_exclusions)
+    if (
+        legacy != LEGACY_VALIDATOR_EXCLUDED_BASE_FACTORS
+        or observed != RESUME_V4_EXCLUDED_BASE_FACTORS
+        or observed - legacy != {"f39", "ctrl05"}
+        or legacy - observed
+    ):
+        raise ValueError(
+            "resume validation exclusion compatibility is not the "
+            "approved exact v4 delta"
+        )
+    return {
+        "schema_version": RESUME_VALIDATION_COMPATIBILITY_SCHEMA_VERSION,
+        "status": "applied",
+        "legacy_validator_excluded_base_factors": sorted(legacy),
+        "v4_registry_excluded_base_factors": sorted(observed),
+        "approved_added_base_factors": ["ctrl05", "f39"],
+        "business_semantics_changed": False,
+        "reason": "frozen_validator_inventory_constant_lagged_v4_registry",
+    }
+
+
+def validate_resume_intraday_outputs(
+    study_config: str | Path,
+    output_root: str | Path,
+    *,
+    business_revision: str,
+    business_validator: str | Path,
+    run_dir: str | Path,
+    revision_provenance: Mapping[str, object],
+) -> dict[str, object]:
+    validator_path = Path(business_validator).expanduser().resolve()
+    if not validator_path.is_file():
+        raise FileNotFoundError(validator_path)
+    business_checkout = validator_path.parents[1]
+    expected_relative = Path("scripts") / "validate_intraday_study_outputs.py"
+    config_path = Path(study_config).expanduser().resolve()
+    expected_config = (
+        business_checkout
+        / "因子"
+        / "algobench"
+        / "configs"
+        / "formal_logic_intraday_feasibility_2026q2_v4.yaml"
+    ).resolve()
+    continuation_root = Path(run_dir).expanduser().resolve()
+    if (
+        validator_path.relative_to(business_checkout) != expected_relative
+        or config_path != expected_config
+        or not continuation_root.is_dir()
+        or subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=business_checkout,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout.strip()
+        != business_revision
+        or subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=business_checkout,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout
+    ):
+        raise ValueError(
+            "resume validation requires the clean frozen business validator"
+        )
+    committed = subprocess.run(
+        ["git", "show", f"{business_revision}:{expected_relative.as_posix()}"],
+        cwd=business_checkout,
+        check=True,
+        capture_output=True,
+    ).stdout
+    validator_sha = file_sha256(validator_path)
+    if hashlib.sha256(committed).hexdigest() != validator_sha:
+        raise ValueError("frozen business validator content changed")
+    spec = importlib.util.spec_from_file_location(
+        f"_sirui_business_validator_{business_revision[:12]}",
+        validator_path,
+    )
+    if spec is None or spec.loader is None:
+        raise ValueError("unable to load the frozen business validator")
+    validator = importlib.util.module_from_spec(spec)
+    previous_dont_write_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(validator)
+    finally:
+        sys.dont_write_bytecode = previous_dont_write_bytecode
+    config = load_formal_study(study_config)
+    selection = select_study_registry(
+        load_preregister_document(config.registry)
+    )
+    compatibility = _resume_validation_exclusion_compatibility(
+        validator_exclusions=validator.EXCLUDED_BASE_FACTORS,
+        observed_exclusions=selection.excluded_base_factor_ids,
+    )
+    validator.EXCLUDED_BASE_FACTORS = RESUME_V4_EXCLUDED_BASE_FACTORS
+    payload = validator.validate_outputs(
+        output_root=output_root,
+        study_config=study_config,
+        revision=business_revision,
+    )
+    if subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=business_checkout,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout:
+        raise ValueError("frozen business validator checkout became dirty")
+    if (
+        payload.get("status") != "complete"
+        or payload.get("revision") != business_revision
+    ):
+        raise ValueError("resume intraday validation did not complete")
+    payload["control_compatibility"] = {
+        **compatibility,
+        "business_validator": {
+            "path": str(validator_path),
+            "sha256": validator_sha,
+            "business_revision": business_revision,
+            "checkout_root": str(business_checkout),
+            "checkout_clean": True,
+        },
+        "continuation_root": str(continuation_root),
+        "revision_provenance": dict(revision_provenance),
+    }
+    return payload
+
+
 def intraday_validation_evidence(
     study_config: str | Path,
     output_root: str | Path,
     *,
     revision: str,
+    expected_revision_provenance: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
     config = load_formal_study(study_config)
     if config.evaluation_ids != ("intraday_open3m_vwap0944_0945_v1",):
@@ -1014,6 +1166,49 @@ def intraday_validation_evidence(
     root = Path(output_root).expanduser().resolve()
     path = root / "INTRADAY_VALIDATION.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
+    compatibility = payload.get("control_compatibility")
+    require_compatibility = expected_revision_provenance is not None
+    compatibility_valid = compatibility is None and not require_compatibility
+    if isinstance(compatibility, Mapping):
+        validator = compatibility.get("business_validator")
+        validator_path = (
+            Path(str(validator.get("path", ""))).expanduser().resolve()
+            if isinstance(validator, Mapping)
+            else None
+        )
+        compatibility_valid = (
+            compatibility.get("schema_version")
+            == RESUME_VALIDATION_COMPATIBILITY_SCHEMA_VERSION
+            and compatibility.get("status") == "applied"
+            and compatibility.get(
+                "legacy_validator_excluded_base_factors"
+            )
+            == sorted(LEGACY_VALIDATOR_EXCLUDED_BASE_FACTORS)
+            and compatibility.get(
+                "v4_registry_excluded_base_factors"
+            )
+            == sorted(RESUME_V4_EXCLUDED_BASE_FACTORS)
+            and compatibility.get("approved_added_base_factors")
+            == ["ctrl05", "f39"]
+            and compatibility.get("business_semantics_changed") is False
+            and compatibility.get("reason")
+            == "frozen_validator_inventory_constant_lagged_v4_registry"
+            and isinstance(validator, Mapping)
+            and validator.get("business_revision") == revision
+            and validator.get("checkout_clean") is True
+            and isinstance(validator_path, Path)
+            and validator_path.is_file()
+            and Path(
+                str(validator.get("checkout_root", ""))
+            ).expanduser().resolve()
+            == validator_path.parents[1]
+            and validator.get("sha256") == file_sha256(validator_path)
+            and (
+                expected_revision_provenance is None
+                or compatibility.get("revision_provenance")
+                == dict(expected_revision_provenance)
+            )
+        )
     if (
         payload.get("schema_version") != "formal-intraday-validation-v1"
         or payload.get("status") != "complete"
@@ -1024,9 +1219,10 @@ def intraday_validation_evidence(
         or payload.get("forbidden_artifacts") != {"count": 0, "paths": []}
         or payload.get("calibration_comparison", {}).get("status")
         != "exact_import_match"
+        or not compatibility_valid
     ):
         raise ValueError("intraday validation evidence mismatch")
-    return {
+    evidence = {
         "status": "complete",
         "path": str(path),
         "sha256": file_sha256(path),
@@ -1037,6 +1233,9 @@ def intraday_validation_evidence(
         "calibration_comparison": payload.get("calibration_comparison"),
         "forbidden_artifacts": payload.get("forbidden_artifacts"),
     }
+    if isinstance(compatibility, Mapping):
+        evidence["control_compatibility"] = dict(compatibility)
+    return evidence
 
 
 def prepare_study_result(
@@ -1079,6 +1278,13 @@ def prepare_study_result(
         config.source_path,
         root,
         revision=revision,
+        expected_revision_provenance=(
+            revision_provenance
+            if revision_provenance
+            and revision_provenance.get("business_revision")
+            != revision_provenance.get("execution_revision")
+            else None
+        ),
     )
     return {
         "schema_version": PRE_NOTEBOOK_SCHEMA_VERSION,
@@ -1211,6 +1417,13 @@ def complete_study_result(
         config.source_path,
         root,
         revision=revision,
+        expected_revision_provenance=(
+            revision_provenance
+            if revision_provenance
+            and revision_provenance.get("business_revision")
+            != revision_provenance.get("execution_revision")
+            else None
+        ),
     )
     if pre_payload.get("intraday_validation") != validation_evidence:
         raise ValueError("intraday validation changed after pre-Notebook result")
@@ -2395,7 +2608,15 @@ def atomic_write_json(payload: Mapping[str, object], path: str | Path) -> Path:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("preflight", "dates", "prepare", "complete", "fail")
+        "command",
+        choices=(
+            "preflight",
+            "dates",
+            "validate-resume",
+            "prepare",
+            "complete",
+            "fail",
+        ),
     )
     parser.add_argument("--study-config", type=Path, default=DEFAULT_STUDY_CONFIG)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -2423,6 +2644,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--notebook-archive", type=Path)
     parser.add_argument("--notebook-archive-target", type=Path)
     parser.add_argument("--notebook-archive-sha256-target", type=Path)
+    parser.add_argument("--business-validator", type=Path)
     parser.add_argument("--error")
     parser.add_argument(
         "--phase",
@@ -2491,8 +2713,38 @@ def main(argv: Sequence[str] | None = None) -> int:
             ),
             compatibility_patch_sha256=None,
         )
+    if args.command == "validate-resume":
+        if (
+            not args.business_revision
+            or args.business_validator is None
+            or args.run_dir is None
+            or args.json_output is None
+        ):
+            raise ValueError(
+                "validate-resume requires split revisions, --run-dir, "
+                "--business-validator, and --json-output"
+            )
+        expected_output = (
+            args.output_root.expanduser().resolve().parent
+            / "INTRADAY_VALIDATION.json"
+        )
+        if args.json_output.expanduser().resolve() != expected_output:
+            raise ValueError(
+                "validate-resume JSON output must be the source validation path"
+            )
+        payload = validate_resume_intraday_outputs(
+            args.study_config,
+            args.output_root,
+            business_revision=revision,
+            business_validator=args.business_validator,
+            run_dir=args.run_dir,
+            revision_provenance=revision_provenance,
+        )
+        written = atomic_write_json(payload, args.json_output)
+        print(json.dumps({"result_path": str(written)}, ensure_ascii=True))
+        return 0
     if args.run_dir is None:
-        raise ValueError("prepare/complete require --run-dir")
+        raise ValueError("prepare/complete/fail require --run-dir")
     start_epoch = (
         float(args.start_epoch)
         if args.start_epoch is not None

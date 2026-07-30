@@ -1122,6 +1122,32 @@ def build_resume_result(
     validation = _load_evidence(
         validation_path, "intraday_validation", failures
     )
+    compatibility = validation.get("control_compatibility")
+    control_provenance = (
+        compatibility.get("revision_provenance")
+        if isinstance(compatibility, Mapping)
+        else None
+    )
+    control_script = (
+        control_provenance.get("control_script")
+        if isinstance(control_provenance, Mapping)
+        else None
+    )
+    business_validator = (
+        compatibility.get("business_validator")
+        if isinstance(compatibility, Mapping)
+        else None
+    )
+    control_script_path = (
+        Path(str(control_script.get("path", ""))).expanduser().resolve()
+        if isinstance(control_script, Mapping)
+        else None
+    )
+    business_validator_path = (
+        Path(str(business_validator.get("path", ""))).expanduser().resolve()
+        if isinstance(business_validator, Mapping)
+        else None
+    )
     if (
         validation.get("schema_version")
         != "formal-intraday-validation-v1"
@@ -1133,6 +1159,31 @@ def build_resume_result(
         != 165
         or validation.get("panel", {}).get("dates") != expected_dates
         or validation.get("panel", {}).get("date_count") != 60
+        or not isinstance(compatibility, Mapping)
+        or compatibility.get("schema_version")
+        != "intraday-v4-validation-exclusion-compatibility-v1"
+        or compatibility.get("status") != "applied"
+        or compatibility.get("legacy_validator_excluded_base_factors")
+        != ["f08", "f09", "f48", "f49", "f50", "f53"]
+        or compatibility.get("v4_registry_excluded_base_factors")
+        != ["ctrl05", "f08", "f09", "f39", "f48", "f49", "f50", "f53"]
+        or compatibility.get("approved_added_base_factors")
+        != ["ctrl05", "f39"]
+        or compatibility.get("business_semantics_changed") is not False
+        or Path(str(compatibility.get("continuation_root", ""))).resolve()
+        != continuation_root
+        or not isinstance(control_provenance, Mapping)
+        or control_provenance.get("business_revision") != business_revision
+        or control_provenance.get("execution_revision") != execution_revision
+        or control_provenance.get("control_revision") != execution_revision
+        or not isinstance(control_script_path, Path)
+        or not control_script_path.is_file()
+        or control_script.get("sha256") != _sha256(control_script_path)
+        or not isinstance(business_validator_path, Path)
+        or not business_validator_path.is_file()
+        or business_validator.get("business_revision") != business_revision
+        or business_validator.get("sha256")
+        != _sha256(business_validator_path)
     ):
         failures.append("intraday_validation_contract_failed")
 
@@ -1217,6 +1268,7 @@ def build_resume_result(
             "bundle_count": validation.get("inventory", {}).get(
                 "final_evaluation_bundle_count"
             ),
+            "control_compatibility": compatibility,
         },
         "notebooks": notebooks,
         "guard": guard,
