@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import hashlib
 import json
 import os
@@ -143,7 +143,8 @@ def build_handoff(
     execution_revision: str,
     l1_validation: str | Path,
     l1_guard_pointer: str | Path,
-    latest_complete_date: str,
+    reference_latest_complete_date: str,
+    panel_ready_end: str,
 ) -> dict[str, object]:
     source_root = Path(source_output_root).expanduser().resolve()
     target_root = Path(target_output_root).expanduser().resolve()
@@ -151,6 +152,10 @@ def build_handoff(
         raise ValueError("source and target output roots must differ")
     if execution_revision != _git_revision():
         raise ValueError("execution revision must match the current checkout")
+    if date.fromisoformat(panel_ready_end) > date.fromisoformat(
+        reference_latest_complete_date
+    ):
+        raise ValueError("panel-ready end exceeds the reference completeness date")
     source_handoff_path = source_root / "CALIBRATION_HANDOFF.json"
     source_handoff = _load_json(source_handoff_path)
     if source_handoff.get("schema_version") != SOURCE_SCHEMA_VERSION:
@@ -167,7 +172,7 @@ def build_handoff(
     reference = _fresh_reference_evidence(
         validation_path,
         target_root=target_root,
-        latest_complete_date=latest_complete_date,
+        latest_complete_date=reference_latest_complete_date,
     )
     guard = _guard_evidence(
         Path(l1_guard_pointer).expanduser().resolve(),
@@ -227,6 +232,8 @@ def build_handoff(
         "revision": business_revision,
         "business_revision": business_revision,
         "execution_revision": execution_revision,
+        "reference_latest_complete_date": reference_latest_complete_date,
+        "panel_ready_end": panel_ready_end,
         "return_labels_read": False,
         "imports": dict(imports),
         "source": dict(source),
@@ -273,7 +280,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--execution-revision", required=True)
     parser.add_argument("--l1-validation", type=Path, required=True)
     parser.add_argument("--l1-guard-pointer", type=Path, required=True)
-    parser.add_argument("--latest-complete-date", required=True)
+    parser.add_argument("--reference-latest-complete-date", required=True)
+    parser.add_argument("--panel-ready-end", required=True)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -288,7 +296,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         execution_revision=args.execution_revision,
         l1_validation=args.l1_validation,
         l1_guard_pointer=args.l1_guard_pointer,
-        latest_complete_date=args.latest_complete_date,
+        reference_latest_complete_date=args.reference_latest_complete_date,
+        panel_ready_end=args.panel_ready_end,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

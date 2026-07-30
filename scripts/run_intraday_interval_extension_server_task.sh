@@ -198,6 +198,9 @@ guarded data_completeness_requested "$EVIDENCE_ROOT" \
   --json-output "$REQUESTED_COMPLETENESS"
 [[ "$(jq -r '.latest_complete_date' "$REQUESTED_COMPLETENESS")" = \
   2026-07-30 ]]
+REFERENCE_LATEST_END="$(
+  jq -r '.latest_complete_date' "$REQUESTED_COMPLETENESS"
+)"
 
 guarded data_completeness_accepted "$EVIDENCE_ROOT" \
   python -u scripts/audit_intraday_interval_completeness.py \
@@ -261,7 +264,8 @@ guarded calibration_handoff "$OUTPUT_ROOT" \
     --execution-revision "$EXECUTION_REVISION" \
     --l1-validation "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json" \
     --l1-guard-pointer "$GUARD_ROOT/l1_reference.manifest_path" \
-    --latest-complete-date "$ACTUAL_END" \
+    --reference-latest-complete-date "$REFERENCE_LATEST_END" \
+    --panel-ready-end "$ACTUAL_END" \
     --json-output "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
 FROZEN_PARAMETERS_ROOT="$(
   jq -r '.imports.runtime_bundle' "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json"

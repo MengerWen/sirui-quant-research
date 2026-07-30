@@ -213,6 +213,11 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     assert '--execution-revision "$EXECUTION_REVISION"' in text
     assert '--l1-validation "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json"' in text
     assert '--l1-guard-pointer "$GUARD_ROOT/l1_reference.manifest_path"' in text
+    assert (
+        '--reference-latest-complete-date "$REFERENCE_LATEST_END"'
+        in text
+    )
+    assert '--panel-ready-end "$ACTUAL_END"' in text
     assert '--frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"' in text
 
 
@@ -328,7 +333,8 @@ def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
             execution_revision=execution_revision,
             l1_validation=validation,
             l1_guard_pointer=pointer,
-            latest_complete_date="2026-07-30",
+            reference_latest_complete_date="2026-07-30",
+            panel_ready_end="2026-07-16",
         )
     except OSError as exc:
         pytest.skip(f"directory symlinks are unavailable: {exc}")
@@ -338,6 +344,8 @@ def test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime(
     )
     assert payload["business_revision"] == BUSINESS_REVISION
     assert payload["execution_revision"] == execution_revision
+    assert payload["reference_latest_complete_date"] == "2026-07-30"
+    assert payload["panel_ready_end"] == "2026-07-16"
     assert payload["target_reference"]["mode"] == (
         "fresh_interval_reference"
     )

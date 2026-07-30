@@ -1124,6 +1124,25 @@ def _runtime_bundle_calibration_handoff_evidence(
     target_reference_evidence: dict[str, object]
     inherited_handoff_evidence: dict[str, object] | None = None
     if interval_mode:
+        reference_latest_complete_date = str(
+            payload.get("reference_latest_complete_date", "")
+        )
+        panel_ready_end = str(payload.get("panel_ready_end", ""))
+        try:
+            reference_latest_timestamp = pd.Timestamp(
+                reference_latest_complete_date
+            )
+            panel_ready_timestamp = pd.Timestamp(panel_ready_end)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "interval handoff date provenance is invalid"
+            ) from exc
+        if (
+            not reference_latest_complete_date
+            or not panel_ready_end
+            or panel_ready_timestamp > reference_latest_timestamp
+        ):
+            raise ValueError("interval handoff date provenance mismatch")
         inherited = payload.get("inherited_handoff")
         if not isinstance(inherited, Mapping):
             raise ValueError("interval inherited handoff evidence is missing")
@@ -1171,6 +1190,8 @@ def _runtime_bundle_calibration_handoff_evidence(
             or not isinstance(guard, Mapping)
             or not isinstance(artifacts, list)
             or len(artifacts) != 3
+            or fresh.get("latest_complete_date")
+            != reference_latest_complete_date
         ):
             raise ValueError("fresh interval reference identity mismatch")
         validation = json.loads(validation_path.read_text(encoding="utf-8"))
@@ -1183,6 +1204,18 @@ def _runtime_bundle_calibration_handoff_evidence(
             != target_reference.resolve()
         ):
             raise ValueError("fresh interval reference validation mismatch")
+        validation_datasets = validation.get("datasets")
+        if not isinstance(validation_datasets, Mapping) or any(
+            not isinstance(validation_datasets.get(name), Mapping)
+            or validation_datasets[name].get("date_max")
+            != reference_latest_complete_date
+            for name in (
+                "daily_price",
+                "daily_price_adjusted",
+                "st_status",
+            )
+        ):
+            raise ValueError("fresh interval reference date coverage mismatch")
         guard_pointer = Path(
             str(guard.get("pointer", ""))
         ).expanduser().resolve()
@@ -1366,6 +1399,13 @@ def _runtime_bundle_calibration_handoff_evidence(
         "target_study_inventory": _scope_inventory_payload(config),
         "interday_calibration_artifacts": dict(excluded),
     }
+    if interval_mode:
+        evidence["interval_dates"] = {
+            "reference_latest_complete_date": (
+                reference_latest_complete_date
+            ),
+            "panel_ready_end": panel_ready_end,
+        }
     if inherited_handoff_evidence is not None:
         evidence["inherited_handoff"] = inherited_handoff_evidence
     return evidence
@@ -1775,6 +1815,19 @@ def prepare_study_result(
         == ("intraday_open3m_vwap0944_0945_v1",)
         else None
     )
+    if interval is not None:
+        interval_dates = (
+            handoff_evidence.get("interval_dates")
+            if isinstance(handoff_evidence, Mapping)
+            else None
+        )
+        if interval_dates != {
+            "reference_latest_complete_date": interval["requested_end"],
+            "panel_ready_end": interval["actual_end"],
+        }:
+            raise ValueError(
+                "calibration handoff interval date provenance mismatch"
+            )
     validation_evidence = intraday_validation_evidence(
         config.source_path,
         root,
@@ -1964,6 +2017,19 @@ def complete_study_result(
         == ("intraday_open3m_vwap0944_0945_v1",)
         else None
     )
+    if interval is not None:
+        interval_dates = (
+            handoff_evidence.get("interval_dates")
+            if isinstance(handoff_evidence, Mapping)
+            else None
+        )
+        if interval_dates != {
+            "reference_latest_complete_date": interval["requested_end"],
+            "panel_ready_end": interval["actual_end"],
+        }:
+            raise ValueError(
+                "calibration handoff interval date provenance mismatch"
+            )
     if pre_payload.get("calibration_handoff") != handoff_evidence:
         raise ValueError("calibration handoff changed after pre-Notebook result")
     validation_evidence = intraday_validation_evidence(
