@@ -389,14 +389,57 @@ def plot_formal_result_bundle(
     figures["groups"] = fig
 
     bins = tables["bins"].copy()
-    fig, ax = plt.subplots(figsize=(11, 4))
-    bin_x = bins.get("bin_id", pd.Series(bins.index, index=bins.index))
-    for column in [value for value in bins if str(value).endswith("_bps")]:
-        ax.plot(bin_x, bins[column], lw=1.0, label=str(column))
-    ax.axhline(0.0, color="#777", lw=0.7)
-    if any(str(value).endswith("_bps") for value in bins):
-        ax.legend(ncol=3, fontsize=7)
-    ax.set_title(f"{title_prefix}: 100 equal-width bin monotonicity")
+    width = float(bins["left_edge"].iloc[1] - bins["left_edge"].iloc[0])
+    centers = bins["left_edge"].to_numpy() + width / 2.0
+    counts = bins["count"].to_numpy()
+    occupied = counts >= 5
+    if not occupied.any():
+        occupied = counts > 0
+    if not occupied.any():
+        occupied = np.ones(len(bins), dtype=bool)
+    lo_x = centers[occupied].min() - 2 * width
+    hi_x = centers[occupied].max() + 2 * width
+    fig, (ax1, ax2) = plt.subplots(
+        2,
+        1,
+        figsize=(10, 8),
+        sharex=True,
+        gridspec_kw={"height_ratios": [1.0, 1.5]},
+    )
+    hist_kw = {
+        "width": width,
+        "edgecolor": "#31629f",
+        "linewidth": 0.8,
+        "facecolor": (0.192, 0.384, 0.624, 0.15),
+        "align": "center",
+    }
+    ax1.bar(centers, bins["count"], **hist_kw)
+    ax1.set_ylabel("stock-day count")
+    return_columns = [
+        str(value) for value in bins if str(value).endswith("_bps")
+    ]
+    return_column = return_columns[0] if return_columns else None
+    return_label = (
+        return_column.removesuffix("_bps")
+        if return_column is not None
+        else "return"
+    )
+    ax1.set_title(
+        f"{title_prefix}: factor distribution (top) and mean "
+        f"{return_label} by factor value (bottom)",
+        fontsize=10,
+    )
+    if return_column is not None:
+        shown = (bins["count"] >= 5) & bins[return_column].notna()
+        ax2.bar(
+            centers[shown.to_numpy()],
+            bins.loc[shown, return_column],
+            **hist_kw,
+        )
+    ax2.axhline(0.0, color="#999", lw=0.6)
+    ax2.set_xlim(lo_x, hi_x)
+    ax2.set_xlabel("factor value")
+    ax2.set_ylabel(f"{return_label} (bps)")
     figures["bins"] = fig
     for figure in figures.values():
         figure.tight_layout()

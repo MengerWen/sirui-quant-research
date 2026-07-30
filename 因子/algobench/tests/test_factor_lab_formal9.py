@@ -124,6 +124,121 @@ def test_formal9_loader_and_evaluate_expand_every_result_table(
         lab.plt.close(figure)
 
 
+def test_formal_bundle_bins_figure_uses_shared_factor_value_subplots(
+    lab_tmp: Path,
+    monkeypatch,
+) -> None:
+    lab = _load_factor_lab()
+    lab.plt.switch_backend("Agg")
+    monkeypatch.setattr(lab.plt, "show", lambda: None)
+    left_edges = np.linspace(-1.0, 0.98, 100)
+    counts = np.arange(100) % 9
+    returns = np.linspace(-25.0, 25.0, 100)
+    returns[[5, 14, 23]] = np.nan
+    bins = pd.DataFrame(
+        {
+            "bin_id": np.arange(100),
+            "left_edge": left_edges,
+            "count": counts,
+            "ret_future_bps": returns,
+        }
+    )
+    bins_before = bins.copy(deep=True)
+    bundle = lab.FormalResultBundle(
+        output_root=lab_tmp / "formal-run",
+        evaluation_id="intraday_open3m_vwap0944_0945_v1",
+        record_id="record",
+        manifest_sha256="b" * 64,
+        availability_state="evaluated",
+        manifest={},
+        tables={
+            "daily": pd.DataFrame(
+                {
+                    "date": ["2024-01-02", "2024-01-03"],
+                    "label": ["ret_future", "ret_future"],
+                    "rank_ic": [0.1, -0.1],
+                }
+            ),
+            "weekly": pd.DataFrame(
+                {
+                    "iso_week": ["2024-W01"],
+                    "label": ["ret_future"],
+                    "mean_ic": [0.0],
+                }
+            ),
+            "groups": pd.DataFrame(
+                {
+                    "group_id": [0, 1],
+                    "ret_future_bps": [-1.0, 1.0],
+                    "factor_mean": [-0.5, 0.5],
+                }
+            ),
+            "bins": bins,
+        },
+    )
+
+    figures = lab.plot_formal_result_bundle(
+        bundle,
+        title_prefix="intraday",
+    )
+
+    assert set(figures) == {"daily_rank_ic", "weekly_rank_ic", "groups", "bins"}
+    assert all(figures[name].axes for name in ("daily_rank_ic", "weekly_rank_ic", "groups"))
+    bins_figure = figures["bins"]
+    assert len(bins_figure.axes) == 2
+    distribution_ax, returns_ax = bins_figure.axes
+    assert distribution_ax.get_shared_x_axes().joined(
+        distribution_ax,
+        returns_ax,
+    )
+
+    width = left_edges[1] - left_edges[0]
+    centers = left_edges + width / 2.0
+    assert len(distribution_ax.patches) == 100
+    assert np.allclose(
+        [patch.get_height() for patch in distribution_ax.patches],
+        counts,
+    )
+    assert np.allclose(
+        [
+            patch.get_x() + patch.get_width() / 2.0
+            for patch in distribution_ax.patches
+        ],
+        centers,
+    )
+    assert np.allclose(
+        [patch.get_width() for patch in distribution_ax.patches],
+        width,
+    )
+
+    shown = (counts >= 5) & ~np.isnan(returns)
+    assert len(returns_ax.patches) == int(shown.sum())
+    assert np.allclose(
+        [patch.get_height() for patch in returns_ax.patches],
+        returns[shown],
+    )
+    assert np.allclose(
+        [
+            patch.get_x() + patch.get_width() / 2.0
+            for patch in returns_ax.patches
+        ],
+        centers[shown],
+    )
+    assert any(
+        np.allclose(line.get_ydata(), 0.0)
+        for line in returns_ax.lines
+    )
+    assert distribution_ax.get_ylabel() == "stock-day count"
+    assert returns_ax.get_xlabel() == "factor value"
+    assert returns_ax.get_ylabel() == "ret_future (bps)"
+    assert "factor distribution" in distribution_ax.get_title()
+    assert "mean ret_future by factor value" in distribution_ax.get_title()
+    pd.testing.assert_frame_equal(bins, bins_before)
+
+    for figure in figures.values():
+        lab.plt.close(figure)
+
+
 def test_formal9_all_nan_factor_returns_complete_auditable_tables(
     lab_tmp: Path,
 ) -> None:
