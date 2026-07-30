@@ -1300,6 +1300,28 @@ def validate_resume_intraday_outputs(
     return payload
 
 
+def _resolve_intraday_validation_path(
+    root: Path,
+) -> tuple[Path, str]:
+    primary_path = root / "INTRADAY_VALIDATION.json"
+    run_root_path = root.parent / "INTRADAY_VALIDATION.json"
+    candidates = [primary_path]
+    if root.name == "algobench":
+        candidates.append(run_root_path)
+    existing = [candidate for candidate in candidates if candidate.is_file()]
+    if len(existing) != 1:
+        raise ValueError(
+            "intraday validation evidence path is missing or ambiguous"
+        )
+    path = existing[0]
+    location_contract = (
+        "algobench_output_root"
+        if path == primary_path
+        else "feasibility_run_root_for_algobench_output"
+    )
+    return path, location_contract
+
+
 def intraday_validation_evidence(
     study_config: str | Path,
     output_root: str | Path,
@@ -1311,7 +1333,7 @@ def intraday_validation_evidence(
     if config.evaluation_ids != ("intraday_open3m_vwap0944_0945_v1",):
         return None
     root = Path(output_root).expanduser().resolve()
-    path = root / "INTRADAY_VALIDATION.json"
+    path, location_contract = _resolve_intraday_validation_path(root)
     payload = json.loads(path.read_text(encoding="utf-8"))
     compatibility = payload.get("control_compatibility")
     require_compatibility = expected_revision_provenance is not None
@@ -1381,6 +1403,7 @@ def intraday_validation_evidence(
         "status": "complete",
         "path": str(path),
         "sha256": file_sha256(path),
+        "location_contract": location_contract,
         "panel": payload.get("panel"),
         "labels": payload.get("labels"),
         "evaluation": payload.get("evaluation"),

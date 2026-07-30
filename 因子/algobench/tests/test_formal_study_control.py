@@ -766,6 +766,44 @@ def test_runtime_bundle_historical_calibration_uses_declared_source_manifests(
         )
 
 
+def test_intraday_validation_path_has_one_exact_feasibility_contract(
+    tmp_path: Path,
+) -> None:
+    control = _load_control()
+    output_root = tmp_path / "formal-run" / "algobench"
+    output_root.mkdir(parents=True)
+    run_root_validation = output_root.parent / "INTRADAY_VALIDATION.json"
+    run_root_validation.write_text("{}\n", encoding="utf-8")
+
+    path, contract = control._resolve_intraday_validation_path(output_root)
+
+    assert path == run_root_validation
+    assert contract == "feasibility_run_root_for_algobench_output"
+
+    primary = output_root / "INTRADAY_VALIDATION.json"
+    primary.write_text("{}\n", encoding="utf-8")
+    with pytest.raises(
+        ValueError,
+        match="intraday validation evidence path is missing or ambiguous",
+    ):
+        control._resolve_intraday_validation_path(output_root)
+
+    run_root_validation.unlink()
+    path, contract = control._resolve_intraday_validation_path(output_root)
+    assert path == primary
+    assert contract == "algobench_output_root"
+
+    unrelated_root = tmp_path / "not-algobench"
+    unrelated_root.mkdir()
+    primary.unlink()
+    run_root_validation.write_text("{}\n", encoding="utf-8")
+    with pytest.raises(
+        ValueError,
+        match="intraday validation evidence path is missing or ambiguous",
+    ):
+        control._resolve_intraday_validation_path(unrelated_root)
+
+
 def _guard_names(revision: str, days: tuple[str, ...]) -> set[str]:
     short = revision[:8]
     names = {
