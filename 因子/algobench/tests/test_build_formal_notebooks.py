@@ -354,7 +354,21 @@ def _set_execution_context(module, tmp_path: Path, monkeypatch) -> tuple[Path, s
         )
         hashes[evaluation_id] = hashlib.sha256(path.read_bytes()).hexdigest()
     study_result = output_root / "FORMAL_STUDY_RESULT.json"
-    study_result.write_text(json.dumps({"revision": revision}), encoding="utf-8")
+    study_result.write_text(
+        json.dumps(
+            {
+                "revision": revision,
+                "revision_provenance": {
+                    "schema_version": "formal-control-provenance-v1",
+                    "business_revision": revision,
+                    "execution_revision": "b" * 40,
+                    "control_revision": "b" * 40,
+                    "control_script": {"sha256": "c" * 64},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     monkeypatch.setenv("SIRUI_FORMAL_OUTPUT_ROOT", str(output_root))
     monkeypatch.setenv("SIRUI_EXPECTED_REVISION", revision)
     monkeypatch.setenv("SIRUI_EVALUATION_MANIFEST_HASHES", json.dumps(hashes))
@@ -425,9 +439,6 @@ def test_kernel_failure_leaves_target_directory_unchanged(
     registry = _registry(tmp_path / "registry.yaml")
     _set_execution_context(module, tmp_path, monkeypatch)
     target = tmp_path / "published"
-    sentinel = target / "sentinel.txt"
-    sentinel.parent.mkdir(parents=True)
-    sentinel.write_text("unchanged", encoding="utf-8")
 
     class FailingSecondClient(_SuccessfulNotebookClient):
         calls = 0
@@ -449,9 +460,117 @@ def test_kernel_failure_leaves_target_directory_unchanged(
 
     assert result.executed == 1
     assert len(result.failed) == 1
-    assert sentinel.read_text(encoding="utf-8") == "unchanged"
     assert list(target.rglob("*.ipynb")) == []
     assert not (target / module.NOTEBOOK_EXECUTION_MANIFEST).exists()
+
+
+def test_existing_target_fails_closed_without_overwrite(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    _set_execution_context(module, tmp_path, monkeypatch)
+    target = tmp_path / "published"
+    sentinel = target / "sentinel.txt"
+    sentinel.parent.mkdir(parents=True)
+    sentinel.write_text("unchanged", encoding="utf-8")
+    monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)
+
+    with pytest.raises(ValueError, match="target root must be new or empty"):
+        module.generate_notebooks(
+            registry_path=registry,
+            repo_root=REPO_ROOT,
+            output_root=target,
+            staging_root=tmp_path / "staging",
+            execute=True,
+        )
+
+    assert sentinel.read_text(encoding="utf-8") == "unchanged"
+    assert not (target / module.NOTEBOOK_EXECUTION_MANIFEST).exists()
+
+
+def test_exdev_moves_to_cache_then_publishes_manifest_last(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    _set_execution_context(module, tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)
+    real_replace = module.os.replace
+    exdev_seen = {"value": False}
+
+    def simulated_replace(source, target):
+        if str(source).endswith(".ipynb") and "cache" in str(target):
+            exdev_seen["value"] = True
+            raise OSError(module.errno.EXDEV, "cross-device link")
+        return real_replace(source, target)
+
+    monkeypatch.setattr(module.os, "replace", simulated_replace)
+    target = tmp_path / "published"
+    cache = tmp_path / "cache"
+    result = module.generate_notebooks(
+        registry_path=registry,
+        repo_root=REPO_ROOT,
+        output_root=target,
+        staging_root=tmp_path / "staging",
+        cache_root=cache,
+        execute=True,
+    )
+
+    assert exdev_seen["value"] is True
+    assert result.manifest_path is not None
+    assert (cache / module.NOTEBOOK_EXECUTION_MANIFEST).is_file()
+    assert result.manifest_path.is_file()
+
+
+def test_partial_publication_never_commits_complete_manifest(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    _set_execution_context(module, tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)
+    real_copy = module._copy_no_clobber
+    calls = {"value": 0}
+
+    def fail_second(source, target):
+        calls["value"] += 1
+        if calls["value"] == 2:
+            raise OSError("synthetic publication failure")
+        return real_copy(source, target)
+
+    monkeypatch.setattr(module, "_copy_no_clobber", fail_second)
+    target = tmp_path / "published"
+    with pytest.raises(OSError, match="synthetic publication failure"):
+        module.generate_notebooks(
+            registry_path=registry,
+            repo_root=REPO_ROOT,
+            output_root=target,
+            staging_root=tmp_path / "staging",
+            cache_root=tmp_path / "cache",
+            execute=True,
+        )
+
+    assert not (target / module.NOTEBOOK_EXECUTION_MANIFEST).exists()
+
+
+def test_local_staging_mount_contract_rejects_object_store_fuse(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    registry = _registry(tmp_path / "registry.yaml")
+    _set_execution_context(module, tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "fuse.s3fs")
+
+    with pytest.raises(ValueError, match="local filesystem"):
+        module.generate_notebooks(
+            registry_path=registry,
+            repo_root=REPO_ROOT,
+            output_root=tmp_path / "published",
+            staging_root=tmp_path / "staging",
+            cache_root=tmp_path / "cache",
+            execute=True,
+        )
 
 
 def test_execute_fails_closed_without_runtime_identity(tmp_path, monkeypatch) -> None:

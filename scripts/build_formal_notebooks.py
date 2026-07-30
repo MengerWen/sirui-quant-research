@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -11,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import sys
 import time
 from typing import Mapping, Sequence
@@ -118,6 +120,7 @@ class NotebookBuildResult:
     failed: tuple[tuple[str, str], ...]
     excluded_record_ids: tuple[str, ...] = ()
     manifest_path: Path | None = None
+    local_cache_root: Path | None = None
 
 
 def _normalise_layer_dir(value: object) -> str:
@@ -413,6 +416,7 @@ def generate_notebooks(
     repo_root: str | Path,
     output_root: str | Path | None = None,
     staging_root: str | Path | None = None,
+    cache_root: str | Path | None = None,
     only_layer: str | None = None,
     execute: bool = False,
     kernel_name: str = "rq",
@@ -457,27 +461,67 @@ def generate_notebooks(
         if staging_root is None:
             raise ValueError("executed Notebooks require a caller-specified staging root")
         staging = Path(staging_root).expanduser().resolve()
-        if staging == root:
-            raise ValueError("Notebook staging and target roots must differ")
-        if staging.exists() and any(staging.iterdir()):
-            raise ValueError("Notebook staging root must be new or empty")
-        staging.mkdir(parents=True, exist_ok=True)
+        cache = (
+            Path(cache_root).expanduser().resolve()
+            if cache_root is not None
+            else staging.with_name(f"{staging.name}-cache")
+        )
+        if len({staging, cache, root}) != 3:
+            raise ValueError(
+                "Notebook staging, cache, and target roots must differ"
+            )
+        repository_templates = (
+            repo / "因子" / "algobench" / "research" / "新factors"
+        ).resolve()
+        if any(
+            candidate == repository_templates
+            or repository_templates in candidate.parents
+            for candidate in (staging, cache, root)
+        ):
+            raise ValueError("Notebook publication cannot use repository templates")
+        for label, path in (("staging", staging), ("cache", cache)):
+            if path.exists() and any(path.iterdir()):
+                raise ValueError(f"Notebook {label} root must be new or empty")
+            path.mkdir(parents=True, exist_ok=True)
+            fstype = _filesystem_type(path)
+            if _is_object_store_fuse(fstype):
+                raise ValueError(
+                    f"Notebook {label} root must be on a local filesystem: "
+                    f"{fstype}"
+                )
+        if root.exists() and any(root.iterdir()):
+            raise ValueError("Notebook target root must be new or empty")
+        root.mkdir(parents=True, exist_ok=True)
+        owner = (
+            f"{execution_context['formal_study_result']['sha256']}:"
+            f"{execution_context['revision']}"
+        )
+        for path in (staging, cache):
+            marker = path / ".notebook-publication-owned"
+            marker.write_text(owner + "\n", encoding="utf-8")
         write_root = staging
     else:
         write_root = root
     paths: list[Path] = []
     failures: list[tuple[str, str]] = []
     executed = 0
+    template_seconds = 0.0
+    execution_seconds = 0.0
+    local_write_seconds = 0.0
+    generated_bytes = 0
+    build_started_at = datetime.now(timezone.utc)
     research_root = repo / "因子" / "algobench" / "research"
     for record in selected:
         relative = Path(layers[record.plan_layer]) / f"{record.short_alias}.ipynb"
         path = write_root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
+        template_started = time.perf_counter()
         notebook = build_notebook(
             record,
             kernel_name=kernel_name,
             binding_specs=binding_specs,
         )
+        template_seconds += time.perf_counter() - template_started
         if execution_context is not None:
             notebook.metadata["sirui"]["template_state"] = "executing"
             notebook.metadata["sirui"]["business_revision"] = execution_context[
@@ -491,6 +535,7 @@ def generate_notebooks(
             )
         started = time.perf_counter()
         if execute:
+            execution_started = time.perf_counter()
             try:
                 NotebookClient(
                     notebook,
@@ -503,9 +548,13 @@ def generate_notebooks(
                 executed += 1
             except Exception as exc:  # keep independent notebooks isolated
                 failures.append((record.short_alias, f"{type(exc).__name__}: {exc}"))
+            execution_seconds += time.perf_counter() - execution_started
+        local_write_started = time.perf_counter()
         temporary = path.with_name(f"{path.name}.tmp")
         nbf.write(notebook, temporary)
         os.replace(temporary, path)
+        generated_bytes += path.stat().st_size
+        local_write_seconds += time.perf_counter() - local_write_started
         paths.append(path)
         status = "failed" if failures and failures[-1][0] == record.short_alias else "ok"
         print(
@@ -522,20 +571,37 @@ def generate_notebooks(
             paths=tuple(paths),
             failed=tuple(failures),
             excluded_record_ids=excluded_record_ids,
+            local_cache_root=cache,
         )
     if execute:
         assert execution_context is not None
         if not len(selected) == len(paths) == executed:
             raise RuntimeError("Notebook execution counts do not reconcile")
-        published: list[Path] = []
+        cache_started_at = datetime.now(timezone.utc)
+        cache_started = time.perf_counter()
+        cached: list[Path] = []
         notebook_entries: list[dict[str, object]] = []
         for record, staged_path in zip(selected, paths):
             relative = staged_path.relative_to(write_root)
-            target = root / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            digest = _sha256_file(staged_path)
-            os.replace(staged_path, target)
-            published.append(target)
+            cached_path = cache / relative
+            cached_path.parent.mkdir(parents=True, exist_ok=True)
+            _move_no_clobber(staged_path, cached_path)
+            notebook = json.loads(cached_path.read_text(encoding="utf-8"))
+            metadata = notebook.get("metadata", {}).get("sirui", {})
+            if (
+                metadata.get("record_id") != record.record_id
+                or metadata.get("template_state") != "executed"
+                or [
+                    value.get("evaluation_id")
+                    for value in metadata.get("evaluations", [])
+                ]
+                != [value["evaluation_id"] for value in binding_specs]
+            ):
+                raise RuntimeError(
+                    f"local Notebook verification failed: {record.record_id}"
+                )
+            digest = _sha256_file(cached_path)
+            cached.append(cached_path)
             notebook_entries.append(
                 {
                     "record_id": record.record_id,
@@ -549,16 +615,34 @@ def generate_notebooks(
                     ),
                     "relative_path": relative.as_posix(),
                     "sha256": digest,
+                    "bytes": cached_path.stat().st_size,
                 }
             )
+        local_manifest_seconds = time.perf_counter() - cache_started
+        local_manifest_ended_at = datetime.now(timezone.utc)
+        publication_started_at = datetime.now(timezone.utc)
+        publication_started = time.perf_counter()
+        published: list[Path] = []
+        for cached_path in cached:
+            relative = cached_path.relative_to(cache)
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _copy_no_clobber(cached_path, target)
+            published.append(target)
+        publication_seconds = time.perf_counter() - publication_started
+        publication_ended_at = datetime.now(timezone.utc)
         paths = published
+        source_fstype = _filesystem_type(cache)
+        target_fstype = _filesystem_type(root)
         manifest_payload = {
             "schema_version": "formal-notebook-execution-v1",
             "status": "complete",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "revision": execution_context["revision"],
+            "revision_provenance": execution_context["revision_provenance"],
             "output_root": execution_context["output_root"],
             "notebook_target_root": str(root),
+            "notebook_local_cache_root": str(cache),
             "expected": len(selected),
             "generated": len(paths),
             "executed": executed,
@@ -577,10 +661,78 @@ def generate_notebooks(
                 "python_version": platform.python_version(),
                 "generator_executable": sys.executable,
             },
+            "publication": {
+                "source_fstype": source_fstype,
+                "target_fstype": target_fstype,
+                "cross_filesystem": os.stat(cache).st_dev != os.stat(root).st_dev,
+                "strategy": "no_clobber_sequential_single_write",
+                "file_count": len(published),
+                "total_bytes": sum(
+                    int(value["bytes"]) for value in notebook_entries
+                ),
+                "wall_seconds": publication_seconds,
+                "started_at": publication_started_at.isoformat(),
+                "ended_at": publication_ended_at.isoformat(),
+                "errors": 0,
+                "retries": 0,
+                "manifest_committed_last": True,
+            },
+            "performance": {
+                "template_generation": {
+                    "started_at": build_started_at.isoformat(),
+                    "ended_at": publication_started_at.isoformat(),
+                    "wall_seconds": template_seconds,
+                    "file_count": len(selected),
+                    "total_bytes": generated_bytes,
+                    "source_fstype": _filesystem_type(staging),
+                    "target_fstype": _filesystem_type(staging),
+                    "errors": 0,
+                    "retries": 0,
+                },
+                "kernel_execution": {
+                    "started_at": build_started_at.isoformat(),
+                    "ended_at": cache_started_at.isoformat(),
+                    "wall_seconds": execution_seconds,
+                    "file_count": executed,
+                    "total_bytes": generated_bytes,
+                    "source_fstype": _filesystem_type(staging),
+                    "target_fstype": _filesystem_type(staging),
+                    "errors": 0,
+                    "retries": 0,
+                },
+                "local_manifest_hash": {
+                    "started_at": cache_started_at.isoformat(),
+                    "ended_at": local_manifest_ended_at.isoformat(),
+                    "wall_seconds": local_manifest_seconds + local_write_seconds,
+                    "file_count": len(cached),
+                    "total_bytes": sum(
+                        int(value["bytes"]) for value in notebook_entries
+                    ),
+                    "source_fstype": source_fstype,
+                    "target_fstype": source_fstype,
+                    "errors": 0,
+                    "retries": 0,
+                },
+                "notebook_publication": {
+                    "started_at": publication_started_at.isoformat(),
+                    "ended_at": publication_ended_at.isoformat(),
+                    "wall_seconds": publication_seconds,
+                    "file_count": len(published),
+                    "total_bytes": sum(
+                        int(value["bytes"]) for value in notebook_entries
+                    ),
+                    "source_fstype": source_fstype,
+                    "target_fstype": target_fstype,
+                    "errors": 0,
+                    "retries": 0,
+                },
+            },
             "notebooks": notebook_entries,
         }
+        local_manifest = cache / NOTEBOOK_EXECUTION_MANIFEST
+        _atomic_write_json(manifest_payload, local_manifest)
         manifest_path = root / NOTEBOOK_EXECUTION_MANIFEST
-        _atomic_write_json(manifest_payload, manifest_path)
+        _copy_no_clobber(local_manifest, manifest_path)
     return NotebookBuildResult(
         expected=len(selected),
         generated=len(paths),
@@ -589,6 +741,7 @@ def generate_notebooks(
         failed=tuple(failures),
         excluded_record_ids=excluded_record_ids,
         manifest_path=manifest_path,
+        local_cache_root=(cache if execute else None),
     )
 
 
@@ -649,6 +802,17 @@ def _load_execution_context(
     study_payload = json.loads(study_result.read_text(encoding="utf-8"))
     if study_payload.get("revision") != revision:
         raise ValueError("formal study result revision mismatch")
+    provenance = study_payload.get("revision_provenance")
+    if provenance is None:
+        provenance = {
+            "schema_version": "legacy-test-context",
+            "business_revision": revision,
+        }
+    elif (
+        not isinstance(provenance, Mapping)
+        or provenance.get("business_revision") != revision
+    ):
+        raise ValueError("formal study result revision provenance mismatch")
     return {
         "output_root": str(output_root),
         "revision": revision,
@@ -657,6 +821,7 @@ def _load_execution_context(
             "path": str(study_result),
             "sha256": _sha256_file(study_result),
         },
+        "revision_provenance": dict(provenance),
     }
 
 
@@ -676,6 +841,70 @@ def _validate_executed_notebook(notebook: nbf.NotebookNode) -> None:
 
 def _sha256_file(path: str | Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _filesystem_type(path: str | Path) -> str:
+    resolved = Path(path).expanduser().resolve()
+    if os.name == "nt":
+        return "windows"
+    best_mount = Path("/")
+    best_type = "unknown"
+    try:
+        for line in Path("/proc/self/mountinfo").read_text(
+            encoding="utf-8"
+        ).splitlines():
+            before, after = line.split(" - ", 1)
+            fields = before.split()
+            mount_point = Path(
+                fields[4].replace("\\040", " ").replace("\\011", "\t")
+            )
+            candidate = mount_point.resolve()
+            if (
+                (resolved == candidate or candidate in resolved.parents)
+                and len(candidate.parts) >= len(best_mount.parts)
+            ):
+                best_mount = candidate
+                best_type = after.split()[0]
+    except (OSError, ValueError):
+        return "unknown"
+    return best_type
+
+
+def _is_object_store_fuse(fstype: str) -> bool:
+    value = fstype.lower()
+    return value == "s3fs" or value.startswith("fuse")
+
+
+def _copy_no_clobber(source: Path, target: Path) -> None:
+    if target.exists():
+        raise FileExistsError(target)
+    expected_size = source.stat().st_size
+    created = False
+    try:
+        with source.open("rb") as input_stream, target.open("xb") as output_stream:
+            created = True
+            shutil.copyfileobj(input_stream, output_stream, length=1024 * 1024)
+            output_stream.flush()
+            os.fsync(output_stream.fileno())
+    except BaseException:
+        if created and target.exists():
+            target.unlink()
+        raise
+    if target.stat().st_size != expected_size:
+        target.unlink(missing_ok=True)
+        raise OSError(f"published byte count mismatch: {target}")
+
+
+def _move_no_clobber(source: Path, target: Path) -> None:
+    if target.exists():
+        raise FileExistsError(target)
+    try:
+        os.replace(source, target)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        _copy_no_clobber(source, target)
+        source.unlink()
 
 
 def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
@@ -721,6 +950,15 @@ def build_parser() -> argparse.ArgumentParser:
             else None
         ),
     )
+    parser.add_argument(
+        "--cache-root",
+        type=Path,
+        default=(
+            Path(os.environ["SIRUI_NOTEBOOK_LOCAL_CACHE_ROOT"])
+            if os.environ.get("SIRUI_NOTEBOOK_LOCAL_CACHE_ROOT")
+            else None
+        ),
+    )
     parser.add_argument("--kernel", default=os.environ.get("SIRUI_NOTEBOOK_KERNEL", "rq"))
     parser.add_argument("--timeout", type=int, default=1800)
     return parser
@@ -734,6 +972,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repo_root=repo,
         output_root=args.output_root,
         staging_root=args.staging_root,
+        cache_root=args.cache_root,
         only_layer=args.only_layer,
         execute=args.execute,
         kernel_name=args.kernel,
