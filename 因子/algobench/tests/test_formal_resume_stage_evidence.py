@@ -457,6 +457,43 @@ def test_resume_validation_exclusion_compatibility_is_exact() -> None:
     assert compatibility["business_semantics_changed"] is False
 
 
+def test_resume_validation_source_compatibility_is_exact() -> None:
+    module = _module()
+    source = (
+        "def validate_outputs(root):\n"
+        '    panel = root / "panel_win09300933" / "shards"\n'
+        "    return panel\n"
+    )
+
+    patched, evidence = module._resume_validation_source_compatibility(source)
+
+    assert 'root / "panel_win0930_0933" / "shards"' in patched
+    assert "panel_win09300933" not in patched
+    assert evidence["status"] == "applied"
+    assert evidence["transformations"][0]["occurrences"] == 1
+    assert len(evidence["patch_sha256"]) == 64
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def validate_outputs(root):\n    return root\n",
+        (
+            'a = root / "panel_win09300933" / "shards"\n'
+            'b = root / "panel_win09300933" / "shards"\n'
+        ),
+        'a = root / "panel_win0930_0933" / "shards"\n',
+    ],
+)
+def test_resume_validation_source_compatibility_rejects_other_deltas(
+    source: str,
+) -> None:
+    module = _module()
+
+    with pytest.raises(ValueError, match="single-token delta"):
+        module._resume_validation_source_compatibility(source)
+
+
 @pytest.mark.parametrize(
     ("validator_exclusions", "observed_exclusions"),
     [

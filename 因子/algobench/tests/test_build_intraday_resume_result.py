@@ -237,6 +237,10 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
     )
     business_validator.parent.mkdir(parents=True)
     business_validator.write_text("validator fixture\n", encoding="utf-8")
+    validator_sha = hashlib.sha256(
+        business_validator.read_bytes()
+    ).hexdigest()
+    compatibility_patch_sha = "a" * 64
     revision_provenance = {
         "schema_version": "formal-control-provenance-v1",
         "business_revision": BUSINESS_REVISION,
@@ -248,6 +252,10 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
                 control_script.read_bytes()
             ).hexdigest(),
         },
+        "compatibility": {
+            "schema_version": "formal-control-provenance-v1",
+            "patch_sha256": compatibility_patch_sha,
+        },
     }
     validation = {
         "schema_version": "formal-intraday-validation-v1",
@@ -258,7 +266,7 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
         "automatic_retain_reject": False,
         "control_compatibility": {
             "schema_version": (
-                "intraday-v4-validation-exclusion-compatibility-v1"
+                "intraday-v4-validation-control-compatibility-v2"
             ),
             "status": "applied",
             "legacy_validator_excluded_base_factors": [
@@ -281,12 +289,27 @@ def _fixture(tmp_path: Path, module) -> dict[str, object]:
             ],
             "approved_added_base_factors": ["ctrl05", "f39"],
             "business_semantics_changed": False,
+            "source_patch": {
+                "schema_version": "intraday-v4-validator-source-patch-v1",
+                "status": "applied",
+                "original_source_sha256": validator_sha,
+                "patched_source_sha256": "b" * 64,
+                "patch_sha256": compatibility_patch_sha,
+                "patch_bytes": 123,
+                "transformations": [
+                    {
+                        "kind": "exact_path_token_correction",
+                        "from": "panel_win09300933",
+                        "to": "panel_win0930_0933",
+                        "occurrences": 1,
+                        "business_semantics_changed": False,
+                    }
+                ],
+            },
             "continuation_root": str(continuation.resolve()),
             "business_validator": {
                 "path": str(business_validator.resolve()),
-                "sha256": hashlib.sha256(
-                    business_validator.read_bytes()
-                ).hexdigest(),
+                "sha256": validator_sha,
                 "business_revision": BUSINESS_REVISION,
             },
             "revision_provenance": revision_provenance,

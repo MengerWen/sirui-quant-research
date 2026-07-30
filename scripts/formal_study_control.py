@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import difflib
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import types
 from typing import Mapping, Sequence
 
 import pandas as pd
@@ -65,7 +66,10 @@ NOTEBOOK_SCHEMA_VERSION = "formal-notebook-execution-v1"
 CONTROL_PROVENANCE_SCHEMA_VERSION = "formal-control-provenance-v1"
 RESUME_STAGE_EVIDENCE_SCHEMA_VERSION = "formal-resume-stage-evidence-v1"
 RESUME_VALIDATION_COMPATIBILITY_SCHEMA_VERSION = (
-    "intraday-v4-validation-exclusion-compatibility-v1"
+    "intraday-v4-validation-control-compatibility-v2"
+)
+RESUME_VALIDATION_SOURCE_PATCH_SCHEMA_VERSION = (
+    "intraday-v4-validator-source-patch-v1"
 )
 RESUME_V4_EXCLUDED_BASE_FACTORS = frozenset(
     {"f08", "f09", "f39", "f48", "f49", "f50", "f53", "ctrl05"}
@@ -1036,7 +1040,51 @@ def _resume_validation_exclusion_compatibility(
         "v4_registry_excluded_base_factors": sorted(observed),
         "approved_added_base_factors": ["ctrl05", "f39"],
         "business_semantics_changed": False,
-        "reason": "frozen_validator_inventory_constant_lagged_v4_registry",
+        "reason": "frozen_validator_contract_lagged_v4_registry_and_panel_path",
+    }
+
+
+def _resume_validation_source_compatibility(
+    source: str,
+) -> tuple[str, dict[str, object]]:
+    original = 'root / "panel_win09300933" / "shards"'
+    replacement = 'root / "panel_win0930_0933" / "shards"'
+    if source.count(original) != 1 or replacement in source:
+        raise ValueError(
+            "frozen validator panel path compatibility is not the "
+            "approved exact single-token delta"
+        )
+    patched = source.replace(original, replacement, 1)
+    patch = "".join(
+        difflib.unified_diff(
+            source.splitlines(keepends=True),
+            patched.splitlines(keepends=True),
+            fromfile="a/scripts/validate_intraday_study_outputs.py",
+            tofile="b/scripts/validate_intraday_study_outputs.py",
+        )
+    )
+    if not patch:
+        raise ValueError("frozen validator compatibility patch is empty")
+    return patched, {
+        "schema_version": RESUME_VALIDATION_SOURCE_PATCH_SCHEMA_VERSION,
+        "status": "applied",
+        "original_source_sha256": hashlib.sha256(
+            source.encode("utf-8")
+        ).hexdigest(),
+        "patched_source_sha256": hashlib.sha256(
+            patched.encode("utf-8")
+        ).hexdigest(),
+        "patch_sha256": hashlib.sha256(patch.encode("utf-8")).hexdigest(),
+        "patch_bytes": len(patch.encode("utf-8")),
+        "transformations": [
+            {
+                "kind": "exact_path_token_correction",
+                "from": "panel_win09300933",
+                "to": "panel_win0930_0933",
+                "occurrences": 1,
+                "business_semantics_changed": False,
+            }
+        ],
     }
 
 
@@ -1097,17 +1145,23 @@ def validate_resume_intraday_outputs(
     validator_sha = file_sha256(validator_path)
     if hashlib.sha256(committed).hexdigest() != validator_sha:
         raise ValueError("frozen business validator content changed")
-    spec = importlib.util.spec_from_file_location(
-        f"_sirui_business_validator_{business_revision[:12]}",
-        validator_path,
+    validator_source = validator_path.read_bytes().decode("utf-8")
+    patched_source, source_patch = _resume_validation_source_compatibility(
+        validator_source
     )
-    if spec is None or spec.loader is None:
-        raise ValueError("unable to load the frozen business validator")
-    validator = importlib.util.module_from_spec(spec)
+    if source_patch["original_source_sha256"] != validator_sha:
+        raise ValueError("frozen validator source patch identity mismatch")
+    validator = types.ModuleType(
+        f"_sirui_business_validator_{business_revision[:12]}"
+    )
+    validator.__file__ = str(validator_path)
     previous_dont_write_bytecode = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
-        spec.loader.exec_module(validator)
+        exec(
+            compile(patched_source, str(validator_path), "exec"),
+            validator.__dict__,
+        )
     finally:
         sys.dont_write_bytecode = previous_dont_write_bytecode
     config = load_formal_study(study_config)
@@ -1138,8 +1192,22 @@ def validate_resume_intraday_outputs(
         or payload.get("revision") != business_revision
     ):
         raise ValueError("resume intraday validation did not complete")
+    effective_provenance = {
+        **dict(revision_provenance),
+        "compatibility": {
+            **dict(
+                revision_provenance.get("compatibility", {})
+                if isinstance(
+                    revision_provenance.get("compatibility"), Mapping
+                )
+                else {}
+            ),
+            "patch_sha256": source_patch["patch_sha256"],
+        },
+    }
     payload["control_compatibility"] = {
         **compatibility,
+        "source_patch": source_patch,
         "business_validator": {
             "path": str(validator_path),
             "sha256": validator_sha,
@@ -1148,7 +1216,7 @@ def validate_resume_intraday_outputs(
             "checkout_clean": True,
         },
         "continuation_root": str(continuation_root),
-        "revision_provenance": dict(revision_provenance),
+        "revision_provenance": effective_provenance,
     }
     return payload
 
@@ -1176,6 +1244,13 @@ def intraday_validation_evidence(
             if isinstance(validator, Mapping)
             else None
         )
+        expected_source_patch = None
+        if isinstance(validator_path, Path) and validator_path.is_file():
+            _, expected_source_patch = (
+                _resume_validation_source_compatibility(
+                    validator_path.read_bytes().decode("utf-8")
+                )
+            )
         compatibility_valid = (
             compatibility.get("schema_version")
             == RESUME_VALIDATION_COMPATIBILITY_SCHEMA_VERSION
@@ -1192,7 +1267,8 @@ def intraday_validation_evidence(
             == ["ctrl05", "f39"]
             and compatibility.get("business_semantics_changed") is False
             and compatibility.get("reason")
-            == "frozen_validator_inventory_constant_lagged_v4_registry"
+            == "frozen_validator_contract_lagged_v4_registry_and_panel_path"
+            and compatibility.get("source_patch") == expected_source_patch
             and isinstance(validator, Mapping)
             and validator.get("business_revision") == revision
             and validator.get("checkout_clean") is True

@@ -544,6 +544,12 @@ if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
   CONTROL_SCRIPT_SHA256="$(
     sha256sum scripts/formal_study_control.py | awk '{print $1}'
   )"
+  VALIDATION_COMPATIBILITY_PATCH_SHA256="$(
+    jq -r \
+      '.control_compatibility.source_patch.patch_sha256' \
+      "$SOURCE_OUTPUT/INTRADAY_VALIDATION.json"
+  )"
+  [[ "$VALIDATION_COMPATIBILITY_PATCH_SHA256" =~ ^[0-9a-f]{64}$ ]]
   SHORT_EXECUTION_REVISION="${EXECUTION_REVISION:0:8}"
   NOTEBOOK_START_EPOCH="$(date +%s)"
   set +e
@@ -569,6 +575,8 @@ if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
       --execution-revision "$EXECUTION_REVISION" \
       --control-revision "$EXECUTION_REVISION" \
       --control-script-sha256 "$CONTROL_SCRIPT_SHA256" \
+      --compatibility-patch-sha256 \
+        "$VALIDATION_COMPATIBILITY_PATCH_SHA256" \
       --run-dir "$CONTINUATION_ROOT" \
       --start-epoch "$NOTEBOOK_START_EPOCH" \
       --json-output "$PRE_NOTEBOOK_RESULT"
@@ -640,6 +648,8 @@ PY
       --execution-revision "$EXECUTION_REVISION" \
       --control-revision "$EXECUTION_REVISION" \
       --control-script-sha256 "$CONTROL_SCRIPT_SHA256" \
+      --compatibility-patch-sha256 \
+        "$VALIDATION_COMPATIBILITY_PATCH_SHA256" \
       --run-dir "$CONTINUATION_ROOT" \
       --start-epoch "$NOTEBOOK_START_EPOCH" \
       --pre-notebook-result "$PRE_NOTEBOOK_RESULT" \

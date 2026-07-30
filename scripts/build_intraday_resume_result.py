@@ -1138,6 +1138,21 @@ def build_resume_result(
         if isinstance(compatibility, Mapping)
         else None
     )
+    source_patch = (
+        compatibility.get("source_patch")
+        if isinstance(compatibility, Mapping)
+        else None
+    )
+    provenance_compatibility = (
+        control_provenance.get("compatibility")
+        if isinstance(control_provenance, Mapping)
+        else None
+    )
+    business_validator_sha = (
+        business_validator.get("sha256")
+        if isinstance(business_validator, Mapping)
+        else None
+    )
     control_script_path = (
         Path(str(control_script.get("path", ""))).expanduser().resolve()
         if isinstance(control_script, Mapping)
@@ -1161,7 +1176,7 @@ def build_resume_result(
         or validation.get("panel", {}).get("date_count") != 60
         or not isinstance(compatibility, Mapping)
         or compatibility.get("schema_version")
-        != "intraday-v4-validation-exclusion-compatibility-v1"
+        != "intraday-v4-validation-control-compatibility-v2"
         or compatibility.get("status") != "applied"
         or compatibility.get("legacy_validator_excluded_base_factors")
         != ["f08", "f09", "f48", "f49", "f50", "f53"]
@@ -1170,12 +1185,35 @@ def build_resume_result(
         or compatibility.get("approved_added_base_factors")
         != ["ctrl05", "f39"]
         or compatibility.get("business_semantics_changed") is not False
+        or not isinstance(source_patch, Mapping)
+        or source_patch.get("schema_version")
+        != "intraday-v4-validator-source-patch-v1"
+        or source_patch.get("status") != "applied"
+        or source_patch.get("original_source_sha256")
+        != business_validator_sha
+        or not isinstance(source_patch.get("patched_source_sha256"), str)
+        or len(source_patch.get("patched_source_sha256", "")) != 64
+        or not isinstance(source_patch.get("patch_sha256"), str)
+        or len(source_patch.get("patch_sha256", "")) != 64
+        or source_patch.get("transformations")
+        != [
+            {
+                "kind": "exact_path_token_correction",
+                "from": "panel_win09300933",
+                "to": "panel_win0930_0933",
+                "occurrences": 1,
+                "business_semantics_changed": False,
+            }
+        ]
         or Path(str(compatibility.get("continuation_root", ""))).resolve()
         != continuation_root
         or not isinstance(control_provenance, Mapping)
         or control_provenance.get("business_revision") != business_revision
         or control_provenance.get("execution_revision") != execution_revision
         or control_provenance.get("control_revision") != execution_revision
+        or not isinstance(provenance_compatibility, Mapping)
+        or provenance_compatibility.get("patch_sha256")
+        != source_patch.get("patch_sha256")
         or not isinstance(control_script_path, Path)
         or not control_script_path.is_file()
         or control_script.get("sha256") != _sha256(control_script_path)

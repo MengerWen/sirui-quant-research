@@ -201,6 +201,8 @@ def test_resume_renderer_publishes_single_binding_notebooks() -> None:
 
     assert "scripts/formal_study_control.py prepare" in rendered
     assert "scripts/formal_study_control.py complete" in rendered
+    assert "VALIDATION_COMPATIBILITY_PATCH_SHA256" in rendered
+    assert "--compatibility-patch-sha256" in rendered
     assert (
         'export SIRUI_FORMAL_OUTPUT_ROOT="$SOURCE_OUTPUT/algobench"'
         in rendered
