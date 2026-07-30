@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+import pandas as pd
 import pytest
 
 
@@ -362,6 +363,34 @@ def test_panel_seed_uses_canonical_nested_availability_paths(tmp_path):
     )
     assert parquet == expected / "availability.parquet"
     assert manifest == expected / "availability.manifest.json"
+
+
+def test_quote_tick_audit_identifies_only_unresolved_zero_limits():
+    module = _load_script("audit_intraday_interval_quote_ticks")
+    bars = pd.DataFrame(
+        {
+            "date": ["2026-01-05"] * 3,
+            "code": ["1", "2", "3"],
+            "limit_up": [0.0, 0.0, 10.0],
+            "limit_down": [0.0, 1.0, 9.0],
+        }
+    )
+
+    observed = module.unresolved_exemption_identities(
+        bars,
+        target_date="2026-01-05",
+        exemption_reasons={
+            ("2026-01-05", "000002"): "ipo_first_five_days",
+        },
+    )
+
+    assert observed == [
+        {
+            "date": "2026-01-05",
+            "code": "000001",
+            "zero_columns": "limit_up,limit_down",
+        }
+    ]
 
 
 def _guard_manifest(path: Path, revision: str, argv: list[str]) -> Path:
