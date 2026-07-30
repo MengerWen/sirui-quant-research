@@ -384,13 +384,16 @@ def build_handoff(
     target_output_root: str | Path,
     target_study_config: str | Path,
     target_revision: str,
+    execution_revision: str | None = None,
 ) -> dict[str, object]:
     source_root = Path(source_output_root).expanduser().resolve()
     target_root = Path(target_output_root).expanduser().resolve()
     if source_root == target_root:
         raise ValueError("source and target output roots must differ")
-    if target_revision != git_revision():
-        raise ValueError("target revision must match the current checkout")
+    resolved_execution_revision = validate_revision_provenance(
+        target_revision=target_revision,
+        execution_revision=execution_revision,
+    )
     if source_revision == target_revision:
         raise ValueError("handoff requires a new target revision")
     config = load_formal_study(target_study_config)
@@ -548,6 +551,8 @@ def build_handoff(
         "target": {
             "output_root": str(target_root),
             "revision": target_revision,
+            "business_revision": target_revision,
+            "execution_revision": resolved_execution_revision,
             "study_config": str(config.source_path),
             "study_config_hash": config.config_hash,
             "evaluation_config_hash": specs.config_hash,
@@ -614,6 +619,21 @@ def build_handoff(
     }
 
 
+def validate_revision_provenance(
+    *,
+    target_revision: str,
+    execution_revision: str | None,
+) -> str:
+    """Bind frozen business semantics to the checkout executing the handoff."""
+
+    resolved_execution_revision = execution_revision or target_revision
+    if resolved_execution_revision != git_revision():
+        raise ValueError(
+            "execution revision must match the current checkout"
+        )
+    return resolved_execution_revision
+
+
 def atomic_write_json(payload: Mapping[str, object], path: str | Path) -> Path:
     target = Path(path).expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -634,6 +654,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--target-output-root", type=Path, required=True)
     parser.add_argument("--target-study-config", type=Path, required=True)
     parser.add_argument("--target-revision", required=True)
+    parser.add_argument("--execution-revision")
     parser.add_argument("--manifest-out", type=Path, required=True)
     return parser
 
@@ -647,6 +668,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         target_output_root=args.target_output_root,
         target_study_config=args.target_study_config,
         target_revision=args.target_revision,
+        execution_revision=args.execution_revision,
     )
     path = atomic_write_json(payload, args.manifest_out)
     print(

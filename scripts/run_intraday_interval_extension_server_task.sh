@@ -221,6 +221,7 @@ guarded calibration_handoff "$OUTPUT_ROOT" \
       --target-output-root "$4" \
       --target-study-config "$5" \
       --target-revision "$6" \
+      --execution-revision "$8" \
       --manifest-out "$4/CALIBRATION_HANDOFF.json"
     test ! -e "$4/calibration/open3m_v1/historical"
     ln -s "$7/calibration/open3m_v1/historical" \
@@ -232,7 +233,8 @@ guarded calibration_handoff "$OUTPUT_ROOT" \
     "$OUTPUT_ROOT" \
     "$STUDY_CONFIG" \
     "$BUSINESS_REVISION" \
-    "$SOURCE_OUTPUT_ROOT"
+    "$SOURCE_OUTPUT_ROOT" \
+    "$EXECUTION_REVISION"
 
 guarded panel_seed_import "$OUTPUT_ROOT" \
   python -u scripts/import_intraday_interval_panel_seed.py \

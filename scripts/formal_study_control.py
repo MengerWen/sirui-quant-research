@@ -800,6 +800,7 @@ def calibration_handoff_evidence(
     output_root: str | Path,
     *,
     revision: str,
+    execution_revision: str | None = None,
 ) -> dict[str, object]:
     """Validate the immutable source-to-target intraday calibration handoff."""
 
@@ -845,6 +846,10 @@ def calibration_handoff_evidence(
         raise ValueError("source calibration did not finish naturally")
     if (
         target.get("revision") != revision
+        or target.get("business_revision", target.get("revision"))
+        != revision
+        or target.get("execution_revision", target.get("revision"))
+        != (execution_revision or revision)
         or Path(str(target.get("output_root", ""))).resolve() != root
         or target.get("study_config_hash") != config.config_hash
     ):
@@ -910,6 +915,9 @@ def calibration_handoff_evidence(
         },
         "imported_artifact_count": imports.get("artifact_count"),
         "target_revision": target.get("revision"),
+        "target_execution_revision": target.get(
+            "execution_revision", target.get("revision")
+        ),
         "target_study_inventory": dict(scope_inventory),
         "interday_calibration_artifacts": dict(excluded),
     }
@@ -1558,6 +1566,11 @@ def prepare_study_result(
             config.source_path,
             root,
             revision=revision,
+            execution_revision=(
+                str(revision_provenance["execution_revision"])
+                if revision_provenance is not None
+                else None
+            ),
         )
         if config.evaluation_ids
         == ("intraday_open3m_vwap0944_0945_v1",)
@@ -1742,6 +1755,11 @@ def complete_study_result(
             config.source_path,
             root,
             revision=revision,
+            execution_revision=(
+                str(revision_provenance["execution_revision"])
+                if revision_provenance is not None
+                else None
+            ),
         )
         if config.evaluation_ids
         == ("intraday_open3m_vwap0944_0945_v1",)

@@ -174,6 +174,45 @@ def test_evaluator_split_revision_proves_business_semantic_path_empty():
     assert payload["factor_lab_diff_scope"] == ["plot_formal_result_bundle"]
 
 
+def test_calibration_handoff_binds_business_and_execution_revisions(
+    monkeypatch,
+):
+    module = _load_script("import_intraday_calibration_handoff")
+    execution_revision = "e" * 40
+    monkeypatch.setattr(
+        module,
+        "git_revision",
+        lambda: execution_revision,
+    )
+
+    assert (
+        module.validate_revision_provenance(
+            target_revision=BUSINESS_REVISION,
+            execution_revision=execution_revision,
+        )
+        == execution_revision
+    )
+    with pytest.raises(
+        ValueError,
+        match="execution revision must match the current checkout",
+    ):
+        module.validate_revision_provenance(
+            target_revision=BUSINESS_REVISION,
+            execution_revision="f" * 40,
+        )
+
+
+def test_interval_runner_passes_split_revision_to_calibration_handoff():
+    text = (
+        SCRIPTS / "run_intraday_interval_extension_server_task.sh"
+    ).read_text(encoding="utf-8")
+
+    assert '--target-revision "$6"' in text
+    assert '--execution-revision "$8"' in text
+    assert '"$BUSINESS_REVISION"' in text
+    assert '"$EXECUTION_REVISION"' in text
+
+
 def _guard_manifest(path: Path, revision: str, argv: list[str]) -> Path:
     manifest = path.with_suffix(".json")
     manifest.write_text(
