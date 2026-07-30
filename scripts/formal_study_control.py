@@ -10,8 +10,10 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
+import tarfile
 import time
 from typing import Mapping, Sequence
 
@@ -59,6 +61,8 @@ L2_GATEWAY = REPO_ROOT / "lv2_snapshot_workspace" / "src" / "snapshot" / "io.py"
 RESULT_SCHEMA_VERSION = "formal-logic-study-result-v1"
 PRE_NOTEBOOK_SCHEMA_VERSION = "formal-logic-study-pre-notebook-v1"
 NOTEBOOK_SCHEMA_VERSION = "formal-notebook-execution-v1"
+CONTROL_PROVENANCE_SCHEMA_VERSION = "formal-control-provenance-v1"
+RESUME_STAGE_EVIDENCE_SCHEMA_VERSION = "formal-resume-stage-evidence-v1"
 LIQUIDITY_DATE_MAPPING = (
     "calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet"
 )
@@ -78,6 +82,64 @@ def git_revision() -> str:
         encoding="utf-8",
     )
     return completed.stdout.strip()
+
+
+def _git_status() -> str:
+    completed = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return completed.stdout
+
+
+def _revision_provenance(
+    *,
+    business_revision: str,
+    execution_revision: str,
+    control_revision: str,
+    expected_control_script_sha256: str,
+    compatibility_schema_version: str,
+    compatibility_patch_sha256: str | None,
+) -> dict[str, object]:
+    actual_control_sha = file_sha256(Path(__file__).resolve())
+    if (
+        git_revision() != execution_revision
+        or control_revision != execution_revision
+        or actual_control_sha != expected_control_script_sha256
+        or _git_status()
+    ):
+        raise ValueError(
+            "control layer must run from the declared clean execution checkout"
+        )
+    if compatibility_schema_version != CONTROL_PROVENANCE_SCHEMA_VERSION:
+        raise ValueError("control compatibility schema mismatch")
+    if compatibility_patch_sha256 is not None and (
+        len(compatibility_patch_sha256) != 64
+        or any(
+            value not in "0123456789abcdef"
+            for value in compatibility_patch_sha256
+        )
+    ):
+        raise ValueError("compatibility patch SHA-256 is invalid")
+    return {
+        "schema_version": CONTROL_PROVENANCE_SCHEMA_VERSION,
+        "business_revision": business_revision,
+        "execution_revision": execution_revision,
+        "control_revision": control_revision,
+        "control_script": {
+            "path": str(Path(__file__).resolve()),
+            "sha256": actual_control_sha,
+        },
+        "compatibility": {
+            "schema_version": compatibility_schema_version,
+            "patch_sha256": compatibility_patch_sha256,
+        },
+        "checkout_clean": True,
+    }
 
 
 def _historical_dependency_inventory(
@@ -984,6 +1046,7 @@ def prepare_study_result(
     revision: str,
     run_dir: str | Path,
     start_epoch: float,
+    revision_provenance: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     config = load_formal_study(study_config)
     root = Path(output_root).expanduser().resolve()
@@ -1022,6 +1085,8 @@ def prepare_study_result(
         "status": "pending_notebooks",
         "study_id": config.study_id,
         "revision": revision,
+        "business_revision": revision,
+        "revision_provenance": dict(revision_provenance or {}),
         "output_root": str(root),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "wall_seconds": max(0.0, time.time() - float(start_epoch)),
@@ -1049,6 +1114,7 @@ def failed_study_result(
     run_dir: str | Path,
     start_epoch: float,
     error: str,
+    revision_provenance: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     config = load_formal_study(study_config)
     return {
@@ -1056,6 +1122,8 @@ def failed_study_result(
         "status": "failed",
         "study_id": config.study_id,
         "revision": revision,
+        "business_revision": revision,
+        "revision_provenance": dict(revision_provenance or {}),
         "output_root": str(Path(output_root).expanduser().resolve()),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "wall_seconds": max(0.0, time.time() - float(start_epoch)),
@@ -1081,6 +1149,16 @@ def complete_study_result(
     start_epoch: float,
     pre_notebook_result: str | Path,
     notebook_manifest: str | Path,
+    revision_provenance: Mapping[str, object] | None = None,
+    canonical_panel_evidence: str | Path | None = None,
+    factor_continuation_root: str | Path | None = None,
+    current_stage_ledger: str | Path | None = None,
+    current_guard_pointer: str | Path | None = None,
+    notebook_guard_pointer: str | Path | None = None,
+    notebook_local_cache_root: str | Path | None = None,
+    notebook_archive: str | Path | None = None,
+    notebook_archive_target: str | Path | None = None,
+    notebook_archive_sha256_target: str | Path | None = None,
 ) -> dict[str, object]:
     config = load_formal_study(study_config)
     root = Path(output_root).expanduser().resolve()
@@ -1091,6 +1169,10 @@ def complete_study_result(
         raise ValueError("pre-Notebook result schema mismatch")
     if pre_payload.get("revision") != revision:
         raise ValueError("pre-Notebook result revision mismatch")
+    if revision_provenance and pre_payload.get(
+        "revision_provenance"
+    ) != dict(revision_provenance):
+        raise ValueError("pre-Notebook control provenance mismatch")
     if Path(str(pre_payload.get("output_root", ""))).resolve() != root:
         raise ValueError("pre-Notebook result output root mismatch")
     evaluation_evidence = evaluation_manifest_evidence(
@@ -1136,6 +1218,8 @@ def complete_study_result(
     if pre_payload.get("evaluation_dates") != list(dates):
         raise ValueError("pre-Notebook evaluation date inventory mismatch")
     selection = select_study_registry(load_preregister_document(config.registry))
+    notebook_validation_started_at = datetime.now(timezone.utc)
+    notebook_validation_started = time.perf_counter()
     notebook = _validate_notebook_manifest(
         notebook_manifest,
         output_root=root,
@@ -1151,14 +1235,66 @@ def complete_study_result(
             "path": str(pre_path),
             "sha256": file_sha256(pre_path),
         },
+        expected_revision_provenance=dict(revision_provenance or {}),
     )
-    guards = _guard_evidence(
-        run,
-        output_root=root,
-        revision=revision,
-        evaluation_dates=dates,
-        config=config,
+    notebook_validation_seconds = (
+        time.perf_counter() - notebook_validation_started
     )
+    notebook_validation_ended_at = datetime.now(timezone.utc)
+    resume_arguments = (
+        canonical_panel_evidence,
+        factor_continuation_root,
+        current_stage_ledger,
+        current_guard_pointer,
+        notebook_guard_pointer,
+    )
+    if any(value is not None for value in resume_arguments):
+        if not all(value is not None for value in resume_arguments):
+            raise ValueError("resume stage evidence arguments are incomplete")
+        if Path(str(notebook["target_root"])).resolve() != run / "notebooks":
+            raise ValueError(
+                "resume Notebook target must be the continuation notebook root"
+            )
+        guards = _resume_guard_evidence(
+            run_dir=run,
+            output_root=root,
+            business_revision=revision,
+            revision_provenance=dict(revision_provenance or {}),
+            canonical_panel_evidence=Path(
+                str(canonical_panel_evidence)
+            ),
+            factor_continuation_root=Path(
+                str(factor_continuation_root)
+            ),
+            current_stage_ledger=Path(str(current_stage_ledger)),
+            current_guard_pointer=Path(str(current_guard_pointer)),
+            notebook_guard_pointer=Path(str(notebook_guard_pointer)),
+        )
+    else:
+        guards = _guard_evidence(
+            run,
+            output_root=root,
+            revision=revision,
+            evaluation_dates=dates,
+            config=config,
+        )
+    archive_evidence = None
+    archive_arguments = (
+        notebook_local_cache_root,
+        notebook_archive,
+        notebook_archive_target,
+        notebook_archive_sha256_target,
+    )
+    if any(value is not None for value in archive_arguments):
+        if not all(value is not None for value in archive_arguments):
+            raise ValueError("Notebook archive arguments are incomplete")
+        archive_evidence = _build_and_publish_notebook_archive(
+            notebook_manifest=Path(notebook_manifest),
+            local_cache_root=Path(str(notebook_local_cache_root)),
+            local_archive=Path(str(notebook_archive)),
+            target_archive=Path(str(notebook_archive_target)),
+            target_sha256=Path(str(notebook_archive_sha256_target)),
+        )
     fallback_distribution = _fallback_distribution(root)
     notebook_path = Path(notebook_manifest).expanduser().resolve()
     result = {
@@ -1166,6 +1302,8 @@ def complete_study_result(
         "status": "complete",
         "study_id": config.study_id,
         "revision": revision,
+        "business_revision": revision,
+        "revision_provenance": dict(revision_provenance or {}),
         "output_root": str(root),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "wall_seconds": max(0.0, time.time() - float(start_epoch)),
@@ -1185,6 +1323,7 @@ def complete_study_result(
             },
             "calibration_handoff": handoff_evidence,
             "intraday_validation": validation_evidence,
+            "notebook_archive": archive_evidence,
         },
         "validations": {
             "evaluation_bindings": list(evaluation_evidence),
@@ -1252,9 +1391,41 @@ def complete_study_result(
             "used_for_status": False,
             "correctness_comparison": None,
             "resource_observations": [],
+            "notebook_phases": {
+                **(
+                    notebook.get("performance")
+                    if isinstance(notebook.get("performance"), Mapping)
+                    else {}
+                ),
+                "formal_complete_official_notebook_validation": {
+                    "started_at": notebook_validation_started_at.isoformat(),
+                    "ended_at": notebook_validation_ended_at.isoformat(),
+                    "wall_seconds": notebook_validation_seconds,
+                    "file_count": notebook.get("executed"),
+                    "total_bytes": sum(
+                        int(value.get("bytes", 0))
+                        for value in json.loads(
+                            notebook_path.read_text(encoding="utf-8")
+                        ).get("notebooks", ())
+                        if isinstance(value, Mapping)
+                    ),
+                    "source_fstype": _filesystem_type(
+                        Path(str(notebook["target_root"]))
+                    ),
+                    "target_fstype": _filesystem_type(
+                        Path(str(notebook["target_root"]))
+                    ),
+                    "errors": 0,
+                    "retries": 0,
+                },
+            },
         },
         "execution_observability": guards["execution_observability"],
     }
+    if archive_evidence is not None:
+        result["performance_comparisons"]["notebook_phases"].update(
+            archive_evidence["performance"]
+        )
     return result
 
 
@@ -1290,6 +1461,650 @@ def _scope_inventory_payload(config) -> dict[str, object]:
     }
 
 
+def _guard_manifest_from_pointer(
+    pointer_path: Path,
+    *,
+    expected_execution_revision: str,
+    allow_nonzero_exit: bool,
+) -> dict[str, object]:
+    pointer = pointer_path.expanduser().resolve()
+    if not pointer.is_file():
+        raise FileNotFoundError(pointer)
+    manifest_path = Path(
+        pointer.read_text(encoding="utf-8").strip()
+    ).expanduser().resolve()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    argv = manifest.get("argv")
+    watchdog = manifest.get("watchdog")
+    scope = manifest.get("scope")
+    parent = manifest.get("parent_slice")
+    scope_delta = (
+        scope.get("events_delta", {}) if isinstance(scope, Mapping) else {}
+    )
+    parent_delta = (
+        parent.get("events_delta", {}) if isinstance(parent, Mapping) else {}
+    )
+    exit_code = manifest.get("exit_code")
+    termination_reason = manifest.get("termination_reason")
+    allowed_termination_reasons = (
+        (None, "command_nonzero_exit")
+        if allow_nonzero_exit
+        else (None,)
+    )
+    if (
+        not isinstance(argv, list)
+        or not argv
+        or manifest.get("git_revision") != expected_execution_revision
+        or (not allow_nonzero_exit and exit_code != 0)
+        or not isinstance(exit_code, int)
+        or termination_reason not in allowed_termination_reasons
+        or (
+            termination_reason == "command_nonzero_exit"
+            and exit_code == 0
+        )
+        or manifest.get("guard_error") not in (None, "")
+        or manifest.get("memory_max") != "100G"
+        or not isinstance(watchdog, Mapping)
+        or watchdog.get("enabled") is not True
+        or watchdog.get("triggered") is not False
+        or any(
+            int(scope_delta.get(key, 0))
+            for key in ("max", "oom", "oom_kill")
+        )
+        or int(parent_delta.get("oom_kill", 0))
+    ):
+        raise ValueError(f"guard execution evidence is invalid: {manifest_path}")
+    return {
+        "name": str(manifest.get("name", "")),
+        "pointer": str(pointer),
+        "pointer_sha256": file_sha256(pointer),
+        "manifest_path": str(manifest_path),
+        "manifest_sha256": file_sha256(manifest_path),
+        "git_revision": expected_execution_revision,
+        "argv": [str(value) for value in argv],
+        "exit_code": exit_code,
+        "termination_reason": termination_reason,
+        "memory_max": "100G",
+        "memory_peak_bytes": int(
+            manifest.get("scope_memory_peak_bytes", 0)
+        ),
+        "scope_events_delta": dict(scope_delta),
+        "parent_events_delta": dict(parent_delta),
+        "watchdog": dict(watchdog),
+        "start_ts": manifest.get("start_ts"),
+        "end_ts": manifest.get("end_ts"),
+        "mode": manifest.get("mode"),
+    }
+
+
+def _argv_option(argv: Sequence[object], option: str) -> str | None:
+    values = [str(value) for value in argv]
+    positions = [
+        index for index, value in enumerate(values) if value == option
+    ]
+    if len(positions) != 1 or positions[0] + 1 >= len(values):
+        return None
+    return values[positions[0] + 1]
+
+
+def _require_resume_wrapper_argv(
+    guard: Mapping[str, object],
+    *,
+    continuation_root: Path,
+    business_revision: str,
+    execution_revision: str,
+    factor_recovery: bool,
+    output_validation_recovery: bool,
+) -> None:
+    argv = [str(value) for value in guard.get("argv", ())]
+    if (
+        argv[:2]
+        != ["bash", "scripts/run_intraday_feasibility_resume_server_task.sh"]
+        or _argv_option(argv, "--task") != "evaluation_full_resume"
+        or _argv_option(argv, "--business-revision") != business_revision
+        or _argv_option(argv, "--execution-revision") != execution_revision
+        or Path(
+            str(_argv_option(argv, "--continuation-root") or "")
+        ).resolve()
+        != continuation_root.resolve()
+        or ("--resume-from-factor-evaluation" in argv) != factor_recovery
+        or ("--resume-from-output-validation" in argv)
+        != output_validation_recovery
+        or "--resume" not in argv
+    ):
+        raise ValueError("resume guard argv does not match its declared stage")
+
+
+def _continuation_identity(
+    continuation_root: Path,
+    *,
+    business_revision: str,
+) -> dict[str, object]:
+    root = continuation_root.expanduser().resolve()
+    result_path = root / "INTRADAY_FEASIBILITY_RESUME_RESULT.json"
+    ledger_path = root / "EVALUATION_CONTINUATION_STAGES.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    if (
+        result.get("continuation_id") != root.name
+        or Path(str(result.get("continuation_root", ""))).resolve() != root
+        or result.get("business_revision") != business_revision
+        or not isinstance(result.get("execution_revision"), str)
+    ):
+        raise ValueError(f"continuation identity mismatch: {root}")
+    return {
+        "continuation_id": root.name,
+        "continuation_root": str(root),
+        "business_revision": business_revision,
+        "execution_revision": result["execution_revision"],
+        "result": {
+            "path": str(result_path),
+            "sha256": file_sha256(result_path),
+        },
+        "stage_ledger": {
+            "path": str(ledger_path),
+            "sha256": file_sha256(ledger_path),
+        },
+    }
+
+
+def _completed_stage(
+    ledger_path: Path,
+    stage: str,
+    *,
+    expected_guard_pointer: Path,
+    business_revision: str,
+) -> dict[str, object]:
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    record = ledger.get("stages", {}).get(stage)
+    identity = (
+        record.get("input_identity", {})
+        if isinstance(record, Mapping)
+        else {}
+    )
+    if (
+        ledger.get("schema_version") != "intraday_evaluation_stages_v1"
+        or not isinstance(record, Mapping)
+        or record.get("status") != "completed"
+        or record.get("exit_code") != 0
+        or record.get("failures") != []
+        or identity.get("business_revision") != business_revision
+        or Path(str(record.get("guard_pointer", ""))).resolve()
+        != expected_guard_pointer.resolve()
+        or not isinstance(record.get("output_manifest_sha256"), str)
+        or len(str(record.get("output_manifest_sha256"))) != 64
+    ):
+        raise ValueError(f"stage ledger evidence is invalid: {stage}")
+    return {
+        "stage": stage,
+        "status": "completed",
+        "exit_code": 0,
+        "output_manifest_sha256": record["output_manifest_sha256"],
+        "started_at": record.get("started_at"),
+        "ended_at": record.get("ended_at"),
+    }
+
+
+def _supported_guard_pointer(root: Path) -> Path:
+    candidates = (
+        root / "evidence" / "execution_guard" / "formal.manifest_path",
+        root / "guards" / "formal.manifest_path",
+    )
+    observed = [path.resolve() for path in candidates if path.is_file()]
+    if len(observed) != 1:
+        raise ValueError(
+            f"continuation must have exactly one outer guard pointer: {root}"
+        )
+    return observed[0]
+
+
+def _resume_guard_evidence(
+    *,
+    run_dir: Path,
+    output_root: Path,
+    business_revision: str,
+    revision_provenance: Mapping[str, object],
+    canonical_panel_evidence: Path,
+    factor_continuation_root: Path,
+    current_stage_ledger: Path,
+    current_guard_pointer: Path,
+    notebook_guard_pointer: Path,
+) -> dict[str, object]:
+    run = run_dir.expanduser().resolve()
+    provenance = dict(revision_provenance)
+    execution_revision = str(provenance.get("execution_revision", ""))
+    canonical_path = canonical_panel_evidence.expanduser().resolve()
+    canonical = json.loads(canonical_path.read_text(encoding="utf-8"))
+    owner = canonical.get("owner")
+    panel = canonical.get("panel")
+    chain = canonical.get("inheritance_chain")
+    if (
+        canonical.get("schema_version")
+        != "canonical_intraday_panel_evidence_v1"
+        or canonical.get("status") != "passed"
+        or not isinstance(owner, Mapping)
+        or Path(str(owner.get("continuation_root", ""))).resolve() != run
+        or not isinstance(panel, Mapping)
+        or panel.get("summary")
+        != (
+            "formal-multiwindow dates=60 windows=1 "
+            "processed=19 skipped=41 failed=0"
+        )
+        or not isinstance(chain, list)
+        or not chain
+    ):
+        raise ValueError("canonical panel evidence identity mismatch")
+    panel_root = Path(
+        str(panel.get("panel_continuation_root", ""))
+    ).resolve()
+    panel_guard_decl = panel.get("guard")
+    panel_ledger_decl = panel.get("stage_ledger")
+    if (
+        not isinstance(panel_guard_decl, Mapping)
+        or not isinstance(panel_ledger_decl, Mapping)
+    ):
+        raise ValueError("canonical panel provenance is incomplete")
+    panel_pointer = Path(str(panel_guard_decl.get("pointer_path", ""))).resolve()
+    panel_guard = _guard_manifest_from_pointer(
+        panel_pointer,
+        expected_execution_revision=str(panel.get("execution_revision", "")),
+        allow_nonzero_exit=True,
+    )
+    if (
+        panel_guard["pointer_sha256"]
+        != panel_guard_decl.get("pointer_sha256")
+        or panel_guard["manifest_sha256"]
+        != panel_guard_decl.get("manifest_sha256")
+        or panel_guard["argv"] != panel_guard_decl.get("argv")
+    ):
+        raise ValueError("canonical panel guard changed")
+    _require_resume_wrapper_argv(
+        panel_guard,
+        continuation_root=panel_root,
+        business_revision=business_revision,
+        execution_revision=str(panel.get("execution_revision", "")),
+        factor_recovery=False,
+        output_validation_recovery=False,
+    )
+    panel_ledger_path = Path(
+        str(panel_ledger_decl.get("path", ""))
+    ).resolve()
+    if file_sha256(panel_ledger_path) != panel_ledger_decl.get("sha256"):
+        raise ValueError("canonical panel ledger changed")
+    panel_stage = _completed_stage(
+        panel_ledger_path,
+        "panel_labels",
+        expected_guard_pointer=panel_pointer,
+        business_revision=business_revision,
+    )
+
+    factor_identity = _continuation_identity(
+        factor_continuation_root,
+        business_revision=business_revision,
+    )
+    factor_root = Path(
+        str(factor_identity["continuation_root"])
+    ).resolve()
+    factor_pointer = _supported_guard_pointer(factor_root)
+    factor_guard = _guard_manifest_from_pointer(
+        factor_pointer,
+        expected_execution_revision=str(
+            factor_identity["execution_revision"]
+        ),
+        allow_nonzero_exit=True,
+    )
+    _require_resume_wrapper_argv(
+        factor_guard,
+        continuation_root=factor_root,
+        business_revision=business_revision,
+        execution_revision=str(factor_identity["execution_revision"]),
+        factor_recovery=True,
+        output_validation_recovery=False,
+    )
+    factor_stage = _completed_stage(
+        Path(str(factor_identity["stage_ledger"]["path"])),
+        "factor_evaluation",
+        expected_guard_pointer=factor_pointer,
+        business_revision=business_revision,
+    )
+
+    current_pointer = current_guard_pointer.expanduser().resolve()
+    if current_pointer != _supported_guard_pointer(run):
+        raise ValueError("current continuation guard pointer mismatch")
+    current_guard = _guard_manifest_from_pointer(
+        current_pointer,
+        expected_execution_revision=execution_revision,
+        allow_nonzero_exit=False,
+    )
+    _require_resume_wrapper_argv(
+        current_guard,
+        continuation_root=run,
+        business_revision=business_revision,
+        execution_revision=execution_revision,
+        factor_recovery=True,
+        output_validation_recovery=True,
+    )
+    current_ledger = current_stage_ledger.expanduser().resolve()
+    if current_ledger != run / "EVALUATION_CONTINUATION_STAGES.json":
+        raise ValueError("current stage ledger path mismatch")
+    validation_stage = _completed_stage(
+        current_ledger,
+        "output_validation",
+        expected_guard_pointer=current_pointer,
+        business_revision=business_revision,
+    )
+
+    notebook_pointer = notebook_guard_pointer.expanduser().resolve()
+    if run not in notebook_pointer.parents:
+        raise ValueError("Notebook guard pointer escapes continuation root")
+    notebook_guard = _guard_manifest_from_pointer(
+        notebook_pointer,
+        expected_execution_revision=execution_revision,
+        allow_nonzero_exit=False,
+    )
+    notebook_argv = [str(value) for value in notebook_guard["argv"]]
+    if (
+        "scripts/build_formal_notebooks.py" not in notebook_argv
+        or "--execute" not in notebook_argv
+        or _argv_option(notebook_argv, "--registry")
+        != "PLAN/factor_preregister_2026q2_intraday_feasibility_v4.yaml"
+        or _argv_option(notebook_argv, "--evaluation-config")
+        != (
+            "因子/algobench/configs/"
+            "formal_evaluation_intraday_2026q2_v1.yaml"
+        )
+        or Path(
+            str(_argv_option(notebook_argv, "--output-root") or "")
+        ).resolve()
+        != run / "notebooks"
+        or any(
+            value in " ".join(notebook_argv)
+            for value in (
+                "interday_open1h_formal9_v1",
+                "win_0930_1030",
+                "formal_study_control.py",
+            )
+        )
+    ):
+        raise ValueError("Notebook guard argv does not execute the frozen builder")
+
+    guard_records = {
+        str(value["manifest_path"]): value
+        for value in (
+            panel_guard,
+            factor_guard,
+            current_guard,
+            notebook_guard,
+        )
+    }
+    if len(guard_records) != 4:
+        raise ValueError("resume stage guards must be four distinct executions")
+    guard_ids = {
+        path: f"guard_{index + 1}"
+        for index, path in enumerate(sorted(guard_records))
+    }
+    for path, value in guard_records.items():
+        value["guard_id"] = guard_ids[path]
+    inherited = [
+        {
+            **panel_stage,
+            "source_continuation_id": panel_root.name,
+            "source_continuation_root": str(panel_root),
+            "guard_id": panel_guard["guard_id"],
+            "guard_manifest_sha256": panel_guard["manifest_sha256"],
+            "outer_guard_exit_code": panel_guard["exit_code"],
+            "provenance_mode": "inherited_stage_evidence",
+        },
+        {
+            **factor_stage,
+            "source_continuation_id": factor_root.name,
+            "source_continuation_root": str(factor_root),
+            "guard_id": factor_guard["guard_id"],
+            "guard_manifest_sha256": factor_guard["manifest_sha256"],
+            "outer_guard_exit_code": factor_guard["exit_code"],
+            "provenance_mode": "inherited_stage_evidence",
+        },
+    ]
+    current = [
+        {
+            "stage": "calibration_handoff_and_historical_observations",
+            "status": "completed",
+            "source_continuation_id": run.name,
+            "source_continuation_root": str(run),
+            "guard_id": current_guard["guard_id"],
+            "guard_manifest_sha256": current_guard["manifest_sha256"],
+            "outer_guard_exit_code": current_guard["exit_code"],
+            "provenance_mode": "current_stage_evidence",
+        },
+        {
+            **validation_stage,
+            "source_continuation_id": run.name,
+            "source_continuation_root": str(run),
+            "guard_id": current_guard["guard_id"],
+            "guard_manifest_sha256": current_guard["manifest_sha256"],
+            "outer_guard_exit_code": current_guard["exit_code"],
+            "provenance_mode": "current_stage_evidence",
+        },
+        {
+            "stage": "notebooks",
+            "status": "completed",
+            "source_continuation_id": run.name,
+            "source_continuation_root": str(run),
+            "guard_id": notebook_guard["guard_id"],
+            "guard_manifest_sha256": notebook_guard["manifest_sha256"],
+            "outer_guard_exit_code": notebook_guard["exit_code"],
+            "provenance_mode": "current_stage_evidence",
+        },
+    ]
+    entries = [guard_records[path] for path in sorted(guard_records)]
+    return {
+        "resource_usage": {
+            "guard_execution_count": len(entries),
+            "memory_max": "100G",
+            "max_scope_memory_peak_bytes": max(
+                int(value["memory_peak_bytes"]) for value in entries
+            ),
+            "guard_memory_peaks": {
+                str(value["guard_id"]): value["memory_peak_bytes"]
+                for value in entries
+            },
+            "resource_values_are_unique_guard_executions": True,
+        },
+        "execution_observability": {
+            "schema_version": RESUME_STAGE_EVIDENCE_SCHEMA_VERSION,
+            "run_dir": str(run),
+            "canonical_panel_evidence": {
+                "path": str(canonical_path),
+                "sha256": file_sha256(canonical_path),
+            },
+            "factor_continuation": factor_identity,
+            "inherited_stage_evidence": inherited,
+            "current_stage_evidence": current,
+            "guard_executions": entries,
+            "business_log_root": str(run / "logs"),
+            "output_root": str(output_root),
+        },
+    }
+
+
+def _filesystem_type(path: Path) -> str:
+    resolved = path.expanduser().resolve()
+    if os.name == "nt":
+        return "windows"
+    best = Path("/")
+    observed = "unknown"
+    for line in Path("/proc/self/mountinfo").read_text(
+        encoding="utf-8"
+    ).splitlines():
+        before, after = line.split(" - ", 1)
+        fields = before.split()
+        mount = Path(fields[4].replace("\\040", " ")).resolve()
+        if (
+            (resolved == mount or mount in resolved.parents)
+            and len(mount.parts) >= len(best.parts)
+        ):
+            best = mount
+            observed = after.split()[0]
+    return observed
+
+
+def _copy_file_no_clobber(source: Path, target: Path) -> None:
+    if target.exists():
+        raise FileExistsError(target)
+    created = False
+    try:
+        with source.open("rb") as input_stream, target.open("xb") as output_stream:
+            created = True
+            shutil.copyfileobj(input_stream, output_stream, 1024 * 1024)
+            output_stream.flush()
+            os.fsync(output_stream.fileno())
+    except BaseException:
+        if created and target.exists():
+            target.unlink()
+        raise
+
+
+def _build_and_publish_notebook_archive(
+    *,
+    notebook_manifest: Path,
+    local_cache_root: Path,
+    local_archive: Path,
+    target_archive: Path,
+    target_sha256: Path,
+) -> dict[str, object]:
+    manifest_path = notebook_manifest.expanduser().resolve()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    cache = local_cache_root.expanduser().resolve()
+    archive = local_archive.expanduser().resolve()
+    target = target_archive.expanduser().resolve()
+    sha_target = target_sha256.expanduser().resolve()
+    if (
+        str(manifest.get("notebook_local_cache_root", ""))
+        != str(cache)
+        or not cache.is_dir()
+        or _filesystem_type(cache).lower().startswith("fuse")
+        or archive.parent != cache
+        or archive.exists()
+        or target.exists()
+        or sha_target.exists()
+        or target.parent != sha_target.parent
+    ):
+        raise ValueError("Notebook archive publication contract mismatch")
+    notebooks = manifest.get("notebooks")
+    if not isinstance(notebooks, list) or len(notebooks) != 165:
+        raise ValueError("Notebook archive inventory must contain 165 files")
+    hash_lines: list[str] = []
+    local_files: list[tuple[Path, str]] = []
+    total_bytes = 0
+    for value in notebooks:
+        if not isinstance(value, Mapping):
+            raise ValueError("Notebook archive record is invalid")
+        relative = Path(str(value.get("relative_path", "")))
+        path = (cache / relative).resolve()
+        if (
+            relative.is_absolute()
+            or cache not in path.parents
+            or not path.is_file()
+            or file_sha256(path) != value.get("sha256")
+            or path.stat().st_size != value.get("bytes")
+        ):
+            raise ValueError(f"local Notebook cache mismatch: {relative}")
+        local_files.append((path, relative.as_posix()))
+        total_bytes += path.stat().st_size
+        hash_lines.append(f"{value['sha256']}  notebooks/{relative.as_posix()}")
+    cache_manifest = cache / notebook_manifest.name
+    if (
+        not cache_manifest.is_file()
+        or file_sha256(cache_manifest) != file_sha256(manifest_path)
+    ):
+        raise ValueError("local and official Notebook manifests differ")
+    sums_path = cache / "NOTEBOOK_SHA256SUMS"
+    if sums_path.exists():
+        raise FileExistsError(sums_path)
+    sums_path.write_text("\n".join(hash_lines) + "\n", encoding="utf-8")
+
+    archive_started_at = datetime.now(timezone.utc)
+    archive_started = time.perf_counter()
+    with tarfile.open(archive, "w:gz") as bundle:
+        for path, relative in local_files:
+            bundle.add(path, arcname=f"notebooks/{relative}", recursive=False)
+        bundle.add(
+            cache_manifest,
+            arcname=f"notebooks/{notebook_manifest.name}",
+            recursive=False,
+        )
+        bundle.add(
+            sums_path,
+            arcname="notebooks/NOTEBOOK_SHA256SUMS",
+            recursive=False,
+        )
+    archive_seconds = time.perf_counter() - archive_started
+    archive_ended_at = datetime.now(timezone.utc)
+    archive_hash = file_sha256(archive)
+    archive_bytes = archive.stat().st_size
+
+    upload_started_at = datetime.now(timezone.utc)
+    upload_started = time.perf_counter()
+    _copy_file_no_clobber(archive, target)
+    upload_seconds = time.perf_counter() - upload_started
+    upload_ended_at = datetime.now(timezone.utc)
+    verify_started_at = datetime.now(timezone.utc)
+    verify_started = time.perf_counter()
+    if target.stat().st_size != archive_bytes or file_sha256(target) != archive_hash:
+        raise ValueError("published Notebook archive verification failed")
+    verify_seconds = time.perf_counter() - verify_started
+    verify_ended_at = datetime.now(timezone.utc)
+    local_sha = cache / "FORMAL_NOTEBOOKS_SHA256SUMS"
+    local_sha.write_text(
+        f"{archive_hash}  {target.name}\n",
+        encoding="utf-8",
+    )
+    _copy_file_no_clobber(local_sha, sha_target)
+    return {
+        "local_cache_root": str(cache),
+        "local_archive": str(archive),
+        "target_archive": str(target),
+        "target_sha256": str(sha_target),
+        "bytes": archive_bytes,
+        "sha256": archive_hash,
+        "notebook_count": len(local_files),
+        "performance": {
+            "local_tar_gz": {
+                "started_at": archive_started_at.isoformat(),
+                "ended_at": archive_ended_at.isoformat(),
+                "wall_seconds": archive_seconds,
+                "file_count": len(local_files) + 2,
+                "total_bytes": archive_bytes,
+                "source_fstype": _filesystem_type(cache),
+                "target_fstype": _filesystem_type(cache),
+                "errors": 0,
+                "retries": 0,
+            },
+            "tar_gz_upload": {
+                "started_at": upload_started_at.isoformat(),
+                "ended_at": upload_ended_at.isoformat(),
+                "wall_seconds": upload_seconds,
+                "file_count": 1,
+                "total_bytes": archive_bytes,
+                "source_fstype": _filesystem_type(cache),
+                "target_fstype": _filesystem_type(target.parent),
+                "errors": 0,
+                "retries": 0,
+            },
+            "remote_tar_gz_sha256": {
+                "started_at": verify_started_at.isoformat(),
+                "ended_at": verify_ended_at.isoformat(),
+                "wall_seconds": verify_seconds,
+                "file_count": 1,
+                "total_bytes": archive_bytes,
+                "source_fstype": _filesystem_type(target.parent),
+                "target_fstype": _filesystem_type(target.parent),
+                "errors": 0,
+                "retries": 0,
+            },
+        },
+    }
+
+
 def _validate_notebook_manifest(
     path: str | Path,
     *,
@@ -1300,6 +2115,7 @@ def _validate_notebook_manifest(
     expected_excluded_ids: set[str],
     expected_evaluation_ids: Sequence[str],
     expected_pre_result: Mapping[str, str],
+    expected_revision_provenance: Mapping[str, object],
 ) -> dict[str, object]:
     manifest_path = Path(path).expanduser().resolve()
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -1309,6 +2125,10 @@ def _validate_notebook_manifest(
         raise ValueError("Notebook execution manifest is not complete")
     if payload.get("revision") != revision:
         raise ValueError("Notebook execution manifest revision mismatch")
+    if expected_revision_provenance and payload.get(
+        "revision_provenance"
+    ) != dict(expected_revision_provenance):
+        raise ValueError("Notebook control provenance mismatch")
     if Path(str(payload.get("output_root", ""))).resolve() != output_root:
         raise ValueError("Notebook execution manifest output root mismatch")
     expected_count = len(expected_record_ids)
@@ -1350,6 +2170,11 @@ def _validate_notebook_manifest(
             raise ValueError(f"Notebook path escapes target root: {record_id}")
         if file_sha256(notebook_path) != item.get("sha256"):
             raise ValueError(f"Notebook hash mismatch: {record_id}")
+        if (
+            expected_revision_provenance
+            and notebook_path.stat().st_size != item.get("bytes")
+        ):
+            raise ValueError(f"Notebook byte size mismatch: {record_id}")
         notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
         metadata = notebook.get("metadata", {}).get("sirui", {})
         if metadata.get("record_id") != record_id:
@@ -1399,6 +2224,9 @@ def _validate_notebook_manifest(
         "manifest_path": str(manifest_path),
         "manifest_sha256": file_sha256(manifest_path),
         "target_root": str(target_root),
+        "local_cache_root": payload.get("notebook_local_cache_root"),
+        "publication": payload.get("publication"),
+        "performance": payload.get("performance"),
         "pre_result_backreference_valid": True,
     }
 
@@ -1573,10 +2401,28 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--json-output", type=Path)
     parser.add_argument("--revision")
+    parser.add_argument("--business-revision")
+    parser.add_argument("--execution-revision")
+    parser.add_argument("--control-revision")
+    parser.add_argument("--control-script-sha256")
+    parser.add_argument(
+        "--compatibility-schema-version",
+        default=CONTROL_PROVENANCE_SCHEMA_VERSION,
+    )
+    parser.add_argument("--compatibility-patch-sha256")
     parser.add_argument("--run-dir", type=Path)
     parser.add_argument("--start-epoch", type=float)
     parser.add_argument("--pre-notebook-result", type=Path)
     parser.add_argument("--notebook-manifest", type=Path)
+    parser.add_argument("--canonical-panel-evidence", type=Path)
+    parser.add_argument("--factor-continuation-root", type=Path)
+    parser.add_argument("--current-stage-ledger", type=Path)
+    parser.add_argument("--current-guard-pointer", type=Path)
+    parser.add_argument("--notebook-guard-pointer", type=Path)
+    parser.add_argument("--notebook-local-cache-root", type=Path)
+    parser.add_argument("--notebook-archive", type=Path)
+    parser.add_argument("--notebook-archive-target", type=Path)
+    parser.add_argument("--notebook-archive-sha256-target", type=Path)
     parser.add_argument("--error")
     parser.add_argument(
         "--phase",
@@ -1602,27 +2448,75 @@ def main(argv: Sequence[str] | None = None) -> int:
         for day in completed_panel_dates(args.study_config, args.output_root):
             print(day)
         return 0
-    if not args.revision or args.revision != git_revision():
-        raise ValueError("--revision must match the current checkout")
-    if args.run_dir is None or args.start_epoch is None:
-        raise ValueError("prepare/complete require --run-dir and --start-epoch")
+    if args.revision and args.business_revision:
+        raise ValueError("--revision and --business-revision are mutually exclusive")
+    if args.business_revision:
+        if not all(
+            (
+                args.execution_revision,
+                args.control_revision,
+                args.control_script_sha256,
+            )
+        ):
+            raise ValueError(
+                "split revision mode requires execution/control revisions "
+                "and the control script SHA-256"
+            )
+        revision = args.business_revision
+        revision_provenance = _revision_provenance(
+            business_revision=revision,
+            execution_revision=str(args.execution_revision),
+            control_revision=str(args.control_revision),
+            expected_control_script_sha256=str(
+                args.control_script_sha256
+            ),
+            compatibility_schema_version=(
+                args.compatibility_schema_version
+            ),
+            compatibility_patch_sha256=args.compatibility_patch_sha256,
+        )
+    else:
+        if not args.revision or args.revision != git_revision():
+            raise ValueError("--revision must match the current checkout")
+        revision = args.revision
+        revision_provenance = _revision_provenance(
+            business_revision=revision,
+            execution_revision=revision,
+            control_revision=revision,
+            expected_control_script_sha256=file_sha256(
+                Path(__file__).resolve()
+            ),
+            compatibility_schema_version=(
+                CONTROL_PROVENANCE_SCHEMA_VERSION
+            ),
+            compatibility_patch_sha256=None,
+        )
+    if args.run_dir is None:
+        raise ValueError("prepare/complete require --run-dir")
+    start_epoch = (
+        float(args.start_epoch)
+        if args.start_epoch is not None
+        else time.time()
+    )
     if args.command == "fail":
         payload = failed_study_result(
             args.study_config,
             args.output_root,
-            revision=args.revision,
+            revision=revision,
             run_dir=args.run_dir,
-            start_epoch=args.start_epoch,
+            start_epoch=start_epoch,
             error=args.error or "unspecified runner failure",
+            revision_provenance=revision_provenance,
         )
         target = args.json_output or (args.output_root / "FORMAL_STUDY_RESULT.json")
     elif args.command == "prepare":
         payload = prepare_study_result(
             args.study_config,
             args.output_root,
-            revision=args.revision,
+            revision=revision,
             run_dir=args.run_dir,
-            start_epoch=args.start_epoch,
+            start_epoch=start_epoch,
+            revision_provenance=revision_provenance,
         )
         target = args.json_output or (
             args.output_root / "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
@@ -1635,11 +2529,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         payload = complete_study_result(
             args.study_config,
             args.output_root,
-            revision=args.revision,
+            revision=revision,
             run_dir=args.run_dir,
-            start_epoch=args.start_epoch,
+            start_epoch=start_epoch,
             pre_notebook_result=args.pre_notebook_result,
             notebook_manifest=args.notebook_manifest,
+            revision_provenance=revision_provenance,
+            canonical_panel_evidence=args.canonical_panel_evidence,
+            factor_continuation_root=args.factor_continuation_root,
+            current_stage_ledger=args.current_stage_ledger,
+            current_guard_pointer=args.current_guard_pointer,
+            notebook_guard_pointer=args.notebook_guard_pointer,
+            notebook_local_cache_root=args.notebook_local_cache_root,
+            notebook_archive=args.notebook_archive,
+            notebook_archive_target=args.notebook_archive_target,
+            notebook_archive_sha256_target=(
+                args.notebook_archive_sha256_target
+            ),
         )
         target = args.json_output or (args.output_root / "FORMAL_STUDY_RESULT.json")
     written = atomic_write_json(payload, target)

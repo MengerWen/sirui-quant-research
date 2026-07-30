@@ -34,6 +34,9 @@ class ResumeLauncherContract:
     study_config: str
     task17_readiness: str
     prior_continuation_root: str | None = None
+    panel_continuation_root: str | None = None
+    factor_continuation_root: str | None = None
+    notebook_local_root: str | None = None
     resume_from_output_validation: bool = False
 
     def validate(self) -> None:
@@ -81,12 +84,31 @@ class ResumeLauncherContract:
             raise ValueError(
                 "prior_continuation_root must be an absolute POSIX path"
             )
+        for name, value in (
+            ("panel_continuation_root", self.panel_continuation_root),
+            ("factor_continuation_root", self.factor_continuation_root),
+            ("notebook_local_root", self.notebook_local_root),
+        ):
+            if value is not None and (
+                not PurePosixPath(value).is_absolute()
+                or "\n" in value
+                or "\r" in value
+            ):
+                raise ValueError(f"{name} must be an absolute POSIX path")
+        if self.notebook_local_root is None:
+            raise ValueError("notebook_local_root is required")
         if (
             self.resume_from_output_validation
-            and self.prior_continuation_root is None
+            and (
+                self.prior_continuation_root is None
+                or self.panel_continuation_root is None
+                or self.factor_continuation_root is None
+                or self.notebook_local_root is None
+            )
         ):
             raise ValueError(
-                "resume_from_output_validation requires a prior continuation"
+                "output-validation recovery requires explicit prior, panel, "
+                "factor, and local Notebook roots"
             )
         distinct = {
             self.source_output_root,
@@ -95,8 +117,14 @@ class ResumeLauncherContract:
             self.continuation_root,
             self.persistent_scratch_root,
             self.hot_scratch_root,
+            *(
+                (self.notebook_local_root,)
+                if self.notebook_local_root is not None
+                else ()
+            ),
         }
-        if len(distinct) != 6:
+        expected_distinct = 7 if self.notebook_local_root is not None else 6
+        if len(distinct) != expected_distinct:
             raise ValueError("source, continuation, and scratch roots must be distinct")
         if PurePosixPath(self.continuation_root).name != self.continuation_id:
             raise ValueError("continuation_root must end with continuation_id")
@@ -126,14 +154,17 @@ READINESS_JSON="$CONTINUATION_ROOT/INTRADAY_RESUME_READINESS.json"
 READINESS_MD="$CONTINUATION_ROOT/INTRADAY_RESUME_READINESS.md"
 DORIS_RECOVERY_EVIDENCE="$CONTINUATION_ROOT/DORIS_RECOVERY_EVIDENCE.json"
 RESULT_JSON="$CONTINUATION_ROOT/INTRADAY_FEASIBILITY_RESUME_RESULT.json"
-RESULT_FORMAL_LOG="$FORMAL_LOG"
+CANONICAL_PANEL_EVIDENCE="$CONTINUATION_ROOT/CANONICAL_PANEL_EVIDENCE.json"
 PRE_NOTEBOOK_RESULT="$SOURCE_OUTPUT/algobench/FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
 FORMAL_STUDY_RESULT="$SOURCE_OUTPUT/algobench/FORMAL_STUDY_RESULT.json"
 NOTEBOOK_TARGET_ROOT="$CONTINUATION_ROOT/notebooks"
-NOTEBOOK_STAGING_ROOT="$PERSISTENT_SCRATCH_ROOT/notebooks-staging"
+NOTEBOOK_LOCAL_STAGING_ROOT="$NOTEBOOK_LOCAL_ROOT/staging"
+NOTEBOOK_LOCAL_CACHE_ROOT="$NOTEBOOK_LOCAL_ROOT/cache"
+NOTEBOOK_RUNTIME_ROOT="$NOTEBOOK_LOCAL_ROOT/runtime"
 NOTEBOOK_MANIFEST="$NOTEBOOK_TARGET_ROOT/NOTEBOOK_EXECUTION_MANIFEST.json"
-NOTEBOOK_ARCHIVE="$PERSISTENT_SCRATCH_ROOT/formal_notebooks.tar.gz"
-NOTEBOOK_ARCHIVE_SHA256="$PERSISTENT_SCRATCH_ROOT/FORMAL_NOTEBOOKS_SHA256SUMS"
+NOTEBOOK_ARCHIVE="$NOTEBOOK_LOCAL_CACHE_ROOT/formal_notebooks.tar.gz"
+NOTEBOOK_ARCHIVE_TARGET="$CONTINUATION_ROOT/formal_notebooks.tar.gz"
+NOTEBOOK_ARCHIVE_SHA256_TARGET="$CONTINUATION_ROOT/FORMAL_NOTEBOOKS_SHA256SUMS"
 BENCH_CONFIG="因子/algobench/configs/default.yaml"
 
 cd "$SERVER_REPO_PATH"
@@ -181,12 +212,24 @@ if [[ -n "$PRIOR_CONTINUATION_ROOT" ]]; then
   test -f "$PRIOR_CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json"
   test -f "$PRIOR_CONTINUATION_ROOT/INTRADAY_FEASIBILITY_RESUME_RESULT.json"
   test -f "$PRIOR_CONTINUATION_ROOT/logs/formal.log"
-  RESULT_FORMAL_LOG="$PRIOR_CONTINUATION_ROOT/logs/formal.log"
 fi
 test ! -e "$CONTINUATION_ROOT"
 test ! -e "$PERSISTENT_SCRATCH_ROOT"
 test ! -e "$HOT_SCRATCH_ROOT"
+test ! -e "$NOTEBOOK_LOCAL_ROOT"
 test "$(stat -f -c %T /tmp)" = tmpfs
+NOTEBOOK_LOCAL_PARENT="$(dirname "$NOTEBOOK_LOCAL_ROOT")"
+test -d "$NOTEBOOK_LOCAL_PARENT"
+NOTEBOOK_LOCAL_FSTYPE="$(stat -f -c %T "$NOTEBOOK_LOCAL_PARENT")"
+case "$NOTEBOOK_LOCAL_FSTYPE" in
+  fuse*|s3fs) printf '%s\n' 'Notebook local root is object-store FUSE' >&2; exit 1 ;;
+esac
+findmnt -T "$NOTEBOOK_LOCAL_PARENT" -o TARGET,FSTYPE,OPTIONS
+df -hT "$NOTEBOOK_LOCAL_PARENT"
+NOTEBOOK_LOCAL_AVAILABLE_BYTES="$(
+  df --output=avail -B1 "$NOTEBOOK_LOCAL_PARENT" | tail -n 1 | tr -d ' '
+)"
+test "$NOTEBOOK_LOCAL_AVAILABLE_BYTES" -ge 10737418240
 
 mkdir -p \
   "$(dirname "$CONTINUATION_ROOT")" \
@@ -194,11 +237,19 @@ mkdir -p \
 mkdir \
   "$CONTINUATION_ROOT" \
   "$PERSISTENT_SCRATCH_ROOT" \
-  "$HOT_SCRATCH_ROOT"
+  "$HOT_SCRATCH_ROOT" \
+  "$NOTEBOOK_LOCAL_ROOT"
 mkdir -p \
   "$CONTINUATION_ROOT/logs" \
   "$CONTINUATION_ROOT/guards" \
-  "$CONTINUATION_ROOT/evidence/execution_guard"
+  "$CONTINUATION_ROOT/evidence/execution_guard" \
+  "$NOTEBOOK_LOCAL_STAGING_ROOT" \
+  "$NOTEBOOK_LOCAL_CACHE_ROOT" \
+  "$NOTEBOOK_RUNTIME_ROOT/tmp" \
+  "$NOTEBOOK_RUNTIME_ROOT/jupyter" \
+  "$NOTEBOOK_RUNTIME_ROOT/ipython" \
+  "$NOTEBOOK_RUNTIME_ROOT/xdg-cache" \
+  "$NOTEBOOK_RUNTIME_ROOT/matplotlib"
 OWNERSHIP="$CONTINUATION_ID:$EXECUTION_REVISION"
 printf '%s\n' "$OWNERSHIP" \
   > "$CONTINUATION_ROOT/.resume-launcher-owned"
@@ -206,6 +257,17 @@ printf '%s\n' "$OWNERSHIP" \
   > "$PERSISTENT_SCRATCH_ROOT/.resume-launcher-owned"
 printf '%s\n' "$OWNERSHIP" \
   > "$HOT_SCRATCH_ROOT/.resume-launcher-owned"
+printf '%s\n' "$OWNERSHIP" \
+  > "$NOTEBOOK_LOCAL_ROOT/.resume-launcher-owned"
+for diagnostic_path in \
+  "$CONTINUATION_ROOT" \
+  "$PERSISTENT_SCRATCH_ROOT" \
+  "$NOTEBOOK_LOCAL_ROOT"
+do
+  findmnt -T "$diagnostic_path" -o TARGET,FSTYPE,OPTIONS
+  stat -f -c '%T %m' "$diagnostic_path"
+  df -hT "$diagnostic_path"
+done
 cp --no-clobber -- "$0" "$CONTINUATION_ROOT/evidence/launcher.sh"
 sha256sum "$CONTINUATION_ROOT/evidence/launcher.sh" \
   > "$CONTINUATION_ROOT/evidence/launcher.sha256"
@@ -476,43 +538,37 @@ if [[ "$PREPARATION_EXIT_CODE" -eq 0 ]]; then
 fi
 
 if [[ "$BUSINESS_EXIT_CODE" -eq 0 ]]; then
-  BUSINESS_CHECKOUT="$PERSISTENT_SCRATCH_ROOT/business-revision-checkout"
-  BUSINESS_STUDY_CONFIG="$BUSINESS_CHECKOUT/因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v4.yaml"
-  BUSINESS_EVALUATION_CONFIG="$BUSINESS_CHECKOUT/因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
-  BUSINESS_REGISTRY="$BUSINESS_CHECKOUT/PLAN/factor_preregister_2026q2_intraday_feasibility_v4.yaml"
-  COMPATIBILITY_EVIDENCE="$CONTINUATION_ROOT/evidence/formal_study_control_compatibility"
-  SHORT_BUSINESS_REVISION="${BUSINESS_REVISION:0:8}"
+  FORMAL_STUDY_CONFIG="因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v4.yaml"
+  FORMAL_EVALUATION_CONFIG="因子/algobench/configs/formal_evaluation_intraday_2026q2_v1.yaml"
+  FORMAL_REGISTRY="PLAN/factor_preregister_2026q2_intraday_feasibility_v4.yaml"
+  CONTROL_SCRIPT_SHA256="$(
+    sha256sum scripts/formal_study_control.py | awk '{print $1}'
+  )"
+  SHORT_EXECUTION_REVISION="${EXECUTION_REVISION:0:8}"
   NOTEBOOK_START_EPOCH="$(date +%s)"
   set +e
   (
     set -Eeuo pipefail
-    test -d "$BUSINESS_CHECKOUT"
-    test "$(git -C "$BUSINESS_CHECKOUT" rev-parse HEAD)" = \
-      "$BUSINESS_REVISION"
-    test -z "$(git -C "$BUSINESS_CHECKOUT" status --porcelain)"
-    mkdir "$COMPATIBILITY_EVIDENCE"
-    cp -- "$SERVER_REPO_PATH/scripts/formal_study_control.py" \
-      "$BUSINESS_CHECKOUT/scripts/formal_study_control.py"
-    test "$(
-      git -C "$BUSINESS_CHECKOUT" status --porcelain
-    )" = " M scripts/formal_study_control.py"
-    cmp --silent \
-      "$SERVER_REPO_PATH/scripts/formal_study_control.py" \
-      "$BUSINESS_CHECKOUT/scripts/formal_study_control.py"
-    git -C "$BUSINESS_CHECKOUT" diff -- \
-      scripts/formal_study_control.py \
-      > "$COMPATIBILITY_EVIDENCE/formal_study_control.patch"
-    sha256sum \
-      "$SERVER_REPO_PATH/scripts/formal_study_control.py" \
-      "$BUSINESS_CHECKOUT/scripts/formal_study_control.py" \
-      "$COMPATIBILITY_EVIDENCE/formal_study_control.patch" \
-      > "$COMPATIBILITY_EVIDENCE/SHA256SUMS"
+    cd "$SERVER_REPO_PATH"
+    test "$(git rev-parse HEAD)" = "$EXECUTION_REVISION"
+    test -z "$(git status --porcelain)"
+    python scripts/build_intraday_resume_result.py \
+      --source-output "$SOURCE_OUTPUT" \
+      --continuation-root "$CONTINUATION_ROOT" \
+      --business-revision "$BUSINESS_REVISION" \
+      --execution-revision "$EXECUTION_REVISION" \
+      --continuation-id "$CONTINUATION_ID" \
+      --prior-continuation-root "$PRIOR_CONTINUATION_ROOT" \
+      --panel-continuation-root "$PANEL_CONTINUATION_ROOT" \
+      --canonical-panel-output "$CANONICAL_PANEL_EVIDENCE"
 
-    cd "$BUSINESS_CHECKOUT"
     python scripts/formal_study_control.py prepare \
-      --study-config "$BUSINESS_STUDY_CONFIG" \
+      --study-config "$FORMAL_STUDY_CONFIG" \
       --output-root "$SOURCE_OUTPUT/algobench" \
-      --revision "$BUSINESS_REVISION" \
+      --business-revision "$BUSINESS_REVISION" \
+      --execution-revision "$EXECUTION_REVISION" \
+      --control-revision "$EXECUTION_REVISION" \
+      --control-script-sha256 "$CONTROL_SCRIPT_SHA256" \
       --run-dir "$CONTINUATION_ROOT" \
       --start-epoch "$NOTEBOOK_START_EPOCH" \
       --json-output "$PRE_NOTEBOOK_RESULT"
@@ -536,72 +592,38 @@ PY
     export SIRUI_FORMAL_STUDY_RESULT_PATH="$PRE_NOTEBOOK_RESULT"
     export SIRUI_OUTPUT_ROOT="$SOURCE_OUTPUT"
     export SIRUI_SCRATCH_ROOT="$PERSISTENT_SCRATCH_ROOT"
+    export SIRUI_NOTEBOOK_LOCAL_CACHE_ROOT="$NOTEBOOK_LOCAL_CACHE_ROOT"
+    export TMPDIR="$NOTEBOOK_RUNTIME_ROOT/tmp"
+    export JUPYTER_RUNTIME_DIR="$NOTEBOOK_RUNTIME_ROOT/jupyter"
+    export IPYTHONDIR="$NOTEBOOK_RUNTIME_ROOT/ipython"
+    export XDG_CACHE_HOME="$NOTEBOOK_RUNTIME_ROOT/xdg-cache"
+    export MPLCONFIGDIR="$NOTEBOOK_RUNTIME_ROOT/matplotlib"
 
-    guarded_business_prepare() {
-      local name="$1"
-      python -u scripts/run_guarded.py \
-        --name "$name" \
-        --memory-max 100G \
-        --lock-name heavy_task \
-        --manifest-out \
-          "$CONTINUATION_ROOT/guards/$name.manifest_path" \
-        --log "$CONTINUATION_ROOT/logs/$name.log" \
-        --poll-interval 1 \
-        --watchdog-timeout 7200 \
-        --watchdog-check-interval 30 \
-        --watchdog-path "$SOURCE_OUTPUT/algobench" \
-        --watchdog-cpu-progress \
-        --watchdog-cpu-min-delta-seconds 60 \
-        -- \
-          python scripts/formal_study_control.py prepare \
-          --study-config "$BUSINESS_STUDY_CONFIG" \
-          --output-root "$SOURCE_OUTPUT/algobench" \
-          --revision "$BUSINESS_REVISION" \
-          --run-dir "$CONTINUATION_ROOT" \
-          --start-epoch "$NOTEBOOK_START_EPOCH" \
-          --json-output \
-            "$CONTINUATION_ROOT/evidence/$name.prepare.json"
-    }
-
-    for name in \
-      "q2_intraday_handoff_$SHORT_BUSINESS_REVISION" \
-      "q2_observations_open3m_v1_$SHORT_BUSINESS_REVISION" \
-      "q2_theta_open3m_v1_$SHORT_BUSINESS_REVISION" \
-      "q2_baseline_open3m_v1_$SHORT_BUSINESS_REVISION" \
-      "q2_intraday_evaluation_panel_$SHORT_BUSINESS_REVISION" \
-      "q2_intraday_factor_evaluation_$SHORT_BUSINESS_REVISION" \
-      "q2_intraday_validation_$SHORT_BUSINESS_REVISION"
-    do
-      guarded_business_prepare "$name"
-    done
-
-    NOTEBOOK_GUARD_NAME="q2_intraday_notebooks_$SHORT_BUSINESS_REVISION"
+    NOTEBOOK_GUARD_NAME="q2_intraday_notebooks_$SHORT_EXECUTION_REVISION"
+    NOTEBOOK_GUARD_POINTER="$CONTINUATION_ROOT/guards/$NOTEBOOK_GUARD_NAME.manifest_path"
     python -u scripts/run_guarded.py \
       --name "$NOTEBOOK_GUARD_NAME" \
       --memory-max 100G \
       --lock-name heavy_task \
-      --manifest-out \
-        "$CONTINUATION_ROOT/guards/$NOTEBOOK_GUARD_NAME.manifest_path" \
+      --manifest-out "$NOTEBOOK_GUARD_POINTER" \
       --log "$CONTINUATION_ROOT/logs/$NOTEBOOK_GUARD_NAME.log" \
       --poll-interval 1 \
       --watchdog-timeout 7200 \
       --watchdog-check-interval 30 \
-      --watchdog-path "$NOTEBOOK_STAGING_ROOT" \
+      --watchdog-path "$NOTEBOOK_LOCAL_STAGING_ROOT" \
+      --watchdog-path "$NOTEBOOK_LOCAL_CACHE_ROOT" \
       --watchdog-path "$NOTEBOOK_TARGET_ROOT" \
       --watchdog-cpu-progress \
       --watchdog-cpu-min-delta-seconds 60 \
       -- \
         python -u scripts/build_formal_notebooks.py \
-        --registry "$BUSINESS_REGISTRY" \
-        --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
+        --registry "$FORMAL_REGISTRY" \
+        --evaluation-config "$FORMAL_EVALUATION_CONFIG" \
         --execute \
         --output-root "$NOTEBOOK_TARGET_ROOT" \
-        --staging-root "$NOTEBOOK_STAGING_ROOT"
+        --staging-root "$NOTEBOOK_LOCAL_STAGING_ROOT"
 
     test -s "$NOTEBOOK_MANIFEST"
-    test "$(
-      find "$NOTEBOOK_TARGET_ROOT" -name '*.ipynb' -type f | wc -l
-    )" -eq 165
     jq -e '
       (.status == "complete") and
       (.expected == 165) and
@@ -612,13 +634,27 @@ PY
     ' "$NOTEBOOK_MANIFEST" >/dev/null
 
     python scripts/formal_study_control.py complete \
-      --study-config "$BUSINESS_STUDY_CONFIG" \
+      --study-config "$FORMAL_STUDY_CONFIG" \
       --output-root "$SOURCE_OUTPUT/algobench" \
-      --revision "$BUSINESS_REVISION" \
+      --business-revision "$BUSINESS_REVISION" \
+      --execution-revision "$EXECUTION_REVISION" \
+      --control-revision "$EXECUTION_REVISION" \
+      --control-script-sha256 "$CONTROL_SCRIPT_SHA256" \
       --run-dir "$CONTINUATION_ROOT" \
       --start-epoch "$NOTEBOOK_START_EPOCH" \
       --pre-notebook-result "$PRE_NOTEBOOK_RESULT" \
       --notebook-manifest "$NOTEBOOK_MANIFEST" \
+      --canonical-panel-evidence "$CANONICAL_PANEL_EVIDENCE" \
+      --factor-continuation-root "$FACTOR_CONTINUATION_ROOT" \
+      --current-stage-ledger \
+        "$CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json" \
+      --current-guard-pointer "$GUARD_POINTER" \
+      --notebook-guard-pointer "$NOTEBOOK_GUARD_POINTER" \
+      --notebook-local-cache-root "$NOTEBOOK_LOCAL_CACHE_ROOT" \
+      --notebook-archive "$NOTEBOOK_ARCHIVE" \
+      --notebook-archive-target "$NOTEBOOK_ARCHIVE_TARGET" \
+      --notebook-archive-sha256-target \
+        "$NOTEBOOK_ARCHIVE_SHA256_TARGET" \
       --json-output "$FORMAL_STUDY_RESULT"
     jq -e '
       (.status == "complete") and
@@ -627,14 +663,6 @@ PY
       (.validations.notebooks.executed == 165) and
       (.validations.notebooks.failed == 0)
     ' "$FORMAL_STUDY_RESULT" >/dev/null
-
-    tar -czf "$NOTEBOOK_ARCHIVE" \
-      -C "$CONTINUATION_ROOT" notebooks
-    sha256sum "$NOTEBOOK_ARCHIVE" > "$NOTEBOOK_ARCHIVE_SHA256"
-    (
-      cd "$PERSISTENT_SCRATCH_ROOT"
-      sha256sum --check "$(basename "$NOTEBOOK_ARCHIVE_SHA256")"
-    )
   )
   NOTEBOOK_PUBLICATION_EXIT_CODE="$?"
   set -e
@@ -661,12 +689,12 @@ python scripts/build_intraday_resume_result.py \
   --stage-ledger \
     "$CONTINUATION_ROOT/EVALUATION_CONTINUATION_STAGES.json" \
   --guard-pointer "$GUARD_POINTER" \
-  --formal-log "$RESULT_FORMAL_LOG" \
+  --canonical-panel-evidence "$CANONICAL_PANEL_EVIDENCE" \
   --source-output "$SOURCE_OUTPUT" \
   --continuation-root "$CONTINUATION_ROOT" \
   --hot-root "$HOT_SCRATCH_ROOT" \
   --study-config "$STUDY_CONFIG" \
-  --notebook-archive "$NOTEBOOK_ARCHIVE" \
+  --notebook-archive "$NOTEBOOK_ARCHIVE_TARGET" \
   --business-revision "$BUSINESS_REVISION" \
   --execution-revision "$EXECUTION_REVISION" \
   --continuation-id "$CONTINUATION_ID" \
@@ -698,6 +726,9 @@ def render_launcher(contract: ResumeLauncherContract) -> str:
         "STUDY_CONFIG": contract.study_config,
         "TASK17_READINESS": contract.task17_readiness,
         "PRIOR_CONTINUATION_ROOT": contract.prior_continuation_root or "",
+        "PANEL_CONTINUATION_ROOT": contract.panel_continuation_root or "",
+        "FACTOR_CONTINUATION_ROOT": contract.factor_continuation_root or "",
+        "NOTEBOOK_LOCAL_ROOT": contract.notebook_local_root or "",
         "RESUME_FROM_OUTPUT_VALIDATION": (
             1 if contract.resume_from_output_validation else 0
         ),
@@ -739,6 +770,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--study-config", required=True)
     parser.add_argument("--task17-readiness", required=True)
     parser.add_argument("--prior-continuation-root")
+    parser.add_argument("--panel-continuation-root")
+    parser.add_argument("--factor-continuation-root")
+    parser.add_argument("--notebook-local-root", required=True)
     parser.add_argument(
         "--resume-from-output-validation",
         action="store_true",
@@ -763,6 +797,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         study_config=args.study_config,
         task17_readiness=args.task17_readiness,
         prior_continuation_root=args.prior_continuation_root,
+        panel_continuation_root=args.panel_continuation_root,
+        factor_continuation_root=args.factor_continuation_root,
+        notebook_local_root=args.notebook_local_root,
         resume_from_output_validation=args.resume_from_output_validation,
     )
     rendered = render_launcher(contract)

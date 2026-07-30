@@ -556,6 +556,7 @@ prepare_formal_calibration_handoff() {
     SIRUI_LIQUIDITY_MEMBERSHIP_HASH="$liquidity_membership_hash" \
       python -u scripts/build_hist_observations.py \
       --output-root "$ALGOBENCH_ROOT" \
+      --source-output-root "$source_root" \
       --evaluation-config "$BUSINESS_EVALUATION_CONFIG" \
       --window-id open3m_v1 \
       --registry "$BUSINESS_REGISTRY" \

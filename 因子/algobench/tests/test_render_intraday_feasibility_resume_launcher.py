@@ -80,6 +80,11 @@ def _contract(module, **overrides):
             "open3m_task17_readiness_20260729T205312Z_a429f9f9/"
             "TASK17_READINESS.json"
         ),
+        "notebook_local_root": (
+            "/home/wenjie/sirui-notebook-cache/"
+            "open3m_evaluation_full_resume_"
+            "20260730T010203Z_a429f9f9_bbbbbbbb"
+        ),
     }
     values.update(overrides)
     return module.ResumeLauncherContract(**values)
@@ -116,7 +121,7 @@ def test_resume_renderer_is_exact_guarded_and_shell_safe() -> None:
     assert 'test ! -e "$PERSISTENT_SCRATCH_ROOT"' in rendered
     assert 'test ! -e "$HOT_SCRATCH_ROOT"' in rendered
     assert ".resume-launcher-owned" in rendered
-    assert rendered.count("scripts/run_guarded.py") == 3
+    assert rendered.count("scripts/run_guarded.py") == 2
     assert "--memory-max 100G" in rendered
     assert "--lock-name heavy_task" in rendered
     assert "--watchdog-timeout 7200" in rendered
@@ -164,7 +169,7 @@ def test_resume_renderer_audits_before_guard_and_always_finalizes() -> None:
         "scripts/build_formal_notebooks.py",
         guard_index,
     )
-    result_index = rendered.index("scripts/build_intraday_resume_result.py")
+    result_index = rendered.rindex("scripts/build_intraday_resume_result.py")
 
     assert (
         source_index
@@ -187,7 +192,7 @@ def test_resume_renderer_audits_before_guard_and_always_finalizes() -> None:
     assert 'if [[ "$BUSINESS_EXIT_CODE" -ne 0 ]]' in rendered
     assert 'exit "$BUSINESS_EXIT_CODE"' in rendered
     assert 'exit "$FINALIZER_EXIT_CODE"' in rendered
-    assert rendered.count("build_intraday_resume_result.py") == 1
+    assert rendered.count("build_intraday_resume_result.py") == 2
 
 
 def test_resume_renderer_publishes_single_binding_notebooks() -> None:
@@ -213,11 +218,19 @@ def test_resume_renderer_publishes_single_binding_notebooks() -> None:
     assert "formal_evaluation_intraday_2026q2_v1.yaml" in rendered
     assert "--execute" in rendered
     assert '--output-root "$NOTEBOOK_TARGET_ROOT"' in rendered
-    assert '--staging-root "$NOTEBOOK_STAGING_ROOT"' in rendered
+    assert '--staging-root "$NOTEBOOK_LOCAL_STAGING_ROOT"' in rendered
+    assert 'export SIRUI_NOTEBOOK_LOCAL_CACHE_ROOT=' in rendered
+    assert 'export JUPYTER_RUNTIME_DIR=' in rendered
+    assert 'export IPYTHONDIR=' in rendered
+    assert 'export XDG_CACHE_HOME=' in rendered
+    assert 'export MPLCONFIGDIR=' in rendered
     assert '(.executed == 165)' in rendered
     assert '(.failed == 0)' in rendered
     assert "formal_notebooks.tar.gz" in rendered
     assert '--notebook-archive "$NOTEBOOK_ARCHIVE"' in rendered
+    assert '--notebook-archive-target "$NOTEBOOK_ARCHIVE_TARGET"' in rendered
+    assert "guarded_business_prepare" not in rendered
+    assert "formal_study_control.patch" not in rendered
     assert "因子/algobench/research/新factors" not in rendered
 
 
@@ -262,7 +275,8 @@ def test_resume_renderer_supports_factor_only_recovery_chain() -> None:
     assert f"PRIOR_CONTINUATION_ROOT={shlex.quote(prior)}" in rendered
     assert "--resume-from-factor-evaluation" in rendered
     assert "--prior-continuation-root" in rendered
-    assert 'RESULT_FORMAL_LOG="$PRIOR_CONTINUATION_ROOT/logs/formal.log"' in rendered
+    assert "RESULT_FORMAL_LOG" not in rendered
+    assert "CANONICAL_PANEL_EVIDENCE.json" in rendered
     assert "evidence/prior_continuation" in rendered
     assert (
         '"$PRIOR_CONTINUATION_ROOT/RESUME_POST_PANEL_EVIDENCE.json"'
@@ -280,19 +294,22 @@ def test_resume_renderer_supports_validation_only_recovery_chain() -> None:
         _contract(
             module,
             prior_continuation_root=prior,
+            panel_continuation_root=prior + "-panel",
+            factor_continuation_root=prior + "-factor",
             resume_from_output_validation=True,
         )
     )
 
     assert "RESUME_FROM_OUTPUT_VALIDATION=1" in rendered
     assert "--resume-from-output-validation" in rendered
-    assert "formal_study_control_compatibility" in rendered
-    assert "formal_study_control.patch" in rendered
+    assert "--control-script-sha256" in rendered
+    assert "--canonical-panel-evidence" in rendered
+    assert "--factor-continuation-root" in rendered
 
 
 def test_resume_renderer_rejects_validation_recovery_without_prior() -> None:
     module = _module()
-    with pytest.raises(ValueError, match="requires a prior continuation"):
+    with pytest.raises(ValueError, match="output-validation recovery"):
         _contract(
             module,
             resume_from_output_validation=True,
