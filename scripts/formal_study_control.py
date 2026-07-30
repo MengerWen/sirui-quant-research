@@ -590,6 +590,83 @@ def historical_calibration_evidence(
             / window.output_token
         )
         bucket_manifests = sorted(bucket_root.glob("date=*/manifest.json"))
+        day_bucket_source = "target_output"
+        declared_day_bucket_evidence: list[dict[str, object]] = []
+        if not bucket_manifests:
+            runtime_manifest = root / "RUNTIME_BUNDLE.json"
+            if runtime_manifest.is_file():
+                runtime_payload = json.loads(
+                    runtime_manifest.read_text(encoding="utf-8")
+                )
+                declared_days = runtime_payload.get("source_day_manifests")
+                source_root = Path(
+                    str(runtime_payload.get("source_output_root", ""))
+                ).expanduser().resolve()
+                if (
+                    runtime_payload.get("schema_version")
+                    != "formal_response_runtime_bundle_v1"
+                    or runtime_payload.get("status") != "complete"
+                    or runtime_payload.get("contains_derived_day_buckets")
+                    is not False
+                    or runtime_payload.get("copied_source_day_bucket_files")
+                    != 0
+                    or runtime_payload.get("factor_window_id") != window_id
+                    or runtime_payload.get("factor_window_token")
+                    != window.output_token
+                    or runtime_payload.get("required_baseline_kinds")
+                    != list(baseline_kinds)
+                    or runtime_payload.get("source_dates")
+                    != list(expected_dates)
+                    or not isinstance(declared_days, list)
+                    or len(declared_days) != len(expected_dates)
+                    or not source_root.is_dir()
+                ):
+                    raise ValueError(
+                        "runtime-bundle historical day-bucket contract mismatch: "
+                        f"{window_id}"
+                    )
+                selected_kinds = expected_fragments | {"calibration_sufficient"}
+                for day, record in zip(
+                    expected_dates, declared_days, strict=True
+                ):
+                    if not isinstance(record, Mapping):
+                        raise ValueError(
+                            "runtime-bundle historical day-bucket record "
+                            f"is invalid: {day}"
+                        )
+                    expected_path = (
+                        source_root
+                        / "derived_day_buckets"
+                        / "formal_derived_day_buckets_v1"
+                        / window.output_token
+                        / f"date={day}"
+                        / "manifest.json"
+                    ).resolve()
+                    declared_path = Path(
+                        str(record.get("manifest_path", ""))
+                    ).expanduser().resolve()
+                    if (
+                        record.get("date") != day
+                        or declared_path != expected_path
+                        or not declared_path.is_file()
+                        or file_sha256(declared_path)
+                        != record.get("manifest_sha256")
+                        or set(record.get("selected_component_kinds", ()))
+                        != selected_kinds
+                    ):
+                        raise ValueError(
+                            "runtime-bundle historical day-bucket identity "
+                            f"mismatch: {day}"
+                        )
+                    bucket_manifests.append(declared_path)
+                    declared_day_bucket_evidence.append(
+                        {
+                            "date": day,
+                            "path": str(declared_path),
+                            "sha256": file_sha256(declared_path),
+                        }
+                    )
+                day_bucket_source = "runtime_bundle_source_manifests"
         observed_dates = tuple(
             path.parent.name.removeprefix("date=")
             for path in bucket_manifests
@@ -630,6 +707,8 @@ def historical_calibration_evidence(
             "frozen_manifest_sha256": file_sha256(frozen_manifest),
             "baseline_rows": baseline_rows,
             "day_bucket_dates": list(observed_dates),
+            "day_bucket_source": day_bucket_source,
+            "declared_day_bucket_manifests": declared_day_bucket_evidence,
         }
     return {
         "status": "complete",

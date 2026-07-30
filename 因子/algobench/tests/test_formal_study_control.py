@@ -560,6 +560,212 @@ def test_runtime_bundle_handoff_is_verified_without_rewriting_v2(
         )
 
 
+def _write_runtime_bundle_historical_calibration(
+    output_root: Path,
+) -> tuple[Path, list[Path]]:
+    study = load_formal_study(INTRADAY_STUDY_CONFIG)
+    specs = load_formal_evaluation_specs(study.evaluation_config)
+    window = specs.factor_windows["open3m_v1"]
+    included = ("activity",)
+    excluded = ("cancel_intensity", "lifetime", "response_latency")
+    kind_status = baseline_kind_statuses(included)
+
+    observation_root = (
+        output_root
+        / "calibration"
+        / window.window_id
+        / "historical"
+        / "observations"
+    )
+    observation_root.mkdir(parents=True)
+    observation = observation_root / "activity.parquet"
+    pd.DataFrame({"fixture": ["activity"]}).to_parquet(
+        observation, index=False
+    )
+    (observation_root / "MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "status": "complete",
+                "baseline_kinds": list(included),
+                "excluded_baseline_kinds": list(excluded),
+                "baseline_kind_status": kind_status,
+                "tables": {
+                    "activity": {
+                        "path": observation.name,
+                        "row_count": 1,
+                        "sha256": _sha256(observation),
+                    }
+                },
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+
+    frozen_root = (
+        output_root
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / window.output_token
+        / "frozen"
+    )
+    frozen_root.mkdir(parents=True)
+    baseline = frozen_root / "activity.parquet"
+    references = frozen_root / "activity_size_references.parquet"
+    pd.DataFrame({"fallback_level": [1]}).to_parquet(
+        baseline, index=False
+    )
+    pd.DataFrame({"fixture": ["activity"]}).to_parquet(
+        references, index=False
+    )
+    (frozen_root / "MANIFEST.json").write_text(
+        json.dumps(
+            {
+                "status": "complete",
+                "baseline_kinds": list(included),
+                "excluded_baseline_kinds": list(excluded),
+                "baseline_kind_status": kind_status,
+                "tables": {
+                    "activity": {
+                        "baseline_file": baseline.name,
+                        "baseline_sha256": _sha256(baseline),
+                        "baseline_rows": 1,
+                        "size_reference_file": references.name,
+                        "size_reference_sha256": _sha256(references),
+                        "size_reference_rows": 1,
+                    }
+                },
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+
+    dates = [
+        day.date().isoformat()
+        for day in pd.date_range(
+            study.calibration.start, study.calibration.end, freq="D"
+        )
+    ]
+    source_root = output_root.parent / "source-calibration" / "algobench"
+    source_manifests: list[Path] = []
+    declared_days = []
+    for day in dates:
+        manifest = (
+            source_root
+            / "derived_day_buckets"
+            / "formal_derived_day_buckets_v1"
+            / window.output_token
+            / f"date={day}"
+            / "manifest.json"
+        )
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(
+            json.dumps(
+                {
+                    "metadata": {
+                        "kinds": [
+                            "calibration_sufficient",
+                            "gate_calibration_candidates",
+                            "hist_activity_observations",
+                        ],
+                        "entries": {
+                            "calibration_sufficient": {},
+                            "gate_calibration_candidates": {},
+                            "hist_activity_observations": {},
+                        },
+                    }
+                },
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+        source_manifests.append(manifest)
+        declared_days.append(
+            {
+                "date": day,
+                "manifest_path": str(manifest.resolve()),
+                "manifest_sha256": _sha256(manifest),
+                "selected_component_kinds": [
+                    "calibration_sufficient",
+                    "hist_activity_observations",
+                ],
+            }
+        )
+
+    runtime_manifest = output_root / "RUNTIME_BUNDLE.json"
+    runtime_manifest.write_text(
+        json.dumps(
+            {
+                "schema_version": "formal_response_runtime_bundle_v1",
+                "status": "complete",
+                "contains_derived_day_buckets": False,
+                "copied_source_day_bucket_files": 0,
+                "factor_window_id": window.window_id,
+                "factor_window_token": window.output_token,
+                "required_baseline_kinds": list(included),
+                "source_output_root": str(source_root.resolve()),
+                "source_dates": dates,
+                "source_day_manifests": declared_days,
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+    return runtime_manifest, source_manifests
+
+
+def test_runtime_bundle_historical_calibration_uses_declared_source_manifests(
+    tmp_path: Path,
+) -> None:
+    control = _load_control()
+    output_root = tmp_path / "target" / "algobench"
+    _, source_manifests = _write_runtime_bundle_historical_calibration(
+        output_root
+    )
+
+    evidence = control.historical_calibration_evidence(
+        INTRADAY_STUDY_CONFIG,
+        output_root,
+    )
+
+    window = evidence["windows"]["open3m_v1"]
+    assert window["day_bucket_source"] == "runtime_bundle_source_manifests"
+    assert len(window["day_bucket_dates"]) == 5
+    assert len(window["declared_day_bucket_manifests"]) == 5
+
+    original = source_manifests[0].read_text(encoding="utf-8")
+    source_manifests[0].write_text("tampered\n", encoding="utf-8")
+    with pytest.raises(
+        ValueError,
+        match="runtime-bundle historical day-bucket identity mismatch",
+    ):
+        control.historical_calibration_evidence(
+            INTRADAY_STUDY_CONFIG,
+            output_root,
+        )
+
+    source_manifests[0].write_text(original, encoding="utf-8")
+    partial = (
+        output_root
+        / "derived_day_buckets"
+        / "formal_derived_day_buckets_v1"
+        / "win_0930_0933"
+        / "date=2026-03-23"
+        / "manifest.json"
+    )
+    partial.parent.mkdir(parents=True)
+    partial.write_text(original, encoding="utf-8")
+    with pytest.raises(
+        ValueError,
+        match="historical day-bucket date inventory mismatch",
+    ):
+        control.historical_calibration_evidence(
+            INTRADAY_STUDY_CONFIG,
+            output_root,
+        )
+
+
 def _guard_names(revision: str, days: tuple[str, ...]) -> set[str]:
     short = revision[:8]
     names = {
