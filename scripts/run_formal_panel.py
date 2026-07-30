@@ -350,6 +350,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     study = None
+    interval = None
     frozen_calibration_replay = False
     profiler_fields = (
         args.profile_code is not None,
@@ -520,6 +521,11 @@ def main(argv: list[str] | None = None) -> int:
                 "formal_kernel_params_intraday_gate_v3",
                 "formal_kernel_params_intraday_fixed_policy_v1",
             }
+        ),
+        dates=(
+            tuple(str(value) for value in interval["trading_dates"])
+            if interval is not None
+            else None
         ),
     )
     if args.evaluation_ids:

@@ -15,6 +15,10 @@ from typing import Mapping, Sequence
 SCHEMA_VERSION = "formal-intraday-interval-stage-evidence-v1"
 STAGES = (
     "l1_reference",
+    "data_completeness_requested",
+    "data_completeness_accepted",
+    "quote_tick_audit",
+    "panel_readiness",
     "calibration_handoff",
     "panel_seed_import",
     "panel_labels",

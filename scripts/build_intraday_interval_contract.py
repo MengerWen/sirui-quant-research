@@ -65,6 +65,7 @@ def build_contract(
     business_revision: str,
     requested_end: str,
     data_completeness_evidence: str | Path,
+    panel_readiness_evidence: str | Path | None = None,
 ) -> dict[str, object]:
     if business_revision != BUSINESS_REVISION:
         raise ValueError("interval business revision is not the frozen a429 revision")
@@ -87,27 +88,96 @@ def build_contract(
     ):
         raise ValueError("data-completeness evidence is not accepted")
     config = load_config(config_path)
-    dates = tuple(
+    requested_dates = tuple(
+        load_formal_dates(
+            config,
+            start_date=REQUESTED_START,
+            end_date=requested_end,
+        )
+    )
+    data_complete_dates = tuple(
         load_formal_dates(
             config,
             start_date=REQUESTED_START,
             end_date=latest,
         )
     )
-    if not dates or dates[-1] != latest:
+    if not data_complete_dates or data_complete_dates[-1] != latest:
         raise ValueError("latest complete date is absent from accepted L1 calendar")
-    digest = dates_sha256(dates)
+    data_complete_digest = dates_sha256(data_complete_dates)
     if (
-        evidence.get("accepted_trading_dates_sha256") != digest
-        or evidence.get("accepted_trading_date_count") != len(dates)
+        evidence.get("accepted_trading_dates_sha256")
+        != data_complete_digest
+        or evidence.get("accepted_trading_date_count")
+        != len(data_complete_dates)
     ):
         raise ValueError("data-completeness calendar evidence mismatch")
+    readiness_artifact: dict[str, str] | None = None
+    excluded_trading_dates: list[dict[str, object]] = []
+    dates = data_complete_dates
+    if panel_readiness_evidence is not None:
+        readiness_path = (
+            Path(panel_readiness_evidence).expanduser().resolve()
+        )
+        readiness = _load_object(readiness_path)
+        readiness_dates = tuple(
+            str(value)
+            for value in readiness.get("accepted_trading_dates", [])
+        )
+        excluded_trading_dates = list(
+            readiness.get("excluded_trading_dates", [])
+        )
+        excluded_dates = [
+            str(value.get("date", ""))
+            for value in excluded_trading_dates
+            if isinstance(value, Mapping)
+        ]
+        expected_excluded = [
+            day for day in requested_dates if day not in set(readiness_dates)
+        ]
+        if (
+            readiness.get("schema_version")
+            != "intraday-interval-panel-readiness-v1"
+            or readiness.get("status")
+            != "accepted_dates_with_rejections"
+            or readiness.get("requested_start") != REQUESTED_START
+            or readiness.get("requested_end") != requested_end
+            or not readiness_dates
+            or readiness_dates != tuple(
+                day for day in requested_dates if day in set(readiness_dates)
+            )
+            or readiness.get("actual_start") != readiness_dates[0]
+            or readiness.get("latest_panel_ready_date")
+            != readiness_dates[-1]
+            or int(readiness.get("accepted_trading_date_count", -1))
+            != len(readiness_dates)
+            or readiness.get("accepted_trading_dates_sha256")
+            != dates_sha256(readiness_dates)
+            or readiness.get("data_complete_prefix_date_count")
+            != len(data_complete_dates)
+            or readiness.get("data_complete_prefix_dates_sha256")
+            != data_complete_digest
+            or excluded_dates != expected_excluded
+            or readiness.get("formal_gate_modified") is not False
+            or readiness.get("business_semantics_changed") is not False
+        ):
+            raise ValueError("panel-readiness evidence identity mismatch")
+        dates = readiness_dates
+        readiness_artifact = {
+            "path": str(readiness_path),
+            "sha256": sha256_file(readiness_path),
+        }
+    elif data_complete_dates != requested_dates:
+        raise ValueError(
+            "a truncated interval requires panel-readiness evidence"
+        )
+    digest = dates_sha256(dates)
     artifacts = {
         "base_study_config": Path(study_config).resolve(),
         "evaluation_config": Path(evaluation_config).resolve(),
         "registry": Path(registry).resolve(),
     }
-    return {
+    payload = {
         "schema_version": SCHEMA_VERSION,
         "status": "accepted",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -123,8 +193,9 @@ def build_contract(
         "excluded_calendar_dates": calendar_exclusions(
             requested_start=REQUESTED_START,
             requested_end=requested_end,
-            trading_dates=dates,
+            trading_dates=requested_dates,
         ),
+        "excluded_trading_dates": excluded_trading_dates,
         "evaluation_ids": [EVALUATION_ID],
         "factor_window": {
             "window_id": WINDOW_ID,
@@ -146,6 +217,8 @@ def build_contract(
         "data_completeness": {
             "path": str(evidence_path),
             "sha256": sha256_file(evidence_path),
+            "accepted_trading_date_count": len(data_complete_dates),
+            "accepted_trading_dates_sha256": data_complete_digest,
         },
         "business_semantics_changed": False,
         "parameter_recalibration": False,
@@ -154,6 +227,9 @@ def build_contract(
             "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
         ),
     }
+    if readiness_artifact is not None:
+        payload["panel_readiness"] = readiness_artifact
+    return payload
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -165,6 +241,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--requested-end", required=True)
     parser.add_argument("--data-completeness-evidence", type=Path, required=True)
+    parser.add_argument("--panel-readiness-evidence", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -179,6 +256,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         business_revision=args.business_revision,
         requested_end=args.requested_end,
         data_completeness_evidence=args.data_completeness_evidence,
+        panel_readiness_evidence=args.panel_readiness_evidence,
     )
     path = _atomic_write(payload, args.json_output)
     load_interval_contract(

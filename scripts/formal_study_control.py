@@ -2767,6 +2767,26 @@ def _interval_guard_evidence(
         raise ValueError("interval stage evidence stages are missing")
     expected_tokens = {
         "l1_reference": ("scripts/run_l1_fetch.py",),
+        "data_completeness_requested": (
+            "scripts/audit_intraday_interval_completeness.py",
+            "--requested-end",
+            "2026-07-30",
+        ),
+        "data_completeness_accepted": (
+            "scripts/audit_intraday_interval_completeness.py",
+            "--requested-end",
+            str(interval["actual_end"]),
+        ),
+        "quote_tick_audit": (
+            "scripts/audit_intraday_interval_quote_ticks.py",
+            "--end",
+            str(interval["actual_end"]),
+        ),
+        "panel_readiness": (
+            "scripts/audit_intraday_interval_panel_readiness.py",
+            "--accepted-end",
+            str(interval["actual_end"]),
+        ),
         "calibration_handoff": (
             "scripts/import_intraday_interval_runtime_handoff.py",
         ),

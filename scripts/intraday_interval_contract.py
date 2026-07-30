@@ -137,16 +137,65 @@ def load_interval_contract(
     ) != sha256_file(evidence_path):
         raise ValueError("interval data-completeness evidence changed")
     evidence = _load_object(evidence_path)
+    expected_complete_sha = completeness.get(
+        "accepted_trading_dates_sha256", dates_sha256(dates)
+    )
+    expected_complete_count = int(
+        completeness.get("accepted_trading_date_count", len(dates))
+    )
     if (
         evidence.get("schema_version")
         != "intraday-interval-data-completeness-v1"
         or evidence.get("status") != "complete"
         or evidence.get("latest_complete_date") != actual_end
         or evidence.get("accepted_trading_dates_sha256")
-        != dates_sha256(dates)
-        or int(evidence.get("accepted_trading_date_count", -1)) != len(dates)
+        != expected_complete_sha
+        or int(evidence.get("accepted_trading_date_count", -1))
+        != expected_complete_count
     ):
         raise ValueError("interval data-completeness identity mismatch")
+    excluded_trading_dates = payload.get("excluded_trading_dates", [])
+    if not isinstance(excluded_trading_dates, list):
+        raise ValueError("interval excluded trading dates are invalid")
+    readiness_declaration = payload.get("panel_readiness")
+    readiness_payload: dict[str, object] | None = None
+    if excluded_trading_dates:
+        if not isinstance(readiness_declaration, Mapping):
+            raise ValueError("interval panel-readiness evidence is missing")
+        readiness_path = Path(
+            str(readiness_declaration.get("path", ""))
+        ).expanduser().resolve()
+        if not readiness_path.is_file() or readiness_declaration.get(
+            "sha256"
+        ) != sha256_file(readiness_path):
+            raise ValueError("interval panel-readiness evidence changed")
+        readiness_payload = _load_object(readiness_path)
+        if (
+            readiness_payload.get("schema_version")
+            != "intraday-interval-panel-readiness-v1"
+            or readiness_payload.get("status")
+            != "accepted_dates_with_rejections"
+            or readiness_payload.get("requested_start") != REQUESTED_START
+            or readiness_payload.get("requested_end") != requested_end
+            or readiness_payload.get("actual_start") != actual_start
+            or readiness_payload.get("latest_panel_ready_date")
+            != actual_end
+            or readiness_payload.get("accepted_trading_dates")
+            != list(dates)
+            or readiness_payload.get("accepted_trading_dates_sha256")
+            != dates_sha256(dates)
+            or int(
+                readiness_payload.get("accepted_trading_date_count", -1)
+            )
+            != len(dates)
+            or readiness_payload.get("excluded_trading_dates")
+            != excluded_trading_dates
+            or readiness_payload.get("formal_gate_modified") is not False
+            or readiness_payload.get("business_semantics_changed") is not False
+        ):
+            raise ValueError("interval panel-readiness identity mismatch")
+    elif readiness_declaration is not None:
+        raise ValueError("unexpected interval panel-readiness evidence")
     return {
         **payload,
         "path": str(source),
@@ -157,6 +206,14 @@ def load_interval_contract(
             **dict(completeness),
             "payload": evidence,
         },
+        "panel_readiness": (
+            {
+                **dict(readiness_declaration),
+                "payload": readiness_payload,
+            }
+            if isinstance(readiness_declaration, Mapping)
+            else None
+        ),
     }
 
 

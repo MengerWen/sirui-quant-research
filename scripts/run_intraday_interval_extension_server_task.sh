@@ -16,6 +16,7 @@ SOURCE_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_RUN_ID=""
 SOURCE_CALIBRATION_REVISION=""
+PANEL_READY_END=""
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --business-revision) BUSINESS_REVISION="$2"; shift 2 ;;
@@ -31,6 +32,7 @@ while [[ "$#" -gt 0 ]]; do
       SOURCE_CALIBRATION_RUN_ID="$2"; shift 2 ;;
     --source-calibration-revision)
       SOURCE_CALIBRATION_REVISION="$2"; shift 2 ;;
+    --panel-ready-end) PANEL_READY_END="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -45,6 +47,7 @@ done
 : "${SOURCE_CALIBRATION_OUTPUT_ROOT:?}"
 : "${SOURCE_CALIBRATION_RUN_ID:?}"
 : "${SOURCE_CALIBRATION_REVISION:?}"
+: "${PANEL_READY_END:?}"
 
 EXPECTED_BUSINESS_REVISION="a429f9f99b2e5a1475ea39d9529f64003461b423"
 STUDY_CONFIG="因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v4.yaml"
@@ -56,6 +59,9 @@ LOG_ROOT="$CONTINUATION_ROOT/logs"
 EVIDENCE_ROOT="$CONTINUATION_ROOT/evidence"
 RUN_CONFIG="$CONTINUATION_ROOT/interval_bench_config.yaml"
 COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS.json"
+REQUESTED_COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS_REQUESTED.json"
+ACCEPTED_QUOTE_AUDIT="$EVIDENCE_ROOT/QUOTE_TICK_ACCEPTED.json"
+PANEL_READINESS="$EVIDENCE_ROOT/PANEL_READINESS.json"
 INTERVAL_CONTRACT="$CONTINUATION_ROOT/INTERVAL_CONTRACT.json"
 SEED_MANIFEST="$CONTINUATION_ROOT/PANEL_SEED_IMPORT.json"
 PANEL_MANIFEST="$OUTPUT_ROOT/INTERVAL_PANEL_MANIFEST.json"
@@ -183,12 +189,45 @@ python scripts/validate_reference_cache.py \
 jq -e '.passed == true and .generation_count == 1' \
   "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json" >/dev/null
 
-python scripts/audit_intraday_interval_completeness.py \
+guarded data_completeness_requested "$EVIDENCE_ROOT" \
+  python -u scripts/audit_intraday_interval_completeness.py \
   --config "$RUN_CONFIG" \
   --requested-start 2026-01-01 \
   --requested-end 2026-07-30 \
   --tail-dates 5 \
+  --json-output "$REQUESTED_COMPLETENESS"
+[[ "$(jq -r '.latest_complete_date' "$REQUESTED_COMPLETENESS")" = \
+  2026-07-30 ]]
+
+guarded data_completeness_accepted "$EVIDENCE_ROOT" \
+  python -u scripts/audit_intraday_interval_completeness.py \
+  --config "$RUN_CONFIG" \
+  --requested-start 2026-01-01 \
+  --requested-end "$PANEL_READY_END" \
+  --tail-dates 5 \
   --json-output "$COMPLETENESS"
+
+guarded quote_tick_audit "$EVIDENCE_ROOT" \
+  python -u scripts/audit_intraday_interval_quote_ticks.py \
+  --config "$RUN_CONFIG" \
+  --start 2026-01-05 \
+  --end "$PANEL_READY_END" \
+  --json-output "$ACCEPTED_QUOTE_AUDIT"
+jq -e '
+  ((.status == "passed") or
+   (.status == "diagnostic_failures_observed")) and
+  (.formal_gate_modified == false) and
+  (.catalog_modified == false)
+' "$ACCEPTED_QUOTE_AUDIT" >/dev/null
+
+guarded panel_readiness "$EVIDENCE_ROOT" \
+  python -u scripts/audit_intraday_interval_panel_readiness.py \
+  --config "$RUN_CONFIG" \
+  --requested-start 2026-01-01 \
+  --requested-end 2026-07-30 \
+  --accepted-end "$PANEL_READY_END" \
+  --accepted-quote-audit "$ACCEPTED_QUOTE_AUDIT" \
+  --json-output "$PANEL_READINESS"
 python scripts/build_intraday_interval_contract.py \
   --config "$RUN_CONFIG" \
   --study-config "$STUDY_CONFIG" \
@@ -197,11 +236,13 @@ python scripts/build_intraday_interval_contract.py \
   --business-revision "$BUSINESS_REVISION" \
   --requested-end 2026-07-30 \
   --data-completeness-evidence "$COMPLETENESS" \
+  --panel-readiness-evidence "$PANEL_READINESS" \
   --json-output "$INTERVAL_CONTRACT"
 ACTUAL_START="$(jq -r '.actual_start' "$INTERVAL_CONTRACT")"
 ACTUAL_END="$(jq -r '.actual_end' "$INTERVAL_CONTRACT")"
 DATE_COUNT="$(jq -r '.trading_date_count' "$INTERVAL_CONTRACT")"
 [[ "$ACTUAL_START" = 2026-01-05 ]]
+[[ "$ACTUAL_END" = "$PANEL_READY_END" ]]
 [[ "$DATE_COUNT" -ge 124 ]]
 
 python scripts/formal_study_control.py preflight \
@@ -366,6 +407,18 @@ python scripts/build_intraday_interval_stage_evidence.py \
   --interval-contract "$INTERVAL_CONTRACT" \
   --l1-reference-guard "$GUARD_ROOT/l1_reference.manifest_path" \
   --l1-reference-output "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json" \
+  --data-completeness-requested-guard \
+    "$GUARD_ROOT/data_completeness_requested.manifest_path" \
+  --data-completeness-requested-output "$REQUESTED_COMPLETENESS" \
+  --data-completeness-accepted-guard \
+    "$GUARD_ROOT/data_completeness_accepted.manifest_path" \
+  --data-completeness-accepted-output "$COMPLETENESS" \
+  --quote-tick-audit-guard \
+    "$GUARD_ROOT/quote_tick_audit.manifest_path" \
+  --quote-tick-audit-output "$ACCEPTED_QUOTE_AUDIT" \
+  --panel-readiness-guard \
+    "$GUARD_ROOT/panel_readiness.manifest_path" \
+  --panel-readiness-output "$PANEL_READINESS" \
   --calibration-handoff-guard \
     "$GUARD_ROOT/calibration_handoff.manifest_path" \
   --calibration-handoff-output "$OUTPUT_ROOT/CALIBRATION_HANDOFF.json" \

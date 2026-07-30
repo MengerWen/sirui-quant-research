@@ -393,6 +393,266 @@ def test_quote_tick_audit_identifies_only_unresolved_zero_limits():
     ]
 
 
+def test_panel_readiness_binds_accepted_prefix_and_rejected_tail(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "passed",
+                "start": "2026-01-05",
+                "end": "2026-01-06",
+                "date_count": 2,
+                "failed_date_count": 0,
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    dates = ("2026-01-05", "2026-01-06", "2026-01-07")
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(module, "load_formal_dates", lambda *_args, **_kwargs: dates)
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda *_args, **_kwargs: pd.DataFrame(
+            {
+                "date": ["2026-01-07"],
+                "code": ["002898"],
+                "de_listed_date": [""],
+            }
+        ),
+    )
+
+    payload = module.audit(
+        config=config,
+        requested_start="2026-01-01",
+        requested_end="2026-01-07",
+        accepted_end="2026-01-06",
+        accepted_quote_audit=quote,
+        query_runner=lambda _sql: pd.DataFrame(
+            {"order_book_id": ["000001"], "date": ["2026-01-07"]}
+        ),
+    )
+
+    assert payload["latest_panel_ready_date"] == "2026-01-06"
+    assert payload["excluded_trading_date_count"] == 1
+    assert payload["excluded_trading_dates"][0]["unresolved_missing"] == [
+        "002898"
+    ]
+    assert payload["formal_gate_modified"] is False
+    assert payload["business_semantics_changed"] is False
+
+
+def test_panel_readiness_excludes_unresolved_internal_quote_date(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "diagnostic_failures_observed",
+                "start": "2026-01-05",
+                "end": "2026-01-07",
+                "date_count": 3,
+                "failed_date_count": 1,
+                "failed_dates": {
+                    "2026-01-06": {
+                        "failures": ["exemption_unresolved"],
+                        "exemption_unresolved_count": 1,
+                        "unresolved_identities": [
+                            {
+                                "date": "2026-01-06",
+                                "code": "300391",
+                                "zero_columns": "limit_up,limit_down",
+                            }
+                        ],
+                    }
+                },
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    dates = (
+        "2026-01-05",
+        "2026-01-06",
+        "2026-01-07",
+        "2026-01-08",
+    )
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(
+        module, "load_formal_dates", lambda *_args, **_kwargs: dates
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda *_args, **_kwargs: pd.DataFrame(
+            {
+                "date": ["2026-01-08"],
+                "code": ["002898"],
+                "de_listed_date": [""],
+            }
+        ),
+    )
+
+    payload = module.audit(
+        config=config,
+        requested_start="2026-01-01",
+        requested_end="2026-01-08",
+        accepted_end="2026-01-07",
+        accepted_quote_audit=quote,
+        query_runner=lambda _sql: pd.DataFrame(
+            columns=["order_book_id", "date"]
+        ),
+    )
+
+    assert payload["accepted_trading_dates"] == [
+        "2026-01-05",
+        "2026-01-07",
+    ]
+    assert [row["date"] for row in payload["excluded_trading_dates"]] == [
+        "2026-01-06",
+        "2026-01-08",
+    ]
+
+
+def test_interval_contract_binds_panel_readiness_evidence(tmp_path):
+    dates = ["2026-01-05", "2026-01-06"]
+    excluded = [
+        {
+            "date": "2026-01-07",
+            "reason": "formal_panel_target_daily_bar_universe_mismatch",
+            "missing": ["002898"],
+            "resolved_missing": [],
+            "unresolved_missing": ["002898"],
+            "extra": [],
+        }
+    ]
+    completeness = tmp_path / "completeness.json"
+    completeness.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-data-completeness-v1",
+                "status": "complete",
+                "latest_complete_date": dates[-1],
+                "accepted_trading_date_count": len(dates),
+                "accepted_trading_dates_sha256": dates_sha256(dates),
+            }
+        ),
+        encoding="utf-8",
+    )
+    readiness = tmp_path / "readiness.json"
+    readiness.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-panel-readiness-v1",
+                "status": "accepted_dates_with_rejections",
+                "requested_start": "2026-01-01",
+                "requested_end": "2026-01-07",
+                "actual_start": dates[0],
+                "latest_panel_ready_date": dates[-1],
+                "accepted_trading_dates": dates,
+                "accepted_trading_dates_sha256": dates_sha256(dates),
+                "accepted_trading_date_count": len(dates),
+                "data_complete_prefix_date_count": len(dates),
+                "data_complete_prefix_dates_sha256": dates_sha256(dates),
+                "excluded_trading_dates": excluded,
+                "formal_gate_modified": False,
+                "business_semantics_changed": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    contract = tmp_path / "contract.json"
+    contract.write_text(
+        json.dumps(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "accepted",
+                "study_id": STUDY_ID,
+                "business_revision": BUSINESS_REVISION,
+                "requested_start": "2026-01-01",
+                "requested_end": "2026-01-07",
+                "actual_start": dates[0],
+                "actual_end": dates[-1],
+                "trading_date_count": len(dates),
+                "trading_dates": dates,
+                "trading_dates_sha256": dates_sha256(dates),
+                "excluded_calendar_dates": [],
+                "excluded_trading_dates": excluded,
+                "evaluation_ids": [EVALUATION_ID],
+                "factor_window": {
+                    "window_id": WINDOW_ID,
+                    "window_token": WINDOW_TOKEN,
+                },
+                "label_family_id": LABEL_FAMILY_ID,
+                "base_study_config": {
+                    "path": str(STUDY),
+                    "sha256": sha256_file(STUDY),
+                },
+                "evaluation_config": {
+                    "path": str(EVALUATION),
+                    "sha256": sha256_file(EVALUATION),
+                },
+                "registry": {
+                    "path": str(REGISTRY),
+                    "sha256": sha256_file(REGISTRY),
+                },
+                "data_completeness": {
+                    "path": str(completeness),
+                    "sha256": sha256_file(completeness),
+                },
+                "panel_readiness": {
+                    "path": str(readiness),
+                    "sha256": sha256_file(readiness),
+                },
+                "business_semantics_changed": False,
+                "parameter_recalibration": False,
+                "factor_selection": False,
+                "precalibration_period_interpretation": (
+                    "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
+                ),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    payload = load_interval_contract(
+        contract,
+        study_config=STUDY,
+        evaluation_config=EVALUATION,
+        registry=REGISTRY,
+    )
+    assert payload["panel_readiness"]["payload"][
+        "excluded_trading_dates"
+    ] == excluded
+
+    readiness.write_text("{}\n", encoding="utf-8")
+    with pytest.raises(
+        ValueError, match="panel-readiness evidence changed"
+    ):
+        load_interval_contract(
+            contract,
+            study_config=STUDY,
+            evaluation_config=EVALUATION,
+            registry=REGISTRY,
+        )
+
+
 def _guard_manifest(path: Path, revision: str, argv: list[str]) -> Path:
     manifest = path.with_suffix(".json")
     manifest.write_text(
@@ -427,6 +687,30 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
     root.mkdir()
     commands = {
         "l1_reference": ["python", "scripts/run_l1_fetch.py"],
+        "data_completeness_requested": [
+            "python",
+            "scripts/audit_intraday_interval_completeness.py",
+            "--requested-end",
+            "2026-07-30",
+        ],
+        "data_completeness_accepted": [
+            "python",
+            "scripts/audit_intraday_interval_completeness.py",
+            "--requested-end",
+            "2026-07-30",
+        ],
+        "quote_tick_audit": [
+            "python",
+            "scripts/audit_intraday_interval_quote_ticks.py",
+            "--end",
+            "2026-07-30",
+        ],
+        "panel_readiness": [
+            "python",
+            "scripts/audit_intraday_interval_panel_readiness.py",
+            "--accepted-end",
+            "2026-07-30",
+        ],
         "calibration_handoff": [
             "python",
             "scripts/import_intraday_interval_runtime_handoff.py",
