@@ -62,6 +62,7 @@ COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS.json"
 REQUESTED_COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS_REQUESTED.json"
 ACCEPTED_QUOTE_AUDIT="$EVIDENCE_ROOT/QUOTE_TICK_ACCEPTED.json"
 PANEL_READINESS="$EVIDENCE_ROOT/PANEL_READINESS.json"
+SOURCE_HANDOFF="$SOURCE_OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
 INTERVAL_CONTRACT="$CONTINUATION_ROOT/INTERVAL_CONTRACT.json"
 SEED_MANIFEST="$CONTINUATION_ROOT/PANEL_SEED_IMPORT.json"
 PANEL_MANIFEST="$OUTPUT_ROOT/INTERVAL_PANEL_MANIFEST.json"
@@ -102,6 +103,11 @@ done
 [[ ! -e "$LOCAL_ROOT" ]]
 [[ -d "$SOURCE_OUTPUT_ROOT" ]]
 [[ -d "$SOURCE_CALIBRATION_OUTPUT_ROOT" ]]
+[[ -s "$SOURCE_HANDOFF" ]]
+SOURCE_RUNTIME_BUNDLE="$(jq -er '.imports.runtime_bundle' "$SOURCE_HANDOFF")"
+[[ "$SOURCE_RUNTIME_BUNDLE" = /* ]]
+FROZEN_HIST_BASELINE_MANIFEST="$SOURCE_RUNTIME_BUNDLE/hist_baselines/hist_baseline_v1/win_0930_0933/frozen/MANIFEST.json"
+[[ -s "$FROZEN_HIST_BASELINE_MANIFEST" ]]
 
 mkdir -p "$OUTPUT_ROOT" "$GUARD_ROOT" "$LOG_ROOT" "$EVIDENCE_ROOT" "$LOCAL_ROOT"
 printf '%s\n' "$RUN_ID" > "$CONTINUATION_ROOT/.interval-run-owned"
@@ -230,6 +236,8 @@ guarded panel_readiness "$EVIDENCE_ROOT" \
   --requested-end 2026-07-30 \
   --accepted-end "$PANEL_READY_END" \
   --accepted-quote-audit "$ACCEPTED_QUOTE_AUDIT" \
+  --frozen-historical-baseline-manifest \
+    "$FROZEN_HIST_BASELINE_MANIFEST" \
   --json-output "$PANEL_READINESS"
 python scripts/build_intraday_interval_contract.py \
   --config "$RUN_CONFIG" \
@@ -244,9 +252,13 @@ python scripts/build_intraday_interval_contract.py \
 ACTUAL_START="$(jq -r '.actual_start' "$INTERVAL_CONTRACT")"
 ACTUAL_END="$(jq -r '.actual_end' "$INTERVAL_CONTRACT")"
 DATE_COUNT="$(jq -r '.trading_date_count' "$INTERVAL_CONTRACT")"
-[[ "$ACTUAL_START" = 2026-01-05 ]]
+BASELINE_STRICT_PRIOR_CUTOFF="$(
+  jq -r '.frozen_historical_baseline.activity.strict_prior_cutoff' \
+    "$PANEL_READINESS"
+)"
+[[ "$ACTUAL_START" > "$BASELINE_STRICT_PRIOR_CUTOFF" ]]
 [[ "$ACTUAL_END" = "$PANEL_READY_END" ]]
-[[ "$DATE_COUNT" -ge 124 ]]
+[[ "$DATE_COUNT" -ge 60 ]]
 
 python scripts/formal_study_control.py preflight \
   --study-config "$STUDY_CONFIG" \
@@ -343,6 +355,7 @@ guarded interval_report "$REPORT_ROOT" \
   python -u scripts/build_intraday_interval_report.py \
     --output-root "$OUTPUT_ROOT" \
     --report-root "$REPORT_ROOT" \
+    --interval-contract "$INTERVAL_CONTRACT" \
     --json-output "$INTERVAL_REPORT"
 
 guarded output_validation "$OUTPUT_ROOT" \

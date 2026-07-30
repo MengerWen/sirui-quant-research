@@ -29,8 +29,9 @@ from algobench.formal_reference import (  # noqa: E402
 from intraday_interval_contract import dates_sha256  # noqa: E402
 
 
-SCHEMA_VERSION = "intraday-interval-panel-readiness-v1"
+SCHEMA_VERSION = "intraday-interval-panel-readiness-v2"
 QUOTE_AUDIT_SCHEMA_VERSION = "intraday-interval-quote-tick-audit-v1"
+HIST_BASELINE_SCHEMA_VERSION = "hist_baseline_v1"
 
 
 def _sha256(path: Path) -> str:
@@ -52,6 +53,88 @@ def _canonical_code(values: pd.Series) -> pd.Series:
     return values.astype(str).str.split(".", n=1).str[0].str.zfill(6)
 
 
+def _load_frozen_historical_baseline(
+    manifest_path: Path,
+) -> dict[str, object]:
+    manifest = _load_object(manifest_path)
+    tables = manifest.get("tables")
+    activity = tables.get("activity") if isinstance(tables, Mapping) else None
+    version_dates = (
+        activity.get("version_dates")
+        if isinstance(activity, Mapping)
+        else None
+    )
+    if (
+        manifest.get("schema_version") != HIST_BASELINE_SCHEMA_VERSION
+        or manifest.get("status") != "complete"
+        or manifest.get("strict_prior_day") is not True
+        or manifest.get("lookup_mode") != "calibration_frozen_lookup_v1"
+        or not isinstance(version_dates, list)
+        or not version_dates
+        or any(
+            not isinstance(value, str)
+            or len(value) != 10
+            or datetime.strptime(value, "%Y-%m-%d").date().isoformat()
+            != value
+            for value in version_dates
+        )
+        or int(activity.get("baseline_rows", -1)) <= 0
+    ):
+        raise ValueError("frozen historical-baseline identity mismatch")
+    baseline_name = str(activity.get("baseline_file", ""))
+    baseline_path = (manifest_path.parent / baseline_name).resolve()
+    if (
+        not baseline_name
+        or baseline_path.parent != manifest_path.parent
+        or not baseline_path.is_file()
+        or activity.get("baseline_sha256") != _sha256(baseline_path)
+    ):
+        raise ValueError("frozen historical-baseline activity file changed")
+    cutoff = max(version_dates)
+    return {
+        "manifest": {
+            "path": str(manifest_path),
+            "sha256": _sha256(manifest_path),
+        },
+        "activity": {
+            "path": str(baseline_path),
+            "sha256": _sha256(baseline_path),
+            "rows": int(activity.get("baseline_rows", -1)),
+            "version_dates": sorted(set(version_dates)),
+            "strict_prior_cutoff": cutoff,
+        },
+        "bundle_hash": str(manifest.get("bundle_hash", "")),
+        "lookup_mode": "calibration_frozen_lookup_v1",
+        "strict_prior_day": True,
+    }
+
+
+def _merge_failures(
+    failures: Sequence[Mapping[str, object]],
+) -> list[dict[str, object]]:
+    merged: dict[str, dict[str, object]] = {}
+    for declaration in failures:
+        day = str(declaration.get("date", ""))
+        if not day:
+            raise ValueError("panel-readiness failure date is missing")
+        incoming = dict(declaration)
+        existing = merged.get(day)
+        if existing is None:
+            merged[day] = incoming
+            continue
+        additional = existing.setdefault("additional_failures", [])
+        if not isinstance(additional, list):
+            raise ValueError("panel-readiness additional failures are invalid")
+        additional.append(
+            {
+                key: value
+                for key, value in incoming.items()
+                if key != "date"
+            }
+        )
+    return [merged[day] for day in sorted(merged)]
+
+
 def audit(
     *,
     config: str | Path,
@@ -59,11 +142,18 @@ def audit(
     requested_end: str,
     accepted_end: str,
     accepted_quote_audit: str | Path,
+    frozen_historical_baseline_manifest: str | Path,
     query_runner=None,
 ) -> dict[str, object]:
     config_path = Path(config).expanduser().resolve()
     quote_path = Path(accepted_quote_audit).expanduser().resolve()
+    baseline_manifest_path = (
+        Path(frozen_historical_baseline_manifest).expanduser().resolve()
+    )
     quote = _load_object(quote_path)
+    frozen_baseline = _load_frozen_historical_baseline(
+        baseline_manifest_path
+    )
     cfg = load_config(config_path)
     dates = tuple(
         load_formal_dates(
@@ -116,6 +206,19 @@ def audit(
                 "unresolved_identities": unresolved,
             }
         )
+    baseline_cutoff = str(
+        frozen_baseline["activity"]["strict_prior_cutoff"]
+    )
+    baseline_failures = [
+        {
+            "date": day,
+            "reason": "frozen_historical_baseline_not_strictly_prior",
+            "strict_prior_cutoff": baseline_cutoff,
+            "constraint": "version_date < current_date",
+        }
+        for day in data_complete_prefix
+        if day <= baseline_cutoff
+    ]
 
     universe = load_formal_universe(cfg, rejected_tail)
     days = universe.copy()
@@ -183,14 +286,13 @@ def audit(
                 "extra": extra,
             }
         )
-    excluded_dates = {
-        str(value["date"]) for value in (*prefix_failures, *tail_failures)
-    }
-    accepted = tuple(day for day in dates if day not in excluded_dates)
-    failures = sorted(
-        [*prefix_failures, *tail_failures],
-        key=lambda value: str(value["date"]),
+    failures = _merge_failures(
+        [*prefix_failures, *baseline_failures, *tail_failures]
     )
+    excluded_dates = {str(value["date"]) for value in failures}
+    accepted = tuple(day for day in dates if day not in excluded_dates)
+    if not accepted or accepted[0] <= baseline_cutoff:
+        raise ValueError("no causally valid interval remains after baseline gate")
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -213,6 +315,7 @@ def audit(
             "path": str(quote_path),
             "sha256": _sha256(quote_path),
         },
+        "frozen_historical_baseline": frozen_baseline,
         "config": {
             "path": str(config_path),
             "sha256": _sha256(config_path),
@@ -247,6 +350,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--requested-end", required=True)
     parser.add_argument("--accepted-end", required=True)
     parser.add_argument("--accepted-quote-audit", type=Path, required=True)
+    parser.add_argument(
+        "--frozen-historical-baseline-manifest",
+        type=Path,
+        required=True,
+    )
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -259,6 +367,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         requested_end=args.requested_end,
         accepted_end=args.accepted_end,
         accepted_quote_audit=args.accepted_quote_audit,
+        frozen_historical_baseline_manifest=(
+            args.frozen_historical_baseline_manifest
+        ),
     )
     _write(payload, args.json_output)
     print(

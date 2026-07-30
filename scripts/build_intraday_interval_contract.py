@@ -137,7 +137,7 @@ def build_contract(
         ]
         if (
             readiness.get("schema_version")
-            != "intraday-interval-panel-readiness-v1"
+            != "intraday-interval-panel-readiness-v2"
             or readiness.get("status")
             != "accepted_dates_with_rejections"
             or readiness.get("requested_start") != REQUESTED_START

@@ -116,6 +116,39 @@ def _write_contract(tmp_path: Path) -> tuple[Path, Path]:
     return contract, completeness
 
 
+def _write_frozen_historical_baseline(
+    tmp_path: Path,
+    *,
+    version_dates: list[str],
+) -> Path:
+    root = tmp_path / "frozen-historical-baseline"
+    root.mkdir()
+    activity = root / "activity.parquet"
+    activity.write_bytes(b"immutable frozen activity baseline\n")
+    manifest = root / "MANIFEST.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema_version": "hist_baseline_v1",
+                "status": "complete",
+                "strict_prior_day": True,
+                "lookup_mode": "calibration_frozen_lookup_v1",
+                "bundle_hash": "bundle-sha",
+                "tables": {
+                    "activity": {
+                        "baseline_file": activity.name,
+                        "baseline_rows": 3,
+                        "baseline_sha256": sha256_file(activity),
+                        "version_dates": version_dates,
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return manifest
+
+
 def test_interval_contract_binds_only_dates_and_frozen_artifacts(tmp_path):
     contract, _ = _write_contract(tmp_path)
 
@@ -222,6 +255,12 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     assert '--evaluation-config "$EVALUATION_CONFIG"' in text
     assert '--registry "$REGISTRY"' in text
     assert '--frozen-parameters-root "$FROZEN_PARAMETERS_ROOT"' in text
+    assert (
+        "--frozen-historical-baseline-manifest" in text
+    )
+    assert (
+        '"$ACTUAL_START" > "$BASELINE_STRICT_PRIOR_CUTOFF"' in text
+    )
 
 
 def _write_frozen_liquidity(
@@ -586,6 +625,10 @@ def test_panel_readiness_binds_accepted_prefix_and_rejected_tail(
     module = _load_script("audit_intraday_interval_panel_readiness")
     config = tmp_path / "config.yaml"
     config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
     quote = tmp_path / "quote.json"
     quote.write_text(
         json.dumps(
@@ -623,6 +666,7 @@ def test_panel_readiness_binds_accepted_prefix_and_rejected_tail(
         requested_end="2026-01-07",
         accepted_end="2026-01-06",
         accepted_quote_audit=quote,
+        frozen_historical_baseline_manifest=baseline,
         query_runner=lambda _sql: pd.DataFrame(
             {"order_book_id": ["000001"], "date": ["2026-01-07"]}
         ),
@@ -644,6 +688,10 @@ def test_panel_readiness_excludes_unresolved_internal_quote_date(
     module = _load_script("audit_intraday_interval_panel_readiness")
     config = tmp_path / "config.yaml"
     config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
     quote = tmp_path / "quote.json"
     quote.write_text(
         json.dumps(
@@ -701,6 +749,7 @@ def test_panel_readiness_excludes_unresolved_internal_quote_date(
         requested_end="2026-01-08",
         accepted_end="2026-01-07",
         accepted_quote_audit=quote,
+        frozen_historical_baseline_manifest=baseline,
         query_runner=lambda _sql: pd.DataFrame(
             columns=["order_book_id", "date"]
         ),
@@ -714,6 +763,158 @@ def test_panel_readiness_excludes_unresolved_internal_quote_date(
         "2026-01-06",
         "2026-01-08",
     ]
+
+
+def test_panel_readiness_excludes_noncausal_frozen_baseline_dates(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-05", "2026-01-06"],
+    )
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "passed",
+                "start": "2026-01-05",
+                "end": "2026-01-07",
+                "date_count": 3,
+                "failed_date_count": 0,
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    dates = (
+        "2026-01-05",
+        "2026-01-06",
+        "2026-01-07",
+        "2026-01-08",
+    )
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(
+        module, "load_formal_dates", lambda *_args, **_kwargs: dates
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda *_args, **_kwargs: pd.DataFrame(
+            {
+                "date": ["2026-01-08"],
+                "code": ["002898"],
+                "de_listed_date": [""],
+            }
+        ),
+    )
+
+    payload = module.audit(
+        config=config,
+        requested_start="2026-01-01",
+        requested_end="2026-01-08",
+        accepted_end="2026-01-07",
+        accepted_quote_audit=quote,
+        frozen_historical_baseline_manifest=baseline,
+        query_runner=lambda _sql: pd.DataFrame(
+            columns=["order_book_id", "date"]
+        ),
+    )
+
+    assert payload["schema_version"] == (
+        "intraday-interval-panel-readiness-v2"
+    )
+    assert payload["actual_start"] == "2026-01-07"
+    assert payload["accepted_trading_dates"] == ["2026-01-07"]
+    assert [
+        (row["date"], row["reason"])
+        for row in payload["excluded_trading_dates"]
+    ] == [
+        (
+            "2026-01-05",
+            "frozen_historical_baseline_not_strictly_prior",
+        ),
+        (
+            "2026-01-06",
+            "frozen_historical_baseline_not_strictly_prior",
+        ),
+        (
+            "2026-01-08",
+            "formal_panel_target_daily_bar_universe_mismatch",
+        ),
+    ]
+    assert payload["frozen_historical_baseline"]["activity"][
+        "strict_prior_cutoff"
+    ] == "2026-01-06"
+    assert payload["frozen_historical_baseline"]["manifest"][
+        "sha256"
+    ] == sha256_file(baseline)
+
+
+def test_panel_readiness_rejects_changed_frozen_baseline_file(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
+    (baseline.parent / "activity.parquet").write_bytes(b"changed\n")
+
+    with pytest.raises(
+        ValueError,
+        match="frozen historical-baseline activity file changed",
+    ):
+        module._load_frozen_historical_baseline(baseline)
+
+
+def test_monthly_report_keeps_explicit_excluded_months():
+    module = _load_script("build_intraday_interval_report")
+    rows = module._monthly_factor_rows(
+        record_id="factor_001",
+        daily=pd.DataFrame(
+            {
+                "date": ["2026-03-30", "2026-03-31"],
+                "rank_ic": [0.1, -0.05],
+                "n": [100, 90],
+            }
+        ),
+        expected_months=["2026-01", "2026-02", "2026-03"],
+        exclusions=[
+            {
+                "date": "2026-01-05",
+                "reason": (
+                    "frozen_historical_baseline_not_strictly_prior"
+                ),
+            },
+            {
+                "date": "2026-02-02",
+                "reason": (
+                    "frozen_historical_baseline_not_strictly_prior"
+                ),
+            },
+        ],
+    )
+
+    assert [row["month"] for row in rows] == [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+    ]
+    assert rows[0]["availability_state"] == (
+        "excluded_by_interval_contract"
+    )
+    assert rows[0]["trading_days"] == 0
+    assert pd.isna(rows[0]["mean_rank_ic"])
+    assert rows[2]["availability_state"] == "evaluated"
+    assert rows[2]["valid_stock_days"] == 190
+    assert rows[2]["mean_rank_ic"] == pytest.approx(0.025)
 
 
 def test_interval_contract_binds_panel_readiness_evidence(tmp_path):
@@ -745,7 +946,7 @@ def test_interval_contract_binds_panel_readiness_evidence(tmp_path):
     readiness.write_text(
         json.dumps(
             {
-                "schema_version": "intraday-interval-panel-readiness-v1",
+                "schema_version": "intraday-interval-panel-readiness-v2",
                 "status": "accepted_dates_with_rejections",
                 "requested_start": "2026-01-01",
                 "requested_end": "2026-01-07",
@@ -896,6 +1097,8 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "scripts/audit_intraday_interval_panel_readiness.py",
             "--accepted-end",
             "2026-07-30",
+            "--frozen-historical-baseline-manifest",
+            "baseline.json",
         ],
         "calibration_handoff": [
             "python",
@@ -931,6 +1134,8 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         "interval_report": [
             "python",
             "scripts/build_intraday_interval_report.py",
+            "--interval-contract",
+            "contract.json",
         ],
         "output_validation": [
             "python",

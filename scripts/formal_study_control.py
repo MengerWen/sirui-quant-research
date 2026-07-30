@@ -3141,6 +3141,7 @@ def _interval_guard_evidence(
             "scripts/audit_intraday_interval_panel_readiness.py",
             "--accepted-end",
             str(interval["actual_end"]),
+            "--frozen-historical-baseline-manifest",
         ),
         "calibration_handoff": (
             "scripts/import_intraday_interval_runtime_handoff.py",
@@ -3160,6 +3161,7 @@ def _interval_guard_evidence(
         ),
         "interval_report": (
             "scripts/build_intraday_interval_report.py",
+            "--interval-contract",
         ),
         "output_validation": (
             "scripts/validate_intraday_study_outputs.py",

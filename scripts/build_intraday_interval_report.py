@@ -58,13 +58,137 @@ def _read_declared(
     return frame
 
 
+def _exclusion_reasons(
+    exclusions: Sequence[Mapping[str, object]],
+    month: str,
+) -> list[str]:
+    reasons: set[str] = set()
+    for declaration in exclusions:
+        if not str(declaration.get("date", "")).startswith(f"{month}-"):
+            continue
+        reason = str(declaration.get("reason", ""))
+        if reason:
+            reasons.add(reason)
+        additional = declaration.get("additional_failures", [])
+        if isinstance(additional, list):
+            reasons.update(
+                str(value.get("reason", ""))
+                for value in additional
+                if isinstance(value, Mapping) and value.get("reason")
+            )
+    return sorted(reasons)
+
+
+def _monthly_factor_rows(
+    *,
+    record_id: str,
+    daily: pd.DataFrame,
+    expected_months: Sequence[str],
+    exclusions: Sequence[Mapping[str, object]],
+) -> list[dict[str, object]]:
+    values_by_month = daily.copy()
+    values_by_month["date"] = pd.to_datetime(
+        values_by_month["date"], errors="raise"
+    )
+    values_by_month["month"] = (
+        values_by_month["date"].dt.to_period("M").astype(str)
+    )
+    grouped = {
+        str(month): values
+        for month, values in values_by_month.groupby("month", sort=True)
+    }
+    rows: list[dict[str, object]] = []
+    for month in expected_months:
+        values = grouped.get(month)
+        exclusion_count = sum(
+            str(value.get("date", "")).startswith(f"{month}-")
+            for value in exclusions
+            if isinstance(value, Mapping)
+        )
+        exclusion_reasons = "|".join(
+            _exclusion_reasons(exclusions, month)
+        )
+        if values is None:
+            rows.append(
+                {
+                    "record_id": record_id,
+                    "month": month,
+                    "availability_state": "excluded_by_interval_contract",
+                    "excluded_trading_date_count": exclusion_count,
+                    "excluded_reasons": exclusion_reasons,
+                    "trading_days": 0,
+                    "valid_ic_days": 0,
+                    "valid_stock_days": 0,
+                    "mean_rank_ic": float("nan"),
+                    "rank_ic_std": float("nan"),
+                    "newey_west_t": float("nan"),
+                    "cumulative_rank_ic": float("nan"),
+                    "positive_rank_ic_days": 0,
+                    "negative_rank_ic_days": 0,
+                    "positive_rank_ic_share": float("nan"),
+                }
+            )
+            continue
+        ic = pd.to_numeric(values["rank_ic"], errors="coerce")
+        valid_ic = ic.dropna()
+        rows.append(
+            {
+                "record_id": record_id,
+                "month": month,
+                "availability_state": "evaluated",
+                "excluded_trading_date_count": exclusion_count,
+                "excluded_reasons": exclusion_reasons,
+                "trading_days": int(len(values)),
+                "valid_ic_days": int(ic.notna().sum()),
+                "valid_stock_days": int(
+                    pd.to_numeric(values["n"], errors="raise").sum()
+                ),
+                "mean_rank_ic": float(ic.mean()),
+                "rank_ic_std": float(ic.std(ddof=1)),
+                "newey_west_t": _nw_tstat(ic),
+                "cumulative_rank_ic": float(ic.sum()),
+                "positive_rank_ic_days": int((valid_ic > 0).sum()),
+                "negative_rank_ic_days": int((valid_ic < 0).sum()),
+                "positive_rank_ic_share": (
+                    float((valid_ic > 0).mean())
+                    if len(valid_ic)
+                    else float("nan")
+                ),
+            }
+        )
+    return rows
+
+
 def build_report(
     *,
     output_root: str | Path,
     report_root: str | Path,
+    interval_contract: str | Path,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     target = Path(report_root).expanduser().resolve()
+    contract_path = Path(interval_contract).expanduser().resolve()
+    contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    trading_dates = contract.get("trading_dates")
+    exclusions = contract.get("excluded_trading_dates")
+    if (
+        contract.get("schema_version")
+        != "formal-intraday-interval-extension-v1"
+        or contract.get("status") != "accepted"
+        or contract.get("evaluation_ids") != [EVALUATION_ID]
+        or not isinstance(trading_dates, list)
+        or not trading_dates
+        or not isinstance(exclusions, list)
+    ):
+        raise ValueError("formal interval contract is incomplete")
+    expected_months = [
+        str(value)
+        for value in pd.period_range(
+            start=str(contract["requested_start"]),
+            end=str(contract["requested_end"]),
+            freq="M",
+        )
+    ]
     target.mkdir(parents=True, exist_ok=False)
     evaluation_root = (
         root / "evaluations" / f"evaluation={EVALUATION_ID}"
@@ -78,6 +202,8 @@ def build_report(
         or manifest.get("failed_factors") != 0
         or not isinstance(bundles, Mapping)
         or len(bundles) != 165
+        or manifest.get("date_range", {}).get("observed_days")
+        != trading_dates
     ):
         raise ValueError("formal interval evaluation manifest is incomplete")
     all_rows: list[dict[str, object]] = []
@@ -109,7 +235,6 @@ def build_report(
             else float("nan")
         )
         daily = daily.copy()
-        daily["date"] = pd.to_datetime(daily["date"], errors="raise")
         rank_ic = pd.to_numeric(daily["rank_ic"], errors="coerce")
         valid_rank_ic = rank_ic.dropna()
         summary_row = summary.iloc[0]
@@ -136,37 +261,21 @@ def build_report(
                 "bin_count": len(bins),
             }
         )
-        daily["month"] = daily["date"].dt.to_period("M").astype(str)
-        for month, values in daily.groupby("month", sort=True):
-            ic = pd.to_numeric(values["rank_ic"], errors="coerce")
-            valid_ic = ic.dropna()
-            monthly_rows.append(
-                {
-                    "record_id": record_id,
-                    "month": month,
-                    "trading_days": int(len(values)),
-                    "valid_ic_days": int(ic.notna().sum()),
-                    "valid_stock_days": int(
-                        pd.to_numeric(values["n"], errors="raise").sum()
-                    ),
-                    "mean_rank_ic": float(ic.mean()),
-                    "rank_ic_std": float(ic.std(ddof=1)),
-                    "newey_west_t": _nw_tstat(ic),
-                    "cumulative_rank_ic": float(ic.sum()),
-                    "positive_rank_ic_days": int((valid_ic > 0).sum()),
-                    "negative_rank_ic_days": int((valid_ic < 0).sum()),
-                    "positive_rank_ic_share": (
-                        float((valid_ic > 0).mean())
-                        if len(valid_ic)
-                        else float("nan")
-                    ),
-                }
+        monthly_rows.extend(
+            _monthly_factor_rows(
+                record_id=record_id,
+                daily=daily,
+                expected_months=expected_months,
+                exclusions=exclusions,
             )
+        )
     all_period = pd.DataFrame(all_rows).sort_values("record_id")
     monthly = pd.DataFrame(monthly_rows).sort_values(["month", "record_id"])
-    if len(all_period) != 165 or set(monthly["month"]) != {
-        f"2026-{month:02d}" for month in range(1, 8)
-    }:
+    if (
+        len(all_period) != 165
+        or len(monthly) != 165 * len(expected_months)
+        or set(monthly["month"]) != set(expected_months)
+    ):
         raise ValueError("formal interval report inventory mismatch")
     all_csv = target / "ALL_PERIOD_FACTOR_METRICS.csv"
     all_parquet = target / "ALL_PERIOD_FACTOR_METRICS.parquet"
@@ -211,6 +320,10 @@ def build_report(
             "path": str(manifest_path),
             "sha256": _sha256(manifest_path),
         },
+        "interval_contract": {
+            "path": str(contract_path),
+            "sha256": _sha256(contract_path),
+        },
         "factor_count": len(all_period),
         "monthly_row_count": len(monthly),
         "months": sorted(monthly["month"].unique()),
@@ -247,6 +360,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--report-root", type=Path, required=True)
+    parser.add_argument("--interval-contract", type=Path, required=True)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -256,6 +370,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     payload = build_report(
         output_root=args.output_root,
         report_root=args.report_root,
+        interval_contract=args.interval_contract,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
