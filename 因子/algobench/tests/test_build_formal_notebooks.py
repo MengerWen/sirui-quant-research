@@ -398,6 +398,7 @@ def test_execute_stages_then_publishes_complete_manifest(
     tmp_path, monkeypatch
 ) -> None:
     module = _load_module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
     registry = _registry(tmp_path / "registry.yaml")
     formal_output, revision = _set_execution_context(module, tmp_path, monkeypatch)
     monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)
@@ -436,6 +437,7 @@ def test_kernel_failure_leaves_target_directory_unchanged(
     tmp_path, monkeypatch
 ) -> None:
     module = _load_module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
     registry = _registry(tmp_path / "registry.yaml")
     _set_execution_context(module, tmp_path, monkeypatch)
     target = tmp_path / "published"
@@ -468,6 +470,7 @@ def test_existing_target_fails_closed_without_overwrite(
     tmp_path, monkeypatch
 ) -> None:
     module = _load_module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
     registry = _registry(tmp_path / "registry.yaml")
     _set_execution_context(module, tmp_path, monkeypatch)
     target = tmp_path / "published"
@@ -493,6 +496,7 @@ def test_exdev_moves_to_cache_then_publishes_manifest_last(
     tmp_path, monkeypatch
 ) -> None:
     module = _load_module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
     registry = _registry(tmp_path / "registry.yaml")
     _set_execution_context(module, tmp_path, monkeypatch)
     monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)
@@ -527,6 +531,7 @@ def test_partial_publication_never_commits_complete_manifest(
     tmp_path, monkeypatch
 ) -> None:
     module = _load_module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
     registry = _registry(tmp_path / "registry.yaml")
     _set_execution_context(module, tmp_path, monkeypatch)
     monkeypatch.setattr(module, "NotebookClient", _SuccessfulNotebookClient)

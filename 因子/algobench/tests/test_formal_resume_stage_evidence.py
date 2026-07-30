@@ -437,8 +437,10 @@ def test_control_provenance_binds_actual_script_and_rejects_dirty_checkout(
 
 def test_archive_is_built_from_local_cache_and_published_with_sha256(
     tmp_path: Path,
+    monkeypatch,
 ) -> None:
     module = _module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
     cache = tmp_path / "cache"
     target_root = tmp_path / "official"
     cache.mkdir()
