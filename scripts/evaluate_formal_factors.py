@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -74,6 +75,7 @@ def evaluate_all_bindings(
     groups: int = 40,
     plots: bool = False,
     business_revision: str | None = None,
+    execution_revision: str | None = None,
 ) -> tuple[Path, ...]:
     specs = load_formal_evaluation_specs(evaluation_config)
     evaluation_ids = tuple(item.evaluation_id for item in specs.evaluations)
@@ -84,11 +86,11 @@ def evaluate_all_bindings(
         )
     checkout_revision = _git_revision()
     revision = business_revision or checkout_revision
-    if revision != checkout_revision:
-        raise ValueError(
-            "business revision does not match evaluator checkout: "
-            f"{revision} != {checkout_revision}"
-        )
+    semantic_provenance = _business_semantic_provenance(
+        business_revision=revision,
+        execution_revision=execution_revision or checkout_revision,
+        checkout_revision=checkout_revision,
+    )
     written = [
         evaluate_binding(
             binding,
@@ -100,6 +102,7 @@ def evaluate_all_bindings(
             groups=groups,
             plots=plots,
             business_revision=revision,
+            revision_provenance=semantic_provenance,
         )
         for binding in specs.evaluations
     ]
@@ -117,6 +120,7 @@ def evaluate_binding(
     groups: int,
     plots: bool,
     business_revision: str,
+    revision_provenance: Mapping[str, object] | None = None,
 ) -> Path:
     root = Path(output_root).expanduser().resolve()
     window = specs.factor_windows[binding.factor_window_id]
@@ -289,6 +293,7 @@ def evaluate_binding(
         "schema_version": EVALUATION_SCHEMA_VERSION,
         "business_revision": business_revision,
         "revision": business_revision,
+        "revision_provenance": dict(revision_provenance or {}),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "output_root": str(root),
         "evaluation_root": str(evaluation_root),
@@ -451,6 +456,80 @@ def _git_revision() -> str:
     return completed.stdout.strip()
 
 
+def _git_show(revision: str, relative_path: str) -> str:
+    return subprocess.run(
+        ["git", "show", f"{revision}:{relative_path}"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout
+
+
+def _factor_lab_business_ast(source: str) -> str:
+    tree = ast.parse(source)
+    tree.body = [
+        node
+        for node in tree.body
+        if not (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "plot_formal_result_bundle"
+        )
+    ]
+    return ast.dump(tree, annotate_fields=True, include_attributes=False)
+
+
+def _business_semantic_provenance(
+    *,
+    business_revision: str,
+    execution_revision: str,
+    checkout_revision: str,
+) -> dict[str, object]:
+    if execution_revision != checkout_revision:
+        raise ValueError("evaluator execution revision mismatch")
+    if business_revision == checkout_revision:
+        return {
+            "business_revision": business_revision,
+            "execution_revision": execution_revision,
+            "semantic_diff_status": "same_revision",
+        }
+    src_diff = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--quiet",
+            f"{business_revision}..{checkout_revision}",
+            "--",
+            "因子/algobench/src",
+        ],
+        cwd=REPO_ROOT,
+    )
+    if src_diff.returncode != 0:
+        raise ValueError("algobench business source differs from business revision")
+    relative_factor_lab = "因子/algobench/research/factor_lab.py"
+    business_ast = _factor_lab_business_ast(
+        _git_show(business_revision, relative_factor_lab)
+    )
+    execution_ast = _factor_lab_business_ast(
+        (RESEARCH / "factor_lab.py").read_text(encoding="utf-8")
+    )
+    if business_ast != execution_ast:
+        raise ValueError(
+            "factor_lab business semantics differ outside the authorised plot"
+        )
+    return {
+        "business_revision": business_revision,
+        "execution_revision": execution_revision,
+        "semantic_diff_status": "empty_for_business_path",
+        "algobench_src_diff_empty": True,
+        "factor_lab_diff_scope": ["plot_formal_result_bundle"],
+        "factor_lab_business_ast_sha256": hashlib.sha256(
+            business_ast.encode("utf-8")
+        ).hexdigest(),
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
@@ -467,11 +546,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--groups", type=int, default=40)
     parser.add_argument("--plots", action="store_true")
     parser.add_argument("--revision")
+    parser.add_argument("--business-revision")
+    parser.add_argument("--execution-revision")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.revision and args.business_revision:
+        raise ValueError("--revision and --business-revision are mutually exclusive")
     try:
         manifests = evaluate_all_bindings(
             output_root=args.output_root,
@@ -481,7 +564,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             end=args.end,
             groups=args.groups,
             plots=args.plots,
-            business_revision=args.revision,
+            business_revision=args.business_revision or args.revision,
+            execution_revision=args.execution_revision,
         )
     except (OSError, KeyError, RuntimeError, TypeError, ValueError, yaml.YAMLError) as exc:
         print(f"formal evaluation failed: {exc}", file=sys.stderr)

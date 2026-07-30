@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Assemble immutable pointers to the interval run's real guarded stages."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Mapping, Sequence
+
+
+SCHEMA_VERSION = "formal-intraday-interval-stage-evidence-v1"
+STAGES = (
+    "l1_reference",
+    "calibration_handoff",
+    "panel_seed_import",
+    "panel_labels",
+    "factor_evaluation",
+    "interval_report",
+    "output_validation",
+    "notebooks",
+)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build(
+    *,
+    continuation_root: str | Path,
+    output_root: str | Path,
+    business_revision: str,
+    execution_revision: str,
+    interval_contract: str | Path,
+    declarations: Mapping[str, tuple[str | Path, str | Path]],
+) -> dict[str, object]:
+    run = Path(continuation_root).expanduser().resolve()
+    root = Path(output_root).expanduser().resolve()
+    contract = Path(interval_contract).expanduser().resolve()
+    stages: dict[str, object] = {}
+    for stage in STAGES:
+        pointer_value, output_value = declarations[stage]
+        pointer = Path(pointer_value).expanduser().resolve()
+        output = Path(output_value).expanduser().resolve()
+        if run not in pointer.parents or not pointer.is_file():
+            raise ValueError(f"guard pointer is outside continuation: {stage}")
+        manifest = Path(pointer.read_text(encoding="utf-8").strip()).resolve()
+        if not manifest.is_file() or not output.is_file():
+            raise FileNotFoundError(stage)
+        stages[stage] = {
+            "guard_pointer": str(pointer),
+            "guard_pointer_sha256": _sha256(pointer),
+            "guard_manifest": str(manifest),
+            "guard_manifest_sha256": _sha256(manifest),
+            "output_manifest": {
+                "path": str(output),
+                "sha256": _sha256(output),
+                "bytes": output.stat().st_size,
+            },
+        }
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "complete",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "continuation_root": str(run),
+        "output_root": str(root),
+        "business_revision": business_revision,
+        "execution_revision": execution_revision,
+        "interval_contract": str(contract),
+        "interval_contract_sha256": _sha256(contract),
+        "stages": stages,
+    }
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--continuation-root", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--execution-revision", required=True)
+    parser.add_argument("--interval-contract", type=Path, required=True)
+    for stage in STAGES:
+        parser.add_argument(f"--{stage.replace('_', '-')}-guard", type=Path, required=True)
+        parser.add_argument(f"--{stage.replace('_', '-')}-output", type=Path, required=True)
+    parser.add_argument("--json-output", type=Path, required=True)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    declarations = {
+        stage: (
+            getattr(args, f"{stage}_guard"),
+            getattr(args, f"{stage}_output"),
+        )
+        for stage in STAGES
+    }
+    payload = build(
+        continuation_root=args.continuation_root,
+        output_root=args.output_root,
+        business_revision=args.business_revision,
+        execution_revision=args.execution_revision,
+        interval_contract=args.interval_contract,
+        declarations=declarations,
+    )
+    target = args.json_output.expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f".{target.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, target)
+    print(json.dumps({"path": str(target), "sha256": _sha256(target)}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

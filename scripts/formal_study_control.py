@@ -24,9 +24,11 @@ import pyarrow.parquet as pq
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_ROOT = Path(__file__).resolve().parent
 SRC = REPO_ROOT / "因子" / "algobench" / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+for value in (SCRIPTS_ROOT, SRC):
+    if str(value) not in sys.path:
+        sys.path.insert(0, str(value))
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
 from algobench.formal_preregister_loader import (  # noqa: E402
@@ -54,6 +56,7 @@ from algobench.formal_study import (  # noqa: E402
     load_formal_study,
 )
 from algobench.paths import formal_panel_root  # noqa: E402
+from intraday_interval_contract import load_interval_contract  # noqa: E402
 
 
 DEFAULT_STUDY_CONFIG = (
@@ -301,8 +304,30 @@ def preflight_payload(
 def completed_panel_dates(
     study_config: str | Path,
     output_root: str | Path,
+    *,
+    interval_contract: str | Path | None = None,
 ) -> tuple[str, ...]:
     config = load_formal_study(study_config)
+    interval = (
+        load_interval_contract(
+            interval_contract,
+            study_config=study_config,
+            evaluation_config=config.evaluation_config,
+            registry=config.registry,
+        )
+        if interval_contract is not None
+        else None
+    )
+    evaluation_start = (
+        str(interval["actual_start"])
+        if interval is not None
+        else config.evaluation.start
+    )
+    evaluation_end = (
+        str(interval["actual_end"])
+        if interval is not None
+        else config.evaluation.end
+    )
     specs = load_formal_evaluation_specs(config.evaluation_config)
     dates_by_window: dict[str, set[str]] = {}
     for evaluation_id in config.evaluation_ids:
@@ -318,7 +343,7 @@ def completed_panel_dates(
         dates = {
             day
             for day in dates
-            if config.evaluation.start <= day <= config.evaluation.end
+            if evaluation_start <= day <= evaluation_end
         }
         if not dates:
             raise FileNotFoundError(
@@ -330,17 +355,22 @@ def completed_panel_dates(
         detail = {key: sorted(value) for key, value in dates_by_window.items()}
         raise ValueError(f"formal windows have different completed dates: {detail}")
     completed = tuple(sorted(values[0]))
-    mapping_path = Path(output_root).expanduser().resolve() / LIQUIDITY_DATE_MAPPING
-    if not mapping_path.is_file():
-        raise FileNotFoundError(mapping_path)
-    mapping = pd.read_parquet(mapping_path, columns=["date"])
-    expected = tuple(
-        sorted(
-            pd.to_datetime(mapping["date"], errors="raise")
-            .dt.date.astype(str)
-            .unique()
+    if interval is not None:
+        expected = tuple(str(value) for value in interval["trading_dates"])
+    else:
+        mapping_path = (
+            Path(output_root).expanduser().resolve() / LIQUIDITY_DATE_MAPPING
         )
-    )
+        if not mapping_path.is_file():
+            raise FileNotFoundError(mapping_path)
+        mapping = pd.read_parquet(mapping_path, columns=["date"])
+        expected = tuple(
+            sorted(
+                pd.to_datetime(mapping["date"], errors="raise")
+                .dt.date.astype(str)
+                .unique()
+            )
+        )
     if not expected:
         raise ValueError("frozen Q2 liquidity mapping contains no dates")
     if completed != expected:
@@ -356,8 +386,30 @@ def evaluation_manifest_evidence(
     output_root: str | Path,
     *,
     revision: str,
+    interval_contract: str | Path | None = None,
 ) -> dict[str, dict[str, object]]:
     config = load_formal_study(study_config)
+    interval = (
+        load_interval_contract(
+            interval_contract,
+            study_config=study_config,
+            evaluation_config=config.evaluation_config,
+            registry=config.registry,
+            business_revision=revision,
+        )
+        if interval_contract is not None
+        else None
+    )
+    evaluation_start = (
+        str(interval["actual_start"])
+        if interval is not None
+        else config.evaluation.start
+    )
+    evaluation_end = (
+        str(interval["actual_end"])
+        if interval is not None
+        else config.evaluation.end
+    )
     root = Path(output_root).expanduser().resolve()
     specs = load_formal_evaluation_specs(config.evaluation_config)
     selection = select_study_registry(load_preregister_document(config.registry))
@@ -390,6 +442,18 @@ def evaluation_manifest_evidence(
                 )
         if payload.get("business_revision") != revision:
             raise ValueError(f"evaluation manifest revision mismatch: {path}")
+        if interval is not None:
+            provenance = payload.get("revision_provenance")
+            if (
+                not isinstance(provenance, Mapping)
+                or provenance.get("business_revision") != revision
+                or provenance.get("semantic_diff_status")
+                != "empty_for_business_path"
+                or provenance.get("algobench_src_diff_empty") is not True
+            ):
+                raise ValueError(
+                    f"evaluation manifest semantic provenance mismatch: {path}"
+                )
         if Path(str(payload.get("output_root", ""))).resolve() != root:
             raise ValueError(f"evaluation manifest output root mismatch: {path}")
         if payload.get("research_result_thresholds_applied") is not False:
@@ -424,9 +488,14 @@ def evaluation_manifest_evidence(
             raise ValueError(f"evaluation manifest date range is missing: {path}")
         observed_days = tuple(str(value) for value in date_range.get("observed_days", ()))
         if (
-            date_range.get("start") != config.evaluation.start
-            or date_range.get("end") != config.evaluation.end
+            date_range.get("start") != evaluation_start
+            or date_range.get("end") != evaluation_end
             or len(observed_days) != payload.get("date_count")
+            or (
+                interval is not None
+                and observed_days
+                != tuple(str(value) for value in interval["trading_dates"])
+            )
         ):
             raise ValueError(f"evaluation manifest date coverage mismatch: {path}")
         evidence[evaluation_id] = {
@@ -1328,6 +1397,7 @@ def intraday_validation_evidence(
     *,
     revision: str,
     expected_revision_provenance: Mapping[str, object] | None = None,
+    interval_contract: str | Path | None = None,
 ) -> dict[str, object] | None:
     config = load_formal_study(study_config)
     if config.evaluation_ids != ("intraday_open3m_vwap0944_0945_v1",):
@@ -1335,9 +1405,32 @@ def intraday_validation_evidence(
     root = Path(output_root).expanduser().resolve()
     path, location_contract = _resolve_intraday_validation_path(root)
     payload = json.loads(path.read_text(encoding="utf-8"))
+    interval = (
+        load_interval_contract(
+            interval_contract,
+            study_config=study_config,
+            evaluation_config=config.evaluation_config,
+            registry=config.registry,
+            business_revision=revision,
+        )
+        if interval_contract is not None
+        else None
+    )
     compatibility = payload.get("control_compatibility")
     require_compatibility = expected_revision_provenance is not None
-    compatibility_valid = compatibility is None and not require_compatibility
+    interval_provenance_valid = bool(
+        interval is not None
+        and expected_revision_provenance is not None
+        and compatibility is None
+        and payload.get("business_revision") == revision
+        and payload.get("execution_revision")
+        == expected_revision_provenance.get("execution_revision")
+        and isinstance(payload.get("interval_contract"), Mapping)
+        and payload["interval_contract"].get("sha256") == interval["sha256"]
+    )
+    compatibility_valid = (
+        compatibility is None and not require_compatibility
+    ) or interval_provenance_valid
     if isinstance(compatibility, Mapping):
         validator = compatibility.get("business_validator")
         validator_path = (
@@ -1410,6 +1503,7 @@ def intraday_validation_evidence(
         "historical_baselines": payload.get("historical_baselines"),
         "calibration_comparison": payload.get("calibration_comparison"),
         "forbidden_artifacts": payload.get("forbidden_artifacts"),
+        "interval_contract": payload.get("interval_contract"),
     }
     if isinstance(compatibility, Mapping):
         evidence["control_compatibility"] = dict(compatibility)
@@ -1424,15 +1518,32 @@ def prepare_study_result(
     run_dir: str | Path,
     start_epoch: float,
     revision_provenance: Mapping[str, object] | None = None,
+    interval_contract: str | Path | None = None,
 ) -> dict[str, object]:
     config = load_formal_study(study_config)
+    interval = (
+        load_interval_contract(
+            interval_contract,
+            study_config=study_config,
+            evaluation_config=config.evaluation_config,
+            registry=config.registry,
+            business_revision=revision,
+        )
+        if interval_contract is not None
+        else None
+    )
     root = Path(output_root).expanduser().resolve()
     evaluation_evidence = evaluation_manifest_evidence(
         config.source_path,
         root,
         revision=revision,
+        interval_contract=interval_contract,
     )
-    dates = completed_panel_dates(config.source_path, root)
+    dates = completed_panel_dates(
+        config.source_path,
+        root,
+        interval_contract=interval_contract,
+    )
     if any(
         tuple(value["observed_days"]) != dates
         for value in evaluation_evidence.values()
@@ -1463,6 +1574,7 @@ def prepare_study_result(
             != revision_provenance.get("execution_revision")
             else None
         ),
+        interval_contract=interval_contract,
     )
     return {
         "schema_version": PRE_NOTEBOOK_SCHEMA_VERSION,
@@ -1478,6 +1590,21 @@ def prepare_study_result(
         "pair_scoring_mode": config.evaluation.pair_scoring_mode,
         "event_replay_mode": config.evaluation.event_replay_mode,
         "evaluation_dates": list(dates),
+        "interval_contract": (
+            {
+                "path": str(Path(interval_contract).expanduser().resolve()),
+                "sha256": interval["sha256"],
+                "actual_start": interval["actual_start"],
+                "actual_end": interval["actual_end"],
+                "trading_date_count": interval["trading_date_count"],
+                "trading_dates_sha256": interval["trading_dates_sha256"],
+                "precalibration_period_interpretation": interval[
+                    "precalibration_period_interpretation"
+                ],
+            }
+            if interval is not None
+            else None
+        ),
         "evaluation_manifests": evaluation_evidence,
         "study_exclusions": _study_exclusion_payload(selection),
         "study_scope_inventory": _scope_inventory_payload(config),
@@ -1543,8 +1670,21 @@ def complete_study_result(
     notebook_archive: str | Path | None = None,
     notebook_archive_target: str | Path | None = None,
     notebook_archive_sha256_target: str | Path | None = None,
+    interval_contract: str | Path | None = None,
+    interval_stage_evidence: str | Path | None = None,
 ) -> dict[str, object]:
     config = load_formal_study(study_config)
+    interval = (
+        load_interval_contract(
+            interval_contract,
+            study_config=study_config,
+            evaluation_config=config.evaluation_config,
+            registry=config.registry,
+            business_revision=revision,
+        )
+        if interval_contract is not None
+        else None
+    )
     root = Path(output_root).expanduser().resolve()
     run = Path(run_dir).expanduser().resolve()
     pre_path = Path(pre_notebook_result).expanduser().resolve()
@@ -1559,10 +1699,28 @@ def complete_study_result(
         raise ValueError("pre-Notebook control provenance mismatch")
     if Path(str(pre_payload.get("output_root", ""))).resolve() != root:
         raise ValueError("pre-Notebook result output root mismatch")
+    expected_interval_evidence = (
+        {
+            "path": str(Path(interval_contract).expanduser().resolve()),
+            "sha256": interval["sha256"],
+            "actual_start": interval["actual_start"],
+            "actual_end": interval["actual_end"],
+            "trading_date_count": interval["trading_date_count"],
+            "trading_dates_sha256": interval["trading_dates_sha256"],
+            "precalibration_period_interpretation": interval[
+                "precalibration_period_interpretation"
+            ],
+        }
+        if interval is not None
+        else None
+    )
+    if pre_payload.get("interval_contract") != expected_interval_evidence:
+        raise ValueError("pre-Notebook interval contract mismatch")
     evaluation_evidence = evaluation_manifest_evidence(
         config.source_path,
         root,
         revision=revision,
+        interval_contract=interval_contract,
     )
     expected_hashes = {
         evaluation_id: str(value["sha256"])
@@ -1602,10 +1760,15 @@ def complete_study_result(
             != revision_provenance.get("execution_revision")
             else None
         ),
+        interval_contract=interval_contract,
     )
     if pre_payload.get("intraday_validation") != validation_evidence:
         raise ValueError("intraday validation changed after pre-Notebook result")
-    dates = completed_panel_dates(config.source_path, root)
+    dates = completed_panel_dates(
+        config.source_path,
+        root,
+        interval_contract=interval_contract,
+    )
     if pre_payload.get("evaluation_dates") != list(dates):
         raise ValueError("pre-Notebook evaluation date inventory mismatch")
     selection = select_study_registry(load_preregister_document(config.registry))
@@ -1639,7 +1802,22 @@ def complete_study_result(
         current_guard_pointer,
         notebook_guard_pointer,
     )
-    if any(value is not None for value in resume_arguments):
+    if interval is not None:
+        if any(value is not None for value in resume_arguments):
+            raise ValueError(
+                "interval and historical resume stage evidence are mutually exclusive"
+            )
+        if interval_stage_evidence is None:
+            raise ValueError("interval complete requires interval stage evidence")
+        guards = _interval_guard_evidence(
+            interval_stage_evidence,
+            run_dir=run,
+            output_root=root,
+            business_revision=revision,
+            revision_provenance=dict(revision_provenance or {}),
+            interval=interval,
+        )
+    elif any(value is not None for value in resume_arguments):
         if not all(value is not None for value in resume_arguments):
             raise ValueError("resume stage evidence arguments are incomplete")
         if Path(str(notebook["target_root"])).resolve() != run / "notebooks":
@@ -1715,6 +1893,7 @@ def complete_study_result(
             "calibration_handoff": handoff_evidence,
             "intraday_validation": validation_evidence,
             "notebook_archive": archive_evidence,
+            "interval_contract": expected_interval_evidence,
         },
         "validations": {
             "evaluation_bindings": list(evaluation_evidence),
@@ -1734,6 +1913,7 @@ def complete_study_result(
                 for evaluation_id, value in evaluation_evidence.items()
             },
             "evaluation_dates": list(dates),
+            "interval_contract": expected_interval_evidence,
             "notebooks": notebook,
             "study_exclusions": _study_exclusion_payload(selection),
             "study_scope_inventory": _scope_inventory_payload(config),
@@ -2338,6 +2518,173 @@ def _filesystem_type(path: Path) -> str:
     return observed
 
 
+def _interval_guard_evidence(
+    path: str | Path,
+    *,
+    run_dir: Path,
+    output_root: Path,
+    business_revision: str,
+    revision_provenance: Mapping[str, object],
+    interval: Mapping[str, object],
+) -> dict[str, object]:
+    """Validate true guarded commands for a date-extended formal run."""
+
+    evidence_path = Path(path).expanduser().resolve()
+    payload = json.loads(evidence_path.read_text(encoding="utf-8"))
+    execution_revision = str(revision_provenance.get("execution_revision", ""))
+    if (
+        payload.get("schema_version")
+        != "formal-intraday-interval-stage-evidence-v1"
+        or payload.get("status") != "complete"
+        or payload.get("business_revision") != business_revision
+        or payload.get("execution_revision") != execution_revision
+        or Path(str(payload.get("continuation_root", ""))).resolve()
+        != run_dir.resolve()
+        or Path(str(payload.get("output_root", ""))).resolve()
+        != output_root.resolve()
+        or payload.get("interval_contract_sha256") != interval.get("sha256")
+    ):
+        raise ValueError("interval stage evidence identity mismatch")
+    stages = payload.get("stages")
+    if not isinstance(stages, Mapping):
+        raise ValueError("interval stage evidence stages are missing")
+    expected_tokens = {
+        "l1_reference": ("scripts/run_l1_fetch.py",),
+        "calibration_handoff": (
+            "scripts/import_intraday_calibration_handoff.py",
+        ),
+        "panel_seed_import": (
+            "scripts/import_intraday_interval_panel_seed.py",
+        ),
+        "panel_labels": (
+            "scripts/run_formal_panel.py",
+            "--interval-contract",
+            "--build-labels",
+        ),
+        "factor_evaluation": (
+            "scripts/evaluate_formal_factors.py",
+            "--business-revision",
+            business_revision,
+        ),
+        "interval_report": (
+            "scripts/build_intraday_interval_report.py",
+        ),
+        "output_validation": (
+            "scripts/validate_intraday_study_outputs.py",
+            "--interval-contract",
+        ),
+        "notebooks": (
+            "scripts/build_formal_notebooks.py",
+            "--execute",
+        ),
+    }
+    if set(stages) != set(expected_tokens):
+        raise ValueError("interval stage evidence inventory mismatch")
+    records: list[dict[str, object]] = []
+    manifest_paths: set[str] = set()
+    for stage, tokens in expected_tokens.items():
+        declaration = stages.get(stage)
+        if not isinstance(declaration, Mapping):
+            raise ValueError(f"interval stage declaration is invalid: {stage}")
+        pointer = Path(str(declaration.get("guard_pointer", ""))).resolve()
+        if run_dir.resolve() not in pointer.parents:
+            raise ValueError(f"interval guard pointer escapes run root: {stage}")
+        guard = _guard_manifest_from_pointer(
+            pointer,
+            expected_execution_revision=execution_revision,
+            allow_nonzero_exit=False,
+        )
+        if (
+            declaration.get("guard_pointer_sha256") != file_sha256(pointer)
+            or Path(
+                str(declaration.get("guard_manifest", ""))
+            ).resolve()
+            != Path(str(guard["manifest_path"])).resolve()
+            or declaration.get("guard_manifest_sha256")
+            != guard["manifest_sha256"]
+        ):
+            raise ValueError(f"interval guard declaration changed: {stage}")
+        argv = [str(value) for value in guard["argv"]]
+        joined = "\n".join(argv)
+        if any(token not in joined for token in tokens):
+            raise ValueError(f"interval guard argv mismatch: {stage}")
+        if stage in {"panel_labels", "factor_evaluation"}:
+            if (
+                _argv_option(argv, "--start") != interval["actual_start"]
+                or _argv_option(argv, "--end") != interval["actual_end"]
+            ):
+                raise ValueError(f"interval stage date argv mismatch: {stage}")
+        if stage == "panel_labels":
+            if (
+                _argv_option(argv, "--evaluation-id")
+                != "intraday_open3m_vwap0944_0945_v1"
+                or "interday_open1h_formal9_v1" in joined
+                or "win_0930_1030" in joined
+            ):
+                raise ValueError("interval panel binding argv mismatch")
+        if stage == "notebooks":
+            if (
+                _argv_option(argv, "--registry")
+                != "PLAN/factor_preregister_2026q2_intraday_feasibility_v4.yaml"
+                or _argv_option(argv, "--evaluation-config")
+                != (
+                    "因子/algobench/configs/"
+                    "formal_evaluation_intraday_2026q2_v1.yaml"
+                )
+                or "interday_open1h_formal9_v1" in joined
+                or "win_0930_1030" in joined
+            ):
+                raise ValueError("interval Notebook guard argv mismatch")
+        manifest_path = str(guard["manifest_path"])
+        if manifest_path in manifest_paths:
+            raise ValueError("interval stages must use distinct real guards")
+        manifest_paths.add(manifest_path)
+        output_manifest = declaration.get("output_manifest")
+        if not isinstance(output_manifest, Mapping):
+            raise ValueError(f"interval stage output manifest missing: {stage}")
+        output_path = Path(str(output_manifest.get("path", ""))).resolve()
+        if (
+            not output_path.is_file()
+            or output_manifest.get("sha256") != file_sha256(output_path)
+            or output_manifest.get("bytes") != output_path.stat().st_size
+        ):
+            raise ValueError(f"interval stage output evidence changed: {stage}")
+        records.append(
+            {
+                "stage": stage,
+                "provenance_mode": "current_stage_evidence",
+                "output_manifest": dict(output_manifest),
+                **guard,
+            }
+        )
+    return {
+        "resource_usage": {
+            "guard_execution_count": len(records),
+            "memory_max": "100G",
+            "max_scope_memory_peak_bytes": max(
+                int(value["memory_peak_bytes"]) for value in records
+            ),
+            "guard_memory_peaks": {
+                str(value["stage"]): value["memory_peak_bytes"]
+                for value in records
+            },
+            "resource_values_are_unique_guard_executions": True,
+        },
+        "execution_observability": {
+            "schema_version": (
+                "formal-intraday-interval-stage-evidence-v1"
+            ),
+            "path": str(evidence_path),
+            "sha256": file_sha256(evidence_path),
+            "run_dir": str(run_dir),
+            "current_stage_evidence": records,
+            "inherited_stage_evidence": [],
+            "business_log_root": str(run_dir / "logs"),
+            "output_root": str(output_root),
+        },
+    }
+
+
 def _copy_file_no_clobber(source: Path, target: Path) -> None:
     if target.exists():
         raise FileExistsError(target)
@@ -2822,6 +3169,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--notebook-archive", type=Path)
     parser.add_argument("--notebook-archive-target", type=Path)
     parser.add_argument("--notebook-archive-sha256-target", type=Path)
+    parser.add_argument("--interval-contract", type=Path)
+    parser.add_argument("--interval-stage-evidence", type=Path)
     parser.add_argument("--business-validator", type=Path)
     parser.add_argument("--error")
     parser.add_argument(
@@ -2845,7 +3194,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(payload, ensure_ascii=True, sort_keys=True))
         return 0
     if args.command == "dates":
-        for day in completed_panel_dates(args.study_config, args.output_root):
+        for day in completed_panel_dates(
+            args.study_config,
+            args.output_root,
+            interval_contract=args.interval_contract,
+        ):
             print(day)
         return 0
     if args.revision and args.business_revision:
@@ -2947,6 +3300,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             run_dir=args.run_dir,
             start_epoch=start_epoch,
             revision_provenance=revision_provenance,
+            interval_contract=args.interval_contract,
         )
         target = args.json_output or (
             args.output_root / "FORMAL_STUDY_RESULT_PRE_NOTEBOOK.json"
@@ -2976,6 +3330,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             notebook_archive_sha256_target=(
                 args.notebook_archive_sha256_target
             ),
+            interval_contract=args.interval_contract,
+            interval_stage_evidence=args.interval_stage_evidence,
         )
         target = args.json_output or (args.output_root / "FORMAL_STUDY_RESULT.json")
     written = atomic_write_json(payload, target)

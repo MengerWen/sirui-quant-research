@@ -18,9 +18,11 @@ import pyarrow.parquet as pq
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_ROOT = Path(__file__).resolve().parent
 SRC = REPO_ROOT / "因子" / "algobench" / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+for value in (SCRIPTS_ROOT, SRC):
+    if str(value) not in sys.path:
+        sys.path.insert(0, str(value))
 
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
 from algobench.formal_naming import render_formal_column_for_window  # noqa: E402
@@ -36,6 +38,7 @@ from algobench.historical_baselines import baseline_kind_statuses  # noqa: E402
 from algobench.intraday_label_pipeline import (  # noqa: E402
     intraday_label_code_revision,
 )
+from intraday_interval_contract import load_interval_contract  # noqa: E402
 
 
 SCHEMA_VERSION = "formal-intraday-validation-v1"
@@ -46,6 +49,9 @@ REQUIRED_BASE_FACTORS = frozenset(
     {"f03", "f10", "f42", "f43", "f44", "f45", "f46", "f47", "ctrl03"}
 )
 EXCLUDED_BASE_FACTORS = frozenset({"f08", "f09", "f48", "f49", "f50", "f53"})
+INTERVAL_V4_EXCLUDED_BASE_FACTORS = frozenset(
+    {"ctrl05", "f08", "f09", "f39", "f48", "f49", "f50", "f53"}
+)
 
 
 def file_sha256(path: str | Path) -> str:
@@ -76,11 +82,26 @@ def validate_outputs(
     output_root: str | Path,
     study_config: str | Path,
     revision: str,
+    execution_revision: str | None = None,
+    interval_contract: str | Path | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
-    if revision != git_revision():
+    checkout_revision = git_revision()
+    expected_checkout = execution_revision or revision
+    if expected_checkout != checkout_revision:
         raise ValueError("validation revision must match the current checkout")
     config = load_formal_study(study_config)
+    interval = (
+        load_interval_contract(
+            interval_contract,
+            study_config=study_config,
+            evaluation_config=config.evaluation_config,
+            registry=config.registry,
+            business_revision=revision,
+        )
+        if interval_contract is not None
+        else None
+    )
     if config.evaluation_ids != INTRADAY_ONLY_EVALUATIONS:
         raise ValueError("validation requires the intraday-only study")
     specs = load_formal_evaluation_specs(config.evaluation_config)
@@ -101,7 +122,12 @@ def validate_outputs(
     if (
         len(selection.base_active_records) != 177
         or len(selection.excluded_records) != 12
-        or set(selection.excluded_base_factor_ids) != EXCLUDED_BASE_FACTORS
+        or set(selection.excluded_base_factor_ids)
+        != (
+            INTERVAL_V4_EXCLUDED_BASE_FACTORS
+            if interval is not None
+            else EXCLUDED_BASE_FACTORS
+        )
         or len(config.scope_inventory.scope_filtered_records) != 0
         or len(active_records) != 165
         or not REQUIRED_BASE_FACTORS.issubset(active_base_factors)
@@ -118,18 +144,26 @@ def validate_outputs(
     expected_column_hash = hashlib.sha256(
         "\n".join(expected_columns).encode("utf-8")
     ).hexdigest()
-    mapping = pd.read_parquet(
-        root / "calibration" / "liquidity" / "liquidity_group_2026q2_dates_v1.parquet",
-        columns=["date"],
-    )
-    expected_dates = tuple(
-        sorted(
-            pd.to_datetime(mapping["date"], errors="raise")
-            .dt.date.astype(str)
-            .unique()
+    if interval is None:
+        mapping = pd.read_parquet(
+            root
+            / "calibration"
+            / "liquidity"
+            / "liquidity_group_2026q2_dates_v1.parquet",
+            columns=["date"],
         )
-    )
-    panel_root = root / "panel_win09300933" / "shards"
+        expected_dates = tuple(
+            sorted(
+                pd.to_datetime(mapping["date"], errors="raise")
+                .dt.date.astype(str)
+                .unique()
+            )
+        )
+    else:
+        expected_dates = tuple(str(value) for value in interval["trading_dates"])
+    panel_root = root / (
+        "panel_win0930_0933" if interval is not None else "panel_win09300933"
+    ) / "shards"
     panel_dates = tuple(
         path.stem.removeprefix("date=")
         for path in sorted(panel_root.glob("date=*.parquet"))
@@ -203,6 +237,8 @@ def validate_outputs(
     evaluation = _load_json(evaluation_manifest_path)
     bundles = evaluation.get("result_bundles")
     scope_inventory = evaluation.get("study_scope_inventory")
+    date_range = evaluation.get("date_range")
+    evaluation_provenance = evaluation.get("revision_provenance")
     if (
         evaluation.get("business_revision") != revision
         or evaluation.get("factor_window_id") != WINDOW_ID
@@ -218,6 +254,34 @@ def validate_outputs(
         or scope_inventory.get("final_evaluation_bundle_count")
         != len(active_records)
         or scope_inventory.get("final_notebook_count") != len(active_records)
+        or not isinstance(date_range, Mapping)
+        or date_range.get("start")
+        != (
+            interval["actual_start"]
+            if interval is not None
+            else config.evaluation.start
+        )
+        or date_range.get("end")
+        != (
+            interval["actual_end"]
+            if interval is not None
+            else config.evaluation.end
+        )
+        or tuple(str(value) for value in date_range.get("observed_days", ()))
+        != expected_dates
+        or (
+            interval is not None
+            and (
+                not isinstance(evaluation_provenance, Mapping)
+                or evaluation_provenance.get("business_revision") != revision
+                or evaluation_provenance.get("execution_revision")
+                != expected_checkout
+                or evaluation_provenance.get("semantic_diff_status")
+                != "empty_for_business_path"
+                or evaluation_provenance.get("algobench_src_diff_empty")
+                is not True
+            )
+        )
     ):
         raise ValueError("intraday evaluator inventory mismatch")
     baseline_manifest_path = (
@@ -269,7 +333,21 @@ def validate_outputs(
         "status": "complete",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "revision": revision,
+        "business_revision": revision,
+        "execution_revision": expected_checkout,
         "output_root": str(root),
+        "interval_contract": (
+            {
+                "path": str(Path(interval_contract).expanduser().resolve()),
+                "sha256": file_sha256(interval_contract),
+                "actual_start": interval["actual_start"],
+                "actual_end": interval["actual_end"],
+                "trading_date_count": len(expected_dates),
+                "trading_dates_sha256": interval["trading_dates_sha256"],
+            }
+            if interval is not None
+            else None
+        ),
         "evaluation_ids": list(config.evaluation_ids),
         "factor_window_ids": [WINDOW_ID],
         "factor_window_tokens": [WINDOW_TOKEN],
@@ -353,6 +431,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--study-config", type=Path, required=True)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--execution-revision")
+    parser.add_argument("--interval-contract", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -363,6 +443,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         output_root=args.output_root,
         study_config=args.study_config,
         revision=args.revision,
+        execution_revision=args.execution_revision,
+        interval_contract=args.interval_contract,
     )
     path = atomic_write_json(payload, args.json_output)
     print(

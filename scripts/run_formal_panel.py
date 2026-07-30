@@ -20,10 +20,12 @@ def _repo_root() -> Path:
 
 
 REPO_ROOT = _repo_root()
+SCRIPTS_ROOT = Path(__file__).resolve().parent
 ALGOBENCH_ROOT = REPO_ROOT / "因子" / "algobench"
 SRC = ALGOBENCH_ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+for value in (SCRIPTS_ROOT, SRC):
+    if str(value) not in sys.path:
+        sys.path.insert(0, str(value))
 
 from algobench.config import load_config  # noqa: E402
 from algobench.formal_panel import (  # noqa: E402
@@ -55,6 +57,7 @@ from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_LABEL_CONFIG,
 )
+from intraday_interval_contract import load_interval_contract  # noqa: E402
 
 
 def _parse_codes(value: str) -> tuple[str, ...]:
@@ -306,6 +309,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="optional frozen study contract for dates, bindings, and resources",
     )
     parser.add_argument(
+        "--interval-contract",
+        type=Path,
+        default=None,
+        help=(
+            "audited date-only extension contract; all factor, panel, label, "
+            "binding, parameter, and resource semantics remain frozen by "
+            "--study-config"
+        ),
+    )
+    parser.add_argument(
         "--evaluation-id",
         action="append",
         dest="evaluation_ids",
@@ -348,8 +361,20 @@ def main(argv: list[str] | None = None) -> int:
             "--profile-code, --profile-date, and --profile-output must be "
             "provided together"
         )
+    if args.interval_contract is not None and args.study_config is None:
+        raise ValueError("--interval-contract requires --study-config")
     if args.study_config is not None:
         study = load_formal_study(args.study_config)
+        interval = (
+            load_interval_contract(
+                args.interval_contract,
+                study_config=args.study_config,
+                evaluation_config=args.evaluation_config,
+                registry=args.registry,
+            )
+            if args.interval_contract is not None
+            else None
+        )
         selected_phase = getattr(study, args.phase, None)
         if selected_phase is None:
             raise ValueError("--study-config requires --phase calibration or evaluation")
@@ -363,6 +388,15 @@ def main(argv: list[str] | None = None) -> int:
             <= date.fromisoformat(args.start)
             <= date.fromisoformat(args.end)
             <= date.fromisoformat(selected_phase.end)
+        )
+        interval_dates = bool(
+            interval is not None
+            and args.phase == "evaluation"
+            and args.start == interval["actual_start"]
+            and args.end == interval["actual_end"]
+            and args.build_labels
+            and not args.study_date_subset
+            and not args.frozen_calibration_replay
         )
         frozen_calibration_replay = (
             args.frozen_calibration_replay
@@ -379,7 +413,12 @@ def main(argv: list[str] | None = None) -> int:
                 "frozen calibration replay requires one no-label calibration "
                 "day, evaluation semantics, and a frozen parameter bundle"
             )
-        if not (exact_phase_dates or subset_dates or frozen_calibration_replay):
+        if not (
+            exact_phase_dates
+            or subset_dates
+            or frozen_calibration_replay
+            or interval_dates
+        ):
             raise ValueError("panel date range differs from the frozen study phase")
         exact_phase_modes = (
             args.train_artifact_mode,

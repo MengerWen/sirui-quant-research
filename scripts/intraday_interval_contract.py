@@ -1,0 +1,186 @@
+"""Fail-closed contract for an authorised formal intraday date extension.
+
+The frozen study YAML remains the source of every business-semantic setting.
+This contract can extend only the evaluation calendar.  It deliberately does
+not expose factor, label, panel, binding, registry, or parameter overrides.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+import hashlib
+import json
+from pathlib import Path
+from typing import Mapping, Sequence
+
+
+SCHEMA_VERSION = "formal-intraday-interval-extension-v1"
+BUSINESS_REVISION = "a429f9f99b2e5a1475ea39d9529f64003461b423"
+STUDY_ID = "formal_logic_intraday_feasibility_2026q2_v4"
+EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
+WINDOW_ID = "open3m_v1"
+WINDOW_TOKEN = "win_0930_0933"
+LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
+REQUESTED_START = "2026-01-01"
+
+
+def sha256_file(path: str | Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def dates_sha256(dates: Sequence[str]) -> str:
+    return hashlib.sha256(
+        ("\n".join(str(value) for value in dates) + "\n").encode("utf-8")
+    ).hexdigest()
+
+
+def _load_object(path: Path) -> dict[str, object]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"JSON object required: {path}")
+    return payload
+
+
+def _canonical_dates(values: object) -> tuple[str, ...]:
+    if not isinstance(values, list) or not values:
+        raise ValueError("interval contract requires a non-empty trading_dates list")
+    dates = tuple(str(value) for value in values)
+    parsed = tuple(date.fromisoformat(value) for value in dates)
+    if dates != tuple(sorted(set(dates))):
+        raise ValueError("interval trading dates must be unique and sorted")
+    if any(left >= right for left, right in zip(parsed, parsed[1:])):
+        raise ValueError("interval trading dates are not strictly increasing")
+    return dates
+
+
+def _artifact(
+    payload: Mapping[str, object],
+    key: str,
+    expected_path: Path,
+) -> dict[str, str]:
+    value = payload.get(key)
+    if not isinstance(value, Mapping):
+        raise ValueError(f"interval contract is missing {key}")
+    path = Path(str(value.get("path", ""))).expanduser().resolve()
+    if path != expected_path.expanduser().resolve() or not path.is_file():
+        raise ValueError(f"interval contract {key} path mismatch")
+    observed = sha256_file(path)
+    if value.get("sha256") != observed:
+        raise ValueError(f"interval contract {key} SHA-256 mismatch")
+    return {"path": str(path), "sha256": observed}
+
+
+def load_interval_contract(
+    path: str | Path,
+    *,
+    study_config: str | Path,
+    evaluation_config: str | Path,
+    registry: str | Path,
+    business_revision: str = BUSINESS_REVISION,
+) -> dict[str, object]:
+    """Load and independently revalidate an interval extension contract."""
+
+    source = Path(path).expanduser().resolve()
+    payload = _load_object(source)
+    dates = _canonical_dates(payload.get("trading_dates"))
+    requested_end = str(payload.get("requested_end", ""))
+    actual_start = str(payload.get("actual_start", ""))
+    actual_end = str(payload.get("actual_end", ""))
+    date.fromisoformat(requested_end)
+    date.fromisoformat(actual_start)
+    date.fromisoformat(actual_end)
+    if (
+        payload.get("schema_version") != SCHEMA_VERSION
+        or payload.get("status") != "accepted"
+        or payload.get("study_id") != STUDY_ID
+        or payload.get("business_revision") != business_revision
+        or payload.get("requested_start") != REQUESTED_START
+        or payload.get("evaluation_ids") != [EVALUATION_ID]
+        or payload.get("factor_window") != {
+            "window_id": WINDOW_ID,
+            "window_token": WINDOW_TOKEN,
+        }
+        or payload.get("label_family_id") != LABEL_FAMILY_ID
+        or payload.get("business_semantics_changed") is not False
+        or payload.get("parameter_recalibration") is not False
+        or payload.get("factor_selection") is not False
+        or payload.get("precalibration_period_interpretation")
+        != "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
+        or actual_start != dates[0]
+        or actual_end != dates[-1]
+        or int(payload.get("trading_date_count", -1)) != len(dates)
+        or payload.get("trading_dates_sha256") != dates_sha256(dates)
+        or not (REQUESTED_START <= actual_start <= actual_end <= requested_end)
+    ):
+        raise ValueError("interval extension identity or date contract mismatch")
+    artifacts = {
+        "base_study_config": _artifact(
+            payload, "base_study_config", Path(study_config)
+        ),
+        "evaluation_config": _artifact(
+            payload, "evaluation_config", Path(evaluation_config)
+        ),
+        "registry": _artifact(payload, "registry", Path(registry)),
+    }
+    completeness = payload.get("data_completeness")
+    if not isinstance(completeness, Mapping):
+        raise ValueError("interval data-completeness evidence is missing")
+    evidence_path = Path(
+        str(completeness.get("path", ""))
+    ).expanduser().resolve()
+    if not evidence_path.is_file() or completeness.get(
+        "sha256"
+    ) != sha256_file(evidence_path):
+        raise ValueError("interval data-completeness evidence changed")
+    evidence = _load_object(evidence_path)
+    if (
+        evidence.get("schema_version")
+        != "intraday-interval-data-completeness-v1"
+        or evidence.get("status") != "complete"
+        or evidence.get("latest_complete_date") != actual_end
+        or evidence.get("accepted_trading_dates_sha256")
+        != dates_sha256(dates)
+        or int(evidence.get("accepted_trading_date_count", -1)) != len(dates)
+    ):
+        raise ValueError("interval data-completeness identity mismatch")
+    return {
+        **payload,
+        "path": str(source),
+        "sha256": sha256_file(source),
+        "trading_dates": list(dates),
+        "artifacts": artifacts,
+        "data_completeness": {
+            **dict(completeness),
+            "payload": evidence,
+        },
+    }
+
+
+def calendar_exclusions(
+    *,
+    requested_start: str,
+    requested_end: str,
+    trading_dates: Sequence[str],
+) -> list[dict[str, str]]:
+    """Describe requested calendar dates absent from the accepted calendar."""
+
+    observed = set(str(value) for value in trading_dates)
+    start = date.fromisoformat(requested_start)
+    end = date.fromisoformat(requested_end)
+    values: list[dict[str, str]] = []
+    current = start
+    while current <= end:
+        text = current.isoformat()
+        if text not in observed:
+            values.append(
+                {
+                    "date": text,
+                    "reason": "not_in_accepted_l1_trading_calendar",
+                }
+            )
+        current += timedelta(days=1)
+    return values
