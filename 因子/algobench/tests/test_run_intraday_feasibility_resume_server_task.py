@@ -160,6 +160,8 @@ def test_resume_runner_reuses_only_exact_historical_observations() -> None:
     )
     assert "historical activity observation hash mismatch" in text
     assert "historical observation file inventory mismatch" in text
+    assert 'sha256sum "$liquidity_membership"' in text
+    assert 'liquidity_membership_file_sha256' in text
 
 
 @pytest.mark.skipif(not POSIX_BASH, reason="POSIX bash is unavailable")

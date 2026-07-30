@@ -541,17 +541,23 @@ prepare_formal_calibration_handoff() {
   fi
 
   local liquidity_manifest liquidity_membership
-  local liquidity_membership_hash observation_root
+  local liquidity_manifest_membership_hash
+  local liquidity_membership_file_sha256 observation_root
   liquidity_manifest="$ALGOBENCH_ROOT/calibration/liquidity/MANIFEST.json"
   liquidity_membership="$ALGOBENCH_ROOT/calibration/liquidity/liquidity_group_2026q2_calibweek_v1.parquet"
   observation_root="$ALGOBENCH_ROOT/calibration/open3m_v1/historical/observations"
   [[ -s "$liquidity_manifest" && -s "$liquidity_membership" ]] ||
     die "formal handoff liquidity evidence is incomplete"
-  liquidity_membership_hash="$(
+  liquidity_manifest_membership_hash="$(
     jq -r '.membership_hash' "$liquidity_manifest"
   )"
-  [[ "$liquidity_membership_hash" =~ ^[0-9a-f]{64}$ ]] ||
+  [[ "$liquidity_manifest_membership_hash" =~ ^[0-9a-f]{64}$ ]] ||
     die "formal handoff liquidity membership hash is invalid"
+  liquidity_membership_file_sha256="$(
+    sha256sum "$liquidity_membership" | awk '{print $1}'
+  )"
+  [[ "$liquidity_membership_file_sha256" =~ ^[0-9a-f]{64}$ ]] ||
+    die "formal handoff liquidity membership file hash is invalid"
   local observation_manifest observation_activity
   observation_manifest="$observation_root/MANIFEST.json"
   observation_activity="$observation_root/activity.parquet"
@@ -562,7 +568,7 @@ prepare_formal_calibration_handoff() {
       die "historical observations are incomplete"
     jq -e \
       --arg source_revision "$source_revision" \
-      --arg liquidity_hash "$liquidity_membership_hash" '
+      --arg liquidity_hash "$liquidity_membership_file_sha256" '
         (.schema_version == "hist_observations_v1") and
         (.status == "complete") and
         (.source_revision == $source_revision) and
@@ -608,9 +614,9 @@ prepare_formal_calibration_handoff() {
       "$(jq -r '.tables.activity.sha256' "$observation_manifest")" ]] ||
       die "historical activity observation hash mismatch"
     [[ "$(
-      find "$observation_root" -mindepth 1 -maxdepth 1 -type f \
-        -printf '%f\n' | sort | paste -sd, -
-    )" = "MANIFEST.json,activity.parquet" ]] ||
+      find "$observation_root" -mindepth 1 -maxdepth 1 -type f |
+        wc -l
+    )" -eq 2 ]] ||
       die "historical observation file inventory mismatch"
     [[ -z "$(
       find "$observation_root" -mindepth 1 -maxdepth 1 ! -type f \
@@ -625,7 +631,7 @@ prepare_formal_calibration_handoff() {
   if [[ ! -e "$observation_manifest" && ! -e "$observation_activity" ]]; then
     (
       cd "$BUSINESS_CHECKOUT"
-      SIRUI_LIQUIDITY_MEMBERSHIP_HASH="$liquidity_membership_hash" \
+      SIRUI_LIQUIDITY_MEMBERSHIP_HASH="$liquidity_manifest_membership_hash" \
         python -u scripts/build_hist_observations.py \
         --output-root "$ALGOBENCH_ROOT" \
         --source-output-root "$source_root" \
