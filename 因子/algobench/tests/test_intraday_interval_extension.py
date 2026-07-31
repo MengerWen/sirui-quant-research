@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -258,6 +259,8 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     assert (
         "--frozen-historical-baseline-manifest" in text
     )
+    assert '--evaluation-config "$EVALUATION_CONFIG"' in text
+    assert "--prior-failed-panel-run-root" in text
     assert (
         '"$ACTUAL_START" > "$BASELINE_STRICT_PRIOR_CUTOFF"' in text
     )
@@ -827,7 +830,7 @@ def test_panel_readiness_excludes_noncausal_frozen_baseline_dates(
     )
 
     assert payload["schema_version"] == (
-        "intraday-interval-panel-readiness-v2"
+        "intraday-interval-panel-readiness-v3"
     )
     assert payload["actual_start"] == "2026-01-07"
     assert payload["accepted_trading_dates"] == ["2026-01-07"]
@@ -872,6 +875,421 @@ def test_panel_readiness_rejects_changed_frozen_baseline_file(
         match="frozen historical-baseline activity file changed",
     ):
         module._load_frozen_historical_baseline(baseline)
+
+
+def _write_prior_failed_panel_run(
+    tmp_path: Path,
+    *,
+    failure_day: str = "2026-01-06",
+    failure_code: str = "300462",
+) -> Path:
+    run = tmp_path / "prior-panel-run"
+    output = run / "algobench"
+    continuation = run / "continuations" / run.name
+    guards = continuation / "guards"
+    logs = continuation / "logs"
+    reports = output / "reports" / "guard"
+    scheduler = (
+        output
+        / "formal_multiwindow"
+        / "formal_multiwindow_runner_v2"
+        / "scheduler"
+    )
+    for path in (guards, logs, reports, scheduler):
+        path.mkdir(parents=True, exist_ok=True)
+    (continuation / ".interval-run-owned").write_text(
+        run.name + "\n",
+        encoding="utf-8",
+    )
+    (continuation / "INTERVAL_CONTRACT.json").write_text(
+        '{"status":"accepted"}\n',
+        encoding="utf-8",
+    )
+    (continuation / "INTRADAY_INTERVAL_RESUME_RESULT.json").write_text(
+        json.dumps(
+            {
+                "schema_version": (
+                    "intraday-formal-interval-resume-result-v1"
+                ),
+                "status": "failed",
+                "partial_artifacts_preserved": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+    log = logs / "panel_labels.log"
+    log.write_text(
+        (
+            "[scheduler][consumer_failed] "
+            f"date={failure_day} code={failure_code} "
+            "consumer=intraday_label_"
+            "intraday_vwap_0944_0945_from_0933_v1 "
+            "pid=123 exception=AttributeError: "
+            "Can only use .dt accessor with datetimelike values\n"
+            "formal-multiwindow dates=3 windows=1 "
+            "processed=1 skipped=1 failed=1\n"
+            f"FAILED {failure_day}\n"
+        ),
+        encoding="utf-8",
+    )
+    guard = reports / "interval_panel_labels_deadbeef.json"
+    guard.write_text(
+        json.dumps(
+            {
+                "name": "interval_panel_labels_deadbeef",
+                "git_revision": "e" * 40,
+                "argv": [
+                    "python",
+                    "-u",
+                    "scripts/run_formal_panel.py",
+                    "--start",
+                    "2026-01-05",
+                    "--end",
+                    "2026-01-07",
+                    "--interval-contract",
+                    str(continuation / "INTERVAL_CONTRACT.json"),
+                    "--evaluation-id",
+                    EVALUATION_ID,
+                    "--output-root",
+                    str(output),
+                    "--build-labels",
+                    "--resume",
+                ],
+                "exit_code": 1,
+                "termination_reason": "command_nonzero_exit",
+                "guard_error": None,
+                "killed_by_guard": False,
+                "memory_max": "100G",
+                "watchdog": {"triggered": False},
+                "scope": {
+                    "events_delta": {"oom": 0, "oom_kill": 0}
+                },
+                "parent_slice": {
+                    "events_delta": {"oom": 0, "oom_kill": 0}
+                },
+                "resource_usage": {"swap_peak_bytes": 0},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (guards / "panel_labels.manifest_path").write_text(
+        str(guard) + "\n",
+        encoding="utf-8",
+    )
+    (
+        scheduler
+        / "scheduler_2026-01-05_2026-01-07.failures.jsonl"
+    ).write_text(
+        json.dumps(
+            {
+                "schema_version": "consumer-failure-event-v1",
+                "date": failure_day,
+                "code": failure_code,
+                "consumer": f"intraday_label_{LABEL_FAMILY_ID}",
+                "exception_type": "AttributeError",
+                "exception_message": (
+                    "Can only use .dt accessor with datetimelike values"
+                ),
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return run
+
+
+def test_panel_readiness_excludes_verified_empty_label_input(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "passed",
+                "start": "2026-01-05",
+                "end": "2026-01-07",
+                "date_count": 3,
+                "failed_date_count": 0,
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    prior = _write_prior_failed_panel_run(tmp_path)
+    dates = (
+        "2026-01-05",
+        "2026-01-06",
+        "2026-01-07",
+        "2026-01-08",
+    )
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(
+        module, "load_formal_dates", lambda *_args, **_kwargs: dates
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda *_args, **_kwargs: pd.DataFrame(
+            {
+                "date": ["2026-01-08"],
+                "code": ["002898"],
+                "de_listed_date": [""],
+            }
+        ),
+    )
+
+    payload = module.audit(
+        config=config,
+        requested_start="2026-01-01",
+        requested_end="2026-01-08",
+        accepted_end="2026-01-07",
+        accepted_quote_audit=quote,
+        frozen_historical_baseline_manifest=baseline,
+        evaluation_config=EVALUATION,
+        prior_failed_panel_run_root=prior,
+        query_runner=lambda _sql: pd.DataFrame(
+            columns=["order_book_id", "date"]
+        ),
+        label_trade_query_runner=lambda *_args: 0,
+    )
+
+    assert payload["accepted_trading_dates"] == [
+        "2026-01-05",
+        "2026-01-07",
+    ]
+    excluded = payload["excluded_trading_dates"]
+    assert excluded[0] == {
+        "date": "2026-01-06",
+        "reason": "intraday_label_trade_input_absent",
+        "code": "300462",
+        "label_family_id": LABEL_FAMILY_ID,
+        "trade_rows": 0,
+        "query_data_time_intervals": [
+            {
+                "start_inclusive": None,
+                "end_exclusive": "2026-01-06 09:33:00",
+            },
+            {
+                "start_inclusive": "2026-01-06 09:44:00",
+                "end_exclusive": "2026-01-06 09:45:00",
+            },
+        ],
+        "business_label_code_modified": False,
+    }
+    retry = payload["prior_failed_panel_retry"]
+    assert retry["summary"]["failed_date"] == "2026-01-06"
+    assert retry["label_input_audit"] == excluded[0]
+    assert retry["resource_failure"] is False
+    assert retry["watchdog_triggered"] is False
+
+
+def test_panel_readiness_rejects_nonempty_trade_retry_explanation(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "passed",
+                "start": "2026-01-05",
+                "end": "2026-01-07",
+                "date_count": 3,
+                "failed_date_count": 0,
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    prior = _write_prior_failed_panel_run(tmp_path)
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(
+        module,
+        "load_formal_dates",
+        lambda *_args, **_kwargs: (
+            "2026-01-05",
+            "2026-01-06",
+            "2026-01-07",
+            "2026-01-08",
+        ),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="not explained by absent trade input",
+    ):
+        module.audit(
+            config=config,
+            requested_start="2026-01-01",
+            requested_end="2026-01-08",
+            accepted_end="2026-01-07",
+            accepted_quote_audit=quote,
+            frozen_historical_baseline_manifest=baseline,
+            evaluation_config=EVALUATION,
+            prior_failed_panel_run_root=prior,
+            label_trade_query_runner=lambda *_args: 1,
+        )
+
+
+def test_retry_seed_reuses_only_contract_accepted_complete_days(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("import_intraday_interval_panel_seed")
+    run = tmp_path / "prior"
+    source = run / "algobench"
+    primary = tmp_path / "primary"
+    primary.mkdir()
+    dates = ["2026-07-13", "2026-07-15"]
+    family = "intraday_vwap_0944_0945_from_0933_v1"
+    for day in dates:
+        panel = source / "panel_win0930_0933" / "shards"
+        availability = (
+            source
+            / "panel_win0930_0933"
+            / "l2_availability"
+            / f"date={day}"
+        )
+        labels = source / "intraday_labels" / family / "shards"
+        for path in (panel, availability, labels):
+            path.mkdir(parents=True, exist_ok=True)
+        panel_path = panel / f"date={day}.parquet"
+        panel_path.write_bytes(f"panel {day}\n".encode())
+        (panel / f"date={day}.telemetry.json").write_text(
+            json.dumps(
+                {
+                    "status": "success",
+                    "date": day,
+                    "panel_parquet_sha256": sha256_file(panel_path),
+                }
+            ),
+            encoding="utf-8",
+        )
+        availability_path = availability / "availability.parquet"
+        availability_path.write_bytes(f"availability {day}\n".encode())
+        (availability / "availability.manifest.json").write_text(
+            json.dumps(
+                {
+                    "status": "success",
+                    "parquet_sha256": sha256_file(availability_path),
+                }
+            ),
+            encoding="utf-8",
+        )
+        label_path = labels / f"date={day}.parquet"
+        label_path.write_bytes(f"label {day}\n".encode())
+        (labels / f"date={day}.manifest.json").write_text(
+            json.dumps(
+                {
+                    "status": "success",
+                    "parquet_sha256": sha256_file(label_path),
+                }
+            ),
+            encoding="utf-8",
+        )
+    declarations = {}
+    evidence_root = run / "evidence"
+    evidence_root.mkdir()
+    for name in (
+        "failed_result",
+        "interval_contract",
+        "panel_log",
+        "guard_pointer",
+        "guard_manifest",
+        "scheduler_failures",
+    ):
+        path = evidence_root / f"{name}.txt"
+        path.write_text(name + "\n", encoding="utf-8")
+        declarations[name] = {
+            "path": str(path),
+            "sha256": sha256_file(path),
+        }
+    label_audit = {
+        "date": "2026-07-14",
+        "reason": "intraday_label_trade_input_absent",
+        "code": "300462",
+        "label_family_id": family,
+        "trade_rows": 0,
+        "business_label_code_modified": False,
+    }
+    provenance = {
+        "run_id": run.name,
+        "run_root": str(run.resolve()),
+        "output_root": str(source.resolve()),
+        "continuation_root": str(
+            (run / "continuations" / run.name).resolve()
+        ),
+        **declarations,
+        "summary": {"failed": 1},
+        "label_input_audit": label_audit,
+        "resource_failure": False,
+        "watchdog_triggered": False,
+    }
+    contract = {
+        "trading_dates": dates,
+        "excluded_trading_dates": [label_audit],
+        "sha256": "a" * 64,
+        "panel_readiness": {
+            "payload": {"prior_failed_panel_retry": provenance}
+        },
+    }
+    monkeypatch.setattr(
+        module,
+        "load_formal_study",
+        lambda _path: SimpleNamespace(
+            evaluation_config=EVALUATION,
+            registry=REGISTRY,
+        ),
+    )
+    monkeypatch.setattr(
+        module,
+        "load_interval_contract",
+        lambda *_args, **_kwargs: contract,
+    )
+    contract_path = tmp_path / "contract.json"
+    contract_path.write_text("{}\n", encoding="utf-8")
+
+    try:
+        payload = module.import_seed(
+            source_output_root=primary,
+            target_output_root=tmp_path / "target",
+            study_config=STUDY,
+            interval_contract=contract_path,
+            business_revision=BUSINESS_REVISION,
+            prior_failed_panel_run_root=run,
+        )
+    except OSError as exc:
+        pytest.skip(f"file symlinks are unavailable: {exc}")
+
+    assert payload["seed_mode"] == (
+        "verified_failed_panel_complete_days"
+    )
+    assert payload["reused_dates"] == dates
+    assert payload["reused_date_count"] == 2
+    assert payload["prior_failed_panel_retry"] == provenance
+    assert all(
+        Path(entry["files"]["panel"]["target_path"]).is_symlink()
+        for entry in payload["artifacts"]
+    )
 
 
 def test_monthly_report_keeps_explicit_excluded_months():
@@ -946,7 +1364,7 @@ def test_interval_contract_binds_panel_readiness_evidence(tmp_path):
     readiness.write_text(
         json.dumps(
             {
-                "schema_version": "intraday-interval-panel-readiness-v2",
+                "schema_version": "intraday-interval-panel-readiness-v3",
                 "status": "accepted_dates_with_rejections",
                 "requested_start": "2026-01-01",
                 "requested_end": "2026-01-07",

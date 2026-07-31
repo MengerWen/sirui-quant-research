@@ -9,8 +9,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 import pandas as pd
 
@@ -22,6 +23,10 @@ if str(SRC) not in sys.path:
 
 from algobench.anchors import l1_io  # noqa: E402
 from algobench.config import load_config  # noqa: E402
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    IntradayLabelSpec,
+    load_formal_evaluation_specs,
+)
 from algobench.formal_reference import (  # noqa: E402
     load_formal_dates,
     load_formal_universe,
@@ -29,9 +34,29 @@ from algobench.formal_reference import (  # noqa: E402
 from intraday_interval_contract import dates_sha256  # noqa: E402
 
 
-SCHEMA_VERSION = "intraday-interval-panel-readiness-v2"
+SCHEMA_VERSION = "intraday-interval-panel-readiness-v3"
 QUOTE_AUDIT_SCHEMA_VERSION = "intraday-interval-quote-tick-audit-v1"
 HIST_BASELINE_SCHEMA_VERSION = "hist_baseline_v1"
+EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
+LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
+PANEL_FAILURE_SUMMARY_RE = re.compile(
+    r"^formal-multiwindow dates=(\d+) windows=1 "
+    r"processed=(\d+) skipped=(\d+) failed=(\d+)$"
+)
+PANEL_FAILED_DATE_RE = re.compile(r"^FAILED (\d{4}-\d{2}-\d{2})$")
+LABEL_FAILURE_RE = re.compile(
+    r"^\[scheduler\]\[consumer_failed\] "
+    r"date=(\d{4}-\d{2}-\d{2}) code=(\d{6}) "
+    r"consumer=intraday_label_"
+    r"intraday_vwap_0944_0945_from_0933_v1 "
+    r"pid=\d+ exception=AttributeError: "
+    r"Can only use \.dt accessor with datetimelike values$"
+)
+
+LabelTradeQueryRunner = Callable[
+    [str, str, tuple[tuple[str | None, str], ...]],
+    int,
+]
 
 
 def _sha256(path: Path) -> str:
@@ -135,6 +160,296 @@ def _merge_failures(
     return [merged[day] for day in sorted(merged)]
 
 
+def _argv_value(argv: Sequence[object], flag: str) -> str:
+    values = [
+        str(argv[index + 1])
+        for index, token in enumerate(argv[:-1])
+        if str(token) == flag
+    ]
+    if len(values) != 1:
+        raise ValueError(f"prior panel guard requires one {flag} value")
+    return values[0]
+
+
+def _guard_has_no_resource_failure(guard: Mapping[str, object]) -> bool:
+    watchdog = guard.get("watchdog")
+    scope = guard.get("scope")
+    parent = guard.get("parent_slice")
+    scope_events = (
+        scope.get("events_delta") if isinstance(scope, Mapping) else None
+    )
+    parent_events = (
+        parent.get("events_delta") if isinstance(parent, Mapping) else None
+    )
+    resource_usage = guard.get("resource_usage")
+    return (
+        isinstance(resource_usage, Mapping)
+        and int(resource_usage.get("swap_peak_bytes", -1)) == 0
+        and guard.get("exit_code") == 1
+        and guard.get("termination_reason") == "command_nonzero_exit"
+        and guard.get("guard_error") is None
+        and guard.get("killed_by_guard") in {None, False}
+        and guard.get("memory_max") == "100G"
+        and isinstance(watchdog, Mapping)
+        and watchdog.get("triggered") is False
+        and isinstance(scope_events, Mapping)
+        and int(scope_events.get("oom", -1)) == 0
+        and int(scope_events.get("oom_kill", -1)) == 0
+        and isinstance(parent_events, Mapping)
+        and int(parent_events.get("oom", -1)) == 0
+        and int(parent_events.get("oom_kill", -1)) == 0
+    )
+
+
+def _default_label_trade_query(
+    day: str,
+    code: str,
+    intervals: tuple[tuple[str | None, str], ...],
+) -> int:
+    from snapshot.io import (  # noqa: PLC0415 - server-only gateway.
+        DataTimeInterval,
+        iter_table_by_code,
+        make_query_spec,
+    )
+
+    spec = make_query_spec(
+        day,
+        "trade",
+        (code,),
+        columns=("code", "data_time"),
+        data_time_intervals=tuple(
+            DataTimeInterval(start, end) for start, end in intervals
+        ),
+    )
+    return sum(len(frame) for _, frame in iter_table_by_code(spec))
+
+
+def _prior_failed_panel_evidence(
+    *,
+    prior_run_root: Path,
+    evaluation_config: Path,
+    label_trade_query_runner: LabelTradeQueryRunner | None,
+) -> tuple[dict[str, object], dict[str, object]]:
+    run_root = prior_run_root.expanduser().resolve()
+    run_id = run_root.name
+    output_root = run_root / "algobench"
+    continuation_root = run_root / "continuations" / run_id
+    ownership = continuation_root / ".interval-run-owned"
+    failed_result_path = (
+        continuation_root / "INTRADAY_INTERVAL_RESUME_RESULT.json"
+    )
+    prior_contract_path = continuation_root / "INTERVAL_CONTRACT.json"
+    log_path = continuation_root / "logs" / "panel_labels.log"
+    pointer_path = (
+        continuation_root / "guards" / "panel_labels.manifest_path"
+    )
+    if (
+        not run_root.is_dir()
+        or not output_root.is_dir()
+        or not continuation_root.is_dir()
+        or not ownership.is_file()
+        or ownership.read_text(encoding="utf-8").strip() != run_id
+        or not failed_result_path.is_file()
+        or not prior_contract_path.is_file()
+        or not log_path.is_file()
+        or not pointer_path.is_file()
+    ):
+        raise ValueError("prior failed panel run identity mismatch")
+    failed_result = _load_object(failed_result_path)
+    if (
+        failed_result.get("schema_version")
+        != "intraday-formal-interval-resume-result-v1"
+        or failed_result.get("status") != "failed"
+        or failed_result.get("partial_artifacts_preserved") is not True
+    ):
+        raise ValueError("prior failed panel result identity mismatch")
+    guard_path = Path(
+        pointer_path.read_text(encoding="utf-8").strip()
+    ).expanduser().resolve()
+    guard_root = (output_root / "reports" / "guard").resolve()
+    if (
+        not guard_path.is_file()
+        or guard_path.parent != guard_root
+        or guard_path.name.startswith("interval_panel_labels_") is False
+    ):
+        raise ValueError("prior panel guard path identity mismatch")
+    guard = _load_object(guard_path)
+    argv = guard.get("argv")
+    if (
+        not isinstance(argv, list)
+        or "scripts/run_formal_panel.py" not in argv
+        or "--build-labels" not in argv
+        or "--resume" not in argv
+        or _argv_value(argv, "--output-root") != str(output_root)
+        or _argv_value(argv, "--interval-contract")
+        != str(continuation_root / "INTERVAL_CONTRACT.json")
+        or _argv_value(argv, "--evaluation-id") != EVALUATION_ID
+        or not _guard_has_no_resource_failure(guard)
+    ):
+        raise ValueError("prior panel guard command/resource identity mismatch")
+
+    log_lines = log_path.read_text(
+        encoding="utf-8", errors="strict"
+    ).splitlines()
+    summaries = [
+        match
+        for line in log_lines
+        if (match := PANEL_FAILURE_SUMMARY_RE.fullmatch(line))
+    ]
+    failed_dates = [
+        match.group(1)
+        for line in log_lines
+        if (match := PANEL_FAILED_DATE_RE.fullmatch(line))
+    ]
+    label_failures = [
+        match
+        for line in log_lines
+        if (match := LABEL_FAILURE_RE.fullmatch(line))
+    ]
+    if (
+        len(summaries) != 1
+        or len(failed_dates) != 1
+        or len(label_failures) != 1
+    ):
+        raise ValueError("prior panel failure log is not uniquely attributable")
+    summary = summaries[0]
+    date_count, processed, skipped, failed = (
+        int(summary.group(index)) for index in range(1, 5)
+    )
+    failure_day = label_failures[0].group(1)
+    failure_code = label_failures[0].group(2)
+    if (
+        failed != 1
+        or processed + skipped + failed != date_count
+        or failed_dates != [failure_day]
+        or _argv_value(argv, "--start") > failure_day
+        or _argv_value(argv, "--end") < failure_day
+    ):
+        raise ValueError("prior panel failure summary identity mismatch")
+
+    scheduler_failure_path = (
+        output_root
+        / "formal_multiwindow"
+        / "formal_multiwindow_runner_v2"
+        / "scheduler"
+        / (
+            f"scheduler_{_argv_value(argv, '--start')}_"
+            f"{_argv_value(argv, '--end')}.failures.jsonl"
+        )
+    )
+    if not scheduler_failure_path.is_file():
+        raise ValueError("prior panel scheduler failure evidence is missing")
+    scheduler_failures = [
+        json.loads(line)
+        for line in scheduler_failure_path.read_text(
+            encoding="utf-8"
+        ).splitlines()
+        if line.strip()
+    ]
+    if (
+        len(scheduler_failures) != 1
+        or scheduler_failures[0].get("schema_version")
+        != "consumer-failure-event-v1"
+        or scheduler_failures[0].get("date") != failure_day
+        or scheduler_failures[0].get("code") != failure_code
+        or scheduler_failures[0].get("consumer")
+        != f"intraday_label_{LABEL_FAMILY_ID}"
+        or scheduler_failures[0].get("exception_type") != "AttributeError"
+        or scheduler_failures[0].get("exception_message")
+        != "Can only use .dt accessor with datetimelike values"
+    ):
+        raise ValueError("prior panel scheduler failure identity mismatch")
+
+    specs = load_formal_evaluation_specs(evaluation_config)
+    if (
+        [binding.evaluation_id for binding in specs.evaluations]
+        != [EVALUATION_ID]
+        or set(specs.label_families) != {LABEL_FAMILY_ID}
+    ):
+        raise ValueError("intraday-only evaluation binding mismatch")
+    label_spec = specs.label_families[LABEL_FAMILY_ID]
+    if not isinstance(label_spec, IntradayLabelSpec):
+        raise ValueError("intraday label spec identity mismatch")
+    intervals = (
+        (None, f"{failure_day} {label_spec.anchor_time.isoformat()}"),
+        (
+            f"{failure_day} "
+            f"{label_spec.target_start_inclusive.isoformat()}",
+            f"{failure_day} "
+            f"{label_spec.target_end_exclusive.isoformat()}",
+        ),
+    )
+    trade_rows = int(
+        (label_trade_query_runner or _default_label_trade_query)(
+            failure_day,
+            failure_code,
+            intervals,
+        )
+    )
+    if trade_rows != 0:
+        raise ValueError(
+            "prior panel label failure is not explained by absent trade input"
+        )
+    failure_declaration = {
+        "date": failure_day,
+        "reason": "intraday_label_trade_input_absent",
+        "code": failure_code,
+        "label_family_id": LABEL_FAMILY_ID,
+        "trade_rows": 0,
+        "query_data_time_intervals": [
+            {
+                "start_inclusive": start,
+                "end_exclusive": end,
+            }
+            for start, end in intervals
+        ],
+        "business_label_code_modified": False,
+    }
+    evidence = {
+        "run_id": run_id,
+        "run_root": str(run_root),
+        "output_root": str(output_root),
+        "continuation_root": str(continuation_root),
+        "failed_result": {
+            "path": str(failed_result_path),
+            "sha256": _sha256(failed_result_path),
+        },
+        "interval_contract": {
+            "path": str(prior_contract_path),
+            "sha256": _sha256(prior_contract_path),
+        },
+        "panel_log": {
+            "path": str(log_path),
+            "sha256": _sha256(log_path),
+        },
+        "guard_pointer": {
+            "path": str(pointer_path),
+            "sha256": _sha256(pointer_path),
+        },
+        "guard_manifest": {
+            "path": str(guard_path),
+            "sha256": _sha256(guard_path),
+            "git_revision": str(guard.get("git_revision", "")),
+        },
+        "scheduler_failures": {
+            "path": str(scheduler_failure_path),
+            "sha256": _sha256(scheduler_failure_path),
+        },
+        "summary": {
+            "dates": date_count,
+            "processed": processed,
+            "skipped": skipped,
+            "failed": failed,
+            "failed_date": failure_day,
+            "failed_code": failure_code,
+        },
+        "label_input_audit": failure_declaration,
+        "resource_failure": False,
+        "watchdog_triggered": False,
+    }
+    return failure_declaration, evidence
+
+
 def audit(
     *,
     config: str | Path,
@@ -143,12 +458,20 @@ def audit(
     accepted_end: str,
     accepted_quote_audit: str | Path,
     frozen_historical_baseline_manifest: str | Path,
+    evaluation_config: str | Path | None = None,
+    prior_failed_panel_run_root: str | Path | None = None,
     query_runner=None,
+    label_trade_query_runner: LabelTradeQueryRunner | None = None,
 ) -> dict[str, object]:
     config_path = Path(config).expanduser().resolve()
     quote_path = Path(accepted_quote_audit).expanduser().resolve()
     baseline_manifest_path = (
         Path(frozen_historical_baseline_manifest).expanduser().resolve()
+    )
+    evaluation_path = (
+        None
+        if evaluation_config is None
+        else Path(evaluation_config).expanduser().resolve()
     )
     quote = _load_object(quote_path)
     frozen_baseline = _load_frozen_historical_baseline(
@@ -219,6 +542,23 @@ def audit(
         for day in data_complete_prefix
         if day <= baseline_cutoff
     ]
+    prior_panel_failure: dict[str, object] | None = None
+    label_input_failures: list[dict[str, object]] = []
+    if prior_failed_panel_run_root is not None:
+        if evaluation_path is None or not evaluation_path.is_file():
+            raise ValueError(
+                "evaluation config is required for prior panel failure audit"
+            )
+        failure, prior_panel_failure = _prior_failed_panel_evidence(
+            prior_run_root=Path(prior_failed_panel_run_root),
+            evaluation_config=evaluation_path,
+            label_trade_query_runner=label_trade_query_runner,
+        )
+        if str(failure["date"]) not in data_complete_prefix:
+            raise ValueError(
+                "prior panel label failure is outside accepted data prefix"
+            )
+        label_input_failures.append(failure)
 
     universe = load_formal_universe(cfg, rejected_tail)
     days = universe.copy()
@@ -287,14 +627,19 @@ def audit(
             }
         )
     failures = _merge_failures(
-        [*prefix_failures, *baseline_failures, *tail_failures]
+        [
+            *prefix_failures,
+            *baseline_failures,
+            *label_input_failures,
+            *tail_failures,
+        ]
     )
     excluded_dates = {str(value["date"]) for value in failures}
     accepted = tuple(day for day in dates if day not in excluded_dates)
     if not accepted or accepted[0] <= baseline_cutoff:
         raise ValueError("no causally valid interval remains after baseline gate")
 
-    return {
+    payload: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
         "status": "accepted_dates_with_rejections",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -330,6 +675,13 @@ def audit(
         "formal_gate_modified": False,
         "business_semantics_changed": False,
     }
+    if prior_panel_failure is not None:
+        payload["prior_failed_panel_retry"] = prior_panel_failure
+        payload["evaluation_config"] = {
+            "path": str(evaluation_path),
+            "sha256": _sha256(evaluation_path),
+        }
+    return payload
 
 
 def _write(payload: Mapping[str, object], path: Path) -> None:
@@ -355,6 +707,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         required=True,
     )
+    parser.add_argument("--evaluation-config", type=Path, required=True)
+    parser.add_argument("--prior-failed-panel-run-root", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -370,6 +724,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         frozen_historical_baseline_manifest=(
             args.frozen_historical_baseline_manifest
         ),
+        evaluation_config=args.evaluation_config,
+        prior_failed_panel_run_root=args.prior_failed_panel_run_root,
     )
     _write(payload, args.json_output)
     print(

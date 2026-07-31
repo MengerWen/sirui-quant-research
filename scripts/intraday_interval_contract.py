@@ -172,7 +172,7 @@ def load_interval_contract(
         readiness_payload = _load_object(readiness_path)
         if (
             readiness_payload.get("schema_version")
-            != "intraday-interval-panel-readiness-v2"
+            != "intraday-interval-panel-readiness-v3"
             or readiness_payload.get("status")
             != "accepted_dates_with_rejections"
             or readiness_payload.get("requested_start") != REQUESTED_START

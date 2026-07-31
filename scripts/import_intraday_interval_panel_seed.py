@@ -59,6 +59,69 @@ def availability_paths(root: Path, day: str) -> tuple[Path, Path]:
     )
 
 
+def _validated_retry_source(
+    *,
+    prior_failed_panel_run_root: Path,
+    contract: Mapping[str, object],
+) -> tuple[Path, tuple[str, ...], dict[str, object]]:
+    run_root = prior_failed_panel_run_root.expanduser().resolve()
+    readiness = contract.get("panel_readiness")
+    readiness_payload = (
+        readiness.get("payload") if isinstance(readiness, Mapping) else None
+    )
+    provenance = (
+        readiness_payload.get("prior_failed_panel_retry")
+        if isinstance(readiness_payload, Mapping)
+        else None
+    )
+    if (
+        not isinstance(provenance, Mapping)
+        or provenance.get("run_root") != str(run_root)
+        or provenance.get("run_id") != run_root.name
+        or provenance.get("output_root") != str(run_root / "algobench")
+        or provenance.get("continuation_root")
+        != str(run_root / "continuations" / run_root.name)
+        or provenance.get("resource_failure") is not False
+        or provenance.get("watchdog_triggered") is not False
+    ):
+        raise ValueError("retry seed prior panel provenance mismatch")
+    for name in (
+        "failed_result",
+        "interval_contract",
+        "panel_log",
+        "guard_pointer",
+        "guard_manifest",
+        "scheduler_failures",
+    ):
+        declaration = provenance.get(name)
+        if not isinstance(declaration, Mapping):
+            raise ValueError(f"retry seed {name} provenance is missing")
+        path = Path(str(declaration.get("path", ""))).expanduser().resolve()
+        if (
+            not path.is_file()
+            or run_root not in path.parents
+            or declaration.get("sha256") != _sha256(path)
+        ):
+            raise ValueError(f"retry seed {name} provenance changed")
+    summary = provenance.get("summary")
+    label_audit = provenance.get("label_input_audit")
+    excluded = contract.get("excluded_trading_dates")
+    if (
+        not isinstance(summary, Mapping)
+        or int(summary.get("failed", -1)) != 1
+        or not isinstance(label_audit, Mapping)
+        or label_audit.get("reason") != "intraday_label_trade_input_absent"
+        or label_audit.get("trade_rows") != 0
+        or label_audit.get("business_label_code_modified") is not False
+        or not isinstance(excluded, list)
+        or label_audit not in excluded
+        or label_audit.get("date") in contract.get("trading_dates", [])
+    ):
+        raise ValueError("retry seed failed label identity mismatch")
+    dates = tuple(str(value) for value in contract["trading_dates"])
+    return run_root / "algobench", dates, dict(provenance)
+
+
 def import_seed(
     *,
     source_output_root: str | Path,
@@ -66,11 +129,10 @@ def import_seed(
     study_config: str | Path,
     interval_contract: str | Path,
     business_revision: str,
+    prior_failed_panel_run_root: str | Path | None = None,
 ) -> dict[str, object]:
-    source = Path(source_output_root).expanduser().resolve()
+    primary_source = Path(source_output_root).expanduser().resolve()
     target = Path(target_output_root).expanduser().resolve()
-    if source == target or source in target.parents or target in source.parents:
-        raise ValueError("seed source and target roots overlap")
     study = load_formal_study(study_config)
     contract = load_interval_contract(
         interval_contract,
@@ -79,28 +141,50 @@ def import_seed(
         registry=study.registry,
         business_revision=business_revision,
     )
-    source_evaluation = (
-        source
-        / "evaluations"
-        / f"evaluation={EVALUATION_ID}"
-        / "manifest.json"
-    )
-    evaluation = _load(source_evaluation)
-    source_dates = tuple(
-        str(value)
-        for value in evaluation.get("date_range", {}).get(
-            "observed_days", ()
+    retry_provenance: dict[str, object] | None = None
+    source_evaluation: Path | None = None
+    if prior_failed_panel_run_root is None:
+        source = primary_source
+        source_evaluation = (
+            source
+            / "evaluations"
+            / f"evaluation={EVALUATION_ID}"
+            / "manifest.json"
         )
-    )
-    if (
-        evaluation.get("business_revision") != business_revision
-        or evaluation.get("evaluation_id") != EVALUATION_ID
-        or evaluation.get("expected_factors") != 165
-        or evaluation.get("failed_factors") != 0
-        or len(source_dates) != 60
-        or not set(source_dates).issubset(contract["trading_dates"])
-    ):
-        raise ValueError("prior interval seed evaluation identity mismatch")
+        evaluation = _load(source_evaluation)
+        source_dates = tuple(
+            str(value)
+            for value in evaluation.get("date_range", {}).get(
+                "observed_days", ()
+            )
+        )
+        if (
+            evaluation.get("business_revision") != business_revision
+            or evaluation.get("evaluation_id") != EVALUATION_ID
+            or evaluation.get("expected_factors") != 165
+            or evaluation.get("failed_factors") != 0
+            or len(source_dates) != 60
+            or not set(source_dates).issubset(contract["trading_dates"])
+        ):
+            raise ValueError(
+                "prior interval seed evaluation identity mismatch"
+            )
+        seed_mode = "accepted_evaluation_manifest"
+    else:
+        source, source_dates, retry_provenance = _validated_retry_source(
+            prior_failed_panel_run_root=Path(
+                prior_failed_panel_run_root
+            ),
+            contract=contract,
+        )
+        seed_mode = "verified_failed_panel_complete_days"
+    for candidate in (primary_source, source):
+        if (
+            candidate == target
+            or candidate in target.parents
+            or target in candidate.parents
+        ):
+            raise ValueError("seed source and target roots overlap")
     target_panel = target / "panel_win0930_0933"
     target_labels = target / "intraday_labels" / LABEL_FAMILY_ID
     if target_panel.exists() or target_labels.exists():
@@ -185,27 +269,33 @@ def import_seed(
                 "target_is_symlink": True,
             }
         artifacts.append(entry)
-    return {
+    payload: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
         "status": "complete",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "business_revision": business_revision,
         "source_output_root": str(source),
+        "primary_source_output_root": str(primary_source),
         "target_output_root": str(target),
-        "source_evaluation_manifest": {
-            "path": str(source_evaluation),
-            "sha256": _sha256(source_evaluation),
-        },
         "interval_contract": {
             "path": str(Path(interval_contract).expanduser().resolve()),
             "sha256": contract["sha256"],
         },
         "reused_date_count": len(source_dates),
         "reused_dates": list(source_dates),
+        "seed_mode": seed_mode,
         "publication_mode": "absolute_symlink_no_clobber",
         "source_artifacts_immutable": True,
         "artifacts": artifacts,
     }
+    if source_evaluation is not None:
+        payload["source_evaluation_manifest"] = {
+            "path": str(source_evaluation),
+            "sha256": _sha256(source_evaluation),
+        }
+    if retry_provenance is not None:
+        payload["prior_failed_panel_retry"] = retry_provenance
+    return payload
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -215,6 +305,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--study-config", type=Path, required=True)
     parser.add_argument("--interval-contract", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--prior-failed-panel-run-root", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -227,6 +318,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         study_config=args.study_config,
         interval_contract=args.interval_contract,
         business_revision=args.business_revision,
+        prior_failed_panel_run_root=args.prior_failed_panel_run_root,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

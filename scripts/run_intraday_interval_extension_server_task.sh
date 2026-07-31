@@ -17,6 +17,7 @@ SOURCE_CALIBRATION_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_RUN_ID=""
 SOURCE_CALIBRATION_REVISION=""
 PANEL_READY_END=""
+PRIOR_FAILED_PANEL_RUN_ROOT=""
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --business-revision) BUSINESS_REVISION="$2"; shift 2 ;;
@@ -33,6 +34,8 @@ while [[ "$#" -gt 0 ]]; do
     --source-calibration-revision)
       SOURCE_CALIBRATION_REVISION="$2"; shift 2 ;;
     --panel-ready-end) PANEL_READY_END="$2"; shift 2 ;;
+    --prior-failed-panel-run-root)
+      PRIOR_FAILED_PANEL_RUN_ROOT="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -94,6 +97,11 @@ for value in "$RUN_ROOT" "$CONTINUATION_ROOT" "$LOCAL_ROOT" \
     exit 2
   }
 done
+if [[ -n "$PRIOR_FAILED_PANEL_RUN_ROOT" ]]; then
+  [[ "$PRIOR_FAILED_PANEL_RUN_ROOT" = /* ]]
+  [[ -d "$PRIOR_FAILED_PANEL_RUN_ROOT" ]]
+  [[ "$PRIOR_FAILED_PANEL_RUN_ROOT" != "$RUN_ROOT" ]]
+fi
 [[ "$BUSINESS_REVISION" = "$EXPECTED_BUSINESS_REVISION" ]]
 [[ "$(git rev-parse HEAD)" = "$EXECUTION_REVISION" ]]
 [[ -z "$(git status --porcelain)" ]]
@@ -238,6 +246,9 @@ guarded panel_readiness "$EVIDENCE_ROOT" \
   --accepted-quote-audit "$ACCEPTED_QUOTE_AUDIT" \
   --frozen-historical-baseline-manifest \
     "$FROZEN_HIST_BASELINE_MANIFEST" \
+  --evaluation-config "$EVALUATION_CONFIG" \
+  ${PRIOR_FAILED_PANEL_RUN_ROOT:+--prior-failed-panel-run-root} \
+  ${PRIOR_FAILED_PANEL_RUN_ROOT:+"$PRIOR_FAILED_PANEL_RUN_ROOT"} \
   --json-output "$PANEL_READINESS"
 python scripts/build_intraday_interval_contract.py \
   --config "$RUN_CONFIG" \
@@ -295,8 +306,17 @@ guarded panel_seed_import "$OUTPUT_ROOT" \
     --study-config "$STUDY_CONFIG" \
     --interval-contract "$INTERVAL_CONTRACT" \
     --business-revision "$BUSINESS_REVISION" \
+    ${PRIOR_FAILED_PANEL_RUN_ROOT:+--prior-failed-panel-run-root} \
+    ${PRIOR_FAILED_PANEL_RUN_ROOT:+"$PRIOR_FAILED_PANEL_RUN_ROOT"} \
     --json-output "$SEED_MANIFEST"
-[[ "$(jq -r '.reused_date_count' "$SEED_MANIFEST")" -eq 60 ]]
+if [[ -n "$PRIOR_FAILED_PANEL_RUN_ROOT" ]]; then
+  [[ "$(jq -r '.seed_mode' "$SEED_MANIFEST")" = \
+    verified_failed_panel_complete_days ]]
+  [[ "$(jq -r '.reused_date_count' "$SEED_MANIFEST")" -eq \
+    "$DATE_COUNT" ]]
+else
+  [[ "$(jq -r '.reused_date_count' "$SEED_MANIFEST")" -eq 60 ]]
+fi
 
 guarded panel_labels "$OUTPUT_ROOT" \
   python -u scripts/run_formal_panel.py \
