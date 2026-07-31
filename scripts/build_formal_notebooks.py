@@ -421,6 +421,7 @@ def generate_notebooks(
     execute: bool = False,
     kernel_name: str = "rq",
     timeout: int = 1800,
+    startup_timeout: int = 300,
     evaluation_config: str | Path = DEFAULT_FORMAL_EVALUATION_CONFIG,
 ) -> NotebookBuildResult:
     repo = Path(repo_root).resolve()
@@ -541,6 +542,7 @@ def generate_notebooks(
                     notebook,
                     kernel_name=kernel_name,
                     timeout=int(timeout),
+                    startup_timeout=int(startup_timeout),
                     resources={"metadata": {"path": str(research_root)}},
                 ).execute()
                 _validate_executed_notebook(notebook)
@@ -961,6 +963,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--kernel", default=os.environ.get("SIRUI_NOTEBOOK_KERNEL", "rq"))
     parser.add_argument("--timeout", type=int, default=1800)
+    parser.add_argument("--startup-timeout", type=int, default=300)
     return parser
 
 
@@ -977,6 +980,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         execute=args.execute,
         kernel_name=args.kernel,
         timeout=args.timeout,
+        startup_timeout=args.startup_timeout,
         evaluation_config=args.evaluation_config,
     )
     print(

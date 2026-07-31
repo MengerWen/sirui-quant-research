@@ -427,6 +427,7 @@ guarded notebooks "$LOCAL_ROOT" \
     --registry "$REGISTRY" \
     --evaluation-config "$EVALUATION_CONFIG" \
     --execute \
+    --startup-timeout 300 \
     --output-root "$NOTEBOOK_TARGET_ROOT" \
     --staging-root "$NOTEBOOK_STAGING_ROOT" \
     --cache-root "$NOTEBOOK_CACHE_ROOT"

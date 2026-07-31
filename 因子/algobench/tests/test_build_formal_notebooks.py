@@ -433,6 +433,39 @@ def test_execute_stages_then_publishes_complete_manifest(
         assert notebook.metadata["sirui"]["template_state"] == "executed"
 
 
+def test_execute_passes_explicit_kernel_startup_timeout(
+    tmp_path, monkeypatch
+) -> None:
+    module = _load_module()
+    monkeypatch.setattr(module, "_filesystem_type", lambda _path: "ext4")
+    registry = _registry(tmp_path / "registry.yaml")
+    _set_execution_context(module, tmp_path, monkeypatch)
+
+    class RecordingNotebookClient(_SuccessfulNotebookClient):
+        kwargs: list[dict[str, object]] = []
+
+        def __init__(self, notebook, **kwargs):
+            type(self).kwargs.append(kwargs)
+            super().__init__(notebook, **kwargs)
+
+    monkeypatch.setattr(module, "NotebookClient", RecordingNotebookClient)
+    result = module.generate_notebooks(
+        registry_path=registry,
+        repo_root=REPO_ROOT,
+        output_root=tmp_path / "published",
+        staging_root=tmp_path / "staging",
+        execute=True,
+        startup_timeout=321,
+    )
+
+    assert result.failed == ()
+    assert len(RecordingNotebookClient.kwargs) == 2
+    assert {
+        int(kwargs["startup_timeout"])
+        for kwargs in RecordingNotebookClient.kwargs
+    } == {321}
+
+
 def test_kernel_failure_leaves_target_directory_unchanged(
     tmp_path, monkeypatch
 ) -> None:

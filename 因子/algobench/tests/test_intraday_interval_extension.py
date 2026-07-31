@@ -261,6 +261,7 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     )
     assert '--evaluation-config "$EVALUATION_CONFIG"' in text
     assert "--prior-failed-panel-run-root" in text
+    assert "--startup-timeout 300" in text
     assert (
         '"$ACTUAL_START" > "$BASELINE_STRICT_PRIOR_CUTOFF"' in text
     )
