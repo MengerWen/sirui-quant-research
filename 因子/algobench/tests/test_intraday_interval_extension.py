@@ -831,11 +831,11 @@ def test_fixed_history_quote_audit_skips_proven_daily_bar_failures(
         module,
         "load_formal_universe",
         lambda _cfg, selected: pd.DataFrame(
-            {"date": selected, "code": ["000001"] * len(selected)}
+            {"date": selected, "code": ["002898"] * len(selected)}
         ),
     )
 
-    def fake_build(_universe, selected):
+    def fake_build(_universe, selected, **_kwargs):
         captured["dates"] = tuple(selected)
         return {day: {"status": "passed"} for day in selected}
 
@@ -850,6 +850,12 @@ def test_fixed_history_quote_audit_skips_proven_daily_bar_failures(
         start=dates[0],
         end=dates[-1],
         prior_readiness_evidence=prior,
+        query_runner=lambda _sql: pd.DataFrame(
+            {
+                "order_book_id": ["002898", "002898"],
+                "date": ["2026-07-16", "2026-07-31"],
+            }
+        ),
     )
 
     assert captured["dates"] == ("2026-07-16", "2026-07-31")
@@ -859,7 +865,78 @@ def test_fixed_history_quote_audit_skips_proven_daily_bar_failures(
         {
             "date": "2026-07-17",
             "reason": "formal_panel_target_daily_bar_universe_mismatch",
+            "missing": ["002898"],
+            "resolved_missing": [],
             "unresolved_missing": ["002898"],
+            "extra": [],
+        }
+    ]
+
+
+def test_fixed_history_quote_audit_discovers_new_daily_bar_failure(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_quote_ticks")
+    dates = ["2026-07-30", "2026-07-31"]
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda _path: object())
+    monkeypatch.setattr(
+        module,
+        "load_formal_dates",
+        lambda _cfg, **_kwargs: dates,
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda _cfg, selected: pd.DataFrame(
+            {
+                "date": selected,
+                "code": ["002898"] * len(selected),
+            }
+        ),
+    )
+
+    def fake_build(_universe, selected, **kwargs):
+        captured["dates"] = tuple(selected)
+        assert kwargs["query_runner"]("ignored").equals(
+            pd.DataFrame(
+                {
+                    "order_book_id": ["002898"],
+                    "date": ["2026-07-30"],
+                }
+            )
+        )
+        return {day: {"status": "passed"} for day in selected}
+
+    monkeypatch.setattr(
+        module.quote_evidence,
+        "build_formal_quote_tick_daily_validations",
+        fake_build,
+    )
+
+    payload = module.audit(
+        config=tmp_path / "config.yaml",
+        start=dates[0],
+        end=dates[-1],
+        query_runner=lambda _sql: pd.DataFrame(
+            {
+                "order_book_id": ["002898"],
+                "date": ["2026-07-30"],
+            }
+        ),
+    )
+
+    assert captured["dates"] == ("2026-07-30",)
+    assert payload["audited_trading_date_count"] == 1
+    assert payload["skipped_data_failure_dates"] == [
+        {
+            "date": "2026-07-31",
+            "reason": "formal_panel_target_daily_bar_universe_mismatch",
+            "missing": ["002898"],
+            "resolved_missing": [],
+            "unresolved_missing": ["002898"],
+            "extra": [],
         }
     ]
 
