@@ -181,6 +181,147 @@ def test_interval_contract_fails_closed_when_completeness_changes(tmp_path):
         )
 
 
+def test_fixed_history_contract_keeps_one_interval_and_excludes_calibration(
+    tmp_path,
+):
+    dates = ["2026-01-05", "2026-03-20", "2026-03-30"]
+    complete_dates = [
+        "2026-01-05",
+        "2026-03-20",
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+        "2026-03-30",
+    ]
+    calibration_dates = complete_dates[2:7]
+    exclusions = [
+        {
+            "date": day,
+            "reason": (
+                "calibration_period_excluded_from_"
+                "fixed_parameter_historical_evaluation"
+            ),
+        }
+        for day in calibration_dates
+    ]
+    completeness = tmp_path / "completeness.json"
+    completeness.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-data-completeness-v1",
+                "status": "complete",
+                "latest_complete_date": complete_dates[-1],
+                "accepted_trading_date_count": len(complete_dates),
+                "accepted_trading_dates_sha256": dates_sha256(complete_dates),
+            }
+        ),
+        encoding="utf-8",
+    )
+    readiness = tmp_path / "readiness.json"
+    readiness.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-panel-readiness-v3",
+                "status": "accepted_dates_with_rejections",
+                "evaluation_mode": "fixed_parameter_historical",
+                "requested_start": "2026-01-05",
+                "requested_end": "2026-03-30",
+                "actual_start": dates[0],
+                "latest_panel_ready_date": dates[-1],
+                "accepted_trading_dates": dates,
+                "accepted_trading_dates_sha256": dates_sha256(dates),
+                "accepted_trading_date_count": len(dates),
+                "excluded_trading_dates": exclusions,
+                "formal_gate_modified": False,
+                "business_semantics_changed": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    contract = tmp_path / "contract.json"
+    contract.write_text(
+        json.dumps(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "accepted",
+                "study_id": STUDY_ID,
+                "business_revision": BUSINESS_REVISION,
+                "evaluation_mode": "fixed_parameter_historical",
+                "requested_start": "2026-01-05",
+                "requested_end": "2026-03-30",
+                "actual_start": dates[0],
+                "actual_end": dates[-1],
+                "trading_date_count": len(dates),
+                "trading_dates": dates,
+                "trading_dates_sha256": dates_sha256(dates),
+                "excluded_calendar_dates": [],
+                "excluded_trading_dates": exclusions,
+                "calibration_exclusion": {
+                    "start": "2026-03-23",
+                    "end": "2026-03-27",
+                },
+                "frozen_baseline_replay_through_date": "2026-03-27",
+                "evaluation_nature": (
+                    "fixed_parameter_historical_evaluation_not_pure_oos"
+                ),
+                "evaluation_ids": [EVALUATION_ID],
+                "factor_window": {
+                    "window_id": WINDOW_ID,
+                    "window_token": WINDOW_TOKEN,
+                },
+                "label_family_id": LABEL_FAMILY_ID,
+                "base_study_config": {
+                    "path": str(STUDY),
+                    "sha256": sha256_file(STUDY),
+                },
+                "evaluation_config": {
+                    "path": str(EVALUATION),
+                    "sha256": sha256_file(EVALUATION),
+                },
+                "registry": {
+                    "path": str(REGISTRY),
+                    "sha256": sha256_file(REGISTRY),
+                },
+                "data_completeness": {
+                    "path": str(completeness),
+                    "sha256": sha256_file(completeness),
+                    "accepted_trading_date_count": len(complete_dates),
+                    "accepted_trading_dates_sha256": dates_sha256(
+                        complete_dates
+                    ),
+                },
+                "panel_readiness": {
+                    "path": str(readiness),
+                    "sha256": sha256_file(readiness),
+                },
+                "business_semantics_changed": False,
+                "parameter_recalibration": False,
+                "factor_selection": False,
+                "precalibration_period_interpretation": (
+                    "retrospective_fixed_parameter_backcast_not_out_of_sample"
+                ),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    payload = load_interval_contract(
+        contract,
+        study_config=STUDY,
+        evaluation_config=EVALUATION,
+        registry=REGISTRY,
+    )
+
+    assert payload["evaluation_mode"] == "fixed_parameter_historical"
+    assert payload["requested_start"] == "2026-01-05"
+    assert payload["trading_dates"] == dates
+    assert set(calibration_dates).isdisjoint(payload["trading_dates"])
+    assert payload["parameter_recalibration"] is False
+    assert payload["factor_selection"] is False
+
+
 def _load_script(name: str):
     path = SCRIPTS / f"{name}.py"
     spec = importlib.util.spec_from_file_location(
@@ -262,9 +403,9 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     assert '--evaluation-config "$EVALUATION_CONFIG"' in text
     assert "--prior-failed-panel-run-root" in text
     assert "--startup-timeout 300" in text
-    assert (
-        '"$ACTUAL_START" > "$BASELINE_STRICT_PRIOR_CUTOFF"' in text
-    )
+    assert "BASELINE_STRICT_PRIOR_CUTOFF" not in text
+    assert '--evaluation-mode "$EVALUATION_MODE"' in text
+    assert '--prior-readiness-evidence "$PRIOR_READINESS_EVIDENCE"' in text
 
 
 def _write_frozen_liquidity(

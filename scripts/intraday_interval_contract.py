@@ -22,6 +22,16 @@ WINDOW_ID = "open3m_v1"
 WINDOW_TOKEN = "win_0930_0933"
 LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
 REQUESTED_START = "2026-01-01"
+FIXED_HISTORY_EVALUATION_MODE = "fixed_parameter_historical"
+FIXED_HISTORY_REQUESTED_START = "2026-01-05"
+CALIBRATION_EXCLUSION_START = "2026-03-23"
+CALIBRATION_EXCLUSION_END = "2026-03-27"
+FIXED_HISTORY_INTERPRETATION = (
+    "retrospective_fixed_parameter_backcast_not_out_of_sample"
+)
+FIXED_HISTORY_RESULT_NATURE = (
+    "fixed_parameter_historical_evaluation_not_pure_oos"
+)
 
 
 def sha256_file(path: str | Path) -> str:
@@ -50,11 +60,33 @@ def _canonical_dates(values: object) -> tuple[str, ...]:
         raise ValueError("interval contract requires a non-empty trading_dates list")
     dates = tuple(str(value) for value in values)
     parsed = tuple(date.fromisoformat(value) for value in dates)
+    if any(parsed_day.isoformat() != value for parsed_day, value in zip(parsed, dates)):
+        raise ValueError("interval trading dates must use canonical ISO dates")
     if dates != tuple(sorted(set(dates))):
         raise ValueError("interval trading dates must be unique and sorted")
     if any(left >= right for left, right in zip(parsed, parsed[1:])):
         raise ValueError("interval trading dates are not strictly increasing")
     return dates
+
+
+def _canonical_date(value: object, *, field: str) -> str:
+    text = str(value)
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(f"interval {field} must be a canonical ISO date") from exc
+    if parsed.isoformat() != text:
+        raise ValueError(f"interval {field} must be a canonical ISO date")
+    return text
+
+
+def _date_range(start: str, end: str) -> tuple[str, ...]:
+    first = date.fromisoformat(start)
+    last = date.fromisoformat(end)
+    return tuple(
+        (first + timedelta(days=offset)).isoformat()
+        for offset in range((last - first).days + 1)
+    )
 
 
 def _artifact(
@@ -87,18 +119,38 @@ def load_interval_contract(
     source = Path(path).expanduser().resolve()
     payload = _load_object(source)
     dates = _canonical_dates(payload.get("trading_dates"))
-    requested_end = str(payload.get("requested_end", ""))
-    actual_start = str(payload.get("actual_start", ""))
-    actual_end = str(payload.get("actual_end", ""))
-    date.fromisoformat(requested_end)
-    date.fromisoformat(actual_start)
-    date.fromisoformat(actual_end)
+    evaluation_mode = str(payload.get("evaluation_mode", "strict_prior_day"))
+    requested_start = _canonical_date(
+        payload.get("requested_start", ""),
+        field="requested_start",
+    )
+    requested_end = _canonical_date(
+        payload.get("requested_end", ""),
+        field="requested_end",
+    )
+    actual_start = _canonical_date(
+        payload.get("actual_start", ""),
+        field="actual_start",
+    )
+    actual_end = _canonical_date(
+        payload.get("actual_end", ""),
+        field="actual_end",
+    )
+    fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
+    expected_requested_start = (
+        FIXED_HISTORY_REQUESTED_START if fixed_history else REQUESTED_START
+    )
+    expected_interpretation = (
+        FIXED_HISTORY_INTERPRETATION
+        if fixed_history
+        else "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
+    )
     if (
         payload.get("schema_version") != SCHEMA_VERSION
         or payload.get("status") != "accepted"
         or payload.get("study_id") != STUDY_ID
         or payload.get("business_revision") != business_revision
-        or payload.get("requested_start") != REQUESTED_START
+        or requested_start != expected_requested_start
         or payload.get("evaluation_ids") != [EVALUATION_ID]
         or payload.get("factor_window") != {
             "window_id": WINDOW_ID,
@@ -109,14 +161,37 @@ def load_interval_contract(
         or payload.get("parameter_recalibration") is not False
         or payload.get("factor_selection") is not False
         or payload.get("precalibration_period_interpretation")
-        != "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
+        != expected_interpretation
         or actual_start != dates[0]
         or actual_end != dates[-1]
         or int(payload.get("trading_date_count", -1)) != len(dates)
         or payload.get("trading_dates_sha256") != dates_sha256(dates)
-        or not (REQUESTED_START <= actual_start <= actual_end <= requested_end)
+        or not (
+            requested_start <= actual_start <= actual_end <= requested_end
+        )
     ):
         raise ValueError("interval extension identity or date contract mismatch")
+    if fixed_history:
+        calibration_exclusion = payload.get("calibration_exclusion")
+        calibration_dates = set(
+            _date_range(
+                CALIBRATION_EXCLUSION_START,
+                CALIBRATION_EXCLUSION_END,
+            )
+        )
+        if (
+            calibration_exclusion
+            != {
+                "start": CALIBRATION_EXCLUSION_START,
+                "end": CALIBRATION_EXCLUSION_END,
+            }
+            or payload.get("frozen_baseline_replay_through_date")
+            != CALIBRATION_EXCLUSION_END
+            or payload.get("evaluation_nature")
+            != FIXED_HISTORY_RESULT_NATURE
+            or calibration_dates.intersection(dates)
+        ):
+            raise ValueError("fixed-history calibration exclusion mismatch")
     artifacts = {
         "base_study_config": _artifact(
             payload, "base_study_config", Path(study_config)
@@ -147,7 +222,8 @@ def load_interval_contract(
         evidence.get("schema_version")
         != "intraday-interval-data-completeness-v1"
         or evidence.get("status") != "complete"
-        or evidence.get("latest_complete_date") != actual_end
+        or evidence.get("latest_complete_date")
+        != (requested_end if fixed_history else actual_end)
         or evidence.get("accepted_trading_dates_sha256")
         != expected_complete_sha
         or int(evidence.get("accepted_trading_date_count", -1))
@@ -175,7 +251,7 @@ def load_interval_contract(
             != "intraday-interval-panel-readiness-v3"
             or readiness_payload.get("status")
             != "accepted_dates_with_rejections"
-            or readiness_payload.get("requested_start") != REQUESTED_START
+            or readiness_payload.get("requested_start") != requested_start
             or readiness_payload.get("requested_end") != requested_end
             or readiness_payload.get("actual_start") != actual_start
             or readiness_payload.get("latest_panel_ready_date")
@@ -192,6 +268,11 @@ def load_interval_contract(
             != excluded_trading_dates
             or readiness_payload.get("formal_gate_modified") is not False
             or readiness_payload.get("business_semantics_changed") is not False
+            or (
+                fixed_history
+                and readiness_payload.get("evaluation_mode")
+                != FIXED_HISTORY_EVALUATION_MODE
+            )
         ):
             raise ValueError("interval panel-readiness identity mismatch")
     elif readiness_declaration is not None:

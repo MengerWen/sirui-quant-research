@@ -409,6 +409,166 @@ def test_cli_bounds_explicit_frozen_calibration_replay(
     )
 
 
+def _run_fixed_history_panel(tmp_path, monkeypatch, capsys):
+    module = _load_module()
+    calls = []
+    calibration = SimpleNamespace(
+        start="2026-03-23",
+        end="2026-03-27",
+    )
+    evaluation = SimpleNamespace(
+        start="2026-04-01",
+        end="2026-06-30",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        event_replay_mode="fused",
+    )
+    study = SimpleNamespace(
+        calibration=calibration,
+        evaluation=evaluation,
+        resources={
+            "workers": 2,
+            "compute_workers": 16,
+            "compute_queue_depth": 32,
+            "parser_threads": 4,
+            "materialized_day_limit": 2,
+            "worker_internal_threads": 1,
+        },
+        evaluation_ids=("intraday_open3m_vwap0944_0945_v1",),
+        evaluation_config=module.DEFAULT_FORMAL_EVALUATION_CONFIG.resolve(),
+        registry=module.DEFAULT_FORMAL_FACTOR_PREREGISTER.resolve(),
+        formal_label_config=module.DEFAULT_FORMAL_LABEL_CONFIG.resolve(),
+        frozen_parameter_binding={"status": "frozen"},
+        frozen_parameter_schema=None,
+    )
+    interval = {
+        "evaluation_mode": "fixed_parameter_historical",
+        "actual_start": "2026-01-05",
+        "actual_end": "2026-03-30",
+        "trading_dates": [
+            "2026-01-05",
+            "2026-03-20",
+            "2026-03-30",
+        ],
+    }
+    monkeypatch.setattr(module, "load_formal_study", lambda _path: study)
+    monkeypatch.setattr(
+        module,
+        "load_interval_contract",
+        lambda *_args, **_kwargs: interval,
+    )
+    monkeypatch.setattr(module, "load_config", lambda _path: object())
+    monkeypatch.setattr(
+        module,
+        "_validate_selected_frozen_parameters",
+        lambda **_kwargs: {"open3m_v1": tmp_path / "params.yaml"},
+    )
+
+    def fake_run_formal_windows(_cfg, **kwargs):
+        calls.append(kwargs)
+        segment_dates = tuple(kwargs["dates"])
+        return SimpleNamespace(
+            dates=segment_dates,
+            window_runs={
+                "open3m_v1": SimpleNamespace(
+                    processed_dates=segment_dates,
+                    skipped_dates=(),
+                    failed_dates=(),
+                )
+            },
+            label_runs={},
+            scheduler_run=None,
+        )
+
+    monkeypatch.setattr(module, "run_formal_windows", fake_run_formal_windows)
+    output_root = tmp_path / "output"
+    result = module.main(
+        [
+            "--study-config",
+            str(tmp_path / "study.yaml"),
+            "--interval-contract",
+            str(tmp_path / "contract.json"),
+            "--phase",
+            "evaluation",
+            "--start",
+            interval["actual_start"],
+            "--end",
+            interval["actual_end"],
+            "--workers",
+            "2",
+            "--compute-workers",
+            "16",
+            "--compute-queue-depth",
+            "32",
+            "--parser-threads",
+            "4",
+            "--materialized-day-limit",
+            "2",
+            "--worker-internal-threads",
+            "1",
+            "--train-artifact-mode",
+            "sufficient",
+            "--pair-scoring-mode",
+            "stream",
+            "--event-replay-mode",
+            "fused",
+            "--evaluation-id",
+            "intraday_open3m_vwap0944_0945_v1",
+            "--frozen-parameters-root",
+            str(tmp_path / "runtime"),
+            "--output-root",
+            str(output_root),
+            "--build-labels",
+        ]
+    )
+    return result, calls, output_root, capsys.readouterr()
+
+
+def test_fixed_history_panel_splits_dates_around_calibration(
+    tmp_path,
+    monkeypatch,
+    capsys,
+) -> None:
+    result, calls, _output_root, captured = _run_fixed_history_panel(
+        tmp_path,
+        monkeypatch,
+        capsys,
+    )
+
+    assert result == 0
+    assert [call["dates"] for call in calls] == [
+        ("2026-01-05", "2026-03-20"),
+        ("2026-03-30",),
+    ]
+    assert [(call["start"], call["end"]) for call in calls] == [
+        ("2026-01-05", "2026-03-20"),
+        ("2026-03-30", "2026-03-30"),
+    ]
+    assert (
+        "formal-fixed-history dates=3 segments=2 windows=1 "
+        "processed=3 skipped=0 failed=0"
+    ) in captured.out
+
+
+def test_fixed_history_panel_limits_replay_to_precalibration_segment(
+    tmp_path,
+    monkeypatch,
+    capsys,
+) -> None:
+    result, calls, output_root, _captured = _run_fixed_history_panel(
+        tmp_path,
+        monkeypatch,
+        capsys,
+    )
+
+    assert result == 0
+    assert [
+        call["frozen_calibration_replay_through_date"] for call in calls
+    ] == ["2026-03-27", ""]
+    assert all(call["build_labels"] is True for call in calls)
+    assert all(call["output_root"] == output_root for call in calls)
+
+
 def _write_parameter_manifest(
     module,
     root: Path,

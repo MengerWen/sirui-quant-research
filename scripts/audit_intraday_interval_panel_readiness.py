@@ -31,7 +31,12 @@ from algobench.formal_reference import (  # noqa: E402
     load_formal_dates,
     load_formal_universe,
 )
-from intraday_interval_contract import dates_sha256  # noqa: E402
+from intraday_interval_contract import (  # noqa: E402
+    CALIBRATION_EXCLUSION_END,
+    CALIBRATION_EXCLUSION_START,
+    FIXED_HISTORY_EVALUATION_MODE,
+    dates_sha256,
+)
 
 
 SCHEMA_VERSION = "intraday-interval-panel-readiness-v3"
@@ -57,6 +62,16 @@ LabelTradeQueryRunner = Callable[
     [str, str, tuple[tuple[str | None, str], ...]],
     int,
 ]
+
+ALLOWED_FIXED_HISTORY_DATA_FAILURES = {
+    "formal_panel_quote_tick_exemption_unresolved",
+    "intraday_label_trade_input_absent",
+    "formal_panel_target_daily_bar_universe_mismatch",
+    "latest_data_incomplete",
+}
+CALIBRATION_EXCLUSION_REASON = (
+    "calibration_period_excluded_from_fixed_parameter_historical_evaluation"
+)
 
 
 def _sha256(path: Path) -> str:
@@ -147,6 +162,14 @@ def _merge_failures(
         if existing is None:
             merged[day] = incoming
             continue
+        if incoming == existing or (
+            incoming.get("reason") == existing.get("reason")
+            and all(
+                existing.get(key) == value
+                for key, value in incoming.items()
+            )
+        ):
+            continue
         additional = existing.setdefault("additional_failures", [])
         if not isinstance(additional, list):
             raise ValueError("panel-readiness additional failures are invalid")
@@ -158,6 +181,74 @@ def _merge_failures(
             }
         )
     return [merged[day] for day in sorted(merged)]
+
+
+def _load_prior_readiness(
+    path: Path,
+    *,
+    current_dates: Sequence[str],
+    requested_end: str,
+) -> tuple[list[dict[str, object]], dict[str, object], str]:
+    payload = _load_object(path)
+    accepted = tuple(
+        str(value) for value in payload.get("accepted_trading_dates", [])
+    )
+    exclusions = payload.get("excluded_trading_dates")
+    prior_end = str(payload.get("requested_end", ""))
+    if (
+        payload.get("schema_version") != SCHEMA_VERSION
+        or payload.get("status") != "accepted_dates_with_rejections"
+        or not accepted
+        or accepted != tuple(sorted(set(accepted)))
+        or int(payload.get("accepted_trading_date_count", -1))
+        != len(accepted)
+        or payload.get("accepted_trading_dates_sha256")
+        != dates_sha256(accepted)
+        or not isinstance(exclusions, list)
+        or payload.get("formal_gate_modified") is not False
+        or payload.get("business_semantics_changed") is not False
+        or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", prior_end)
+        or prior_end > requested_end
+    ):
+        raise ValueError("prior panel-readiness evidence identity mismatch")
+    current = set(str(value) for value in current_dates)
+    inherited: list[dict[str, object]] = []
+    for declaration in exclusions:
+        if not isinstance(declaration, Mapping):
+            raise ValueError("prior panel-readiness exclusion is invalid")
+        day = str(declaration.get("date", ""))
+        candidates = [dict(declaration)]
+        additional = declaration.get("additional_failures", [])
+        if not isinstance(additional, list):
+            raise ValueError("prior panel-readiness additional failures are invalid")
+        candidates.extend(
+            {"date": day, **dict(value)}
+            for value in additional
+            if isinstance(value, Mapping)
+        )
+        for candidate in candidates:
+            reason = str(candidate.get("reason", ""))
+            if day in current and reason in ALLOWED_FIXED_HISTORY_DATA_FAILURES:
+                candidate.pop("additional_failures", None)
+                inherited.append(candidate)
+    evidence = {
+        "path": str(path),
+        "sha256": _sha256(path),
+        "requested_start": str(payload.get("requested_start", "")),
+        "requested_end": prior_end,
+        "accepted_trading_date_count": len(accepted),
+        "inherited_failure_count": len(inherited),
+        "ignored_failure_reasons": sorted(
+            {
+                str(value.get("reason", ""))
+                for value in exclusions
+                if isinstance(value, Mapping)
+                and str(value.get("reason", ""))
+                not in ALLOWED_FIXED_HISTORY_DATA_FAILURES
+            }
+        ),
+    }
+    return inherited, evidence, prior_end
 
 
 def _argv_value(argv: Sequence[object], flag: str) -> str:
@@ -458,6 +549,10 @@ def audit(
     accepted_end: str,
     accepted_quote_audit: str | Path,
     frozen_historical_baseline_manifest: str | Path,
+    evaluation_mode: str = "strict_prior_day",
+    calibration_exclude_start: str = CALIBRATION_EXCLUSION_START,
+    calibration_exclude_end: str = CALIBRATION_EXCLUSION_END,
+    prior_readiness_evidence: str | Path | None = None,
     evaluation_config: str | Path | None = None,
     prior_failed_panel_run_root: str | Path | None = None,
     query_runner=None,
@@ -485,11 +580,19 @@ def audit(
             end_date=requested_end,
         )
     )
+    fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
+    if evaluation_mode not in {"strict_prior_day", FIXED_HISTORY_EVALUATION_MODE}:
+        raise ValueError("unsupported panel-readiness evaluation mode")
+    if fixed_history and (
+        calibration_exclude_start != CALIBRATION_EXCLUSION_START
+        or calibration_exclude_end != CALIBRATION_EXCLUSION_END
+    ):
+        raise ValueError("fixed-history calibration exclusion mismatch")
     if not dates or accepted_end not in dates:
         raise ValueError("accepted panel cutoff is absent from the trading calendar")
     data_complete_prefix = tuple(day for day in dates if day <= accepted_end)
     rejected_tail = tuple(day for day in dates if day > accepted_end)
-    if not rejected_tail:
+    if not fixed_history and not rejected_tail:
         raise ValueError("panel readiness evidence requires a rejected trading tail")
     if (
         quote.get("schema_version") != QUOTE_AUDIT_SCHEMA_VERSION
@@ -529,19 +632,55 @@ def audit(
                 "unresolved_identities": unresolved,
             }
         )
+    prior_readiness: dict[str, object] | None = None
+    inherited_failures: list[dict[str, object]] = []
+    prior_readiness_end = ""
+    if prior_readiness_evidence is not None:
+        if not fixed_history:
+            raise ValueError(
+                "prior readiness evidence is only valid for fixed history"
+            )
+        prior_readiness_path = Path(
+            prior_readiness_evidence
+        ).expanduser().resolve()
+        (
+            inherited_failures,
+            prior_readiness,
+            prior_readiness_end,
+        ) = _load_prior_readiness(
+            prior_readiness_path,
+            current_dates=dates,
+            requested_end=requested_end,
+        )
     baseline_cutoff = str(
         frozen_baseline["activity"]["strict_prior_cutoff"]
     )
-    baseline_failures = [
-        {
-            "date": day,
-            "reason": "frozen_historical_baseline_not_strictly_prior",
-            "strict_prior_cutoff": baseline_cutoff,
-            "constraint": "version_date < current_date",
-        }
-        for day in data_complete_prefix
-        if day <= baseline_cutoff
-    ]
+    baseline_failures = (
+        []
+        if fixed_history
+        else [
+            {
+                "date": day,
+                "reason": "frozen_historical_baseline_not_strictly_prior",
+                "strict_prior_cutoff": baseline_cutoff,
+                "constraint": "version_date < current_date",
+            }
+            for day in data_complete_prefix
+            if day <= baseline_cutoff
+        ]
+    )
+    calibration_failures = (
+        [
+            {
+                "date": day,
+                "reason": CALIBRATION_EXCLUSION_REASON,
+            }
+            for day in dates
+            if calibration_exclude_start <= day <= calibration_exclude_end
+        ]
+        if fixed_history
+        else []
+    )
     prior_panel_failure: dict[str, object] | None = None
     label_input_failures: list[dict[str, object]] = []
     if prior_failed_panel_run_root is not None:
@@ -560,37 +699,52 @@ def audit(
             )
         label_input_failures.append(failure)
 
-    universe = load_formal_universe(cfg, rejected_tail)
-    days = universe.copy()
-    days["date"] = pd.to_datetime(
-        days["date"], errors="raise"
-    ).dt.date.astype(str)
-    days["code"] = _canonical_code(days["code"])
-    if days.duplicated(["date", "code"]).any():
-        raise ValueError("duplicate panel-readiness universe identity")
-
-    sql = l1_io.sql_daily_bar(
-        start=rejected_tail[0], end=rejected_tail[-1]
+    daily_bar_check_dates = (
+        tuple(
+            day
+            for day in data_complete_prefix
+            if not prior_readiness_end or day > prior_readiness_end
+        )
+        if fixed_history
+        else rejected_tail
     )
-    bars = (query_runner or l1_io.run_l1_query)(sql).copy()
-    required = {"order_book_id", "date"}
-    if not required.issubset(bars.columns):
-        raise ValueError("panel-readiness daily_bar schema mismatch")
-    bars = bars.rename(columns={"order_book_id": "code"})
-    bars["date"] = pd.to_datetime(
-        bars["date"], errors="raise"
-    ).dt.date.astype(str)
-    bars["code"] = _canonical_code(bars["code"])
-    if bars.duplicated(["date", "code"]).any():
-        raise ValueError("duplicate panel-readiness daily_bar identity")
+    days = pd.DataFrame(columns=["date", "code"])
+    bars = pd.DataFrame(columns=["code", "date"])
+    sql = ""
+    if daily_bar_check_dates:
+        days = load_formal_universe(cfg, daily_bar_check_dates).copy()
+        days["date"] = pd.to_datetime(
+            days["date"], errors="raise"
+        ).dt.date.astype(str)
+        days["code"] = _canonical_code(days["code"])
+        if days.duplicated(["date", "code"]).any():
+            raise ValueError("duplicate panel-readiness universe identity")
 
-    requested_codes = set(days["code"])
-    bars = bars.loc[
-        bars["code"].isin(requested_codes)
-        & bars["date"].between(rejected_tail[0], rejected_tail[-1])
-    ].copy()
+        sql = l1_io.sql_daily_bar(
+            start=daily_bar_check_dates[0],
+            end=daily_bar_check_dates[-1],
+        )
+        bars = (query_runner or l1_io.run_l1_query)(sql).copy()
+        required = {"order_book_id", "date"}
+        if not required.issubset(bars.columns):
+            raise ValueError("panel-readiness daily_bar schema mismatch")
+        bars = bars.rename(columns={"order_book_id": "code"})
+        bars["date"] = pd.to_datetime(
+            bars["date"], errors="raise"
+        ).dt.date.astype(str)
+        bars["code"] = _canonical_code(bars["code"])
+        if bars.duplicated(["date", "code"]).any():
+            raise ValueError("duplicate panel-readiness daily_bar identity")
+
+        requested_codes = set(days["code"])
+        bars = bars.loc[
+            bars["code"].isin(requested_codes)
+            & bars["date"].between(
+                daily_bar_check_dates[0], daily_bar_check_dates[-1]
+            )
+        ].copy()
     tail_failures: list[dict[str, object]] = []
-    for target in rejected_tail:
+    for target in daily_bar_check_dates:
         target_universe = days.loc[days["date"].eq(target)].copy()
         expected_codes = set(target_universe["code"])
         observed_codes = set(
@@ -611,38 +765,53 @@ def audit(
             and str(row.de_listed_date) == target
         )
         unresolved_missing = sorted(set(missing) - set(resolved_missing))
-        if not unresolved_missing and not extra:
+        if not unresolved_missing and not extra and not fixed_history:
             raise ValueError(
                 f"accepted panel cutoff is not latest: {target} passes "
                 "the target daily-bar universe check"
             )
-        tail_failures.append(
-            {
-                "date": target,
-                "reason": "formal_panel_target_daily_bar_universe_mismatch",
-                "missing": missing,
-                "resolved_missing": resolved_missing,
-                "unresolved_missing": unresolved_missing,
-                "extra": extra,
-            }
-        )
+        if unresolved_missing or extra or not fixed_history:
+            tail_failures.append(
+                {
+                    "date": target,
+                    "reason": (
+                        "formal_panel_target_daily_bar_universe_mismatch"
+                    ),
+                    "missing": missing,
+                    "resolved_missing": resolved_missing,
+                    "unresolved_missing": unresolved_missing,
+                    "extra": extra,
+                }
+            )
+    incomplete_failures = (
+        [
+            {"date": day, "reason": "latest_data_incomplete"}
+            for day in rejected_tail
+        ]
+        if fixed_history
+        else []
+    )
     failures = _merge_failures(
         [
             *prefix_failures,
             *baseline_failures,
+            *calibration_failures,
+            *inherited_failures,
             *label_input_failures,
             *tail_failures,
+            *incomplete_failures,
         ]
     )
     excluded_dates = {str(value["date"]) for value in failures}
     accepted = tuple(day for day in dates if day not in excluded_dates)
-    if not accepted or accepted[0] <= baseline_cutoff:
+    if not accepted or (not fixed_history and accepted[0] <= baseline_cutoff):
         raise ValueError("no causally valid interval remains after baseline gate")
 
     payload: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
         "status": "accepted_dates_with_rejections",
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "evaluation_mode": evaluation_mode,
         "requested_start": requested_start,
         "requested_end": requested_end,
         "actual_start": accepted[0],
@@ -669,8 +838,12 @@ def audit(
             "source": "DorisL1.daily_bar",
             "sql_sha256": hashlib.sha256(sql.encode("utf-8")).hexdigest(),
             "row_count": int(len(bars)),
-            "start": rejected_tail[0],
-            "end": rejected_tail[-1],
+            "start": (
+                daily_bar_check_dates[0] if daily_bar_check_dates else None
+            ),
+            "end": (
+                daily_bar_check_dates[-1] if daily_bar_check_dates else None
+            ),
         },
         "formal_gate_modified": False,
         "business_semantics_changed": False,
@@ -681,6 +854,14 @@ def audit(
             "path": str(evaluation_path),
             "sha256": _sha256(evaluation_path),
         }
+    if fixed_history:
+        payload["calibration_exclusion"] = {
+            "start": calibration_exclude_start,
+            "end": calibration_exclude_end,
+            "reason": CALIBRATION_EXCLUSION_REASON,
+        }
+        if prior_readiness is not None:
+            payload["prior_readiness_evidence"] = prior_readiness
     return payload
 
 
@@ -701,6 +882,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--requested-start", default="2026-01-01")
     parser.add_argument("--requested-end", required=True)
     parser.add_argument("--accepted-end", required=True)
+    parser.add_argument(
+        "--evaluation-mode",
+        choices=("strict_prior_day", FIXED_HISTORY_EVALUATION_MODE),
+        default="strict_prior_day",
+    )
+    parser.add_argument(
+        "--calibration-exclude-start",
+        default=CALIBRATION_EXCLUSION_START,
+    )
+    parser.add_argument(
+        "--calibration-exclude-end",
+        default=CALIBRATION_EXCLUSION_END,
+    )
+    parser.add_argument("--prior-readiness-evidence", type=Path)
     parser.add_argument("--accepted-quote-audit", type=Path, required=True)
     parser.add_argument(
         "--frozen-historical-baseline-manifest",
@@ -724,6 +919,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         frozen_historical_baseline_manifest=(
             args.frozen_historical_baseline_manifest
         ),
+        evaluation_mode=args.evaluation_mode,
+        calibration_exclude_start=args.calibration_exclude_start,
+        calibration_exclude_end=args.calibration_exclude_end,
+        prior_readiness_evidence=args.prior_readiness_evidence,
         evaluation_config=args.evaluation_config,
         prior_failed_panel_run_root=args.prior_failed_panel_run_root,
     )

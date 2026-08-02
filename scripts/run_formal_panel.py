@@ -141,6 +141,39 @@ def _validate_selected_frozen_parameters(
     return frozen_by_window
 
 
+def _multiwindow_outcome(result) -> tuple[int, int, tuple[str, ...]]:
+    processed_count = sum(
+        len(run.processed_dates) for run in result.window_runs.values()
+    )
+    skipped_count = sum(
+        len(run.skipped_dates) for run in result.window_runs.values()
+    )
+    failed_dates = tuple(
+        sorted(
+            {
+                day
+                for run in (
+                    *result.window_runs.values(),
+                    *getattr(result, "label_runs", {}).values(),
+                )
+                for day in run.failed_dates
+            }
+        )
+    )
+    return processed_count, skipped_count, failed_dates
+
+
+def _print_multiwindow_summary(result) -> tuple[int, int, tuple[str, ...]]:
+    processed_count, skipped_count, failed_dates = _multiwindow_outcome(result)
+    print(
+        "formal-multiwindow "
+        f"dates={len(result.dates)} windows={len(result.window_runs)} "
+        f"processed={processed_count} skipped={skipped_count} "
+        f"failed={len(failed_dates)}"
+    )
+    return processed_count, skipped_count, failed_dates
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", default=RESEARCH_START)
@@ -613,8 +646,7 @@ def main(argv: list[str] | None = None) -> int:
                     frozen_gate_hashes_by_window[
                         window_id
                     ] = bundle.bundle_sha256
-        result = run_formal_windows(
-            cfg,
+        multiwindow_common = dict(
             evaluation_config=args.evaluation_config,
             evaluation_ids=tuple(args.evaluation_ids),
             build_labels=args.build_labels,
@@ -629,32 +661,85 @@ def main(argv: list[str] | None = None) -> int:
             frozen_gate_bundle_hashes_by_window=(
                 frozen_gate_hashes_by_window
             ),
-            **common,
         )
-        processed_count = sum(
-            len(run.processed_dates) for run in result.window_runs.values()
+        fixed_history = bool(
+            interval is not None
+            and interval.get("evaluation_mode")
+            == "fixed_parameter_historical"
         )
-        skipped_count = sum(
-            len(run.skipped_dates) for run in result.window_runs.values()
-        )
-        failed_dates = tuple(
-            sorted(
-                {
-                    day
-                    for run in (
-                        *result.window_runs.values(),
-                        *getattr(result, "label_runs", {}).values(),
-                    )
-                    for day in run.failed_dates
-                }
+        if fixed_history:
+            if study is None:
+                raise ValueError("fixed history requires a frozen study")
+            all_dates = tuple(
+                str(value) for value in interval["trading_dates"]
             )
-        )
-        print(
-            "formal-multiwindow "
-            f"dates={len(result.dates)} windows={len(result.window_runs)} "
-            f"processed={processed_count} skipped={skipped_count} "
-            f"failed={len(failed_dates)}"
-        )
+            precalibration_dates = tuple(
+                day for day in all_dates if day < study.calibration.start
+            )
+            postcalibration_dates = tuple(
+                day for day in all_dates if day > study.calibration.end
+            )
+            if (
+                len(precalibration_dates) + len(postcalibration_dates)
+                != len(all_dates)
+                or set(precalibration_dates).intersection(postcalibration_dates)
+                or tuple(sorted((*precalibration_dates, *postcalibration_dates)))
+                != all_dates
+            ):
+                raise ValueError(
+                    "fixed-history segments do not exactly partition the contract"
+                )
+            segments = tuple(
+                (segment_dates, replay_through)
+                for segment_dates, replay_through in (
+                    (precalibration_dates, study.calibration.end),
+                    (postcalibration_dates, ""),
+                )
+                if segment_dates
+            )
+            segment_results = []
+            total_processed = 0
+            total_skipped = 0
+            fixed_failed_dates: set[str] = set()
+            for segment_dates, replay_through in segments:
+                segment_common = {
+                    **common,
+                    "start": segment_dates[0],
+                    "end": segment_dates[-1],
+                    "dates": segment_dates,
+                    "frozen_calibration_replay_through_date": replay_through,
+                }
+                segment_result = run_formal_windows(
+                    cfg,
+                    **multiwindow_common,
+                    **segment_common,
+                )
+                segment_results.append(segment_result)
+                processed, skipped, segment_failed = (
+                    _print_multiwindow_summary(segment_result)
+                )
+                total_processed += processed
+                total_skipped += skipped
+                fixed_failed_dates.update(segment_failed)
+                if segment_failed:
+                    break
+            result = segment_results[-1]
+            failed_dates = tuple(sorted(fixed_failed_dates))
+            if not failed_dates and len(segment_results) == len(segments):
+                print(
+                    "formal-fixed-history "
+                    f"dates={len(all_dates)} segments={len(segments)} "
+                    f"windows={len(result.window_runs)} "
+                    f"processed={total_processed} skipped={total_skipped} "
+                    "failed=0"
+                )
+        else:
+            result = run_formal_windows(
+                cfg,
+                **multiwindow_common,
+                **common,
+            )
+            _, _, failed_dates = _print_multiwindow_summary(result)
     else:
         result = run_formal_panel(cfg, **common)
         failed_dates = result.failed_dates

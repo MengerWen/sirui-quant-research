@@ -16,7 +16,10 @@ SOURCE_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_RUN_ID=""
 SOURCE_CALIBRATION_REVISION=""
-PANEL_READY_END=""
+REQUESTED_START=""
+REQUESTED_END_CEILING=""
+EVALUATION_MODE=""
+PRIOR_READINESS_EVIDENCE=""
 PRIOR_FAILED_PANEL_RUN_ROOT=""
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
@@ -33,7 +36,11 @@ while [[ "$#" -gt 0 ]]; do
       SOURCE_CALIBRATION_RUN_ID="$2"; shift 2 ;;
     --source-calibration-revision)
       SOURCE_CALIBRATION_REVISION="$2"; shift 2 ;;
-    --panel-ready-end) PANEL_READY_END="$2"; shift 2 ;;
+    --requested-start) REQUESTED_START="$2"; shift 2 ;;
+    --requested-end-ceiling) REQUESTED_END_CEILING="$2"; shift 2 ;;
+    --evaluation-mode) EVALUATION_MODE="$2"; shift 2 ;;
+    --prior-readiness-evidence)
+      PRIOR_READINESS_EVIDENCE="$2"; shift 2 ;;
     --prior-failed-panel-run-root)
       PRIOR_FAILED_PANEL_RUN_ROOT="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -50,7 +57,10 @@ done
 : "${SOURCE_CALIBRATION_OUTPUT_ROOT:?}"
 : "${SOURCE_CALIBRATION_RUN_ID:?}"
 : "${SOURCE_CALIBRATION_REVISION:?}"
-: "${PANEL_READY_END:?}"
+: "${REQUESTED_START:?}"
+: "${REQUESTED_END_CEILING:?}"
+: "${EVALUATION_MODE:?}"
+: "${PRIOR_READINESS_EVIDENCE:?}"
 
 EXPECTED_BUSINESS_REVISION="a429f9f99b2e5a1475ea39d9529f64003461b423"
 STUDY_CONFIG="因子/algobench/configs/formal_logic_intraday_feasibility_2026q2_v4.yaml"
@@ -91,12 +101,18 @@ START_EPOCH="$(date +%s)"
 SHORT_EXECUTION="${EXECUTION_REVISION:0:8}"
 
 for value in "$RUN_ROOT" "$CONTINUATION_ROOT" "$LOCAL_ROOT" \
-  "$SOURCE_OUTPUT_ROOT" "$SOURCE_CALIBRATION_OUTPUT_ROOT"; do
+  "$SOURCE_OUTPUT_ROOT" "$SOURCE_CALIBRATION_OUTPUT_ROOT" \
+  "$PRIOR_READINESS_EVIDENCE"; do
   [[ "$value" = /* ]] || {
     echo "all task paths must be absolute: $value" >&2
     exit 2
   }
 done
+[[ "$REQUESTED_START" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+[[ "$REQUESTED_END_CEILING" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+[[ "$REQUESTED_START" = 2026-01-05 ]]
+[[ "$EVALUATION_MODE" = fixed_parameter_historical ]]
+[[ -s "$PRIOR_READINESS_EVIDENCE" ]]
 if [[ -n "$PRIOR_FAILED_PANEL_RUN_ROOT" ]]; then
   [[ "$PRIOR_FAILED_PANEL_RUN_ROOT" = /* ]]
   [[ -d "$PRIOR_FAILED_PANEL_RUN_ROOT" ]]
@@ -179,15 +195,15 @@ export SIRUI_SCRATCH_ROOT="$LOCAL_ROOT"
 export SIRUI_DERIVED_SCRATCH_ROOT="$LOCAL_ROOT/derived"
 export SIRUI_REFERENCE_OUTPUT_ROOT="$OUTPUT_ROOT"
 
-python - "$RUN_CONFIG" <<'PY'
+python - "$RUN_CONFIG" "$REQUESTED_END_CEILING" <<'PY'
 from pathlib import Path
 import sys
 import yaml
 source = Path("因子/algobench/configs/default.yaml")
 payload = yaml.safe_load(source.read_text(encoding="utf-8"))
-payload["rqdata"]["end_date"] = "2026-07-30"
-payload["l1"]["end_date"] = "2026-07-30"
-payload["l1"]["adjusted_end_date"] = "2026-07-30"
+payload["rqdata"]["end_date"] = sys.argv[2]
+payload["l1"]["end_date"] = sys.argv[2]
+payload["l1"]["adjusted_end_date"] = sys.argv[2]
 Path(sys.argv[1]).write_text(
     yaml.safe_dump(payload, allow_unicode=True, sort_keys=False),
     encoding="utf-8",
@@ -206,29 +222,29 @@ jq -e '.passed == true and .generation_count == 1' \
 guarded data_completeness_requested "$EVIDENCE_ROOT" \
   python -u scripts/audit_intraday_interval_completeness.py \
   --config "$RUN_CONFIG" \
-  --requested-start 2026-01-01 \
-  --requested-end 2026-07-30 \
+  --requested-start "$REQUESTED_START" \
+  --requested-end "$REQUESTED_END_CEILING" \
   --tail-dates 5 \
   --json-output "$REQUESTED_COMPLETENESS"
-[[ "$(jq -r '.latest_complete_date' "$REQUESTED_COMPLETENESS")" = \
-  2026-07-30 ]]
 REFERENCE_LATEST_END="$(
   jq -r '.latest_complete_date' "$REQUESTED_COMPLETENESS"
 )"
+[[ "$REFERENCE_LATEST_END" < "$REQUESTED_END_CEILING" || \
+  "$REFERENCE_LATEST_END" = "$REQUESTED_END_CEILING" ]]
 
 guarded data_completeness_accepted "$EVIDENCE_ROOT" \
   python -u scripts/audit_intraday_interval_completeness.py \
   --config "$RUN_CONFIG" \
-  --requested-start 2026-01-01 \
-  --requested-end "$PANEL_READY_END" \
+  --requested-start "$REQUESTED_START" \
+  --requested-end "$REFERENCE_LATEST_END" \
   --tail-dates 5 \
   --json-output "$COMPLETENESS"
 
 guarded quote_tick_audit "$EVIDENCE_ROOT" \
   python -u scripts/audit_intraday_interval_quote_ticks.py \
   --config "$RUN_CONFIG" \
-  --start 2026-01-05 \
-  --end "$PANEL_READY_END" \
+  --start "$REQUESTED_START" \
+  --end "$REFERENCE_LATEST_END" \
   --json-output "$ACCEPTED_QUOTE_AUDIT"
 jq -e '
   ((.status == "passed") or
@@ -240,9 +256,13 @@ jq -e '
 guarded panel_readiness "$EVIDENCE_ROOT" \
   python -u scripts/audit_intraday_interval_panel_readiness.py \
   --config "$RUN_CONFIG" \
-  --requested-start 2026-01-01 \
-  --requested-end 2026-07-30 \
-  --accepted-end "$PANEL_READY_END" \
+  --evaluation-mode "$EVALUATION_MODE" \
+  --requested-start "$REQUESTED_START" \
+  --requested-end "$REFERENCE_LATEST_END" \
+  --accepted-end "$REFERENCE_LATEST_END" \
+  --calibration-exclude-start 2026-03-23 \
+  --calibration-exclude-end 2026-03-27 \
+  --prior-readiness-evidence "$PRIOR_READINESS_EVIDENCE" \
   --accepted-quote-audit "$ACCEPTED_QUOTE_AUDIT" \
   --frozen-historical-baseline-manifest \
     "$FROZEN_HIST_BASELINE_MANIFEST" \
@@ -256,19 +276,21 @@ python scripts/build_intraday_interval_contract.py \
   --evaluation-config "$EVALUATION_CONFIG" \
   --registry "$REGISTRY" \
   --business-revision "$BUSINESS_REVISION" \
-  --requested-end 2026-07-30 \
+  --evaluation-mode "$EVALUATION_MODE" \
+  --requested-start "$REQUESTED_START" \
+  --requested-end "$REFERENCE_LATEST_END" \
   --data-completeness-evidence "$COMPLETENESS" \
   --panel-readiness-evidence "$PANEL_READINESS" \
   --json-output "$INTERVAL_CONTRACT"
 ACTUAL_START="$(jq -r '.actual_start' "$INTERVAL_CONTRACT")"
 ACTUAL_END="$(jq -r '.actual_end' "$INTERVAL_CONTRACT")"
 DATE_COUNT="$(jq -r '.trading_date_count' "$INTERVAL_CONTRACT")"
-BASELINE_STRICT_PRIOR_CUTOFF="$(
-  jq -r '.frozen_historical_baseline.activity.strict_prior_cutoff' \
-    "$PANEL_READINESS"
-)"
-[[ "$ACTUAL_START" > "$BASELINE_STRICT_PRIOR_CUTOFF" ]]
-[[ "$ACTUAL_END" = "$PANEL_READY_END" ]]
+[[ "$(jq -r '.evaluation_mode' "$INTERVAL_CONTRACT")" = \
+  "$EVALUATION_MODE" ]]
+[[ "$ACTUAL_START" > "$REQUESTED_START" || \
+  "$ACTUAL_START" = "$REQUESTED_START" ]]
+[[ "$ACTUAL_END" < "$REFERENCE_LATEST_END" || \
+  "$ACTUAL_END" = "$REFERENCE_LATEST_END" ]]
 [[ "$DATE_COUNT" -ge 60 ]]
 
 python scripts/formal_study_control.py preflight \
@@ -346,7 +368,7 @@ guarded panel_labels "$OUTPUT_ROOT" \
     --stock-day-progress \
     --resume
 grep -E \
-  "^formal-multiwindow dates=${DATE_COUNT} windows=1 processed=[0-9]+ skipped=[0-9]+ failed=0$" \
+  "^formal-fixed-history dates=${DATE_COUNT} segments=(1|2) windows=1 processed=[0-9]+ skipped=[0-9]+ failed=0$" \
   "$LOG_ROOT/panel_labels.log" > "$EVIDENCE_ROOT/panel_summary.txt"
 python scripts/build_intraday_interval_panel_manifest.py \
   --output-root "$OUTPUT_ROOT" \

@@ -23,7 +23,13 @@ from algobench.formal_study import load_formal_study  # noqa: E402
 
 from intraday_interval_contract import (  # noqa: E402
     BUSINESS_REVISION,
+    CALIBRATION_EXCLUSION_END,
+    CALIBRATION_EXCLUSION_START,
     EVALUATION_ID,
+    FIXED_HISTORY_EVALUATION_MODE,
+    FIXED_HISTORY_INTERPRETATION,
+    FIXED_HISTORY_REQUESTED_START,
+    FIXED_HISTORY_RESULT_NATURE,
     LABEL_FAMILY_ID,
     REQUESTED_START,
     SCHEMA_VERSION,
@@ -63,12 +69,21 @@ def build_contract(
     evaluation_config: str | Path,
     registry: str | Path,
     business_revision: str,
+    requested_start: str = REQUESTED_START,
     requested_end: str,
+    evaluation_mode: str = "strict_prior_day",
     data_completeness_evidence: str | Path,
     panel_readiness_evidence: str | Path | None = None,
 ) -> dict[str, object]:
     if business_revision != BUSINESS_REVISION:
         raise ValueError("interval business revision is not the frozen a429 revision")
+    fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
+    if evaluation_mode not in {"strict_prior_day", FIXED_HISTORY_EVALUATION_MODE}:
+        raise ValueError("unsupported interval evaluation mode")
+    if fixed_history and requested_start != FIXED_HISTORY_REQUESTED_START:
+        raise ValueError(
+            "fixed-parameter history must start at 2026-01-05"
+        )
     study = load_formal_study(study_config)
     if (
         study.study_id != STUDY_ID
@@ -91,14 +106,14 @@ def build_contract(
     requested_dates = tuple(
         load_formal_dates(
             config,
-            start_date=REQUESTED_START,
+            start_date=requested_start,
             end_date=requested_end,
         )
     )
     data_complete_dates = tuple(
         load_formal_dates(
             config,
-            start_date=REQUESTED_START,
+            start_date=requested_start,
             end_date=latest,
         )
     )
@@ -140,8 +155,13 @@ def build_contract(
             != "intraday-interval-panel-readiness-v3"
             or readiness.get("status")
             != "accepted_dates_with_rejections"
-            or readiness.get("requested_start") != REQUESTED_START
+            or readiness.get("requested_start") != requested_start
             or readiness.get("requested_end") != requested_end
+            or (
+                fixed_history
+                and readiness.get("evaluation_mode")
+                != FIXED_HISTORY_EVALUATION_MODE
+            )
             or not readiness_dates
             or readiness_dates != tuple(
                 day for day in requested_dates if day in set(readiness_dates)
@@ -183,7 +203,8 @@ def build_contract(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "study_id": STUDY_ID,
         "business_revision": business_revision,
-        "requested_start": REQUESTED_START,
+        "evaluation_mode": evaluation_mode,
+        "requested_start": requested_start,
         "requested_end": requested_end,
         "actual_start": dates[0],
         "actual_end": dates[-1],
@@ -191,7 +212,7 @@ def build_contract(
         "trading_dates": list(dates),
         "trading_dates_sha256": digest,
         "excluded_calendar_dates": calendar_exclusions(
-            requested_start=REQUESTED_START,
+            requested_start=requested_start,
             requested_end=requested_end,
             trading_dates=requested_dates,
         ),
@@ -224,9 +245,25 @@ def build_contract(
         "parameter_recalibration": False,
         "factor_selection": False,
         "precalibration_period_interpretation": (
-            "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
+            FIXED_HISTORY_INTERPRETATION
+            if fixed_history
+            else "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
         ),
     }
+    if fixed_history:
+        payload.update(
+            {
+                "requested_end_mode": "latest_complete",
+                "calibration_exclusion": {
+                    "start": CALIBRATION_EXCLUSION_START,
+                    "end": CALIBRATION_EXCLUSION_END,
+                },
+                "frozen_baseline_replay_through_date": (
+                    CALIBRATION_EXCLUSION_END
+                ),
+                "evaluation_nature": FIXED_HISTORY_RESULT_NATURE,
+            }
+        )
     if readiness_artifact is not None:
         payload["panel_readiness"] = readiness_artifact
     return payload
@@ -239,7 +276,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--evaluation-config", type=Path, required=True)
     parser.add_argument("--registry", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--requested-start", default=REQUESTED_START)
     parser.add_argument("--requested-end", required=True)
+    parser.add_argument(
+        "--evaluation-mode",
+        choices=("strict_prior_day", FIXED_HISTORY_EVALUATION_MODE),
+        default="strict_prior_day",
+    )
     parser.add_argument("--data-completeness-evidence", type=Path, required=True)
     parser.add_argument("--panel-readiness-evidence", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
@@ -254,7 +297,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         evaluation_config=args.evaluation_config,
         registry=args.registry,
         business_revision=args.business_revision,
+        requested_start=args.requested_start,
         requested_end=args.requested_end,
+        evaluation_mode=args.evaluation_mode,
         data_completeness_evidence=args.data_completeness_evidence,
         panel_readiness_evidence=args.panel_readiness_evidence,
     )
