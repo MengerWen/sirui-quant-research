@@ -793,6 +793,77 @@ def test_quote_tick_audit_identifies_only_unresolved_zero_limits():
     ]
 
 
+def test_fixed_history_quote_audit_skips_proven_daily_bar_failures(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_quote_ticks")
+    dates = ["2026-07-16", "2026-07-17", "2026-07-31"]
+    prior = tmp_path / "prior-readiness.json"
+    prior.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-panel-readiness-v3",
+                "status": "accepted_dates_with_rejections",
+                "formal_gate_modified": False,
+                "business_semantics_changed": False,
+                "excluded_trading_dates": [
+                    {
+                        "date": "2026-07-17",
+                        "reason": (
+                            "formal_panel_target_daily_bar_universe_mismatch"
+                        ),
+                        "unresolved_missing": ["002898"],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    captured = {}
+    monkeypatch.setattr(module, "load_config", lambda _path: object())
+    monkeypatch.setattr(
+        module,
+        "load_formal_dates",
+        lambda _cfg, **_kwargs: dates,
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda _cfg, selected: pd.DataFrame(
+            {"date": selected, "code": ["000001"] * len(selected)}
+        ),
+    )
+
+    def fake_build(_universe, selected):
+        captured["dates"] = tuple(selected)
+        return {day: {"status": "passed"} for day in selected}
+
+    monkeypatch.setattr(
+        module.quote_evidence,
+        "build_formal_quote_tick_daily_validations",
+        fake_build,
+    )
+
+    payload = module.audit(
+        config=tmp_path / "config.yaml",
+        start=dates[0],
+        end=dates[-1],
+        prior_readiness_evidence=prior,
+    )
+
+    assert captured["dates"] == ("2026-07-16", "2026-07-31")
+    assert payload["date_count"] == 3
+    assert payload["audited_trading_date_count"] == 2
+    assert payload["skipped_data_failure_dates"] == [
+        {
+            "date": "2026-07-17",
+            "reason": "formal_panel_target_daily_bar_universe_mismatch",
+            "unresolved_missing": ["002898"],
+        }
+    ]
+
+
 def test_panel_readiness_binds_accepted_prefix_and_rejected_tail(
     tmp_path,
     monkeypatch,

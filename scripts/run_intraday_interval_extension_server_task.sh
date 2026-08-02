@@ -245,6 +245,7 @@ guarded quote_tick_audit "$EVIDENCE_ROOT" \
   --config "$RUN_CONFIG" \
   --start "$REQUESTED_START" \
   --end "$REFERENCE_LATEST_END" \
+  --prior-readiness-evidence "$PRIOR_READINESS_EVIDENCE" \
   --json-output "$ACCEPTED_QUOTE_AUDIT"
 jq -e '
   ((.status == "passed") or
