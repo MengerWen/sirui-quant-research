@@ -31,9 +31,60 @@ SRC = REPO_ROOT / "因子" / "algobench" / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from algobench.anchors.l1_fetch import fetch_l1_reference  # noqa: E402
+from algobench.anchors import l1_io  # noqa: E402
+from algobench.anchors.l1_fetch import (  # noqa: E402
+    build_trading_calendar,
+    fetch_l1_reference,
+)
 from algobench.config import load_config  # noqa: E402
 from algobench.paths import DEFAULT_CONFIG  # noqa: E402
+
+
+def _bound_reference_end_to_latest_trading_day(
+    cfg,
+    *,
+    query_runner=None,
+) -> str:
+    """Trim a non-trading ceiling before month-batched L1 queries run."""
+
+    raw = cfg.raw
+    rqdata = raw.get("rqdata")
+    l1 = raw.get("l1")
+    if not isinstance(rqdata, dict) or not isinstance(l1, dict):
+        raise ValueError("L1 reference config requires mutable rqdata/l1 sections")
+    start = str(l1.get("start_date", rqdata.get("start_date", "")))
+    requested_end = str(l1.get("end_date", rqdata.get("end_date", "")))
+    market = str(l1.get("calendar_market", "cn"))
+    runner = query_runner or (
+        lambda sql: l1_io.run_l1_query(
+            sql,
+            login_path=l1.get("login_path"),
+            database=l1.get("database"),
+        )
+    )
+    calendar = build_trading_calendar(
+        runner(
+            l1_io.sql_trading_days(
+                start=start,
+                end=requested_end,
+                market=market,
+            )
+        )
+    )
+    latest = str(calendar["date"].max())
+    if not (start <= latest <= requested_end):
+        raise ValueError("resolved L1 trading-day bound is outside the request")
+    rqdata["end_date"] = min(str(rqdata.get("end_date", latest)), latest)
+    l1["end_date"] = min(str(l1.get("end_date", latest)), latest)
+    l1["adjusted_end_date"] = min(
+        str(l1.get("adjusted_end_date", latest)), latest
+    )
+    print(
+        "l1-reference-end "
+        f"requested={requested_end} resolved={latest}",
+        flush=True,
+    )
+    return latest
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -60,6 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cfg = load_config(args.config)
+    _bound_reference_end_to_latest_trading_day(cfg)
     result = fetch_l1_reference(
         cfg,
         force=args.force,

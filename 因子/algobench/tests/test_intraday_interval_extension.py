@@ -408,6 +408,36 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     assert '--prior-readiness-evidence "$PRIOR_READINESS_EVIDENCE"' in text
 
 
+def test_fixed_history_l1_reference_bounds_nontrading_ceiling():
+    module = _load_script("run_l1_fetch")
+    cfg = SimpleNamespace(
+        raw={
+            "rqdata": {
+                "start_date": "2020-01-01",
+                "end_date": "2026-08-02",
+            },
+            "l1": {
+                "start_date": "2020-01-01",
+                "end_date": "2026-08-02",
+                "adjusted_end_date": "2026-08-02",
+                "calendar_market": "cn",
+            },
+        }
+    )
+
+    resolved = module._bound_reference_end_to_latest_trading_day(
+        cfg,
+        query_runner=lambda _sql: pd.DataFrame(
+            {"date": ["2026-07-30", "2026-07-31"]}
+        ),
+    )
+
+    assert resolved == "2026-07-31"
+    assert cfg.raw["rqdata"]["end_date"] == resolved
+    assert cfg.raw["l1"]["end_date"] == resolved
+    assert cfg.raw["l1"]["adjusted_end_date"] == resolved
+
+
 def _write_frozen_liquidity(
     root: Path,
     *,
