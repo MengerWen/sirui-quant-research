@@ -941,6 +941,81 @@ def test_fixed_history_quote_audit_discovers_new_daily_bar_failure(
     ]
 
 
+def test_stock_day_absence_audit_requires_three_empty_raw_tables(tmp_path):
+    module = _load_script("audit_intraday_stock_day_absences")
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "diagnostic_failures_observed",
+                "start": "2026-07-16",
+                "end": "2026-07-31",
+                "skipped_data_failure_dates": [
+                    {
+                        "date": "2026-07-17",
+                        "reason": (
+                            "formal_panel_target_daily_bar_universe_mismatch"
+                        ),
+                        "missing": ["002898"],
+                        "resolved_missing": [],
+                        "unresolved_missing": ["002898"],
+                        "extra": [],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def empty_counter(day, code, table):
+        assert (day, code) == ("2026-07-17", "002898")
+        return {
+            "row_count": 0,
+            "query_sha256": hashlib.sha256(table.encode()).hexdigest(),
+        }
+
+    payload = module.audit(
+        quote_audit=quote,
+        requested_start="2026-07-16",
+        requested_end="2026-07-31",
+        business_revision=BUSINESS_REVISION,
+        execution_revision="e" * 40,
+        raw_row_counter=empty_counter,
+    )
+
+    assert payload["status"] == "complete"
+    assert payload["identity_count"] == 1
+    assert payload["identities"] == [
+        {
+            "date": "2026-07-17",
+            "code": "002898",
+            "reason": "suspended_no_l1_events",
+            "raw_l2": {
+                table: {
+                    "row_count": 0,
+                    "query_sha256": hashlib.sha256(table.encode()).hexdigest(),
+                }
+                for table in ("order", "trade", "cancel")
+            },
+        }
+    ]
+    assert len(payload["identities_sha256"]) == 64
+
+    with pytest.raises(ValueError, match="raw L2 rows are present"):
+        module.audit(
+            quote_audit=quote,
+            requested_start="2026-07-16",
+            requested_end="2026-07-31",
+            business_revision=BUSINESS_REVISION,
+            execution_revision="e" * 40,
+            raw_row_counter=lambda _day, _code, table: {
+                "row_count": int(table == "trade"),
+                "query_sha256": "a" * 64,
+            },
+        )
+
+
 def test_panel_readiness_binds_accepted_prefix_and_rejected_tail(
     tmp_path,
     monkeypatch,
