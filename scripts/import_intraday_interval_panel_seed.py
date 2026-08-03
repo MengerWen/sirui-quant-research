@@ -122,6 +122,81 @@ def _validated_retry_source(
     return run_root / "algobench", dates, dict(provenance)
 
 
+def _validated_completed_interval_source(
+    *,
+    source: Path,
+    evaluation_path: Path,
+    evaluation: Mapping[str, object],
+    source_dates: tuple[str, ...],
+    contract: Mapping[str, object],
+    business_revision: str,
+) -> dict[str, object]:
+    """Bind a previously completed interval result as an immutable seed."""
+
+    run_root = source.parent
+    continuation = run_root / "continuations" / run_root.name
+    paths = {
+        "final_result": continuation / "INTRADAY_INTERVAL_RESUME_RESULT.json",
+        "panel_manifest": source / "INTERVAL_PANEL_MANIFEST.json",
+        "formal_result": source / "FORMAL_STUDY_RESULT.json",
+        "evaluation_manifest": evaluation_path,
+    }
+    payloads = {
+        name: _load(path) for name, path in paths.items()
+    }
+    final = payloads["final_result"]
+    panel = payloads["panel_manifest"]
+    formal = payloads["formal_result"]
+    if (
+        final.get("status") != "complete"
+        or final.get("business_revision") != business_revision
+        or Path(str(final.get("output_root", ""))).resolve() != source
+        or final.get("interval_contract", {}).get("actual_end")
+        != source_dates[-1]
+        or final.get("interval_contract", {}).get("trading_date_count")
+        != len(source_dates)
+        or panel.get("status") != "complete"
+        or panel.get("dates") != list(source_dates)
+        or panel.get("date_count") != len(source_dates)
+        or panel.get("factor_count") != 165
+        or formal.get("status") != "complete"
+        or formal.get("business_revision") != business_revision
+        or formal.get("validations", {}).get("evaluation_dates")
+        != list(source_dates)
+        or evaluation.get("date_range", {}).get("observed_days")
+        != list(source_dates)
+        or final.get("panel", {}).get("path")
+        != str(paths["panel_manifest"])
+        or final.get("panel", {}).get("sha256")
+        != _sha256(paths["panel_manifest"])
+        or final.get("evaluation", {}).get("path")
+        != str(paths["evaluation_manifest"])
+        or final.get("evaluation", {}).get("sha256")
+        != _sha256(paths["evaluation_manifest"])
+        or final.get("formal_result", {}).get("path")
+        != str(paths["formal_result"])
+        or final.get("formal_result", {}).get("sha256")
+        != _sha256(paths["formal_result"])
+        or not set(source_dates).issubset(contract["trading_dates"])
+    ):
+        raise ValueError("completed interval seed provenance mismatch")
+    return {
+        "run_id": run_root.name,
+        "run_root": str(run_root),
+        "continuation_root": str(continuation),
+        "source_end": source_dates[-1],
+        "source_date_count": len(source_dates),
+        "artifacts": {
+            name: {
+                "path": str(path),
+                "sha256": _sha256(path),
+                "bytes": path.stat().st_size,
+            }
+            for name, path in paths.items()
+        },
+    }
+
+
 def import_seed(
     *,
     source_output_root: str | Path,
@@ -142,6 +217,7 @@ def import_seed(
         business_revision=business_revision,
     )
     retry_provenance: dict[str, object] | None = None
+    completed_source_provenance: dict[str, object] | None = None
     source_evaluation: Path | None = None
     if prior_failed_panel_run_root is None:
         source = primary_source
@@ -163,13 +239,35 @@ def import_seed(
             or evaluation.get("evaluation_id") != EVALUATION_ID
             or evaluation.get("expected_factors") != 165
             or evaluation.get("failed_factors") != 0
-            or len(source_dates) != 60
             or not set(source_dates).issubset(contract["trading_dates"])
         ):
             raise ValueError(
                 "prior interval seed evaluation identity mismatch"
             )
-        seed_mode = "accepted_evaluation_manifest"
+        completed_result = (
+            source.parent
+            / "continuations"
+            / source.parent.name
+            / "INTRADAY_INTERVAL_RESUME_RESULT.json"
+        )
+        if completed_result.is_file():
+            completed_source_provenance = (
+                _validated_completed_interval_source(
+                    source=source,
+                    evaluation_path=source_evaluation,
+                    evaluation=evaluation,
+                    source_dates=source_dates,
+                    contract=contract,
+                    business_revision=business_revision,
+                )
+            )
+            seed_mode = "accepted_completed_interval_result"
+        elif len(source_dates) == 60:
+            seed_mode = "accepted_evaluation_manifest"
+        else:
+            raise ValueError(
+                "prior interval seed evaluation identity mismatch"
+            )
     else:
         source, source_dates, retry_provenance = _validated_retry_source(
             prior_failed_panel_run_root=Path(
@@ -295,6 +393,8 @@ def import_seed(
         }
     if retry_provenance is not None:
         payload["prior_failed_panel_retry"] = retry_provenance
+    if completed_source_provenance is not None:
+        payload["completed_interval_source"] = completed_source_provenance
     return payload
 
 

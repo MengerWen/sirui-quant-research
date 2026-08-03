@@ -368,7 +368,9 @@ if [[ -n "$PRIOR_FAILED_PANEL_RUN_ROOT" ]]; then
   [[ "$(jq -r '.reused_date_count' "$SEED_MANIFEST")" -eq \
     "$DATE_COUNT" ]]
 else
-  [[ "$(jq -r '.reused_date_count' "$SEED_MANIFEST")" -eq 60 ]]
+  [[ "$(jq -r '.seed_mode' "$SEED_MANIFEST")" = \
+    accepted_completed_interval_result ]]
+  [[ "$(jq -r '.reused_date_count' "$SEED_MANIFEST")" -eq 120 ]]
 fi
 
 guarded panel_labels "$OUTPUT_ROOT" \

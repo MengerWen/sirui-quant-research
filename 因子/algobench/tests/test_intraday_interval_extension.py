@@ -1795,6 +1795,100 @@ def test_retry_seed_reuses_only_contract_accepted_complete_days(
     )
 
 
+def test_completed_interval_seed_binds_final_result_and_manifests(tmp_path):
+    module = _load_script("import_intraday_interval_panel_seed")
+    run = (tmp_path / "completed-run").resolve()
+    source = run / "algobench"
+    continuation = run / "continuations" / run.name
+    evaluation_path = (
+        source
+        / "evaluations"
+        / f"evaluation={EVALUATION_ID}"
+        / "manifest.json"
+    )
+    panel_path = source / "INTERVAL_PANEL_MANIFEST.json"
+    formal_path = source / "FORMAL_STUDY_RESULT.json"
+    final_path = continuation / "INTRADAY_INTERVAL_RESUME_RESULT.json"
+    for path in (
+        evaluation_path.parent,
+        panel_path.parent,
+        continuation,
+    ):
+        path.mkdir(parents=True, exist_ok=True)
+    dates = ("2026-07-15", "2026-07-16")
+    evaluation = {
+        "business_revision": BUSINESS_REVISION,
+        "date_range": {"observed_days": list(dates)},
+    }
+    evaluation_path.write_text(json.dumps(evaluation), encoding="utf-8")
+    panel_path.write_text(
+        json.dumps(
+            {
+                "status": "complete",
+                "dates": list(dates),
+                "date_count": len(dates),
+                "factor_count": 165,
+            }
+        ),
+        encoding="utf-8",
+    )
+    formal_path.write_text(
+        json.dumps(
+            {
+                "status": "complete",
+                "business_revision": BUSINESS_REVISION,
+                "validations": {"evaluation_dates": list(dates)},
+            }
+        ),
+        encoding="utf-8",
+    )
+    final_path.write_text(
+        json.dumps(
+            {
+                "status": "complete",
+                "business_revision": BUSINESS_REVISION,
+                "output_root": str(source),
+                "interval_contract": {
+                    "actual_end": dates[-1],
+                    "trading_date_count": len(dates),
+                },
+                "panel": {
+                    "path": str(panel_path),
+                    "sha256": sha256_file(panel_path),
+                },
+                "evaluation": {
+                    "path": str(evaluation_path),
+                    "sha256": sha256_file(evaluation_path),
+                },
+                "formal_result": {
+                    "path": str(formal_path),
+                    "sha256": sha256_file(formal_path),
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    payload = module._validated_completed_interval_source(
+        source=source,
+        evaluation_path=evaluation_path,
+        evaluation=evaluation,
+        source_dates=dates,
+        contract={"trading_dates": [*dates, "2026-07-17"]},
+        business_revision=BUSINESS_REVISION,
+    )
+
+    assert payload["run_id"] == run.name
+    assert payload["source_end"] == "2026-07-16"
+    assert payload["source_date_count"] == 2
+    assert set(payload["artifacts"]) == {
+        "final_result",
+        "panel_manifest",
+        "formal_result",
+        "evaluation_manifest",
+    }
+
+
 def test_monthly_report_keeps_explicit_excluded_months():
     module = _load_script("build_intraday_interval_report")
     rows = module._monthly_factor_rows(
