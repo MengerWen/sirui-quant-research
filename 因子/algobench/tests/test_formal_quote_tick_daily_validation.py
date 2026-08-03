@@ -358,6 +358,106 @@ def test_formal_daily_evidence_audits_delisting_date_bar_absence() -> None:
     ] == {"000002": "delisted_on_target_date"}
 
 
+def test_formal_daily_evidence_accepts_proven_no_event_stock_day() -> None:
+    universe = pd.DataFrame(
+        [
+            {
+                "date": "2026-07-17",
+                "code": "000001",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "1991-04-03",
+                "daily_bar_absence_reason": "",
+            },
+            {
+                "date": "2026-07-17",
+                "code": "002898",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "2017-01-06",
+                "daily_bar_absence_reason": "suspended_no_l1_events",
+            },
+        ]
+    )
+    bars = pd.concat(
+        [
+            _bars(dates=("2026-07-17",), code="000001"),
+            _bars(dates=("2026-07-16",), code="002898"),
+        ],
+        ignore_index=True,
+    ).rename(columns={"code": "order_book_id"})
+
+    def rqdata(_codes):
+        return RQDataTickSizeEvidence(
+            tick_sizes={"000001": 0.01, "002898": 0.01},
+            version="3.5.3.1",
+            basic_path="/runtime/basic.py",
+            basic_sha256=(
+                "e4d7ecc7186fc7d16ce86e4365d1a9cb"
+                "5fad854426bc893ba566f4e2a7cc3372"
+            ),
+            license_source="server_secure_runtime",
+            credential_present=False,
+        )
+
+    payload = build_formal_quote_tick_daily_validations(
+        universe,
+        ("2026-07-17",),
+        query_runner=lambda _sql: bars,
+        rqdata_loader=rqdata,
+    )["2026-07-17"]
+
+    assert payload["status"] == "passed"
+    assert payload["expected_stock_count"] == 2
+    assert payload["target_daily_bar_observed_count"] == 1
+    assert payload["target_daily_bar_missing_count"] == 1
+    assert payload["target_daily_bar_missing_reason_counts"] == {
+        "suspended_no_l1_events": 1,
+    }
+    assert payload["source_evidence"][
+        "target_daily_bar_absence_reasons"
+    ] == {"002898": "suspended_no_l1_events"}
+
+
+def test_formal_daily_evidence_rejects_absence_for_observed_bar() -> None:
+    universe = pd.DataFrame(
+        [
+            {
+                "date": "2026-07-17",
+                "code": "002898",
+                "exchange": "XSHE",
+                "security_type": "CS",
+                "listed_date": "2017-01-06",
+                "daily_bar_absence_reason": "suspended_no_l1_events",
+            }
+        ]
+    )
+    bars = _bars(dates=("2026-07-17",), code="002898").rename(
+        columns={"code": "order_book_id"}
+    )
+
+    with pytest.raises(
+        QuoteTickContractError,
+        match="target_daily_bar_absence_reason_invalid",
+    ):
+        build_formal_quote_tick_daily_validations(
+            universe,
+            ("2026-07-17",),
+            query_runner=lambda _sql: bars,
+            rqdata_loader=lambda _codes: RQDataTickSizeEvidence(
+                tick_sizes={"002898": 0.01},
+                version="3.5.3.1",
+                basic_path="/runtime/basic.py",
+                basic_sha256=(
+                    "e4d7ecc7186fc7d16ce86e4365d1a9cb"
+                    "5fad854426bc893ba566f4e2a7cc3372"
+                ),
+                license_source="server_secure_runtime",
+                credential_present=False,
+            ),
+        )
+
+
 def test_rule_3315_catalog_binds_four_delisting_first_days() -> None:
     catalog = load_rule_3315_exemption_catalog()
 

@@ -39,7 +39,9 @@ RULE_3315_EXEMPTIONS = frozenset(
         "other_rule_3_3_15",
     }
 )
-TARGET_BAR_ABSENCE_REASONS = frozenset({"delisted_on_target_date"})
+TARGET_BAR_ABSENCE_REASONS = frozenset(
+    {"delisted_on_target_date", "suspended_no_l1_events"}
+)
 
 
 @dataclass(frozen=True)
@@ -181,6 +183,28 @@ def validate_daily_quote_ticks(
         str(code).split(".", 1)[0].zfill(6): str(reason).strip()
         for code, reason in dict(target_bar_absence_reasons or {}).items()
     }
+    invalid_absence_reasons = sorted(
+        (code, reason)
+        for code, reason in absence_reasons.items()
+        if reason not in TARGET_BAR_ABSENCE_REASONS
+    )
+    observed_absence_reasons = sorted(
+        code for code in absence_reasons if code in observed_target_codes
+    )
+    unexpected_absence_codes = sorted(
+        set(absence_reasons).difference(expected_code_set)
+    )
+    if (
+        invalid_absence_reasons
+        or observed_absence_reasons
+        or unexpected_absence_codes
+    ):
+        raise QuoteTickContractError(
+            "target_daily_bar_absence_reason_invalid",
+            f"{target}: invalid={invalid_absence_reasons} "
+            f"observed={observed_absence_reasons} "
+            f"unexpected={unexpected_absence_codes}",
+        )
     unresolved_target_bar_missing = sorted(
         code
         for code in missing_target_codes
@@ -194,10 +218,14 @@ def validate_daily_quote_ticks(
             f"extra={extra_target_codes}",
         )
     missing_reason_counts = {
-        reason: sum(
-            absence_reasons.get(code) == reason for code in missing_target_codes
-        )
+        reason: count
         for reason in sorted(TARGET_BAR_ABSENCE_REASONS)
+        if (
+            count := sum(
+                absence_reasons.get(code) == reason
+                for code in missing_target_codes
+            )
+        )
     }
 
     covered = 0

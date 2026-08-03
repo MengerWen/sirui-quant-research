@@ -423,22 +423,60 @@ def build_formal_quote_tick_daily_validations(
         target_universe_columns = ["code"]
         if "de_listed_date" in days.columns:
             target_universe_columns.append("de_listed_date")
+        if "daily_bar_absence_reason" in days.columns:
+            target_universe_columns.append("daily_bar_absence_reason")
         target_universe = days.loc[
             days["date"].eq(target),
             target_universe_columns,
         ].copy()
         if "de_listed_date" not in target_universe.columns:
             target_universe["de_listed_date"] = pd.NaT
+        if "daily_bar_absence_reason" not in target_universe.columns:
+            target_universe["daily_bar_absence_reason"] = ""
         target_universe["de_listed_date"] = pd.to_datetime(
             target_universe["de_listed_date"],
             errors="coerce",
         ).dt.date.astype("string")
+        target_universe["daily_bar_absence_reason"] = (
+            target_universe["daily_bar_absence_reason"]
+            .fillna("")
+            .astype(str)
+            .str.strip()
+        )
+        declared_absence_reasons = {
+            str(row.code): str(row.daily_bar_absence_reason)
+            for row in target_universe.itertuples(index=False)
+            if str(row.daily_bar_absence_reason)
+        }
+        invalid_declared_reasons = sorted(
+            (code, reason)
+            for code, reason in declared_absence_reasons.items()
+            if reason != "suspended_no_l1_events"
+        )
+        declared_observed_codes = sorted(
+            set(declared_absence_reasons).intersection(observed_target_codes)
+        )
+        if invalid_declared_reasons or declared_observed_codes:
+            raise QuoteTickContractError(
+                "target_daily_bar_absence_reason_invalid",
+                f"{target}: invalid={invalid_declared_reasons} "
+                f"observed={declared_observed_codes}",
+            )
         target_bar_absence_reasons = {
             str(row.code): "delisted_on_target_date"
             for row in target_universe.itertuples(index=False)
             if str(row.code) in missing_target_codes
             and str(row.de_listed_date) == target
         }
+        for code, reason in declared_absence_reasons.items():
+            existing_reason = target_bar_absence_reasons.get(code)
+            if existing_reason is not None and existing_reason != reason:
+                raise QuoteTickContractError(
+                    "target_daily_bar_absence_reason_conflict",
+                    f"{target} {code}: {existing_reason} != {reason}",
+                )
+            if code in missing_target_codes:
+                target_bar_absence_reasons[code] = reason
         unresolved_missing_target_codes = sorted(
             set(missing_target_codes)
             - set(target_bar_absence_reasons)

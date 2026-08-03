@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import sys
 
 import pytest
+import pandas as pd
 import yaml
 
 
@@ -23,6 +24,68 @@ def _load_module():
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def test_interval_universe_loader_preserves_and_annotates_exact_absence() -> None:
+    module = _load_module()
+    interval = {
+        "stock_day_absence_evidence": {
+            "payload": {
+                "identities": [
+                    {
+                        "date": "2026-07-17",
+                        "code": "002898",
+                        "reason": "suspended_no_l1_events",
+                    }
+                ]
+            }
+        }
+    }
+    source = pd.DataFrame(
+        [
+            {"date": "2026-07-17", "code": "000001"},
+            {"date": "2026-07-17", "code": "002898"},
+        ]
+    )
+    loader = module._build_interval_universe_loader(
+        interval,
+        base_loader=lambda _cfg, _dates: source,
+    )
+
+    assert loader is not None
+    observed = loader(object(), ("2026-07-17",))
+    assert len(observed) == 2
+    assert observed.set_index("code")["daily_bar_absence_reason"].to_dict() == {
+        "000001": "",
+        "002898": "suspended_no_l1_events",
+    }
+
+
+def test_interval_universe_loader_rejects_absence_outside_universe() -> None:
+    module = _load_module()
+    interval = {
+        "stock_day_absence_evidence": {
+            "payload": {
+                "identities": [
+                    {
+                        "date": "2026-07-17",
+                        "code": "002898",
+                        "reason": "suspended_no_l1_events",
+                    }
+                ]
+            }
+        }
+    }
+    loader = module._build_interval_universe_loader(
+        interval,
+        base_loader=lambda _cfg, _dates: pd.DataFrame(
+            [{"date": "2026-07-17", "code": "000001"}]
+        ),
+    )
+
+    assert loader is not None
+    with pytest.raises(ValueError, match="outside formal universe"):
+        loader(object(), ("2026-07-17",))
 
 
 @pytest.mark.parametrize(

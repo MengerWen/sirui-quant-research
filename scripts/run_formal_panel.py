@@ -8,6 +8,9 @@ from datetime import date
 import os
 from pathlib import Path
 import sys
+from typing import Callable, Mapping, Sequence
+
+import pandas as pd
 
 
 def _repo_root() -> Path:
@@ -52,12 +55,89 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_study import load_formal_study  # noqa: E402
+from algobench.formal_reference import load_formal_universe  # noqa: E402
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
     DEFAULT_FORMAL_FACTOR_PREREGISTER,
     DEFAULT_FORMAL_LABEL_CONFIG,
 )
 from intraday_interval_contract import load_interval_contract  # noqa: E402
+
+
+STOCK_DAY_ABSENCE_REASON = "suspended_no_l1_events"
+
+
+def _build_interval_universe_loader(
+    interval: Mapping[str, object] | None,
+    *,
+    base_loader: Callable[[object, Sequence[str]], pd.DataFrame] = (
+        load_formal_universe
+    ),
+) -> Callable[[object, Sequence[str]], pd.DataFrame] | None:
+    """Annotate exact contract-bound no-event identities without filtering rows."""
+
+    if interval is None:
+        return None
+    binding = interval.get("stock_day_absence_evidence")
+    if binding is None:
+        return None
+    if not isinstance(binding, Mapping):
+        raise ValueError("interval stock-day absence binding is invalid")
+    payload = binding.get("payload")
+    identities = payload.get("identities") if isinstance(payload, Mapping) else None
+    if not isinstance(identities, list):
+        raise ValueError("interval stock-day absence identities are invalid")
+    reasons: dict[tuple[str, str], str] = {}
+    for value in identities:
+        if not isinstance(value, Mapping):
+            raise ValueError("interval stock-day absence identity is invalid")
+        day = str(value.get("date", ""))
+        code = str(value.get("code", ""))
+        reason = str(value.get("reason", ""))
+        identity = (day, code)
+        if (
+            reason != STOCK_DAY_ABSENCE_REASON
+            or identity in reasons
+            or not day
+            or len(code) != 6
+            or not code.isdigit()
+        ):
+            raise ValueError("interval stock-day absence identity is invalid")
+        reasons[identity] = reason
+
+    def loader(cfg: object, dates: Sequence[str]) -> pd.DataFrame:
+        requested_dates = {str(value) for value in dates}
+        universe = base_loader(cfg, dates).copy()
+        if not {"date", "code"}.issubset(universe.columns):
+            raise ValueError("formal universe is missing date/code identity")
+        universe["date"] = pd.to_datetime(
+            universe["date"], errors="raise"
+        ).dt.date.astype(str)
+        universe["code"] = (
+            universe["code"].astype(str).str.split(".", n=1).str[0].str.zfill(6)
+        )
+        available = set(
+            universe[["date", "code"]].itertuples(index=False, name=None)
+        )
+        scoped_reasons = {
+            identity: reason
+            for identity, reason in reasons.items()
+            if identity[0] in requested_dates
+        }
+        missing = sorted(set(scoped_reasons).difference(available))
+        if missing:
+            raise ValueError(
+                f"stock-day absence evidence is outside formal universe: {missing}"
+            )
+        universe["daily_bar_absence_reason"] = [
+            scoped_reasons.get(identity, "")
+            for identity in universe[["date", "code"]].itertuples(
+                index=False, name=None
+            )
+        ]
+        return universe
+
+    return loader
 
 
 def _parse_codes(value: str) -> tuple[str, ...]:
@@ -518,6 +598,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.phase == "evaluation" and args.frozen_parameters_root is None:
             raise ValueError("evaluation requires --frozen-parameters-root")
     cfg = load_config(args.config)
+    interval_universe_loader = _build_interval_universe_loader(interval)
     common = dict(
         start=args.start,
         end=args.end,
@@ -560,6 +641,7 @@ def main(argv: list[str] | None = None) -> int:
             if interval is not None
             else None
         ),
+        universe_loader=interval_universe_loader,
     )
     if args.evaluation_ids:
         specs = load_formal_evaluation_specs(args.evaluation_config)
