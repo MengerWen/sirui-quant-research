@@ -797,11 +797,16 @@ def audit(
             )
         label_input_failures.append(failure)
 
+    absence_dates = {day for day, _code in absence_records}
     daily_bar_check_dates = (
         tuple(
             day
             for day in data_complete_prefix
-            if not prior_readiness_end or day > prior_readiness_end
+            if (
+                not prior_readiness_end
+                or day > prior_readiness_end
+                or day in absence_dates
+            )
         )
         if fixed_history
         else rejected_tail
@@ -905,6 +910,21 @@ def audit(
         raise ValueError(
             f"stock-day absence evidence was not required: {unused}"
         )
+    inherited_failures = [
+        failure
+        for failure in inherited_failures
+        if not (
+            failure.get("reason")
+            == "formal_panel_target_daily_bar_universe_mismatch"
+            and not failure.get("extra")
+            and bool(failure.get("unresolved_missing"))
+            and all(
+                (str(failure.get("date", "")), str(code))
+                in used_absence_identities
+                for code in failure.get("unresolved_missing", [])
+            )
+        )
+    ]
     incomplete_failures = (
         [
             {"date": day, "reason": "latest_data_incomplete"}

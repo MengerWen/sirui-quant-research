@@ -1079,6 +1079,35 @@ def test_fixed_history_readiness_promotes_proven_stock_day_absence(
         encoding="utf-8",
     )
     dates = ("2026-07-16", "2026-07-17")
+    prior_readiness = tmp_path / "prior-readiness.json"
+    prior_readiness.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-panel-readiness-v3",
+                "status": "accepted_dates_with_rejections",
+                "requested_start": dates[0],
+                "requested_end": dates[-1],
+                "accepted_trading_dates": [dates[0]],
+                "accepted_trading_dates_sha256": dates_sha256([dates[0]]),
+                "accepted_trading_date_count": 1,
+                "excluded_trading_dates": [
+                    {
+                        "date": dates[-1],
+                        "reason": (
+                            "formal_panel_target_daily_bar_universe_mismatch"
+                        ),
+                        "missing": ["002898"],
+                        "resolved_missing": [],
+                        "unresolved_missing": ["002898"],
+                        "extra": [],
+                    }
+                ],
+                "formal_gate_modified": False,
+                "business_semantics_changed": False,
+            }
+        ),
+        encoding="utf-8",
+    )
     monkeypatch.setattr(module, "load_config", lambda _: object())
     monkeypatch.setattr(
         module, "load_formal_dates", lambda *_args, **_kwargs: dates
@@ -1106,6 +1135,7 @@ def test_fixed_history_readiness_promotes_proven_stock_day_absence(
         execution_revision="e" * 40,
         frozen_historical_baseline_manifest=baseline,
         evaluation_mode="fixed_parameter_historical",
+        prior_readiness_evidence=prior_readiness,
         query_runner=lambda _sql: pd.DataFrame(
             {"order_book_id": ["002898"], "date": ["2026-07-16"]}
         ),
