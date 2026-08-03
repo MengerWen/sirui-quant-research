@@ -1063,7 +1063,10 @@ def _interval_liquidity_projection_evidence(
         or evidence.get("parameter_recalibration") is not False
         or evidence.get("return_labels_read") is not False
         or contract.get("schema_version")
-        != "formal-intraday-interval-extension-v1"
+        not in {
+            "formal-intraday-interval-extension-v1",
+            "formal-intraday-interval-extension-v2",
+        }
         or contract.get("status") != "accepted"
         or contract.get("business_revision") != revision
         or contract.get("business_semantics_changed") is not False
@@ -3192,9 +3195,17 @@ def _interval_guard_evidence(
     evidence_path = Path(path).expanduser().resolve()
     payload = json.loads(evidence_path.read_text(encoding="utf-8"))
     execution_revision = str(revision_provenance.get("execution_revision", ""))
+    stage_schema = payload.get("schema_version")
+    history_backfill = (
+        stage_schema
+        == "formal-intraday-history-backfill-stage-evidence-v1"
+    )
     if (
-        payload.get("schema_version")
-        != "formal-intraday-interval-stage-evidence-v1"
+        stage_schema
+        not in {
+            "formal-intraday-interval-stage-evidence-v1",
+            "formal-intraday-history-backfill-stage-evidence-v1",
+        }
         or payload.get("status") != "complete"
         or payload.get("business_revision") != business_revision
         or payload.get("execution_revision") != execution_revision
@@ -3266,8 +3277,84 @@ def _interval_guard_evidence(
             "--execute",
         ),
     }
+    if history_backfill:
+        expected_tokens = {
+            "reference_seed_import": (
+                "scripts/import_intraday_reference_seed.py",
+                "--source-continuation-root",
+            ),
+            "reference_validation": (
+                "scripts/validate_reference_cache.py",
+                "--json-output",
+            ),
+            "prefix_data_completeness": (
+                "scripts/audit_intraday_interval_completeness.py",
+                "--requested-start",
+                "2025-01-02",
+            ),
+            "prefix_quote_tick_audit": (
+                "scripts/audit_intraday_interval_quote_ticks.py",
+                "--start",
+                "2025-01-02",
+            ),
+            "prefix_stock_day_absence_audit": (
+                "scripts/audit_intraday_stock_day_absences.py",
+                "--business-revision",
+                business_revision,
+                "--execution-revision",
+                execution_revision,
+            ),
+            "prefix_panel_readiness": (
+                "scripts/audit_intraday_interval_panel_readiness.py",
+                "--requested-start",
+                "2025-01-02",
+            ),
+            "unified_evidence": (
+                "scripts/compose_intraday_history_backfill_evidence.py",
+                "scripts/build_intraday_interval_contract.py",
+            ),
+            "runtime_handoff": (
+                "scripts/import_intraday_interval_runtime_handoff.py",
+                "--reference-seed-import",
+            ),
+            "panel_seed_import": (
+                "scripts/import_intraday_interval_panel_seed.py",
+                "--source-seed-start",
+                "2026-01-05",
+            ),
+            "panel_labels": (
+                "scripts/run_formal_panel.py",
+                "--interval-contract",
+                "--build-labels",
+                "--resume",
+            ),
+            "factor_evaluation": (
+                "scripts/evaluate_formal_factors.py",
+                "--business-revision",
+                business_revision,
+            ),
+            "interval_report": (
+                "scripts/build_intraday_interval_report.py",
+                "--interval-contract",
+            ),
+            "output_validation": (
+                "scripts/validate_intraday_study_outputs.py",
+                "--interval-contract",
+            ),
+            "notebooks": (
+                "scripts/build_formal_notebooks.py",
+                "--execute",
+            ),
+        }
     if set(stages) != set(expected_tokens):
         raise ValueError("interval stage evidence inventory mismatch")
+    if payload.get("stage_order") not in (
+        None,
+        list(expected_tokens),
+    ):
+        raise ValueError("interval stage evidence order mismatch")
+    if history_backfill and payload.get("stage_order") != list(expected_tokens):
+        raise ValueError("history backfill stage order is missing")
     records: list[dict[str, object]] = []
     manifest_paths: set[str] = set()
     for stage, tokens in expected_tokens.items():
@@ -3426,6 +3513,25 @@ def _interval_guard_evidence(
                 != output_path
             ):
                 raise ValueError("interval stock-day absence argv mismatch")
+        if history_backfill and stage == "prefix_data_completeness":
+            prefix_payload = json.loads(output_path.read_text(encoding="utf-8"))
+            if (
+                prefix_payload.get("status") != "complete"
+                or prefix_payload.get("requested_start") != "2025-01-02"
+                or not str(prefix_payload.get("latest_complete_date", "")).startswith("2025-")
+                or _argv_option(argv, "--requested-end")
+                != prefix_payload.get("requested_end")
+            ):
+                raise ValueError("history backfill prefix completeness mismatch")
+        if history_backfill and stage == "prefix_quote_tick_audit":
+            prefix_quote = json.loads(output_path.read_text(encoding="utf-8"))
+            if (
+                prefix_quote.get("start") != "2025-01-02"
+                or not str(prefix_quote.get("end", "")).startswith("2025-")
+                or _argv_option(argv, "--start") != prefix_quote.get("start")
+                or _argv_option(argv, "--end") != prefix_quote.get("end")
+            ):
+                raise ValueError("history backfill prefix quote audit mismatch")
         if stage == "panel_readiness":
             readiness_payload = json.loads(
                 output_path.read_text(encoding="utf-8")
@@ -3483,7 +3589,7 @@ def _interval_guard_evidence(
         },
         "execution_observability": {
             "schema_version": (
-                "formal-intraday-interval-stage-evidence-v1"
+                stage_schema
             ),
             "path": str(evidence_path),
             "sha256": file_sha256(evidence_path),

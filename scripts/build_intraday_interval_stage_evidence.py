@@ -13,6 +13,9 @@ from typing import Mapping, Sequence
 
 
 SCHEMA_VERSION = "formal-intraday-interval-stage-evidence-v1"
+HISTORY_BACKFILL_SCHEMA_VERSION = (
+    "formal-intraday-history-backfill-stage-evidence-v1"
+)
 STAGES = (
     "l1_reference",
     "data_completeness_requested",
@@ -21,6 +24,22 @@ STAGES = (
     "stock_day_absence_audit",
     "panel_readiness",
     "calibration_handoff",
+    "panel_seed_import",
+    "panel_labels",
+    "factor_evaluation",
+    "interval_report",
+    "output_validation",
+    "notebooks",
+)
+HISTORY_BACKFILL_STAGES = (
+    "reference_seed_import",
+    "reference_validation",
+    "prefix_data_completeness",
+    "prefix_quote_tick_audit",
+    "prefix_stock_day_absence_audit",
+    "prefix_panel_readiness",
+    "unified_evidence",
+    "runtime_handoff",
     "panel_seed_import",
     "panel_labels",
     "factor_evaluation",
@@ -46,12 +65,13 @@ def build(
     execution_revision: str,
     interval_contract: str | Path,
     declarations: Mapping[str, tuple[str | Path, str | Path]],
+    stage_names: Sequence[str] = STAGES,
 ) -> dict[str, object]:
     run = Path(continuation_root).expanduser().resolve()
     root = Path(output_root).expanduser().resolve()
     contract = Path(interval_contract).expanduser().resolve()
     stages: dict[str, object] = {}
-    for stage in STAGES:
+    for stage in stage_names:
         pointer_value, output_value = declarations[stage]
         pointer = Path(pointer_value).expanduser().resolve()
         output = Path(output_value).expanduser().resolve()
@@ -72,7 +92,12 @@ def build(
             },
         }
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": (
+            HISTORY_BACKFILL_SCHEMA_VERSION
+            if tuple(stage_names) == HISTORY_BACKFILL_STAGES
+            else SCHEMA_VERSION
+        ),
+        "stage_order": list(stage_names),
         "status": "complete",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "continuation_root": str(run),
@@ -92,21 +117,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--execution-revision", required=True)
     parser.add_argument("--interval-contract", type=Path, required=True)
-    for stage in STAGES:
-        parser.add_argument(f"--{stage.replace('_', '-')}-guard", type=Path, required=True)
-        parser.add_argument(f"--{stage.replace('_', '-')}-output", type=Path, required=True)
+    parser.add_argument("--history-backfill", action="store_true")
+    for stage in tuple(dict.fromkeys((*STAGES, *HISTORY_BACKFILL_STAGES))):
+        parser.add_argument(f"--{stage.replace('_', '-')}-guard", type=Path)
+        parser.add_argument(f"--{stage.replace('_', '-')}-output", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    stage_names = HISTORY_BACKFILL_STAGES if args.history_backfill else STAGES
     declarations = {
         stage: (
             getattr(args, f"{stage}_guard"),
             getattr(args, f"{stage}_output"),
         )
-        for stage in STAGES
+        for stage in stage_names
     }
     payload = build(
         continuation_root=args.continuation_root,
@@ -115,6 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         execution_revision=args.execution_revision,
         interval_contract=args.interval_contract,
         declarations=declarations,
+        stage_names=stage_names,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
