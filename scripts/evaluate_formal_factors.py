@@ -501,6 +501,8 @@ def _business_semantic_provenance(
     src_diff = subprocess.run(
         [
             "git",
+            "-c",
+            "core.quotepath=false",
             "diff",
             "--name-only",
             f"{business_revision}..{checkout_revision}",
