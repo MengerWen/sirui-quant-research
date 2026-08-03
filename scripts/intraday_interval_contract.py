@@ -190,6 +190,7 @@ def load_interval_contract(
             or payload.get("evaluation_nature")
             != FIXED_HISTORY_RESULT_NATURE
             or calibration_dates.intersection(dates)
+            or actual_end != requested_end
         ):
             raise ValueError("fixed-history calibration exclusion mismatch")
     artifacts = {
@@ -277,6 +278,55 @@ def load_interval_contract(
             raise ValueError("interval panel-readiness identity mismatch")
     elif readiness_declaration is not None:
         raise ValueError("unexpected interval panel-readiness evidence")
+    absence_declaration = payload.get("stock_day_absence_evidence")
+    absence_payload: dict[str, object] | None = None
+    readiness_absences = (
+        readiness_payload.get("accepted_stock_day_absences")
+        if isinstance(readiness_payload, Mapping)
+        else None
+    )
+    if readiness_absences is not None:
+        if (
+            not isinstance(readiness_absences, Mapping)
+            or not isinstance(absence_declaration, Mapping)
+            or dict(absence_declaration)
+            != {
+                key: readiness_absences.get(key)
+                for key in (
+                    "path",
+                    "sha256",
+                    "identity_count",
+                    "identities_sha256",
+                )
+            }
+        ):
+            raise ValueError("interval stock-day absence binding mismatch")
+        absence_path = Path(
+            str(absence_declaration.get("path", ""))
+        ).expanduser().resolve()
+        if (
+            not absence_path.is_file()
+            or absence_declaration.get("sha256")
+            != sha256_file(absence_path)
+        ):
+            raise ValueError("interval stock-day absence evidence changed")
+        absence_payload = _load_object(absence_path)
+        if (
+            absence_payload.get("schema_version")
+            != "intraday-stock-day-absence-evidence-v1"
+            or absence_payload.get("status") != "complete"
+            or absence_payload.get("business_revision")
+            != business_revision
+            or absence_payload.get("requested_start") != requested_start
+            or absence_payload.get("requested_end") != requested_end
+            or absence_payload.get("identity_count")
+            != absence_declaration.get("identity_count")
+            or absence_payload.get("identities_sha256")
+            != absence_declaration.get("identities_sha256")
+        ):
+            raise ValueError("interval stock-day absence identity mismatch")
+    elif absence_declaration is not None:
+        raise ValueError("unexpected interval stock-day absence evidence")
     return {
         **payload,
         "path": str(source),
@@ -293,6 +343,14 @@ def load_interval_contract(
                 "payload": readiness_payload,
             }
             if isinstance(readiness_declaration, Mapping)
+            else None
+        ),
+        "stock_day_absence_evidence": (
+            {
+                **dict(absence_declaration),
+                "payload": absence_payload,
+            }
+            if isinstance(absence_declaration, Mapping)
             else None
         ),
     }

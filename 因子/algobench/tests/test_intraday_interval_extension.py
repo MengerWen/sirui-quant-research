@@ -1016,6 +1016,110 @@ def test_stock_day_absence_audit_requires_three_empty_raw_tables(tmp_path):
         )
 
 
+def test_fixed_history_readiness_promotes_proven_stock_day_absence(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    absence_module = _load_script("audit_intraday_stock_day_absences")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "diagnostic_failures_observed",
+                "start": "2026-07-16",
+                "end": "2026-07-17",
+                "date_count": 2,
+                "failed_date_count": 0,
+                "failed_dates": {},
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+                "skipped_data_failure_dates": [
+                    {
+                        "date": "2026-07-17",
+                        "reason": (
+                            "formal_panel_target_daily_bar_universe_mismatch"
+                        ),
+                        "missing": ["002898"],
+                        "resolved_missing": [],
+                        "unresolved_missing": ["002898"],
+                        "extra": [],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    absence = tmp_path / "absence.json"
+    absence.write_text(
+        json.dumps(
+            absence_module.audit(
+                quote_audit=quote,
+                requested_start="2026-07-16",
+                requested_end="2026-07-17",
+                business_revision=BUSINESS_REVISION,
+                execution_revision="e" * 40,
+                raw_row_counter=lambda *_args: {
+                    "row_count": 0,
+                    "query_sha256": "a" * 64,
+                },
+            )
+        ),
+        encoding="utf-8",
+    )
+    dates = ("2026-07-16", "2026-07-17")
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(
+        module, "load_formal_dates", lambda *_args, **_kwargs: dates
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda *_args, **_kwargs: pd.DataFrame(
+            {
+                "date": [*dates],
+                "code": ["002898", "002898"],
+                "de_listed_date": ["", ""],
+            }
+        ),
+    )
+
+    payload = module.audit(
+        config=config,
+        requested_start=dates[0],
+        requested_end=dates[-1],
+        accepted_end=dates[-1],
+        accepted_quote_audit=quote,
+        stock_day_absence_evidence=absence,
+        business_revision=BUSINESS_REVISION,
+        execution_revision="e" * 40,
+        frozen_historical_baseline_manifest=baseline,
+        evaluation_mode="fixed_parameter_historical",
+        query_runner=lambda _sql: pd.DataFrame(
+            {"order_book_id": ["002898"], "date": ["2026-07-16"]}
+        ),
+    )
+
+    assert payload["latest_panel_ready_date"] == "2026-07-17"
+    assert payload["accepted_trading_dates"] == list(dates)
+    assert payload["excluded_trading_dates"] == []
+    assert payload["accepted_stock_day_absences"]["identity_count"] == 1
+    assert payload["accepted_stock_day_absences"]["identities"] == [
+        {
+            "date": "2026-07-17",
+            "code": "002898",
+            "reason": "suspended_no_l1_events",
+        }
+    ]
+
+
 def test_panel_readiness_binds_accepted_prefix_and_rejected_tail(
     tmp_path,
     monkeypatch,

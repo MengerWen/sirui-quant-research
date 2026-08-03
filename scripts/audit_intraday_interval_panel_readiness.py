@@ -41,6 +41,9 @@ from intraday_interval_contract import (  # noqa: E402
 
 SCHEMA_VERSION = "intraday-interval-panel-readiness-v3"
 QUOTE_AUDIT_SCHEMA_VERSION = "intraday-interval-quote-tick-audit-v1"
+STOCK_DAY_ABSENCE_SCHEMA_VERSION = (
+    "intraday-stock-day-absence-evidence-v1"
+)
 HIST_BASELINE_SCHEMA_VERSION = "hist_baseline_v1"
 EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
 LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
@@ -87,6 +90,84 @@ def _load_object(path: Path) -> dict[str, object]:
     if not isinstance(payload, dict):
         raise ValueError(f"JSON object required: {path}")
     return payload
+
+
+def _load_stock_day_absences(
+    path: Path,
+    *,
+    quote_path: Path,
+    requested_start: str,
+    requested_end: str,
+    business_revision: str,
+    execution_revision: str,
+) -> tuple[dict[tuple[str, str], dict[str, object]], dict[str, object]]:
+    payload = _load_object(path)
+    quote = payload.get("quote_audit")
+    identities = payload.get("identities")
+    if (
+        payload.get("schema_version")
+        != STOCK_DAY_ABSENCE_SCHEMA_VERSION
+        or payload.get("status") != "complete"
+        or payload.get("requested_start") != requested_start
+        or payload.get("requested_end") != requested_end
+        or payload.get("business_revision") != business_revision
+        or payload.get("execution_revision") != execution_revision
+        or not isinstance(quote, Mapping)
+        or Path(str(quote.get("path", ""))).resolve() != quote_path
+        or quote.get("sha256") != _sha256(quote_path)
+        or not isinstance(identities, list)
+        or payload.get("identity_count") != len(identities)
+    ):
+        raise ValueError("stock-day absence evidence identity mismatch")
+    normalized = []
+    records: dict[tuple[str, str], dict[str, object]] = {}
+    for value in identities:
+        if not isinstance(value, Mapping):
+            raise ValueError("stock-day absence record is invalid")
+        day = str(value.get("date", ""))
+        code = str(value.get("code", ""))
+        raw_l2 = value.get("raw_l2")
+        if (
+            not requested_start <= day <= requested_end
+            or not re.fullmatch(r"\d{6}", code)
+            or value.get("reason") != "suspended_no_l1_events"
+            or not isinstance(raw_l2, Mapping)
+            or set(raw_l2) != {"order", "trade", "cancel"}
+            or any(
+                not isinstance(raw_l2[table], Mapping)
+                or raw_l2[table].get("row_count") != 0
+                or not re.fullmatch(
+                    r"[0-9a-f]{64}",
+                    str(raw_l2[table].get("query_sha256", "")),
+                )
+                for table in ("order", "trade", "cancel")
+            )
+        ):
+            raise ValueError("stock-day absence record is not proven empty")
+        identity = (day, code)
+        if identity in records:
+            raise ValueError("duplicate stock-day absence record")
+        records[identity] = dict(value)
+        normalized.append(
+            {"date": day, "code": code, "reason": value["reason"]}
+        )
+    observed_sha256 = hashlib.sha256(
+        json.dumps(
+            normalized,
+            ensure_ascii=True,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    if payload.get("identities_sha256") != observed_sha256:
+        raise ValueError("stock-day absence identity hash mismatch")
+    return records, {
+        "path": str(path),
+        "sha256": _sha256(path),
+        "schema_version": STOCK_DAY_ABSENCE_SCHEMA_VERSION,
+        "identity_count": len(records),
+        "identities_sha256": observed_sha256,
+    }
 
 
 def _canonical_code(values: pd.Series) -> pd.Series:
@@ -548,6 +629,9 @@ def audit(
     requested_end: str,
     accepted_end: str,
     accepted_quote_audit: str | Path,
+    stock_day_absence_evidence: str | Path | None = None,
+    business_revision: str = "",
+    execution_revision: str = "",
     frozen_historical_baseline_manifest: str | Path,
     evaluation_mode: str = "strict_prior_day",
     calibration_exclude_start: str = CALIBRATION_EXCLUSION_START,
@@ -569,6 +653,20 @@ def audit(
         else Path(evaluation_config).expanduser().resolve()
     )
     quote = _load_object(quote_path)
+    absence_records: dict[tuple[str, str], dict[str, object]] = {}
+    absence_evidence: dict[str, object] | None = None
+    if stock_day_absence_evidence is not None:
+        absence_path = Path(
+            stock_day_absence_evidence
+        ).expanduser().resolve()
+        absence_records, absence_evidence = _load_stock_day_absences(
+            absence_path,
+            quote_path=quote_path,
+            requested_start=requested_start,
+            requested_end=requested_end,
+            business_revision=business_revision,
+            execution_revision=execution_revision,
+        )
     frozen_baseline = _load_frozen_historical_baseline(
         baseline_manifest_path
     )
@@ -744,6 +842,8 @@ def audit(
             )
         ].copy()
     tail_failures: list[dict[str, object]] = []
+    used_absence_identities: set[tuple[str, str]] = set()
+    accepted_absences: list[dict[str, str]] = []
     for target in daily_bar_check_dates:
         target_universe = days.loc[days["date"].eq(target)].copy()
         expected_codes = set(target_universe["code"])
@@ -764,6 +864,23 @@ def audit(
             if str(row.code) in missing
             and str(row.de_listed_date) == target
         )
+        evidence_resolved = sorted(
+            code
+            for code in missing
+            if (target, code) in absence_records
+        )
+        for code in evidence_resolved:
+            used_absence_identities.add((target, code))
+            accepted_absences.append(
+                {
+                    "date": target,
+                    "code": code,
+                    "reason": "suspended_no_l1_events",
+                }
+            )
+        resolved_missing = sorted(
+            set(resolved_missing).union(evidence_resolved)
+        )
         unresolved_missing = sorted(set(missing) - set(resolved_missing))
         if not unresolved_missing and not extra and not fixed_history:
             raise ValueError(
@@ -783,6 +900,11 @@ def audit(
                     "extra": extra,
                 }
             )
+    if set(absence_records) != used_absence_identities:
+        unused = sorted(set(absence_records) - used_absence_identities)
+        raise ValueError(
+            f"stock-day absence evidence was not required: {unused}"
+        )
     incomplete_failures = (
         [
             {"date": day, "reason": "latest_data_incomplete"}
@@ -862,6 +984,14 @@ def audit(
         }
         if prior_readiness is not None:
             payload["prior_readiness_evidence"] = prior_readiness
+        if absence_evidence is not None:
+            payload["accepted_stock_day_absences"] = {
+                **absence_evidence,
+                "identities": sorted(
+                    accepted_absences,
+                    key=lambda value: (value["date"], value["code"]),
+                ),
+            }
     return payload
 
 
@@ -897,6 +1027,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--prior-readiness-evidence", type=Path)
     parser.add_argument("--accepted-quote-audit", type=Path, required=True)
+    parser.add_argument("--stock-day-absence-evidence", type=Path)
+    parser.add_argument("--business-revision", default="")
+    parser.add_argument("--execution-revision", default="")
     parser.add_argument(
         "--frozen-historical-baseline-manifest",
         type=Path,
@@ -916,6 +1049,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         requested_end=args.requested_end,
         accepted_end=args.accepted_end,
         accepted_quote_audit=args.accepted_quote_audit,
+        stock_day_absence_evidence=args.stock_day_absence_evidence,
+        business_revision=args.business_revision,
+        execution_revision=args.execution_revision,
         frozen_historical_baseline_manifest=(
             args.frozen_historical_baseline_manifest
         ),

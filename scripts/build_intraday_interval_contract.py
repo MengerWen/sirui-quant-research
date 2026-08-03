@@ -128,6 +128,7 @@ def build_contract(
     ):
         raise ValueError("data-completeness calendar evidence mismatch")
     readiness_artifact: dict[str, str] | None = None
+    stock_day_absence_artifact: dict[str, object] | None = None
     excluded_trading_dates: list[dict[str, object]] = []
     dates = data_complete_dates
     if panel_readiness_evidence is not None:
@@ -187,6 +188,40 @@ def build_contract(
             "path": str(readiness_path),
             "sha256": sha256_file(readiness_path),
         }
+        accepted_absences = readiness.get(
+            "accepted_stock_day_absences"
+        )
+        if accepted_absences is not None:
+            if not isinstance(accepted_absences, Mapping):
+                raise ValueError(
+                    "panel-readiness stock-day absences are invalid"
+                )
+            absence_path = Path(
+                str(accepted_absences.get("path", ""))
+            ).expanduser().resolve()
+            if (
+                not absence_path.is_file()
+                or accepted_absences.get("sha256")
+                != sha256_file(absence_path)
+                or accepted_absences.get("schema_version")
+                != "intraday-stock-day-absence-evidence-v1"
+                or int(accepted_absences.get("identity_count", -1)) <= 0
+                or len(
+                    str(accepted_absences.get("identities_sha256", ""))
+                )
+                != 64
+            ):
+                raise ValueError(
+                    "panel-readiness stock-day absence evidence mismatch"
+                )
+            stock_day_absence_artifact = {
+                "path": str(absence_path),
+                "sha256": sha256_file(absence_path),
+                "identity_count": accepted_absences["identity_count"],
+                "identities_sha256": accepted_absences[
+                    "identities_sha256"
+                ],
+            }
     elif data_complete_dates != requested_dates:
         raise ValueError(
             "a truncated interval requires panel-readiness evidence"
@@ -251,6 +286,10 @@ def build_contract(
         ),
     }
     if fixed_history:
+        if dates[-1] != requested_end:
+            raise ValueError(
+                "fixed-parameter history must reach latest complete date"
+            )
         payload.update(
             {
                 "requested_end_mode": "latest_complete",
@@ -266,6 +305,10 @@ def build_contract(
         )
     if readiness_artifact is not None:
         payload["panel_readiness"] = readiness_artifact
+    if stock_day_absence_artifact is not None:
+        payload["stock_day_absence_evidence"] = (
+            stock_day_absence_artifact
+        )
     return payload
 
 
