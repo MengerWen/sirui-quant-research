@@ -90,8 +90,22 @@ def build_result(
     after_path = Path(template_snapshot_after).resolve()
     archive = Path(notebook_archive).resolve()
     archive_sum = Path(notebook_archive_sha256).resolve()
+    completeness_end = contract["data_completeness"]["payload"].get(
+        "latest_complete_date"
+    )
+    panel_dates = panel.get("dates", [])
+    evaluation_dates = evaluation.get("date_range", {}).get(
+        "observed_days", []
+    )
     if (
-        panel.get("status") != "complete"
+        contract.get("requested_end") != "2026-07-31"
+        or contract.get("actual_end") != contract.get("requested_end")
+        or completeness_end != contract.get("requested_end")
+        or not panel_dates
+        or panel_dates[-1] != contract.get("requested_end")
+        or not evaluation_dates
+        or evaluation_dates[-1] != contract.get("requested_end")
+        or panel.get("status") != "complete"
         or panel.get("date_count") != contract["trading_date_count"]
         or panel.get("dates") != contract["trading_dates"]
         or panel.get("factor_count") != 165
@@ -269,6 +283,13 @@ def build_result(
         },
         "evaluation_bindings": [EVALUATION_ID],
         "factor_selection_or_parameter_tuning": False,
+        "coverage_end": {
+            "requested": contract["requested_end"],
+            "complete_data": completeness_end,
+            "panel": panel_dates[-1],
+            "evaluation": evaluation_dates[-1],
+            "all_equal": True,
+        },
     }
 
 

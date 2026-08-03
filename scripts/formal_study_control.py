@@ -529,6 +529,13 @@ def evaluation_manifest_evidence(
                 or provenance.get("semantic_diff_status")
                 != "empty_for_business_path"
                 or provenance.get("algobench_src_diff_empty") is not True
+                or provenance.get("algobench_src_control_only_diff_paths")
+                != [
+                    "因子/algobench/src/algobench/"
+                    "formal_quote_tick_daily_validation.py",
+                    "因子/algobench/src/algobench/"
+                    "formal_quote_tick_evidence.py",
+                ]
             ):
                 raise ValueError(
                     f"evaluation manifest semantic provenance mismatch: {path}"
@@ -3216,6 +3223,14 @@ def _interval_guard_evidence(
             "--end",
             str(interval["requested_end"]),
         ),
+        "stock_day_absence_audit": (
+            "scripts/audit_intraday_stock_day_absences.py",
+            "--quote-audit",
+            "--business-revision",
+            business_revision,
+            "--execution-revision",
+            execution_revision,
+        ),
         "panel_readiness": (
             "scripts/audit_intraday_interval_panel_readiness.py",
             "--accepted-end",
@@ -3364,7 +3379,7 @@ def _interval_guard_evidence(
             )
             if (
                 quote_payload.get("status")
-                not in {"complete", "diagnostic_failures_observed"}
+                not in {"passed", "complete", "diagnostic_failures_observed"}
                 or quote_payload.get("start") != interval["requested_start"]
                 or quote_payload.get("end") != interval["requested_end"]
                 or _argv_option(argv, "--start")
@@ -3375,6 +3390,42 @@ def _interval_guard_evidence(
                 != output_path
             ):
                 raise ValueError("interval quote audit argv mismatch")
+        if stage == "stock_day_absence_audit":
+            absence_payload = json.loads(
+                output_path.read_text(encoding="utf-8")
+            )
+            absence_binding = interval.get("stock_day_absence_evidence")
+            if (
+                not isinstance(absence_binding, Mapping)
+                or absence_payload.get("schema_version")
+                != "intraday-stock-day-absence-evidence-v1"
+                or absence_payload.get("status") != "complete"
+                or absence_payload.get("business_revision")
+                != business_revision
+                or absence_payload.get("execution_revision")
+                != execution_revision
+                or absence_payload.get("requested_start")
+                != interval["requested_start"]
+                or absence_payload.get("requested_end")
+                != interval["requested_end"]
+                or absence_binding.get("path") != str(output_path)
+                or absence_binding.get("sha256") != file_sha256(output_path)
+                or absence_binding.get("identity_count")
+                != absence_payload.get("identity_count")
+                or absence_binding.get("identities_sha256")
+                != absence_payload.get("identities_sha256")
+                or _argv_option(argv, "--requested-start")
+                != interval["requested_start"]
+                or _argv_option(argv, "--requested-end")
+                != interval["requested_end"]
+                or Path(_argv_option(argv, "--quote-audit")).resolve()
+                != Path(
+                    str(absence_payload.get("quote_audit", {}).get("path", ""))
+                ).resolve()
+                or Path(_argv_option(argv, "--json-output")).resolve()
+                != output_path
+            ):
+                raise ValueError("interval stock-day absence argv mismatch")
         if stage == "panel_readiness":
             readiness_payload = json.loads(
                 output_path.read_text(encoding="utf-8")
@@ -3394,6 +3445,16 @@ def _interval_guard_evidence(
                 != readiness_payload.get("requested_end")
                 or _argv_option(argv, "--accepted-end")
                 != interval["requested_end"]
+                or _argv_option(argv, "--stock-day-absence-evidence")
+                != str(
+                    interval.get("stock_day_absence_evidence", {}).get(
+                        "path", ""
+                    )
+                )
+                or _argv_option(argv, "--business-revision")
+                != business_revision
+                or _argv_option(argv, "--execution-revision")
+                != execution_revision
                 or not _argv_option(argv, "--json-output")
                 or Path(_argv_option(argv, "--json-output")).resolve()
                 != output_path

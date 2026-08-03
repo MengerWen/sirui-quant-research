@@ -280,6 +280,15 @@ def validate_outputs(
                 != "empty_for_business_path"
                 or evaluation_provenance.get("algobench_src_diff_empty")
                 is not True
+                or evaluation_provenance.get(
+                    "algobench_src_control_only_diff_paths"
+                )
+                != [
+                    "因子/algobench/src/algobench/"
+                    "formal_quote_tick_daily_validation.py",
+                    "因子/algobench/src/algobench/"
+                    "formal_quote_tick_evidence.py",
+                ]
             )
         )
     ):

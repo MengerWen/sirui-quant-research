@@ -18,6 +18,7 @@ STAGES = (
     "data_completeness_requested",
     "data_completeness_accepted",
     "quote_tick_audit",
+    "stock_day_absence_audit",
     "panel_readiness",
     "calibration_handoff",
     "panel_seed_import",

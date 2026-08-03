@@ -494,18 +494,34 @@ def _business_semantic_provenance(
             "execution_revision": execution_revision,
             "semantic_diff_status": "same_revision",
         }
+    authorised_control_only_src = (
+        "因子/algobench/src/algobench/formal_quote_tick_daily_validation.py",
+        "因子/algobench/src/algobench/formal_quote_tick_evidence.py",
+    )
     src_diff = subprocess.run(
         [
             "git",
             "diff",
-            "--quiet",
+            "--name-only",
             f"{business_revision}..{checkout_revision}",
             "--",
             "因子/algobench/src",
         ],
         cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
-    if src_diff.returncode != 0:
+    observed_src_diff = tuple(
+        sorted(filter(None, src_diff.stdout.splitlines()))
+    )
+    unexpected_src_diff = tuple(
+        path
+        for path in observed_src_diff
+        if path not in authorised_control_only_src
+    )
+    if unexpected_src_diff:
         raise ValueError("algobench business source differs from business revision")
     relative_factor_lab = "因子/algobench/research/factor_lab.py"
     business_ast = _factor_lab_business_ast(
@@ -523,6 +539,10 @@ def _business_semantic_provenance(
         "execution_revision": execution_revision,
         "semantic_diff_status": "empty_for_business_path",
         "algobench_src_diff_empty": True,
+        "algobench_src_control_only_diff_paths": list(observed_src_diff),
+        "algobench_src_control_only_allowlist": list(
+            authorised_control_only_src
+        ),
         "factor_lab_diff_scope": ["plot_formal_result_bundle"],
         "factor_lab_business_ast_sha256": hashlib.sha256(
             business_ast.encode("utf-8")

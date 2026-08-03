@@ -74,6 +74,7 @@ RUN_CONFIG="$CONTINUATION_ROOT/interval_bench_config.yaml"
 COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS.json"
 REQUESTED_COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS_REQUESTED.json"
 ACCEPTED_QUOTE_AUDIT="$EVIDENCE_ROOT/QUOTE_TICK_ACCEPTED.json"
+STOCK_DAY_ABSENCE="$EVIDENCE_ROOT/STOCK_DAY_ABSENCE.json"
 PANEL_READINESS="$EVIDENCE_ROOT/PANEL_READINESS.json"
 SOURCE_HANDOFF="$SOURCE_OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
 INTERVAL_CONTRACT="$CONTINUATION_ROOT/INTERVAL_CONTRACT.json"
@@ -254,6 +255,32 @@ jq -e '
   (.catalog_modified == false)
 ' "$ACCEPTED_QUOTE_AUDIT" >/dev/null
 
+guarded stock_day_absence_audit "$EVIDENCE_ROOT" \
+  python -u scripts/audit_intraday_stock_day_absences.py \
+  --quote-audit "$ACCEPTED_QUOTE_AUDIT" \
+  --requested-start "$REQUESTED_START" \
+  --requested-end "$REFERENCE_LATEST_END" \
+  --business-revision "$BUSINESS_REVISION" \
+  --execution-revision "$EXECUTION_REVISION" \
+  --json-output "$STOCK_DAY_ABSENCE"
+jq -e '
+  (.schema_version == "intraday-stock-day-absence-evidence-v1") and
+  (.status == "complete") and
+  (.requested_end == "2026-07-31") and
+  (.identity_count == 11) and
+  ([.identities[].code] | unique == ["002898"]) and
+  ([.identities[].date] == [
+    "2026-07-17", "2026-07-20", "2026-07-21", "2026-07-22",
+    "2026-07-23", "2026-07-24", "2026-07-27", "2026-07-28",
+    "2026-07-29", "2026-07-30", "2026-07-31"
+  ]) and
+  (all(.identities[];
+    (.reason == "suspended_no_l1_events") and
+    (.raw_l2.order.row_count == 0) and
+    (.raw_l2.trade.row_count == 0) and
+    (.raw_l2.cancel.row_count == 0)))
+' "$STOCK_DAY_ABSENCE" >/dev/null
+
 guarded panel_readiness "$EVIDENCE_ROOT" \
   python -u scripts/audit_intraday_interval_panel_readiness.py \
   --config "$RUN_CONFIG" \
@@ -265,6 +292,9 @@ guarded panel_readiness "$EVIDENCE_ROOT" \
   --calibration-exclude-end 2026-03-27 \
   --prior-readiness-evidence "$PRIOR_READINESS_EVIDENCE" \
   --accepted-quote-audit "$ACCEPTED_QUOTE_AUDIT" \
+  --stock-day-absence-evidence "$STOCK_DAY_ABSENCE" \
+  --business-revision "$BUSINESS_REVISION" \
+  --execution-revision "$EXECUTION_REVISION" \
   --frozen-historical-baseline-manifest \
     "$FROZEN_HIST_BASELINE_MANIFEST" \
   --evaluation-config "$EVALUATION_CONFIG" \
@@ -290,8 +320,8 @@ DATE_COUNT="$(jq -r '.trading_date_count' "$INTERVAL_CONTRACT")"
   "$EVALUATION_MODE" ]]
 [[ "$ACTUAL_START" > "$REQUESTED_START" || \
   "$ACTUAL_START" = "$REQUESTED_START" ]]
-[[ "$ACTUAL_END" < "$REFERENCE_LATEST_END" || \
-  "$ACTUAL_END" = "$REFERENCE_LATEST_END" ]]
+[[ "$ACTUAL_END" = "$REFERENCE_LATEST_END" ]]
+[[ "$ACTUAL_END" = 2026-07-31 ]]
 [[ "$DATE_COUNT" -ge 60 ]]
 
 python scripts/formal_study_control.py preflight \
@@ -480,6 +510,9 @@ python scripts/build_intraday_interval_stage_evidence.py \
   --quote-tick-audit-guard \
     "$GUARD_ROOT/quote_tick_audit.manifest_path" \
   --quote-tick-audit-output "$ACCEPTED_QUOTE_AUDIT" \
+  --stock-day-absence-audit-guard \
+    "$GUARD_ROOT/stock_day_absence_audit.manifest_path" \
+  --stock-day-absence-audit-output "$STOCK_DAY_ABSENCE" \
   --panel-readiness-guard \
     "$GUARD_ROOT/panel_readiness.manifest_path" \
   --panel-readiness-output "$PANEL_READINESS" \

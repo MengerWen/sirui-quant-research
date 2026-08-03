@@ -347,6 +347,10 @@ def test_evaluator_split_revision_proves_business_semantic_path_empty():
 
     assert payload["semantic_diff_status"] == "empty_for_business_path"
     assert payload["algobench_src_diff_empty"] is True
+    assert payload["algobench_src_control_only_diff_paths"] == [
+        "因子/algobench/src/algobench/formal_quote_tick_daily_validation.py",
+        "因子/algobench/src/algobench/formal_quote_tick_evidence.py",
+    ]
     assert payload["factor_lab_diff_scope"] == ["plot_formal_result_bundle"]
 
 
@@ -2007,7 +2011,7 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "--requested-start",
             "2026-01-05",
             "--requested-end",
-            "2026-07-30",
+            "2026-07-31",
             "--json-output",
             str(run / "data_completeness_accepted.output.json"),
         ],
@@ -2017,9 +2021,25 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "--start",
             "2026-01-05",
             "--end",
-            "2026-07-30",
+            "2026-07-31",
             "--json-output",
             str(run / "quote_tick_audit.output.json"),
+        ],
+        "stock_day_absence_audit": [
+            "python",
+            "scripts/audit_intraday_stock_day_absences.py",
+            "--quote-audit",
+            str(run / "quote_tick_audit.output.json"),
+            "--requested-start",
+            "2026-01-05",
+            "--requested-end",
+            "2026-07-31",
+            "--business-revision",
+            BUSINESS_REVISION,
+            "--execution-revision",
+            revision,
+            "--json-output",
+            str(run / "stock_day_absence_audit.output.json"),
         ],
         "panel_readiness": [
             "python",
@@ -2027,9 +2047,15 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "--requested-start",
             "2026-01-05",
             "--requested-end",
-            "2026-07-30",
+            "2026-07-31",
             "--accepted-end",
-            "2026-07-30",
+            "2026-07-31",
+            "--stock-day-absence-evidence",
+            str(run / "stock_day_absence_audit.output.json"),
+            "--business-revision",
+            BUSINESS_REVISION,
+            "--execution-revision",
+            revision,
             "--frozen-historical-baseline-manifest",
             "baseline.json",
             "--json-output",
@@ -2049,7 +2075,7 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "--start",
             "2026-01-05",
             "--end",
-            "2026-07-30",
+            "2026-07-31",
             "--interval-contract",
             "contract.json",
             "--build-labels",
@@ -2062,7 +2088,7 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "--start",
             "2026-01-05",
             "--end",
-            "2026-07-30",
+            "2026-07-31",
             "--business-revision",
             BUSINESS_REVISION,
         ],
@@ -2104,21 +2130,38 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
                     "requested_end": (
                         "2026-08-02"
                         if stage == "data_completeness_requested"
-                        else "2026-07-30"
+                        else "2026-07-31"
                     ),
-                    "latest_complete_date": "2026-07-30",
+                    "latest_complete_date": "2026-07-31",
                 }
             )
         elif stage == "quote_tick_audit":
             output_payload.update(
-                {"start": "2026-01-05", "end": "2026-07-30"}
+                {"start": "2026-01-05", "end": "2026-07-31"}
+            )
+        elif stage == "stock_day_absence_audit":
+            output_payload.update(
+                {
+                    "schema_version": (
+                        "intraday-stock-day-absence-evidence-v1"
+                    ),
+                    "business_revision": BUSINESS_REVISION,
+                    "execution_revision": revision,
+                    "requested_start": "2026-01-05",
+                    "requested_end": "2026-07-31",
+                    "quote_audit": {
+                        "path": str(run / "quote_tick_audit.output.json")
+                    },
+                    "identity_count": 1,
+                    "identities_sha256": "b" * 64,
+                }
             )
         elif stage == "panel_readiness":
             output_payload.update(
                 {
                     "requested_start": "2026-01-05",
-                    "requested_end": "2026-07-30",
-                    "latest_panel_ready_date": "2026-07-30",
+                    "requested_end": "2026-07-31",
+                    "latest_panel_ready_date": "2026-07-31",
                 }
             )
         output.write_text(
@@ -2153,19 +2196,28 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         ),
         encoding="utf-8",
     )
+    absence_output = run / "stock_day_absence_audit.output.json"
+    absence_binding = {
+        "path": str(absence_output.resolve()),
+        "sha256": hashlib.sha256(absence_output.read_bytes()).hexdigest(),
+        "identity_count": 1,
+        "identities_sha256": "b" * 64,
+    }
+    interval = {
+        "sha256": "a" * 64,
+        "actual_start": "2026-01-05",
+        "actual_end": "2026-07-31",
+        "requested_end": "2026-07-31",
+        "requested_start": "2026-01-05",
+        "stock_day_absence_evidence": absence_binding,
+    }
     result = control._interval_guard_evidence(
         evidence,
         run_dir=run,
         output_root=root,
         business_revision=BUSINESS_REVISION,
         revision_provenance={"execution_revision": revision},
-        interval={
-            "sha256": "a" * 64,
-            "actual_start": "2026-01-05",
-            "actual_end": "2026-07-30",
-            "requested_end": "2026-07-30",
-            "requested_start": "2026-01-05",
-        },
+        interval=interval,
     )
     assert result["resource_usage"]["guard_execution_count"] == len(commands)
 
@@ -2190,11 +2242,5 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             output_root=root,
             business_revision=BUSINESS_REVISION,
             revision_provenance={"execution_revision": revision},
-            interval={
-                "sha256": "a" * 64,
-                "actual_start": "2026-01-05",
-                "actual_end": "2026-07-30",
-                "requested_end": "2026-07-30",
-                "requested_start": "2026-01-05",
-            },
+            interval=interval,
         )
