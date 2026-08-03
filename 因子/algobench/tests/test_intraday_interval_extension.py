@@ -1815,8 +1815,12 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         "data_completeness_requested": [
             "python",
             "scripts/audit_intraday_interval_completeness.py",
+            "--requested-start",
+            "2026-01-05",
             "--requested-end",
-            "2026-07-30",
+            "2026-08-02",
+            "--json-output",
+            str(run / "data_completeness_requested.output.json"),
         ],
         "data_completeness_accepted": [
             "python",
@@ -1896,7 +1900,18 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         pointer = guards / f"{stage}.manifest_path"
         manifest = _guard_manifest(pointer, revision, argv)
         output = run / f"{stage}.output.json"
-        output.write_text('{"status":"complete"}\n', encoding="utf-8")
+        output_payload = {"status": "complete"}
+        if stage == "data_completeness_requested":
+            output_payload.update(
+                {
+                    "requested_start": "2026-01-05",
+                    "requested_end": "2026-08-02",
+                    "latest_complete_date": "2026-07-30",
+                }
+            )
+        output.write_text(
+            json.dumps(output_payload) + "\n", encoding="utf-8"
+        )
         declarations[stage] = {
             "guard_pointer": str(pointer),
             "guard_pointer_sha256": hashlib.sha256(pointer.read_bytes()).hexdigest(),
@@ -1936,6 +1951,7 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "sha256": "a" * 64,
             "actual_start": "2026-01-05",
             "actual_end": "2026-07-30",
+            "requested_end": "2026-07-30",
         },
     )
     assert result["resource_usage"]["guard_execution_count"] == len(commands)
@@ -1965,5 +1981,6 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
                 "sha256": "a" * 64,
                 "actual_start": "2026-01-05",
                 "actual_end": "2026-07-30",
+                "requested_end": "2026-07-30",
             },
         )

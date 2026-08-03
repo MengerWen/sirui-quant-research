@@ -3125,7 +3125,6 @@ def _interval_guard_evidence(
         "data_completeness_requested": (
             "scripts/audit_intraday_interval_completeness.py",
             "--requested-end",
-            "2026-07-30",
         ),
         "data_completeness_accepted": (
             "scripts/audit_intraday_interval_completeness.py",
@@ -3243,6 +3242,35 @@ def _interval_guard_evidence(
             or output_manifest.get("bytes") != output_path.stat().st_size
         ):
             raise ValueError(f"interval stage output evidence changed: {stage}")
+        if stage == "data_completeness_requested":
+            requested_payload = json.loads(
+                output_path.read_text(encoding="utf-8")
+            )
+            requested_start = str(
+                requested_payload.get("requested_start", "")
+            )
+            requested_end = str(requested_payload.get("requested_end", ""))
+            latest_complete_date = str(
+                requested_payload.get("latest_complete_date", "")
+            )
+            json_output = _argv_option(argv, "--json-output")
+            if (
+                requested_payload.get("status") != "complete"
+                or not requested_start
+                or not requested_end
+                or _argv_option(argv, "--requested-start")
+                != requested_start
+                or _argv_option(argv, "--requested-end") != requested_end
+                or not json_output
+                or Path(json_output).resolve() != output_path
+                or (
+                    interval.get("requested_end")
+                    and latest_complete_date != interval["requested_end"]
+                )
+            ):
+                raise ValueError(
+                    "interval requested completeness argv mismatch"
+                )
         records.append(
             {
                 "stage": stage,
