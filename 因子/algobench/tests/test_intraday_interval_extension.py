@@ -388,6 +388,18 @@ def test_interval_runner_passes_split_revision_to_calibration_handoff():
     ).read_text(encoding="utf-8")
 
     assert "import_intraday_interval_runtime_handoff.py" in text
+    assert (
+        'SOURCE_HANDOFF="$SOURCE_RUNTIME_HANDOFF_ROOT/'
+        'CALIBRATION_HANDOFF.json"'
+        in text
+    )
+    assert (
+        text.count(
+            '--source-output-root "$SOURCE_RUNTIME_HANDOFF_ROOT"'
+        )
+        == 1
+    )
+    assert text.count('--source-output-root "$SOURCE_OUTPUT_ROOT"') == 1
     assert '--business-revision "$BUSINESS_REVISION"' in text
     assert '--execution-revision "$EXECUTION_REVISION"' in text
     assert '--l1-validation "$EVIDENCE_ROOT/L1_REFERENCE_VALIDATION.json"' in text

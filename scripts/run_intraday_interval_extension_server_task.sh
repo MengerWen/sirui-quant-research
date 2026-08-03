@@ -13,6 +13,7 @@ RUN_ROOT=""
 CONTINUATION_ROOT=""
 LOCAL_ROOT=""
 SOURCE_OUTPUT_ROOT=""
+SOURCE_RUNTIME_HANDOFF_ROOT=""
 SOURCE_CALIBRATION_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_RUN_ID=""
 SOURCE_CALIBRATION_REVISION=""
@@ -30,6 +31,8 @@ while [[ "$#" -gt 0 ]]; do
     --continuation-root) CONTINUATION_ROOT="$2"; shift 2 ;;
     --local-root) LOCAL_ROOT="$2"; shift 2 ;;
     --source-output-root) SOURCE_OUTPUT_ROOT="$2"; shift 2 ;;
+    --source-runtime-handoff-root)
+      SOURCE_RUNTIME_HANDOFF_ROOT="$2"; shift 2 ;;
     --source-calibration-output-root)
       SOURCE_CALIBRATION_OUTPUT_ROOT="$2"; shift 2 ;;
     --source-calibration-run-id)
@@ -54,6 +57,7 @@ done
 : "${CONTINUATION_ROOT:?}"
 : "${LOCAL_ROOT:?}"
 : "${SOURCE_OUTPUT_ROOT:?}"
+: "${SOURCE_RUNTIME_HANDOFF_ROOT:?}"
 : "${SOURCE_CALIBRATION_OUTPUT_ROOT:?}"
 : "${SOURCE_CALIBRATION_RUN_ID:?}"
 : "${SOURCE_CALIBRATION_REVISION:?}"
@@ -76,7 +80,7 @@ REQUESTED_COMPLETENESS="$EVIDENCE_ROOT/DATA_COMPLETENESS_REQUESTED.json"
 ACCEPTED_QUOTE_AUDIT="$EVIDENCE_ROOT/QUOTE_TICK_ACCEPTED.json"
 STOCK_DAY_ABSENCE="$EVIDENCE_ROOT/STOCK_DAY_ABSENCE.json"
 PANEL_READINESS="$EVIDENCE_ROOT/PANEL_READINESS.json"
-SOURCE_HANDOFF="$SOURCE_OUTPUT_ROOT/CALIBRATION_HANDOFF.json"
+SOURCE_HANDOFF="$SOURCE_RUNTIME_HANDOFF_ROOT/CALIBRATION_HANDOFF.json"
 INTERVAL_CONTRACT="$CONTINUATION_ROOT/INTERVAL_CONTRACT.json"
 SEED_MANIFEST="$CONTINUATION_ROOT/PANEL_SEED_IMPORT.json"
 PANEL_MANIFEST="$OUTPUT_ROOT/INTERVAL_PANEL_MANIFEST.json"
@@ -102,7 +106,8 @@ START_EPOCH="$(date +%s)"
 SHORT_EXECUTION="${EXECUTION_REVISION:0:8}"
 
 for value in "$RUN_ROOT" "$CONTINUATION_ROOT" "$LOCAL_ROOT" \
-  "$SOURCE_OUTPUT_ROOT" "$SOURCE_CALIBRATION_OUTPUT_ROOT" \
+  "$SOURCE_OUTPUT_ROOT" "$SOURCE_RUNTIME_HANDOFF_ROOT" \
+  "$SOURCE_CALIBRATION_OUTPUT_ROOT" \
   "$PRIOR_READINESS_EVIDENCE"; do
   [[ "$value" = /* ]] || {
     echo "all task paths must be absolute: $value" >&2
@@ -127,6 +132,7 @@ fi
 [[ ! -e "$RUN_ROOT" ]]
 [[ ! -e "$LOCAL_ROOT" ]]
 [[ -d "$SOURCE_OUTPUT_ROOT" ]]
+[[ -d "$SOURCE_RUNTIME_HANDOFF_ROOT" ]]
 [[ -d "$SOURCE_CALIBRATION_OUTPUT_ROOT" ]]
 [[ -s "$SOURCE_HANDOFF" ]]
 SOURCE_RUNTIME_BUNDLE="$(jq -er '.imports.runtime_bundle' "$SOURCE_HANDOFF")"
@@ -333,7 +339,7 @@ python scripts/formal_study_control.py preflight \
 
 guarded calibration_handoff "$OUTPUT_ROOT" \
   python -u scripts/import_intraday_interval_runtime_handoff.py \
-    --source-output-root "$SOURCE_OUTPUT_ROOT" \
+    --source-output-root "$SOURCE_RUNTIME_HANDOFF_ROOT" \
     --target-output-root "$OUTPUT_ROOT" \
     --study-config "$STUDY_CONFIG" \
     --business-revision "$BUSINESS_REVISION" \
