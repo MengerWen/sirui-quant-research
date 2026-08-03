@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tarfile
+import types
 
 import pytest
 
@@ -433,6 +434,54 @@ def test_control_provenance_binds_actual_script_and_rejects_dirty_checkout(
             ),
             compatibility_patch_sha256=None,
         )
+
+
+def test_control_provenance_allows_hashed_descendant_control_upgrade(
+    monkeypatch,
+) -> None:
+    module = _module()
+    control_revision = "f" * 40
+    patch_sha256 = "a" * 64
+    actual = module.file_sha256(SCRIPT)
+    monkeypatch.setattr(module, "git_revision", lambda: control_revision)
+    monkeypatch.setattr(module, "_git_status", lambda: "")
+    monkeypatch.setattr(
+        module, "_control_patch_sha256", lambda _source, _target: patch_sha256
+    )
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *args, **kwargs: types.SimpleNamespace(returncode=0),
+    )
+
+    evidence = module._revision_provenance(
+        business_revision=BUSINESS,
+        execution_revision=CURRENT_EXECUTION,
+        control_revision=control_revision,
+        expected_control_script_sha256=actual,
+        compatibility_schema_version=(
+            module.CONTROL_PROVENANCE_SCHEMA_VERSION
+        ),
+        compatibility_patch_sha256=patch_sha256,
+    )
+    artifact = dict(evidence)
+    artifact["control_revision"] = CURRENT_EXECUTION
+    artifact["control_script"] = {"path": "old", "sha256": "b" * 64}
+    artifact["compatibility"] = {
+        "schema_version": module.CONTROL_PROVENANCE_SCHEMA_VERSION,
+        "patch_sha256": None,
+        "mode": "declared_compatibility_patch",
+    }
+
+    assert evidence["control_revision"] == control_revision
+    assert evidence["compatibility"] == {
+        "schema_version": module.CONTROL_PROVENANCE_SCHEMA_VERSION,
+        "patch_sha256": patch_sha256,
+        "mode": "control_revision_upgrade",
+    }
+    assert module._control_provenance_compatible(artifact, evidence)
+    artifact["execution_revision"] = "d" * 40
+    assert not module._control_provenance_compatible(artifact, evidence)
 
 
 def test_resume_validation_exclusion_compatibility_is_exact() -> None:

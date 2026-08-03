@@ -116,6 +116,52 @@ def _git_status() -> str:
     return completed.stdout
 
 
+def _control_patch_sha256(
+    execution_revision: str, control_revision: str
+) -> str:
+    completed = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--binary",
+            execution_revision,
+            control_revision,
+            "--",
+            "scripts/formal_study_control.py",
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return hashlib.sha256(completed.stdout).hexdigest()
+
+
+def _control_provenance_compatible(
+    artifact: object, current: Mapping[str, object]
+) -> bool:
+    if artifact == dict(current):
+        return True
+    if not isinstance(artifact, Mapping):
+        return False
+    compatibility = current.get("compatibility")
+    return bool(
+        isinstance(compatibility, Mapping)
+        and compatibility.get("mode") == "control_revision_upgrade"
+        and artifact.get("schema_version")
+        == current.get("schema_version")
+        and artifact.get("business_revision")
+        == current.get("business_revision")
+        and artifact.get("execution_revision")
+        == current.get("execution_revision")
+        and artifact.get("control_revision")
+        == artifact.get("execution_revision")
+        and current.get("control_revision")
+        != current.get("execution_revision")
+        and artifact.get("checkout_clean") is True
+        and current.get("checkout_clean") is True
+    )
+
+
 def _revision_provenance(
     *,
     business_revision: str,
@@ -126,11 +172,36 @@ def _revision_provenance(
     compatibility_patch_sha256: str | None,
 ) -> dict[str, object]:
     actual_control_sha = file_sha256(Path(__file__).resolve())
+    split_control_revision = control_revision != execution_revision
+    expected_checkout_revision = (
+        control_revision if split_control_revision else execution_revision
+    )
+    control_patch_matches = True
+    if split_control_revision:
+        ancestor = subprocess.run(
+            [
+                "git",
+                "merge-base",
+                "--is-ancestor",
+                execution_revision,
+                control_revision,
+            ],
+            cwd=REPO_ROOT,
+            check=False,
+        )
+        control_patch_matches = bool(
+            compatibility_patch_sha256
+            and ancestor.returncode == 0
+            and compatibility_patch_sha256
+            == _control_patch_sha256(
+                execution_revision, control_revision
+            )
+        )
     if (
-        git_revision() != execution_revision
-        or control_revision != execution_revision
+        git_revision() != expected_checkout_revision
         or actual_control_sha != expected_control_script_sha256
         or _git_status()
+        or not control_patch_matches
     ):
         raise ValueError(
             "control layer must run from the declared clean execution checkout"
@@ -157,6 +228,11 @@ def _revision_provenance(
         "compatibility": {
             "schema_version": compatibility_schema_version,
             "patch_sha256": compatibility_patch_sha256,
+            "mode": (
+                "control_revision_upgrade"
+                if split_control_revision
+                else "declared_compatibility_patch"
+            ),
         },
         "checkout_clean": True,
     }
@@ -2247,9 +2323,10 @@ def complete_study_result(
         raise ValueError("pre-Notebook result schema mismatch")
     if pre_payload.get("revision") != revision:
         raise ValueError("pre-Notebook result revision mismatch")
-    if revision_provenance and pre_payload.get(
-        "revision_provenance"
-    ) != dict(revision_provenance):
+    artifact_revision_provenance = pre_payload.get("revision_provenance")
+    if revision_provenance and not _control_provenance_compatible(
+        artifact_revision_provenance, revision_provenance
+    ):
         raise ValueError("pre-Notebook control provenance mismatch")
     if Path(str(pre_payload.get("output_root", ""))).resolve() != root:
         raise ValueError("pre-Notebook result output root mismatch")
@@ -2326,10 +2403,10 @@ def complete_study_result(
         root,
         revision=revision,
         expected_revision_provenance=(
-            revision_provenance
-            if revision_provenance
-            and revision_provenance.get("business_revision")
-            != revision_provenance.get("execution_revision")
+            artifact_revision_provenance
+            if isinstance(artifact_revision_provenance, Mapping)
+            and artifact_revision_provenance.get("business_revision")
+            != artifact_revision_provenance.get("execution_revision")
             else None
         ),
         interval_contract=interval_contract,
@@ -2361,7 +2438,11 @@ def complete_study_result(
             "path": str(pre_path),
             "sha256": file_sha256(pre_path),
         },
-        expected_revision_provenance=dict(revision_provenance or {}),
+        expected_revision_provenance=(
+            dict(artifact_revision_provenance)
+            if isinstance(artifact_revision_provenance, Mapping)
+            else {}
+        ),
     )
     notebook_validation_seconds = (
         time.perf_counter() - notebook_validation_started
