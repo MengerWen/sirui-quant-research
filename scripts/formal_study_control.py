@@ -3214,12 +3214,12 @@ def _interval_guard_evidence(
         "quote_tick_audit": (
             "scripts/audit_intraday_interval_quote_ticks.py",
             "--end",
-            str(interval["actual_end"]),
+            str(interval["requested_end"]),
         ),
         "panel_readiness": (
             "scripts/audit_intraday_interval_panel_readiness.py",
             "--accepted-end",
-            str(interval["actual_end"]),
+            str(interval["requested_end"]),
             "--frozen-historical-baseline-manifest",
         ),
         "calibration_handoff": (
@@ -3358,6 +3358,47 @@ def _interval_guard_evidence(
                 raise ValueError(
                     f"interval completeness argv mismatch: {stage}"
                 )
+        if stage == "quote_tick_audit":
+            quote_payload = json.loads(
+                output_path.read_text(encoding="utf-8")
+            )
+            if (
+                quote_payload.get("status")
+                not in {"complete", "diagnostic_failures_observed"}
+                or quote_payload.get("start") != interval["requested_start"]
+                or quote_payload.get("end") != interval["requested_end"]
+                or _argv_option(argv, "--start")
+                != quote_payload.get("start")
+                or _argv_option(argv, "--end") != quote_payload.get("end")
+                or not _argv_option(argv, "--json-output")
+                or Path(_argv_option(argv, "--json-output")).resolve()
+                != output_path
+            ):
+                raise ValueError("interval quote audit argv mismatch")
+        if stage == "panel_readiness":
+            readiness_payload = json.loads(
+                output_path.read_text(encoding="utf-8")
+            )
+            if (
+                readiness_payload.get("status")
+                not in {"complete", "accepted_dates_with_rejections"}
+                or readiness_payload.get("requested_start")
+                != interval["requested_start"]
+                or readiness_payload.get("requested_end")
+                != interval["requested_end"]
+                or readiness_payload.get("latest_panel_ready_date")
+                != interval["actual_end"]
+                or _argv_option(argv, "--requested-start")
+                != readiness_payload.get("requested_start")
+                or _argv_option(argv, "--requested-end")
+                != readiness_payload.get("requested_end")
+                or _argv_option(argv, "--accepted-end")
+                != interval["requested_end"]
+                or not _argv_option(argv, "--json-output")
+                or Path(_argv_option(argv, "--json-output")).resolve()
+                != output_path
+            ):
+                raise ValueError("interval panel readiness argv mismatch")
         records.append(
             {
                 "stage": stage,

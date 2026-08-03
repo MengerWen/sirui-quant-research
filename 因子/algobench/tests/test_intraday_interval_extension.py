@@ -1835,16 +1835,26 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         "quote_tick_audit": [
             "python",
             "scripts/audit_intraday_interval_quote_ticks.py",
+            "--start",
+            "2026-01-05",
             "--end",
             "2026-07-30",
+            "--json-output",
+            str(run / "quote_tick_audit.output.json"),
         ],
         "panel_readiness": [
             "python",
             "scripts/audit_intraday_interval_panel_readiness.py",
+            "--requested-start",
+            "2026-01-05",
+            "--requested-end",
+            "2026-07-30",
             "--accepted-end",
             "2026-07-30",
             "--frozen-historical-baseline-manifest",
             "baseline.json",
+            "--json-output",
+            str(run / "panel_readiness.output.json"),
         ],
         "calibration_handoff": [
             "python",
@@ -1920,6 +1930,18 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
                     "latest_complete_date": "2026-07-30",
                 }
             )
+        elif stage == "quote_tick_audit":
+            output_payload.update(
+                {"start": "2026-01-05", "end": "2026-07-30"}
+            )
+        elif stage == "panel_readiness":
+            output_payload.update(
+                {
+                    "requested_start": "2026-01-05",
+                    "requested_end": "2026-07-30",
+                    "latest_panel_ready_date": "2026-07-30",
+                }
+            )
         output.write_text(
             json.dumps(output_payload) + "\n", encoding="utf-8"
         )
@@ -1963,6 +1985,7 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             "actual_start": "2026-01-05",
             "actual_end": "2026-07-30",
             "requested_end": "2026-07-30",
+            "requested_start": "2026-01-05",
         },
     )
     assert result["resource_usage"]["guard_execution_count"] == len(commands)
@@ -1993,5 +2016,6 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
                 "actual_start": "2026-01-05",
                 "actual_end": "2026-07-30",
                 "requested_end": "2026-07-30",
+                "requested_start": "2026-01-05",
             },
         )
