@@ -1825,8 +1825,12 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         "data_completeness_accepted": [
             "python",
             "scripts/audit_intraday_interval_completeness.py",
+            "--requested-start",
+            "2026-01-05",
             "--requested-end",
             "2026-07-30",
+            "--json-output",
+            str(run / "data_completeness_accepted.output.json"),
         ],
         "quote_tick_audit": [
             "python",
@@ -1901,11 +1905,18 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         manifest = _guard_manifest(pointer, revision, argv)
         output = run / f"{stage}.output.json"
         output_payload = {"status": "complete"}
-        if stage == "data_completeness_requested":
+        if stage in {
+            "data_completeness_requested",
+            "data_completeness_accepted",
+        }:
             output_payload.update(
                 {
                     "requested_start": "2026-01-05",
-                    "requested_end": "2026-08-02",
+                    "requested_end": (
+                        "2026-08-02"
+                        if stage == "data_completeness_requested"
+                        else "2026-07-30"
+                    ),
                     "latest_complete_date": "2026-07-30",
                 }
             )

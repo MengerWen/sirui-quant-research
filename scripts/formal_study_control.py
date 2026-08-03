@@ -3210,7 +3210,6 @@ def _interval_guard_evidence(
         "data_completeness_accepted": (
             "scripts/audit_intraday_interval_completeness.py",
             "--requested-end",
-            str(interval["actual_end"]),
         ),
         "quote_tick_audit": (
             "scripts/audit_intraday_interval_quote_ticks.py",
@@ -3323,7 +3322,10 @@ def _interval_guard_evidence(
             or output_manifest.get("bytes") != output_path.stat().st_size
         ):
             raise ValueError(f"interval stage output evidence changed: {stage}")
-        if stage == "data_completeness_requested":
+        if stage in {
+            "data_completeness_requested",
+            "data_completeness_accepted",
+        }:
             requested_payload = json.loads(
                 output_path.read_text(encoding="utf-8")
             )
@@ -3348,9 +3350,13 @@ def _interval_guard_evidence(
                     interval.get("requested_end")
                     and latest_complete_date != interval["requested_end"]
                 )
+                or (
+                    stage == "data_completeness_accepted"
+                    and requested_end != interval.get("requested_end")
+                )
             ):
                 raise ValueError(
-                    "interval requested completeness argv mismatch"
+                    f"interval completeness argv mismatch: {stage}"
                 )
         records.append(
             {
