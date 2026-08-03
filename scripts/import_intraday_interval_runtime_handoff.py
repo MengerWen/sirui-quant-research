@@ -63,6 +63,7 @@ def _guard_evidence(
     pointer: Path,
     *,
     execution_revision: str,
+    imported_reference: bool = False,
 ) -> dict[str, object]:
     if not pointer.is_file():
         raise FileNotFoundError(pointer)
@@ -72,7 +73,14 @@ def _guard_evidence(
     watchdog = payload.get("watchdog")
     if (
         not isinstance(argv, list)
-        or "scripts/run_l1_fetch.py" not in argv
+        or (
+            (
+                "scripts/import_intraday_reference_seed.py"
+                if imported_reference
+                else "scripts/run_l1_fetch.py"
+            )
+            not in argv
+        )
         or payload.get("git_revision") != execution_revision
         or payload.get("exit_code") != 0
         or payload.get("termination_reason") is not None
@@ -95,6 +103,7 @@ def _fresh_reference_evidence(
     *,
     target_root: Path,
     latest_complete_date: str,
+    reference_seed_import: Path | None = None,
 ) -> dict[str, object]:
     payload = _load_json(validation_path)
     reference_root = (target_root / "anchors" / "raw" / "reference").resolve()
@@ -131,13 +140,37 @@ def _fresh_reference_evidence(
                 "sha256": _sha256(path),
             }
         )
+    import_evidence: dict[str, object] | None = None
+    if reference_seed_import is not None:
+        seed = _load_json(reference_seed_import)
+        if (
+            seed.get("schema_version") != "intraday-reference-seed-import-v1"
+            or seed.get("status") != "complete"
+            or Path(str(seed.get("target_output_root", ""))).resolve()
+            != target_root
+            or seed.get("publication_mode")
+            != "absolute_symlink_no_clobber"
+            or seed.get("generation_count") != 1
+        ):
+            raise ValueError("immutable reference seed import identity mismatch")
+        import_evidence = {
+            "path": str(reference_seed_import),
+            "sha256": _sha256(reference_seed_import),
+            "source_output_root": seed.get("source_output_root"),
+            "publication_mode": seed.get("publication_mode"),
+        }
     return {
-        "mode": "fresh_interval_reference",
+        "mode": (
+            "immutable_completed_interval_reference_seed"
+            if import_evidence is not None
+            else "fresh_interval_reference"
+        ),
         "root": str(reference_root),
         "validation_path": str(validation_path),
         "validation_sha256": _sha256(validation_path),
         "latest_complete_date": latest_complete_date,
         "artifacts": artifacts,
+        **({"reference_seed_import": import_evidence} if import_evidence else {}),
     }
 
 
@@ -360,6 +393,7 @@ def build_handoff(
     interval_contract: str | Path,
     evaluation_config: str | Path,
     registry: str | Path,
+    reference_seed_import: str | Path | None = None,
 ) -> dict[str, object]:
     source_root = Path(source_output_root).expanduser().resolve()
     target_root = Path(target_output_root).expanduser().resolve()
@@ -398,10 +432,16 @@ def build_handoff(
         validation_path,
         target_root=target_root,
         latest_complete_date=reference_latest_complete_date,
+        reference_seed_import=(
+            Path(reference_seed_import).expanduser().resolve()
+            if reference_seed_import is not None
+            else None
+        ),
     )
     guard = _guard_evidence(
         Path(l1_guard_pointer).expanduser().resolve(),
         execution_revision=execution_revision,
+        imported_reference=reference_seed_import is not None,
     )
 
     imports = source_handoff.get("imports")
@@ -516,6 +556,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--interval-contract", type=Path, required=True)
     parser.add_argument("--evaluation-config", type=Path, required=True)
     parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument("--reference-seed-import", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -535,6 +576,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         interval_contract=args.interval_contract,
         evaluation_config=args.evaluation_config,
         registry=args.registry,
+        reference_seed_import=args.reference_seed_import,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,7 @@ from typing import Mapping, Sequence
 
 
 SCHEMA_VERSION = "formal-intraday-interval-extension-v1"
+HISTORY_BACKFILL_SCHEMA_VERSION = "formal-intraday-interval-extension-v2"
 BUSINESS_REVISION = "a429f9f99b2e5a1475ea39d9529f64003461b423"
 STUDY_ID = "formal_logic_intraday_feasibility_2026q2_v4"
 EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
@@ -24,6 +25,10 @@ LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
 REQUESTED_START = "2026-01-01"
 FIXED_HISTORY_EVALUATION_MODE = "fixed_parameter_historical"
 FIXED_HISTORY_REQUESTED_START = "2026-01-05"
+HISTORY_BACKFILL_REQUESTED_START = "2025-01-02"
+HISTORY_BACKFILL_SOURCE_START = "2026-01-05"
+HISTORY_BACKFILL_SOURCE_END = "2026-07-31"
+HISTORY_BACKFILL_SOURCE_DATE_COUNT = 131
 CALIBRATION_EXCLUSION_START = "2026-03-23"
 CALIBRATION_EXCLUSION_END = "2026-03-27"
 FIXED_HISTORY_INTERPRETATION = (
@@ -106,6 +111,32 @@ def _artifact(
     return {"path": str(path), "sha256": observed}
 
 
+def validate_history_backfill_identity(payload: Mapping[str, object]) -> None:
+    """Validate the immutable high-level v2 prefix/suffix date identity."""
+
+    dates = _canonical_dates(payload.get("trading_dates"))
+    if (
+        payload.get("schema_version") != HISTORY_BACKFILL_SCHEMA_VERSION
+        or payload.get("status") != "accepted"
+        or payload.get("evaluation_mode") != FIXED_HISTORY_EVALUATION_MODE
+        or payload.get("requested_start") != HISTORY_BACKFILL_REQUESTED_START
+        or payload.get("actual_start") != HISTORY_BACKFILL_REQUESTED_START
+        or payload.get("source_seed_start") != HISTORY_BACKFILL_SOURCE_START
+        or payload.get("source_seed_end") != HISTORY_BACKFILL_SOURCE_END
+        or payload.get("source_seed_date_count")
+        != HISTORY_BACKFILL_SOURCE_DATE_COUNT
+        or payload.get("requested_end_mode")
+        != "source_completed_interval_end"
+        or payload.get("requested_end") != HISTORY_BACKFILL_SOURCE_END
+        or payload.get("actual_end") != HISTORY_BACKFILL_SOURCE_END
+        or dates[0] != HISTORY_BACKFILL_REQUESTED_START
+        or dates[-1] != HISTORY_BACKFILL_SOURCE_END
+    ):
+        raise ValueError(
+            "history backfill end must equal the source completed end"
+        )
+
+
 def load_interval_contract(
     path: str | Path,
     *,
@@ -119,6 +150,9 @@ def load_interval_contract(
     source = Path(path).expanduser().resolve()
     payload = _load_object(source)
     dates = _canonical_dates(payload.get("trading_dates"))
+    history_backfill = (
+        payload.get("schema_version") == HISTORY_BACKFILL_SCHEMA_VERSION
+    )
     evaluation_mode = str(payload.get("evaluation_mode", "strict_prior_day"))
     requested_start = _canonical_date(
         payload.get("requested_start", ""),
@@ -138,7 +172,9 @@ def load_interval_contract(
     )
     fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
     expected_requested_start = (
-        FIXED_HISTORY_REQUESTED_START if fixed_history else REQUESTED_START
+        HISTORY_BACKFILL_REQUESTED_START
+        if history_backfill
+        else (FIXED_HISTORY_REQUESTED_START if fixed_history else REQUESTED_START)
     )
     expected_interpretation = (
         FIXED_HISTORY_INTERPRETATION
@@ -146,7 +182,8 @@ def load_interval_contract(
         else "retrospective_fixed_parameter_diagnostic_not_out_of_sample"
     )
     if (
-        payload.get("schema_version") != SCHEMA_VERSION
+        payload.get("schema_version")
+        not in {SCHEMA_VERSION, HISTORY_BACKFILL_SCHEMA_VERSION}
         or payload.get("status") != "accepted"
         or payload.get("study_id") != STUDY_ID
         or payload.get("business_revision") != business_revision
@@ -171,6 +208,50 @@ def load_interval_contract(
         )
     ):
         raise ValueError("interval extension identity or date contract mismatch")
+    if history_backfill:
+        validate_history_backfill_identity(payload)
+        source_dates = _canonical_dates(
+            payload.get("source_seed_dates"),
+        )
+        prefix_dates = _canonical_dates(payload.get("prefix_accepted_dates"))
+        history_declaration = payload.get("history_backfill_evidence")
+        if not isinstance(history_declaration, Mapping):
+            raise ValueError("history backfill evidence is missing")
+        history_path = Path(
+            str(history_declaration.get("path", ""))
+        ).expanduser().resolve()
+        if (
+            not history_path.is_file()
+            or history_declaration.get("sha256") != sha256_file(history_path)
+            or len(source_dates) != HISTORY_BACKFILL_SOURCE_DATE_COUNT
+            or source_dates[0] != HISTORY_BACKFILL_SOURCE_START
+            or source_dates[-1] != HISTORY_BACKFILL_SOURCE_END
+            or tuple((*prefix_dates, *source_dates)) != dates
+            or set(prefix_dates).intersection(source_dates)
+            or any(not value.startswith("2025-") for value in prefix_dates)
+        ):
+            raise ValueError("history backfill prefix/suffix evidence mismatch")
+        history_payload = _load_object(history_path)
+        source_suffix = history_payload.get("source_suffix")
+        unified = history_payload.get("unified")
+        if (
+            history_payload.get("schema_version")
+            != "intraday-history-backfill-evidence-v1"
+            or history_payload.get("status") != "complete"
+            or history_payload.get("business_revision") != business_revision
+            or not isinstance(source_suffix, Mapping)
+            or source_suffix.get("source_dates") != list(source_dates)
+            or source_suffix.get("source_dates_sha256")
+            != dates_sha256(source_dates)
+            or source_suffix.get("source_contract_sha256")
+            != payload.get("source_contract_sha256")
+            or source_suffix.get("source_final_sha256")
+            != payload.get("source_final_sha256")
+            or not isinstance(unified, Mapping)
+            or unified.get("accepted_dates") != list(dates)
+            or unified.get("accepted_dates_sha256") != dates_sha256(dates)
+        ):
+            raise ValueError("history backfill evidence identity mismatch")
     if fixed_history:
         calibration_exclusion = payload.get("calibration_exclusion")
         calibration_dates = set(
@@ -351,6 +432,18 @@ def load_interval_contract(
                 "payload": absence_payload,
             }
             if isinstance(absence_declaration, Mapping)
+            else None
+        ),
+        "history_backfill_evidence": (
+            {
+                **dict(payload["history_backfill_evidence"]),
+                "payload": _load_object(
+                    Path(
+                        str(payload["history_backfill_evidence"]["path"])
+                    ).expanduser().resolve()
+                ),
+            }
+            if history_backfill
             else None
         ),
     }

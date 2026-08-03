@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -215,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--output-root", help="override config output_root")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--json-output")
     args = parser.parse_args(argv)
     output_root = (
         Path(args.output_root)
@@ -222,6 +224,17 @@ def main(argv: list[str] | None = None) -> int:
         else load_config(args.config).output_root
     )
     report = validate_reference_cache(output_root)
+    if args.json_output:
+        target = Path(args.json_output).expanduser().resolve()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            raise FileExistsError(target)
+        temporary = target.with_name(f".{target.name}.tmp")
+        temporary.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, target)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, sort_keys=True))
     else:

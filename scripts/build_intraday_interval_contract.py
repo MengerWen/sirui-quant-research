@@ -30,6 +30,11 @@ from intraday_interval_contract import (  # noqa: E402
     FIXED_HISTORY_INTERPRETATION,
     FIXED_HISTORY_REQUESTED_START,
     FIXED_HISTORY_RESULT_NATURE,
+    HISTORY_BACKFILL_REQUESTED_START,
+    HISTORY_BACKFILL_SCHEMA_VERSION,
+    HISTORY_BACKFILL_SOURCE_DATE_COUNT,
+    HISTORY_BACKFILL_SOURCE_END,
+    HISTORY_BACKFILL_SOURCE_START,
     LABEL_FAMILY_ID,
     REQUESTED_START,
     SCHEMA_VERSION,
@@ -74,16 +79,49 @@ def build_contract(
     evaluation_mode: str = "strict_prior_day",
     data_completeness_evidence: str | Path,
     panel_readiness_evidence: str | Path | None = None,
+    history_backfill_evidence: str | Path | None = None,
 ) -> dict[str, object]:
     if business_revision != BUSINESS_REVISION:
         raise ValueError("interval business revision is not the frozen a429 revision")
     fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
+    history_backfill = history_backfill_evidence is not None
     if evaluation_mode not in {"strict_prior_day", FIXED_HISTORY_EVALUATION_MODE}:
         raise ValueError("unsupported interval evaluation mode")
-    if fixed_history and requested_start != FIXED_HISTORY_REQUESTED_START:
+    expected_fixed_start = (
+        HISTORY_BACKFILL_REQUESTED_START
+        if history_backfill
+        else FIXED_HISTORY_REQUESTED_START
+    )
+    if fixed_history and requested_start != expected_fixed_start:
         raise ValueError(
-            "fixed-parameter history must start at 2026-01-05"
+            f"fixed-parameter history must start at {expected_fixed_start}"
         )
+    history_path: Path | None = None
+    history: dict[str, object] | None = None
+    if history_backfill:
+        history_path = Path(history_backfill_evidence).expanduser().resolve()
+        history = _load_object(history_path)
+        source_suffix = history.get("source_suffix")
+        outputs = history.get("outputs")
+        if (
+            history.get("schema_version")
+            != "intraday-history-backfill-evidence-v1"
+            or history.get("status") != "complete"
+            or history.get("business_revision") != business_revision
+            or history.get("requested_start") != requested_start
+            or history.get("requested_end") != requested_end
+            or not isinstance(source_suffix, Mapping)
+            or source_suffix.get("range")
+            != [HISTORY_BACKFILL_SOURCE_START, HISTORY_BACKFILL_SOURCE_END]
+            or source_suffix.get("reused_date_count")
+            != HISTORY_BACKFILL_SOURCE_DATE_COUNT
+            or not isinstance(outputs, Mapping)
+            or outputs.get("data_completeness", {}).get("path")
+            != str(Path(data_completeness_evidence).expanduser().resolve())
+            or outputs.get("panel_readiness", {}).get("path")
+            != str(Path(panel_readiness_evidence).expanduser().resolve())
+        ):
+            raise ValueError("history backfill evidence identity mismatch")
     study = load_formal_study(study_config)
     if (
         study.study_id != STUDY_ID
@@ -233,7 +271,9 @@ def build_contract(
         "registry": Path(registry).resolve(),
     }
     payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": (
+            HISTORY_BACKFILL_SCHEMA_VERSION if history_backfill else SCHEMA_VERSION
+        ),
         "status": "accepted",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "study_id": STUDY_ID,
@@ -292,7 +332,11 @@ def build_contract(
             )
         payload.update(
             {
-                "requested_end_mode": "latest_complete",
+                "requested_end_mode": (
+                    "source_completed_interval_end"
+                    if history_backfill
+                    else "latest_complete"
+                ),
                 "calibration_exclusion": {
                     "start": CALIBRATION_EXCLUSION_START,
                     "end": CALIBRATION_EXCLUSION_END,
@@ -301,6 +345,41 @@ def build_contract(
                     CALIBRATION_EXCLUSION_END
                 ),
                 "evaluation_nature": FIXED_HISTORY_RESULT_NATURE,
+            }
+        )
+    if history_backfill:
+        assert history is not None and history_path is not None
+        source_suffix = history["source_suffix"]
+        prefix = history["prefix"]
+        source_dates = list(source_suffix["source_dates"])
+        source_date_set = set(source_dates)
+        prefix_dates = [day for day in dates if day not in source_date_set]
+        if (
+            tuple((*prefix_dates, *source_dates)) != dates
+            or len(source_dates) != HISTORY_BACKFILL_SOURCE_DATE_COUNT
+            or any(not day.startswith("2025-") for day in prefix_dates)
+            or prefix.get("accepted_dates_sha256")
+            != dates_sha256(prefix_dates)
+        ):
+            raise ValueError("history backfill accepted date partition mismatch")
+        payload.update(
+            {
+                "source_seed_start": HISTORY_BACKFILL_SOURCE_START,
+                "source_seed_end": HISTORY_BACKFILL_SOURCE_END,
+                "source_seed_date_count": HISTORY_BACKFILL_SOURCE_DATE_COUNT,
+                "source_seed_dates": source_dates,
+                "source_seed_dates_sha256": dates_sha256(source_dates),
+                "prefix_accepted_dates": prefix_dates,
+                "prefix_accepted_date_count": len(prefix_dates),
+                "prefix_accepted_dates_sha256": dates_sha256(prefix_dates),
+                "source_contract_sha256": source_suffix[
+                    "source_contract_sha256"
+                ],
+                "source_final_sha256": source_suffix["source_final_sha256"],
+                "history_backfill_evidence": {
+                    "path": str(history_path),
+                    "sha256": sha256_file(history_path),
+                },
             }
         )
     if readiness_artifact is not None:
@@ -328,6 +407,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--data-completeness-evidence", type=Path, required=True)
     parser.add_argument("--panel-readiness-evidence", type=Path)
+    parser.add_argument("--history-backfill-evidence", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -345,6 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         evaluation_mode=args.evaluation_mode,
         data_completeness_evidence=args.data_completeness_evidence,
         panel_readiness_evidence=args.panel_readiness_evidence,
+        history_backfill_evidence=args.history_backfill_evidence,
     )
     path = _atomic_write(payload, args.json_output)
     load_interval_contract(

@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Mapping, Sequence
 
@@ -27,6 +28,77 @@ from intraday_interval_contract import load_interval_contract  # noqa: E402
 SCHEMA_VERSION = "intraday-interval-panel-seed-import-v1"
 EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
 LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
+
+
+def validate_completed_suffix_dates(
+    *,
+    source_dates: Sequence[str],
+    unified_dates: Sequence[str],
+    source_seed_start: str,
+    source_seed_end: str,
+    expected_source_date_count: int,
+) -> dict[str, object]:
+    source = tuple(str(value) for value in source_dates)
+    unified = tuple(str(value) for value in unified_dates)
+    if expected_source_date_count != 131 or len(source) != 131:
+        raise ValueError("completed suffix source must contain exactly 131 dates")
+    if (
+        source != tuple(sorted(set(source)))
+        or unified != tuple(sorted(set(unified)))
+        or source[0] != source_seed_start
+        or source[-1] != source_seed_end
+        or tuple(unified[-len(source) :]) != source
+    ):
+        raise ValueError("completed interval source is not the exact ordered suffix")
+    return {
+        "source_position": "suffix",
+        "source_seed_start": source_seed_start,
+        "source_seed_end": source_seed_end,
+        "reused_date_count": len(source),
+    }
+
+
+def validate_panel_resume_summary(
+    *,
+    summary: str,
+    prefix_dates: Sequence[str],
+    source_dates: Sequence[str],
+    processed_dates: Sequence[str],
+    skipped_dates: Sequence[str],
+) -> dict[str, int]:
+    pattern = re.compile(
+        r"^formal-fixed-history dates=(\d+) segments=(\d+) windows=1 "
+        r"processed=(\d+) skipped=(\d+) failed=(\d+)$"
+    )
+    match = pattern.fullmatch(summary.strip())
+    if match is None:
+        raise ValueError("panel resume summary format mismatch")
+    total, segments, processed, skipped, failed = (int(value) for value in match.groups())
+    prefix = tuple(str(value) for value in prefix_dates)
+    source = tuple(str(value) for value in source_dates)
+    processed_values = tuple(str(value) for value in processed_dates)
+    skipped_values = tuple(str(value) for value in skipped_dates)
+    if processed_values != prefix or any(not value.startswith("2025-") for value in processed_values):
+        raise ValueError("panel processed dates do not equal the 2025 prefix")
+    if skipped_values != source or any(not value.startswith("2026-") for value in skipped_values):
+        raise ValueError("panel skipped dates do not equal the immutable source suffix")
+    if (
+        total != len(prefix) + len(source)
+        or segments != 2
+        or processed != len(prefix)
+        or skipped != len(source)
+        or len(source) != 131
+        or failed != 0
+        or tuple(sorted((*processed_values, *skipped_values)))
+        != tuple((*prefix, *source))
+    ):
+        raise ValueError("panel resume scheduler counts mismatch")
+    return {
+        "processed": processed,
+        "skipped": skipped,
+        "failed": failed,
+        "segments": segments,
+    }
 
 
 def _sha256(path: Path) -> str:
@@ -130,21 +202,38 @@ def _validated_completed_interval_source(
     source_dates: tuple[str, ...],
     contract: Mapping[str, object],
     business_revision: str,
+    source_continuation_root: Path | None = None,
+    expected_source_final_sha256: str | None = None,
+    expected_source_contract_sha256: str | None = None,
+    expected_source_panel_sha256: str | None = None,
+    expected_source_evaluation_sha256: str | None = None,
+    expected_source_formal_sha256: str | None = None,
 ) -> dict[str, object]:
     """Bind a previously completed interval result as an immutable seed."""
 
     run_root = source.parent
-    continuation = run_root / "continuations" / run_root.name
+    continuation = (
+        source_continuation_root.expanduser().resolve()
+        if source_continuation_root is not None
+        else run_root / "continuations" / run_root.name
+    )
+    strict_suffix_source = (
+        source_continuation_root is not None
+        or expected_source_contract_sha256 is not None
+    )
     paths = {
         "final_result": continuation / "INTRADAY_INTERVAL_RESUME_RESULT.json",
         "panel_manifest": source / "INTERVAL_PANEL_MANIFEST.json",
         "formal_result": source / "FORMAL_STUDY_RESULT.json",
         "evaluation_manifest": evaluation_path,
     }
+    if strict_suffix_source:
+        paths["interval_contract"] = continuation / "INTERVAL_CONTRACT.json"
     payloads = {
         name: _load(path) for name, path in paths.items()
     }
     final = payloads["final_result"]
+    source_contract = payloads.get("interval_contract", {})
     panel = payloads["panel_manifest"]
     formal = payloads["formal_result"]
     if (
@@ -177,9 +266,32 @@ def _validated_completed_interval_source(
         != str(paths["formal_result"])
         or final.get("formal_result", {}).get("sha256")
         != _sha256(paths["formal_result"])
+        or (
+            strict_suffix_source
+            and (
+                source_contract.get("status") != "accepted"
+                or source_contract.get("trading_dates") != list(source_dates)
+                or source_contract.get("trading_dates_sha256")
+                != contract.get(
+                    "source_seed_dates_sha256",
+                    source_contract.get("trading_dates_sha256"),
+                )
+            )
+        )
         or not set(source_dates).issubset(contract["trading_dates"])
     ):
         raise ValueError("completed interval seed provenance mismatch")
+    expected_hashes = {
+        "final_result": expected_source_final_sha256,
+        "panel_manifest": expected_source_panel_sha256,
+        "evaluation_manifest": expected_source_evaluation_sha256,
+        "formal_result": expected_source_formal_sha256,
+    }
+    if strict_suffix_source:
+        expected_hashes["interval_contract"] = expected_source_contract_sha256
+    for name, expected in expected_hashes.items():
+        if expected is not None and _sha256(paths[name]) != expected:
+            raise ValueError(f"completed interval source {name} SHA-256 mismatch")
     return {
         "run_id": run_root.name,
         "run_root": str(run_root),
@@ -205,6 +317,15 @@ def import_seed(
     interval_contract: str | Path,
     business_revision: str,
     prior_failed_panel_run_root: str | Path | None = None,
+    source_continuation_root: str | Path | None = None,
+    source_seed_start: str | None = None,
+    source_seed_end: str | None = None,
+    expected_source_date_count: int | None = None,
+    expected_source_final_sha256: str | None = None,
+    expected_source_contract_sha256: str | None = None,
+    expected_source_panel_sha256: str | None = None,
+    expected_source_evaluation_sha256: str | None = None,
+    expected_source_formal_sha256: str | None = None,
 ) -> dict[str, object]:
     primary_source = Path(source_output_root).expanduser().resolve()
     target = Path(target_output_root).expanduser().resolve()
@@ -218,6 +339,7 @@ def import_seed(
     )
     retry_provenance: dict[str, object] | None = None
     completed_source_provenance: dict[str, object] | None = None
+    suffix: dict[str, object] | None = None
     source_evaluation: Path | None = None
     if prior_failed_panel_run_root is None:
         source = primary_source
@@ -259,9 +381,32 @@ def import_seed(
                     source_dates=source_dates,
                     contract=contract,
                     business_revision=business_revision,
+                    source_continuation_root=(
+                        Path(source_continuation_root)
+                        if source_continuation_root is not None
+                        else None
+                    ),
+                    expected_source_final_sha256=expected_source_final_sha256,
+                    expected_source_contract_sha256=expected_source_contract_sha256,
+                    expected_source_panel_sha256=expected_source_panel_sha256,
+                    expected_source_evaluation_sha256=(
+                        expected_source_evaluation_sha256
+                    ),
+                    expected_source_formal_sha256=expected_source_formal_sha256,
                 )
             )
-            seed_mode = "accepted_completed_interval_result"
+            if source_seed_start is not None:
+                suffix = validate_completed_suffix_dates(
+                    source_dates=source_dates,
+                    unified_dates=contract["trading_dates"],
+                    source_seed_start=source_seed_start,
+                    source_seed_end=str(source_seed_end),
+                    expected_source_date_count=int(expected_source_date_count or -1),
+                )
+                seed_mode = "accepted_completed_interval_suffix_seed"
+            else:
+                suffix = None
+                seed_mode = "accepted_completed_interval_result"
         elif len(source_dates) == 60:
             seed_mode = "accepted_evaluation_manifest"
         else:
@@ -363,6 +508,7 @@ def import_seed(
                 "source_path": str(source_path),
                 "source_sha256": _sha256(source_path),
                 "source_bytes": source_path.stat().st_size,
+                "source_mtime_ns": source_path.stat().st_mtime_ns,
                 "target_path": str(target_path),
                 "target_is_symlink": True,
             }
@@ -395,6 +541,8 @@ def import_seed(
         payload["prior_failed_panel_retry"] = retry_provenance
     if completed_source_provenance is not None:
         payload["completed_interval_source"] = completed_source_provenance
+    if source_seed_start is not None and suffix is not None:
+        payload.update(suffix)
     return payload
 
 
@@ -406,6 +554,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--interval-contract", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--prior-failed-panel-run-root", type=Path)
+    parser.add_argument("--source-continuation-root", type=Path)
+    parser.add_argument("--source-seed-start")
+    parser.add_argument("--source-seed-end")
+    parser.add_argument("--expected-source-date-count", type=int)
+    parser.add_argument("--expected-source-final-sha256")
+    parser.add_argument("--expected-source-contract-sha256")
+    parser.add_argument("--expected-source-panel-sha256")
+    parser.add_argument("--expected-source-evaluation-sha256")
+    parser.add_argument("--expected-source-formal-sha256")
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -419,6 +576,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         interval_contract=args.interval_contract,
         business_revision=args.business_revision,
         prior_failed_panel_run_root=args.prior_failed_panel_run_root,
+        source_continuation_root=args.source_continuation_root,
+        source_seed_start=args.source_seed_start,
+        source_seed_end=args.source_seed_end,
+        expected_source_date_count=args.expected_source_date_count,
+        expected_source_final_sha256=args.expected_source_final_sha256,
+        expected_source_contract_sha256=args.expected_source_contract_sha256,
+        expected_source_panel_sha256=args.expected_source_panel_sha256,
+        expected_source_evaluation_sha256=(
+            args.expected_source_evaluation_sha256
+        ),
+        expected_source_formal_sha256=args.expected_source_formal_sha256,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
