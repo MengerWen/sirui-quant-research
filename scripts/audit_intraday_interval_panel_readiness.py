@@ -68,6 +68,7 @@ LabelTradeQueryRunner = Callable[
 
 ALLOWED_FIXED_HISTORY_DATA_FAILURES = {
     "formal_panel_quote_tick_exemption_unresolved",
+    "formal_panel_quote_tick_validation_failure",
     "intraday_label_trade_input_absent",
     "formal_panel_target_daily_bar_universe_mismatch",
     "latest_data_incomplete",
@@ -714,22 +715,39 @@ def audit(
             declaration, Mapping
         ):
             raise ValueError("quote-tick failure date is outside accepted prefix")
+        failures = declaration.get("failures")
         unresolved = declaration.get("unresolved_identities")
-        if (
-            declaration.get("failures") != ["exemption_unresolved"]
-            or int(declaration.get("exemption_unresolved_count", -1))
-            != len(unresolved or [])
-            or not isinstance(unresolved, list)
-            or not unresolved
-        ):
-            raise ValueError("quote-tick failure is not an unresolved exemption")
-        prefix_failures.append(
-            {
-                "date": day,
-                "reason": "formal_panel_quote_tick_exemption_unresolved",
-                "unresolved_identities": unresolved,
-            }
+        unresolved_count = int(
+            declaration.get("exemption_unresolved_count", -1)
         )
+        if (
+            not isinstance(failures, list)
+            or not failures
+            or any(not isinstance(value, str) or not value for value in failures)
+            or len(set(failures)) != len(failures)
+            or not isinstance(unresolved, list)
+            or unresolved_count != len(unresolved)
+            or ("exemption_unresolved" in failures) != bool(unresolved)
+        ):
+            raise ValueError("quote-tick failure declaration is invalid")
+        if failures == ["exemption_unresolved"]:
+            prefix_failures.append(
+                {
+                    "date": day,
+                    "reason": "formal_panel_quote_tick_exemption_unresolved",
+                    "unresolved_identities": unresolved,
+                }
+            )
+        else:
+            prefix_failures.append(
+                {
+                    "date": day,
+                    "reason": "formal_panel_quote_tick_validation_failure",
+                    "failures": failures,
+                    "exemption_unresolved_count": unresolved_count,
+                    "unresolved_identities": unresolved,
+                }
+            )
     prior_readiness: dict[str, object] | None = None
     inherited_failures: list[dict[str, object]] = []
     prior_readiness_end = ""

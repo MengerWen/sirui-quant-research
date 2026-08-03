@@ -1313,6 +1313,85 @@ def test_panel_readiness_excludes_unresolved_internal_quote_date(
     ]
 
 
+def test_panel_readiness_excludes_non_exemption_quote_validation_failure(
+    tmp_path,
+    monkeypatch,
+):
+    module = _load_script("audit_intraday_interval_panel_readiness")
+    config = tmp_path / "config.yaml"
+    config.write_text("test: true\n", encoding="utf-8")
+    baseline = _write_frozen_historical_baseline(
+        tmp_path,
+        version_dates=["2026-01-02"],
+    )
+    quote = tmp_path / "quote.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": "intraday-interval-quote-tick-audit-v1",
+                "status": "diagnostic_failures_observed",
+                "start": "2026-01-05",
+                "end": "2026-01-07",
+                "date_count": 3,
+                "failed_date_count": 1,
+                "failed_dates": {
+                    "2026-01-06": {
+                        "failures": ["coarser_tick_suspicion"],
+                        "exemption_unresolved_count": 0,
+                        "unresolved_identities": [],
+                    }
+                },
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    dates = ("2026-01-05", "2026-01-06", "2026-01-07")
+    monkeypatch.setattr(module, "load_config", lambda _: object())
+    monkeypatch.setattr(
+        module, "load_formal_dates", lambda *_args, **_kwargs: dates
+    )
+    monkeypatch.setattr(
+        module,
+        "load_formal_universe",
+        lambda *_args, **_kwargs: pd.DataFrame(
+            {
+                "date": [*dates],
+                "code": ["000001"] * len(dates),
+                "de_listed_date": [""] * len(dates),
+            }
+        ),
+    )
+
+    payload = module.audit(
+        config=config,
+        requested_start=dates[0],
+        requested_end=dates[-1],
+        accepted_end=dates[-1],
+        accepted_quote_audit=quote,
+        frozen_historical_baseline_manifest=baseline,
+        evaluation_mode=module.FIXED_HISTORY_EVALUATION_MODE,
+        query_runner=lambda _sql: pd.DataFrame(
+            {
+                "order_book_id": ["000001"] * len(dates),
+                "date": [*dates],
+            }
+        ),
+    )
+
+    assert payload["accepted_trading_dates"] == [dates[0], dates[-1]]
+    assert payload["excluded_trading_dates"] == [
+        {
+            "date": "2026-01-06",
+            "reason": "formal_panel_quote_tick_validation_failure",
+            "failures": ["coarser_tick_suspicion"],
+            "exemption_unresolved_count": 0,
+            "unresolved_identities": [],
+        }
+    ]
+
+
 def test_panel_readiness_excludes_noncausal_frozen_baseline_dates(
     tmp_path,
     monkeypatch,
