@@ -268,13 +268,59 @@ def test_resume_readiness_report_renders_exception_scope(
     assert "not independently verified" in report
 
 
-def test_repo_probe_attests_exact_intraday_label_compatibility_patch() -> None:
+def test_repo_probe_attests_exact_intraday_label_compatibility_patch(
+    monkeypatch,
+) -> None:
     module = _module()
-    execution_revision = module._git(
-        REPO_ROOT,
-        "rev-parse",
-        "HEAD",
-    ).stdout.strip()
+    real_run = module.subprocess.run
+
+    def portable_run(command, *args, **kwargs):
+        if command[0] == "pgrep":
+            return module.subprocess.CompletedProcess(command, 1, "", "")
+        return real_run(command, *args, **kwargs)
+
+    monkeypatch.setattr(module.subprocess, "run", portable_run)
+    execution_revision = "e" * 40
+    compatibility_path = (
+        "因子/algobench/src/algobench/intraday_labels.py"
+    )
+
+    def fake_git(repo_root, *args, **kwargs):
+        del repo_root, kwargs
+        if args[0] == "diff":
+            stdout = "\n".join(
+                (
+                    "因子/algobench/src/algobench/"
+                    "formal_quote_tick_daily_validation.py",
+                    "因子/algobench/src/algobench/"
+                    "formal_quote_tick_evidence.py",
+                    compatibility_path,
+                )
+            )
+        elif args == (
+            "rev-parse",
+            f"{BUSINESS_REVISION}:{compatibility_path}",
+        ):
+            stdout = "dac19d66cc85096d40682261b6ccb23b8db99099"
+        elif args == (
+            "rev-parse",
+            f"{execution_revision}:{compatibility_path}",
+        ):
+            stdout = "31a46d2c182af788207d0f7595e9a4d17d905756"
+        elif args == ("branch", "--show-current"):
+            stdout = "main"
+        elif args in (
+            ("rev-parse", "HEAD"),
+            ("rev-parse", "origin/main"),
+        ):
+            stdout = execution_revision
+        elif args == ("status", "--porcelain"):
+            stdout = ""
+        else:
+            raise AssertionError(args)
+        return module.subprocess.CompletedProcess(args, 0, stdout, "")
+
+    monkeypatch.setattr(module, "_git", fake_git)
 
     state = module._probe_repo(
         REPO_ROOT,
@@ -283,7 +329,7 @@ def test_repo_probe_attests_exact_intraday_label_compatibility_patch() -> None:
     )
 
     assert (
-        "因子/algobench/src/algobench/intraday_labels.py"
+        compatibility_path
         not in state["semantic_diff_paths"]
     )
     assert state["input_compatibility_patch"] == {
