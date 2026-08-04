@@ -117,6 +117,7 @@ def build(
             raise ValueError("panel resume validation is required for recovery")
         resume = json.loads(resume_path.read_text(encoding="utf-8"))
         lineage = seed.get("recovery_lineage")
+        engine_contract = seed.get("fixed_history_engine_config_contract")
         if (
             seed.get("schema_version") != "intraday-interval-panel-seed-import-v2"
             or seed.get("source_seed_date_count") != 131
@@ -132,6 +133,7 @@ def build(
             or lineage.get("business_semantics_changed") is not False
             or lineage.get("parameter_recalibration") is not False
             or lineage.get("factor_selection") is not False
+            or not isinstance(engine_contract, Mapping)
             or resume.get("processed") != 1
             or resume.get("skipped") != 363
             or resume.get("failed") != 0
@@ -142,6 +144,37 @@ def build(
             or resume.get("unified_total_date_count") != 364
         ):
             raise ValueError("panel recovery stage contract mismatch")
+        artifacts = seed.get("artifacts")
+        engine_counts: dict[tuple[object, object, object], int] = {}
+        if not isinstance(artifacts, list) or len(artifacts) != 363:
+            raise ValueError("panel recovery stage artifact inventory mismatch")
+        for entry in artifacts:
+            if not isinstance(entry, Mapping):
+                raise ValueError("panel recovery stage artifact entry is invalid")
+            key = (
+                entry.get("category"),
+                entry.get("engine_segment"),
+                entry.get("engine_config_hash"),
+            )
+            engine_counts[key] = engine_counts.get(key, 0) + 1
+        if engine_counts != {
+            (
+                "source_seed",
+                "precalibration_frozen_replay",
+                "f6c3cfdc0100a3fc4dc2b19957895b788a5b6f7832ee1237000ae0cdba66972a",
+            ): 48,
+            (
+                "source_seed",
+                "postcalibration_no_replay",
+                "0fb27b4681d182b004c23277676eb25bef1afe7af1cff642597b43d2aba180b6",
+            ): 83,
+            (
+                "recovery_seed",
+                "precalibration_frozen_replay",
+                "f6c3cfdc0100a3fc4dc2b19957895b788a5b6f7832ee1237000ae0cdba66972a",
+            ): 232,
+        }:
+            raise ValueError("panel recovery stage engine contract mismatch")
         payload["panel_recovery_contract"] = {
             "source_seed_date_count": 131,
             "recovery_seed_date_count": 232,
@@ -158,6 +191,7 @@ def build(
                 "path": str(resume_path), "sha256": _sha256(resume_path)
             },
             "recovery_lineage": lineage,
+            "fixed_history_engine_config_contract": engine_contract,
         }
     return payload
 

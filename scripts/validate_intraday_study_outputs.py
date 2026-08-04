@@ -116,6 +116,7 @@ def validate_outputs(
         seed = _load_json(seed_path)
         resume = _load_json(resume_path)
         lineage = seed.get("recovery_lineage")
+        engine_contract = seed.get("fixed_history_engine_config_contract")
         if (
             seed.get("source_seed_date_count") != 131
             or seed.get("recovery_seed_date_count") != 232
@@ -134,11 +135,40 @@ def validate_outputs(
             or lineage.get("business_semantics_changed") is not False
             or lineage.get("parameter_recalibration") is not False
             or lineage.get("factor_selection") is not False
+            or not isinstance(engine_contract, Mapping)
         ):
             raise ValueError("panel recovery validator contract mismatch")
         artifacts = seed.get("artifacts")
         if not isinstance(artifacts, list) or len(artifacts) != 363:
             raise ValueError("panel recovery artifact inventory mismatch")
+        engine_counts: dict[tuple[object, object, object], int] = {}
+        for entry in artifacts:
+            if not isinstance(entry, Mapping):
+                raise ValueError("panel recovery artifact entry is invalid")
+            key = (
+                entry.get("category"),
+                entry.get("engine_segment"),
+                entry.get("engine_config_hash"),
+            )
+            engine_counts[key] = engine_counts.get(key, 0) + 1
+        if engine_counts != {
+            (
+                "source_seed",
+                "precalibration_frozen_replay",
+                "f6c3cfdc0100a3fc4dc2b19957895b788a5b6f7832ee1237000ae0cdba66972a",
+            ): 48,
+            (
+                "source_seed",
+                "postcalibration_no_replay",
+                "0fb27b4681d182b004c23277676eb25bef1afe7af1cff642597b43d2aba180b6",
+            ): 83,
+            (
+                "recovery_seed",
+                "precalibration_frozen_replay",
+                "f6c3cfdc0100a3fc4dc2b19957895b788a5b6f7832ee1237000ae0cdba66972a",
+            ): 232,
+        }:
+            raise ValueError("panel recovery engine segment contract mismatch")
         seeded_files = {
             str(entry["date"]): entry["files"]
             for entry in artifacts
@@ -162,6 +192,7 @@ def validate_outputs(
                 "path": str(resume_path), "sha256": file_sha256(resume_path)
             },
             "recovery_lineage": lineage,
+            "fixed_history_engine_config_contract": engine_contract,
         }
     specs = load_formal_evaluation_specs(config.evaluation_config)
     binding = specs.evaluation(INTRADAY_ONLY_EVALUATIONS[0])

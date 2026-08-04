@@ -85,7 +85,7 @@ def _write_day(root: Path, day: str) -> dict[str, Path]:
             "factor_window_spec_hash": "1" * 64,
             "frozen_gate_bundle_hash": "2" * 64,
             "candidate_gate_config_hash": "3" * 64,
-            "engine_config_hash": "4" * 64,
+            "engine_config_hash": module.PRECALIBRATION_ENGINE_CONFIG_HASH,
             "registry_hash": "5" * 64,
             "rendered_catalog_hash": "6" * 64,
             "expected_codes": expected,
@@ -189,6 +189,35 @@ def test_recovery_day_validates_all_six_artifacts(tmp_path):
     }
     assert all(value["sha256"] for value in files.values())
     assert compatibility["frozen_parameter_bundle_hash"] == "2" * 64
+
+
+def test_fixed_history_engine_hash_is_bound_to_exact_replay_segment():
+    module = _module()
+    contract = {
+        "calibration_exclusion": {
+            "start": "2026-03-23",
+            "end": "2026-03-27",
+        },
+        "frozen_baseline_replay_through_date": "2026-03-27",
+    }
+    pre = module.validate_fixed_history_engine_config_hash(
+        day="2025-11-26",
+        observed_hash=module.PRECALIBRATION_ENGINE_CONFIG_HASH,
+        contract=contract,
+    )
+    post = module.validate_fixed_history_engine_config_hash(
+        day="2026-04-01",
+        observed_hash=module.POSTCALIBRATION_ENGINE_CONFIG_HASH,
+        contract=contract,
+    )
+    assert pre["frozen_calibration_replay_through_date"] == "2026-03-27"
+    assert post["frozen_calibration_replay_through_date"] == ""
+    with pytest.raises(ValueError, match="engine config hash mismatch"):
+        module.validate_fixed_history_engine_config_hash(
+            day="2026-04-01",
+            observed_hash=module.PRECALIBRATION_ENGINE_CONFIG_HASH,
+            contract=contract,
+        )
 
 
 def test_recovery_rejects_changed_shard_hash(tmp_path):

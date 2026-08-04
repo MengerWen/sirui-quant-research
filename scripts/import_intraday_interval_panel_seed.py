@@ -38,6 +38,14 @@ RECOVERY_DATE_COUNT = 232
 PREFIX_DATE_COUNT = 233
 SOURCE_DATE_COUNT = 131
 UNIFIED_DATE_COUNT = 364
+PRECALIBRATION_SOURCE_DATE_COUNT = 48
+POSTCALIBRATION_SOURCE_DATE_COUNT = 83
+PRECALIBRATION_ENGINE_CONFIG_HASH = (
+    "f6c3cfdc0100a3fc4dc2b19957895b788a5b6f7832ee1237000ae0cdba66972a"
+)
+POSTCALIBRATION_ENGINE_CONFIG_HASH = (
+    "0fb27b4681d182b004c23277676eb25bef1afe7af1cff642597b43d2aba180b6"
+)
 RECOVERY_RUN_ID = (
     "open3m_fixed_history_20250102_20260731_"
     "20260803T093900Z_a429f9f9_405cfc8c"
@@ -102,6 +110,88 @@ def validate_completed_suffix_dates(
         "source_seed_start": source_seed_start,
         "source_seed_end": source_seed_end,
         "reused_date_count": len(source),
+    }
+
+
+def validate_fixed_history_engine_config_hash(
+    *,
+    day: str,
+    observed_hash: object,
+    contract: Mapping[str, object],
+) -> dict[str, str]:
+    """Bind each fixed-history day to its exact frozen-replay engine hash."""
+    calibration = contract.get("calibration_exclusion")
+    if (
+        not isinstance(calibration, Mapping)
+        or calibration.get("start") != "2026-03-23"
+        or calibration.get("end") != "2026-03-27"
+        or contract.get("frozen_baseline_replay_through_date")
+        != calibration.get("end")
+    ):
+        raise ValueError("fixed-history calibration replay contract mismatch")
+    if day < str(calibration["start"]):
+        segment = "precalibration_frozen_replay"
+        replay_through = str(calibration["end"])
+        expected_hash = PRECALIBRATION_ENGINE_CONFIG_HASH
+    elif day > str(calibration["end"]):
+        segment = "postcalibration_no_replay"
+        replay_through = ""
+        expected_hash = POSTCALIBRATION_ENGINE_CONFIG_HASH
+    else:
+        raise ValueError(f"calibration date is forbidden in fixed history: {day}")
+    if observed_hash != expected_hash:
+        raise ValueError(
+            f"fixed-history engine config hash mismatch: {day}: "
+            f"expected {expected_hash}, observed {observed_hash}"
+        )
+    return {
+        "segment": segment,
+        "frozen_calibration_replay_through_date": replay_through,
+        "engine_config_hash": expected_hash,
+    }
+
+
+def _semantic_compatibility(
+    compatibility: Mapping[str, object],
+) -> dict[str, object]:
+    payload = dict(compatibility)
+    payload.pop("engine_config_hash", None)
+    return payload
+
+
+def _engine_segment_evidence(
+    entries: Sequence[Mapping[str, object]],
+) -> dict[str, object]:
+    segments: dict[str, list[str]] = {
+        "precalibration_frozen_replay": [],
+        "postcalibration_no_replay": [],
+    }
+    for entry in entries:
+        segments[str(entry["engine_segment"])].append(str(entry["date"]))
+    return {
+        "schema_version": "fixed-history-engine-config-contract-v1",
+        "calibration_exclusion": {
+            "start": "2026-03-23",
+            "end": "2026-03-27",
+        },
+        "segments": {
+            name: {
+                "engine_config_hash": (
+                    PRECALIBRATION_ENGINE_CONFIG_HASH
+                    if name == "precalibration_frozen_replay"
+                    else POSTCALIBRATION_ENGINE_CONFIG_HASH
+                ),
+                "frozen_calibration_replay_through_date": (
+                    "2026-03-27"
+                    if name == "precalibration_frozen_replay"
+                    else ""
+                ),
+                "date_count": len(dates),
+                "dates": dates,
+                "dates_sha256": _date_set_sha256(dates),
+            }
+            for name, dates in segments.items()
+        },
     }
 
 
@@ -667,11 +757,24 @@ def _validate_recovery_source(
             day=day,
             require_regular_source=True,
         )
+        engine_contract = validate_fixed_history_engine_config_hash(
+            day=day,
+            observed_hash=compatibility.get("engine_config_hash"),
+            contract=contract,
+        )
+        semantic_compatibility = _semantic_compatibility(compatibility)
         if common_compatibility is None:
-            common_compatibility = compatibility
-        elif compatibility != common_compatibility:
+            common_compatibility = semantic_compatibility
+        elif semantic_compatibility != common_compatibility:
             raise ValueError(f"recovery compatibility contract changed: {day}")
-        artifacts.append({"date": day, "files": files})
+        artifacts.append(
+            {
+                "date": day,
+                "files": files,
+                "engine_segment": engine_contract["segment"],
+                "engine_config_hash": engine_contract["engine_config_hash"],
+            }
+        )
     lineage = {
         "schema_version": "intraday-panel-recovery-lineage-v1",
         "source_run_id": run.name,
@@ -727,6 +830,7 @@ def _validate_recovery_source(
             "execution_blob": EXECUTION_COMPATIBILITY_BLOB,
         },
         "compatibility_contract": common_compatibility,
+        "engine_config_contract": _engine_segment_evidence(artifacts),
         "business_semantics_changed": False,
         "parameter_recalibration": False,
         "factor_selection": False,
@@ -1224,9 +1328,15 @@ def import_seed(
                 require_regular_source=False,
                 allowed_resolved_roots=source_allowed_roots,
             )
+            engine_contract = validate_fixed_history_engine_config_hash(
+                day=day,
+                observed_hash=compatibility.get("engine_config_hash"),
+                contract=contract,
+            )
+            semantic_compatibility = _semantic_compatibility(compatibility)
             if source_compatibility is None:
-                source_compatibility = compatibility
-            elif compatibility != source_compatibility:
+                source_compatibility = semantic_compatibility
+            elif semantic_compatibility != source_compatibility:
                 raise ValueError(f"source seed compatibility changed: {day}")
             resolved_roots = {
                 root
@@ -1241,8 +1351,22 @@ def import_seed(
                     "date": day,
                     "files": files,
                     "declared_source_root": str(next(iter(resolved_roots))),
+                    "engine_segment": engine_contract["segment"],
+                    "engine_config_hash": engine_contract["engine_config_hash"],
                 }
             )
+        source_engine_evidence = _engine_segment_evidence(source_validated)
+        source_engine_segments = source_engine_evidence["segments"]
+        if (
+            source_engine_segments["precalibration_frozen_replay"]["date_count"]
+            != PRECALIBRATION_SOURCE_DATE_COUNT
+            or source_engine_segments["postcalibration_no_replay"]["date_count"]
+            != POSTCALIBRATION_SOURCE_DATE_COUNT
+        ):
+            raise ValueError("completed source engine segment date counts differ")
+        source_backing_provenance["engine_config_contract"] = (
+            source_engine_evidence
+        )
         if source_compatibility != recovery_compatibility:
             raise ValueError("source and recovery seed compatibility contracts differ")
         seed_mode = "accepted_source_and_verified_recovery_seed"
@@ -1308,6 +1432,8 @@ def import_seed(
                 "date": day,
                 "category": category,
                 "source_root": str(declared_root.resolve()),
+                "engine_segment": validated.get("engine_segment"),
+                "engine_config_hash": validated.get("engine_config_hash"),
                 "files": {},
             }
             for name, declaration in validated["files"].items():
@@ -1340,9 +1466,7 @@ def import_seed(
         if staged.exists():
             shutil.rmtree(staged)
     for entry in artifacts:
-        allowed = source if entry["category"] == "source_seed" else Path(
-            str(recovery_lineage["source_output_root"])
-        )
+        allowed = Path(str(entry["source_root"]))
         for declaration in entry["files"].values():
             target_path = Path(str(declaration["target_path"]))
             if (
@@ -1385,6 +1509,26 @@ def import_seed(
         "seed_mode": seed_mode,
         "publication_mode": "absolute_symlink_no_clobber",
         "source_artifacts_immutable": True,
+        "fixed_history_engine_config_contract": (
+            {
+                "source_seed": _engine_segment_evidence(
+                    [
+                        entry
+                        for entry in artifacts
+                        if entry["category"] == "source_seed"
+                    ]
+                ),
+                "recovery_seed": _engine_segment_evidence(
+                    [
+                        entry
+                        for entry in artifacts
+                        if entry["category"] == "recovery_seed"
+                    ]
+                ),
+            }
+            if recovery_dates
+            else None
+        ),
         "artifacts": artifacts,
     }
     if source_evaluation is not None:

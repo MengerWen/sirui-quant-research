@@ -157,6 +157,7 @@ def build_result(
     ):
         raise ValueError("interval final-result evidence mismatch")
     recovery_lineage = seed.get("recovery_lineage")
+    engine_contract = seed.get("fixed_history_engine_config_contract")
     validation_recovery = validation.get("panel_recovery_contract")
     if contract.get("requested_start") == "2025-01-02" and (
         seed_path is None
@@ -179,10 +180,13 @@ def build_result(
         or recovery_lineage.get("business_semantics_changed") is not False
         or recovery_lineage.get("parameter_recalibration") is not False
         or recovery_lineage.get("factor_selection") is not False
+        or not isinstance(engine_contract, Mapping)
         or not isinstance(validation_recovery, Mapping)
         or validation_recovery.get("processed") != 1
         or validation_recovery.get("skipped") != 363
         or validation_recovery.get("failed") != 0
+        or validation_recovery.get("fixed_history_engine_config_contract")
+        != engine_contract
     ):
         raise ValueError("final panel recovery evidence mismatch")
     target_root = Path(
@@ -340,6 +344,7 @@ def build_result(
             "panel_seed_import": _evidence(seed_path),
             "panel_resume_validation": _evidence(resume_path),
             "recovery_lineage": recovery_lineage,
+            "fixed_history_engine_config_contract": engine_contract,
         }
     return payload
 

@@ -363,6 +363,7 @@ def build_report(
         seed = json.loads(seed_path.read_text(encoding="utf-8"))
         resume = json.loads(resume_path.read_text(encoding="utf-8"))
         lineage = seed.get("recovery_lineage")
+        engine_contract = seed.get("fixed_history_engine_config_contract")
         if (
             seed.get("source_seed_date_count") != 131
             or seed.get("recovery_seed_date_count") != 232
@@ -373,6 +374,7 @@ def build_report(
             or resume.get("skipped") != 363
             or resume.get("failed") != 0
             or not isinstance(lineage, Mapping)
+            or not isinstance(engine_contract, Mapping)
             or lineage.get("business_semantics_changed") is not False
             or lineage.get("parameter_recalibration") is not False
             or lineage.get("factor_selection") is not False
@@ -394,6 +396,7 @@ def build_report(
                 "path": str(resume_path), "sha256": _sha256(resume_path)
             },
             "recovery_lineage": lineage,
+            "fixed_history_engine_config_contract": engine_contract,
         }
     expected_months = [
         str(value)
