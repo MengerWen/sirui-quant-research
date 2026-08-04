@@ -233,6 +233,19 @@ def test_out_of_bounds_timestamp_is_audited_instead_of_breaking_dtype(spec):
     assert payload["boundary_audit"]["target"]["invalid_timestamp_count"] == 1
 
 
+def test_empty_untyped_trade_frame_produces_missing_prices(spec):
+    trades = pd.DataFrame(columns=["data_time", "price", "qty"])
+
+    payload = build_intraday_price_primitives(trades, DAY, spec)
+
+    assert np.isnan(payload[spec.price_columns[0]])
+    assert np.isnan(payload[spec.price_columns[1]])
+    assert payload["anchor_valid_trade_count"] == 0
+    assert payload["target_valid_trade_count"] == 0
+    assert payload["boundary_audit"]["anchor"]["input_trade_count"] == 0
+    assert payload["boundary_audit"]["target"]["input_trade_count"] == 0
+
+
 def test_assembly_rejects_duplicate_stock_day_keys(spec):
     frame = pd.DataFrame(
         {
