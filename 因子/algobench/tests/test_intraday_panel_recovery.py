@@ -232,6 +232,46 @@ def test_recovery_failure_ledger_rejects_more_than_one_event(tmp_path):
         module._validate_failure_ledger(ledger)
 
 
+def test_scheduler_contract_binds_the_exact_failed_consumer(tmp_path):
+    module = _module()
+    prefix = _prefix()
+    scheduler = tmp_path / "scheduler.jsonl"
+    records = [
+        {"record_type": "run"},
+        *(
+            {
+                "record_type": "date",
+                "date": day,
+                "status": "failed" if day == "2025-11-26" else "done",
+            }
+            for day in prefix
+        ),
+        {
+            "record_type": "task",
+            "date": "2025-11-26",
+            "code": "000909",
+            "consumer": (
+                "intraday_label_"
+                "intraday_vwap_0944_0945_from_0933_v1"
+            ),
+            "status": "failed",
+        },
+    ]
+    scheduler.write_text(
+        "".join(json.dumps(record) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    evidence = module._validate_scheduler_ledger(
+        scheduler,
+        prefix_dates=prefix,
+        recovery_dates=[day for day in prefix if day != "2025-11-26"],
+    )
+    assert evidence["date_status_counts"] == {"done": 232, "failed": 1}
+    assert evidence["failed_tasks"][0]["consumer"].startswith(
+        "intraday_label_"
+    )
+
+
 def test_recovery_rejects_overlapping_and_hot_scratch_roots(tmp_path):
     module = _module()
     source = tmp_path / "source"

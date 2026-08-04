@@ -344,7 +344,7 @@ def _validate_scheduler_ledger(
         {
             "date": RECOVERY_MISSING_DATE,
             "code": "000909",
-            "consumer": LABEL_FAMILY_ID,
+            "consumer": f"intraday_label_{LABEL_FAMILY_ID}",
             "status": "failed",
         }
     ]:
