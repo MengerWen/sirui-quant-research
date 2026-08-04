@@ -220,6 +220,25 @@ def test_fixed_history_engine_hash_is_bound_to_exact_replay_segment():
         )
 
 
+def test_recovery_suffix_count_preserves_131_and_reports_unified_363():
+    module = _module()
+    payload = {
+        "source_seed_date_count": 131,
+        "recovery_seed_date_count": 232,
+        "reused_date_count": 363,
+    }
+    module._apply_suffix_provenance(
+        payload,
+        suffix={
+            "source_position": "suffix",
+            "reused_date_count": 131,
+        },
+        recovery_dates=("2025-01-02",),
+    )
+    assert payload["source_suffix_reused_date_count"] == 131
+    assert payload["reused_date_count"] == 363
+
+
 def test_recovery_rejects_changed_shard_hash(tmp_path):
     module = _module()
     root = tmp_path / "durable" / "algobench"

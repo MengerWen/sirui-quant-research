@@ -366,6 +366,8 @@ def build_report(
         engine_contract = seed.get("fixed_history_engine_config_contract")
         if (
             seed.get("source_seed_date_count") != 131
+            or seed.get("source_suffix_reused_date_count") != 131
+            or seed.get("reused_date_count") != 363
             or seed.get("recovery_seed_date_count") != 232
             or seed.get("newly_processed_prefix_date_count") != 1
             or seed.get("prefix_total_date_count") != 233

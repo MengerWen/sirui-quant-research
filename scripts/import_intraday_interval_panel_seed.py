@@ -195,6 +195,22 @@ def _engine_segment_evidence(
     }
 
 
+def _apply_suffix_provenance(
+    payload: dict[str, object],
+    *,
+    suffix: Mapping[str, object],
+    recovery_dates: Sequence[str],
+) -> None:
+    payload.update(suffix)
+    if recovery_dates:
+        source_count = int(payload["source_seed_date_count"])
+        recovery_count = int(payload["recovery_seed_date_count"])
+        payload["source_suffix_reused_date_count"] = int(
+            suffix["reused_date_count"]
+        )
+        payload["reused_date_count"] = source_count + recovery_count
+
+
 def validate_panel_resume_summary(
     *,
     summary: str,
@@ -1545,7 +1561,11 @@ def import_seed(
     if recovery_lineage is not None:
         payload["recovery_lineage"] = recovery_lineage
     if source_seed_start is not None and suffix is not None:
-        payload.update(suffix)
+        _apply_suffix_provenance(
+            payload,
+            suffix=suffix,
+            recovery_dates=recovery_dates,
+        )
     return payload
 
 
