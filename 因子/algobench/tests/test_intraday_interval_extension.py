@@ -2323,6 +2323,8 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
         "output_validation": [
             "python",
             "scripts/validate_intraday_study_outputs.py",
+            "--execution-revision",
+            revision,
             "--interval-contract",
             "contract.json",
         ],
@@ -2466,3 +2468,56 @@ def test_interval_stage_evidence_requires_true_distinct_commands(tmp_path):
             revision_provenance={"execution_revision": revision},
             interval=interval,
         )
+
+    control_revision = "c" * 40
+    split = json.loads(
+        json.dumps(
+            {
+                "schema_version": (
+                    "formal-intraday-interval-stage-evidence-v1"
+                ),
+                "status": "complete",
+                "business_revision": BUSINESS_REVISION,
+                "execution_revision": revision,
+                "control_revision": control_revision,
+                "continuation_root": str(run),
+                "output_root": str(root),
+                "interval_contract_sha256": "a" * 64,
+                "stages": declarations,
+            }
+        )
+    )
+    for stage in ("output_validation", "notebooks"):
+        declaration = split["stages"][stage]
+        manifest_path = Path(declaration["guard_manifest"])
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["git_revision"] = control_revision
+        if stage == "output_validation":
+            manifest["argv"].extend(
+                ["--control-revision", control_revision]
+            )
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        declaration["guard_manifest_sha256"] = hashlib.sha256(
+            manifest_path.read_bytes()
+        ).hexdigest()
+    evidence.write_text(json.dumps(split), encoding="utf-8")
+    split_result = control._interval_guard_evidence(
+        evidence,
+        run_dir=run,
+        output_root=root,
+        business_revision=BUSINESS_REVISION,
+        revision_provenance={
+            "execution_revision": revision,
+            "control_revision": control_revision,
+        },
+        interval=interval,
+    )
+    observed = {
+        value["stage"]: value["git_revision"]
+        for value in split_result["execution_observability"][
+            "current_stage_evidence"
+        ]
+    }
+    assert observed["factor_evaluation"] == revision
+    assert observed["output_validation"] == control_revision
+    assert observed["notebooks"] == control_revision

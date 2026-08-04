@@ -126,6 +126,10 @@ def build_result(
         or validation.get("status") != "complete"
         or validation.get("business_revision") != business_revision
         or validation.get("execution_revision") != execution_revision
+        or validation.get(
+            "control_revision", validation.get("execution_revision")
+        )
+        != formal.get("revision_provenance", {}).get("control_revision")
         or validation.get("panel", {}).get("date_count")
         != contract["trading_date_count"]
         or validation.get("labels", {}).get("date_count")
@@ -274,6 +278,9 @@ def build_result(
         "business_revision": business_revision,
         "execution_revision": execution_revision,
         "control_revision": formal["revision_provenance"]["control_revision"],
+        "validation_revision_provenance": validation.get(
+            "validation_revision_provenance"
+        ),
         "output_root": str(root),
         "continuation_root": str(run),
         "interval_contract": {

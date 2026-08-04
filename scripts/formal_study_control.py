@@ -2066,6 +2066,13 @@ def intraday_validation_evidence(
         and payload.get("business_revision") == revision
         and payload.get("execution_revision")
         == expected_revision_provenance.get("execution_revision")
+        and payload.get(
+            "control_revision", payload.get("execution_revision")
+        )
+        == expected_revision_provenance.get(
+            "control_revision",
+            expected_revision_provenance.get("execution_revision"),
+        )
         and isinstance(payload.get("interval_contract"), Mapping)
         and payload["interval_contract"].get("sha256") == interval["sha256"]
     )
@@ -3214,6 +3221,9 @@ def _interval_guard_evidence(
     evidence_path = Path(path).expanduser().resolve()
     payload = json.loads(evidence_path.read_text(encoding="utf-8"))
     execution_revision = str(revision_provenance.get("execution_revision", ""))
+    control_revision = str(
+        revision_provenance.get("control_revision", execution_revision)
+    )
     stage_schema = payload.get("schema_version")
     history_backfill = (
         stage_schema
@@ -3228,6 +3238,8 @@ def _interval_guard_evidence(
         or payload.get("status") != "complete"
         or payload.get("business_revision") != business_revision
         or payload.get("execution_revision") != execution_revision
+        or payload.get("control_revision", execution_revision)
+        != control_revision
         or Path(str(payload.get("continuation_root", ""))).resolve()
         != run_dir.resolve()
         or Path(str(payload.get("output_root", ""))).resolve()
@@ -3383,9 +3395,14 @@ def _interval_guard_evidence(
         pointer = Path(str(declaration.get("guard_pointer", ""))).resolve()
         if run_dir.resolve() not in pointer.parents:
             raise ValueError(f"interval guard pointer escapes run root: {stage}")
+        expected_guard_revision = (
+            control_revision
+            if stage in {"output_validation", "notebooks"}
+            else execution_revision
+        )
         guard = _guard_manifest_from_pointer(
             pointer,
-            expected_execution_revision=execution_revision,
+            expected_execution_revision=expected_guard_revision,
             allow_nonzero_exit=False,
         )
         if (
@@ -3416,6 +3433,16 @@ def _interval_guard_evidence(
                 or "win_0930_1030" in joined
             ):
                 raise ValueError("interval panel binding argv mismatch")
+        if stage == "output_validation" and (
+            _argv_option(argv, "--execution-revision")
+            != execution_revision
+            or (
+                control_revision != execution_revision
+                and _argv_option(argv, "--control-revision")
+                != control_revision
+            )
+        ):
+            raise ValueError("interval validation revision argv mismatch")
         if stage == "notebooks":
             if (
                 _argv_option(argv, "--registry")

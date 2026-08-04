@@ -63,6 +63,7 @@ def build(
     output_root: str | Path,
     business_revision: str,
     execution_revision: str,
+    control_revision: str | None = None,
     interval_contract: str | Path,
     declarations: Mapping[str, tuple[str | Path, str | Path]],
     stage_names: Sequence[str] = STAGES,
@@ -105,6 +106,7 @@ def build(
         "output_root": str(root),
         "business_revision": business_revision,
         "execution_revision": execution_revision,
+        "control_revision": control_revision or execution_revision,
         "interval_contract": str(contract),
         "interval_contract_sha256": _sha256(contract),
         "stages": stages,
@@ -222,6 +224,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--execution-revision", required=True)
+    parser.add_argument("--control-revision")
     parser.add_argument("--interval-contract", type=Path, required=True)
     parser.add_argument("--history-backfill", action="store_true")
     parser.add_argument("--panel-resume-validation", type=Path)
@@ -247,6 +250,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         output_root=args.output_root,
         business_revision=args.business_revision,
         execution_revision=args.execution_revision,
+        control_revision=args.control_revision,
         interval_contract=args.interval_contract,
         declarations=declarations,
         stage_names=stage_names,

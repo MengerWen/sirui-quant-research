@@ -52,6 +52,16 @@ EXCLUDED_BASE_FACTORS = frozenset({"f08", "f09", "f48", "f49", "f50", "f53"})
 INTERVAL_V4_EXCLUDED_BASE_FACTORS = frozenset(
     {"ctrl05", "f08", "f09", "f39", "f48", "f49", "f50", "f53"}
 )
+VALIDATION_CONTROL_PATHS = frozenset(
+    {
+        "scripts/build_intraday_interval_result.py",
+        "scripts/build_intraday_interval_stage_evidence.py",
+        "scripts/formal_study_control.py",
+        "scripts/validate_intraday_study_outputs.py",
+        "因子/algobench/tests/test_intraday_interval_extension.py",
+        "因子/algobench/tests/test_validate_intraday_study_outputs.py",
+    }
+)
 
 
 def file_sha256(path: str | Path) -> str:
@@ -70,6 +80,97 @@ def git_revision() -> str:
     return completed.stdout.strip()
 
 
+def _validation_revision_provenance(
+    *, execution_revision: str, control_revision: str
+) -> dict[str, object]:
+    if execution_revision == control_revision:
+        return {
+            "mode": "same_revision",
+            "execution_revision": execution_revision,
+            "control_revision": control_revision,
+            "changed_paths": [],
+            "validator_patch_sha256": None,
+        }
+    ancestor = subprocess.run(
+        [
+            "git",
+            "merge-base",
+            "--is-ancestor",
+            execution_revision,
+            control_revision,
+        ],
+        cwd=REPO_ROOT,
+        check=False,
+    )
+    changed = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--name-only",
+            "-z",
+            execution_revision,
+            control_revision,
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    ).stdout
+    changed_paths = tuple(
+        sorted(
+            value.decode("utf-8")
+            for value in changed.split(b"\0")
+            if value
+        )
+    )
+    validator_patch = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--binary",
+            execution_revision,
+            control_revision,
+            "--",
+            "scripts/validate_intraday_study_outputs.py",
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    ).stdout
+    if (
+        ancestor.returncode != 0
+        or not validator_patch
+        or "scripts/validate_intraday_study_outputs.py" not in changed_paths
+        or not set(changed_paths).issubset(VALIDATION_CONTROL_PATHS)
+    ):
+        raise ValueError("validation control revision is not an approved patch")
+    return {
+        "mode": "validation_control_revision_upgrade",
+        "execution_revision": execution_revision,
+        "control_revision": control_revision,
+        "changed_paths": list(changed_paths),
+        "validator_patch_sha256": hashlib.sha256(validator_patch).hexdigest(),
+        "business_semantics_changed": False,
+        "parameter_recalibration": False,
+        "factor_selection": False,
+    }
+
+
+def _label_code_revision_matches(
+    *,
+    is_seeded: bool,
+    imported_label: object,
+    manifest_path: Path,
+    manifest: Mapping[str, object],
+) -> bool:
+    if is_seeded:
+        return bool(
+            isinstance(imported_label, Mapping)
+            and imported_label.get("source_sha256")
+            == file_sha256(manifest_path)
+        )
+    return manifest.get("code_revision") == intraday_label_code_revision()
+
+
 def _load_json(path: Path) -> dict[str, object]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -83,15 +184,30 @@ def validate_outputs(
     study_config: str | Path,
     revision: str,
     execution_revision: str | None = None,
+    control_revision: str | None = None,
     interval_contract: str | Path | None = None,
     panel_seed_import: str | Path | None = None,
     panel_resume_validation: str | Path | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     checkout_revision = git_revision()
-    expected_checkout = execution_revision or revision
+    artifact_execution_revision = execution_revision or revision
+    expected_checkout = control_revision or artifact_execution_revision
     if expected_checkout != checkout_revision:
         raise ValueError("validation revision must match the current checkout")
+    if subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout:
+        raise ValueError("validation checkout must be clean")
+    validation_revision_provenance = _validation_revision_provenance(
+        execution_revision=artifact_execution_revision,
+        control_revision=expected_checkout,
+    )
     config = load_formal_study(study_config)
     interval = (
         load_interval_contract(
@@ -134,7 +250,8 @@ def validate_outputs(
             or not isinstance(lineage, Mapping)
             or lineage.get("source_execution_revision")
             != "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
-            or lineage.get("target_execution_revision") != expected_checkout
+            or lineage.get("target_execution_revision")
+            != artifact_execution_revision
             or lineage.get("business_revision") != revision
             or lineage.get("business_semantics_changed") is not False
             or lineage.get("parameter_recalibration") is not False
@@ -290,14 +407,6 @@ def validate_outputs(
         observed_factor_columns = tuple(
             column for column in schema.names if column in set(expected_columns)
         )
-        imported = seeded_files.get(day)
-        imported_label = imported.get("label_manifest") if imported else None
-        code_revision_matches = (
-            isinstance(imported_label, Mapping)
-            and imported_label.get("source_sha256") == file_sha256(manifest_path)
-        ) if imported is not None else (
-            manifest.get("code_revision") == intraday_label_code_revision()
-        )
         if (
             telemetry.get("status") != "success"
             or telemetry.get("date") != day
@@ -335,6 +444,14 @@ def validate_outputs(
         manifest_path = label_root / f"date={day}.manifest.json"
         parquet_path = label_root / f"date={day}.parquet"
         manifest = _load_json(manifest_path)
+        imported = seeded_files.get(day)
+        imported_label = imported.get("label_manifest") if imported else None
+        code_revision_matches = _label_code_revision_matches(
+            is_seeded=imported is not None,
+            imported_label=imported_label,
+            manifest_path=manifest_path,
+            manifest=manifest,
+        )
         if (
             manifest.get("status") != "success"
             or manifest.get("date") != day
@@ -393,7 +510,7 @@ def validate_outputs(
                 not isinstance(evaluation_provenance, Mapping)
                 or evaluation_provenance.get("business_revision") != revision
                 or evaluation_provenance.get("execution_revision")
-                != expected_checkout
+                != artifact_execution_revision
                 or evaluation_provenance.get("semantic_diff_status")
                 != "empty_for_business_path"
                 or evaluation_provenance.get("algobench_src_diff_empty")
@@ -461,7 +578,9 @@ def validate_outputs(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "revision": revision,
         "business_revision": revision,
-        "execution_revision": expected_checkout,
+        "execution_revision": artifact_execution_revision,
+        "control_revision": expected_checkout,
+        "validation_revision_provenance": validation_revision_provenance,
         "output_root": str(root),
         "interval_contract": (
             {
@@ -562,6 +681,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--study-config", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--execution-revision")
+    parser.add_argument("--control-revision")
     parser.add_argument("--interval-contract", type=Path)
     parser.add_argument("--panel-seed-import", type=Path)
     parser.add_argument("--panel-resume-validation", type=Path)
@@ -576,6 +696,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         study_config=args.study_config,
         revision=args.revision,
         execution_revision=args.execution_revision,
+        control_revision=args.control_revision,
         interval_contract=args.interval_contract,
         panel_seed_import=args.panel_seed_import,
         panel_resume_validation=args.panel_resume_validation,
