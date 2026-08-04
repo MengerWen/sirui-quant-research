@@ -101,6 +101,7 @@ COMPOSITION_RESULT="$CONTINUATION_ROOT/HISTORY_BACKFILL_COMPOSITION_RESULT.json"
 HISTORY_BACKFILL_EVIDENCE="$UNIFIED_ROOT/HISTORY_BACKFILL_EVIDENCE.json"
 INTERVAL_CONTRACT="$CONTINUATION_ROOT/INTERVAL_CONTRACT.json"
 SEED_MANIFEST="$CONTINUATION_ROOT/PANEL_SEED_IMPORT.json"
+LABEL_RESUME_COMPATIBILITY="$CONTINUATION_ROOT/PANEL_SEED_LABEL_RESUME_COMPATIBILITY.json"
 PANEL_RESUME_VALIDATION="$CONTINUATION_ROOT/PANEL_RESUME_VALIDATION.json"
 PANEL_MANIFEST="$OUTPUT_ROOT/INTERVAL_PANEL_MANIFEST.json"
 EVALUATION_MANIFEST="$OUTPUT_ROOT/evaluations/evaluation=intraday_open3m_vwap0944_0945_v1/manifest.json"
@@ -533,7 +534,14 @@ jq -e '
   .prefix_total_date_count == 233 and
   .unified_total_date_count == 364 and
   .reused_date_count == 363 and
+  .target_execution_revision == $execution and
   .source_position == "suffix" and
+  .label_resume_compatibility_contract.schema_version == "intraday-label-resume-compatibility-v1" and
+  .label_resume_compatibility_contract.compatible_date_count == 363 and
+  .label_resume_compatibility_contract.source_seed_date_count == 131 and
+  .label_resume_compatibility_contract.recovery_seed_date_count == 232 and
+  .label_resume_compatibility_contract.legacy_label_code_revision == "d7ed4783220da03bee66ff8ad3ac8671e4924c3c544481331c7ee0cfaaf22ee0" and
+  .label_resume_compatibility_contract.target_label_code_revision == "4596ed4304b49ec1888de4bdc1072ec9b00a2c47f5a957af1a8f9911eff5cbd7" and
   .recovery_lineage.source_execution_revision == "405cfc8c08a96b544e43badf3b5aec1ea1237bf3" and
   .recovery_lineage.target_execution_revision == $execution and
   .recovery_lineage.business_semantics_changed == false and
@@ -568,21 +576,28 @@ guarded panel_labels "$OUTPUT_ROOT" \
     --output-root "$OUTPUT_ROOT" \
     --derived-scratch-root "$LOCAL_ROOT/derived" \
     --stock-day-progress \
+    --panel-seed-import-manifest "$SEED_MANIFEST" \
+    --panel-seed-label-resume-audit "$LABEL_RESUME_COMPATIBILITY" \
     --resume
 
 python - "$LOG_ROOT/panel_labels.log" "$INTERVAL_CONTRACT" "$SEED_MANIFEST" \
-  "$OUTPUT_ROOT" "$PANEL_RESUME_VALIDATION" <<'PY'
+  "$OUTPUT_ROOT" "$PANEL_RESUME_VALIDATION" \
+  "$LABEL_RESUME_COMPATIBILITY" <<'PY'
 import importlib.util
 import json
 from pathlib import Path
 import sys
-log_path, contract_path, seed_path, output_root, target_path = map(Path, sys.argv[1:])
+(
+    log_path, contract_path, seed_path, output_root, target_path,
+    compatibility_path,
+) = map(Path, sys.argv[1:])
 spec = importlib.util.spec_from_file_location("panel_seed", Path("scripts/import_intraday_interval_panel_seed.py"))
 module = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 spec.loader.exec_module(module)
 contract = json.loads(contract_path.read_text())
 seed = json.loads(seed_path.read_text())
+compatibility = json.loads(compatibility_path.read_text())
 summary = next(
     line for line in reversed(log_path.read_text().splitlines())
     if line.startswith("formal-fixed-history ")
@@ -610,6 +625,25 @@ counts = module.validate_panel_resume_summary(
     processed_dates=processed,
     skipped_dates=skipped,
 )
+if (
+    compatibility.get("schema_version")
+    != "intraday-label-resume-compatibility-v1"
+    or compatibility.get("status") != "complete"
+    or compatibility.get("accepted_date_count") != 363
+    or compatibility.get("accepted_dates") != list(skipped)
+    or compatibility.get("accepted_dates_sha256")
+    != seed["label_resume_compatibility_contract"]["compatible_dates_sha256"]
+    or compatibility.get("source_seed_date_count") != 131
+    or compatibility.get("recovery_seed_date_count") != 232
+    or compatibility.get("legacy_label_code_revision")
+    != "d7ed4783220da03bee66ff8ad3ac8671e4924c3c544481331c7ee0cfaaf22ee0"
+    or compatibility.get("target_label_code_revision")
+    != "4596ed4304b49ec1888de4bdc1072ec9b00a2c47f5a957af1a8f9911eff5cbd7"
+    or compatibility.get("newly_processed_dates") != ["2025-11-26"]
+    or compatibility.get("seed_manifest", {}).get("sha256")
+    != module._sha256(seed_path)
+):
+    raise SystemExit("seeded label resume compatibility audit mismatch")
 for entry in seed["artifacts"]:
     declared_root = Path(entry["source_root"]).resolve()
     for declaration in entry["files"].values():
@@ -655,6 +689,18 @@ payload = {
     "panel_seed_import_sha256": module._sha256(seed_path),
     "recovery_dates_sha256": seed["recovery_lineage"]["recovery_dates_sha256"],
     "source_artifacts_unchanged": True,
+    "label_resume_compatibility": {
+        "path": str(compatibility_path),
+        "sha256": module._sha256(compatibility_path),
+        "accepted_date_count": compatibility["accepted_date_count"],
+        "accepted_dates_sha256": compatibility["accepted_dates_sha256"],
+        "legacy_label_code_revision": compatibility[
+            "legacy_label_code_revision"
+        ],
+        "target_label_code_revision": compatibility[
+            "target_label_code_revision"
+        ],
+    },
 }
 target_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 PY

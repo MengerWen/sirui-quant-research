@@ -117,6 +117,8 @@ def validate_outputs(
         resume = _load_json(resume_path)
         lineage = seed.get("recovery_lineage")
         engine_contract = seed.get("fixed_history_engine_config_contract")
+        label_contract = seed.get("label_resume_compatibility_contract")
+        label_resume = resume.get("label_resume_compatibility")
         if (
             seed.get("source_seed_date_count") != 131
             or seed.get("source_suffix_reused_date_count") != 131
@@ -138,6 +140,20 @@ def validate_outputs(
             or lineage.get("parameter_recalibration") is not False
             or lineage.get("factor_selection") is not False
             or not isinstance(engine_contract, Mapping)
+            or not isinstance(label_contract, Mapping)
+            or label_contract.get("compatible_date_count") != 363
+            or label_contract.get("legacy_label_code_revision")
+            != "d7ed4783220da03bee66ff8ad3ac8671e4924c3c544481331c7ee0cfaaf22ee0"
+            or label_contract.get("target_label_code_revision")
+            != "4596ed4304b49ec1888de4bdc1072ec9b00a2c47f5a957af1a8f9911eff5cbd7"
+            or not isinstance(label_resume, Mapping)
+            or label_resume.get("accepted_date_count") != 363
+            or label_resume.get("accepted_dates_sha256")
+            != label_contract.get("compatible_dates_sha256")
+            or label_resume.get("legacy_label_code_revision")
+            != label_contract.get("legacy_label_code_revision")
+            or label_resume.get("target_label_code_revision")
+            != label_contract.get("target_label_code_revision")
         ):
             raise ValueError("panel recovery validator contract mismatch")
         artifacts = seed.get("artifacts")
@@ -195,6 +211,8 @@ def validate_outputs(
             },
             "recovery_lineage": lineage,
             "fixed_history_engine_config_contract": engine_contract,
+            "label_resume_compatibility_contract": label_contract,
+            "label_resume_compatibility": label_resume,
         }
     specs = load_formal_evaluation_specs(config.evaluation_config)
     binding = specs.evaluation(INTRADAY_ONLY_EVALUATIONS[0])

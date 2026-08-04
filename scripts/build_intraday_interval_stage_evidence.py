@@ -118,6 +118,8 @@ def build(
         resume = json.loads(resume_path.read_text(encoding="utf-8"))
         lineage = seed.get("recovery_lineage")
         engine_contract = seed.get("fixed_history_engine_config_contract")
+        label_contract = seed.get("label_resume_compatibility_contract")
+        label_resume = resume.get("label_resume_compatibility")
         if (
             seed.get("schema_version") != "intraday-interval-panel-seed-import-v2"
             or seed.get("source_seed_date_count") != 131
@@ -136,6 +138,20 @@ def build(
             or lineage.get("parameter_recalibration") is not False
             or lineage.get("factor_selection") is not False
             or not isinstance(engine_contract, Mapping)
+            or not isinstance(label_contract, Mapping)
+            or label_contract.get("compatible_date_count") != 363
+            or label_contract.get("legacy_label_code_revision")
+            != "d7ed4783220da03bee66ff8ad3ac8671e4924c3c544481331c7ee0cfaaf22ee0"
+            or label_contract.get("target_label_code_revision")
+            != "4596ed4304b49ec1888de4bdc1072ec9b00a2c47f5a957af1a8f9911eff5cbd7"
+            or not isinstance(label_resume, Mapping)
+            or label_resume.get("accepted_date_count") != 363
+            or label_resume.get("accepted_dates_sha256")
+            != label_contract.get("compatible_dates_sha256")
+            or label_resume.get("legacy_label_code_revision")
+            != label_contract.get("legacy_label_code_revision")
+            or label_resume.get("target_label_code_revision")
+            != label_contract.get("target_label_code_revision")
             or resume.get("processed") != 1
             or resume.get("skipped") != 363
             or resume.get("failed") != 0
@@ -194,6 +210,8 @@ def build(
             },
             "recovery_lineage": lineage,
             "fixed_history_engine_config_contract": engine_contract,
+            "label_resume_compatibility_contract": label_contract,
+            "label_resume_compatibility": label_resume,
         }
     return payload
 

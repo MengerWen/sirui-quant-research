@@ -62,6 +62,9 @@ from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_LABEL_CONFIG,
 )
 from intraday_interval_contract import load_interval_contract  # noqa: E402
+from import_intraday_interval_panel_seed import (  # noqa: E402
+    SeededLabelResumeCompatibilityGuard,
+)
 
 
 STOCK_DAY_ABSENCE_REASON = "suspended_no_l1_events"
@@ -297,6 +300,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
+        "--panel-seed-import-manifest",
+        type=Path,
+        help=(
+            "strict immutable panel seed manifest whose legacy successful "
+            "label fingerprints may be accepted during recovery resume"
+        ),
+    )
+    parser.add_argument(
+        "--panel-seed-label-resume-audit",
+        type=Path,
+        help="new audit manifest for exact seeded label resume acceptance",
+    )
+    parser.add_argument(
         "--output-root",
         type=Path,
         help=(
@@ -464,7 +480,9 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     study = None
     interval = None
+    interval_dates = False
     frozen_calibration_replay = False
+    label_resume_guard = None
     profiler_fields = (
         args.profile_code is not None,
         args.profile_date is not None,
@@ -597,6 +615,27 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.phase == "evaluation" and args.frozen_parameters_root is None:
             raise ValueError("evaluation requires --frozen-parameters-root")
+    if args.panel_seed_import_manifest is not None:
+        if (
+            not args.resume
+            or not interval_dates
+            or args.output_root is None
+            or args.panel_seed_label_resume_audit is None
+        ):
+            raise ValueError(
+                "panel seed label resume compatibility requires exact "
+                "fixed-history interval resume and an audit output"
+            )
+        label_resume_guard = SeededLabelResumeCompatibilityGuard(
+            seed_manifest=args.panel_seed_import_manifest,
+            target_output_root=args.output_root,
+        )
+        label_resume_guard.install()
+    elif args.panel_seed_label_resume_audit is not None:
+        raise ValueError(
+            "--panel-seed-label-resume-audit requires "
+            "--panel-seed-import-manifest"
+        )
     cfg = load_config(args.config)
     interval_universe_loader = _build_interval_universe_loader(interval)
     common = dict(
@@ -867,6 +906,12 @@ def main(argv: list[str] | None = None) -> int:
             f"rows={rows}/{args.canary_debug_max_rows} "
             f"bytes={byte_size}/{args.canary_debug_max_bytes}"
         )
+    if label_resume_guard is not None:
+        if failed_dates:
+            raise RuntimeError(
+                "panel seed label resume cannot finalize with failed dates"
+            )
+        label_resume_guard.finalize(args.panel_seed_label_resume_audit)
     return int(bool(failed_dates))
 
 

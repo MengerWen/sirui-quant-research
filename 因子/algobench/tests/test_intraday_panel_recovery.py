@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -237,6 +238,198 @@ def test_recovery_suffix_count_preserves_131_and_reports_unified_363():
     )
     assert payload["source_suffix_reused_date_count"] == 131
     assert payload["reused_date_count"] == 363
+
+
+def test_label_resume_contract_binds_363_legacy_dates_to_current_patch():
+    module = _module()
+    source = tuple(f"2026-source-{value:03d}" for value in range(131))
+    recovery = tuple(f"2025-recovery-{value:03d}" for value in range(232))
+    contract = module._build_label_resume_compatibility_contract(
+        target_execution_revision=TARGET_REVISION,
+        source_dates=source,
+        recovery_dates=recovery,
+        compatibility={
+            "label_code_revision": module.BUSINESS_LABEL_CODE_REVISION,
+        },
+    )
+    assert contract["compatible_date_count"] == 363
+    assert contract["source_seed_date_count"] == 131
+    assert contract["recovery_seed_date_count"] == 232
+    assert contract["legacy_label_code_revision"] != contract[
+        "target_label_code_revision"
+    ]
+    with pytest.raises(ValueError, match="identity mismatch"):
+        module._build_label_resume_compatibility_contract(
+            target_execution_revision=TARGET_REVISION,
+            source_dates=source,
+            recovery_dates=recovery,
+            compatibility={"label_code_revision": "0" * 64},
+        )
+
+
+def test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint(
+    tmp_path,
+):
+    module = _module()
+    day = "2025-01-02"
+    source_dates = tuple(f"2026-source-{value:03d}" for value in range(131))
+    recovery_dates = (day,) + tuple(
+        f"2025-recovery-{value:03d}" for value in range(231)
+    )
+    reused = tuple(sorted((*source_dates, *recovery_dates)))
+    contract = module._build_label_resume_compatibility_contract(
+        target_execution_revision=TARGET_REVISION,
+        source_dates=source_dates,
+        recovery_dates=recovery_dates,
+        compatibility={
+            "label_code_revision": module.BUSINESS_LABEL_CODE_REVISION,
+        },
+    )
+    source_root = tmp_path / "immutable" / "algobench"
+    target_root = tmp_path / "target" / "algobench"
+    source_label = source_root / "label.parquet"
+    source_manifest = source_root / "label.manifest.json"
+    source_label.parent.mkdir(parents=True)
+    source_label.write_bytes(b"immutable legacy label\n")
+    expected = {
+        "date": day,
+        "label_family_id": module.LABEL_FAMILY_ID,
+        "factor_window_id": "open3m_v1",
+        "schema_version": "intraday-vwap-d1-0933-0944-0945-v1",
+        "label_spec_hash": "3" * 64,
+        "code_revision": module.EXECUTION_LABEL_CODE_REVISION,
+        "expected_codes_hash": "4" * 64,
+        "expected_code_count": 2,
+        "query_data_time_upper_bound": f"{day} 09:45:00",
+    }
+    expected["fingerprint"] = module._canonical_sha256(expected)
+    legacy_payload = {
+        **expected,
+        "code_revision": module.BUSINESS_LABEL_CODE_REVISION,
+    }
+    legacy_payload.pop("fingerprint")
+    legacy_fingerprint = module._canonical_sha256(legacy_payload)
+    _write_json(
+        source_manifest,
+        {
+            **legacy_payload,
+            "fingerprint": legacy_fingerprint,
+            "output_rows": 2,
+        },
+    )
+    paths = module._day_paths(target_root, day)
+    paths["label"].parent.mkdir(parents=True)
+    try:
+        paths["label"].symlink_to(source_label)
+        paths["label_manifest"].symlink_to(source_manifest)
+    except OSError as exc:
+        pytest.skip(f"file symlinks are unavailable: {exc}")
+
+    def declaration(source_path: Path, target_path: Path) -> dict[str, object]:
+        return {
+            "source_path": str(source_path),
+            "source_sha256": module._sha256(source_path),
+            "source_bytes": source_path.stat().st_size,
+            "target_path": str(target_path),
+            "target_is_symlink": True,
+            "target_sha256": module._sha256(source_path),
+            "target_bytes": source_path.stat().st_size,
+        }
+
+    artifacts = []
+    for value in reused:
+        files = (
+            {
+                "label": declaration(source_label, paths["label"]),
+                "label_manifest": declaration(
+                    source_manifest, paths["label_manifest"]
+                ),
+            }
+            if value == day
+            else {
+                "label": {"target_path": str(target_root / value / "label")},
+                "label_manifest": {
+                    "target_path": str(target_root / value / "manifest")
+                },
+            }
+        )
+        artifacts.append(
+            {
+                "date": value,
+                "source_root": str(source_root),
+                "files": files,
+            }
+        )
+    seed_path = tmp_path / "PANEL_SEED_IMPORT.json"
+    _write_json(
+        seed_path,
+        {
+            "schema_version": module.SCHEMA_VERSION,
+            "status": "complete",
+            "target_output_root": str(target_root),
+            "target_execution_revision": TARGET_REVISION,
+            "reused_date_count": 363,
+            "reused_dates": list(reused),
+            "source_seed_dates": list(source_dates),
+            "recovery_seed_dates": list(recovery_dates),
+            "label_resume_compatibility_contract": contract,
+            "artifacts": artifacts,
+        },
+    )
+    observed_legacy = []
+
+    def original(
+        shard,
+        manifest_path,
+        *,
+        expected,
+        expected_rows,
+        spec,
+    ):
+        observed_legacy.append(expected)
+        return (
+            expected["code_revision"]
+            == module.BUSINESS_LABEL_CODE_REVISION
+            and expected["fingerprint"] == legacy_fingerprint
+            and expected_rows == 2
+        )
+
+    label_module = SimpleNamespace(
+        intraday_label_code_revision=(
+            lambda: module.EXECUTION_LABEL_CODE_REVISION
+        ),
+        _completed_shard_matches=original,
+    )
+    guard = module.SeededLabelResumeCompatibilityGuard(
+        seed_manifest=seed_path,
+        target_output_root=target_root,
+        label_module=label_module,
+    )
+    guard.install()
+    try:
+        assert label_module._completed_shard_matches(
+            paths["label"],
+            paths["label_manifest"],
+            expected=expected,
+            expected_rows=2,
+            spec=object(),
+        )
+        changed = {**expected, "expected_code_count": 3}
+        changed["fingerprint"] = module._canonical_sha256(
+            {key: changed[key] for key in module.LABEL_FINGERPRINT_FIELDS}
+        )
+        with pytest.raises(ValueError, match="differs beyond code revision"):
+            label_module._completed_shard_matches(
+                paths["label"],
+                paths["label_manifest"],
+                expected=changed,
+                expected_rows=2,
+                spec=object(),
+            )
+    finally:
+        label_module._completed_shard_matches = guard._original
+    assert len(observed_legacy) == 1
+    assert guard.accepted_dates == {day}
 
 
 def test_recovery_rejects_changed_shard_hash(tmp_path):

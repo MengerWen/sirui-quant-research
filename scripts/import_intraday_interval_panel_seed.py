@@ -27,6 +27,9 @@ for value in (SCRIPTS_ROOT, SRC):
         sys.path.insert(0, str(value))
 
 from algobench.formal_study import load_formal_study  # noqa: E402
+from algobench.intraday_label_pipeline import (  # noqa: E402
+    intraday_label_code_revision,
+)
 from intraday_interval_contract import load_interval_contract  # noqa: E402
 
 
@@ -55,6 +58,15 @@ RECOVERY_SOURCE_EXECUTION_REVISION = (
 )
 BUSINESS_COMPATIBILITY_BLOB = "dac19d66cc85096d40682261b6ccb23b8db99099"
 EXECUTION_COMPATIBILITY_BLOB = "31a46d2c182af788207d0f7595e9a4d17d905756"
+BUSINESS_LABEL_CODE_REVISION = (
+    "d7ed4783220da03bee66ff8ad3ac8671e4924c3c544481331c7ee0cfaaf22ee0"
+)
+EXECUTION_LABEL_CODE_REVISION = (
+    "4596ed4304b49ec1888de4bdc1072ec9b00a2c47f5a957af1a8f9911eff5cbd7"
+)
+LABEL_RESUME_COMPATIBILITY_SCHEMA_VERSION = (
+    "intraday-label-resume-compatibility-v1"
+)
 EXPECTED_FAILURE = {
     "date": RECOVERY_MISSING_DATE,
     "code": "000909",
@@ -300,6 +312,300 @@ def validate_published_recovery_resume(
         if any(not path.is_file() or path.is_symlink() for path in paths.values()):
             raise ValueError(f"new recovery date is not fully materialized: {day}")
     return {"processed_dates": newly, "skipped_dates": seeded}
+
+
+def _git_blob_sha1(path: Path) -> str:
+    payload = path.read_bytes()
+    digest = hashlib.sha1()
+    digest.update(f"blob {len(payload)}\0".encode("ascii"))
+    digest.update(payload)
+    return digest.hexdigest()
+
+
+def _build_label_resume_compatibility_contract(
+    *,
+    target_execution_revision: str,
+    source_dates: Sequence[str],
+    recovery_dates: Sequence[str],
+    compatibility: Mapping[str, object],
+) -> dict[str, object]:
+    source = tuple(map(str, source_dates))
+    recovery = tuple(map(str, recovery_dates))
+    compatible = tuple(sorted((*source, *recovery)))
+    target_code_revision = intraday_label_code_revision()
+    implementation_path = SRC / "algobench" / "intraday_labels.py"
+    if (
+        len(source) != SOURCE_DATE_COUNT
+        or len(recovery) != RECOVERY_DATE_COUNT
+        or len(compatible) != SOURCE_DATE_COUNT + RECOVERY_DATE_COUNT
+        or len(set(compatible)) != len(compatible)
+        or compatibility.get("label_code_revision")
+        != BUSINESS_LABEL_CODE_REVISION
+        or target_code_revision != EXECUTION_LABEL_CODE_REVISION
+        or _git_blob_sha1(implementation_path) != EXECUTION_COMPATIBILITY_BLOB
+    ):
+        raise ValueError("label resume compatibility identity mismatch")
+    return {
+        "schema_version": LABEL_RESUME_COMPATIBILITY_SCHEMA_VERSION,
+        "status": "accepted",
+        "acceptance_mode": "manifest_bound_immutable_seed_label_revision",
+        "target_execution_revision": target_execution_revision,
+        "business_blob": BUSINESS_COMPATIBILITY_BLOB,
+        "execution_blob": EXECUTION_COMPATIBILITY_BLOB,
+        "legacy_label_code_revision": BUSINESS_LABEL_CODE_REVISION,
+        "target_label_code_revision": target_code_revision,
+        "compatible_date_count": len(compatible),
+        "compatible_dates": list(compatible),
+        "compatible_dates_sha256": _date_set_sha256(compatible),
+        "source_seed_date_count": len(source),
+        "source_seed_dates": list(source),
+        "recovery_seed_date_count": len(recovery),
+        "recovery_seed_dates": list(recovery),
+        "excluded_newly_processed_dates": [RECOVERY_MISSING_DATE],
+        "allowed_fingerprint_differences": ["code_revision", "fingerprint"],
+        "source_artifacts_immutable": True,
+        "business_semantics_changed": False,
+        "parameter_recalibration": False,
+        "factor_selection": False,
+    }
+
+
+class SeededLabelResumeCompatibilityGuard:
+    """Accept only manifest-bound legacy label fingerprints during resume."""
+
+    def __init__(
+        self,
+        *,
+        seed_manifest: str | Path,
+        target_output_root: str | Path,
+        label_module: object | None = None,
+    ) -> None:
+        self.seed_path = Path(seed_manifest).expanduser().resolve()
+        self.seed = _load(self.seed_path)
+        self.target = Path(target_output_root).expanduser().resolve()
+        contract = self.seed.get("label_resume_compatibility_contract")
+        artifacts = self.seed.get("artifacts")
+        reused = tuple(map(str, self.seed.get("reused_dates", ())))
+        source_dates = tuple(map(str, self.seed.get("source_seed_dates", ())))
+        recovery_dates = tuple(
+            map(str, self.seed.get("recovery_seed_dates", ()))
+        )
+        if (
+            self.seed.get("schema_version") != SCHEMA_VERSION
+            or self.seed.get("status") != "complete"
+            or Path(str(self.seed.get("target_output_root", ""))).resolve()
+            != self.target
+            or self.seed.get("reused_date_count") != 363
+            or len(reused) != 363
+            or reused != tuple(sorted(set(reused)))
+            or len(source_dates) != SOURCE_DATE_COUNT
+            or len(recovery_dates) != RECOVERY_DATE_COUNT
+            or reused != tuple(sorted((*source_dates, *recovery_dates)))
+            or not isinstance(contract, Mapping)
+            or contract.get("schema_version")
+            != LABEL_RESUME_COMPATIBILITY_SCHEMA_VERSION
+            or contract.get("status") != "accepted"
+            or contract.get("compatible_dates") != list(reused)
+            or contract.get("source_seed_dates") != list(source_dates)
+            or contract.get("recovery_seed_dates") != list(recovery_dates)
+            or contract.get("compatible_date_count") != 363
+            or contract.get("compatible_dates_sha256")
+            != _date_set_sha256(reused)
+            or contract.get("source_seed_date_count") != SOURCE_DATE_COUNT
+            or contract.get("recovery_seed_date_count") != RECOVERY_DATE_COUNT
+            or contract.get("excluded_newly_processed_dates")
+            != [RECOVERY_MISSING_DATE]
+            or contract.get("allowed_fingerprint_differences")
+            != ["code_revision", "fingerprint"]
+            or contract.get("acceptance_mode")
+            != "manifest_bound_immutable_seed_label_revision"
+            or self.seed.get("target_execution_revision")
+            != contract.get("target_execution_revision")
+            or contract.get("business_blob") != BUSINESS_COMPATIBILITY_BLOB
+            or contract.get("execution_blob") != EXECUTION_COMPATIBILITY_BLOB
+            or contract.get("legacy_label_code_revision")
+            != BUSINESS_LABEL_CODE_REVISION
+            or contract.get("target_label_code_revision")
+            != EXECUTION_LABEL_CODE_REVISION
+            or contract.get("source_artifacts_immutable") is not True
+            or contract.get("business_semantics_changed") is not False
+            or contract.get("parameter_recalibration") is not False
+            or contract.get("factor_selection") is not False
+            or not isinstance(artifacts, list)
+            or len(artifacts) != 363
+        ):
+            raise ValueError("seeded label resume compatibility contract mismatch")
+        entries: dict[str, Mapping[str, object]] = {}
+        for entry in artifacts:
+            if not isinstance(entry, Mapping):
+                raise ValueError("seeded label resume artifact entry is invalid")
+            day = str(entry.get("date", ""))
+            files = entry.get("files")
+            if day in entries or day not in reused or not isinstance(files, Mapping):
+                raise ValueError("seeded label resume artifact date mismatch")
+            if not all(name in files for name in ("label", "label_manifest")):
+                raise ValueError("seeded label resume label files are missing")
+            entries[day] = entry
+        if tuple(sorted(entries)) != reused:
+            raise ValueError("seeded label resume artifact inventory mismatch")
+        self.contract = dict(contract)
+        self.entries = entries
+        self.reused_dates = reused
+        self.accepted_dates: set[str] = set()
+        self._label_module = label_module
+        self._original = None
+
+    @staticmethod
+    def _logical_path(path: str | Path) -> Path:
+        return Path(os.path.abspath(Path(path).expanduser()))
+
+    def install(self) -> None:
+        if self._original is not None:
+            raise RuntimeError("seeded label resume compatibility is already installed")
+        if self._label_module is None:
+            from algobench import intraday_label_pipeline as label_module
+
+            self._label_module = label_module
+        observed_revision = self._label_module.intraday_label_code_revision()
+        if observed_revision != self.contract["target_label_code_revision"]:
+            raise ValueError("runtime label code revision differs from seed contract")
+        self._original = self._label_module._completed_shard_matches
+        self._label_module._completed_shard_matches = self._matches
+
+    def _validate_declaration(
+        self,
+        *,
+        entry: Mapping[str, object],
+        name: str,
+        observed_path: Path,
+    ) -> None:
+        files = entry["files"]
+        declaration = files[name]
+        if not isinstance(declaration, Mapping):
+            raise ValueError("seeded label resume file declaration is invalid")
+        logical = self._logical_path(observed_path)
+        declared = self._logical_path(str(declaration.get("target_path", "")))
+        source_root = Path(str(entry.get("source_root", ""))).resolve()
+        if (
+            logical != declared
+            or not logical.is_symlink()
+            or source_root not in logical.resolve().parents
+            or declaration.get("target_is_symlink") is not True
+            or declaration.get("source_sha256") != declaration.get("target_sha256")
+            or declaration.get("source_bytes") != declaration.get("target_bytes")
+            or _sha256(logical) != declaration.get("source_sha256")
+            or logical.stat().st_size != declaration.get("source_bytes")
+        ):
+            raise ValueError(f"seeded label resume artifact changed: {logical}")
+
+    def _matches(
+        self,
+        shard: Path,
+        manifest_path: Path,
+        *,
+        expected: Mapping[str, object],
+        expected_rows: int,
+        spec: object,
+    ) -> bool:
+        if self._original is None:
+            raise RuntimeError("seeded label resume compatibility is not installed")
+        day = str(expected.get("date", ""))
+        entry = self.entries.get(day)
+        if entry is None:
+            if day != RECOVERY_MISSING_DATE:
+                raise ValueError(f"unseeded label resume date is forbidden: {day}")
+            return self._original(
+                shard,
+                manifest_path,
+                expected=expected,
+                expected_rows=expected_rows,
+                spec=spec,
+            )
+        self._validate_declaration(
+            entry=entry, name="label", observed_path=shard
+        )
+        self._validate_declaration(
+            entry=entry, name="label_manifest", observed_path=manifest_path
+        )
+        legacy_manifest = _load(manifest_path)
+        legacy_revision = str(self.contract["legacy_label_code_revision"])
+        legacy_payload = {
+            key: (
+                legacy_revision
+                if key == "code_revision"
+                else expected.get(key)
+            )
+            for key in LABEL_FINGERPRINT_FIELDS
+        }
+        legacy_fingerprint = _canonical_sha256(legacy_payload)
+        for key in LABEL_FINGERPRINT_FIELDS:
+            if legacy_manifest.get(key) != legacy_payload[key]:
+                raise ValueError(
+                    f"seeded label resume differs beyond code revision: {day}: {key}"
+                )
+        if (
+            expected.get("code_revision")
+            != self.contract["target_label_code_revision"]
+            or legacy_manifest.get("fingerprint") != legacy_fingerprint
+            or legacy_manifest.get("output_rows") != expected_rows
+        ):
+            raise ValueError(f"seeded label resume fingerprint mismatch: {day}")
+        legacy_expected = dict(expected)
+        legacy_expected.update(
+            {
+                "code_revision": legacy_revision,
+                "fingerprint": legacy_fingerprint,
+            }
+        )
+        if not self._original(
+            shard,
+            manifest_path,
+            expected=legacy_expected,
+            expected_rows=expected_rows,
+            spec=spec,
+        ):
+            raise ValueError(f"seeded legacy label no longer matches: {day}")
+        self.accepted_dates.add(day)
+        return True
+
+    def finalize(self, audit_path: str | Path) -> dict[str, object]:
+        if tuple(sorted(self.accepted_dates)) != self.reused_dates:
+            missing = sorted(set(self.reused_dates).difference(self.accepted_dates))
+            extra = sorted(self.accepted_dates.difference(self.reused_dates))
+            raise ValueError(
+                "seeded label resume acceptance set mismatch: "
+                f"missing={missing[:5]} extra={extra[:5]}"
+            )
+        target = Path(audit_path).expanduser().resolve()
+        payload = {
+            **self.contract,
+            "status": "complete",
+            "seed_manifest": {
+                "path": str(self.seed_path),
+                "sha256": _sha256(self.seed_path),
+            },
+            "target_output_root": str(self.target),
+            "accepted_date_count": len(self.accepted_dates),
+            "accepted_dates": list(self.reused_dates),
+            "accepted_dates_sha256": _date_set_sha256(self.reused_dates),
+            "newly_processed_dates": [RECOVERY_MISSING_DATE],
+        }
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+        temporary.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, target)
+        if self._label_module is not None and self._original is not None:
+            self._label_module._completed_shard_matches = self._original
+        print(
+            "panel-seed-label-resume-compatible "
+            f"accepted={len(self.accepted_dates)} source={SOURCE_DATE_COUNT} "
+            f"recovery={RECOVERY_DATE_COUNT} newly=1",
+            flush=True,
+        )
+        return payload
 
 
 def _sha256(path: Path) -> str:
@@ -678,6 +984,7 @@ def _validate_day_artifacts(
         "engine_config_hash": telemetry.get("engine_config_hash"),
         "registry_hash": telemetry.get("registry_hash"),
         "rendered_catalog_hash": telemetry.get("rendered_catalog_hash"),
+        "label_code_revision": label_manifest.get("code_revision"),
     }
     return declarations, compatibility
 
@@ -1501,6 +1808,7 @@ def import_seed(
         "status": "complete",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "business_revision": business_revision,
+        "target_execution_revision": target_execution_revision,
         "source_output_root": str(source),
         "primary_source_output_root": str(primary_source),
         "target_output_root": str(target),
@@ -1547,6 +1855,17 @@ def import_seed(
         ),
         "artifacts": artifacts,
     }
+    if recovery_dates:
+        if source_compatibility is None:
+            raise ValueError("source label resume compatibility is missing")
+        payload["label_resume_compatibility_contract"] = (
+            _build_label_resume_compatibility_contract(
+                target_execution_revision=str(target_execution_revision),
+                source_dates=source_dates,
+                recovery_dates=recovery_dates,
+                compatibility=source_compatibility,
+            )
+        )
     if source_evaluation is not None:
         payload["source_evaluation_manifest"] = {
             "path": str(source_evaluation),
