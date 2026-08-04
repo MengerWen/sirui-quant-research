@@ -412,14 +412,23 @@ def _validate_day_artifacts(
     source_root: Path,
     day: str,
     require_regular_source: bool,
+    allowed_resolved_roots: Sequence[Path] | None = None,
 ) -> tuple[dict[str, object], dict[str, object]]:
     paths = _day_paths(source_root, day)
+    allowed_roots = tuple(
+        value.expanduser().resolve()
+        for value in (allowed_resolved_roots or (source_root,))
+    )
     for name, path in paths.items():
         if not path.is_file():
             raise FileNotFoundError(f"missing {name} for {day}: {path}")
         if require_regular_source and path.is_symlink():
             raise ValueError(f"recovery artifact must be a regular file: {path}")
-        if source_root not in path.resolve().parents:
+        resolved = path.resolve()
+        if not any(
+            root == resolved or root in resolved.parents
+            for root in allowed_roots
+        ):
             raise ValueError(f"source artifact escapes declared root: {path}")
     telemetry = _load(paths["panel_telemetry"])
     availability_manifest = _load(paths["availability_manifest"])
@@ -545,6 +554,7 @@ def _validate_day_artifacts(
         }
         declarations[name] = {
             "source_path": str(path),
+            "resolved_source_path": str(path.resolve()),
             "sha256": _sha256(path),
             "bytes": path.stat().st_size,
             "rows": (
@@ -903,6 +913,95 @@ def _validated_completed_interval_source(
     }
 
 
+def _validated_completed_source_backing_roots(
+    *,
+    source: Path,
+    continuation: Path,
+    source_dates: Sequence[str],
+    business_revision: str,
+    require_durable_source: bool = True,
+) -> tuple[tuple[Path, ...], dict[str, object]]:
+    """Bind the completed source's own immutable seed links."""
+
+    seed_path = continuation / "PANEL_SEED_IMPORT.json"
+    seed = _load(seed_path)
+    artifacts = seed.get("artifacts")
+    backing = Path(str(seed.get("source_output_root", ""))).resolve()
+    declared_dates = tuple(map(str, seed.get("reused_dates", ())))
+    if (
+        seed.get("schema_version") != "intraday-interval-panel-seed-import-v1"
+        or seed.get("status") != "complete"
+        or seed.get("business_revision") != business_revision
+        or seed.get("source_artifacts_immutable") is not True
+        or not isinstance(artifacts, list)
+        or seed.get("reused_date_count") != len(artifacts)
+        or len(declared_dates) != len(artifacts)
+        or declared_dates != tuple(sorted(set(declared_dates)))
+        or not backing.is_dir()
+        or (
+            require_durable_source
+            and "/home/wenjie/hdd-store/outputs/" not in backing.as_posix()
+        )
+        or backing == source
+        or backing in source.parents
+        or source in backing.parents
+    ):
+        raise ValueError("completed source backing seed identity mismatch")
+    by_date = {
+        str(entry.get("date")): entry
+        for entry in artifacts
+        if isinstance(entry, Mapping)
+    }
+    if len(by_date) != len(artifacts):
+        raise ValueError("completed source backing dates are duplicated")
+    observed_link_dates: list[str] = []
+    for day in map(str, source_dates):
+        paths = _day_paths(source, day)
+        flags = {path.is_symlink() for path in paths.values()}
+        if flags == {False}:
+            if day in by_date:
+                raise ValueError("regular source date is declared as imported")
+            continue
+        if flags != {True} or day not in by_date:
+            raise ValueError(f"partial or undeclared completed-source links: {day}")
+        observed_link_dates.append(day)
+        entry = by_date[day]
+        files = entry.get("files")
+        if not isinstance(files, Mapping) or set(files) != set(paths):
+            raise ValueError(f"completed-source file inventory mismatch: {day}")
+        for name, logical_path in paths.items():
+            declaration = files[name]
+            if not isinstance(declaration, Mapping):
+                raise ValueError(f"completed-source declaration invalid: {day}")
+            source_path = Path(str(declaration.get("source_path", ""))).resolve()
+            target_path = Path(str(declaration.get("target_path", ""))).resolve()
+            if (
+                Path(str(declaration.get("target_path", ""))) != logical_path
+                or target_path != logical_path.resolve()
+                or source_path != logical_path.resolve()
+                or backing not in source_path.parents
+                or declaration.get("source_sha256") != _sha256(source_path)
+                or declaration.get("source_bytes") != source_path.stat().st_size
+            ):
+                raise ValueError(f"completed-source backing changed: {day} {name}")
+    if tuple(observed_link_dates) != declared_dates:
+        raise ValueError("completed-source backing date set mismatch")
+    return (source, backing), {
+        "schema_version": "completed-source-backing-lineage-v1",
+        "panel_seed_import": {
+            "path": str(seed_path),
+            "sha256": _sha256(seed_path),
+            "bytes": seed_path.stat().st_size,
+        },
+        "logical_source_root": str(source),
+        "backing_source_roots": [str(backing)],
+        "backing_date_count": len(declared_dates),
+        "backing_dates": list(declared_dates),
+        "backing_dates_sha256": _date_set_sha256(declared_dates),
+        "source_artifacts_immutable": True,
+    }
+
+
 def import_seed(
     *,
     source_output_root: str | Path,
@@ -943,6 +1042,8 @@ def import_seed(
     recovery_lineage: dict[str, object] | None = None
     recovery_dates: tuple[str, ...] = ()
     recovery_artifacts: list[dict[str, object]] = []
+    source_allowed_roots: tuple[Path, ...] = ()
+    source_backing_provenance: dict[str, object] | None = None
     if prior_failed_panel_run_root is None:
         source = primary_source
         source_evaluation = (
@@ -1052,8 +1153,21 @@ def import_seed(
                 target_output_root=target,
                 contract=contract,
                 business_revision=business_revision,
+                require_durable_source=require_durable_recovery_source,
                 source_execution_revision=recovery_source_execution_revision,
                 target_execution_revision=target_execution_revision,
+            )
+        )
+        source_allowed_roots, source_backing_provenance = (
+            _validated_completed_source_backing_roots(
+                source=source,
+                continuation=(
+                    Path(source_continuation_root).expanduser().resolve()
+                    if source_continuation_root is not None
+                    else source.parent / "continuations" / source.parent.name
+                ),
+                source_dates=source_dates,
+                business_revision=business_revision,
                 require_durable_source=require_durable_recovery_source,
             )
         )
@@ -1062,12 +1176,27 @@ def import_seed(
                 source_root=source,
                 day=day,
                 require_regular_source=False,
+                allowed_resolved_roots=source_allowed_roots,
             )
             if source_compatibility is None:
                 source_compatibility = compatibility
             elif compatibility != source_compatibility:
                 raise ValueError(f"source seed compatibility changed: {day}")
-            source_validated.append({"date": day, "files": files})
+            resolved_roots = {
+                root
+                for declaration in files.values()
+                for root in source_allowed_roots
+                if root in Path(str(declaration["resolved_source_path"])).parents
+            }
+            if len(resolved_roots) != 1:
+                raise ValueError(f"source date spans undeclared backing roots: {day}")
+            source_validated.append(
+                {
+                    "date": day,
+                    "files": files,
+                    "declared_source_root": str(next(iter(resolved_roots))),
+                }
+            )
         if source_compatibility != recovery_compatibility:
             raise ValueError("source and recovery seed compatibility contracts differ")
         seed_mode = "accepted_source_and_verified_recovery_seed"
@@ -1110,7 +1239,12 @@ def import_seed(
     (staged_labels / "shards").mkdir(parents=True)
     artifacts: list[dict[str, object]] = []
     combined = [
-        ("source_seed", source, entry) for entry in source_validated
+        (
+            "source_seed",
+            Path(str(entry.get("declared_source_root", source))),
+            entry,
+        )
+        for entry in source_validated
     ]
     if recovery_lineage is not None:
         recovery_output = Path(str(recovery_lineage["source_output_root"]))
@@ -1127,6 +1261,7 @@ def import_seed(
             entry: dict[str, object] = {
                 "date": day,
                 "category": category,
+                "source_root": str(declared_root.resolve()),
                 "files": {},
             }
             for name, declaration in validated["files"].items():
@@ -1215,6 +1350,8 @@ def import_seed(
         payload["prior_failed_panel_retry"] = retry_provenance
     if completed_source_provenance is not None:
         payload["completed_interval_source"] = completed_source_provenance
+    if source_backing_provenance is not None:
+        payload["completed_source_backing_lineage"] = source_backing_provenance
     if recovery_lineage is not None:
         payload["recovery_lineage"] = recovery_lineage
     if source_seed_start is not None and suffix is not None:

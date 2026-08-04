@@ -611,11 +611,7 @@ counts = module.validate_panel_resume_summary(
     skipped_dates=skipped,
 )
 for entry in seed["artifacts"]:
-    declared_root = (
-        Path(seed["source_output_root"])
-        if entry["category"] == "source_seed"
-        else Path(seed["recovery_lineage"]["source_output_root"])
-    ).resolve()
+    declared_root = Path(entry["source_root"]).resolve()
     for declaration in entry["files"].values():
         source_path = Path(declaration["source_path"])
         if (
@@ -642,6 +638,10 @@ for path_key, sha_key in (
     source_path = Path(guard[path_key])
     if module._sha256(source_path) != guard[sha_key]:
         raise SystemExit(f"recovery guard source changed: {source_path}")
+backing = seed["completed_source_backing_lineage"]["panel_seed_import"]
+backing_path = Path(backing["path"])
+if module._sha256(backing_path) != backing["sha256"]:
+    raise SystemExit(f"completed source backing lineage changed: {backing_path}")
 payload = {
     "schema_version": "intraday-history-backfill-panel-resume-validation-v1",
     "status": "complete",

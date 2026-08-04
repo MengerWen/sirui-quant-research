@@ -352,3 +352,72 @@ def test_resume_integration_is_131_plus_232_plus_one_without_l2_recompute(
     assert counts["skipped"] == 363
     assert counts["failed"] == 0
     assert counts["unified_total_date_count"] == 364
+
+
+def test_completed_source_links_require_its_bound_backing_manifest(tmp_path):
+    module = _module()
+    source = tmp_path / "completed" / "algobench"
+    backing = tmp_path / "backing" / "algobench"
+    continuation = tmp_path / "completed" / "continuations" / "completed"
+    day = "2026-01-05"
+    files = {}
+    for name, logical in module._day_paths(source, day).items():
+        actual = module._day_paths(backing, day)[name]
+        actual.parent.mkdir(parents=True, exist_ok=True)
+        actual.write_bytes(f"{day} {name}\n".encode())
+        logical.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            logical.symlink_to(actual)
+        except OSError as exc:
+            pytest.skip(f"file symlinks are unavailable: {exc}")
+        files[name] = {
+            "source_path": str(actual.resolve()),
+            "source_sha256": module._sha256(actual),
+            "source_bytes": actual.stat().st_size,
+            "target_path": str(logical),
+            "target_is_symlink": True,
+        }
+    _write_json(
+        continuation / "PANEL_SEED_IMPORT.json",
+        {
+            "schema_version": "intraday-interval-panel-seed-import-v1",
+            "status": "complete",
+            "business_revision": BUSINESS,
+            "source_output_root": str(backing.resolve()),
+            "source_artifacts_immutable": True,
+            "reused_date_count": 1,
+            "reused_dates": [day],
+            "artifacts": [{"date": day, "files": files}],
+        },
+    )
+    roots, provenance = module._validated_completed_source_backing_roots(
+        source=source.resolve(),
+        continuation=continuation.resolve(),
+        source_dates=(day,),
+        business_revision=BUSINESS,
+        require_durable_source=False,
+    )
+    assert roots == (source.resolve(), backing.resolve())
+    assert provenance["backing_date_count"] == 1
+    files["panel"]["source_sha256"] = "0" * 64
+    _write_json(
+        continuation / "PANEL_SEED_IMPORT.json",
+        {
+            "schema_version": "intraday-interval-panel-seed-import-v1",
+            "status": "complete",
+            "business_revision": BUSINESS,
+            "source_output_root": str(backing.resolve()),
+            "source_artifacts_immutable": True,
+            "reused_date_count": 1,
+            "reused_dates": [day],
+            "artifacts": [{"date": day, "files": files}],
+        },
+    )
+    with pytest.raises(ValueError, match="backing changed"):
+        module._validated_completed_source_backing_roots(
+            source=source.resolve(),
+            continuation=continuation.resolve(),
+            source_dates=(day,),
+            business_revision=BUSINESS,
+            require_durable_source=False,
+        )
