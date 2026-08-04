@@ -75,3 +75,46 @@ def test_label_revision_guard_runs_only_after_daily_manifest_load():
     assert label_block.index("manifest = _load_json(manifest_path)") < (
         label_block.index("_label_code_revision_matches(")
     )
+
+
+def test_evaluation_provenance_requires_exact_label_compatibility_contract():
+    module = _module()
+    business = "a" * 40
+    execution = "b" * 40
+    provenance = {
+        "business_revision": business,
+        "execution_revision": execution,
+        "semantic_diff_status": "empty_for_business_path",
+        "algobench_src_diff_empty": True,
+        "algobench_src_control_only_allowlist": list(
+            module.EVALUATION_CONTROL_ONLY_ALLOWLIST
+        ),
+        "algobench_src_control_only_diff_paths": list(
+            module.EVALUATION_CONTROL_ONLY_DIFF_PATHS
+        ),
+        "intraday_label_input_compatibility": dict(
+            module.INTRADAY_LABEL_INPUT_COMPATIBILITY
+        ),
+    }
+    assert module._evaluation_revision_provenance_matches(
+        provenance,
+        business_revision=business,
+        execution_revision=execution,
+    )
+    for mutation in ("missing_label_path", "wrong_blob", "extra_path"):
+        candidate = json.loads(json.dumps(provenance))
+        if mutation == "missing_label_path":
+            candidate["algobench_src_control_only_diff_paths"].pop()
+        elif mutation == "wrong_blob":
+            candidate["intraday_label_input_compatibility"][
+                "execution_blob"
+            ] = "0" * 40
+        else:
+            candidate["algobench_src_control_only_diff_paths"].append(
+                "因子/algobench/src/algobench/unapproved.py"
+            )
+        assert not module._evaluation_revision_provenance_matches(
+            candidate,
+            business_revision=business,
+            execution_revision=execution,
+        )

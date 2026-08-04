@@ -62,6 +62,20 @@ VALIDATION_CONTROL_PATHS = frozenset(
         "因子/algobench/tests/test_validate_intraday_study_outputs.py",
     }
 )
+EVALUATION_CONTROL_ONLY_ALLOWLIST = [
+    "因子/algobench/src/algobench/formal_quote_tick_daily_validation.py",
+    "因子/algobench/src/algobench/formal_quote_tick_evidence.py",
+]
+EVALUATION_CONTROL_ONLY_DIFF_PATHS = [
+    *EVALUATION_CONTROL_ONLY_ALLOWLIST,
+    "因子/algobench/src/algobench/intraday_labels.py",
+]
+INTRADAY_LABEL_INPUT_COMPATIBILITY = {
+    "business_blob": "dac19d66cc85096d40682261b6ccb23b8db99099",
+    "execution_blob": "31a46d2c182af788207d0f7595e9a4d17d905756",
+    "path": "因子/algobench/src/algobench/intraday_labels.py",
+    "status": "passed",
+}
 
 
 def file_sha256(path: str | Path) -> str:
@@ -169,6 +183,30 @@ def _label_code_revision_matches(
             == file_sha256(manifest_path)
         )
     return manifest.get("code_revision") == intraday_label_code_revision()
+
+
+def _evaluation_revision_provenance_matches(
+    provenance: object,
+    *,
+    business_revision: str,
+    execution_revision: str,
+) -> bool:
+    if not isinstance(provenance, Mapping):
+        return False
+    compatibility = provenance.get("intraday_label_input_compatibility")
+    return bool(
+        provenance.get("business_revision") == business_revision
+        and provenance.get("execution_revision") == execution_revision
+        and provenance.get("semantic_diff_status")
+        == "empty_for_business_path"
+        and provenance.get("algobench_src_diff_empty") is True
+        and provenance.get("algobench_src_control_only_allowlist")
+        == EVALUATION_CONTROL_ONLY_ALLOWLIST
+        and provenance.get("algobench_src_control_only_diff_paths")
+        == EVALUATION_CONTROL_ONLY_DIFF_PATHS
+        and isinstance(compatibility, Mapping)
+        and dict(compatibility) == INTRADAY_LABEL_INPUT_COMPATIBILITY
+    )
 
 
 def _load_json(path: Path) -> dict[str, object]:
@@ -506,24 +544,10 @@ def validate_outputs(
         != expected_dates
         or (
             interval is not None
-            and (
-                not isinstance(evaluation_provenance, Mapping)
-                or evaluation_provenance.get("business_revision") != revision
-                or evaluation_provenance.get("execution_revision")
-                != artifact_execution_revision
-                or evaluation_provenance.get("semantic_diff_status")
-                != "empty_for_business_path"
-                or evaluation_provenance.get("algobench_src_diff_empty")
-                is not True
-                or evaluation_provenance.get(
-                    "algobench_src_control_only_diff_paths"
-                )
-                != [
-                    "因子/algobench/src/algobench/"
-                    "formal_quote_tick_daily_validation.py",
-                    "因子/algobench/src/algobench/"
-                    "formal_quote_tick_evidence.py",
-                ]
+            and not _evaluation_revision_provenance_matches(
+                evaluation_provenance,
+                business_revision=revision,
+                execution_revision=artifact_execution_revision,
             )
         )
     ):
