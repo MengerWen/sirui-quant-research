@@ -398,7 +398,8 @@ def test_completed_source_links_require_its_bound_backing_manifest(tmp_path):
         require_durable_source=False,
     )
     assert roots == (source.resolve(), backing.resolve())
-    assert provenance["backing_date_count"] == 1
+    assert provenance["lineage_depth"] == 1
+    assert provenance["levels"][0]["backing_date_count"] == 1
     files["panel"]["source_sha256"] = "0" * 64
     _write_json(
         continuation / "PANEL_SEED_IMPORT.json",

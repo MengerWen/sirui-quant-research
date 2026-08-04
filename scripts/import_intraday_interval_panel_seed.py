@@ -921,83 +921,129 @@ def _validated_completed_source_backing_roots(
     business_revision: str,
     require_durable_source: bool = True,
 ) -> tuple[tuple[Path, ...], dict[str, object]]:
-    """Bind the completed source's own immutable seed links."""
+    """Recursively bind the completed source's immutable seed chain."""
 
-    seed_path = continuation / "PANEL_SEED_IMPORT.json"
-    seed = _load(seed_path)
-    artifacts = seed.get("artifacts")
-    backing = Path(str(seed.get("source_output_root", ""))).resolve()
-    declared_dates = tuple(map(str, seed.get("reused_dates", ())))
-    if (
-        seed.get("schema_version") != "intraday-interval-panel-seed-import-v1"
-        or seed.get("status") != "complete"
-        or seed.get("business_revision") != business_revision
-        or seed.get("source_artifacts_immutable") is not True
-        or not isinstance(artifacts, list)
-        or seed.get("reused_date_count") != len(artifacts)
-        or len(declared_dates) != len(artifacts)
-        or declared_dates != tuple(sorted(set(declared_dates)))
-        or not backing.is_dir()
-        or (
-            require_durable_source
-            and "/home/wenjie/hdd-store/outputs/" not in backing.as_posix()
+    allowed: list[Path] = [source.expanduser().absolute()]
+    levels: list[dict[str, object]] = []
+
+    def validate_level(
+        logical_root: Path,
+        level_continuation: Path,
+        dates: Sequence[str],
+    ) -> None:
+        seed_path = level_continuation / "PANEL_SEED_IMPORT.json"
+        seed = _load(seed_path)
+        artifacts = seed.get("artifacts")
+        backing = Path(str(seed.get("source_output_root", ""))).expanduser().absolute()
+        declared_dates = tuple(map(str, seed.get("reused_dates", ())))
+        if (
+            seed.get("schema_version") != "intraday-interval-panel-seed-import-v1"
+            or seed.get("status") != "complete"
+            or seed.get("business_revision") != business_revision
+            or seed.get("source_artifacts_immutable") is not True
+            or not isinstance(artifacts, list)
+            or seed.get("reused_date_count") != len(artifacts)
+            or len(declared_dates) != len(artifacts)
+            or declared_dates != tuple(sorted(set(declared_dates)))
+            or not backing.is_dir()
+            or (
+                require_durable_source
+                and "/home/wenjie/hdd-store/outputs/" not in backing.as_posix()
+            )
+            or backing in allowed
+            or any(
+                backing in value.parents or value in backing.parents
+                for value in allowed
+            )
+        ):
+            raise ValueError("completed source backing seed identity mismatch")
+        by_date = {
+            str(entry.get("date")): entry
+            for entry in artifacts
+            if isinstance(entry, Mapping)
+        }
+        if len(by_date) != len(artifacts):
+            raise ValueError("completed source backing dates are duplicated")
+        observed_link_dates: list[str] = []
+        for day in map(str, dates):
+            paths = _day_paths(logical_root, day)
+            flags = {path.is_symlink() for path in paths.values()}
+            if flags == {False}:
+                if day in by_date:
+                    raise ValueError("regular source date is declared as imported")
+                continue
+            if flags != {True} or day not in by_date:
+                raise ValueError(
+                    f"partial or undeclared completed-source links: {day}"
+                )
+            observed_link_dates.append(day)
+            entry = by_date[day]
+            files = entry.get("files")
+            if not isinstance(files, Mapping) or set(files) != set(paths):
+                raise ValueError(
+                    f"completed-source file inventory mismatch: {day}"
+                )
+            for name, logical_path in paths.items():
+                declaration = files[name]
+                if not isinstance(declaration, Mapping):
+                    raise ValueError(
+                        f"completed-source declaration invalid: {day}"
+                    )
+                declared_source = Path(
+                    str(declaration.get("source_path", ""))
+                ).expanduser().absolute()
+                declared_target = Path(
+                    str(declaration.get("target_path", ""))
+                ).expanduser().absolute()
+                raw_target = Path(os.readlink(logical_path)).expanduser().absolute()
+                if (
+                    declared_target != logical_path.absolute()
+                    or raw_target != declared_source
+                    or backing not in declared_source.parents
+                    or declaration.get("source_sha256")
+                    != _sha256(declared_source)
+                    or declaration.get("source_bytes")
+                    != declared_source.stat().st_size
+                ):
+                    raise ValueError(
+                        f"completed-source backing changed: {day} {name}"
+                    )
+        if tuple(observed_link_dates) != declared_dates:
+            raise ValueError("completed-source backing date set mismatch")
+        allowed.append(backing)
+        levels.append(
+            {
+                "logical_source_root": str(logical_root),
+                "backing_source_root": str(backing),
+                "panel_seed_import": {
+                    "path": str(seed_path),
+                    "sha256": _sha256(seed_path),
+                    "bytes": seed_path.stat().st_size,
+                },
+                "backing_date_count": len(declared_dates),
+                "backing_dates": list(declared_dates),
+                "backing_dates_sha256": _date_set_sha256(declared_dates),
+            }
         )
-        or backing == source
-        or backing in source.parents
-        or source in backing.parents
-    ):
-        raise ValueError("completed source backing seed identity mismatch")
-    by_date = {
-        str(entry.get("date")): entry
-        for entry in artifacts
-        if isinstance(entry, Mapping)
-    }
-    if len(by_date) != len(artifacts):
-        raise ValueError("completed source backing dates are duplicated")
-    observed_link_dates: list[str] = []
-    for day in map(str, source_dates):
-        paths = _day_paths(source, day)
-        flags = {path.is_symlink() for path in paths.values()}
-        if flags == {False}:
-            if day in by_date:
-                raise ValueError("regular source date is declared as imported")
-            continue
-        if flags != {True} or day not in by_date:
-            raise ValueError(f"partial or undeclared completed-source links: {day}")
-        observed_link_dates.append(day)
-        entry = by_date[day]
-        files = entry.get("files")
-        if not isinstance(files, Mapping) or set(files) != set(paths):
-            raise ValueError(f"completed-source file inventory mismatch: {day}")
-        for name, logical_path in paths.items():
-            declaration = files[name]
-            if not isinstance(declaration, Mapping):
-                raise ValueError(f"completed-source declaration invalid: {day}")
-            source_path = Path(str(declaration.get("source_path", ""))).resolve()
-            target_path = Path(str(declaration.get("target_path", ""))).resolve()
-            if (
-                Path(str(declaration.get("target_path", ""))) != logical_path
-                or target_path != logical_path.resolve()
-                or source_path != logical_path.resolve()
-                or backing not in source_path.parents
-                or declaration.get("source_sha256") != _sha256(source_path)
-                or declaration.get("source_bytes") != source_path.stat().st_size
-            ):
-                raise ValueError(f"completed-source backing changed: {day} {name}")
-    if tuple(observed_link_dates) != declared_dates:
-        raise ValueError("completed-source backing date set mismatch")
-    return (source, backing), {
+        if any(
+            path.is_symlink()
+            for day in declared_dates
+            for path in _day_paths(backing, day).values()
+        ):
+            backing_run = backing.parent
+            validate_level(
+                backing,
+                backing_run / "continuations" / backing_run.name,
+                declared_dates,
+            )
+
+    validate_level(source.absolute(), continuation.absolute(), source_dates)
+    return tuple(allowed), {
         "schema_version": "completed-source-backing-lineage-v1",
-        "panel_seed_import": {
-            "path": str(seed_path),
-            "sha256": _sha256(seed_path),
-            "bytes": seed_path.stat().st_size,
-        },
-        "logical_source_root": str(source),
-        "backing_source_roots": [str(backing)],
-        "backing_date_count": len(declared_dates),
-        "backing_dates": list(declared_dates),
-        "backing_dates_sha256": _date_set_sha256(declared_dates),
+        "logical_source_root": str(source.absolute()),
+        "backing_source_roots": [str(value) for value in allowed[1:]],
+        "lineage_depth": len(levels),
+        "levels": levels,
         "source_artifacts_immutable": True,
     }
 

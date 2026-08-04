@@ -638,10 +638,11 @@ for path_key, sha_key in (
     source_path = Path(guard[path_key])
     if module._sha256(source_path) != guard[sha_key]:
         raise SystemExit(f"recovery guard source changed: {source_path}")
-backing = seed["completed_source_backing_lineage"]["panel_seed_import"]
-backing_path = Path(backing["path"])
-if module._sha256(backing_path) != backing["sha256"]:
-    raise SystemExit(f"completed source backing lineage changed: {backing_path}")
+for level in seed["completed_source_backing_lineage"]["levels"]:
+    backing = level["panel_seed_import"]
+    backing_path = Path(backing["path"])
+    if module._sha256(backing_path) != backing["sha256"]:
+        raise SystemExit(f"completed source backing lineage changed: {backing_path}")
 payload = {
     "schema_version": "intraday-history-backfill-panel-resume-validation-v1",
     "status": "complete",
