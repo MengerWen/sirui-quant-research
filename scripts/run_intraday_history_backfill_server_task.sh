@@ -14,6 +14,8 @@ CONTINUATION_ROOT=""
 LOCAL_ROOT=""
 SOURCE_OUTPUT_ROOT=""
 SOURCE_CONTINUATION_ROOT=""
+RECOVERY_RUN_ROOT=""
+RECOVERY_SOURCE_EXECUTION_REVISION=""
 SOURCE_RUNTIME_HANDOFF_ROOT=""
 SOURCE_CALIBRATION_OUTPUT_ROOT=""
 SOURCE_CALIBRATION_RUN_ID=""
@@ -22,6 +24,7 @@ REQUESTED_START=""
 REQUESTED_END=""
 SOURCE_SEED_START=""
 EXPECTED_SOURCE_DATE_COUNT=""
+EXPECTED_RECOVERY_DATE_COUNT=""
 VALIDATE_ONLY=0
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
@@ -33,6 +36,9 @@ while [[ "$#" -gt 0 ]]; do
     --local-root) LOCAL_ROOT="$2"; shift 2 ;;
     --source-output-root) SOURCE_OUTPUT_ROOT="$2"; shift 2 ;;
     --source-continuation-root) SOURCE_CONTINUATION_ROOT="$2"; shift 2 ;;
+    --recovery-run-root) RECOVERY_RUN_ROOT="$2"; shift 2 ;;
+    --recovery-source-execution-revision)
+      RECOVERY_SOURCE_EXECUTION_REVISION="$2"; shift 2 ;;
     --source-runtime-handoff-root)
       SOURCE_RUNTIME_HANDOFF_ROOT="$2"; shift 2 ;;
     --source-calibration-output-root)
@@ -46,6 +52,8 @@ while [[ "$#" -gt 0 ]]; do
     --source-seed-start) SOURCE_SEED_START="$2"; shift 2 ;;
     --expected-source-date-count)
       EXPECTED_SOURCE_DATE_COUNT="$2"; shift 2 ;;
+    --expected-recovery-date-count)
+      EXPECTED_RECOVERY_DATE_COUNT="$2"; shift 2 ;;
     --validate-only) VALIDATE_ONLY=1; shift ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -53,14 +61,20 @@ done
 
 for name in BUSINESS_REVISION EXECUTION_REVISION RUN_ID RUN_ROOT \
   CONTINUATION_ROOT LOCAL_ROOT SOURCE_OUTPUT_ROOT \
-  SOURCE_CONTINUATION_ROOT SOURCE_RUNTIME_HANDOFF_ROOT \
+  SOURCE_CONTINUATION_ROOT RECOVERY_RUN_ROOT \
+  RECOVERY_SOURCE_EXECUTION_REVISION SOURCE_RUNTIME_HANDOFF_ROOT \
   SOURCE_CALIBRATION_OUTPUT_ROOT SOURCE_CALIBRATION_RUN_ID \
   SOURCE_CALIBRATION_REVISION REQUESTED_START REQUESTED_END \
-  SOURCE_SEED_START EXPECTED_SOURCE_DATE_COUNT; do
+  SOURCE_SEED_START EXPECTED_SOURCE_DATE_COUNT \
+  EXPECTED_RECOVERY_DATE_COUNT; do
   [[ -n "${!name}" ]] || { printf 'required argument missing: %s\n' "$name" >&2; exit 2; }
 done
 
 EXPECTED_BUSINESS_REVISION="a429f9f99b2e5a1475ea39d9529f64003461b423"
+EXPECTED_RECOVERY_RUN_ID="open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c"
+EXPECTED_RECOVERY_EXECUTION_REVISION="405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+EXPECTED_BUSINESS_BLOB="dac19d66cc85096d40682261b6ccb23b8db99099"
+EXPECTED_EXECUTION_BLOB="31a46d2c182af788207d0f7595e9a4d17d905756"
 EXPECTED_SOURCE_CONTRACT_SHA256="fba67c067a224a0e385981f241cc51c5cc8af0a68c2b291ac385c86a1c5d5579"
 EXPECTED_SOURCE_PANEL_SHA256="3110ce7e232bd5001c56e78c864a8932808933d89c392abc8165b9d601a08559"
 EXPECTED_SOURCE_EVALUATION_SHA256="ad80adf9de5be66ceb39692a60a134eccbcf0d026af46621aa2975add96699b7"
@@ -119,18 +133,23 @@ trap 'rm -f -- "$SOURCE_VERIFY_TMP"' EXIT
 [[ "$REQUESTED_END" = "2026-07-31" ]]
 [[ "$SOURCE_SEED_START" = "2026-01-05" ]]
 [[ "$EXPECTED_SOURCE_DATE_COUNT" = "131" ]]
+[[ "$EXPECTED_RECOVERY_DATE_COUNT" = "232" ]]
+[[ "$(basename "$RECOVERY_RUN_ROOT")" = "$EXPECTED_RECOVERY_RUN_ID" ]]
+[[ "$RECOVERY_SOURCE_EXECUTION_REVISION" = "$EXPECTED_RECOVERY_EXECUTION_REVISION" ]]
 [[ "$CONTINUATION_ROOT" = "$RUN_ROOT/continuations/$RUN_ID" ]]
 [[ "$(git branch --show-current)" = main ]]
 [[ "$(git rev-parse HEAD)" = "$EXECUTION_REVISION" ]]
 [[ -z "$(git status --porcelain)" ]]
 for value in "$RUN_ROOT" "$CONTINUATION_ROOT" "$LOCAL_ROOT" \
   "$SOURCE_OUTPUT_ROOT" "$SOURCE_CONTINUATION_ROOT" \
-  "$SOURCE_RUNTIME_HANDOFF_ROOT" "$SOURCE_CALIBRATION_OUTPUT_ROOT"; do
+  "$RECOVERY_RUN_ROOT" "$SOURCE_RUNTIME_HANDOFF_ROOT" \
+  "$SOURCE_CALIBRATION_OUTPUT_ROOT"; do
   [[ "$value" = /* ]] || { printf 'task path is not absolute: %s\n' "$value" >&2; exit 2; }
 done
 python - "$RUN_ROOT" "$CONTINUATION_ROOT" "$LOCAL_ROOT" \
   "$SOURCE_OUTPUT_ROOT" "$SOURCE_CONTINUATION_ROOT" \
-  "$SOURCE_RUNTIME_HANDOFF_ROOT" "$SOURCE_CALIBRATION_OUTPUT_ROOT" <<'PY'
+  "$RECOVERY_RUN_ROOT" "$SOURCE_RUNTIME_HANDOFF_ROOT" \
+  "$SOURCE_CALIBRATION_OUTPUT_ROOT" <<'PY'
 from pathlib import Path
 import sys
 targets = [Path(value).resolve() for value in sys.argv[1:4]]
@@ -144,8 +163,13 @@ PY
 [[ ! -e "$LOCAL_ROOT" ]]
 [[ -d "$SOURCE_OUTPUT_ROOT" ]]
 [[ -d "$SOURCE_CONTINUATION_ROOT" ]]
+[[ -d "$RECOVERY_RUN_ROOT" ]]
 [[ -d "$SOURCE_RUNTIME_HANDOFF_ROOT" ]]
 [[ -d "$SOURCE_CALIBRATION_OUTPUT_ROOT" ]]
+git cat-file -e "$EXPECTED_BUSINESS_BLOB^{blob}"
+git cat-file -e "$EXPECTED_EXECUTION_BLOB^{blob}"
+[[ "$(git rev-parse "$BUSINESS_REVISION:因子/algobench/src/algobench/intraday_labels.py")" = "$EXPECTED_BUSINESS_BLOB" ]]
+[[ "$(git hash-object 因子/algobench/src/algobench/intraday_labels.py)" = "$EXPECTED_EXECUTION_BLOB" ]]
 
 SOURCE_CONTRACT="$SOURCE_CONTINUATION_ROOT/INTERVAL_CONTRACT.json"
 SOURCE_FINAL="$SOURCE_CONTINUATION_ROOT/INTRADAY_INTERVAL_RESUME_RESULT.json"
@@ -495,8 +519,27 @@ guarded panel_seed_import "$OUTPUT_ROOT" \
     --expected-source-panel-sha256 "$EXPECTED_SOURCE_PANEL_SHA256" \
     --expected-source-evaluation-sha256 "$EXPECTED_SOURCE_EVALUATION_SHA256" \
     --expected-source-formal-sha256 "$EXPECTED_SOURCE_FORMAL_SHA256" \
+    --recovery-run-root "$RECOVERY_RUN_ROOT" \
+    --recovery-source-execution-revision \
+      "$RECOVERY_SOURCE_EXECUTION_REVISION" \
+    --target-execution-revision "$EXECUTION_REVISION" \
+    --expected-recovery-date-count "$EXPECTED_RECOVERY_DATE_COUNT" \
     --json-output "$SEED_MANIFEST"
-jq -e '.seed_mode == "accepted_completed_interval_suffix_seed" and .reused_date_count == 131 and .source_position == "suffix"' \
+jq -e '
+  .seed_mode == "accepted_source_and_verified_recovery_seed" and
+  .source_seed_date_count == 131 and
+  .recovery_seed_date_count == 232 and
+  .newly_processed_prefix_date_count == 1 and
+  .prefix_total_date_count == 233 and
+  .unified_total_date_count == 364 and
+  .reused_date_count == 363 and
+  .source_position == "suffix" and
+  .recovery_lineage.source_execution_revision == "405cfc8c08a96b544e43badf3b5aec1ea1237bf3" and
+  .recovery_lineage.target_execution_revision == $execution and
+  .recovery_lineage.business_semantics_changed == false and
+  .recovery_lineage.parameter_recalibration == false and
+  .recovery_lineage.factor_selection == false
+' --arg execution "$EXECUTION_REVISION" \
   "$SEED_MANIFEST" >/dev/null
 
 guarded panel_labels "$OUTPUT_ROOT" \
@@ -546,33 +589,70 @@ summary = next(
 )
 prefix = tuple(contract["prefix_accepted_dates"])
 source = tuple(contract["source_seed_dates"])
+recovery = tuple(seed["recovery_seed_dates"])
+newly_processed = tuple(seed["newly_processed_prefix_dates"])
 panel_root = output_root / "panel_win0930_0933" / "shards"
-processed = tuple(day for day in contract["trading_dates"] if not (panel_root / f"date={day}.parquet").is_symlink())
-skipped = tuple(day for day in contract["trading_dates"] if (panel_root / f"date={day}.parquet").is_symlink())
+publication = module.validate_published_recovery_resume(
+    target_output_root=output_root,
+    prefix_dates=prefix,
+    source_dates=source,
+    recovery_dates=recovery,
+    newly_processed_dates=newly_processed,
+)
+processed = publication["processed_dates"]
+skipped = publication["skipped_dates"]
 counts = module.validate_panel_resume_summary(
     summary=summary,
     prefix_dates=prefix,
     source_dates=source,
+    recovery_dates=recovery,
+    newly_processed_dates=newly_processed,
     processed_dates=processed,
     skipped_dates=skipped,
 )
-for day in source:
-    if (panel_root / f"date={day}.parquet").resolve().parent.parent.parent != Path(seed["source_output_root"]).resolve():
-        raise SystemExit(f"source panel link changed: {day}")
 for entry in seed["artifacts"]:
+    declared_root = (
+        Path(seed["source_output_root"])
+        if entry["category"] == "source_seed"
+        else Path(seed["recovery_lineage"]["source_output_root"])
+    ).resolve()
     for declaration in entry["files"].values():
         source_path = Path(declaration["source_path"])
         if (
+            declared_root not in Path(declaration["target_path"]).resolve().parents
+            or
             source_path.stat().st_mtime_ns != declaration["source_mtime_ns"]
             or module._sha256(source_path) != declaration["source_sha256"]
         ):
             raise SystemExit(f"source seed artifact changed: {source_path}")
+lineage = seed["recovery_lineage"]
+for name in (
+    "failure_ledger", "scheduler_ledger", "source_identity",
+    "source_interval_contract", "failed_result",
+):
+    declaration = lineage[name]
+    source_path = Path(declaration["path"])
+    if module._sha256(source_path) != declaration["sha256"]:
+        raise SystemExit(f"recovery lineage source changed: {source_path}")
+guard = lineage["failed_panel_guard"]
+for path_key, sha_key in (
+    ("pointer_path", "pointer_sha256"),
+    ("manifest_path", "manifest_sha256"),
+):
+    source_path = Path(guard[path_key])
+    if module._sha256(source_path) != guard[sha_key]:
+        raise SystemExit(f"recovery guard source changed: {source_path}")
 payload = {
     "schema_version": "intraday-history-backfill-panel-resume-validation-v1",
     "status": "complete",
     **counts,
     "processed_dates": list(processed),
     "skipped_dates": list(skipped),
+    "source_seed_dates": list(source),
+    "recovery_seed_dates": list(recovery),
+    "newly_processed_prefix_dates": list(newly_processed),
+    "panel_seed_import_sha256": module._sha256(seed_path),
+    "recovery_dates_sha256": seed["recovery_lineage"]["recovery_dates_sha256"],
     "source_artifacts_unchanged": True,
 }
 target_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
@@ -605,6 +685,8 @@ guarded interval_report "$REPORT_ROOT" \
     --output-root "$OUTPUT_ROOT" \
     --report-root "$REPORT_ROOT" \
     --interval-contract "$INTERVAL_CONTRACT" \
+    --panel-seed-import "$SEED_MANIFEST" \
+    --panel-resume-validation "$PANEL_RESUME_VALIDATION" \
     --json-output "$INTERVAL_REPORT"
 jq -e '.factor_count == 165 and .period_row_count == 495 and .ranking_policy == "report_only_not_factor_selection_or_parameter_tuning"' \
   "$INTERVAL_REPORT" >/dev/null
@@ -616,6 +698,8 @@ guarded output_validation "$OUTPUT_ROOT" \
     --revision "$BUSINESS_REVISION" \
     --execution-revision "$EXECUTION_REVISION" \
     --interval-contract "$INTERVAL_CONTRACT" \
+    --panel-seed-import "$SEED_MANIFEST" \
+    --panel-resume-validation "$PANEL_RESUME_VALIDATION" \
     --json-output "$VALIDATION_RESULT"
 
 CONTROL_SCRIPT_SHA256="$(sha256sum scripts/formal_study_control.py | awk '{print $1}')"
@@ -662,6 +746,7 @@ jq -e '.status == "complete" and .expected == 165 and .generated == 165 and .exe
 
 python scripts/build_intraday_interval_stage_evidence.py \
   --history-backfill \
+  --panel-resume-validation "$PANEL_RESUME_VALIDATION" \
   --continuation-root "$CONTINUATION_ROOT" \
   --output-root "$OUTPUT_ROOT" \
   --business-revision "$BUSINESS_REVISION" \
@@ -729,6 +814,8 @@ python scripts/build_intraday_interval_result.py \
   --interval-contract "$INTERVAL_CONTRACT" \
   --business-revision "$BUSINESS_REVISION" \
   --execution-revision "$EXECUTION_REVISION" \
+  --panel-seed-import "$SEED_MANIFEST" \
+  --panel-resume-validation "$PANEL_RESUME_VALIDATION" \
   --panel-manifest "$PANEL_MANIFEST" \
   --evaluation-manifest "$EVALUATION_MANIFEST" \
   --validation-result "$VALIDATION_RESULT" \

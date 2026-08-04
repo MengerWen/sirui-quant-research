@@ -84,6 +84,8 @@ def validate_outputs(
     revision: str,
     execution_revision: str | None = None,
     interval_contract: str | Path | None = None,
+    panel_seed_import: str | Path | None = None,
+    panel_resume_validation: str | Path | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     checkout_revision = git_revision()
@@ -104,6 +106,63 @@ def validate_outputs(
     )
     if config.evaluation_ids != INTRADAY_ONLY_EVALUATIONS:
         raise ValueError("validation requires the intraday-only study")
+    recovery_contract: dict[str, object] | None = None
+    seeded_files: dict[str, Mapping[str, object]] = {}
+    if interval is not None and interval.get("requested_start") == "2025-01-02":
+        seed_path = Path(str(panel_seed_import or "")).resolve()
+        resume_path = Path(str(panel_resume_validation or "")).resolve()
+        if not seed_path.is_file() or not resume_path.is_file():
+            raise ValueError("panel recovery manifests are required")
+        seed = _load_json(seed_path)
+        resume = _load_json(resume_path)
+        lineage = seed.get("recovery_lineage")
+        if (
+            seed.get("source_seed_date_count") != 131
+            or seed.get("recovery_seed_date_count") != 232
+            or seed.get("newly_processed_prefix_date_count") != 1
+            or seed.get("prefix_total_date_count") != 233
+            or seed.get("unified_total_date_count") != 364
+            or resume.get("processed") != 1
+            or resume.get("skipped") != 363
+            or resume.get("failed") != 0
+            or resume.get("processed_dates") != ["2025-11-26"]
+            or not isinstance(lineage, Mapping)
+            or lineage.get("source_execution_revision")
+            != "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+            or lineage.get("target_execution_revision") != expected_checkout
+            or lineage.get("business_revision") != revision
+            or lineage.get("business_semantics_changed") is not False
+            or lineage.get("parameter_recalibration") is not False
+            or lineage.get("factor_selection") is not False
+        ):
+            raise ValueError("panel recovery validator contract mismatch")
+        artifacts = seed.get("artifacts")
+        if not isinstance(artifacts, list) or len(artifacts) != 363:
+            raise ValueError("panel recovery artifact inventory mismatch")
+        seeded_files = {
+            str(entry["date"]): entry["files"]
+            for entry in artifacts
+            if isinstance(entry, Mapping) and isinstance(entry.get("files"), Mapping)
+        }
+        if len(seeded_files) != 363:
+            raise ValueError("panel recovery artifact dates are duplicated")
+        recovery_contract = {
+            "source_seed_date_count": 131,
+            "recovery_seed_date_count": 232,
+            "newly_processed_prefix_date_count": 1,
+            "prefix_total_date_count": 233,
+            "unified_total_date_count": 364,
+            "processed": 1,
+            "skipped": 363,
+            "failed": 0,
+            "panel_seed_import": {
+                "path": str(seed_path), "sha256": file_sha256(seed_path)
+            },
+            "panel_resume_validation": {
+                "path": str(resume_path), "sha256": file_sha256(resume_path)
+            },
+            "recovery_lineage": lineage,
+        }
     specs = load_formal_evaluation_specs(config.evaluation_config)
     binding = specs.evaluation(INTRADAY_ONLY_EVALUATIONS[0])
     window = specs.factor_windows[binding.factor_window_id]
@@ -180,6 +239,14 @@ def validate_outputs(
         observed_factor_columns = tuple(
             column for column in schema.names if column in set(expected_columns)
         )
+        imported = seeded_files.get(day)
+        imported_label = imported.get("label_manifest") if imported else None
+        code_revision_matches = (
+            isinstance(imported_label, Mapping)
+            and imported_label.get("source_sha256") == file_sha256(manifest_path)
+        ) if imported is not None else (
+            manifest.get("code_revision") == intraday_label_code_revision()
+        )
         if (
             telemetry.get("status") != "success"
             or telemetry.get("date") != day
@@ -223,7 +290,7 @@ def validate_outputs(
             or manifest.get("label_family_id") != LABEL_FAMILY_ID
             or manifest.get("factor_window_id") != WINDOW_ID
             or manifest.get("label_spec_hash") != label.spec_hash
-            or manifest.get("code_revision") != intraday_label_code_revision()
+            or not code_revision_matches
             or manifest.get("parquet_sha256") != file_sha256(parquet_path)
         ):
             raise ValueError(f"intraday label hash mismatch: {day}")
@@ -337,7 +404,7 @@ def validate_outputs(
         is not False
     ):
         raise ValueError("calibration handoff comparison evidence mismatch")
-    return {
+    payload = {
         "schema_version": SCHEMA_VERSION,
         "status": "complete",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -421,6 +488,9 @@ def validate_outputs(
         },
         "forbidden_artifacts": {"count": 0, "paths": []},
     }
+    if recovery_contract is not None:
+        payload["panel_recovery_contract"] = recovery_contract
+    return payload
 
 
 def atomic_write_json(payload: Mapping[str, object], path: str | Path) -> Path:
@@ -442,6 +512,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--revision", required=True)
     parser.add_argument("--execution-revision")
     parser.add_argument("--interval-contract", type=Path)
+    parser.add_argument("--panel-seed-import", type=Path)
+    parser.add_argument("--panel-resume-validation", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -454,6 +526,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         revision=args.revision,
         execution_revision=args.execution_revision,
         interval_contract=args.interval_contract,
+        panel_seed_import=args.panel_seed_import,
+        panel_resume_validation=args.panel_resume_validation,
     )
     path = atomic_write_json(payload, args.json_output)
     print(

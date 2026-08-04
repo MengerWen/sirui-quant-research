@@ -66,6 +66,7 @@ def build(
     interval_contract: str | Path,
     declarations: Mapping[str, tuple[str | Path, str | Path]],
     stage_names: Sequence[str] = STAGES,
+    panel_resume_validation: str | Path | None = None,
 ) -> dict[str, object]:
     run = Path(continuation_root).expanduser().resolve()
     root = Path(output_root).expanduser().resolve()
@@ -91,7 +92,7 @@ def build(
                 "bytes": output.stat().st_size,
             },
         }
-    return {
+    payload = {
         "schema_version": (
             HISTORY_BACKFILL_SCHEMA_VERSION
             if tuple(stage_names) == HISTORY_BACKFILL_STAGES
@@ -108,6 +109,57 @@ def build(
         "interval_contract_sha256": _sha256(contract),
         "stages": stages,
     }
+    if tuple(stage_names) == HISTORY_BACKFILL_STAGES:
+        seed_path = Path(declarations["panel_seed_import"][1]).resolve()
+        seed = json.loads(seed_path.read_text(encoding="utf-8"))
+        resume_path = Path(str(panel_resume_validation or "")).resolve()
+        if not resume_path.is_file():
+            raise ValueError("panel resume validation is required for recovery")
+        resume = json.loads(resume_path.read_text(encoding="utf-8"))
+        lineage = seed.get("recovery_lineage")
+        if (
+            seed.get("schema_version") != "intraday-interval-panel-seed-import-v2"
+            or seed.get("source_seed_date_count") != 131
+            or seed.get("recovery_seed_date_count") != 232
+            or seed.get("newly_processed_prefix_date_count") != 1
+            or seed.get("prefix_total_date_count") != 233
+            or seed.get("unified_total_date_count") != 364
+            or not isinstance(lineage, Mapping)
+            or lineage.get("source_execution_revision")
+            != "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+            or lineage.get("target_execution_revision") != execution_revision
+            or lineage.get("business_revision") != business_revision
+            or lineage.get("business_semantics_changed") is not False
+            or lineage.get("parameter_recalibration") is not False
+            or lineage.get("factor_selection") is not False
+            or resume.get("processed") != 1
+            or resume.get("skipped") != 363
+            or resume.get("failed") != 0
+            or resume.get("source_seed_date_count") != 131
+            or resume.get("recovery_seed_date_count") != 232
+            or resume.get("newly_processed_prefix_date_count") != 1
+            or resume.get("prefix_total_date_count") != 233
+            or resume.get("unified_total_date_count") != 364
+        ):
+            raise ValueError("panel recovery stage contract mismatch")
+        payload["panel_recovery_contract"] = {
+            "source_seed_date_count": 131,
+            "recovery_seed_date_count": 232,
+            "newly_processed_prefix_date_count": 1,
+            "prefix_total_date_count": 233,
+            "unified_total_date_count": 364,
+            "processed": 1,
+            "skipped": 363,
+            "failed": 0,
+            "seed_import": {
+                "path": str(seed_path), "sha256": _sha256(seed_path)
+            },
+            "resume_validation": {
+                "path": str(resume_path), "sha256": _sha256(resume_path)
+            },
+            "recovery_lineage": lineage,
+        }
+    return payload
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -118,6 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--execution-revision", required=True)
     parser.add_argument("--interval-contract", type=Path, required=True)
     parser.add_argument("--history-backfill", action="store_true")
+    parser.add_argument("--panel-resume-validation", type=Path)
     for stage in tuple(dict.fromkeys((*STAGES, *HISTORY_BACKFILL_STAGES))):
         parser.add_argument(f"--{stage.replace('_', '-')}-guard", type=Path)
         parser.add_argument(f"--{stage.replace('_', '-')}-output", type=Path)
@@ -143,6 +196,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         interval_contract=args.interval_contract,
         declarations=declarations,
         stage_names=stage_names,
+        panel_resume_validation=args.panel_resume_validation,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

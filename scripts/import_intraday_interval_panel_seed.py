@@ -10,8 +10,13 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
-from typing import Mapping, Sequence
+from typing import Any, Mapping, Sequence
+import uuid
+
+import pandas as pd
+import pyarrow.parquet as pq
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -25,9 +30,51 @@ from algobench.formal_study import load_formal_study  # noqa: E402
 from intraday_interval_contract import load_interval_contract  # noqa: E402
 
 
-SCHEMA_VERSION = "intraday-interval-panel-seed-import-v1"
+SCHEMA_VERSION = "intraday-interval-panel-seed-import-v2"
 EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
 LABEL_FAMILY_ID = "intraday_vwap_0944_0945_from_0933_v1"
+RECOVERY_MISSING_DATE = "2025-11-26"
+RECOVERY_DATE_COUNT = 232
+PREFIX_DATE_COUNT = 233
+SOURCE_DATE_COUNT = 131
+UNIFIED_DATE_COUNT = 364
+RECOVERY_RUN_ID = (
+    "open3m_fixed_history_20250102_20260731_"
+    "20260803T093900Z_a429f9f9_405cfc8c"
+)
+RECOVERY_SOURCE_EXECUTION_REVISION = (
+    "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+)
+BUSINESS_COMPATIBILITY_BLOB = "dac19d66cc85096d40682261b6ccb23b8db99099"
+EXECUTION_COMPATIBILITY_BLOB = "31a46d2c182af788207d0f7595e9a4d17d905756"
+EXPECTED_FAILURE = {
+    "date": RECOVERY_MISSING_DATE,
+    "code": "000909",
+    "consumer": "intraday_label_intraday_vwap_0944_0945_from_0933_v1",
+    "exception_type": "AttributeError",
+    "exception_message": "Can only use .dt accessor with datetimelike values",
+}
+PANEL_FINGERPRINT_FIELDS = (
+    "date", "phase", "expected_codes_hash", "universe_version",
+    "universe_fingerprint", "engine_config_hash",
+    "pair_candidate_schema_version", "candidate_gate_config_hash",
+    "frozen_gate_bundle_hash", "pair_candidate_window_seconds",
+    "pair_candidate_window_events", "quantity_gate_fraction",
+    "limit_price_gate_ticks", "response_lookback_seconds",
+    "event_replay_mode", "response_execution_mode", "train_artifact_mode",
+    "train_artifact_schema", "train_artifact_approval_status",
+    "train_artifact_config_hash", "pair_scoring_mode",
+    "l2_data_time_upper_bound", "l2_table_parallelism",
+    "derived_bucket_count", "pair_sink_contract", "registry_hash",
+    "rendered_catalog_hash", "factor_window_id", "factor_window_token",
+    "factor_window_spec_hash", "scorer_registry_hash",
+    "historical_baseline_kinds", "formal_columns_hash",
+)
+LABEL_FINGERPRINT_FIELDS = (
+    "date", "label_family_id", "factor_window_id", "schema_version",
+    "label_spec_hash", "code_revision", "expected_codes_hash",
+    "expected_code_count", "query_data_time_upper_bound",
+)
 
 
 def validate_completed_suffix_dates(
@@ -63,6 +110,8 @@ def validate_panel_resume_summary(
     summary: str,
     prefix_dates: Sequence[str],
     source_dates: Sequence[str],
+    recovery_dates: Sequence[str] = (),
+    newly_processed_dates: Sequence[str] | None = None,
     processed_dates: Sequence[str],
     skipped_dates: Sequence[str],
 ) -> dict[str, int]:
@@ -76,17 +125,24 @@ def validate_panel_resume_summary(
     total, segments, processed, skipped, failed = (int(value) for value in match.groups())
     prefix = tuple(str(value) for value in prefix_dates)
     source = tuple(str(value) for value in source_dates)
+    recovery = tuple(str(value) for value in recovery_dates)
     processed_values = tuple(str(value) for value in processed_dates)
     skipped_values = tuple(str(value) for value in skipped_dates)
-    if processed_values != prefix or any(not value.startswith("2025-") for value in processed_values):
-        raise ValueError("panel processed dates do not equal the 2025 prefix")
-    if skipped_values != source or any(not value.startswith("2026-") for value in skipped_values):
-        raise ValueError("panel skipped dates do not equal the immutable source suffix")
+    expected_new = (
+        tuple(str(value) for value in newly_processed_dates)
+        if newly_processed_dates is not None
+        else prefix
+    )
+    if processed_values != expected_new:
+        raise ValueError("panel processed dates do not equal the recovery contract")
+    expected_skipped = tuple(sorted((*recovery, *source)))
+    if skipped_values != expected_skipped:
+        raise ValueError("panel skipped dates do not equal the seeded recovery contract")
     if (
         total != len(prefix) + len(source)
         or segments != 2
-        or processed != len(prefix)
-        or skipped != len(source)
+        or processed != len(expected_new)
+        or skipped != len(expected_skipped)
         or len(source) != 131
         or failed != 0
         or tuple(sorted((*processed_values, *skipped_values)))
@@ -98,7 +154,46 @@ def validate_panel_resume_summary(
         "skipped": skipped,
         "failed": failed,
         "segments": segments,
+        "source_seed_date_count": len(source),
+        "recovery_seed_date_count": len(recovery),
+        "newly_processed_prefix_date_count": len(expected_new),
+        "prefix_total_date_count": len(prefix),
+        "unified_total_date_count": total,
     }
+
+
+def validate_published_recovery_resume(
+    *,
+    target_output_root: str | Path,
+    prefix_dates: Sequence[str],
+    source_dates: Sequence[str],
+    recovery_dates: Sequence[str],
+    newly_processed_dates: Sequence[str],
+) -> dict[str, tuple[str, ...]]:
+    target = Path(target_output_root).expanduser().resolve()
+    prefix = tuple(map(str, prefix_dates))
+    source = tuple(map(str, source_dates))
+    recovery = tuple(map(str, recovery_dates))
+    newly = tuple(map(str, newly_processed_dates))
+    if (
+        len(prefix) != PREFIX_DATE_COUNT
+        or len(source) != SOURCE_DATE_COUNT
+        or len(recovery) != RECOVERY_DATE_COUNT
+        or newly != (RECOVERY_MISSING_DATE,)
+        or set(recovery).union(newly) != set(prefix)
+        or set(recovery).intersection(newly)
+    ):
+        raise ValueError("published recovery date contract mismatch")
+    seeded = tuple(sorted((*recovery, *source)))
+    for day in seeded:
+        paths = _day_paths(target, day)
+        if any(not path.is_symlink() for path in paths.values()):
+            raise ValueError(f"seeded date was recomputed or is incomplete: {day}")
+    for day in newly:
+        paths = _day_paths(target, day)
+        if any(not path.is_file() or path.is_symlink() for path in paths.values()):
+            raise ValueError(f"new recovery date is not fully materialized: {day}")
+    return {"processed_dates": newly, "skipped_dates": seeded}
 
 
 def _sha256(path: Path) -> str:
@@ -129,6 +224,505 @@ def availability_paths(root: Path, day: str) -> tuple[Path, Path]:
         day_root / "availability.parquet",
         day_root / "availability.manifest.json",
     )
+
+
+def _canonical_sha256(value: object) -> str:
+    return hashlib.sha256(
+        json.dumps(
+            value,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+
+
+def _codes_hash(values: Sequence[str]) -> str:
+    return hashlib.sha256("\n".join(values).encode("utf-8")).hexdigest()
+
+
+def _date_set_sha256(values: Sequence[str]) -> str:
+    return _canonical_sha256(sorted(map(str, values)))
+
+
+def _day_paths(root: Path, day: str) -> dict[str, Path]:
+    availability, availability_manifest = availability_paths(root, day)
+    panel = root / "panel_win0930_0933" / "shards"
+    labels = root / "intraday_labels" / LABEL_FAMILY_ID / "shards"
+    return {
+        "panel": panel / f"date={day}.parquet",
+        "panel_telemetry": panel / f"date={day}.telemetry.json",
+        "availability": availability,
+        "availability_manifest": availability_manifest,
+        "label": labels / f"date={day}.parquet",
+        "label_manifest": labels / f"date={day}.manifest.json",
+    }
+
+
+def _target_day_paths(root: Path, day: str) -> dict[str, Path]:
+    return _day_paths(root, day)
+
+
+def _validate_root_policy(
+    *,
+    recovery_run_root: Path,
+    target_output_root: Path,
+    require_durable_source: bool,
+) -> None:
+    source = recovery_run_root.expanduser().resolve()
+    target = target_output_root.expanduser().resolve()
+    if source == target or source in target.parents or target in source.parents:
+        raise ValueError("recovery source and target roots overlap")
+    lowered = source.as_posix().lower()
+    if any(value in lowered for value in ("/tmp/", "/scratch/", "hot-scratch")):
+        raise ValueError("hot scratch is forbidden as a recovery source")
+    if require_durable_source and not lowered.startswith(
+        "/home/wenjie/hdd-store/outputs/"
+    ):
+        raise ValueError("recovery source is not under the durable output root")
+
+
+def _validate_failure_ledger(path: Path) -> tuple[dict[str, object], str]:
+    digest = hashlib.sha256()
+    records: list[dict[str, object]] = []
+    with path.open("rb") as handle:
+        for raw in handle:
+            digest.update(raw)
+            if raw.strip():
+                value = json.loads(raw)
+                if not isinstance(value, dict):
+                    raise ValueError("failure ledger record is not an object")
+                records.append(value)
+    if len(records) != 1 or any(
+        records[0].get(key) != value for key, value in EXPECTED_FAILURE.items()
+    ):
+        raise ValueError("failure ledger is not the single approved failure")
+    return records[0], digest.hexdigest()
+
+
+def _validate_scheduler_ledger(
+    path: Path,
+    *,
+    prefix_dates: Sequence[str],
+    recovery_dates: Sequence[str],
+) -> dict[str, object]:
+    expected_prefix = tuple(map(str, prefix_dates))
+    expected_recovery = tuple(map(str, recovery_dates))
+    digest = hashlib.sha256()
+    date_status: dict[str, str] = {}
+    failed_tasks: list[dict[str, object]] = []
+    record_counts: dict[str, int] = {}
+    with path.open("rb") as handle:
+        for raw in handle:
+            digest.update(raw)
+            record = json.loads(raw)
+            kind = str(record.get("record_type", "other"))
+            record_counts[kind] = record_counts.get(kind, 0) + 1
+            if kind == "date":
+                day = str(record.get("date"))
+                if day in date_status:
+                    raise ValueError(f"duplicate scheduler date record: {day}")
+                date_status[day] = str(record.get("status"))
+            elif kind == "task" and record.get("status") in {
+                "failed", "dependency_failed", "skipped_dependency_failed"
+            }:
+                failed_tasks.append(
+                    {
+                        key: record.get(key)
+                        for key in ("date", "code", "consumer", "status")
+                    }
+                )
+    if tuple(sorted(date_status)) != expected_prefix:
+        raise ValueError("scheduler date set does not equal the 233-day prefix")
+    if any(date_status.get(day) != "done" for day in expected_recovery):
+        raise ValueError("a recovery date is not done in the scheduler ledger")
+    if {
+        day for day, status in date_status.items() if status != "done"
+    } != {RECOVERY_MISSING_DATE}:
+        raise ValueError("scheduler failed-date set is not exactly 2025-11-26")
+    if failed_tasks != [
+        {
+            "date": RECOVERY_MISSING_DATE,
+            "code": "000909",
+            "consumer": LABEL_FAMILY_ID,
+            "status": "failed",
+        }
+    ]:
+        raise ValueError("scheduler task failures do not match the approved event")
+    return {
+        "path": str(path),
+        "sha256": digest.hexdigest(),
+        "bytes": path.stat().st_size,
+        "record_counts": record_counts,
+        "date_status_counts": {
+            "done": sum(value == "done" for value in date_status.values()),
+            "failed": sum(value == "failed" for value in date_status.values()),
+        },
+        "failed_tasks": failed_tasks,
+    }
+
+
+def _artifact_dates(root: Path) -> set[str]:
+    dates: set[str] = set()
+    patterns = (
+        root / "panel_win0930_0933" / "shards",
+        root / "panel_win0930_0933" / "l2_availability",
+        root / "intraday_labels" / LABEL_FAMILY_ID / "shards",
+    )
+    expression = re.compile(r"date=(\d{4}-\d{2}-\d{2})")
+    for parent in patterns:
+        if not parent.exists():
+            continue
+        for path in parent.rglob("date=*"):
+            match = expression.search(path.as_posix())
+            if match:
+                dates.add(match.group(1))
+    return dates
+
+
+def validate_recovery_date_contract(
+    *, prefix_dates: Sequence[str], artifact_dates: Sequence[str]
+) -> tuple[str, ...]:
+    prefix = tuple(map(str, prefix_dates))
+    if len(prefix) != PREFIX_DATE_COUNT or prefix != tuple(sorted(set(prefix))):
+        raise ValueError("2025 prefix must contain exactly 233 ordered dates")
+    recovery = tuple(day for day in prefix if day != RECOVERY_MISSING_DATE)
+    observed = set(map(str, artifact_dates))
+    if len(recovery) != RECOVERY_DATE_COUNT or observed != set(recovery):
+        raise ValueError("recovery artifact date set has an extra or missing date")
+    return recovery
+
+
+def validate_recovery_revision_contract(
+    *,
+    business_revision: str,
+    source_execution_revision: str,
+    target_execution_revision: str,
+) -> None:
+    if business_revision != "a429f9f99b2e5a1475ea39d9529f64003461b423":
+        raise ValueError("recovery business revision mismatch")
+    if source_execution_revision != RECOVERY_SOURCE_EXECUTION_REVISION:
+        raise ValueError("recovery source execution revision mismatch")
+    if source_execution_revision == target_execution_revision:
+        raise ValueError("recovery must preserve a cross-revision lineage")
+
+
+def _validate_day_artifacts(
+    *,
+    source_root: Path,
+    day: str,
+    require_regular_source: bool,
+) -> tuple[dict[str, object], dict[str, object]]:
+    paths = _day_paths(source_root, day)
+    for name, path in paths.items():
+        if not path.is_file():
+            raise FileNotFoundError(f"missing {name} for {day}: {path}")
+        if require_regular_source and path.is_symlink():
+            raise ValueError(f"recovery artifact must be a regular file: {path}")
+        if source_root not in path.resolve().parents:
+            raise ValueError(f"source artifact escapes declared root: {path}")
+    telemetry = _load(paths["panel_telemetry"])
+    availability_manifest = _load(paths["availability_manifest"])
+    label_manifest = _load(paths["label_manifest"])
+    panel_sha = _sha256(paths["panel"])
+    availability_sha = _sha256(paths["availability"])
+    label_sha = _sha256(paths["label"])
+    expected = list(map(str, telemetry.get("expected_codes", ())))
+    available = list(map(str, telemetry.get("available_codes", ())))
+    no_evidence = list(map(str, telemetry.get("no_evidence_codes", ())))
+    formal_columns = list(map(str, telemetry.get("formal_columns", ())))
+    panel_fingerprint = {
+        key: telemetry.get(key) for key in PANEL_FINGERPRINT_FIELDS
+    }
+    if (
+        telemetry.get("schema_version") != "formal_panel_runner_v3"
+        or telemetry.get("status") != "success"
+        or telemetry.get("date") != day
+        or any(key not in telemetry for key in PANEL_FINGERPRINT_FIELDS)
+        or telemetry.get("fingerprint") != _canonical_sha256(panel_fingerprint)
+        or expected != sorted(set(expected))
+        or telemetry.get("expected_codes_hash") != _codes_hash(expected)
+        or telemetry.get("formal_columns_hash") != _codes_hash(formal_columns)
+        or telemetry.get("output_rows") != len(expected)
+        or telemetry.get("panel_parquet_sha256") != panel_sha
+        or telemetry.get("availability_parquet_sha256") != availability_sha
+        or telemetry.get("available_codes_hash") != _codes_hash(available)
+        or telemetry.get("no_evidence_codes_hash") != _codes_hash(no_evidence)
+        or sorted((*available, *no_evidence)) != expected
+        or set(available).intersection(no_evidence)
+    ):
+        raise ValueError(f"panel telemetry/hash contract mismatch: {day}")
+    panel_file = pq.ParquetFile(paths["panel"])
+    panel_keys = pd.read_parquet(paths["panel"], columns=["date", "code"])
+    if (
+        panel_file.metadata.num_rows != len(expected)
+        or not {"date", "code", *formal_columns}.issubset(
+            panel_file.schema_arrow.names
+        )
+        or panel_keys.duplicated(["date", "code"]).any()
+        or not panel_keys["date"].astype(str).eq(day).all()
+        or sorted(panel_keys["code"].astype(str)) != expected
+    ):
+        raise ValueError(f"panel schema/key/universe contract mismatch: {day}")
+    availability_file = pq.ParquetFile(paths["availability"])
+    availability_frame = pd.read_parquet(paths["availability"])
+    actual_available = sorted(availability_frame["code"].astype(str))
+    required_availability = ["code", "date", "provider", "schema_version"]
+    if (
+        list(availability_frame.columns) != required_availability
+        or availability_file.schema_arrow.names != required_availability
+        or availability_file.metadata.num_rows != len(actual_available)
+        or availability_frame.duplicated(["date", "code"]).any()
+        or not availability_frame["date"].astype(str).eq(day).all()
+        or actual_available != available
+        or not availability_frame["schema_version"].astype(str).eq(
+            "formal_l2_availability_v1"
+        ).all()
+        or availability_manifest.get("schema_version")
+        != "formal_l2_availability_v1"
+        or availability_manifest.get("status") != "success"
+        or availability_manifest.get("date") != day
+        or availability_manifest.get("parquet_sha256") != availability_sha
+        or availability_manifest.get("candidate_code_count") != len(expected)
+        or availability_manifest.get("candidate_codes_hash")
+        != _codes_hash(expected)
+        or availability_manifest.get("available_code_count") != len(available)
+        or availability_manifest.get("available_codes_hash")
+        != _codes_hash(available)
+        or availability_manifest.get("no_evidence_code_count")
+        != len(no_evidence)
+        or availability_manifest.get("no_evidence_codes_hash")
+        != _codes_hash(no_evidence)
+    ):
+        raise ValueError(f"availability manifest/schema contract mismatch: {day}")
+    label_expected = list(map(str, label_manifest.get("expected_codes", ())))
+    label_fingerprint = {
+        key: label_manifest.get(key) for key in LABEL_FINGERPRINT_FIELDS
+    }
+    price_columns = list(map(str, label_manifest.get("price_columns", ())))
+    return_columns = list(map(str, label_manifest.get("return_columns", ())))
+    label_file = pq.ParquetFile(paths["label"])
+    label_keys = pd.read_parquet(paths["label"], columns=["date", "code"])
+    if (
+        any(key not in label_manifest for key in LABEL_FINGERPRINT_FIELDS)
+        or label_manifest.get("fingerprint") != _canonical_sha256(label_fingerprint)
+        or label_manifest.get("status") != "success"
+        or label_manifest.get("date") != day
+        or label_manifest.get("label_family_id") != LABEL_FAMILY_ID
+        or label_expected != expected
+        or label_manifest.get("expected_code_count") != len(expected)
+        or label_manifest.get("expected_codes_hash") != _codes_hash(expected)
+        or label_manifest.get("output_rows") != len(expected)
+        or label_manifest.get("parquet_sha256") != label_sha
+        or label_file.metadata.num_rows != len(expected)
+        or not {
+            "code", "date", "label_schema_version", "label_spec_hash",
+            "code_revision", *price_columns, *return_columns,
+        }.issubset(label_file.schema_arrow.names)
+        or label_keys.duplicated(["date", "code"]).any()
+        or not label_keys["date"].astype(str).eq(day).all()
+        or sorted(label_keys["code"].astype(str)) != expected
+    ):
+        raise ValueError(f"label manifest/schema contract mismatch: {day}")
+    multi = telemetry.get("multi_window_execution")
+    if (
+        telemetry.get("factor_window_id") != "open3m_v1"
+        or telemetry.get("factor_window_token") != "win_0930_0933"
+        or not isinstance(multi, Mapping)
+        or multi.get("schema_version") != "formal_multiwindow_runner_v2"
+        or multi.get("evaluation_ids") != [EVALUATION_ID]
+        or label_manifest.get("factor_window_id") != "open3m_v1"
+        or label_manifest.get("label_spec_hash")
+        != "350a7e18f0ef104b06af469b96022d51e9a2305850526e79106e262ac874090a"
+    ):
+        raise ValueError(f"factor/label/evaluation contract mismatch: {day}")
+    declarations: dict[str, object] = {}
+    for name, path in paths.items():
+        logical_rows = {
+            "panel_telemetry": len(expected),
+            "availability_manifest": len(available),
+            "label_manifest": len(expected),
+        }
+        declarations[name] = {
+            "source_path": str(path),
+            "sha256": _sha256(path),
+            "bytes": path.stat().st_size,
+            "rows": (
+                pq.ParquetFile(path).metadata.num_rows
+                if path.suffix == ".parquet"
+                else logical_rows[name]
+            ),
+        }
+    compatibility = {
+        "factor_window_spec_hash": telemetry.get("factor_window_spec_hash"),
+        "label_spec_hash": label_manifest.get("label_spec_hash"),
+        "evaluation_config_hash": multi.get("evaluation_config_hash"),
+        "frozen_parameter_bundle_hash": telemetry.get("frozen_gate_bundle_hash"),
+        "candidate_gate_config_hash": telemetry.get("candidate_gate_config_hash"),
+        "engine_config_hash": telemetry.get("engine_config_hash"),
+        "registry_hash": telemetry.get("registry_hash"),
+        "rendered_catalog_hash": telemetry.get("rendered_catalog_hash"),
+    }
+    return declarations, compatibility
+
+
+def _validate_recovery_source(
+    *,
+    recovery_run_root: Path,
+    target_output_root: Path,
+    contract: Mapping[str, object],
+    business_revision: str,
+    source_execution_revision: str,
+    target_execution_revision: str,
+    require_durable_source: bool,
+) -> tuple[tuple[str, ...], dict[str, object], list[dict[str, object]], dict[str, object]]:
+    run = recovery_run_root.expanduser().resolve()
+    _validate_root_policy(
+        recovery_run_root=run,
+        target_output_root=target_output_root,
+        require_durable_source=require_durable_source,
+    )
+    if run.name != RECOVERY_RUN_ID:
+        raise ValueError("recovery run ID mismatch")
+    validate_recovery_revision_contract(
+        business_revision=business_revision,
+        source_execution_revision=source_execution_revision,
+        target_execution_revision=target_execution_revision,
+    )
+    output = run / "algobench"
+    continuation = run / "continuations" / run.name
+    identity_path = output / "RUN_IDENTITY.json"
+    source_contract_path = continuation / "INTERVAL_CONTRACT.json"
+    failed_result_path = continuation / "INTRADAY_INTERVAL_RESUME_RESULT.json"
+    guard_pointer_path = continuation / "guards" / "panel_labels.manifest_path"
+    identity = _load(identity_path)
+    source_contract = _load(source_contract_path)
+    failed_result = _load(failed_result_path)
+    guard_manifest_path = Path(
+        guard_pointer_path.read_text(encoding="utf-8").strip()
+    ).resolve()
+    guard = _load(guard_manifest_path)
+    resource_usage = guard.get("resource_usage")
+    watchdog = guard.get("watchdog")
+    prefix = tuple(map(str, contract.get("prefix_accepted_dates", ())))
+    if (
+        business_revision
+        != "a429f9f99b2e5a1475ea39d9529f64003461b423"
+        or identity.get("run_id") != run.name
+        or identity.get("revision") != source_execution_revision
+        or Path(str(identity.get("output_root", ""))).resolve() != output
+        or source_contract.get("status") != "accepted"
+        or source_contract.get("business_revision") != business_revision
+        or source_contract.get("trading_dates") != contract.get("trading_dates")
+        or source_contract.get("prefix_accepted_dates") != list(prefix)
+        or failed_result.get("status") != "failed"
+        or failed_result.get("partial_artifacts_preserved") is not True
+        or run not in guard_manifest_path.parents
+        or guard.get("exit_code") != 1
+        or guard.get("git_revision") != source_execution_revision
+        or guard.get("killed_by_guard") is not False
+        or not isinstance(watchdog, Mapping)
+        or watchdog.get("triggered") is not False
+        or guard.get("scope_kill_escalated") is not False
+        or guard.get("termination_reason") != "command_nonzero_exit"
+        or not isinstance(resource_usage, Mapping)
+        or resource_usage.get("swap_peak_bytes") != 0
+        or float(resource_usage.get("cpu_throttled_seconds", -1)) != 0.0
+        or len(prefix) != PREFIX_DATE_COUNT
+    ):
+        raise ValueError("recovery run identity/business/interval contract mismatch")
+    present_prefix = {day for day in _artifact_dates(output) if day.startswith("2025-")}
+    recovery_dates = validate_recovery_date_contract(
+        prefix_dates=prefix,
+        artifact_dates=present_prefix,
+    )
+    scheduler = (
+        output / "formal_multiwindow" / "formal_multiwindow_runner_v2"
+        / "scheduler" / "scheduler_2025-01-02_2025-12-31.jsonl"
+    )
+    failure_ledger = scheduler.with_name(
+        "scheduler_2025-01-02_2025-12-31.failures.jsonl"
+    )
+    failure, failure_sha = _validate_failure_ledger(failure_ledger)
+    scheduler_evidence = _validate_scheduler_ledger(
+        scheduler,
+        prefix_dates=prefix,
+        recovery_dates=recovery_dates,
+    )
+    artifacts: list[dict[str, object]] = []
+    common_compatibility: dict[str, object] | None = None
+    for day in recovery_dates:
+        files, compatibility = _validate_day_artifacts(
+            source_root=output,
+            day=day,
+            require_regular_source=True,
+        )
+        if common_compatibility is None:
+            common_compatibility = compatibility
+        elif compatibility != common_compatibility:
+            raise ValueError(f"recovery compatibility contract changed: {day}")
+        artifacts.append({"date": day, "files": files})
+    lineage = {
+        "schema_version": "intraday-panel-recovery-lineage-v1",
+        "source_run_id": run.name,
+        "source_run_root": str(run),
+        "source_output_root": str(output),
+        "source_execution_revision": source_execution_revision,
+        "target_execution_revision": target_execution_revision,
+        "business_revision": business_revision,
+        "recovery_dates": list(recovery_dates),
+        "recovery_date_count": len(recovery_dates),
+        "recovery_dates_sha256": _date_set_sha256(recovery_dates),
+        "missing_dates": [RECOVERY_MISSING_DATE],
+        "failure_ledger": {
+            "path": str(failure_ledger),
+            "sha256": failure_sha,
+            "bytes": failure_ledger.stat().st_size,
+        },
+        "failure_event": {
+            key: failure.get(key)
+            for key in (
+                "date", "code", "consumer", "exception_type",
+                "exception_message", "schema_version",
+            )
+        },
+        "scheduler_ledger": scheduler_evidence,
+        "source_identity": {
+            "path": str(identity_path), "sha256": _sha256(identity_path),
+        },
+        "source_interval_contract": {
+            "path": str(source_contract_path),
+            "sha256": _sha256(source_contract_path),
+        },
+        "failed_result": {
+            "path": str(failed_result_path),
+            "sha256": _sha256(failed_result_path),
+        },
+        "failed_panel_guard": {
+            "pointer_path": str(guard_pointer_path),
+            "pointer_sha256": _sha256(guard_pointer_path),
+            "manifest_path": str(guard_manifest_path),
+            "manifest_sha256": _sha256(guard_manifest_path),
+            "exit_code": guard.get("exit_code"),
+            "killed_by_guard": guard.get("killed_by_guard"),
+            "watchdog_triggered": watchdog.get("triggered"),
+            "termination_reason": guard.get("termination_reason"),
+            "swap_peak_bytes": resource_usage.get("swap_peak_bytes"),
+            "cpu_throttled_seconds": resource_usage.get(
+                "cpu_throttled_seconds"
+            ),
+        },
+        "compatibility_patch": {
+            "business_blob": BUSINESS_COMPATIBILITY_BLOB,
+            "execution_blob": EXECUTION_COMPATIBILITY_BLOB,
+        },
+        "compatibility_contract": common_compatibility,
+        "business_semantics_changed": False,
+        "parameter_recalibration": False,
+        "factor_selection": False,
+        "artifacts": artifacts,
+    }
+    return recovery_dates, lineage, artifacts, dict(common_compatibility or {})
 
 
 def _validated_retry_source(
@@ -326,6 +920,11 @@ def import_seed(
     expected_source_panel_sha256: str | None = None,
     expected_source_evaluation_sha256: str | None = None,
     expected_source_formal_sha256: str | None = None,
+    recovery_run_root: str | Path | None = None,
+    recovery_source_execution_revision: str | None = None,
+    target_execution_revision: str | None = None,
+    expected_recovery_date_count: int | None = None,
+    require_durable_recovery_source: bool = True,
 ) -> dict[str, object]:
     primary_source = Path(source_output_root).expanduser().resolve()
     target = Path(target_output_root).expanduser().resolve()
@@ -341,6 +940,9 @@ def import_seed(
     completed_source_provenance: dict[str, object] | None = None
     suffix: dict[str, object] | None = None
     source_evaluation: Path | None = None
+    recovery_lineage: dict[str, object] | None = None
+    recovery_dates: tuple[str, ...] = ()
+    recovery_artifacts: list[dict[str, object]] = []
     if prior_failed_panel_run_root is None:
         source = primary_source
         source_evaluation = (
@@ -429,90 +1031,150 @@ def import_seed(
         ):
             raise ValueError("seed source and target roots overlap")
     target_panel = target / "panel_win0930_0933"
-    target_labels = target / "intraday_labels" / LABEL_FAMILY_ID
+    target_labels_root = target / "intraday_labels"
+    target_labels = target_labels_root / LABEL_FAMILY_ID
     if target_panel.exists() or target_labels.exists():
         raise FileExistsError("interval seed target already exists")
-    (target_panel / "shards").mkdir(parents=True)
-    (target_panel / "l2_availability").mkdir(parents=True)
-    (target_labels / "shards").mkdir(parents=True)
-    artifacts: list[dict[str, object]] = []
-    for day in source_dates:
-        source_availability, source_availability_manifest = (
-            availability_paths(source, day)
-        )
-        target_availability, target_availability_manifest = (
-            availability_paths(target, day)
-        )
-        target_availability.parent.mkdir()
-        declarations = {
-            "panel": (
-                source / "panel_win0930_0933" / "shards" / f"date={day}.parquet",
-                target_panel / "shards" / f"date={day}.parquet",
-            ),
-            "panel_telemetry": (
-                source
-                / "panel_win0930_0933"
-                / "shards"
-                / f"date={day}.telemetry.json",
-                target_panel / "shards" / f"date={day}.telemetry.json",
-            ),
-            "availability": (
-                source_availability,
-                target_availability,
-            ),
-            "availability_manifest": (
-                source_availability_manifest,
-                target_availability_manifest,
-            ),
-            "label": (
-                source
-                / "intraday_labels"
-                / LABEL_FAMILY_ID
-                / "shards"
-                / f"date={day}.parquet",
-                target_labels / "shards" / f"date={day}.parquet",
-            ),
-            "label_manifest": (
-                source
-                / "intraday_labels"
-                / LABEL_FAMILY_ID
-                / "shards"
-                / f"date={day}.manifest.json",
-                target_labels / "shards" / f"date={day}.manifest.json",
-            ),
-        }
-        telemetry = _load(declarations["panel_telemetry"][0])
-        label_manifest = _load(declarations["label_manifest"][0])
-        availability_manifest = _load(
-            declarations["availability_manifest"][0]
-        )
+    source_validated: list[dict[str, object]] = []
+    source_compatibility: dict[str, object] | None = None
+    if recovery_run_root is not None:
         if (
-            telemetry.get("status") != "success"
-            or telemetry.get("date") != day
-            or telemetry.get("panel_parquet_sha256")
-            != _sha256(declarations["panel"][0])
-            or label_manifest.get("status") != "success"
-            or label_manifest.get("parquet_sha256")
-            != _sha256(declarations["label"][0])
-            or availability_manifest.get("status") != "success"
-            or availability_manifest.get("parquet_sha256")
-            != _sha256(declarations["availability"][0])
+            prior_failed_panel_run_root is not None
+            or expected_recovery_date_count != RECOVERY_DATE_COUNT
+            or not target_execution_revision
+            or not recovery_source_execution_revision
+            or len(source_dates) != SOURCE_DATE_COUNT
         ):
-            raise ValueError(f"prior seed artifact is invalid: {day}")
-        entry: dict[str, object] = {"date": day, "files": {}}
-        for name, (source_path, target_path) in declarations.items():
-            if not source_path.is_file() or target_path.exists():
-                raise FileNotFoundError(source_path)
-            target_path.symlink_to(source_path)
-            entry["files"][name] = {
-                "source_path": str(source_path),
-                "source_sha256": _sha256(source_path),
-                "source_bytes": source_path.stat().st_size,
-                "source_mtime_ns": source_path.stat().st_mtime_ns,
-                "target_path": str(target_path),
-                "target_is_symlink": True,
+            raise ValueError("combined panel recovery arguments are incomplete")
+        recovery_dates, recovery_lineage, recovery_artifacts, recovery_compatibility = (
+            _validate_recovery_source(
+                recovery_run_root=Path(recovery_run_root),
+                target_output_root=target,
+                contract=contract,
+                business_revision=business_revision,
+                source_execution_revision=recovery_source_execution_revision,
+                target_execution_revision=target_execution_revision,
+                require_durable_source=require_durable_recovery_source,
+            )
+        )
+        for day in source_dates:
+            files, compatibility = _validate_day_artifacts(
+                source_root=source,
+                day=day,
+                require_regular_source=False,
+            )
+            if source_compatibility is None:
+                source_compatibility = compatibility
+            elif compatibility != source_compatibility:
+                raise ValueError(f"source seed compatibility changed: {day}")
+            source_validated.append({"date": day, "files": files})
+        if source_compatibility != recovery_compatibility:
+            raise ValueError("source and recovery seed compatibility contracts differ")
+        seed_mode = "accepted_source_and_verified_recovery_seed"
+    else:
+        for day in source_dates:
+            paths = _day_paths(source, day)
+            telemetry = _load(paths["panel_telemetry"])
+            label_manifest = _load(paths["label_manifest"])
+            availability_manifest = _load(paths["availability_manifest"])
+            if (
+                telemetry.get("status") != "success"
+                or telemetry.get("date") != day
+                or telemetry.get("panel_parquet_sha256") != _sha256(paths["panel"])
+                or label_manifest.get("status") != "success"
+                or label_manifest.get("parquet_sha256") != _sha256(paths["label"])
+                or availability_manifest.get("status") != "success"
+                or availability_manifest.get("parquet_sha256")
+                != _sha256(paths["availability"])
+            ):
+                raise ValueError(f"prior seed artifact is invalid: {day}")
+            source_validated.append(
+                {
+                    "date": day,
+                    "files": {
+                        name: {
+                            "source_path": str(path),
+                            "sha256": _sha256(path),
+                            "bytes": path.stat().st_size,
+                            "rows": None,
+                        }
+                        for name, path in paths.items()
+                    },
+                }
+            )
+    staged = target / f".panel-seed-import.{uuid.uuid4().hex}.tmp"
+    staged_panel = staged / "panel_win0930_0933"
+    staged_labels = staged / "intraday_labels" / LABEL_FAMILY_ID
+    (staged_panel / "shards").mkdir(parents=True)
+    (staged_panel / "l2_availability").mkdir(parents=True)
+    (staged_labels / "shards").mkdir(parents=True)
+    artifacts: list[dict[str, object]] = []
+    combined = [
+        ("source_seed", source, entry) for entry in source_validated
+    ]
+    if recovery_lineage is not None:
+        recovery_output = Path(str(recovery_lineage["source_output_root"]))
+        combined.extend(
+            ("recovery_seed", recovery_output, entry)
+            for entry in recovery_artifacts
+        )
+    try:
+        for category, declared_root, validated in combined:
+            day = str(validated["date"])
+            staged_paths = _target_day_paths(staged, day)
+            final_paths = _target_day_paths(target, day)
+            staged_paths["availability"].parent.mkdir(exist_ok=True)
+            entry: dict[str, object] = {
+                "date": day,
+                "category": category,
+                "files": {},
             }
-        artifacts.append(entry)
+            for name, declaration in validated["files"].items():
+                source_path = Path(str(declaration["source_path"])).resolve()
+                if declared_root.resolve() not in source_path.parents:
+                    raise ValueError(f"seed link source escapes declared root: {source_path}")
+                staged_path = staged_paths[name]
+                staged_path.symlink_to(source_path)
+                entry["files"][name] = {
+                    **declaration,
+                    "source_sha256": declaration["sha256"],
+                    "source_bytes": declaration["bytes"],
+                    "source_mtime_ns": source_path.stat().st_mtime_ns,
+                    "target_path": str(final_paths[name]),
+                    "target_is_symlink": True,
+                    "target_sha256": declaration["sha256"],
+                    "target_bytes": declaration["bytes"],
+                    "target_rows": declaration["rows"],
+                }
+            artifacts.append(entry)
+        os.replace(staged_panel, target_panel)
+        os.replace(staged / "intraday_labels", target_labels_root)
+    except BaseException:
+        if target_panel.exists():
+            shutil.rmtree(target_panel)
+        if target_labels_root.exists():
+            shutil.rmtree(target_labels_root)
+        raise
+    finally:
+        if staged.exists():
+            shutil.rmtree(staged)
+    for entry in artifacts:
+        allowed = source if entry["category"] == "source_seed" else Path(
+            str(recovery_lineage["source_output_root"])
+        )
+        for declaration in entry["files"].values():
+            target_path = Path(str(declaration["target_path"]))
+            if (
+                not target_path.is_symlink()
+                or allowed.resolve() not in target_path.resolve().parents
+                or _sha256(target_path) != declaration["source_sha256"]
+            ):
+                raise ValueError(f"published seed link verification failed: {target_path}")
+    if recovery_lineage is not None:
+        recovery_lineage["artifacts"] = [
+            entry for entry in artifacts
+            if entry["category"] == "recovery_seed"
+        ]
     payload: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
         "status": "complete",
@@ -525,8 +1187,20 @@ def import_seed(
             "path": str(Path(interval_contract).expanduser().resolve()),
             "sha256": contract["sha256"],
         },
-        "reused_date_count": len(source_dates),
-        "reused_dates": list(source_dates),
+        "reused_date_count": len(source_dates) + len(recovery_dates),
+        "reused_dates": list(sorted((*source_dates, *recovery_dates))),
+        "source_seed_date_count": len(source_dates),
+        "source_seed_dates": list(source_dates),
+        "recovery_seed_date_count": len(recovery_dates),
+        "recovery_seed_dates": list(recovery_dates),
+        "newly_processed_prefix_date_count": 1 if recovery_dates else None,
+        "newly_processed_prefix_dates": (
+            [RECOVERY_MISSING_DATE] if recovery_dates else []
+        ),
+        "prefix_total_date_count": PREFIX_DATE_COUNT if recovery_dates else None,
+        "unified_total_date_count": (
+            UNIFIED_DATE_COUNT if recovery_dates else len(contract["trading_dates"])
+        ),
         "seed_mode": seed_mode,
         "publication_mode": "absolute_symlink_no_clobber",
         "source_artifacts_immutable": True,
@@ -541,6 +1215,8 @@ def import_seed(
         payload["prior_failed_panel_retry"] = retry_provenance
     if completed_source_provenance is not None:
         payload["completed_interval_source"] = completed_source_provenance
+    if recovery_lineage is not None:
+        payload["recovery_lineage"] = recovery_lineage
     if source_seed_start is not None and suffix is not None:
         payload.update(suffix)
     return payload
@@ -563,6 +1239,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--expected-source-panel-sha256")
     parser.add_argument("--expected-source-evaluation-sha256")
     parser.add_argument("--expected-source-formal-sha256")
+    parser.add_argument("--recovery-run-root", type=Path)
+    parser.add_argument("--recovery-source-execution-revision")
+    parser.add_argument("--target-execution-revision")
+    parser.add_argument("--expected-recovery-date-count", type=int)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -587,6 +1267,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.expected_source_evaluation_sha256
         ),
         expected_source_formal_sha256=args.expected_source_formal_sha256,
+        recovery_run_root=args.recovery_run_root,
+        recovery_source_execution_revision=(
+            args.recovery_source_execution_revision
+        ),
+        target_execution_revision=args.target_execution_revision,
+        expected_recovery_date_count=args.expected_recovery_date_count,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

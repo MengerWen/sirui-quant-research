@@ -31,6 +31,8 @@ REQUIRED_TASK_FLAGS = (
     "--local-root",
     "--source-output-root",
     "--source-continuation-root",
+    "--recovery-run-root",
+    "--recovery-source-execution-revision",
     "--source-runtime-handoff-root",
     "--source-calibration-output-root",
     "--source-calibration-run-id",
@@ -39,6 +41,7 @@ REQUIRED_TASK_FLAGS = (
     "--requested-end",
     "--source-seed-start",
     "--expected-source-date-count",
+    "--expected-recovery-date-count",
 )
 
 
@@ -98,6 +101,8 @@ class HistoryBackfillLauncherContract:
     local_root: str
     source_output_root: str
     source_continuation_root: str
+    recovery_run_root: str
+    recovery_source_execution_revision: str
     source_runtime_handoff_root: str
     source_calibration_output_root: str
     source_calibration_run_id: str
@@ -106,6 +111,7 @@ class HistoryBackfillLauncherContract:
     requested_end: str
     source_seed_start: str
     expected_source_date_count: int
+    expected_recovery_date_count: int
 
     def validate(self) -> None:
         if self.business_revision != BUSINESS_REVISION:
@@ -114,6 +120,10 @@ class HistoryBackfillLauncherContract:
             raise ValueError("execution revision must be a full lowercase Git SHA")
         if not SHA40.fullmatch(self.source_calibration_revision):
             raise ValueError("source calibration revision is invalid")
+        if self.recovery_source_execution_revision != (
+            "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+        ):
+            raise ValueError("recovery source execution revision is invalid")
         if (
             not RUN_ID.fullmatch(self.run_id)
             or not self.run_id.endswith(self.execution_revision[:8])
@@ -126,6 +136,7 @@ class HistoryBackfillLauncherContract:
             "local_root": self.local_root,
             "source_output_root": self.source_output_root,
             "source_continuation_root": self.source_continuation_root,
+            "recovery_run_root": self.recovery_run_root,
             "source_runtime_handoff_root": self.source_runtime_handoff_root,
             "source_calibration_output_root": self.source_calibration_output_root,
         }
@@ -141,6 +152,7 @@ class HistoryBackfillLauncherContract:
         source_paths = (
             self.source_output_root,
             self.source_continuation_root,
+            self.recovery_run_root,
             self.source_runtime_handoff_root,
             self.source_calibration_output_root,
         )
@@ -151,6 +163,7 @@ class HistoryBackfillLauncherContract:
             or self.requested_end != "2026-07-31"
             or self.source_seed_start != "2026-01-05"
             or self.expected_source_date_count != 131
+            or self.expected_recovery_date_count != 232
         ):
             raise ValueError("launcher date or source-count contract mismatch")
 
@@ -170,6 +183,11 @@ class HistoryBackfillLauncherContract:
             ("--local-root", self.local_root),
             ("--source-output-root", self.source_output_root),
             ("--source-continuation-root", self.source_continuation_root),
+            ("--recovery-run-root", self.recovery_run_root),
+            (
+                "--recovery-source-execution-revision",
+                self.recovery_source_execution_revision,
+            ),
             ("--source-runtime-handoff-root", self.source_runtime_handoff_root),
             ("--source-calibration-output-root", self.source_calibration_output_root),
             ("--source-calibration-run-id", self.source_calibration_run_id),
@@ -178,6 +196,10 @@ class HistoryBackfillLauncherContract:
             ("--requested-end", self.requested_end),
             ("--source-seed-start", self.source_seed_start),
             ("--expected-source-date-count", str(self.expected_source_date_count)),
+            (
+                "--expected-recovery-date-count",
+                str(self.expected_recovery_date_count),
+            ),
         )
         return ["bash", str(script), *(value for pair in pairs for value in pair)]
 
@@ -242,6 +264,8 @@ def build_parser() -> argparse.ArgumentParser:
         "local_root",
         "source_output_root",
         "source_continuation_root",
+        "recovery_run_root",
+        "recovery_source_execution_revision",
         "source_runtime_handoff_root",
         "source_calibration_output_root",
         "source_calibration_run_id",
@@ -252,6 +276,7 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         parser.add_argument(f"--{name.replace('_', '-')}", required=True)
     parser.add_argument("--expected-source-date-count", type=int, required=True)
+    parser.add_argument("--expected-recovery-date-count", type=int, required=True)
     parser.add_argument("--launcher-script", type=Path, required=True)
     parser.add_argument("--launcher-argv", type=Path, required=True)
     return parser

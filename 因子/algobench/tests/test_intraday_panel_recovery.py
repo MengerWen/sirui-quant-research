@@ -1,0 +1,314 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+
+REPO = Path(__file__).resolve().parents[3]
+SCRIPT = REPO / "scripts" / "import_intraday_interval_panel_seed.py"
+BUSINESS = "a429f9f99b2e5a1475ea39d9529f64003461b423"
+SOURCE_REVISION = "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+TARGET_REVISION = "425ae552d814dd58cc29a3d2129b12513da990ff"
+
+
+def _module():
+    spec = importlib.util.spec_from_file_location("panel_recovery", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def _prefix() -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            [f"2025-prefix-{value:03d}" for value in range(232)]
+            + ["2025-11-26"]
+        )
+    )
+
+
+def _write_json(path: Path, payload: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+
+
+def _write_day(root: Path, day: str) -> dict[str, Path]:
+    module = _module()
+    paths = module._day_paths(root, day)
+    for path in paths.values():
+        path.parent.mkdir(parents=True, exist_ok=True)
+    expected = ["000001", "000002"]
+    available = ["000001"]
+    no_evidence = ["000002"]
+    formal_columns = ["factor_1__win_0930_0933"]
+    pd.DataFrame(
+        {
+            "date": [day, day],
+            "code": expected,
+            formal_columns[0]: [1.0, float("nan")],
+        }
+    ).to_parquet(paths["panel"], index=False)
+    pd.DataFrame(
+        {
+            "code": available,
+            "date": [day],
+            "provider": ["DorisL2"],
+            "schema_version": ["formal_l2_availability_v1"],
+        }
+    ).to_parquet(paths["availability"], index=False)
+    label_spec = "350a7e18f0ef104b06af469b96022d51e9a2305850526e79106e262ac874090a"
+    pd.DataFrame(
+        {
+            "code": expected,
+            "date": [day, day],
+            "label_schema_version": ["v1", "v1"],
+            "label_spec_hash": [label_spec, label_spec],
+            "code_revision": ["a" * 64, "a" * 64],
+            "anchor_price": [1.0, float("nan")],
+            "return_bps": [2.0, float("nan")],
+        }
+    ).to_parquet(paths["label"], index=False)
+    telemetry = {key: "stable" for key in module.PANEL_FINGERPRINT_FIELDS}
+    telemetry.update(
+        {
+            "date": day,
+            "phase": "evaluation",
+            "schema_version": "formal_panel_runner_v3",
+            "status": "success",
+            "factor_window_id": "open3m_v1",
+            "factor_window_token": "win_0930_0933",
+            "factor_window_spec_hash": "1" * 64,
+            "frozen_gate_bundle_hash": "2" * 64,
+            "candidate_gate_config_hash": "3" * 64,
+            "engine_config_hash": "4" * 64,
+            "registry_hash": "5" * 64,
+            "rendered_catalog_hash": "6" * 64,
+            "expected_codes": expected,
+            "expected_codes_hash": module._codes_hash(expected),
+            "available_codes": available,
+            "available_codes_hash": module._codes_hash(available),
+            "no_evidence_codes": no_evidence,
+            "no_evidence_codes_hash": module._codes_hash(no_evidence),
+            "formal_columns": formal_columns,
+            "formal_columns_hash": module._codes_hash(formal_columns),
+            "output_rows": 2,
+            "panel_parquet_sha256": module._sha256(paths["panel"]),
+            "availability_parquet_sha256": module._sha256(paths["availability"]),
+            "multi_window_execution": {
+                "schema_version": "formal_multiwindow_runner_v2",
+                "evaluation_ids": [module.EVALUATION_ID],
+                "evaluation_config_hash": "7" * 64,
+            },
+        }
+    )
+    telemetry["fingerprint"] = module._canonical_sha256(
+        {key: telemetry.get(key) for key in module.PANEL_FINGERPRINT_FIELDS}
+    )
+    _write_json(paths["panel_telemetry"], telemetry)
+    _write_json(
+        paths["availability_manifest"],
+        {
+            "schema_version": "formal_l2_availability_v1",
+            "status": "success",
+            "date": day,
+            "parquet_sha256": module._sha256(paths["availability"]),
+            "candidate_code_count": 2,
+            "candidate_codes_hash": module._codes_hash(expected),
+            "available_code_count": 1,
+            "available_codes_hash": module._codes_hash(available),
+            "no_evidence_code_count": 1,
+            "no_evidence_codes_hash": module._codes_hash(no_evidence),
+        },
+    )
+    manifest = {key: "stable" for key in module.LABEL_FINGERPRINT_FIELDS}
+    manifest.update(
+        {
+            "date": day,
+            "schema_version": "intraday-vwap-d1-0933-0944-0945-v1",
+            "status": "success",
+            "label_family_id": module.LABEL_FAMILY_ID,
+            "factor_window_id": "open3m_v1",
+            "label_spec_hash": label_spec,
+            "code_revision": "a" * 64,
+            "expected_codes": expected,
+            "expected_code_count": 2,
+            "expected_codes_hash": module._codes_hash(expected),
+            "output_rows": 2,
+            "parquet_sha256": module._sha256(paths["label"]),
+            "price_columns": ["anchor_price"],
+            "return_columns": ["return_bps"],
+        }
+    )
+    manifest["fingerprint"] = module._canonical_sha256(
+        {key: manifest.get(key) for key in module.LABEL_FINGERPRINT_FIELDS}
+    )
+    _write_json(paths["label_manifest"], manifest)
+    return paths
+
+
+def test_recovery_contract_accepts_exactly_232_days():
+    module = _module()
+    prefix = _prefix()
+    recovery = module.validate_recovery_date_contract(
+        prefix_dates=prefix,
+        artifact_dates=[day for day in prefix if day != "2025-11-26"],
+    )
+    assert len(recovery) == 232
+    assert "2025-11-26" not in recovery
+
+
+@pytest.mark.parametrize("mutation", ["missing", "extra"])
+def test_recovery_contract_rejects_missing_or_extra_dates(mutation):
+    module = _module()
+    prefix = _prefix()
+    dates = [day for day in prefix if day != "2025-11-26"]
+    dates = dates[1:] if mutation == "missing" else [*dates, "2025-extra"]
+    with pytest.raises(ValueError, match="extra or missing"):
+        module.validate_recovery_date_contract(
+            prefix_dates=prefix, artifact_dates=dates
+        )
+
+
+def test_recovery_day_validates_all_six_artifacts(tmp_path):
+    module = _module()
+    root = tmp_path / "durable" / "algobench"
+    _write_day(root, "2025-01-02")
+    files, compatibility = module._validate_day_artifacts(
+        source_root=root,
+        day="2025-01-02",
+        require_regular_source=True,
+    )
+    assert set(files) == {
+        "panel", "panel_telemetry", "availability",
+        "availability_manifest", "label", "label_manifest",
+    }
+    assert all(value["sha256"] for value in files.values())
+    assert compatibility["frozen_parameter_bundle_hash"] == "2" * 64
+
+
+def test_recovery_rejects_changed_shard_hash(tmp_path):
+    module = _module()
+    root = tmp_path / "durable" / "algobench"
+    paths = _write_day(root, "2025-01-02")
+    with paths["panel"].open("ab") as handle:
+        handle.write(b"changed")
+    with pytest.raises((ValueError, OSError)):
+        module._validate_day_artifacts(
+            source_root=root,
+            day="2025-01-02",
+            require_regular_source=True,
+        )
+
+
+def test_recovery_rejects_label_panel_manifest_mismatch(tmp_path):
+    module = _module()
+    root = tmp_path / "durable" / "algobench"
+    paths = _write_day(root, "2025-01-02")
+    manifest = json.loads(paths["label_manifest"].read_text(encoding="utf-8"))
+    manifest["expected_codes"] = ["000001"]
+    _write_json(paths["label_manifest"], manifest)
+    with pytest.raises(ValueError, match="label manifest"):
+        module._validate_day_artifacts(
+            source_root=root,
+            day="2025-01-02",
+            require_regular_source=True,
+        )
+
+
+def test_recovery_failure_ledger_rejects_more_than_one_event(tmp_path):
+    module = _module()
+    event = {**module.EXPECTED_FAILURE, "schema_version": "consumer-failure-event-v1"}
+    ledger = tmp_path / "failures.jsonl"
+    ledger.write_text(
+        json.dumps(event) + "\n" + json.dumps(event) + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="single approved failure"):
+        module._validate_failure_ledger(ledger)
+
+
+def test_recovery_rejects_overlapping_and_hot_scratch_roots(tmp_path):
+    module = _module()
+    source = tmp_path / "source"
+    with pytest.raises(ValueError, match="overlap"):
+        module._validate_root_policy(
+            recovery_run_root=source,
+            target_output_root=source / "target",
+            require_durable_source=False,
+        )
+    with pytest.raises(ValueError, match="hot scratch"):
+        module._validate_root_policy(
+            recovery_run_root=Path("/home/wenjie/hdd-store/scratch/failed"),
+            target_output_root=Path("/home/wenjie/hdd-store/outputs/new"),
+            require_durable_source=True,
+        )
+
+
+@pytest.mark.parametrize(
+    "business,source,target",
+    [
+        ("b" * 40, SOURCE_REVISION, TARGET_REVISION),
+        (BUSINESS, "c" * 40, TARGET_REVISION),
+        (BUSINESS, SOURCE_REVISION, SOURCE_REVISION),
+    ],
+)
+def test_recovery_rejects_revision_contract_mismatch(business, source, target):
+    module = _module()
+    with pytest.raises(ValueError, match="revision|cross-revision"):
+        module.validate_recovery_revision_contract(
+            business_revision=business,
+            source_execution_revision=source,
+            target_execution_revision=target,
+        )
+
+
+def test_resume_integration_is_131_plus_232_plus_one_without_l2_recompute(
+    tmp_path,
+):
+    module = _module()
+    prefix = _prefix()
+    recovery = tuple(day for day in prefix if day != "2025-11-26")
+    source = tuple(f"2026-source-{value:03d}" for value in range(131))
+    target = tmp_path / "target"
+    immutable = tmp_path / "immutable.bin"
+    immutable.write_bytes(b"immutable\n")
+    for day in (*recovery, *source):
+        for path in module._day_paths(target, day).values():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                path.symlink_to(immutable)
+            except OSError as exc:
+                pytest.skip(f"file symlinks are unavailable: {exc}")
+    for path in module._day_paths(target, "2025-11-26").values():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"newly computed\n")
+    publication = module.validate_published_recovery_resume(
+        target_output_root=target,
+        prefix_dates=prefix,
+        source_dates=source,
+        recovery_dates=recovery,
+        newly_processed_dates=("2025-11-26",),
+    )
+    counts = module.validate_panel_resume_summary(
+        summary=(
+            "formal-fixed-history dates=364 segments=2 windows=1 "
+            "processed=1 skipped=363 failed=0"
+        ),
+        prefix_dates=prefix,
+        source_dates=source,
+        recovery_dates=recovery,
+        newly_processed_dates=("2025-11-26",),
+        processed_dates=publication["processed_dates"],
+        skipped_dates=publication["skipped_dates"],
+    )
+    availability, _ = module.availability_paths(target, recovery[0])
+    assert availability.is_symlink()
+    assert counts["processed"] == 1
+    assert counts["skipped"] == 363
+    assert counts["failed"] == 0
+    assert counts["unified_total_date_count"] == 364

@@ -328,7 +328,12 @@ def _write_frame(frame: pd.DataFrame, csv_path: Path, parquet_path: Path) -> Non
 
 
 def build_report(
-    *, output_root: str | Path, report_root: str | Path, interval_contract: str | Path
+    *,
+    output_root: str | Path,
+    report_root: str | Path,
+    interval_contract: str | Path,
+    panel_seed_import: str | Path | None = None,
+    panel_resume_validation: str | Path | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     target = Path(report_root).expanduser().resolve()
@@ -349,6 +354,47 @@ def build_report(
         or not isinstance(exclusions, list)
     ):
         raise ValueError("formal interval contract is incomplete")
+    recovery_contract: dict[str, object] | None = None
+    if contract.get("requested_start") == "2025-01-02":
+        seed_path = Path(str(panel_seed_import or "")).resolve()
+        resume_path = Path(str(panel_resume_validation or "")).resolve()
+        if not seed_path.is_file() or not resume_path.is_file():
+            raise ValueError("report requires panel recovery evidence")
+        seed = json.loads(seed_path.read_text(encoding="utf-8"))
+        resume = json.loads(resume_path.read_text(encoding="utf-8"))
+        lineage = seed.get("recovery_lineage")
+        if (
+            seed.get("source_seed_date_count") != 131
+            or seed.get("recovery_seed_date_count") != 232
+            or seed.get("newly_processed_prefix_date_count") != 1
+            or seed.get("prefix_total_date_count") != 233
+            or seed.get("unified_total_date_count") != 364
+            or resume.get("processed") != 1
+            or resume.get("skipped") != 363
+            or resume.get("failed") != 0
+            or not isinstance(lineage, Mapping)
+            or lineage.get("business_semantics_changed") is not False
+            or lineage.get("parameter_recalibration") is not False
+            or lineage.get("factor_selection") is not False
+        ):
+            raise ValueError("report panel recovery contract mismatch")
+        recovery_contract = {
+            "source_imported": 131,
+            "recovery_imported": 232,
+            "newly_computed": 1,
+            "total_prefix_coverage": 233,
+            "unified_coverage": 364,
+            "processed": 1,
+            "skipped": 363,
+            "failed": 0,
+            "panel_seed_import": {
+                "path": str(seed_path), "sha256": _sha256(seed_path)
+            },
+            "panel_resume_validation": {
+                "path": str(resume_path), "sha256": _sha256(resume_path)
+            },
+            "recovery_lineage": lineage,
+        }
     expected_months = [
         str(value)
         for value in pd.period_range(
@@ -512,6 +558,8 @@ def build_report(
         "factor_selection": False,
         "factor_sign_flip": False,
     }
+    if recovery_contract is not None:
+        payload["panel_recovery"] = recovery_contract
     manifest_target = target / "INTERVAL_REPORT_MANIFEST.json"
     temporary = manifest_target.with_name(f".{manifest_target.name}.tmp")
     temporary.write_text(
@@ -530,6 +578,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--report-root", type=Path, required=True)
     parser.add_argument("--interval-contract", type=Path, required=True)
+    parser.add_argument("--panel-seed-import", type=Path)
+    parser.add_argument("--panel-resume-validation", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -540,6 +590,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         output_root=args.output_root,
         report_root=args.report_root,
         interval_contract=args.interval_contract,
+        panel_seed_import=args.panel_seed_import,
+        panel_resume_validation=args.panel_resume_validation,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

@@ -69,6 +69,8 @@ def build_result(
     notebook_archive_sha256: str | Path,
     template_snapshot_before: str | Path,
     template_snapshot_after: str | Path,
+    panel_seed_import: str | Path | None = None,
+    panel_resume_validation: str | Path | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     run = Path(continuation_root).expanduser().resolve()
@@ -86,6 +88,11 @@ def build_result(
     report_path, report = _load(interval_report)
     notebooks_path, notebooks = _load(notebook_manifest)
     formal_path, formal = _load(formal_result)
+    seed_path, seed = _load(panel_seed_import) if panel_seed_import else (None, {})
+    resume_path, resume = (
+        _load(panel_resume_validation)
+        if panel_resume_validation else (None, {})
+    )
     before_path = Path(template_snapshot_before).resolve()
     after_path = Path(template_snapshot_after).resolve()
     archive = Path(notebook_archive).resolve()
@@ -149,6 +156,35 @@ def build_result(
         != 165
     ):
         raise ValueError("interval final-result evidence mismatch")
+    recovery_lineage = seed.get("recovery_lineage")
+    validation_recovery = validation.get("panel_recovery_contract")
+    if contract.get("requested_start") == "2025-01-02" and (
+        seed_path is None
+        or resume_path is None
+        or seed.get("source_seed_date_count") != 131
+        or seed.get("recovery_seed_date_count") != 232
+        or seed.get("newly_processed_prefix_date_count") != 1
+        or seed.get("prefix_total_date_count") != 233
+        or seed.get("unified_total_date_count") != 364
+        or resume.get("processed") != 1
+        or resume.get("skipped") != 363
+        or resume.get("failed") != 0
+        or resume.get("processed_dates") != ["2025-11-26"]
+        or not isinstance(recovery_lineage, Mapping)
+        or recovery_lineage.get("source_execution_revision")
+        != "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+        or recovery_lineage.get("target_execution_revision")
+        != execution_revision
+        or recovery_lineage.get("business_revision") != business_revision
+        or recovery_lineage.get("business_semantics_changed") is not False
+        or recovery_lineage.get("parameter_recalibration") is not False
+        or recovery_lineage.get("factor_selection") is not False
+        or not isinstance(validation_recovery, Mapping)
+        or validation_recovery.get("processed") != 1
+        or validation_recovery.get("skipped") != 363
+        or validation_recovery.get("failed") != 0
+    ):
+        raise ValueError("final panel recovery evidence mismatch")
     target_root = Path(
         str(notebooks.get("notebook_target_root", ""))
     ).resolve()
@@ -213,7 +249,7 @@ def build_result(
         or archive_evidence.get("bytes") != archive.stat().st_size
     ):
         raise ValueError("formal result Notebook archive evidence mismatch")
-    return {
+    payload = {
         "schema_version": SCHEMA_VERSION,
         "status": "complete",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -291,6 +327,21 @@ def build_result(
             "all_equal": True,
         },
     }
+    if seed_path is not None and resume_path is not None:
+        payload["panel_recovery"] = {
+            "source_imported": 131,
+            "recovery_imported": 232,
+            "newly_computed": 1,
+            "total_prefix_coverage": 233,
+            "unified_coverage": 364,
+            "processed": 1,
+            "skipped": 363,
+            "failed": 0,
+            "panel_seed_import": _evidence(seed_path),
+            "panel_resume_validation": _evidence(resume_path),
+            "recovery_lineage": recovery_lineage,
+        }
+    return payload
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -311,6 +362,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--notebook-archive-sha256", type=Path, required=True)
     parser.add_argument("--template-snapshot-before", type=Path, required=True)
     parser.add_argument("--template-snapshot-after", type=Path, required=True)
+    parser.add_argument("--panel-seed-import", type=Path)
+    parser.add_argument("--panel-resume-validation", type=Path)
     parser.add_argument("--json-output", type=Path, required=True)
     return parser
 
@@ -334,6 +387,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         notebook_archive_sha256=args.notebook_archive_sha256,
         template_snapshot_before=args.template_snapshot_before,
         template_snapshot_after=args.template_snapshot_after,
+        panel_seed_import=args.panel_seed_import,
+        panel_resume_validation=args.panel_resume_validation,
     )
     target = args.json_output.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)

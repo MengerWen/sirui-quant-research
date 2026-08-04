@@ -505,30 +505,49 @@ def test_completed_panel_suffix_contract_requires_exact_131_day_ordered_suffix()
         )
 
 
-def test_panel_summary_requires_exact_prefix_processed_and_source_skipped():
+def test_panel_summary_requires_exact_recovery_counts_and_honest_resume():
     module = _load_script("import_intraday_interval_panel_seed")
-    prefix = ("2025-12-30", "2025-12-31")
+    prefix = tuple(
+        [f"2025-prefix-{value:03d}" for value in range(232)]
+        + ["2025-11-26"]
+    )
+    prefix = tuple(sorted(prefix))
+    recovery = tuple(day for day in prefix if day != "2025-11-26")
     payload = module.validate_panel_resume_summary(
         summary=(
-            "formal-fixed-history dates=133 segments=2 windows=1 "
-            "processed=2 skipped=131 failed=0"
+            "formal-fixed-history dates=364 segments=2 windows=1 "
+            "processed=1 skipped=363 failed=0"
         ),
         prefix_dates=prefix,
         source_dates=SOURCE_DATES,
-        processed_dates=prefix,
-        skipped_dates=SOURCE_DATES,
+        recovery_dates=recovery,
+        newly_processed_dates=("2025-11-26",),
+        processed_dates=("2025-11-26",),
+        skipped_dates=tuple(sorted((*recovery, *SOURCE_DATES))),
     )
-    assert payload == {"processed": 2, "skipped": 131, "failed": 0, "segments": 2}
+    assert payload == {
+        "processed": 1,
+        "skipped": 363,
+        "failed": 0,
+        "segments": 2,
+        "source_seed_date_count": 131,
+        "recovery_seed_date_count": 232,
+        "newly_processed_prefix_date_count": 1,
+        "prefix_total_date_count": 233,
+        "unified_total_date_count": 364,
+    }
     with pytest.raises(ValueError, match="processed dates"):
         module.validate_panel_resume_summary(
             summary=(
-                "formal-fixed-history dates=133 segments=2 windows=1 "
-                "processed=2 skipped=131 failed=0"
+                "formal-fixed-history dates=364 segments=2 windows=1 "
+                "processed=1 skipped=363 failed=0"
             ),
             prefix_dates=prefix,
             source_dates=SOURCE_DATES,
-            processed_dates=("2025-12-30", SOURCE_START),
-            skipped_dates=SOURCE_DATES,
+            recovery_dates=recovery,
+            newly_processed_dates=("2025-11-26",),
+            processed_dates=(next(day for day in prefix if day != "2025-11-26"),),
+            skipped_dates=tuple(sorted((*recovery, *SOURCE_DATES))),
         )
 
 
@@ -586,6 +605,13 @@ def test_launcher_renderer_quotes_argv_and_keeps_validate_only_passthrough(tmp_p
         local_root="/scratch/run",
         source_output_root="/source/run/algobench",
         source_continuation_root="/source/run/continuations/source-run",
+        recovery_run_root=(
+            "/archive/open3m_fixed_history_20250102_20260731_"
+            "20260803T093900Z_a429f9f9_405cfc8c"
+        ),
+        recovery_source_execution_revision=(
+            "405cfc8c08a96b544e43badf3b5aec1ea1237bf3"
+        ),
         source_runtime_handoff_root="/runtime/algobench",
         source_calibration_output_root="/calibration",
         source_calibration_run_id="open3m_five_day_kernel_calibration_20260729T192958Z_41036155",
@@ -594,6 +620,7 @@ def test_launcher_renderer_quotes_argv_and_keeps_validate_only_passthrough(tmp_p
         requested_end=SOURCE_END,
         source_seed_start=SOURCE_START,
         expected_source_date_count=131,
+        expected_recovery_date_count=232,
     )
     payload = module.render_launcher(
         contract=values,
@@ -607,7 +634,7 @@ def test_launcher_renderer_quotes_argv_and_keeps_validate_only_passthrough(tmp_p
         assert text.count(flag) == 1
     argv = json.loads(argv_json.read_text(encoding="utf-8"))
     assert argv["argv_sha256"] == payload["argv_sha256"]
-    assert argv["argv"][-2:] == ["--expected-source-date-count", "131"]
+    assert argv["argv"][-2:] == ["--expected-recovery-date-count", "232"]
 
 
 def test_server_task_has_fourteen_guards_and_never_force_fetches_l1():
