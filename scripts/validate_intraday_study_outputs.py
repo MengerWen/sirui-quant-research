@@ -59,6 +59,7 @@ VALIDATION_CONTROL_PATHS = frozenset(
         "scripts/formal_study_control.py",
         "scripts/validate_intraday_study_outputs.py",
         "因子/algobench/tests/test_intraday_interval_extension.py",
+        "因子/algobench/tests/test_formal_study_control.py",
         "因子/algobench/tests/test_validate_intraday_study_outputs.py",
     }
 )

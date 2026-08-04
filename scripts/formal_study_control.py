@@ -1304,6 +1304,105 @@ def _interval_liquidity_projection_evidence(
     }
 
 
+def _interval_reference_publication_contract(
+    *,
+    declaration: Mapping[str, object],
+    target_reference: Path,
+    output_root: Path,
+) -> dict[str, object]:
+    mode = declaration.get("mode")
+    declared_root = Path(
+        str(declaration.get("root", ""))
+    ).expanduser().resolve()
+    if mode == "fresh_interval_reference":
+        if (
+            target_reference.is_symlink()
+            or not target_reference.is_dir()
+            or declared_root != target_reference.resolve()
+        ):
+            raise ValueError("fresh interval reference publication mismatch")
+        return {
+            "mode": mode,
+            "expected_guard_script": "scripts/run_l1_fetch.py",
+            "reference_seed_import": None,
+            "source_artifacts_immutable": False,
+        }
+    if mode != "immutable_completed_interval_reference_seed":
+        raise ValueError("interval reference publication mode mismatch")
+    seed_declaration = declaration.get("reference_seed_import")
+    seed_path = Path(
+        str(
+            seed_declaration.get("path", "")
+            if isinstance(seed_declaration, Mapping)
+            else ""
+        )
+    ).expanduser().resolve()
+    if not isinstance(seed_declaration, Mapping) or not seed_path.is_file():
+        raise ValueError("immutable reference seed declaration is missing")
+    seed = json.loads(seed_path.read_text(encoding="utf-8"))
+    source_output_root = Path(
+        str(seed_declaration.get("source_output_root", ""))
+    ).expanduser().resolve()
+    declared_source_root = source_output_root / "anchors" / "raw" / "reference"
+    coverage = seed.get("coverage")
+    links = seed.get("links")
+    reference_links = (
+        [
+            record
+            for record in links
+            if isinstance(record, Mapping)
+            and record.get("kind") == "directory"
+            and Path(str(record.get("target", ""))).resolve()
+            == target_reference.resolve(strict=False)
+        ]
+        if isinstance(links, list)
+        else []
+    )
+    expected_seed_path = output_root / "REFERENCE_SEED_IMPORT.json"
+    if (
+        not target_reference.is_symlink()
+        or not target_reference.is_dir()
+        or declared_root != target_reference.resolve()
+        or declared_root != declared_source_root.resolve()
+        or seed_path != expected_seed_path.resolve()
+        or file_sha256(seed_path) != seed_declaration.get("sha256")
+        or seed_declaration.get("publication_mode")
+        != "absolute_symlink_no_clobber"
+        or seed.get("schema_version")
+        != "intraday-reference-seed-import-v1"
+        or seed.get("status") != "complete"
+        or seed.get("publication_mode")
+        != "absolute_symlink_no_clobber"
+        or Path(str(seed.get("source_output_root", ""))).resolve()
+        != source_output_root
+        or Path(str(seed.get("target_output_root", ""))).resolve()
+        != output_root.resolve()
+        or source_output_root == output_root.resolve()
+        or source_output_root in output_root.resolve().parents
+        or output_root.resolve() in source_output_root.parents
+        or not isinstance(coverage, Mapping)
+        or coverage.get("requested_start") != "2025-01-02"
+        or coverage.get("requested_end")
+        != declaration.get("latest_complete_date")
+        or len(reference_links) != 1
+        or Path(str(reference_links[0].get("source", ""))).resolve()
+        != declared_root
+        or reference_links[0].get("target_is_absolute_symlink") is not True
+    ):
+        raise ValueError("immutable reference seed publication mismatch")
+    return {
+        "mode": mode,
+        "expected_guard_script": "scripts/import_intraday_reference_seed.py",
+        "reference_seed_import": {
+            "path": str(seed_path),
+            "sha256": file_sha256(seed_path),
+            "source_output_root": str(source_output_root),
+            "publication_mode": "absolute_symlink_no_clobber",
+        },
+        "source_artifacts_immutable": True,
+    }
+
+
 def _runtime_bundle_calibration_handoff_evidence(
     *,
     config,
@@ -1565,18 +1664,18 @@ def _runtime_bundle_calibration_handoff_evidence(
         fresh = payload.get("target_reference")
         if not isinstance(fresh, Mapping):
             raise ValueError("fresh interval reference evidence is missing")
+        publication = _interval_reference_publication_contract(
+            declaration=fresh,
+            target_reference=target_reference,
+            output_root=root,
+        )
         validation_path = Path(
             str(fresh.get("validation_path", ""))
         ).expanduser().resolve()
         guard = fresh.get("guard")
         artifacts = fresh.get("artifacts")
         if (
-            fresh.get("mode") != "fresh_interval_reference"
-            or target_reference.is_symlink()
-            or not target_reference.is_dir()
-            or Path(str(fresh.get("root", ""))).resolve()
-            != target_reference.resolve()
-            or not validation_path.is_file()
+            not validation_path.is_file()
             or file_sha256(validation_path)
             != fresh.get("validation_sha256")
             or not isinstance(guard, Mapping)
@@ -1628,7 +1727,7 @@ def _runtime_bundle_calibration_handoff_evidence(
         watchdog = guard_payload.get("watchdog")
         if (
             not isinstance(guard_argv, list)
-            or "scripts/run_l1_fetch.py" not in guard_argv
+            or publication["expected_guard_script"] not in guard_argv
             or guard_payload.get("git_revision")
             != (execution_revision or revision)
             or guard_payload.get("exit_code") != 0
@@ -1638,6 +1737,21 @@ def _runtime_bundle_calibration_handoff_evidence(
             or watchdog.get("triggered") is not False
         ):
             raise ValueError("fresh interval reference guard mismatch")
+        seed_import = publication.get("reference_seed_import")
+        if publication["source_artifacts_immutable"] and (
+            not isinstance(seed_import, Mapping)
+            or _argv_option(guard_argv, "--target-output-root")
+            != str(root)
+            or Path(
+                str(_argv_option(guard_argv, "--json-output") or "")
+            ).resolve()
+            != Path(str(seed_import["path"])).resolve()
+            or _argv_option(guard_argv, "--requested-start")
+            != "2025-01-02"
+            or _argv_option(guard_argv, "--requested-end")
+            != reference_latest_complete_date
+        ):
+            raise ValueError("immutable reference seed guard mismatch")
         observed_names: set[str] = set()
         for record in artifacts:
             if not isinstance(record, Mapping):
@@ -1667,7 +1781,7 @@ def _runtime_bundle_calibration_handoff_evidence(
         }:
             raise ValueError("fresh interval reference inventory mismatch")
         target_reference_evidence = {
-            "mode": "fresh_interval_reference",
+            "mode": publication["mode"],
             "root": str(target_reference.resolve()),
             "validation_path": str(validation_path),
             "validation_sha256": file_sha256(validation_path),
@@ -1677,7 +1791,14 @@ def _runtime_bundle_calibration_handoff_evidence(
             "guard_manifest": str(guard_manifest),
             "guard_manifest_sha256": file_sha256(guard_manifest),
             "artifacts": list(artifacts),
+            "source_artifacts_immutable": publication[
+                "source_artifacts_immutable"
+            ],
         }
+        if isinstance(seed_import, Mapping):
+            target_reference_evidence["reference_seed_import"] = dict(
+                seed_import
+            )
     else:
         if (
             not target_reference.is_symlink()

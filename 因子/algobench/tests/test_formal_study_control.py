@@ -560,6 +560,84 @@ def test_runtime_bundle_handoff_is_verified_without_rewriting_v2(
         )
 
 
+def test_interval_reference_publication_accepts_only_bound_immutable_seed(
+    tmp_path: Path,
+) -> None:
+    control = _load_control()
+    source_output = tmp_path / "source" / "algobench"
+    source_reference = source_output / "anchors" / "raw" / "reference"
+    source_reference.mkdir(parents=True)
+    (source_reference / "manifest.md").write_text(
+        "immutable\n", encoding="utf-8"
+    )
+    output_root = tmp_path / "target" / "algobench"
+    target_reference = output_root / "anchors" / "raw" / "reference"
+    target_reference.parent.mkdir(parents=True)
+    try:
+        target_reference.symlink_to(
+            source_reference.resolve(), target_is_directory=True
+        )
+    except OSError as exc:
+        pytest.skip(f"directory symlinks are unavailable: {exc}")
+    seed_path = output_root / "REFERENCE_SEED_IMPORT.json"
+    seed = {
+        "schema_version": "intraday-reference-seed-import-v1",
+        "status": "complete",
+        "publication_mode": "absolute_symlink_no_clobber",
+        "source_output_root": str(source_output.resolve()),
+        "target_output_root": str(output_root.resolve()),
+        "coverage": {
+            "requested_start": "2025-01-02",
+            "requested_end": "2026-07-31",
+        },
+        "links": [
+            {
+                "kind": "directory",
+                "source": str(source_reference.resolve()),
+                "target": str(target_reference),
+                "target_is_absolute_symlink": True,
+            }
+        ],
+    }
+    seed_path.write_text(json.dumps(seed), encoding="utf-8")
+    declaration = {
+        "mode": "immutable_completed_interval_reference_seed",
+        "root": str(source_reference.resolve()),
+        "latest_complete_date": "2026-07-31",
+        "reference_seed_import": {
+            "path": str(seed_path),
+            "sha256": _sha256(seed_path),
+            "source_output_root": str(source_output.resolve()),
+            "publication_mode": "absolute_symlink_no_clobber",
+        },
+    }
+    evidence = control._interval_reference_publication_contract(
+        declaration=declaration,
+        target_reference=target_reference,
+        output_root=output_root,
+    )
+    assert evidence == {
+        "mode": "immutable_completed_interval_reference_seed",
+        "expected_guard_script": (
+            "scripts/import_intraday_reference_seed.py"
+        ),
+        "reference_seed_import": {
+            "path": str(seed_path.resolve()),
+            "sha256": _sha256(seed_path),
+            "source_output_root": str(source_output.resolve()),
+            "publication_mode": "absolute_symlink_no_clobber",
+        },
+        "source_artifacts_immutable": True,
+    }
+    declaration["reference_seed_import"]["sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="immutable reference seed"):
+        control._interval_reference_publication_contract(
+            declaration=declaration,
+            target_reference=target_reference,
+            output_root=output_root,
+        )
+
+
 def _write_runtime_bundle_historical_calibration(
     output_root: Path,
 ) -> tuple[Path, list[Path]]:
