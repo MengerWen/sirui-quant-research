@@ -224,7 +224,10 @@ def _prepare_trades(
             if fallback
             else trades.copy()
         )
-    work["data_time"] = work["data_time"].map(_shanghai_wall_timestamp)
+    work["data_time"] = pd.to_datetime(
+        work["data_time"].map(_shanghai_wall_timestamp),
+        errors="coerce",
+    )
     work["price"] = pd.to_numeric(work["price"], errors="coerce")
     work["qty"] = pd.to_numeric(work["qty"], errors="coerce")
     timestamps = work["data_time"]

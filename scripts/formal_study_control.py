@@ -77,6 +77,13 @@ RESUME_VALIDATION_COMPATIBILITY_SCHEMA_VERSION = (
 RESUME_VALIDATION_SOURCE_PATCH_SCHEMA_VERSION = (
     "intraday-v4-validator-source-patch-v1"
 )
+INTRADAY_LABEL_COMPATIBILITY_PATH = (
+    "因子/algobench/src/algobench/intraday_labels.py"
+)
+INTRADAY_LABEL_COMPATIBILITY_BLOBS = {
+    "business": "dac19d66cc85096d40682261b6ccb23b8db99099",
+    "execution": "31a46d2c182af788207d0f7595e9a4d17d905756",
+}
 RESUME_V4_EXCLUDED_BASE_FACTORS = frozenset(
     {"f08", "f09", "f39", "f48", "f49", "f50", "f53", "ctrl05"}
 )
@@ -535,7 +542,19 @@ def evaluation_manifest_evidence(
                     "formal_quote_tick_daily_validation.py",
                     "因子/algobench/src/algobench/"
                     "formal_quote_tick_evidence.py",
+                    INTRADAY_LABEL_COMPATIBILITY_PATH,
                 ]
+                or provenance.get("intraday_label_input_compatibility")
+                != {
+                    "path": INTRADAY_LABEL_COMPATIBILITY_PATH,
+                    "status": "passed",
+                    "business_blob": INTRADAY_LABEL_COMPATIBILITY_BLOBS[
+                        "business"
+                    ],
+                    "execution_blob": INTRADAY_LABEL_COMPATIBILITY_BLOBS[
+                        "execution"
+                    ],
+                }
             ):
                 raise ValueError(
                     f"evaluation manifest semantic provenance mismatch: {path}"

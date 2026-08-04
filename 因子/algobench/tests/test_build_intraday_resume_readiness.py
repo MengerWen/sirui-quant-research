@@ -266,3 +266,29 @@ def test_resume_readiness_report_renders_exception_scope(
     assert "19" in report
     assert "externally observed" in report
     assert "not independently verified" in report
+
+
+def test_repo_probe_attests_exact_intraday_label_compatibility_patch() -> None:
+    module = _module()
+    execution_revision = module._git(
+        REPO_ROOT,
+        "rev-parse",
+        "HEAD",
+    ).stdout.strip()
+
+    state = module._probe_repo(
+        REPO_ROOT,
+        BUSINESS_REVISION,
+        execution_revision,
+    )
+
+    assert (
+        "因子/algobench/src/algobench/intraday_labels.py"
+        not in state["semantic_diff_paths"]
+    )
+    assert state["input_compatibility_patch"] == {
+        "path": "因子/algobench/src/algobench/intraday_labels.py",
+        "status": "passed",
+        "business_blob": "dac19d66cc85096d40682261b6ccb23b8db99099",
+        "execution_blob": "31a46d2c182af788207d0f7595e9a4d17d905756",
+    }

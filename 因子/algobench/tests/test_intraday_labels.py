@@ -211,6 +211,28 @@ def test_naive_and_timezone_aware_inputs_use_shanghai_wall_time(spec):
     assert payload[spec.price_columns[1]] == 12.5
 
 
+def test_out_of_bounds_timestamp_is_audited_instead_of_breaking_dtype(spec):
+    trades = pd.DataFrame(
+        {
+            "data_time": [
+                f"{DAY} 09:32:59",
+                f"{DAY} 09:44:00",
+                f"{DAY} 09:44:30",
+                "2300-01-01 09:44:15",
+            ],
+            "price": [10.0, 11.0, 13.0, 999.0],
+            "qty": [100.0, 100.0, 300.0, 100.0],
+        }
+    )
+
+    payload = build_intraday_price_primitives(trades, DAY, spec)
+
+    assert payload[spec.price_columns[0]] == 10.0
+    assert payload[spec.price_columns[1]] == 12.5
+    assert payload["boundary_audit"]["anchor"]["invalid_timestamp_count"] == 1
+    assert payload["boundary_audit"]["target"]["invalid_timestamp_count"] == 1
+
+
 def test_assembly_rejects_duplicate_stock_day_keys(spec):
     frame = pd.DataFrame(
         {

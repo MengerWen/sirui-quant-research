@@ -58,6 +58,13 @@ RESUME_TEST_FILES = (
     "因子/algobench/tests/test_run_formal_panel.py",
 )
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
+INTRADAY_LABEL_COMPATIBILITY_PATH = (
+    "因子/algobench/src/algobench/intraday_labels.py"
+)
+INTRADAY_LABEL_COMPATIBILITY_BLOBS = {
+    "business": "dac19d66cc85096d40682261b6ccb23b8db99099",
+    "execution": "31a46d2c182af788207d0f7595e9a4d17d905756",
+}
 
 
 def _json(path: Path) -> dict[str, Any]:
@@ -118,6 +125,42 @@ def _probe_repo(
         "--",
         *SEMANTIC_PATHS,
     ).stdout.splitlines()
+    compatibility_patch = {
+        "path": INTRADAY_LABEL_COMPATIBILITY_PATH,
+        "status": "not_applied",
+        "business_blob": None,
+        "execution_blob": None,
+    }
+    if INTRADAY_LABEL_COMPATIBILITY_PATH in semantic:
+        business_blob = _git(
+            repo_root,
+            "rev-parse",
+            f"{business_revision}:{INTRADAY_LABEL_COMPATIBILITY_PATH}",
+        ).stdout.strip()
+        execution_blob = _git(
+            repo_root,
+            "rev-parse",
+            f"{execution_revision}:{INTRADAY_LABEL_COMPATIBILITY_PATH}",
+        ).stdout.strip()
+        compatibility_patch = {
+            "path": INTRADAY_LABEL_COMPATIBILITY_PATH,
+            "status": (
+                "passed"
+                if business_blob
+                == INTRADAY_LABEL_COMPATIBILITY_BLOBS["business"]
+                and execution_blob
+                == INTRADAY_LABEL_COMPATIBILITY_BLOBS["execution"]
+                else "failed"
+            ),
+            "business_blob": business_blob,
+            "execution_blob": execution_blob,
+        }
+        if compatibility_patch["status"] == "passed":
+            semantic = [
+                path
+                for path in semantic
+                if path != INTRADAY_LABEL_COMPATIBILITY_PATH
+            ]
     process = subprocess.run(
         [
             "pgrep",
@@ -141,6 +184,7 @@ def _probe_repo(
             _git(repo_root, "status", "--porcelain").stdout.strip()
         ),
         "semantic_diff_paths": sorted(filter(None, semantic)),
+        "input_compatibility_patch": compatibility_patch,
         "heavy_processes": [
             line
             for line in process.stdout.splitlines()
@@ -341,6 +385,15 @@ def build_resume_readiness(
             "status": "passed" if not semantic_paths else "failed",
             "paths": semantic_paths,
         },
+        "input_compatibility_patch": observed_repo.get(
+            "input_compatibility_patch",
+            {
+                "path": INTRADAY_LABEL_COMPATIBILITY_PATH,
+                "status": "not_observed",
+                "business_blob": None,
+                "execution_blob": None,
+            },
+        ),
         "source_evidence": {
             "path": str(source_path),
             "sha256": _sha256(source_path) if source_path.is_file() else None,

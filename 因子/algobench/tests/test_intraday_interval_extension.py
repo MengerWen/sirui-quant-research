@@ -350,7 +350,14 @@ def test_evaluator_split_revision_proves_business_semantic_path_empty():
     assert payload["algobench_src_control_only_diff_paths"] == [
         "因子/algobench/src/algobench/formal_quote_tick_daily_validation.py",
         "因子/algobench/src/algobench/formal_quote_tick_evidence.py",
+        "因子/algobench/src/algobench/intraday_labels.py",
     ]
+    assert payload["intraday_label_input_compatibility"] == {
+        "path": "因子/algobench/src/algobench/intraday_labels.py",
+        "status": "passed",
+        "business_blob": "dac19d66cc85096d40682261b6ccb23b8db99099",
+        "execution_blob": "31a46d2c182af788207d0f7595e9a4d17d905756",
+    }
     assert payload["factor_lab_diff_scope"] == ["plot_formal_result_bundle"]
 
 

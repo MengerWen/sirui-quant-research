@@ -63,6 +63,13 @@ RESULT_TABLES = (
     "diagnostics",
     "availability",
 )
+INTRADAY_LABEL_COMPATIBILITY_PATH = (
+    "因子/algobench/src/algobench/intraday_labels.py"
+)
+INTRADAY_LABEL_COMPATIBILITY_BLOBS = {
+    "business": "dac19d66cc85096d40682261b6ccb23b8db99099",
+    "execution": "31a46d2c182af788207d0f7595e9a4d17d905756",
+}
 
 
 def evaluate_all_bindings(
@@ -518,10 +525,60 @@ def _business_semantic_provenance(
     observed_src_diff = tuple(
         sorted(filter(None, src_diff.stdout.splitlines()))
     )
+    compatibility = {
+        "path": INTRADAY_LABEL_COMPATIBILITY_PATH,
+        "status": "not_applied",
+        "business_blob": None,
+        "execution_blob": None,
+    }
+    authorised_compatibility_src: tuple[str, ...] = ()
+    if INTRADAY_LABEL_COMPATIBILITY_PATH in observed_src_diff:
+        business_blob = subprocess.run(
+            [
+                "git",
+                "rev-parse",
+                f"{business_revision}:{INTRADAY_LABEL_COMPATIBILITY_PATH}",
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout.strip()
+        execution_blob = subprocess.run(
+            [
+                "git",
+                "rev-parse",
+                f"{checkout_revision}:{INTRADAY_LABEL_COMPATIBILITY_PATH}",
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout.strip()
+        compatibility = {
+            "path": INTRADAY_LABEL_COMPATIBILITY_PATH,
+            "status": (
+                "passed"
+                if business_blob
+                == INTRADAY_LABEL_COMPATIBILITY_BLOBS["business"]
+                and execution_blob
+                == INTRADAY_LABEL_COMPATIBILITY_BLOBS["execution"]
+                else "failed"
+            ),
+            "business_blob": business_blob,
+            "execution_blob": execution_blob,
+        }
+        if compatibility["status"] == "passed":
+            authorised_compatibility_src = (
+                INTRADAY_LABEL_COMPATIBILITY_PATH,
+            )
     unexpected_src_diff = tuple(
         path
         for path in observed_src_diff
-        if path not in authorised_control_only_src
+        if path
+        not in (*authorised_control_only_src, *authorised_compatibility_src)
     )
     if unexpected_src_diff:
         raise ValueError("algobench business source differs from business revision")
@@ -545,6 +602,7 @@ def _business_semantic_provenance(
         "algobench_src_control_only_allowlist": list(
             authorised_control_only_src
         ),
+        "intraday_label_input_compatibility": compatibility,
         "factor_lab_diff_scope": ["plot_formal_result_bundle"],
         "factor_lab_business_ast_sha256": hashlib.sha256(
             business_ast.encode("utf-8")
