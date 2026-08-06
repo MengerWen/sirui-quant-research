@@ -2793,45 +2793,70 @@ def _candidate_record_batch(
     event_limit: int | None,
     candidate_gate_config: CandidateGateConfig,
     quote_tick_metadata: QuoteTickMetadata,
+    indices_prefiltered: bool = False,
 ) -> _CandidateBatchResult:
     cancel_index = np.asarray(cancel_positions, dtype=np.int64)
     replacement = np.asarray(replacement_positions, dtype=np.int64)
     if cancel_index.shape != replacement.shape:
         raise ValueError("candidate pair index arrays must have the same shape")
     old = cancels.cancel_old_position[cancel_index]
-    raw_seq_delta = orders.submit_seq[replacement] - cancels.cancel_seq[cancel_index]
-    event_distance = np.maximum(np.abs(raw_seq_delta) - 1, 0)
-    delta_ns = orders.submit_ts_ns[replacement] - cancels.cancel_ts_ns[cancel_index]
-    event_eligible = (
-        np.ones(event_distance.shape, dtype=np.bool_)
-        if event_limit is None
-        else event_distance <= event_limit
-    )
-    basic = (
-        (orders.order_id[replacement] != orders.order_id[old])
-        & (orders.side_code[replacement] == orders.side_code[old])
-        & (orders.side_code[old] != 0)
-        & (orders.submit_seq[replacement] > orders.submit_seq[old])
-        & (orders.submit_ts_ns[replacement] >= orders.submit_ts_ns[old])
-        & (np.abs(delta_ns) <= wall_limit_ns)
-        & event_eligible
-    )
-    basic_rejected = int(len(cancel_index) - np.count_nonzero(basic))
-    cancel_segment = cancel_segments[cancel_index]
-    replacement_segment = order_segments[replacement]
-    missing_segment = basic & (
-        (cancel_segment < 0) | (replacement_segment < 0)
-    )
-    segment_mismatch = (
-        basic
-        & ~missing_segment
-        & (cancel_segment != replacement_segment)
-    )
-    segment_rejected = int(np.count_nonzero(segment_mismatch))
-    missing_segment_rejected = int(np.count_nonzero(missing_segment))
-    eligible_positions = np.flatnonzero(
-        basic & ~missing_segment & ~segment_mismatch
-    )
+    if indices_prefiltered:
+        # ``_iter_candidate_pair_windows`` has already enforced the basic,
+        # segment, wall-time, and optional event-distance gates while also
+        # recording their rejects in its enumeration audit.  Repeating those
+        # wide vector operations here used to rescan every surviving raw pair.
+        basic_rejected = 0
+        segment_rejected = 0
+        missing_segment_rejected = 0
+        eligible_positions = np.arange(len(cancel_index), dtype=np.int64)
+    else:
+        raw_seq_delta = (
+            orders.submit_seq[replacement]
+            - cancels.cancel_seq[cancel_index]
+        )
+        event_distance = np.maximum(np.abs(raw_seq_delta) - 1, 0)
+        delta_ns = (
+            orders.submit_ts_ns[replacement]
+            - cancels.cancel_ts_ns[cancel_index]
+        )
+        event_eligible = (
+            np.ones(event_distance.shape, dtype=np.bool_)
+            if event_limit is None
+            else event_distance <= event_limit
+        )
+        basic = (
+            (orders.order_id[replacement] != orders.order_id[old])
+            & (orders.side_code[replacement] == orders.side_code[old])
+            & (orders.side_code[old] != 0)
+            & (
+                orders.submit_seq[replacement]
+                > orders.submit_seq[old]
+            )
+            & (
+                orders.submit_ts_ns[replacement]
+                >= orders.submit_ts_ns[old]
+            )
+            & (np.abs(delta_ns) <= wall_limit_ns)
+            & event_eligible
+        )
+        basic_rejected = int(
+            len(cancel_index) - np.count_nonzero(basic)
+        )
+        cancel_segment = cancel_segments[cancel_index]
+        replacement_segment = order_segments[replacement]
+        missing_segment = basic & (
+            (cancel_segment < 0) | (replacement_segment < 0)
+        )
+        segment_mismatch = (
+            basic
+            & ~missing_segment
+            & (cancel_segment != replacement_segment)
+        )
+        segment_rejected = int(np.count_nonzero(segment_mismatch))
+        missing_segment_rejected = int(np.count_nonzero(missing_segment))
+        eligible_positions = np.flatnonzero(
+            basic & ~missing_segment & ~segment_mismatch
+        )
     if not len(eligible_positions):
         return _CandidateBatchResult(
             batch=_empty_v3_record_batch(),

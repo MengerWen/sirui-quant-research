@@ -955,6 +955,7 @@ def produce_pair_candidate_stream(
                     event_limit=event_limit,
                     candidate_gate_config=gate_config,
                     quote_tick_metadata=quote_metadata,
+                    indices_prefiltered=True,
                 )
                 _merge_price_tick_accumulator(
                     price_tick_telemetry,
