@@ -14,6 +14,7 @@ from pathlib import Path
 import time
 from typing import Mapping
 
+import numpy as np
 import pandas as pd
 
 from .event_windows import EventWindows
@@ -136,6 +137,7 @@ class FormalLifecycleReplay:
         pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
     ) -> None:
         self.day = pd.Timestamp(day)
+        self.date_text = self.day.date().isoformat()
         self.code = str(code)
         self.channel_no = int(channel_no)
         self.window_spec = window_spec
@@ -176,7 +178,9 @@ class FormalLifecycleReplay:
         event_kind = str(row.etype)
         event_pos = int(row.event_pos)
         event_seq = int(row.seq)
-        event_ts = pd.Timestamp(row.ts)
+        event_ts = row.ts
+        if not isinstance(event_ts, pd.Timestamp):
+            event_ts = pd.Timestamp(event_ts)
 
         if event_kind == "order":
             order_id = int(row.order_id)
@@ -189,7 +193,7 @@ class FormalLifecycleReplay:
                 pre_best_ask = _optional_int(supplied.get("best_ask_tick"))
             duplicate = order_id in self.ledgers
             ledger = _Ledger(
-                date=self.day.date().isoformat(),
+                date=self.date_text,
                 code=self.code,
                 channel_no=self.channel_no,
                 order_id=order_id,
@@ -287,7 +291,10 @@ class FormalLifecycleReplay:
                         "vendor_agrees_formal": vendor_agreement,
                     }
                 )
-                _record_child(ledger, event_pos, event_seq, event_ts, "trade")
+                ledger.last_related_event_pos = event_pos
+                ledger.last_child_seq = event_seq
+                ledger.last_child_ts = event_ts
+                ledger.last_child_kind = "trade"
             if missing_refs and not any(
                 order_id in self.ledgers for order_id in (bid_id, ask_id)
             ):
@@ -335,7 +342,10 @@ class FormalLifecycleReplay:
                     "vendor_cancel_side_raw": vendor_cancel_side,
                 }
             )
-            _record_child(ledger, event_pos, event_seq, event_ts, "cancel")
+            ledger.last_related_event_pos = event_pos
+            ledger.last_child_seq = event_seq
+            ledger.last_child_ts = event_ts
+            ledger.last_child_kind = "cancel"
             return
 
         raise ValueError(f"unknown event type: {event_kind!r}")
@@ -608,19 +618,6 @@ def _reduce_ledger(
     return before, after
 
 
-def _record_child(
-    ledger: _Ledger,
-    event_pos: int,
-    event_seq: int,
-    event_ts: pd.Timestamp,
-    event_kind: str,
-) -> None:
-    ledger.last_related_event_pos = int(event_pos)
-    ledger.last_child_seq = int(event_seq)
-    ledger.last_child_ts = pd.Timestamp(event_ts)
-    ledger.last_child_kind = event_kind
-
-
 def _classify_formal_aggressor(
     *,
     row: object,
@@ -801,23 +798,35 @@ def _child_value(
 
 
 def _optional_int(value: object) -> int | None:
-    if value is None or pd.isna(value):
+    if value is None or value is pd.NA:
+        return None
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if pd.isna(value):
         return None
     return int(value)
 
 
 def _optional_bool(value: object) -> bool:
-    if value is None or pd.isna(value):
+    if value is None or value is pd.NA:
+        return False
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if pd.isna(value):
         return False
     return bool(value)
 
 
 def _optional_vendor_side(value: object) -> str | None:
-    if value is None or pd.isna(value):
+    if value is None or value is pd.NA:
         return None
-    if isinstance(value, (bytes, bytearray)):
+    if isinstance(value, str):
+        text = value
+    elif isinstance(value, (bytes, bytearray)):
         text = value.decode("ascii", errors="ignore")
     else:
+        if pd.isna(value):
+            return None
         text = str(value)
     normalized = text.strip().upper()
     return normalized or None
