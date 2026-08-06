@@ -132,6 +132,41 @@ def test_full_market_order_sql_is_one_exact_day_and_backticked() -> None:
     assert "ORDER BY code, channel_no, seq" in sql
 
 
+def test_priority_codes_generate_one_safe_ordering_expression() -> None:
+    spec = make_query_spec(
+        "2024-01-02",
+        "trade",
+        ["000001", "000002", "000003"],
+        priority_codes=["000003", "000001"],
+    )
+
+    sql = build_select_sql(spec)
+
+    assert sql.count("SELECT ") == 1
+    assert sql.count(";") == 1
+    assert (
+        "ORDER BY CASE WHEN code IN ('000001', '000003') THEN 0 ELSE 1 END, "
+        "code, channel_no, seq"
+    ) in sql
+
+
+def test_priority_codes_must_be_inside_explicit_universe() -> None:
+    with pytest.raises(ValueError, match="explicit stock universe"):
+        make_query_spec(
+            "2024-01-02",
+            "trade",
+            None,
+            priority_codes=["000001"],
+        )
+    with pytest.raises(ValueError, match="subset"):
+        make_query_spec(
+            "2024-01-02",
+            "trade",
+            ["000001"],
+            priority_codes=["000002"],
+        )
+
+
 def test_same_day_data_time_upper_bound_keeps_preopen_and_excludes_cutoff() -> None:
     spec = make_query_spec(
         "2024-01-02",

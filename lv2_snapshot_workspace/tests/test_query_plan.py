@@ -439,6 +439,46 @@ def test_streaming_daily_load_proves_missing_table_legs(monkeypatch) -> None:
     ]
 
 
+def test_streaming_daily_load_respects_priority_order_with_missing_legs(
+    monkeypatch,
+) -> None:
+    table_codes = {
+        "order": ("000002", "000003", "000001"),
+        "trade": ("000002", "000003", "000001"),
+        "cancel": ("000002", "000001"),
+    }
+
+    def fake_iter(spec, **kwargs):
+        assert spec.priority_codes == ("000002", "000003")
+        for code in table_codes[spec.table]:
+            kwargs["metrics"].rows += 1
+            yield code, pd.DataFrame(
+                {
+                    column: [code if column == "code" else 1]
+                    for column in spec.columns
+                }
+            )
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    rows = list(
+        iter_raw_day_by_code(
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002", "000003"],
+                priority_codes=["000003", "000002"],
+                table_parallelism=3,
+            )
+        )
+    )
+
+    assert [row.code for row in rows] == ["000002", "000003", "000001"]
+    assert [(len(row.order), len(row.trade), len(row.cancel)) for row in rows] == [
+        (1, 1, 1),
+        (1, 1, 0),
+        (1, 1, 1),
+    ]
+
+
 def test_streaming_daily_failure_emits_no_partial_telemetry(monkeypatch) -> None:
     def fake_iter(spec, **kwargs):
         del kwargs

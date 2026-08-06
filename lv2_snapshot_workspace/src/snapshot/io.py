@@ -241,6 +241,7 @@ class DorisQuerySpec:
     table: TableName
     codes: tuple[str, ...] | None
     columns: tuple[str, ...]
+    priority_codes: tuple[str, ...] = ()
     data_time_upper_bound: str | None = None
     data_time_intervals: tuple[DataTimeInterval, ...] = ()
 
@@ -251,6 +252,18 @@ class DorisQuerySpec:
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
         object.__setattr__(self, "columns", validate_columns(table, self.columns))
+        priority_codes = tuple(
+            sorted(
+                validate_codes(self.priority_codes)
+                if self.priority_codes
+                else ()
+            )
+        )
+        if priority_codes and self.codes is None:
+            raise ValueError("priority_codes require an explicit stock universe")
+        if priority_codes and not set(priority_codes).issubset(self.codes or ()):
+            raise ValueError("priority_codes must be a subset of codes")
+        object.__setattr__(self, "priority_codes", priority_codes)
         upper_bound = validate_data_time_upper_bound(
             self.date, self.data_time_upper_bound
         )
@@ -275,6 +288,7 @@ def make_query_spec(
     codes: Sequence[str] | None,
     *,
     columns: Sequence[str] | None = None,
+    priority_codes: Sequence[str] = (),
     data_time_upper_bound: str | None = None,
     data_time_intervals: Sequence[DataTimeInterval] = (),
 ) -> DorisQuerySpec:
@@ -284,6 +298,7 @@ def make_query_spec(
         table=table_name,
         codes=None if codes is None else tuple(codes),
         columns=tuple(TABLE_COLUMNS[table_name] if columns is None else columns),
+        priority_codes=tuple(priority_codes),
         data_time_upper_bound=data_time_upper_bound,
         data_time_intervals=tuple(data_time_intervals),
     )
@@ -304,11 +319,20 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
         else:
             quoted = ", ".join(f"'{code}'" for code in spec.codes)
             clauses.append(f"code IN ({quoted})")
+    order_by = "code, channel_no, seq"
+    if spec.priority_codes:
+        quoted_priority = ", ".join(
+            f"'{code}'" for code in spec.priority_codes
+        )
+        order_by = (
+            f"CASE WHEN code IN ({quoted_priority}) THEN 0 ELSE 1 END, "
+            "code, channel_no, seq"
+        )
     sql = (
         f"SELECT {', '.join(spec.columns)}\n"
         f"FROM {table_sql}\n"
         f"WHERE {' AND '.join(clauses)}\n"
-        "ORDER BY code, channel_no, seq;"
+        f"ORDER BY {order_by};"
     )
     _validate_generated_select(spec, sql)
     return sql

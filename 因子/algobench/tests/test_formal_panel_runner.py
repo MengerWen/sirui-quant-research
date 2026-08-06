@@ -17,6 +17,8 @@ from algobench.formal_panel import (
     _aggregate_pair_candidate_telemetry,
     _day_fingerprint,
     _engine_phase,
+    _formal_stream_priority_codes,
+    _frozen_activity_priority_rows,
     _pair_candidate_payload_for_day,
     _universe_identity,
     assert_szse_codes,
@@ -41,6 +43,7 @@ from algobench.paths import (
     formal_pair_candidate_staging_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
+    hist_baseline_frozen_path,
     intraday_label_shard_path,
 )
 
@@ -49,6 +52,36 @@ DAY1 = "2024-01-02"
 DAY2 = "2024-01-03"
 FORMAL_COLUMNS = ("formal_a__score_v1__count", "formal_a__score_v1__qty")
 SETTINGS_CALLS: list[dict[str, object]] = []
+
+
+def test_formal_stream_priority_uses_only_strict_prior_stock_baselines(
+    tmp_path,
+) -> None:
+    path = hist_baseline_frozen_path(
+        tmp_path,
+        "activity",
+        window_token="win_0930_0935",
+    )
+    path.parent.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "code": ["000003", "000001", "000002", "000004"],
+            "version_date": [DAY1, DAY1, DAY2, DAY1],
+            "fallback_level": [1, 1, 1, 2],
+            "activity_rate_median": [10.0, 5.0, 100.0, 100.0],
+        }
+    ).to_parquet(path, index=False)
+    _frozen_activity_priority_rows.cache_clear()
+
+    selected = _formal_stream_priority_codes(
+        tmp_path,
+        DAY2,
+        ("000001", "000002", "000003", "000004"),
+        window_tokens=("win_0930_0935",),
+        limit=2,
+    )
+
+    assert selected == ("000001", "000003")
 
 
 def test_train_artifact_mode_is_fail_closed_in_day_fingerprint():

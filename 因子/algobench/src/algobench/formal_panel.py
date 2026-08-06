@@ -107,6 +107,7 @@ from .paths import (
     formal_panel_root,
     formal_panel_shard_path,
     formal_panel_telemetry_path,
+    hist_baseline_frozen_path,
 )
 
 
@@ -175,6 +176,7 @@ L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 # single- and multi-window runners derive their query cutoff from window specs.
 FORMAL_L2_DATA_TIME_CUTOFF = "10:30:00"
 FORMAL_L2_TABLE_PARALLELISM = 3
+FORMAL_L2_STREAM_PRIORITY_LIMIT = 64
 FORMAL_L2_COLUMNS_BY_TABLE = {
     "order": (
         "seq",
@@ -208,6 +210,88 @@ FORMAL_L2_COLUMNS_BY_TABLE = {
         "order_id",
     ),
 }
+
+
+@lru_cache(maxsize=32)
+def _frozen_activity_priority_rows(
+    path_text: str,
+) -> tuple[tuple[str, str, float], ...]:
+    """Read the small scheduling-only projection of a frozen PIT baseline."""
+
+    path = Path(path_text)
+    if not path.is_file():
+        return ()
+    table = pq.read_table(
+        path,
+        columns=[
+            "code",
+            "version_date",
+            "fallback_level",
+            "activity_rate_median",
+        ],
+    )
+    frame = table.to_pandas()
+    frame = frame.loc[
+        pd.to_numeric(frame["fallback_level"], errors="coerce").eq(1)
+    ].copy()
+    if frame.empty:
+        return ()
+    frame["code"] = frame["code"].astype(str).str.zfill(6)
+    frame["version_date"] = frame["version_date"].astype(str)
+    frame["activity_rate_median"] = pd.to_numeric(
+        frame["activity_rate_median"], errors="coerce"
+    )
+    frame = frame.dropna(subset=["activity_rate_median"])
+    return tuple(
+        (str(row.code), str(row.version_date), float(row.activity_rate_median))
+        for row in frame.itertuples(index=False)
+    )
+
+
+def _formal_stream_priority_codes(
+    output_root: Path,
+    day: str,
+    expected_codes: Sequence[str],
+    *,
+    window_tokens: Sequence[str],
+    limit: int = FORMAL_L2_STREAM_PRIORITY_LIMIT,
+) -> tuple[str, ...]:
+    """Select a PIT-safe hot set; lexical order matches the Doris query."""
+
+    expected = set(str(code) for code in expected_codes)
+    if not expected or int(limit) <= 0:
+        return ()
+    cutoff = pd.Timestamp(day)
+    combined: defaultdict[str, float] = defaultdict(float)
+    for token in dict.fromkeys(str(value) for value in window_tokens):
+        path = hist_baseline_frozen_path(
+            output_root,
+            "activity",
+            window_token=token,
+        )
+        rows = _frozen_activity_priority_rows(str(path.resolve()))
+        eligible = [
+            (code, score)
+            for code, version_date, score in rows
+            if code in expected
+            and pd.notna(score)
+            and pd.Timestamp(version_date) < cutoff
+        ]
+        if not eligible:
+            continue
+        per_code: defaultdict[str, float] = defaultdict(float)
+        for code, score in eligible:
+            per_code[code] += max(0.0, float(score))
+        scale = max(per_code.values(), default=0.0)
+        if scale <= 0.0:
+            continue
+        for code, score in per_code.items():
+            combined[code] += score / scale
+    hottest = sorted(
+        combined,
+        key=lambda code: (-combined[code], code),
+    )[: min(int(limit), len(expected))]
+    return tuple(sorted(hottest))
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
@@ -2371,6 +2455,12 @@ def run_formal_panel(
             QueryPlan.create(
                 day,
                 context["expected_codes"],
+                priority_codes=_formal_stream_priority_codes(
+                    root,
+                    day,
+                    context["expected_codes"],
+                    window_tokens=(window_spec.output_token,),
+                ),
                 data_time_upper_bound=(
                     f"{day} {query_cutoff}"
                 ),
@@ -3772,6 +3862,14 @@ def run_formal_windows(
             QueryPlan.create(
                 day,
                 expected_codes_by_day[day],
+                priority_codes=_formal_stream_priority_codes(
+                    root,
+                    day,
+                    expected_codes_by_day[day],
+                    window_tokens=tuple(
+                        window.output_token for window in windows
+                    ),
+                ),
                 data_time_intervals_by_table=_dated_query_intervals(
                     day, query_wall_intervals
                 ),

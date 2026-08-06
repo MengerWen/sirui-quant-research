@@ -48,6 +48,7 @@ class QueryPlan:
     columns_by_table: Mapping[TableName, tuple[str, ...]] = field(
         default_factory=dict
     )
+    priority_codes: tuple[str, ...] = ()
     table_parallelism: int = 1
 
     def __post_init__(self) -> None:
@@ -125,6 +126,18 @@ class QueryPlan:
             "columns_by_table",
             MappingProxyType(columns_by_table),
         )
+        priority_codes = tuple(
+            sorted(
+                validate_codes(self.priority_codes)
+                if self.priority_codes
+                else ()
+            )
+        )
+        if priority_codes and self.codes is None:
+            raise ValueError("priority_codes require an explicit stock universe")
+        if priority_codes and not set(priority_codes).issubset(self.codes or ()):
+            raise ValueError("priority_codes must be a subset of codes")
+        object.__setattr__(self, "priority_codes", priority_codes)
         if isinstance(self.table_parallelism, bool) or not isinstance(
             self.table_parallelism, int
         ):
@@ -146,6 +159,7 @@ class QueryPlan:
         columns_by_table: Mapping[
             TableName, Sequence[str]
         ] | None = None,
+        priority_codes: Sequence[str] = (),
         table_parallelism: int = 1,
     ) -> "QueryPlan":
         return cls(
@@ -169,6 +183,7 @@ class QueryPlan:
                     for table, columns in columns_by_table.items()
                 }
             ),
+            priority_codes=tuple(priority_codes),
             table_parallelism=table_parallelism,
         )
 
@@ -179,6 +194,7 @@ class QueryPlan:
                 table,
                 self.codes,
                 columns=self.columns_by_table.get(table),
+                priority_codes=self.priority_codes,
                 data_time_upper_bound=self.data_time_upper_bound,
                 data_time_intervals=self.data_time_intervals_by_table.get(
                     table, ()
@@ -428,7 +444,10 @@ def iter_raw_day_by_code(
         raise ValueError(
             "streaming daily extraction requires order, trade, and cancel"
         )
-    expected_codes = tuple(sorted(plan.codes))
+    priority_set = set(plan.priority_codes)
+    expected_codes = plan.priority_codes + tuple(
+        sorted(code for code in plan.codes if code not in priority_set)
+    )
     if len(expected_codes) != len(set(expected_codes)):
         raise ValueError("streaming daily extraction codes must be unique")
 
@@ -505,6 +524,9 @@ def iter_raw_day_by_code(
     completed: set[TableName] = set()
     telemetry_by_table: dict[TableName, QueryTelemetry] = {}
     expected_set = set(expected_codes)
+    expected_rank = {
+        code: rank for rank, code in enumerate(expected_codes)
+    }
     next_code = 0
 
     def ready(code: str) -> bool:
@@ -513,7 +535,8 @@ def iter_raw_day_by_code(
             or table in completed
             or (
                 watermarks[table] is not None
-                and str(watermarks[table]) > code
+                and expected_rank[str(watermarks[table])]
+                > expected_rank[code]
             )
             for table in TABLE_COLUMNS
         )
@@ -569,10 +592,13 @@ def iter_raw_day_by_code(
                     f"Doris returned code outside the query plan: {code}"
                 )
             previous = watermarks[table]
-            if previous is not None and code <= previous:
+            if (
+                previous is not None
+                and expected_rank[code] <= expected_rank[previous]
+            ):
                 raise RuntimeError(
                     f"streaming table {table} code order regressed: "
-                    f"{code} <= {previous}"
+                    f"{code} after {previous}"
                 )
             if code in frames[table]:
                 raise RuntimeError(
