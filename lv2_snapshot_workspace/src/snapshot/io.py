@@ -529,7 +529,23 @@ def iter_table_by_code(
             if backend == "pyarrow"
             else _iter_pandas_frames(counting, spec.columns)
         )
-        for code, frame in _split_frames_by_code(frames):
+        priority_set = set(spec.priority_codes)
+        expected_code_order = (
+            spec.priority_codes
+            + tuple(
+                sorted(
+                    code
+                    for code in (spec.codes or ())
+                    if code not in priority_set
+                )
+            )
+            if spec.codes is not None
+            else None
+        )
+        for code, frame in _split_frames_by_code(
+            frames,
+            expected_code_order=expected_code_order,
+        ):
             current_metrics.rows += len(frame)
             current_metrics.read_rows += len(frame)
             current_metrics.retained_rows += len(frame)
@@ -625,10 +641,20 @@ def _iter_pandas_frames(raw: _CountingRaw, columns: Sequence[str]) -> Iterator[p
 
 def _split_frames_by_code(
     frames: Iterator[pd.DataFrame],
+    *,
+    expected_code_order: Sequence[str] | None = None,
 ) -> Iterator[tuple[str, pd.DataFrame]]:
     current_code: str | None = None
     current_parts: list[pd.DataFrame] = []
     last_code: str | None = None
+    expected_rank = (
+        {
+            code: rank
+            for rank, code in enumerate(expected_code_order)
+        }
+        if expected_code_order is not None
+        else None
+    )
     for frame in frames:
         if frame.empty:
             continue
@@ -639,7 +665,16 @@ def _split_frames_by_code(
         frame["code"] = normalised_codes
         for code, group in frame.groupby("code", sort=False, observed=True):
             code_text = validate_code(str(code))
-            if last_code is not None and code_text < last_code:
+            if expected_rank is not None and code_text not in expected_rank:
+                raise DorisQueryError(
+                    f"Doris returned code outside the query spec: {code_text}"
+                )
+            regressed = last_code is not None and (
+                code_text < last_code
+                if expected_rank is None
+                else expected_rank[code_text] < expected_rank[last_code]
+            )
+            if regressed:
                 raise DorisQueryError("Doris rows are not ordered by code")
             last_code = code_text
             group = group.reset_index(drop=True)

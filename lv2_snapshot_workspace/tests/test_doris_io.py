@@ -358,6 +358,32 @@ def test_pyarrow_stream_preserves_code_boundary_across_parser_blocks_and_nulls()
     assert metrics.peak_rss_bytes == 1234
 
 
+def test_stream_parser_accepts_the_declared_priority_group_order() -> None:
+    stdout = b"".join(
+        _tsv_row("trade", code, seq=seq)
+        for seq, code in enumerate(
+            ("000002", "000003", "000001"),
+            start=1,
+        )
+    )
+    spec = make_query_spec(
+        "2024-01-02",
+        "trade",
+        ["000001", "000002", "000003"],
+        priority_codes=["000003", "000002"],
+    )
+
+    chunks = list(
+        iter_table_by_code(
+            spec,
+            popen_factory=_FakePopen(_FakeProcess(stdout=stdout)),
+            parser_block_size=120,
+        )
+    )
+
+    assert [code for code, _ in chunks] == ["000002", "000003", "000001"]
+
+
 def test_nonzero_exit_raises_redacted_error_after_stderr_is_drained() -> None:
     process = _FakeProcess(
         stderr=b"failure --login-path=private --database=secret " + b"x" * 70_000,
