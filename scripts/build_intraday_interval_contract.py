@@ -430,7 +430,10 @@ def build_contract(
                 },
             }
         )
-    if readiness_artifact is not None:
+    # A readiness artifact belongs in the immutable contract only when it
+    # explains at least one excluded trading date.  The loader deliberately
+    # rejects redundant readiness declarations for a fully accepted interval.
+    if readiness_artifact is not None and excluded_trading_dates:
         payload["panel_readiness"] = readiness_artifact
     if stock_day_absence_artifact is not None:
         payload["stock_day_absence_evidence"] = (
