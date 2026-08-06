@@ -1,0 +1,8 @@
+schema_version: formal-parameter-semantics-v1
+extends: formal_parameter_semantics_intraday_2026q2_v4.yaml
+study_id: formal_logic_intraday_open5m_2025_2026h1_v1
+window_rebind:
+  source_window_id: open3m_v1
+  target_window_id: open5m_v1
+  start_inclusive: "09:30:00"
+  end_exclusive: "09:35:00"

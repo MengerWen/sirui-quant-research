@@ -1,0 +1,41 @@
+base_registry: factor_preregister_2026q2_intraday_feasibility_v4.yaml
+
+periods:
+  calibration: {start: "2026-03-23", end: "2026-03-27"}
+  evaluation: {start: "2026-04-01", end: "2026-06-30"}
+  historical_evaluation: {start: "2025-01-02", end: "2026-06-30"}
+
+study:
+  schema_version: formal-preregister-study-overlay-v1
+  study_id: formal_logic_intraday_open5m_2025_2026h1_v1
+  calibration_start: "2026-03-23"
+  calibration_end: "2026-03-27"
+  evaluation_start: "2026-04-01"
+  evaluation_end: "2026-06-30"
+  historical_start: "2025-01-02"
+  historical_end: "2026-06-30"
+  price_margin_end: "2026-06-30"
+  automatic_retain_reject: false
+  return_labels_read_during_calibration: false
+
+study_scope:
+  evaluation_ids: [intraday_open5m_vwap0944_0945_v1]
+  factor_window_ids: [open5m_v1]
+  factor_window_tokens: [win_0930_0935]
+  scope_change_reason: versioned_open5m_history_2025_2026h1
+  calibration_execution_scope: open5m_recalibration_required
+  formal_result_scope: intraday_only
+
+study_exclusions:
+  base_factor_ids: [f08, f09, f39, f48, f49, f50, f53, ctrl05]
+  reason: "open5m preserves the approved intraday-only exclusion inventory"
+  expected_base_active_records: 177
+  expected_excluded_records: 12
+  expected_study_active_records: 165
+
+formal_calibration:
+  parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_intraday_open5m_2025_2026h1_v1.yaml
+  return_labels_read: false
+  candidate_policy_search: false
+  kernel_scale_calibration: true
+  window_ids: [open5m_v1]

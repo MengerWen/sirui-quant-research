@@ -19,6 +19,22 @@ from .paths import DEFAULT_FORMAL_EVALUATION_CONFIG
 
 _ID_RE = re.compile(r"^[a-z0-9_]+$")
 _COLUMN_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_FROZEN_INTRADAY_SCHEMA_TIMES = MappingProxyType(
+    {
+        "intraday-vwap-d1-0933-0944-0945-v1": (
+            time(9, 33),
+            time(9, 33),
+            time(9, 44),
+            time(9, 45),
+        ),
+        "intraday-vwap-d1-0935-0944-0945-v1": (
+            time(9, 35),
+            time(9, 35),
+            time(9, 44),
+            time(9, 45),
+        ),
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -406,20 +422,22 @@ def _load_intraday_label(
         raise ValueError(
             f"{family_id} requires factor window end <= target start < target end"
         )
-    if schema_version == "intraday-vwap-d1-0933-0944-0945-v1" and (
+    frozen_times = _FROZEN_INTRADAY_SCHEMA_TIMES.get(schema_version)
+    actual_times = (
         window.evidence_end_exclusive,
         anchor_time,
         target_start,
         target_end,
-    ) != (
-        time(9, 33),
-        time(9, 33),
-        time(9, 44),
-        time(9, 45),
-    ):
+    )
+    if frozen_times is not None and actual_times != frozen_times:
+        window_start = window.evidence_start.isoformat(timespec="minutes")
+        window_end = frozen_times[0].isoformat(timespec="minutes")
+        target_start_text = frozen_times[2].isoformat(timespec="minutes")
+        target_end_text = frozen_times[3].isoformat(timespec="minutes")
         raise ValueError(
             f"{family_id} frozen evidence/label intervals must be "
-            "[09:30,09:33) and [09:44,09:45)"
+            f"[{window_start},{window_end}) and "
+            f"[{target_start_text},{target_end_text})"
         )
     price_columns = _columns(payload.get("price_columns"), f"{family_id}.price_columns")
     return_columns = _columns(payload.get("return_columns"), f"{family_id}.return_columns")

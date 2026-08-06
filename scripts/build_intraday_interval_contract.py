@@ -38,13 +38,16 @@ from intraday_interval_contract import (  # noqa: E402
     LABEL_FAMILY_ID,
     REQUESTED_START,
     SCHEMA_VERSION,
+    STUDY_HISTORY_SCHEMA_VERSION,
     STUDY_ID,
     WINDOW_ID,
     WINDOW_TOKEN,
     calendar_exclusions,
     dates_sha256,
+    load_intraday_study_identity,
     load_interval_contract,
     sha256_file,
+    validate_requested_interval,
 )
 
 
@@ -81,10 +84,29 @@ def build_contract(
     panel_readiness_evidence: str | Path | None = None,
     history_backfill_evidence: str | Path | None = None,
 ) -> dict[str, object]:
-    if business_revision != BUSINESS_REVISION:
+    identity = load_intraday_study_identity(
+        study_config=study_config,
+        evaluation_config=evaluation_config,
+    )
+    study_history = identity.study_id != STUDY_ID
+    if not study_history and business_revision != BUSINESS_REVISION:
         raise ValueError("interval business revision is not the frozen a429 revision")
+    if study_history and (
+        len(business_revision) != 40
+        or any(value not in "0123456789abcdef" for value in business_revision)
+    ):
+        raise ValueError("versioned interval business revision must be a git SHA")
+    validate_requested_interval(
+        identity,
+        requested_start=requested_start,
+        requested_end=requested_end,
+    )
     fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
     history_backfill = history_backfill_evidence is not None
+    if study_history and not fixed_history:
+        raise ValueError("versioned historical study requires fixed-parameter mode")
+    if study_history and history_backfill:
+        raise ValueError("versioned historical study cannot reuse an open3m seed")
     if evaluation_mode not in {"strict_prior_day", FIXED_HISTORY_EVALUATION_MODE}:
         raise ValueError("unsupported interval evaluation mode")
     expected_fixed_start = (
@@ -92,7 +114,7 @@ def build_contract(
         if history_backfill
         else FIXED_HISTORY_REQUESTED_START
     )
-    if fixed_history and requested_start != expected_fixed_start:
+    if fixed_history and not study_history and requested_start != expected_fixed_start:
         raise ValueError(
             f"fixed-parameter history must start at {expected_fixed_start}"
         )
@@ -124,8 +146,8 @@ def build_contract(
             raise ValueError("history backfill evidence identity mismatch")
     study = load_formal_study(study_config)
     if (
-        study.study_id != STUDY_ID
-        or study.evaluation_ids != (EVALUATION_ID,)
+        study.study_id != identity.study_id
+        or study.evaluation_ids != (identity.evaluation_id,)
         or study.evaluation_config != Path(evaluation_config).resolve()
         or study.registry != Path(registry).resolve()
     ):
@@ -219,6 +241,16 @@ def build_contract(
             or excluded_dates != expected_excluded
             or readiness.get("formal_gate_modified") is not False
             or readiness.get("business_semantics_changed") is not False
+            or (
+                study_history
+                and readiness.get("evaluation_identity")
+                != {
+                    "evaluation_id": identity.evaluation_id,
+                    "window_id": identity.window_id,
+                    "window_token": identity.window_token,
+                    "label_family_id": identity.label_family_id,
+                }
+            )
         ):
             raise ValueError("panel-readiness evidence identity mismatch")
         dates = readiness_dates
@@ -272,11 +304,17 @@ def build_contract(
     }
     payload = {
         "schema_version": (
-            HISTORY_BACKFILL_SCHEMA_VERSION if history_backfill else SCHEMA_VERSION
+            STUDY_HISTORY_SCHEMA_VERSION
+            if study_history
+            else (
+                HISTORY_BACKFILL_SCHEMA_VERSION
+                if history_backfill
+                else SCHEMA_VERSION
+            )
         ),
         "status": "accepted",
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "study_id": STUDY_ID,
+        "study_id": identity.study_id,
         "business_revision": business_revision,
         "evaluation_mode": evaluation_mode,
         "requested_start": requested_start,
@@ -292,12 +330,12 @@ def build_contract(
             trading_dates=requested_dates,
         ),
         "excluded_trading_dates": excluded_trading_dates,
-        "evaluation_ids": [EVALUATION_ID],
+        "evaluation_ids": [identity.evaluation_id],
         "factor_window": {
-            "window_id": WINDOW_ID,
-            "window_token": WINDOW_TOKEN,
+            "window_id": identity.window_id,
+            "window_token": identity.window_token,
         },
-        "label_family_id": LABEL_FAMILY_ID,
+        "label_family_id": identity.label_family_id,
         "base_study_config": {
             "path": str(artifacts["base_study_config"]),
             "sha256": sha256_file(artifacts["base_study_config"]),
@@ -330,6 +368,16 @@ def build_contract(
             raise ValueError(
                 "fixed-parameter history must reach latest complete date"
             )
+        calibration_start = (
+            min(identity.history_excluded_dates)
+            if study_history
+            else CALIBRATION_EXCLUSION_START
+        )
+        calibration_end = (
+            max(identity.history_excluded_dates)
+            if study_history
+            else CALIBRATION_EXCLUSION_END
+        )
         payload.update(
             {
                 "requested_end_mode": (
@@ -338,11 +386,11 @@ def build_contract(
                     else "latest_complete"
                 ),
                 "calibration_exclusion": {
-                    "start": CALIBRATION_EXCLUSION_START,
-                    "end": CALIBRATION_EXCLUSION_END,
+                    "start": calibration_start,
+                    "end": calibration_end,
                 },
                 "frozen_baseline_replay_through_date": (
-                    CALIBRATION_EXCLUSION_END
+                    calibration_end
                 ),
                 "evaluation_nature": FIXED_HISTORY_RESULT_NATURE,
             }

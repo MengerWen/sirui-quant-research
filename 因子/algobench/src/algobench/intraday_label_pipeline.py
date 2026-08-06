@@ -98,13 +98,25 @@ def intraday_label_consumer_name(spec: IntradayLabelSpec) -> str:
 def load_default_intraday_label_spec(
     evaluation_config: str | Path = DEFAULT_FORMAL_EVALUATION_CONFIG,
     *,
-    family_id: str = DEFAULT_INTRADAY_LABEL_FAMILY_ID,
+    family_id: str | None = None,
 ) -> IntradayLabelSpec:
-    value = load_formal_evaluation_specs(evaluation_config).label_families[
-        family_id
-    ]
+    specs = load_formal_evaluation_specs(evaluation_config)
+    selected_family_id = family_id
+    if selected_family_id is None:
+        intraday_family_ids = tuple(
+            key
+            for key, value in specs.label_families.items()
+            if isinstance(value, IntradayLabelSpec)
+        )
+        if len(intraday_family_ids) != 1:
+            raise ValueError(
+                "evaluation config must contain exactly one intraday label "
+                "family when family_id is omitted"
+            )
+        selected_family_id = intraday_family_ids[0]
+    value = specs.label_families[selected_family_id]
     if not isinstance(value, IntradayLabelSpec):
-        raise TypeError(f"label family is not intraday: {family_id!r}")
+        raise TypeError(f"label family is not intraday: {selected_family_id!r}")
     return value
 
 

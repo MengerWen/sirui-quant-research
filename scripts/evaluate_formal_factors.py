@@ -50,10 +50,6 @@ from algobench.paths import (  # noqa: E402
 
 EVALUATION_SCHEMA_VERSION = "formal-factor-evaluation-v2"
 ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
-FROZEN_EVALUATION_IDS = (
-    "interday_open1h_formal9_v1",
-    "intraday_open3m_vwap0944_0945_v1",
-)
 RESULT_TABLES = (
     "summary",
     "daily",
@@ -137,18 +133,21 @@ def evaluate_binding(
     )
     registry_document = load_preregister_document(registry_path)
     if registry_document.get("study_exclusions"):
+        active_evaluation_ids = tuple(
+            item.evaluation_id for item in specs.evaluations
+        )
         scope_inventory = study_scope_inventory(
             registry_document,
-            active_evaluation_ids=tuple(
-                item.evaluation_id for item in specs.evaluations
-            ),
+            active_evaluation_ids=active_evaluation_ids,
             active_window_tokens=tuple(
                 dict.fromkeys(
                     specs.factor_windows[item.factor_window_id].output_token
                     for item in specs.evaluations
                 )
             ),
-            reference_evaluation_ids=EXPECTED_EVALUATIONS,
+            reference_evaluation_ids=tuple(
+                dict.fromkeys((EXPECTED_EVALUATIONS[0], *active_evaluation_ids))
+            ),
         )
         scope_payload = {
             "base_active_records": scope_inventory.base_active_records,

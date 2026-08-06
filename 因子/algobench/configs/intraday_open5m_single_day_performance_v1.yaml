@@ -1,0 +1,42 @@
+schema_version: open5m-single-day-performance-v1
+benchmark_date: "2026-04-01"
+study_id: formal_logic_intraday_open5m_2025_2026h1_v1
+evaluation_id: intraday_open5m_vwap0944_0945_v1
+window_id: open5m_v1
+window_token: win_0930_0935
+label_family_id: intraday_vwap_0944_0945_from_0935_v1
+fresh_output_root_required: true
+resume_allowed: false
+notebook_included: false
+
+required_stage_ids:
+  - data_completeness
+  - quote_tick_audit
+  - panel_readiness
+  - runtime_binding_validation
+  - panel_labels
+  - factor_evaluation
+  - output_validation
+  - interval_report_hash
+
+stage_groups:
+  audit_readiness:
+    - data_completeness
+    - quote_tick_audit
+    - panel_readiness
+    - runtime_binding_validation
+  panel_labels:
+    - panel_labels
+  evaluation_validation_report:
+    - factor_evaluation
+    - output_validation
+    - interval_report_hash
+
+gates:
+  total_wall_seconds: 600.0
+  audit_readiness_wall_seconds: 180.0
+  panel_labels_wall_seconds: 120.0
+  evaluation_validation_report_wall_seconds: 180.0
+  peak_rss_bytes: 75161927680
+  l2_queries_per_table: {order: 1, trade: 1, cancel: 1}
+  immutable_tree_scan_count: 0

@@ -55,7 +55,7 @@ done
 case "$TASK" in
   canary_select|canary|single_day_sweep|five_day_calibration|\
   single_day_fixed_policy|five_day_kernel_calibration|\
-  frozen_single_day|evaluation_smoke|evaluation_full) ;;
+  frozen_single_day|evaluation_smoke|evaluation_single_day_full|evaluation_full) ;;
   *) die "unknown task: $TASK" ;;
 esac
 [[ "$BUSINESS_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
@@ -116,12 +116,39 @@ for key in ("evaluation_config", "registry"):
     if not target.is_file():
         raise SystemExit(f"study binding does not exist: {key}={value}")
     print(value)
+evaluation_ids = document.get("evaluation_ids")
+if not isinstance(evaluation_ids, list) or len(evaluation_ids) != 1:
+    raise SystemExit("study must bind exactly one evaluation")
+evaluation_id = str(evaluation_ids[0])
+window_id = str(document.get("factor_window_id", "")).strip()
+window_token = str(document.get("factor_window_token", "")).strip()
+if not evaluation_id or not window_id or not window_token:
+    raise SystemExit("study evaluation/window identity is incomplete")
+evaluation = yaml.safe_load(Path(document["evaluation_config"]).read_text(encoding="utf-8"))
+bindings = evaluation.get("evaluations") if isinstance(evaluation, dict) else None
+matching = [
+    row for row in bindings or ()
+    if isinstance(row, dict) and row.get("id") == evaluation_id
+]
+if len(matching) != 1:
+    raise SystemExit("evaluation binding is missing or duplicated")
+label_family_id = str(matching[0].get("label_family_id", "")).strip()
+if not label_family_id:
+    raise SystemExit("evaluation label family is missing")
+print(evaluation_id)
+print(window_id)
+print(window_token)
+print(label_family_id)
 PY
 )
-[[ "${#STUDY_BINDINGS[@]}" -eq 2 ]] ||
+[[ "${#STUDY_BINDINGS[@]}" -eq 6 ]] ||
   die "study config bindings are incomplete"
 EVALUATION_CONFIG="${STUDY_BINDINGS[0]}"
 REGISTRY="${STUDY_BINDINGS[1]}"
+EVALUATION_ID="${STUDY_BINDINGS[2]}"
+WINDOW_ID="${STUDY_BINDINGS[3]}"
+WINDOW_TOKEN="${STUDY_BINDINGS[4]}"
+LABEL_FAMILY_ID="${STUDY_BINDINGS[5]}"
 mkdir -p "$DERIVED_ROOT" "$OUTPUT_ROOT/performance"
 
 resource_args=(
@@ -135,7 +162,7 @@ resource_args=(
 study_args=(
   --study-config "$STUDY_CONFIG"
   --evaluation-config "$EVALUATION_CONFIG"
-  --evaluation-id intraday_open3m_vwap0944_0945_v1
+  --evaluation-id "$EVALUATION_ID"
   --registry "$REGISTRY"
 )
 
@@ -356,7 +383,9 @@ PY
     "$ACTIVE_FROZEN_PARAMETERS_ROOT" \
     "$ALGOBENCH_ROOT" \
     "$FROZEN_PARAMETERS_ROOT" \
-    "$BUSINESS_REVISION" <<'PY'
+    "$BUSINESS_REVISION" \
+    "$WINDOW_ID" \
+    "$WINDOW_TOKEN" <<'PY'
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -369,6 +398,8 @@ runtime = Path(sys.argv[1])
 output = Path(sys.argv[2])
 frozen = Path(sys.argv[3])
 revision = sys.argv[4]
+window_id = sys.argv[5]
+window_token = sys.argv[6]
 manifest_path = runtime / "RUNTIME_BUNDLE.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 if (
@@ -394,7 +425,7 @@ liquidity_root = liquidity_file.parent
 reference_root = Path(manifest["source_reference"]["path"])
 links = {
     output / "hist_baselines" / "hist_baseline_v1"
-    / "win_0930_0933" / "frozen": baseline_root,
+    / window_token / "frozen": baseline_root,
     output / "calibration" / "liquidity": liquidity_root,
     output / "anchors" / "raw" / "reference": reference_root,
     output / "RUNTIME_BUNDLE.json": manifest_path,
@@ -417,8 +448,8 @@ handoff = {
     "revision": revision,
     "return_labels_read": False,
     "imports": {
-        "window_id": "open3m_v1",
-        "window_token": "win_0930_0933",
+        "window_id": window_id,
+        "window_token": window_token,
         "runtime_bundle": str(runtime),
         "runtime_manifest_sha256": sha(manifest_path),
     },
@@ -535,7 +566,7 @@ PY
       GATE_REPORT_ROOT="$ALGOBENCH_ROOT/candidate_gate_calibration/candidate_gate_calibration_v2"
       python scripts/calibrate_candidate_gates.py \
         --study-config "$STUDY_CONFIG" \
-        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/$WINDOW_TOKEN" \
         --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
         --stability-dates 2026-03-26,2026-03-27 \
         --quantity-grid 0.05,0.10,0.20,0.30,0.50,1.00 \
@@ -559,7 +590,7 @@ print(
 PY
       )
       python scripts/calibrate_kernel_scales.py \
-        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/$WINDOW_TOKEN" \
         --quantity-gate-fraction "$APPROVED_XQ" \
         --limit-price-gate-ticks "$APPROVED_XP" \
         --calibration-dates 2026-03-23,2026-03-24,2026-03-25,2026-03-26,2026-03-27 \
@@ -582,7 +613,7 @@ PY
           ;;
       esac
       python scripts/calibrate_kernel_scales.py \
-        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933" \
+        --candidate-root "$ALGOBENCH_ROOT/derived_day_buckets/formal_derived_day_buckets_v1/$WINDOW_TOKEN" \
         --selection-dates 2026-03-23,2026-03-24,2026-03-25 \
         --stability-dates 2026-03-26,2026-03-27 \
         --scratch-root "$KERNEL_LOCAL_SPOOL_ROOT" \
@@ -658,6 +689,19 @@ PY
       --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT" \
       --codes "$CANARY_CODES"
     ;;
+  evaluation_single_day_full)
+    [[ "$MODE" = sufficient_stream ]] ||
+      die "evaluation_single_day_full requires sufficient_stream"
+    [[ -d "$FROZEN_PARAMETERS_ROOT" ]] ||
+      die "evaluation_single_day_full requires a frozen parameters root"
+    [[ "$START_DATE" = "$END_DATE" ]] ||
+      die "evaluation_single_day_full requires exactly one day"
+    [[ "$BUILD_LABELS" = true ]] ||
+      die "evaluation_single_day_full requires --build-labels"
+    prepare_frozen_runtime
+    run_panel evaluation sufficient stream \
+      --frozen-parameters-root "$ACTIVE_FROZEN_PARAMETERS_ROOT"
+    ;;
   evaluation_full)
     [[ "$MODE" = sufficient_stream ]] ||
       die "evaluation_full requires sufficient_stream"
@@ -678,8 +722,8 @@ PY
       panel_labels \
       "$PANEL_EXIT_CODE" \
       "$ALGOBENCH_ROOT" \
-      "panel_win0930_0933/shards/date=*.telemetry.json" \
-      "panel_win0930_0933/shards/date=*.parquet" \
+      "panel_${WINDOW_TOKEN/win_/win}/shards/date=*.telemetry.json" \
+      "panel_${WINDOW_TOKEN/win_/win}/shards/date=*.parquet" \
       "intraday_labels/**/*"
     [[ "$PANEL_EXIT_CODE" -eq 0 ]]
 
@@ -698,7 +742,7 @@ PY
       factor_evaluation \
       "$EVALUATION_EXIT_CODE" \
       "$ALGOBENCH_ROOT" \
-      "evaluations/evaluation=intraday_open3m_vwap0944_0945_v1/**/*"
+      "evaluations/evaluation=$EVALUATION_ID/**/*"
     [[ "$EVALUATION_EXIT_CODE" -eq 0 ]]
 
     stage_begin output_validation

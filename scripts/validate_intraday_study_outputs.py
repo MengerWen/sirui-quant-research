@@ -38,6 +38,7 @@ from algobench.historical_baselines import baseline_kind_statuses  # noqa: E402
 from algobench.intraday_label_pipeline import (  # noqa: E402
     intraday_label_code_revision,
 )
+from algobench.paths import formal_panel_root  # noqa: E402
 from intraday_interval_contract import load_interval_contract  # noqa: E402
 
 
@@ -259,11 +260,15 @@ def validate_outputs(
         if interval_contract is not None
         else None
     )
-    if config.evaluation_ids != INTRADAY_ONLY_EVALUATIONS:
+    if len(config.evaluation_ids) != 1:
         raise ValueError("validation requires the intraday-only study")
     recovery_contract: dict[str, object] | None = None
     seeded_files: dict[str, Mapping[str, object]] = {}
-    if interval is not None and interval.get("requested_start") == "2025-01-02":
+    if (
+        interval is not None
+        and interval.get("requested_start") == "2025-01-02"
+        and config.evaluation_ids == INTRADAY_ONLY_EVALUATIONS
+    ):
         seed_path = Path(str(panel_seed_import or "")).resolve()
         resume_path = Path(str(panel_resume_validation or "")).resolve()
         if not seed_path.is_file() or not resume_path.is_file():
@@ -371,14 +376,19 @@ def validate_outputs(
             "label_resume_compatibility": label_resume,
         }
     specs = load_formal_evaluation_specs(config.evaluation_config)
-    binding = specs.evaluation(INTRADAY_ONLY_EVALUATIONS[0])
+    evaluation_id = config.evaluation_ids[0]
+    binding = specs.evaluation(evaluation_id)
     window = specs.factor_windows[binding.factor_window_id]
     label = specs.label_families[binding.label_family_id]
-    if (
-        window.window_id,
-        window.output_token,
-        label.family_id,
-    ) != (WINDOW_ID, WINDOW_TOKEN, LABEL_FAMILY_ID):
+    window_id = window.window_id
+    window_token = window.output_token
+    label_family_id = label.family_id
+    if interval is not None and (
+        interval.get("evaluation_ids") != [evaluation_id]
+        or interval.get("factor_window")
+        != {"window_id": window_id, "window_token": window_token}
+        or interval.get("label_family_id") != label_family_id
+    ):
         raise ValueError("intraday binding identity mismatch")
     document = load_preregister_document(config.registry)
     selection = select_study_registry(document)
@@ -403,7 +413,7 @@ def validate_outputs(
     expected_columns = tuple(
         render_formal_column_for_window(
             str(row["formal_column"]),
-            WINDOW_TOKEN,
+            window_token,
         )
         for row in active_records
     )
@@ -427,8 +437,10 @@ def validate_outputs(
         )
     else:
         expected_dates = tuple(str(value) for value in interval["trading_dates"])
-    panel_root = root / (
-        "panel_win0930_0933" if interval is not None else "panel_win09300933"
+    panel_root = (
+        formal_panel_root(root, window_token=window_token)
+        if interval is not None or window_token != WINDOW_TOKEN
+        else root / "panel_win09300933"
     ) / "shards"
     panel_dates = tuple(
         path.stem.removeprefix("date=")
@@ -449,8 +461,8 @@ def validate_outputs(
         if (
             telemetry.get("status") != "success"
             or telemetry.get("date") != day
-            or telemetry.get("factor_window_id") != WINDOW_ID
-            or telemetry.get("factor_window_token") != WINDOW_TOKEN
+            or telemetry.get("factor_window_id") != window_id
+            or telemetry.get("factor_window_token") != window_token
             or telemetry.get("factor_window_spec_hash") != window.spec_hash
             or telemetry.get("formal_columns") != list(expected_columns)
             or telemetry.get("formal_columns_hash") != expected_column_hash
@@ -471,7 +483,7 @@ def validate_outputs(
                 "telemetry_sha256": file_sha256(telemetry_path),
             }
         )
-    label_root = root / "intraday_labels" / LABEL_FAMILY_ID / "shards"
+    label_root = root / "intraday_labels" / label_family_id / "shards"
     label_dates = tuple(
         path.name.removeprefix("date=").removesuffix(".manifest.json")
         for path in sorted(label_root.glob("date=*.manifest.json"))
@@ -494,8 +506,8 @@ def validate_outputs(
         if (
             manifest.get("status") != "success"
             or manifest.get("date") != day
-            or manifest.get("label_family_id") != LABEL_FAMILY_ID
-            or manifest.get("factor_window_id") != WINDOW_ID
+            or manifest.get("label_family_id") != label_family_id
+            or manifest.get("factor_window_id") != window_id
             or manifest.get("label_spec_hash") != label.spec_hash
             or not code_revision_matches
             or manifest.get("parquet_sha256") != file_sha256(parquet_path)
@@ -505,7 +517,7 @@ def validate_outputs(
     evaluation_manifest_path = (
         root
         / "evaluations"
-        / f"evaluation={INTRADAY_ONLY_EVALUATIONS[0]}"
+        / f"evaluation={evaluation_id}"
         / "manifest.json"
     )
     evaluation = _load_json(evaluation_manifest_path)
@@ -515,9 +527,9 @@ def validate_outputs(
     evaluation_provenance = evaluation.get("revision_provenance")
     if (
         evaluation.get("business_revision") != revision
-        or evaluation.get("factor_window_id") != WINDOW_ID
-        or evaluation.get("factor_window_token") != WINDOW_TOKEN
-        or evaluation.get("label_family_id") != LABEL_FAMILY_ID
+        or evaluation.get("factor_window_id") != window_id
+        or evaluation.get("factor_window_token") != window_token
+        or evaluation.get("label_family_id") != label_family_id
         or evaluation.get("expected_factors") != len(active_records)
         or evaluation.get("failed_factors") != 0
         or not isinstance(bundles, Mapping)
@@ -557,7 +569,7 @@ def validate_outputs(
         root
         / "hist_baselines"
         / "hist_baseline_v1"
-        / WINDOW_TOKEN
+        / window_token
         / "frozen"
         / "MANIFEST.json"
     )
@@ -592,7 +604,7 @@ def validate_outputs(
     handoff = _load_json(handoff_path)
     if (
         handoff.get("status") != "complete"
-        or handoff.get("imports", {}).get("window_token") != WINDOW_TOKEN
+        or handoff.get("imports", {}).get("window_token") != window_token
         or handoff.get("interday_calibration_artifacts", {}).get("imported")
         is not False
     ):
@@ -620,9 +632,9 @@ def validate_outputs(
             else None
         ),
         "evaluation_ids": list(config.evaluation_ids),
-        "factor_window_ids": [WINDOW_ID],
-        "factor_window_tokens": [WINDOW_TOKEN],
-        "label_family_ids": [LABEL_FAMILY_ID],
+        "factor_window_ids": [window_id],
+        "factor_window_tokens": [window_token],
+        "label_family_ids": [label_family_id],
         "inventory": {
             "base_active_records": 177,
             "factor_exclusion_records": 12,
@@ -678,7 +690,7 @@ def validate_outputs(
             "method": "source_manifest_and_per_file_sha256_handoff",
             "handoff_manifest": str(handoff_path),
             "handoff_manifest_sha256": file_sha256(handoff_path),
-            "source_window_token": WINDOW_TOKEN,
+            "source_window_token": window_token,
             "interday_imported": False,
         },
         "forbidden_artifacts": {"count": 0, "paths": []},

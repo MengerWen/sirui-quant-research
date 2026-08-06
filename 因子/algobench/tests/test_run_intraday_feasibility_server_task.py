@@ -19,6 +19,7 @@ TASKS = (
     "five_day_kernel_calibration",
     "frozen_single_day",
     "evaluation_smoke",
+    "evaluation_single_day_full",
     "evaluation_full",
 )
 
@@ -34,6 +35,13 @@ def test_wrapper_declares_all_fail_closed_contract_checks() -> None:
     assert 'die "unknown mode: $MODE"' in text
     assert 'for key in ("evaluation_config", "registry")' in text
     assert 'REGISTRY="${STUDY_BINDINGS[1]}"' in text
+    assert 'EVALUATION_ID="${STUDY_BINDINGS[2]}"' in text
+    assert 'WINDOW_ID="${STUDY_BINDINGS[3]}"' in text
+    assert 'WINDOW_TOKEN="${STUDY_BINDINGS[4]}"' in text
+    assert 'LABEL_FAMILY_ID="${STUDY_BINDINGS[5]}"' in text
+    assert '--evaluation-id "$EVALUATION_ID"' in text
+    assert "win_0930_0933" not in text
+    assert "intraday_open3m_vwap0944_0945_v1" not in text
     assert (
         'REGISTRY="PLAN/factor_preregister_2026q2_intraday_feasibility_v3.yaml"'
         not in text

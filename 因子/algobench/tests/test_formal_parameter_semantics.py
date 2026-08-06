@@ -40,6 +40,13 @@ INTRADAY_V2_STUDY = (
     / "configs"
     / "formal_logic_intraday_feasibility_2026q2_v2.yaml"
 )
+OPEN5M_SEMANTICS = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_parameter_semantics_intraday_open5m_2025_2026h1_v1.yaml"
+)
 
 
 def test_parameter_inventory_freezes_thresholds_and_fallback_ladders():
@@ -161,6 +168,21 @@ def test_intraday_v2_semantics_register_candidate_gate_parameters():
         == "candidate_gate_pareto_knee_v1"
     )
     assert parameters["response_lookback_seconds"]["frozen_value"] == 1.0
+
+
+def test_open5m_semantics_scope_every_window_bound_parameter():
+    config = load_parameter_semantics(OPEN5M_SEMANTICS)
+
+    assert config.window_ids == ("open5m_v1",)
+    window = config.document["calibration"]["windows"]["open5m_v1"]
+    assert window == {
+        "start_inclusive": "09:30:00",
+        "end_exclusive": "09:35:00",
+    }
+    assert {
+        declaration["window_scope"]
+        for declaration in config.document["parameters"].values()
+    } == {"open5m_v1"}
 
 
 def test_intraday_v2_pending_candidate_gates_fail_closed_for_evaluation():

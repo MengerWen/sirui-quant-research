@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from pathlib import Path
 
 from algobench.formal_evaluation_specs import (
     IntradayLabelSpec,
@@ -17,6 +18,11 @@ from algobench.intraday_labels import (
 
 
 DAY = "2026-04-01"
+OPEN5M_EVALUATION_CONFIG = (
+    Path(__file__).resolve().parents[1]
+    / "configs"
+    / "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+)
 
 
 @pytest.fixture(scope="module")
@@ -26,6 +32,44 @@ def spec() -> IntradayLabelSpec:
     ]
     assert isinstance(value, IntradayLabelSpec)
     return value
+
+
+@pytest.fixture(scope="module")
+def open5m_spec() -> IntradayLabelSpec:
+    value = load_formal_evaluation_specs(OPEN5M_EVALUATION_CONFIG).label_families[
+        "intraday_vwap_0944_0945_from_0935_v1"
+    ]
+    assert isinstance(value, IntradayLabelSpec)
+    return value
+
+
+def test_open5m_anchor_is_strictly_before_0935(open5m_spec: IntradayLabelSpec) -> None:
+    trades = pd.DataFrame(
+        {
+            "data_time": [
+                f"{DAY} 09:34:59.999",
+                f"{DAY} 09:35:00.000",
+                f"{DAY} 09:44:00.000",
+                f"{DAY} 09:44:30.000",
+                f"{DAY} 09:45:00.000",
+            ],
+            "price": [10.0, 999.0, 11.0, 13.0, 888.0],
+            "qty": [100.0, 100.0, 100.0, 300.0, 100.0],
+        }
+    )
+
+    payload = build_intraday_price_primitives(trades, DAY, open5m_spec)
+    labels = assemble_intraday_labels(
+        {"code": "000001", "date": DAY, **payload}, open5m_spec
+    )
+
+    assert payload["price_d1_0935_last_raw"] == 10.0
+    assert payload["price_d1_vwap_0944_0945_raw"] == 12.5
+    assert payload["boundary_audit"]["anchor"]["anchor_at_cutoff_count"] == 1
+    assert payload["boundary_audit"]["target"]["target_at_end_count"] == 1
+    assert labels.loc[
+        0, "ret_intraday_vwap_0944_0945_from_d1_0935_last"
+    ] == 0.25
 
 
 def test_exact_boundaries_and_quantity_weighted_return(spec):

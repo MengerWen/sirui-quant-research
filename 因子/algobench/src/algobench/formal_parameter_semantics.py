@@ -27,8 +27,18 @@ INTRADAY_FEASIBILITY_STUDY_ID = (
 FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID = (
     "formal_logic_intraday_feasibility_2026q2_v4"
 )
+OPEN5M_HISTORY_STUDY_ID = "formal_logic_intraday_open5m_2025_2026h1_v1"
 INTRADAY_FEASIBILITY_EVALUATION_ID = (
     "intraday_open3m_vwap0944_0945_v1"
+)
+OPEN5M_HISTORY_EVALUATION_ID = "intraday_open5m_vwap0944_0945_v1"
+FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS: Mapping[str, str] = MappingProxyType(
+    {
+        FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID: (
+            INTRADAY_FEASIBILITY_EVALUATION_ID
+        ),
+        OPEN5M_HISTORY_STUDY_ID: OPEN5M_HISTORY_EVALUATION_ID,
+    }
 )
 PENDING_CALIBRATION = "pending_calibration"
 LEGACY_INTRADAY_CANDIDATE_GATE_BINDING_SCHEMA = (
@@ -84,7 +94,7 @@ class FormalParameterSemantics:
 
 def load_parameter_semantics(path: str | Path) -> FormalParameterSemantics:
     source = Path(path).expanduser().resolve()
-    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    raw = _load_parameter_semantics_document(source, seen=frozenset())
     document = validate_parameter_semantics(raw)
     calibration = document["calibration"]
     thresholds = document["thresholds"]
@@ -136,6 +146,7 @@ def validate_parameter_semantics(value: object) -> dict[str, object]:
     approved_window_sets = (
         {"open1h_v1", "open3m_v1"},
         {"open3m_v1"},
+        {"open5m_v1"},
     )
     if not isinstance(windows, Mapping) or set(windows) not in approved_window_sets:
         raise ValueError(
@@ -212,7 +223,7 @@ def validate_parameter_semantics(value: object) -> dict[str, object]:
             "forbidden_ambiguous",
         }:
             raise ValueError(f"legacy alias {alias} requires an explicit mode")
-    if document.get("study_id") == FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID:
+    if document.get("study_id") in FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS:
         if any(
             name in parameters
             for name in (
@@ -270,7 +281,7 @@ def load_intraday_feasibility_study_document(
     *,
     phase: str,
 ) -> dict[str, object]:
-    """Load and validate the frozen open-three-minute feasibility contract."""
+    """Load and validate a frozen intraday feasibility contract."""
 
     source = Path(path).expanduser().resolve()
     raw = yaml.safe_load(source.read_text(encoding="utf-8"))
@@ -291,12 +302,14 @@ def validate_intraday_feasibility_study_document(
     if study_id not in {
         LEGACY_INTRADAY_FEASIBILITY_STUDY_ID,
         INTRADAY_FEASIBILITY_STUDY_ID,
-        FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID,
+        *FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS,
     }:
         raise ValueError("intraday feasibility study_id mismatch")
-    if document.get("evaluation_ids") != [
-        INTRADAY_FEASIBILITY_EVALUATION_ID
-    ]:
+    expected_evaluation_id = FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS.get(
+        str(study_id),
+        INTRADAY_FEASIBILITY_EVALUATION_ID,
+    )
+    if document.get("evaluation_ids") != [expected_evaluation_id]:
         raise ValueError("intraday feasibility evaluation_ids mismatch")
 
     candidate_pairing = _mapping(document, "candidate_pairing")
@@ -308,9 +321,7 @@ def validate_intraday_feasibility_study_document(
         "best_of_cancelled_or_residual"
     ):
         raise ValueError("quantity_reference contract mismatch")
-    is_fixed_policy = (
-        study_id == FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID
-    )
+    is_fixed_policy = study_id in FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS
     expected_price_lane = (
         "continuous_price_no_hard_gate_v1"
         if is_fixed_policy
@@ -469,9 +480,7 @@ def validate_intraday_feasibility_study_document(
             raise ValueError("v4 calibration cannot use a gate grid")
 
     evaluation = _mapping(document, "evaluation")
-    if evaluation.get("evaluation_ids") != [
-        INTRADAY_FEASIBILITY_EVALUATION_ID
-    ]:
+    if evaluation.get("evaluation_ids") != [expected_evaluation_id]:
         raise ValueError("intraday feasibility evaluation binding mismatch")
     return document
 
@@ -483,7 +492,7 @@ def validate_intraday_candidate_gate_binding(
 
     candidate_pairing = _mapping(document, "candidate_pairing")
     study_id = document.get("study_id")
-    if study_id == FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID:
+    if study_id in FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS:
         binding = document.get("frozen_parameter_binding")
         if not isinstance(binding, Mapping):
             raise ValueError("v4 requires frozen_parameter_binding")
@@ -627,6 +636,77 @@ def reject_forbidden_calibration_columns(
             "calibration schema contains forbidden return/label/target/future/IC fields: "
             + ", ".join(sorted(forbidden))
         )
+
+
+def _load_parameter_semantics_document(
+    source: Path,
+    *,
+    seen: frozenset[Path],
+) -> dict[str, object]:
+    if source in seen:
+        raise ValueError(f"parameter semantics inheritance cycle: {source}")
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if not isinstance(raw, Mapping):
+        raise ValueError("parameter semantics must be a mapping")
+    document = deepcopy(dict(raw))
+    base_value = document.pop("extends", None)
+    if base_value is None:
+        return document
+    if not isinstance(base_value, str) or not base_value.strip():
+        raise ValueError("parameter semantics extends must be a relative path")
+    base_path = Path(base_value)
+    if base_path.is_absolute():
+        raise ValueError("parameter semantics extends must be a relative path")
+    allowed_overlay_keys = {
+        "schema_version",
+        "study_id",
+        "window_rebind",
+    }
+    unexpected = set(document).difference(allowed_overlay_keys)
+    if unexpected:
+        raise ValueError(
+            "derived parameter semantics contains unsupported overrides: "
+            + ", ".join(sorted(unexpected))
+        )
+    inherited = _load_parameter_semantics_document(
+        (source.parent / base_path).resolve(),
+        seen=seen | {source},
+    )
+    if document.get("schema_version") != inherited.get("schema_version"):
+        raise ValueError("derived parameter semantics schema_version mismatch")
+    rebind = document.get("window_rebind")
+    if not isinstance(rebind, Mapping) or set(rebind) != {
+        "source_window_id",
+        "target_window_id",
+        "start_inclusive",
+        "end_exclusive",
+    }:
+        raise ValueError("derived parameter semantics window_rebind is invalid")
+    source_window_id = str(rebind["source_window_id"])
+    target_window_id = str(rebind["target_window_id"])
+    calibration = _mapping(inherited, "calibration")
+    windows = _mapping(calibration, "windows")
+    if set(windows) != {source_window_id}:
+        raise ValueError("derived semantics source window is not uniquely bound")
+    calibration["windows"] = {
+        target_window_id: {
+            "start_inclusive": str(rebind["start_inclusive"]),
+            "end_exclusive": str(rebind["end_exclusive"]),
+        }
+    }
+    parameters = _mapping(inherited, "parameters")
+    for name, declaration in parameters.items():
+        if not isinstance(declaration, Mapping):
+            raise ValueError(f"parameter {name} declaration must be a mapping")
+        if declaration.get("window_scope") != source_window_id:
+            raise ValueError(
+                f"parameter {name} is not bound to derived source window"
+            )
+        parameters[name] = {**dict(declaration), "window_scope": target_window_id}
+    inherited["study_id"] = str(document.get("study_id", ""))
+    inherited["calibration"] = calibration
+    inherited["parameters"] = parameters
+    return inherited
 
 
 def _mapping(mapping: Mapping[str, object], key: str) -> dict[str, object]:

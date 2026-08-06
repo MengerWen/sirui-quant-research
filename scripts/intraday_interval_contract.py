@@ -7,6 +7,7 @@ not expose factor, label, panel, binding, registry, or parameter overrides.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 import hashlib
 import json
@@ -16,6 +17,7 @@ from typing import Mapping, Sequence
 
 SCHEMA_VERSION = "formal-intraday-interval-extension-v1"
 HISTORY_BACKFILL_SCHEMA_VERSION = "formal-intraday-interval-extension-v2"
+STUDY_HISTORY_SCHEMA_VERSION = "formal-intraday-interval-extension-v3"
 BUSINESS_REVISION = "a429f9f99b2e5a1475ea39d9529f64003461b423"
 STUDY_ID = "formal_logic_intraday_feasibility_2026q2_v4"
 EVALUATION_ID = "intraday_open3m_vwap0944_0945_v1"
@@ -37,6 +39,84 @@ FIXED_HISTORY_INTERPRETATION = (
 FIXED_HISTORY_RESULT_NATURE = (
     "fixed_parameter_historical_evaluation_not_pure_oos"
 )
+
+
+@dataclass(frozen=True)
+class IntradayStudyIdentity:
+    study_id: str
+    evaluation_id: str
+    window_id: str
+    window_token: str
+    label_family_id: str
+    history_start: str
+    history_end: str
+    history_excluded_dates: tuple[str, ...]
+    study_config: Path
+    evaluation_config: Path
+    registry: Path
+
+
+def load_intraday_study_identity(
+    *,
+    study_config: str | Path,
+    evaluation_config: str | Path | None = None,
+) -> IntradayStudyIdentity:
+    """Derive the complete interval identity from versioned study artifacts."""
+
+    from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    from algobench.formal_study import load_formal_study
+
+    study = load_formal_study(study_config)
+    evaluation_path = (
+        study.evaluation_config
+        if evaluation_config is None
+        else Path(evaluation_config).expanduser().resolve()
+    )
+    if evaluation_path != study.evaluation_config:
+        raise ValueError("study/evaluation config path binding mismatch")
+    specs = load_formal_evaluation_specs(evaluation_path)
+    if len(study.evaluation_ids) != 1 or len(specs.evaluations) != 1:
+        raise ValueError("interval identity requires exactly one intraday evaluation")
+    evaluation_id = study.evaluation_ids[0]
+    binding = specs.evaluation(evaluation_id)
+    window = specs.factor_windows[binding.factor_window_id]
+    label = specs.label_families[binding.label_family_id]
+    if set(specs.factor_windows) != {window.window_id}:
+        raise ValueError("interval identity requires exactly one factor window")
+    if set(specs.label_families) != {label.family_id}:
+        raise ValueError("interval identity requires exactly one label family")
+    return IntradayStudyIdentity(
+        study_id=study.study_id,
+        evaluation_id=evaluation_id,
+        window_id=window.window_id,
+        window_token=window.output_token,
+        label_family_id=label.family_id,
+        history_start=study.history_start,
+        history_end=study.history_end,
+        history_excluded_dates=study.history_excluded_dates,
+        study_config=study.source_path,
+        evaluation_config=evaluation_path,
+        registry=study.registry,
+    )
+
+
+def validate_requested_interval(
+    identity: IntradayStudyIdentity,
+    *,
+    requested_start: str,
+    requested_end: str,
+) -> None:
+    start = _canonical_date(requested_start, field="requested_start")
+    end = _canonical_date(requested_end, field="requested_end")
+    if start > end:
+        raise ValueError("requested interval start is after end")
+    if identity.study_id == "formal_logic_intraday_open5m_2025_2026h1_v1" and not (
+        identity.history_start <= start <= end <= identity.history_end
+    ):
+        raise ValueError(
+            "open5m requested interval must stay within "
+            f"{identity.history_start} through {identity.history_end}"
+        )
 
 
 def sha256_file(path: str | Path) -> str:
@@ -149,10 +229,17 @@ def load_interval_contract(
 
     source = Path(path).expanduser().resolve()
     payload = _load_object(source)
+    identity = load_intraday_study_identity(
+        study_config=study_config,
+        evaluation_config=evaluation_config,
+    )
+    if Path(registry).expanduser().resolve() != identity.registry:
+        raise ValueError("study/registry path binding mismatch")
     dates = _canonical_dates(payload.get("trading_dates"))
     history_backfill = (
         payload.get("schema_version") == HISTORY_BACKFILL_SCHEMA_VERSION
     )
+    study_history = payload.get("schema_version") == STUDY_HISTORY_SCHEMA_VERSION
     evaluation_mode = str(payload.get("evaluation_mode", "strict_prior_day"))
     requested_start = _canonical_date(
         payload.get("requested_start", ""),
@@ -172,10 +259,20 @@ def load_interval_contract(
     )
     fixed_history = evaluation_mode == FIXED_HISTORY_EVALUATION_MODE
     expected_requested_start = (
-        HISTORY_BACKFILL_REQUESTED_START
-        if history_backfill
-        else (FIXED_HISTORY_REQUESTED_START if fixed_history else REQUESTED_START)
+        requested_start
+        if study_history
+        else (
+            HISTORY_BACKFILL_REQUESTED_START
+            if history_backfill
+            else (FIXED_HISTORY_REQUESTED_START if fixed_history else REQUESTED_START)
+        )
     )
+    if study_history:
+        validate_requested_interval(
+            identity,
+            requested_start=requested_start,
+            requested_end=requested_end,
+        )
     expected_interpretation = (
         FIXED_HISTORY_INTERPRETATION
         if fixed_history
@@ -183,17 +280,21 @@ def load_interval_contract(
     )
     if (
         payload.get("schema_version")
-        not in {SCHEMA_VERSION, HISTORY_BACKFILL_SCHEMA_VERSION}
+        not in {
+            SCHEMA_VERSION,
+            HISTORY_BACKFILL_SCHEMA_VERSION,
+            STUDY_HISTORY_SCHEMA_VERSION,
+        }
         or payload.get("status") != "accepted"
-        or payload.get("study_id") != STUDY_ID
+        or payload.get("study_id") != identity.study_id
         or payload.get("business_revision") != business_revision
         or requested_start != expected_requested_start
-        or payload.get("evaluation_ids") != [EVALUATION_ID]
+        or payload.get("evaluation_ids") != [identity.evaluation_id]
         or payload.get("factor_window") != {
-            "window_id": WINDOW_ID,
-            "window_token": WINDOW_TOKEN,
+            "window_id": identity.window_id,
+            "window_token": identity.window_token,
         }
-        or payload.get("label_family_id") != LABEL_FAMILY_ID
+        or payload.get("label_family_id") != identity.label_family_id
         or payload.get("business_semantics_changed") is not False
         or payload.get("parameter_recalibration") is not False
         or payload.get("factor_selection") is not False
@@ -255,19 +356,31 @@ def load_interval_contract(
     if fixed_history:
         calibration_exclusion = payload.get("calibration_exclusion")
         calibration_dates = set(
-            _date_range(
+            identity.history_excluded_dates
+            if study_history
+            else _date_range(
                 CALIBRATION_EXCLUSION_START,
                 CALIBRATION_EXCLUSION_END,
             )
         )
+        expected_calibration_start = (
+            min(calibration_dates)
+            if calibration_dates
+            else CALIBRATION_EXCLUSION_START
+        )
+        expected_calibration_end = (
+            max(calibration_dates)
+            if calibration_dates
+            else CALIBRATION_EXCLUSION_END
+        )
         if (
             calibration_exclusion
             != {
-                "start": CALIBRATION_EXCLUSION_START,
-                "end": CALIBRATION_EXCLUSION_END,
+                "start": expected_calibration_start,
+                "end": expected_calibration_end,
             }
             or payload.get("frozen_baseline_replay_through_date")
-            != CALIBRATION_EXCLUSION_END
+            != expected_calibration_end
             or payload.get("evaluation_nature")
             != FIXED_HISTORY_RESULT_NATURE
             or calibration_dates.intersection(dates)
@@ -350,6 +463,16 @@ def load_interval_contract(
             != excluded_trading_dates
             or readiness_payload.get("formal_gate_modified") is not False
             or readiness_payload.get("business_semantics_changed") is not False
+            or (
+                study_history
+                and readiness_payload.get("evaluation_identity")
+                != {
+                    "evaluation_id": identity.evaluation_id,
+                    "window_id": identity.window_id,
+                    "window_token": identity.window_token,
+                    "label_family_id": identity.label_family_id,
+                }
+            )
             or (
                 fixed_history
                 and readiness_payload.get("evaluation_mode")

@@ -146,6 +146,50 @@ def _write_inputs(tmp_path: Path, valid_column: str, nan_column: str) -> None:
             )
 
 
+def _write_open5m_inputs(
+    tmp_path: Path,
+    valid_column: str,
+    nan_column: str,
+    evaluation_config: Path,
+) -> None:
+    specs = load_formal_evaluation_specs(evaluation_config)
+    binding = specs.evaluations[0]
+    window = specs.factor_windows[binding.factor_window_id]
+    label = specs.label_families[binding.label_family_id]
+    panel_root = formal_panel_root(tmp_path, window_token=window.output_token) / "shards"
+    label_root = intraday_label_root(tmp_path, label.family_id) / "shards"
+    panel_root.mkdir(parents=True)
+    label_root.mkdir(parents=True)
+    for day_index, day in enumerate(("2026-04-01", "2026-04-02", "2026-04-03")):
+        panel_rows = []
+        label_rows = []
+        for rank in range(1, 32):
+            value = rank / 100.0 + day_index / 1_000.0
+            panel_rows.append(
+                {
+                    "code": f"{rank:06d}",
+                    "date": day,
+                    render_formal_column_for_window(
+                        valid_column, window.output_token
+                    ): value,
+                    render_formal_column_for_window(
+                        nan_column, window.output_token
+                    ): np.nan,
+                }
+            )
+            label_rows.append(
+                {
+                    "code": f"{rank:06d}",
+                    "date": day,
+                    label.price_columns[0]: 10.0,
+                    label.price_columns[1]: 10.0 * (1.0 + value / 100.0),
+                    label.return_columns[0]: value / 100.0,
+                }
+            )
+        pd.DataFrame(panel_rows).to_parquet(panel_root / f"date={day}.parquet", index=False)
+        pd.DataFrame(label_rows).to_parquet(label_root / f"date={day}.parquet", index=False)
+
+
 def test_batch_evaluator_uses_only_frozen_bindings_and_preserves_availability(
     tmp_path,
 ):
@@ -321,3 +365,37 @@ def test_batch_evaluator_accepts_the_intraday_only_q2_binding(tmp_path):
     assert payload["evaluation_id"] == "intraday_open3m_vwap0944_0945_v1"
     assert payload["factor_window_token"] == "win_0930_0933"
     assert payload["study_scope_inventory"]["final_evaluation_bundle_count"] == 2
+
+
+def test_batch_evaluator_accepts_the_versioned_open5m_binding(tmp_path):
+    module = _load_script()
+    registry, valid_column, nan_column = _registry(tmp_path)
+    evaluation_config = (
+        module.REPO_ROOT
+        / "因子"
+        / "algobench"
+        / "configs"
+        / "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    )
+    _write_open5m_inputs(
+        tmp_path,
+        valid_column,
+        nan_column,
+        evaluation_config,
+    )
+
+    manifests = module.evaluate_all_bindings(
+        output_root=tmp_path,
+        evaluation_config=evaluation_config,
+        registry_path=registry,
+        start="2026-04-01",
+        end="2026-04-03",
+        groups=3,
+        plots=False,
+        business_revision=module._git_revision(),
+    )
+
+    payload = json.loads(manifests[0].read_text(encoding="utf-8"))
+    assert payload["evaluation_id"] == "intraday_open5m_vwap0944_0945_v1"
+    assert payload["factor_window_token"] == "win_0930_0935"
+    assert payload["label_family_id"] == "intraday_vwap_0944_0945_from_0935_v1"

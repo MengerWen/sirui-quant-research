@@ -25,8 +25,10 @@ from intraday_interval_contract import (  # noqa: E402
     WINDOW_ID,
     WINDOW_TOKEN,
     dates_sha256,
+    load_intraday_study_identity,
     load_interval_contract,
     sha256_file,
+    validate_requested_interval,
 )
 
 
@@ -49,6 +51,55 @@ REGISTRY = (
     / "PLAN"
     / "factor_preregister_2026q2_intraday_feasibility_v4.yaml"
 )
+OPEN5M_STUDY = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_open5m_2025_2026h1_v1.yaml"
+)
+OPEN5M_EVALUATION = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+)
+
+
+def test_open5m_interval_identity_is_config_driven_and_rejects_july():
+    identity = load_intraday_study_identity(
+        study_config=OPEN5M_STUDY,
+        evaluation_config=OPEN5M_EVALUATION,
+    )
+
+    assert (
+        identity.evaluation_id,
+        identity.window_id,
+        identity.window_token,
+        identity.label_family_id,
+    ) == (
+        "intraday_open5m_vwap0944_0945_v1",
+        "open5m_v1",
+        "win_0930_0935",
+        "intraday_vwap_0944_0945_from_0935_v1",
+    )
+    validate_requested_interval(
+        identity,
+        requested_start="2026-04-01",
+        requested_end="2026-04-01",
+    )
+    validate_requested_interval(
+        identity,
+        requested_start="2025-01-02",
+        requested_end="2026-06-30",
+    )
+    with pytest.raises(ValueError, match="2026-06-30"):
+        validate_requested_interval(
+            identity,
+            requested_start="2025-01-02",
+            requested_end="2026-07-01",
+        )
 
 
 def _write_contract(tmp_path: Path) -> tuple[Path, Path]:

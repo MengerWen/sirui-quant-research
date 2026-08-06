@@ -37,8 +37,23 @@ EXPECTED_EVALUATIONS = (
     "intraday_open3m_vwap0944_0945_v1",
 )
 INTRADAY_ONLY_EVALUATIONS = ("intraday_open3m_vwap0944_0945_v1",)
+OPEN5M_HISTORY_EVALUATIONS = ("intraday_open5m_vwap0944_0945_v1",)
 ALLOWED_EVALUATION_SCOPES = frozenset(
-    {EXPECTED_EVALUATIONS, INTRADAY_ONLY_EVALUATIONS}
+    {
+        EXPECTED_EVALUATIONS,
+        INTRADAY_ONLY_EVALUATIONS,
+        OPEN5M_HISTORY_EVALUATIONS,
+    }
+)
+OPEN5M_HISTORY_STUDY_ID = "formal_logic_intraday_open5m_2025_2026h1_v1"
+OPEN5M_HISTORY_START = "2025-01-02"
+OPEN5M_HISTORY_END = "2026-06-30"
+OPEN5M_HISTORY_EXCLUDED_DATES = (
+    "2026-03-23",
+    "2026-03-24",
+    "2026-03-25",
+    "2026-03-26",
+    "2026-03-27",
 )
 EXPECTED_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
     {
@@ -76,6 +91,9 @@ class FormalStudyConfig:
     calibration: StudyPhase
     evaluation: StudyPhase
     price_margin_end: str
+    history_start: str
+    history_end: str
+    history_excluded_dates: tuple[str, ...]
     evaluation_config: Path
     formal_label_config: Path | None
     registry: Path
@@ -102,6 +120,8 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         raise ValueError("formal study config must be a mapping")
     if raw.get("schema_version") != STUDY_SCHEMA_VERSION:
         raise ValueError("unsupported formal study schema_version")
+    study_id = _text(raw, "study_id")
+    is_open5m_history = study_id == OPEN5M_HISTORY_STUDY_ID
     calibration = _phase(raw.get("calibration"), expected_phase="calibration")
     evaluation = _phase(raw.get("evaluation"), expected_phase="evaluation")
     if (calibration.start, calibration.end) != ("2026-03-23", "2026-03-27"):
@@ -110,6 +130,36 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         raise ValueError("formal study evaluation dates are not frozen")
     if calibration.end >= evaluation.start:
         raise ValueError("calibration must end before formal evaluation starts")
+    history_value = raw.get("historical_interval")
+    if is_open5m_history:
+        if not isinstance(history_value, Mapping):
+            raise ValueError("open5m study requires historical_interval")
+        history_start = _text(history_value, "start")
+        history_end = _text(history_value, "end")
+        excluded_value = history_value.get("excluded_dates")
+        history_excluded_dates = (
+            tuple(str(value) for value in excluded_value)
+            if isinstance(excluded_value, list)
+            else ()
+        )
+        if (
+            history_start,
+            history_end,
+            history_excluded_dates,
+        ) != (
+            OPEN5M_HISTORY_START,
+            OPEN5M_HISTORY_END,
+            OPEN5M_HISTORY_EXCLUDED_DATES,
+        ):
+            raise ValueError("open5m historical interval is not frozen")
+        if any(not history_start <= day <= history_end for day in history_excluded_dates):
+            raise ValueError("open5m excluded date is outside the historical interval")
+    else:
+        if history_value is not None:
+            raise ValueError("legacy formal studies cannot redefine historical_interval")
+        history_start = evaluation.start
+        history_end = evaluation.end
+        history_excluded_dates = ()
     if (
         calibration.train_artifact_mode,
         calibration.pair_scoring_mode,
@@ -132,7 +182,10 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         raise ValueError("formal study evaluation_ids differ from approved Q2 scopes")
     expected_margin_end = (
         "2026-06-30"
-        if evaluation_ids == INTRADAY_ONLY_EVALUATIONS
+        if evaluation_ids in {
+            INTRADAY_ONLY_EVALUATIONS,
+            OPEN5M_HISTORY_EVALUATIONS,
+        }
         else "2026-07-10"
     )
     if raw.get("price_margin_end") != expected_margin_end:
@@ -160,13 +213,17 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             for value in evaluation_ids
         )
     )
+    reference_evaluation_ids = (
+        (EXPECTED_EVALUATIONS[0], *OPEN5M_HISTORY_EVALUATIONS)
+        if is_open5m_history
+        else EXPECTED_EVALUATIONS
+    )
     scope_inventory = study_scope_inventory(
         load_preregister_document(registry_path),
         active_evaluation_ids=evaluation_ids,
         active_window_tokens=active_window_tokens,
-        reference_evaluation_ids=EXPECTED_EVALUATIONS,
+        reference_evaluation_ids=reference_evaluation_ids,
     )
-    study_id = _text(raw, "study_id")
     is_intraday_feasibility_v2 = (
         study_id == "formal_logic_intraday_feasibility_2026q2_v2"
     )
@@ -176,10 +233,11 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     is_intraday_feasibility_v4 = (
         study_id == "formal_logic_intraday_feasibility_2026q2_v4"
     )
+    is_intraday_fixed_policy = is_intraday_feasibility_v4 or is_open5m_history
     is_intraday_feasibility = (
         is_intraday_feasibility_v2
         or is_intraday_feasibility_v3
-        or is_intraday_feasibility_v4
+        or is_intraday_fixed_policy
     )
     expected_inventory = (
         (
@@ -222,13 +280,26 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     scope_change = raw.get("scope_change", {})
     if not isinstance(scope_change, Mapping):
         raise ValueError("scope_change must be a mapping")
-    if evaluation_ids == INTRADAY_ONLY_EVALUATIONS:
+    if evaluation_ids in {
+        INTRADAY_ONLY_EVALUATIONS,
+        OPEN5M_HISTORY_EVALUATIONS,
+    }:
         expected_scope = {
-            "reason": "scope_narrowed_to_intraday_only_without_interrupting_calibration",
-            "calibration_execution_scope": "dual_window_already_in_progress",
+            "reason": (
+                "versioned_open5m_history_2025_2026h1"
+                if is_open5m_history
+                else "scope_narrowed_to_intraday_only_without_interrupting_calibration"
+            ),
+            "calibration_execution_scope": (
+                "open5m_recalibration_required"
+                if is_open5m_history
+                else "dual_window_already_in_progress"
+            ),
             "formal_result_scope": "intraday_only",
-            "source_window_id": "open3m_v1",
-            "source_window_token": "win_0930_0933",
+            "source_window_id": "open5m_v1" if is_open5m_history else "open3m_v1",
+            "source_window_token": (
+                "win_0930_0935" if is_open5m_history else "win_0930_0933"
+            ),
             "interday_calibration_artifacts": {
                 "status": "excluded",
                 "reason": "not_selected_by_final_study_scope",
@@ -253,7 +324,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
                 "fixed_candidate_policy_v1",
                 "formal_kernel_params_intraday_fixed_policy_v1",
             )
-            if is_intraday_feasibility_v4
+            if is_intraday_fixed_policy
             else
             (
                 "pair_candidates_v4",
@@ -274,7 +345,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         ) != expected_schemas:
             raise ValueError("intraday feasibility schema contract mismatch")
         if (
-            is_intraday_feasibility_v3 or is_intraday_feasibility_v4
+            is_intraday_feasibility_v3 or is_intraday_fixed_policy
         ) and raw.get("price_unit_semantics") != (
             "normalized_quote_tick_v1"
         ):
@@ -289,7 +360,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             raise ValueError("intraday feasibility pair horizon must be 3 seconds")
         if pairing_raw.get("pair_candidate_window_events") is not None:
             raise ValueError("intraday feasibility event horizon must be null")
-        if is_intraday_feasibility_v4:
+        if is_intraday_fixed_policy:
             forbidden_price_gates = {
                 "limit_price_gate_ticks",
                 "price_gate_ticks",
@@ -347,7 +418,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
             "first_of_cancel_or_replacement_submit"
         ):
             raise ValueError("intraday feasibility response action anchor mismatch")
-        if is_intraday_feasibility_v4:
+        if is_intraday_fixed_policy:
             if calibration.gate_sweep_mode:
                 raise ValueError("v4 calibration cannot use gate-sweep mode")
             if calibration.candidate_policy_search:
@@ -366,11 +437,20 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
                 )
         if evaluation.gate_sweep_mode:
             raise ValueError("evaluation cannot run in gate-sweep mode")
-        if raw.get("factor_window_id") != "open3m_v1":
+        expected_window_id = "open5m_v1" if is_open5m_history else "open3m_v1"
+        expected_window_token = (
+            "win_0930_0935" if is_open5m_history else "win_0930_0933"
+        )
+        expected_evidence_end = "09:35:00" if is_open5m_history else "09:33:00"
+        if raw.get("factor_window_id") != expected_window_id:
             raise ValueError("intraday feasibility factor window mismatch")
-        window = specs.factor_windows["open3m_v1"]
-        if window.evidence_end_exclusive.isoformat() != "09:33:00":
-            raise ValueError("intraday factor evidence must end at 09:33")
+        window = specs.factor_windows[expected_window_id]
+        if raw.get("factor_window_token") != expected_window_token:
+            raise ValueError("intraday feasibility factor window token mismatch")
+        if window.output_token != expected_window_token:
+            raise ValueError("intraday evaluation window token binding mismatch")
+        if window.evidence_end_exclusive.isoformat() != expected_evidence_end:
+            raise ValueError("intraday factor evidence end mismatch")
         candidate_pairing = MappingProxyType(dict(pairing_raw))
     encoded = json.dumps(
         raw, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -380,6 +460,9 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         calibration=calibration,
         evaluation=evaluation,
         price_margin_end=expected_margin_end,
+        history_start=history_start,
+        history_end=history_end,
+        history_excluded_dates=history_excluded_dates,
         evaluation_config=evaluation_path,
         formal_label_config=label_path,
         registry=registry_path,

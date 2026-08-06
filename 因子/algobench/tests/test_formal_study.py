@@ -31,6 +31,13 @@ INTRADAY_STUDY_CONFIG = (
     / "configs"
     / "formal_logic_intraday_2026q2.yaml"
 )
+OPEN5M_STUDY_CONFIG = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_logic_intraday_open5m_2025_2026h1_v1.yaml"
+)
 Q2_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_2026q2_logic.yaml"
 BASE_REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
 
@@ -88,6 +95,30 @@ def test_q2_intraday_scope_is_dynamic_and_has_one_binding():
     assert config.scope_inventory.scope_filtered_evaluation_bundles == 165
     assert config.scope_inventory.final_evaluation_bundle_count == 165
     assert config.scope_inventory.final_notebook_count == 165
+
+
+def test_open5m_history_contract_stops_before_2026_july():
+    config = load_formal_study(OPEN5M_STUDY_CONFIG)
+
+    assert config.study_id == "formal_logic_intraday_open5m_2025_2026h1_v1"
+    assert config.evaluation_ids == ("intraday_open5m_vwap0944_0945_v1",)
+    assert (config.history_start, config.history_end) == (
+        "2025-01-02",
+        "2026-06-30",
+    )
+    assert config.history_excluded_dates == (
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+    )
+    assert config.price_margin_end == "2026-06-30"
+    assert config.scope_inventory.active_window_tokens == ("win_0930_0935",)
+    assert config.frozen_parameter_binding == {
+        "schema_version": "intraday_fixed_candidate_policy_binding_v1",
+        "status": "pending_calibration",
+    }
 
 
 def test_q2_registry_overlay_preserves_the_complete_frozen_inventory():

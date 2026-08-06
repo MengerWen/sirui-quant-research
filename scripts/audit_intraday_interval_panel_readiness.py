@@ -52,15 +52,6 @@ PANEL_FAILURE_SUMMARY_RE = re.compile(
     r"processed=(\d+) skipped=(\d+) failed=(\d+)$"
 )
 PANEL_FAILED_DATE_RE = re.compile(r"^FAILED (\d{4}-\d{2}-\d{2})$")
-LABEL_FAILURE_RE = re.compile(
-    r"^\[scheduler\]\[consumer_failed\] "
-    r"date=(\d{4}-\d{2}-\d{2}) code=(\d{6}) "
-    r"consumer=intraday_label_"
-    r"intraday_vwap_0944_0945_from_0933_v1 "
-    r"pid=\d+ exception=AttributeError: "
-    r"Can only use \.dt accessor with datetimelike values$"
-)
-
 LabelTradeQueryRunner = Callable[
     [str, str, tuple[tuple[str | None, str], ...]],
     int,
@@ -403,6 +394,21 @@ def _prior_failed_panel_evidence(
     evaluation_config: Path,
     label_trade_query_runner: LabelTradeQueryRunner | None,
 ) -> tuple[dict[str, object], dict[str, object]]:
+    specs = load_formal_evaluation_specs(evaluation_config)
+    if len(specs.evaluations) != 1:
+        raise ValueError("intraday-only evaluation binding mismatch")
+    binding = specs.evaluations[0]
+    evaluation_id = binding.evaluation_id
+    label_family_id = binding.label_family_id
+    if set(specs.label_families) != {label_family_id}:
+        raise ValueError("intraday-only label binding mismatch")
+    label_failure_re = re.compile(
+        r"^\[scheduler\]\[consumer_failed\] "
+        r"date=(\d{4}-\d{2}-\d{2}) code=(\d{6}) "
+        rf"consumer=intraday_label_{re.escape(label_family_id)} "
+        r"pid=\d+ exception=AttributeError: "
+        r"Can only use \.dt accessor with datetimelike values$"
+    )
     run_root = prior_run_root.expanduser().resolve()
     run_id = run_root.name
     output_root = run_root / "algobench"
@@ -456,7 +462,7 @@ def _prior_failed_panel_evidence(
         or _argv_value(argv, "--output-root") != str(output_root)
         or _argv_value(argv, "--interval-contract")
         != str(continuation_root / "INTERVAL_CONTRACT.json")
-        or _argv_value(argv, "--evaluation-id") != EVALUATION_ID
+        or _argv_value(argv, "--evaluation-id") != evaluation_id
         or not _guard_has_no_resource_failure(guard)
     ):
         raise ValueError("prior panel guard command/resource identity mismatch")
@@ -477,7 +483,7 @@ def _prior_failed_panel_evidence(
     label_failures = [
         match
         for line in log_lines
-        if (match := LABEL_FAILURE_RE.fullmatch(line))
+        if (match := label_failure_re.fullmatch(line))
     ]
     if (
         len(summaries) != 1
@@ -526,21 +532,14 @@ def _prior_failed_panel_evidence(
         or scheduler_failures[0].get("date") != failure_day
         or scheduler_failures[0].get("code") != failure_code
         or scheduler_failures[0].get("consumer")
-        != f"intraday_label_{LABEL_FAMILY_ID}"
+        != f"intraday_label_{label_family_id}"
         or scheduler_failures[0].get("exception_type") != "AttributeError"
         or scheduler_failures[0].get("exception_message")
         != "Can only use .dt accessor with datetimelike values"
     ):
         raise ValueError("prior panel scheduler failure identity mismatch")
 
-    specs = load_formal_evaluation_specs(evaluation_config)
-    if (
-        [binding.evaluation_id for binding in specs.evaluations]
-        != [EVALUATION_ID]
-        or set(specs.label_families) != {LABEL_FAMILY_ID}
-    ):
-        raise ValueError("intraday-only evaluation binding mismatch")
-    label_spec = specs.label_families[LABEL_FAMILY_ID]
+    label_spec = specs.label_families[label_family_id]
     if not isinstance(label_spec, IntradayLabelSpec):
         raise ValueError("intraday label spec identity mismatch")
     intervals = (
@@ -567,7 +566,7 @@ def _prior_failed_panel_evidence(
         "date": failure_day,
         "reason": "intraday_label_trade_input_absent",
         "code": failure_code,
-        "label_family_id": LABEL_FAMILY_ID,
+        "label_family_id": label_family_id,
         "trade_rows": 0,
         "query_data_time_intervals": [
             {
@@ -653,6 +652,19 @@ def audit(
         if evaluation_config is None
         else Path(evaluation_config).expanduser().resolve()
     )
+    evaluation_identity: dict[str, str] | None = None
+    if evaluation_path is not None:
+        specs = load_formal_evaluation_specs(evaluation_path)
+        if len(specs.evaluations) != 1:
+            raise ValueError("panel readiness requires one intraday evaluation")
+        binding = specs.evaluations[0]
+        window = specs.factor_windows[binding.factor_window_id]
+        evaluation_identity = {
+            "evaluation_id": binding.evaluation_id,
+            "window_id": window.window_id,
+            "window_token": window.output_token,
+            "label_family_id": binding.label_family_id,
+        }
     quote = _load_object(quote_path)
     absence_records: dict[tuple[str, str], dict[str, object]] = {}
     absence_evidence: dict[str, object] | None = None
@@ -1008,12 +1020,14 @@ def audit(
         "formal_gate_modified": False,
         "business_semantics_changed": False,
     }
-    if prior_panel_failure is not None:
-        payload["prior_failed_panel_retry"] = prior_panel_failure
+    if evaluation_identity is not None:
+        payload["evaluation_identity"] = evaluation_identity
         payload["evaluation_config"] = {
             "path": str(evaluation_path),
             "sha256": _sha256(evaluation_path),
         }
+    if prior_panel_failure is not None:
+        payload["prior_failed_panel_retry"] = prior_panel_failure
     if fixed_history:
         payload["calibration_exclusion"] = {
             "start": calibration_exclude_start,

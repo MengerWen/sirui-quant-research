@@ -15,6 +15,13 @@ from algobench.formal_evaluation_specs import (
 from algobench.paths import DEFAULT_FORMAL_EVALUATION_CONFIG
 
 
+OPEN5M_EVALUATION_CONFIG = (
+    Path(__file__).resolve().parents[1]
+    / "configs"
+    / "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+)
+
+
 def _document() -> dict[str, object]:
     return yaml.safe_load(DEFAULT_FORMAL_EVALUATION_CONFIG.read_text(encoding="utf-8"))
 
@@ -68,6 +75,55 @@ def test_loads_two_frozen_windows_one_intraday_label_and_two_bindings() -> None:
         (None, "09:33:00"),
         ("09:44:00", "09:45:00"),
     )
+
+
+def test_loads_frozen_open5m_intraday_contract() -> None:
+    specs = load_formal_evaluation_specs(OPEN5M_EVALUATION_CONFIG)
+
+    assert tuple(specs.factor_windows) == ("open5m_v1",)
+    window = specs.factor_windows["open5m_v1"]
+    assert window.evidence_start == time(9, 30)
+    assert window.evidence_end_exclusive == time(9, 35)
+    assert window.output_token == "win_0930_0935"
+
+    label = specs.label_families[
+        "intraday_vwap_0944_0945_from_0935_v1"
+    ]
+    assert isinstance(label, IntradayLabelSpec)
+    assert label.anchor_time == time(9, 35)
+    assert label.target_start_inclusive == time(9, 44)
+    assert label.target_end_exclusive == time(9, 45)
+    assert label.price_columns == (
+        "price_d1_0935_last_raw",
+        "price_d1_vwap_0944_0945_raw",
+    )
+    assert label.return_columns == (
+        "ret_intraday_vwap_0944_0945_from_d1_0935_last",
+    )
+    assert [binding.evaluation_id for binding in specs.evaluations] == [
+        "intraday_open5m_vwap0944_0945_v1"
+    ]
+    assert specs.consumer_required_time_intervals(
+        ["intraday_open5m_vwap0944_0945_v1"],
+        build_labels=True,
+    ) == {
+        "order": ((None, "09:35:00"),),
+        "trade": (
+            (None, "09:35:00"),
+            ("09:44:00", "09:45:00"),
+        ),
+        "cancel": ((None, "09:35:00"),),
+    }
+
+
+def test_open5m_frozen_schema_rejects_changed_anchor(tmp_path: Path) -> None:
+    document = yaml.safe_load(OPEN5M_EVALUATION_CONFIG.read_text(encoding="utf-8"))
+    document["label_families"][
+        "intraday_vwap_0944_0945_from_0935_v1"
+    ]["anchor"]["time"] = "09:34:59"
+
+    with pytest.raises(ValueError, match="anchor_time.*factor window end"):
+        load_formal_evaluation_specs(_write(tmp_path, document))
 
 
 def test_hashes_are_stable_under_yaml_key_reordering(tmp_path: Path) -> None:

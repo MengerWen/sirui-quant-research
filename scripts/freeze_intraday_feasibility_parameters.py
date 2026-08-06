@@ -311,15 +311,21 @@ def _validate_kernel_scale_report(report: Mapping[str, object]) -> None:
 
 def _validate_study(study: Mapping[str, object]) -> None:
     expected = {
-        "study_id": "formal_logic_intraday_feasibility_2026q2_v4",
         "pair_schema": "pair_candidates_v5",
         "candidate_gate_schema": FIXED_CANDIDATE_POLICY_SCHEMA_VERSION,
         "frozen_parameter_schema": FROZEN_PARAMETER_SCHEMA_VERSION,
         "price_unit_semantics": "normalized_quote_tick_v1",
         "price_semantics_version": PRICE_SEMANTICS_VERSION,
     }
-    if any(study.get(key) != value for key, value in expected.items()):
-        raise ValueError("study config is not the v4 fixed-policy contract")
+    if (
+        study.get("study_id")
+        not in {
+            "formal_logic_intraday_feasibility_2026q2_v4",
+            "formal_logic_intraday_open5m_2025_2026h1_v1",
+        }
+        or any(study.get(key) != value for key, value in expected.items())
+    ):
+        raise ValueError("study config is not an approved fixed-policy contract")
     candidate_policy = study.get("candidate_policy")
     calibration = study.get("calibration")
     binding = study.get("frozen_parameter_binding")

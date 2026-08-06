@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render one exact, shell-safe guarded launcher for the open3m study."""
+"""Render one exact, shell-safe guarded launcher for an intraday study."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ TASK_NAMES = (
     "five_day_kernel_calibration",
     "frozen_single_day",
     "evaluation_smoke",
+    "evaluation_single_day_full",
     "evaluation_full",
 )
 MODES = ("bounded_debug", "sufficient_stream")
@@ -86,15 +87,26 @@ class LauncherContract:
                 raise ValueError("evaluation_smoke requires exactly one day")
             if not self.build_labels:
                 raise ValueError("evaluation_smoke requires --build-labels")
+        if self.task_name == "evaluation_single_day_full":
+            if start != end:
+                raise ValueError(
+                    "evaluation_single_day_full requires exactly one day"
+                )
+            if not self.build_labels:
+                raise ValueError(
+                    "evaluation_single_day_full requires --build-labels"
+                )
         if self.task_name in {
             "frozen_single_day",
             "evaluation_smoke",
+            "evaluation_single_day_full",
             "evaluation_full",
         } and not self.frozen_parameters_root:
             raise ValueError(f"{self.task_name} requires --frozen-parameters-root")
         if self.task_name in {
             "frozen_single_day",
             "evaluation_smoke",
+            "evaluation_single_day_full",
             "evaluation_full",
         }:
             study_path = Path(self.study_config).expanduser()

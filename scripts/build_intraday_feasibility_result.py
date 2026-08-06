@@ -1767,6 +1767,7 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
         "five_day_kernel_calibration",
         "frozen_single_day",
         "evaluation_smoke",
+        "evaluation_single_day_full",
         "evaluation_full",
     }
     if strict_acceptance:
@@ -1786,6 +1787,7 @@ def _final_payload(args: argparse.Namespace) -> dict[str, Any]:
             "five_day_kernel_calibration",
             "frozen_single_day",
             "evaluation_smoke",
+            "evaluation_single_day_full",
             "evaluation_full",
         }:
             acceptance_failures.extend(

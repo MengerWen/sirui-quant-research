@@ -75,15 +75,15 @@ from algobench.paths import (  # noqa: E402
 
 
 SCHEMA_VERSION = "formal_response_runtime_bundle_v1"
-WINDOW_ID = "open3m_v1"
-WINDOW_TOKEN = "win_0930_0933"
 RUNTIME_MANIFEST_NAME = "RUNTIME_BUNDLE.json"
-PARAMETER_RELATIVE_ROOT = Path(
-    "calibration/open3m_v1/parameters"
-)
-BASELINE_RELATIVE_ROOT = Path(
-    "hist_baselines/hist_baseline_v1/win_0930_0933/frozen"
-)
+
+
+def _parameter_relative_root(window) -> Path:
+    return Path("calibration") / window.window_id / "parameters"
+
+
+def _baseline_relative_root(window) -> Path:
+    return Path("hist_baselines/hist_baseline_v1") / window.output_token / "frozen"
 
 
 def file_sha256(path: str | Path) -> str:
@@ -273,7 +273,7 @@ def _validate_source(
             raise ValueError("source run identity mismatch")
         source_window = identity.get("factor_windows", {})
         source_window = (
-            source_window.get(WINDOW_ID)
+            source_window.get(window.window_id)
             if isinstance(source_window, Mapping)
             else None
         )
@@ -331,7 +331,7 @@ def _validate_source(
             or not isinstance(no_label, Mapping)
             or no_label.get("confirmed") is not True
             or not isinstance(run_contract, Mapping)
-            or run_contract.get("factor_window_id") != WINDOW_ID
+            or run_contract.get("factor_window_id") != window.window_id
             or run_contract.get("pair_schema") != "pair_candidates_v5"
             or not isinstance(guard, Mapping)
             or guard.get("exit_code") != 0
@@ -553,7 +553,7 @@ def _run_parameter_build(
             frozen_parameters_path=source,
             window_spec=window,
         )
-        root = local_root / PARAMETER_RELATIVE_ROOT
+        root = local_root / _parameter_relative_root(window)
         root.mkdir(parents=True)
         target = root / "params_frozen.yaml"
         shutil.copyfile(source, target)
@@ -673,7 +673,7 @@ def _validate_runtime_artifacts(
     required_kinds: Sequence[str],
     target_revision: str,
 ) -> dict[str, object]:
-    parameter_root = local_root / PARAMETER_RELATIVE_ROOT
+    parameter_root = local_root / _parameter_relative_root(window)
     parameter = parameter_root / "params_frozen.yaml"
     parameter_manifest = parameter_root / "PARAMETER_MANIFEST.json"
     catalog = PreregisterCatalog.from_path(
@@ -741,10 +741,10 @@ def _remove_observation_intermediates(local_root: Path, *, window) -> None:
         expected_parent.rmdir()
 
 
-def _runtime_file_inventory(root: Path) -> list[dict[str, object]]:
+def _runtime_file_inventory(root: Path, *, window) -> list[dict[str, object]]:
     allowed_roots = (
-        (root / PARAMETER_RELATIVE_ROOT).resolve(),
-        (root / BASELINE_RELATIVE_ROOT).resolve(),
+        (root / _parameter_relative_root(window)).resolve(),
+        (root / _baseline_relative_root(window)).resolve(),
     )
     rows: list[dict[str, object]] = []
     for path in sorted(value for value in root.rglob("*") if value.is_file()):
@@ -816,16 +816,14 @@ def prepare_runtime_bundle(
         raise FileExistsError("runtime roots must be fresh")
     study = load_formal_study(study_path)
     if (
-        study.evaluation_ids != INTRADAY_ONLY_EVALUATIONS
+        len(study.evaluation_ids) != 1
         or study.evaluation_config != evaluation_path
         or study.registry != registry_path
     ):
         raise ValueError("runtime study identity mismatch")
     specs = load_formal_evaluation_specs(evaluation_path)
-    binding = specs.evaluation(INTRADAY_ONLY_EVALUATIONS[0])
+    binding = specs.evaluation(study.evaluation_ids[0])
     window = specs.factor_windows[binding.factor_window_id]
-    if (window.window_id, window.output_token) != (WINDOW_ID, WINDOW_TOKEN):
-        raise ValueError("runtime window identity mismatch")
     catalog = PreregisterCatalog.from_path(
         registry_path,
         frozen_parameters_path=None,
@@ -877,7 +875,7 @@ def prepare_runtime_bundle(
         target_revision=target_revision,
     )
     _remove_observation_intermediates(local_root, window=window)
-    inventory = _runtime_file_inventory(local_root)
+    inventory = _runtime_file_inventory(local_root, window=window)
     source_hashes_after = {
         str(path): file_sha256(path) for path in tracked_source_paths
     }
