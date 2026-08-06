@@ -393,6 +393,7 @@ def test_batch_evaluator_accepts_the_versioned_open5m_binding(tmp_path):
         groups=3,
         plots=False,
         write_workers=4,
+        fresh_output=True,
         business_revision=module._git_revision(),
     )
 
@@ -401,3 +402,18 @@ def test_batch_evaluator_accepts_the_versioned_open5m_binding(tmp_path):
     assert payload["factor_window_token"] == "win_0930_0935"
     assert payload["label_family_id"] == "intraday_vwap_0944_0945_from_0935_v1"
     assert payload["evaluation_write_workers"] == 4
+    assert payload["fresh_output_fast_writes"] is True
+
+    with pytest.raises(FileExistsError, match="fresh evaluation output"):
+        module.evaluate_all_bindings(
+            output_root=tmp_path,
+            evaluation_config=evaluation_config,
+            registry_path=registry,
+            start="2026-04-01",
+            end="2026-04-03",
+            groups=3,
+            plots=False,
+            write_workers=4,
+            fresh_output=True,
+            business_revision=module._git_revision(),
+        )

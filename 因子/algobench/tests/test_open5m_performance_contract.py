@@ -221,3 +221,4 @@ def test_command_plan_uses_shell_free_non_notebook_cold_single_day_stages(
     )
     write_workers_index = evaluation["argv"].index("--write-workers")
     assert evaluation["argv"][write_workers_index + 1] == "16"
+    assert "--fresh-output" in evaluation["argv"]

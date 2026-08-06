@@ -8,6 +8,7 @@ import ast
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
@@ -79,6 +80,7 @@ def evaluate_all_bindings(
     groups: int = 40,
     plots: bool = False,
     write_workers: int = 1,
+    fresh_output: bool = False,
     business_revision: str | None = None,
     execution_revision: str | None = None,
 ) -> tuple[Path, ...]:
@@ -109,6 +111,7 @@ def evaluate_all_bindings(
             groups=groups,
             plots=plots,
             write_workers=write_workers,
+            fresh_output=fresh_output,
             business_revision=revision,
             revision_provenance=semantic_provenance,
         )
@@ -128,6 +131,7 @@ def evaluate_binding(
     groups: int,
     plots: bool,
     write_workers: int,
+    fresh_output: bool,
     business_revision: str,
     revision_provenance: Mapping[str, object] | None = None,
 ) -> Path:
@@ -230,6 +234,10 @@ def evaluate_binding(
     if metadata.spec_hash != label_spec.spec_hash:
         raise ValueError("formal evaluation label spec hash mismatch")
     evaluation_root = root / "evaluations" / f"evaluation={binding.evaluation_id}"
+    if fresh_output and evaluation_root.exists():
+        raise FileExistsError(
+            f"fresh evaluation output already exists: {evaluation_root}"
+        )
     evaluation_root.mkdir(parents=True, exist_ok=True)
     inventory_rows: list[dict[str, object]] = []
     evaluated = 0
@@ -290,6 +298,7 @@ def evaluate_binding(
                         result,
                         factor_root,
                         relative_to=evaluation_root,
+                        atomic_writes=not fresh_output,
                     ),
                 )
             )
@@ -310,7 +319,7 @@ def evaluate_binding(
 
     inventory = pd.DataFrame(inventory_rows)
     inventory_path = evaluation_root / "factor_inventory.parquet"
-    _atomic_write_parquet(inventory, inventory_path)
+    _write_parquet(inventory, inventory_path, atomic=not fresh_output)
     expected_factors = int(registry_context["expected_factors"])
     if evaluated + no_values + failed != expected_factors:
         raise ValueError(
@@ -356,6 +365,7 @@ def evaluate_binding(
         "result_bundles": result_bundles,
         "research_result_thresholds_applied": False,
         "evaluation_write_workers": write_workers,
+        "fresh_output_fast_writes": fresh_output,
     }
     _atomic_write_json(payload, manifest_path)
     return manifest_path
@@ -439,6 +449,7 @@ def _write_result_tables(
     root: Path,
     *,
     relative_to: Path,
+    atomic_writes: bool = True,
 ) -> dict[str, dict[str, object]]:
     declarations: dict[str, dict[str, object]] = {}
     for name in RESULT_TABLES:
@@ -447,20 +458,34 @@ def _write_result_tables(
             raise ValueError(f"factor evaluation result is missing table {name!r}")
         path = root / f"{name}.parquet"
         serialized = frame.reset_index()
-        _atomic_write_parquet(serialized, path)
+        digest = _write_parquet(serialized, path, atomic=atomic_writes)
         declarations[name] = {
             "path": path.relative_to(relative_to).as_posix(),
-            "sha256": _sha256_file(path),
+            "sha256": digest,
             "rows": int(len(serialized)),
         }
     return declarations
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
+def _write_parquet(
+    frame: pd.DataFrame,
+    path: Path,
+    *,
+    atomic: bool,
+) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    frame.to_parquet(temporary, index=False)
-    temporary.replace(path)
+    buffer = BytesIO()
+    frame.to_parquet(buffer, index=False)
+    payload = buffer.getvalue()
+    digest = hashlib.sha256(payload).hexdigest()
+    if atomic:
+        temporary = path.with_name(f".{path.name}.tmp")
+        temporary.write_bytes(payload)
+        temporary.replace(path)
+    else:
+        with path.open("xb") as handle:
+            handle.write(payload)
+    return digest
 
 
 def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
@@ -651,6 +676,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--groups", type=int, default=40)
     parser.add_argument("--plots", action="store_true")
     parser.add_argument("--write-workers", type=int, default=1)
+    parser.add_argument("--fresh-output", action="store_true")
     parser.add_argument("--revision")
     parser.add_argument("--business-revision")
     parser.add_argument("--execution-revision")
@@ -671,6 +697,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             groups=args.groups,
             plots=args.plots,
             write_workers=args.write_workers,
+            fresh_output=args.fresh_output,
             business_revision=args.business_revision or args.revision,
             execution_revision=args.execution_revision,
         )

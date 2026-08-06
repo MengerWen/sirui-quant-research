@@ -253,6 +253,7 @@ def build_plan(
                 revision,
                 "--write-workers",
                 "16",
+                "--fresh-output",
             ],
         },
         {
