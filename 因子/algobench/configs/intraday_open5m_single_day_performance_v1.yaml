@@ -35,7 +35,7 @@ stage_groups:
 gates:
   total_wall_seconds: 600.0
   audit_readiness_wall_seconds: 180.0
-  panel_labels_wall_seconds: 500.0
+  panel_labels_wall_seconds: 300.0
   evaluation_validation_report_wall_seconds: 180.0
   peak_rss_bytes: 75161927680
   l2_queries_per_table: {order: 1, trade: 1, cancel: 1}

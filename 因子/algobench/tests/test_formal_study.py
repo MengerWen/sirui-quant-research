@@ -114,6 +114,17 @@ def test_open5m_history_contract_stops_before_2026_july():
         "2026-03-27",
     )
     assert config.price_margin_end == "2026-06-30"
+    assert dict(config.resources) == {
+        "workers": 2,
+        "compute_workers": 32,
+        "compute_queue_depth": 64,
+        "parser_threads": 8,
+        "materialized_day_limit": 2,
+        "worker_internal_threads": 1,
+        "memory_max": "100G",
+        "watchdog_timeout_seconds": 7200,
+        "watchdog_cpu_progress": True,
+    }
     assert config.scope_inventory.active_window_tokens == ("win_0930_0935",)
     assert config.frozen_parameter_binding == {
         "schema_version": "intraday_fixed_candidate_policy_binding_v1",
