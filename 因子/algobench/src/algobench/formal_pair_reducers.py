@@ -1077,14 +1077,23 @@ class PairReducerSink:
             str,
             Mapping[str, np.ndarray],
         ] = {}
+        anchor_positions_by_sequence: dict[str, np.ndarray] = {}
         score_component_cache: dict[
             tuple[object, ...],
             np.ndarray,
         ] = {}
-        cancel_anchor_positions_by_sequence: dict[
-            str,
-            np.ndarray,
-        ] = {}
+        base_cancel_anchor_positions: np.ndarray | None = None
+        base_sequence_values: np.ndarray | None = None
+        if isinstance(self._pair_stock_context, PairStockContext):
+            base_cancel_anchor_positions = _readonly_array(
+                self._pair_stock_context.cancel_prestate.positions(
+                    view.array("cancel_order_id"),
+                    view.array("cancel_seq"),
+                )
+            )
+            base_sequence_values = np.asarray(
+                view.array("sequence_mode")
+            )
         for signature in self.plan.signatures:
             started = time.perf_counter()
             projection = projected_by_sequence.get(
@@ -1104,18 +1113,30 @@ class PairReducerSink:
             )
             if isinstance(self._pair_stock_context, PairStockContext):
                 cancel_anchor_positions = (
-                    cancel_anchor_positions_by_sequence.get(
+                    anchor_positions_by_sequence.get(
                         signature.sequence
                     )
                 )
                 if cancel_anchor_positions is None:
-                    cancel_anchor_positions = _readonly_array(
-                        self._pair_stock_context.cancel_prestate.positions(
-                            arrays.array("cancel_order_id"),
-                            arrays.array("cancel_seq"),
+                    if (
+                        base_cancel_anchor_positions is None
+                        or base_sequence_values is None
+                    ):
+                        raise RuntimeError(
+                            "pair anchor projection has no base positions"
                         )
-                    )
-                    cancel_anchor_positions_by_sequence[
+                    sequence = signature.sequence.removeprefix("seq_")
+                    if sequence == "both":
+                        cancel_anchor_positions = (
+                            base_cancel_anchor_positions
+                        )
+                    else:
+                        cancel_anchor_positions = _readonly_array(
+                            base_cancel_anchor_positions[
+                                base_sequence_values == sequence
+                            ]
+                        )
+                    anchor_positions_by_sequence[
                         signature.sequence
                     ] = cancel_anchor_positions
                 arrays = ScoredPairArrays(

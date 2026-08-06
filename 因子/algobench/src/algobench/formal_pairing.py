@@ -354,7 +354,7 @@ class PairCandidateBatchConfig:
     # The hard row bound below, rather than a small cancel block, is the
     # memory-safety contract.  Larger cancel blocks avoid flushing thousands
     # of tiny post-gate batches into every downstream reducer.
-    cancel_batch_size: int = 2048
+    cancel_batch_size: int = 8192
     max_pairs_per_batch: int = 1_000_000
     parquet_row_group_rows: int = 250_000
 
