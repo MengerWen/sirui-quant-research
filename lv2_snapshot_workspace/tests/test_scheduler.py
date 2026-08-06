@@ -14,7 +14,7 @@ import pytest
 from snapshot import query_plan as query_plan_module
 from snapshot import scheduler as scheduler_module
 from snapshot.io import TABLE_COLUMNS
-from snapshot.query_plan import QueryPlan, RawDaySlice
+from snapshot.query_plan import QueryPlan, RawCodeFrames, RawDaySlice
 from snapshot.scheduler import (
     CodeDayInput,
     ConsumerOutput,
@@ -246,6 +246,71 @@ def test_one_daily_load_feeds_multiple_consumers_and_queries_each_table_once(mon
     assert all(task.parent_receive is not None for task in result.tasks)
     assert len(first.calls) == 4
     assert len(second.calls) == 4
+
+
+def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
+    first_compute_started = threading.Event()
+    overlap_observed = threading.Event()
+    stream_calls: list[str] = []
+
+    def frame(code: str) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code], "seq": [1]})
+
+    def streaming_loader(plan, **kwargs):
+        stream_calls.append(plan.date)
+        assert kwargs["arrow_threads"] == 2
+        yield RawCodeFrames(
+            date=plan.date,
+            code="000001",
+            order=frame("000001"),
+            trade=frame("000001"),
+            cancel=frame("000001"),
+        )
+        if first_compute_started.wait(timeout=2.0):
+            overlap_observed.set()
+        yield RawCodeFrames(
+            date=plan.date,
+            code="000002",
+            order=frame("000002"),
+            trade=frame("000002"),
+            cancel=frame("000002"),
+        )
+
+    class StreamingConsumer:
+        def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+            if item.code == "000001":
+                first_compute_started.set()
+            return ConsumerOutput()
+
+    scheduler = DailyScheduler(
+        _settings(
+            compute_workers=1,
+            compute_queue_depth=2,
+            parser_threads_per_stream=2,
+        ),
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("streaming", StreamingConsumer())
+    result = scheduler.run(
+        [
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002"],
+                table_parallelism=3,
+            )
+        ]
+    )
+
+    assert stream_calls == ["2024-01-02"]
+    assert overlap_observed.is_set()
+    assert result.dates[0].status == "done"
+    assert [task.code for task in result.tasks] == ["000001", "000002"]
+    assert result.submitted_stock_frames == 2
+    assert result.completed_stock_frames_released == 2
+    assert result.compute_payloads_in_flight == 0
 
 
 def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:

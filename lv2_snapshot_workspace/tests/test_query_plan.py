@@ -13,6 +13,7 @@ from snapshot.query_plan import (
     QueryPlan,
     QueryTelemetry,
     append_query_telemetry,
+    iter_raw_day_by_code,
     load_raw_day,
 )
 
@@ -356,6 +357,111 @@ def test_parallel_table_failure_is_fail_closed_without_telemetry(
             ),
             telemetry_sink=telemetry.append,
         )
+    assert telemetry == []
+
+
+def test_streaming_daily_load_releases_codes_before_queries_finish(
+    monkeypatch,
+) -> None:
+    release_queries = threading.Event()
+    query_calls: list[str] = []
+
+    def fake_iter(spec, **kwargs):
+        query_calls.append(spec.table)
+        metrics: StreamMetrics = kwargs["metrics"]
+        for code in ("000001", "000002"):
+            metrics.rows += 1
+            frame = pd.DataFrame(
+                {
+                    column: [code if column == "code" else 1]
+                    for column in spec.columns
+                }
+            )
+            yield code, frame
+            if code == "000001":
+                assert release_queries.wait(timeout=2.0)
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    telemetry: list[QueryTelemetry] = []
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001", "000002"],
+        table_parallelism=3,
+    )
+    stream = iter_raw_day_by_code(plan, telemetry_sink=telemetry.append)
+
+    first = next(stream)
+
+    assert first.code == "000001"
+    assert first.input_rows == 3
+    assert telemetry == []
+    release_queries.set()
+    remaining = list(stream)
+    assert [item.code for item in remaining] == ["000002"]
+    assert sorted(query_calls) == ["cancel", "order", "trade"]
+    assert [item.table for item in telemetry] == ["order", "trade", "cancel"]
+    assert [item.rows for item in telemetry] == [2, 2, 2]
+
+
+def test_streaming_daily_load_proves_missing_table_legs(monkeypatch) -> None:
+    table_codes = {
+        "order": ("000001", "000003"),
+        "trade": ("000002", "000003"),
+        "cancel": ("000001", "000002"),
+    }
+
+    def fake_iter(spec, **kwargs):
+        for code in table_codes[spec.table]:
+            kwargs["metrics"].rows += 1
+            yield code, pd.DataFrame(
+                {
+                    column: [code if column == "code" else 1]
+                    for column in spec.columns
+                }
+            )
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    rows = list(
+        iter_raw_day_by_code(
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002", "000003"],
+                table_parallelism=3,
+            )
+        )
+    )
+
+    assert [row.code for row in rows] == ["000001", "000002", "000003"]
+    assert [(len(row.order), len(row.trade), len(row.cancel)) for row in rows] == [
+        (1, 0, 1),
+        (0, 1, 1),
+        (1, 1, 0),
+    ]
+
+
+def test_streaming_daily_failure_emits_no_partial_telemetry(monkeypatch) -> None:
+    def fake_iter(spec, **kwargs):
+        del kwargs
+        if spec.table == "trade":
+            raise RuntimeError("synthetic streaming query failure")
+        if False:
+            yield None
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    telemetry: list[QueryTelemetry] = []
+
+    with pytest.raises(RuntimeError, match="synthetic streaming query failure"):
+        list(
+            iter_raw_day_by_code(
+                QueryPlan.create(
+                    "2024-01-02",
+                    ["000001"],
+                    table_parallelism=3,
+                ),
+                telemetry_sink=telemetry.append,
+            )
+        )
+
     assert telemetry == []
 
 

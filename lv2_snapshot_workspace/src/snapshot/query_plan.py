@@ -6,6 +6,7 @@ from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
+from queue import Empty, Full, Queue
 import threading
 import time
 from types import MappingProxyType
@@ -208,6 +209,21 @@ class QueryTelemetry:
     table_parallelism: int = 1
 
 
+@dataclass(frozen=True)
+class RawCodeFrames:
+    """One ownership-transfer unit emitted while three daily queries drain."""
+
+    date: str
+    code: str
+    order: pd.DataFrame
+    trade: pd.DataFrame
+    cancel: pd.DataFrame
+
+    @property
+    def input_rows(self) -> int:
+        return len(self.order) + len(self.trade) + len(self.cancel)
+
+
 @dataclass
 class RawDaySlice:
     """Raw rows for one day, resident only in memory and partitioned by code."""
@@ -386,6 +402,203 @@ def load_raw_day(
         if telemetry_sink is not None:
             telemetry_sink(telemetry)
     return RawDaySlice(plan=plan, table_frames=tables)
+
+
+def iter_raw_day_by_code(
+    plan: QueryPlan,
+    *,
+    backend: ParserBackend = "pyarrow",
+    popen_factory: PopenFactory | None = None,
+    arrow_threads: int | None = None,
+    telemetry_sink: TelemetrySink | None = None,
+    peak_rss_reader: Callable[[], int] = process_peak_rss_bytes,
+) -> Iterator[RawCodeFrames]:
+    """Drain the three ordered table queries and release complete codes early.
+
+    The SQL contract is unchanged: exactly one query is opened for each L2
+    table.  A stock is yielded only after every table has either supplied that
+    code or advanced beyond it, so a missing table leg is known rather than
+    guessed.  This lets a single-day scheduler overlap extraction with factor
+    workers without retaining an unnecessary whole-day barrier.
+    """
+
+    if plan.codes is None:
+        raise ValueError("streaming daily extraction requires explicit codes")
+    if set(plan.tables) != set(TABLE_COLUMNS):
+        raise ValueError(
+            "streaming daily extraction requires order, trade, and cancel"
+        )
+    expected_codes = tuple(sorted(plan.codes))
+    if len(expected_codes) != len(set(expected_codes)):
+        raise ValueError("streaming daily extraction codes must be unique")
+
+    specs = plan.specs()
+    spec_by_table = {spec.table: spec for spec in specs}
+    messages: Queue[tuple[str, TableName, object, object]] = Queue(
+        maxsize=256
+    )
+    stop = threading.Event()
+
+    def put_message(message: tuple[str, TableName, object, object]) -> None:
+        while not stop.is_set():
+            try:
+                messages.put(message, timeout=0.1)
+                return
+            except Full:
+                continue
+
+    def produce(spec: DorisQuerySpec) -> None:
+        metrics = StreamMetrics()
+        frame_count = 0
+        try:
+            kwargs: dict[str, object] = {
+                "backend": backend,
+                "arrow_threads": arrow_threads,
+                "metrics": metrics,
+                "peak_rss_reader": peak_rss_reader,
+            }
+            if popen_factory is not None:
+                kwargs["popen_factory"] = popen_factory
+            for code, frame in iter_table_by_code(spec, **kwargs):
+                if stop.is_set():
+                    return
+                frame_count += 1
+                put_message(("frame", spec.table, code, frame))
+            telemetry = QueryTelemetry(
+                date=spec.date,
+                table=spec.table,
+                code_count=frame_count,
+                rows=metrics.rows,
+                bytes_read=metrics.bytes_read,
+                first_row_seconds=metrics.first_row_seconds,
+                elapsed_seconds=metrics.elapsed_seconds,
+                peak_rss_bytes=metrics.peak_rss_bytes,
+                planned_tables=plan.tables,
+                data_time_upper_bound=spec.data_time_upper_bound,
+                data_time_intervals=spec.data_time_intervals,
+                data_time_intervals_fingerprint=(
+                    data_time_intervals_fingerprint(
+                        spec.data_time_intervals
+                    )
+                ),
+                query_pushdown_fallback=False,
+                read_rows=metrics.read_rows,
+                retained_rows=metrics.retained_rows,
+                discarded_rows=metrics.discarded_rows,
+                table_parallelism=plan.table_parallelism,
+            )
+            put_message(("done", spec.table, telemetry, None))
+        except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
+            put_message(("error", spec.table, exc, None))
+
+    executor = ThreadPoolExecutor(
+        max_workers=len(specs),
+        thread_name_prefix="doris-table-stream",
+    )
+    futures = [executor.submit(produce, spec) for spec in specs]
+    frames: dict[TableName, dict[str, pd.DataFrame]] = {
+        table: {} for table in TABLE_COLUMNS
+    }
+    watermarks: dict[TableName, str | None] = {
+        table: None for table in TABLE_COLUMNS
+    }
+    completed: set[TableName] = set()
+    telemetry_by_table: dict[TableName, QueryTelemetry] = {}
+    expected_set = set(expected_codes)
+    next_code = 0
+
+    def ready(code: str) -> bool:
+        return all(
+            code in frames[table]
+            or table in completed
+            or (
+                watermarks[table] is not None
+                and str(watermarks[table]) > code
+            )
+            for table in TABLE_COLUMNS
+        )
+
+    try:
+        while next_code < len(expected_codes) or len(completed) < len(specs):
+            while (
+                next_code < len(expected_codes)
+                and ready(expected_codes[next_code])
+            ):
+                code = expected_codes[next_code]
+                next_code += 1
+                selected = {
+                    table: frames[table].pop(
+                        code,
+                        pd.DataFrame(columns=spec_by_table[table].columns),
+                    )
+                    for table in TABLE_COLUMNS
+                }
+                yield RawCodeFrames(
+                    date=plan.date,
+                    code=code,
+                    order=selected["order"],
+                    trade=selected["trade"],
+                    cancel=selected["cancel"],
+                )
+            if next_code >= len(expected_codes) and len(completed) == len(specs):
+                break
+            try:
+                kind, table, first, second = messages.get(timeout=0.2)
+            except Empty:
+                failed = [future.exception() for future in futures if future.done()]
+                error = next((value for value in failed if value is not None), None)
+                if error is not None:
+                    raise error
+                continue
+            if kind == "error":
+                assert isinstance(first, BaseException)
+                raise first
+            if kind == "done":
+                completed.add(table)
+                if not isinstance(first, QueryTelemetry):
+                    raise RuntimeError(
+                        f"invalid streaming telemetry for table {table}"
+                    )
+                telemetry_by_table[table] = first
+                continue
+            if kind != "frame":
+                raise RuntimeError(f"unknown streaming query message: {kind}")
+            code = str(first)
+            if code not in expected_set:
+                raise RuntimeError(
+                    f"Doris returned code outside the query plan: {code}"
+                )
+            previous = watermarks[table]
+            if previous is not None and code <= previous:
+                raise RuntimeError(
+                    f"streaming table {table} code order regressed: "
+                    f"{code} <= {previous}"
+                )
+            if code in frames[table]:
+                raise RuntimeError(
+                    f"streaming table {table} repeated code: {code}"
+                )
+            assert isinstance(second, pd.DataFrame)
+            watermarks[table] = code
+            frames[table][code] = second
+
+        leftovers = {
+            table: tuple(values)
+            for table, values in frames.items()
+            if values
+        }
+        if leftovers:
+            raise RuntimeError(
+                f"streaming daily extraction retained unexpected frames: {leftovers}"
+            )
+        if telemetry_sink is not None:
+            for spec in specs:
+                telemetry_sink(telemetry_by_table[spec.table])
+    finally:
+        stop.set()
+        for future in futures:
+            future.cancel()
+        executor.shutdown(wait=True, cancel_futures=True)
 
 
 def _load_tables_parallel(

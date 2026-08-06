@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
+import heapq
 import json
 import os
 from pathlib import Path
@@ -25,7 +26,13 @@ from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
 import pandas as pd
 
 from .io import process_peak_rss_bytes
-from .query_plan import QueryPlan, RawDaySlice, TelemetrySink, load_raw_day
+from .query_plan import (
+    QueryPlan,
+    RawDaySlice,
+    TelemetrySink,
+    iter_raw_day_by_code,
+    load_raw_day,
+)
 from .storage_policy import assert_allowed_derived_artifact
 
 
@@ -499,6 +506,13 @@ class _ConsumeDayResult:
 
 
 @dataclass(frozen=True)
+class _StreamingConsumeResult:
+    consume: _ConsumeDayResult
+    extraction_seconds: float
+    compute_seconds: float
+
+
+@dataclass(frozen=True)
 class _WorkerOutcome:
     records: tuple[TaskRecord, ...]
     queue_wait: float
@@ -627,6 +641,9 @@ class DailyScheduler:
     ) -> None:
         self.settings = settings
         self.loader = loader
+        self.streaming_loader = (
+            iter_raw_day_by_code if loader is load_raw_day else None
+        )
         self.extraction_executor_factory = extraction_executor_factory
         self.compute_executor_factory = compute_executor_factory
         self.telemetry_sink = telemetry_sink
@@ -778,6 +795,25 @@ class DailyScheduler:
         _configure_worker_thread_environment(
             self.settings.worker_internal_threads
         )
+        if (
+            len(plan_list) == 1
+            and self.streaming_loader is not None
+            and plan_list[0].codes is not None
+            and len(plan_list[0].tables) == 3
+            and plan_list[0].table_parallelism == 3
+        ):
+            return self._run_single_streaming_plan(
+                plan_list[0],
+                manifest_path=manifest_path,
+                failure_jsonl_path=failure_jsonl_path,
+                progress_jsonl_path=progress_jsonl_path,
+                worker_progress_path=worker_progress_path,
+                progress_persistence=progress_persistence,
+                on_day_complete=on_day_complete,
+                retain_successful_payloads_on_failure=(
+                    retain_successful_payloads_on_failure
+                ),
+            )
         with self.compute_executor_factory(
             max_workers=self.settings.compute_workers
         ) as compute_executor:
@@ -1083,6 +1119,436 @@ class DailyScheduler:
         if manifest_path is not None:
             result.write_manifest(manifest_path)
         return result
+
+    def _run_single_streaming_plan(
+        self,
+        plan: QueryPlan,
+        *,
+        manifest_path: str | Path | None,
+        failure_jsonl_path: Path | None,
+        progress_jsonl_path: Path | None,
+        worker_progress_path: Path | None,
+        progress_persistence: "_ProgressPersistence | None",
+        on_day_complete: (
+            Callable[[DateRecord, Sequence[TaskRecord]], object] | None
+        ),
+        retain_successful_payloads_on_failure: bool,
+    ) -> SchedulerRun:
+        """Run the one-day extraction/compute overlap without a day barrier."""
+
+        started = time.perf_counter()
+        records: list[TaskRecord] = []
+        consume: _ConsumeDayResult | None = None
+        callback_seconds = 0.0
+        extraction_seconds = 0.0
+        compute_seconds = 0.0
+        try:
+            with self.compute_executor_factory(
+                max_workers=self.settings.compute_workers
+            ) as compute_executor:
+                streamed = self._consume_code_stream(
+                    plan,
+                    compute_executor=compute_executor,
+                    failure_path=failure_jsonl_path,
+                    progress_path=worker_progress_path,
+                    progress_persistence=progress_persistence,
+                )
+            consume = streamed.consume
+            extraction_seconds = streamed.extraction_seconds
+            compute_seconds = streamed.compute_seconds
+            records = list(consume.records)
+        except Exception as exc:
+            date_record = DateRecord(
+                date=plan.date,
+                status="failed",
+                code_count=0,
+                elapsed_seconds=time.perf_counter() - started,
+                error=_safe_error(exc),
+            )
+        else:
+            failed = tuple(row for row in records if row.status == "failed")
+            blocked = tuple(
+                row
+                for row in records
+                if row.status == "skipped_dependency_failed"
+            )
+            day_failed = bool(failed or blocked)
+            date_record = DateRecord(
+                date=plan.date,
+                status=(
+                    "empty"
+                    if not plan.codes
+                    else "failed"
+                    if day_failed
+                    else "done"
+                ),
+                code_count=len(plan.codes or ()),
+                elapsed_seconds=extraction_seconds,
+                compute_seconds=compute_seconds,
+                max_compute_tasks_in_flight_observed=(
+                    consume.max_compute_tasks_in_flight
+                ),
+                max_busy_workers_observed=consume.max_busy_workers,
+                raw_day_parent_retained_bytes_current=(
+                    consume.raw_day_parent_retained_bytes_current
+                ),
+                raw_day_parent_retained_bytes_peak=(
+                    consume.raw_day_parent_retained_bytes_peak
+                ),
+                submitted_stock_frames=consume.submitted_stock_frames,
+                completed_stock_frames_released=(
+                    consume.completed_stock_frames_released
+                ),
+                compute_payloads_in_flight=(
+                    consume.compute_payloads_in_flight
+                ),
+                compute_payloads_in_flight_peak=(
+                    consume.compute_payloads_in_flight_peak
+                ),
+                retained_accounting_seconds=(
+                    consume.retained_accounting_seconds
+                ),
+                retained_accounting_measured_frame_count=(
+                    consume.retained_accounting_measured_frame_count
+                ),
+                scheduler_queue_fill_seconds=(
+                    consume.scheduler_queue_fill_seconds
+                ),
+                scheduler_initial_queue_fill_seconds=(
+                    consume.scheduler_initial_queue_fill_seconds
+                ),
+                scheduler_queue_ramp_seconds=(
+                    consume.scheduler_queue_ramp_seconds
+                ),
+                error=(
+                    _day_failure_summary(failed, blocked)
+                    if day_failed
+                    else ""
+                ),
+            )
+            if on_day_complete is not None and not day_failed:
+                callback_started = time.perf_counter()
+                on_day_complete(date_record, tuple(records))
+                callback_seconds = time.perf_counter() - callback_started
+                date_record = replace(
+                    date_record,
+                    day_callback_seconds=callback_seconds,
+                    day_commit_seconds=callback_seconds,
+                )
+                records = [replace(row, payload=None) for row in records]
+            elif day_failed and not retain_successful_payloads_on_failure:
+                records = [replace(row, payload=None) for row in records]
+
+        if progress_persistence is not None:
+            progress_persistence.publish_final()
+        consumer_order = {
+            item.name: index for index, item in enumerate(self._consumers)
+        }
+        records.sort(key=lambda row: (row.code, consumer_order[row.consumer]))
+        result = SchedulerRun(
+            settings=self.settings,
+            dates=(date_record,),
+            tasks=tuple(records),
+            max_materialized_days_observed=1,
+            max_compute_tasks_in_flight_observed=(
+                0 if consume is None else consume.max_compute_tasks_in_flight
+            ),
+            max_busy_workers_observed=(
+                0 if consume is None else consume.max_busy_workers
+            ),
+            raw_day_parent_retained_bytes_current=(
+                0
+                if consume is None
+                else consume.raw_day_parent_retained_bytes_current
+            ),
+            raw_day_parent_retained_bytes_peak=(
+                0
+                if consume is None
+                else consume.raw_day_parent_retained_bytes_peak
+            ),
+            submitted_stock_frames=(
+                0 if consume is None else consume.submitted_stock_frames
+            ),
+            completed_stock_frames_released=(
+                0
+                if consume is None
+                else consume.completed_stock_frames_released
+            ),
+            compute_payloads_in_flight=(
+                0 if consume is None else consume.compute_payloads_in_flight
+            ),
+            compute_payloads_in_flight_peak=(
+                0
+                if consume is None
+                else consume.compute_payloads_in_flight_peak
+            ),
+            retained_task_payload_bytes=sum(
+                _payload_retained_bytes(row.payload) for row in records
+            ),
+            day_callback_seconds=callback_seconds,
+            day_commit_seconds=callback_seconds,
+            failure_jsonl_path=(
+                str(failure_jsonl_path)
+                if failure_jsonl_path is not None
+                else ""
+            ),
+            progress_jsonl_path=(
+                str(progress_jsonl_path)
+                if progress_jsonl_path is not None
+                else ""
+            ),
+            progress_hot_jsonl_path=(
+                str(worker_progress_path)
+                if worker_progress_path is not None
+                else ""
+            ),
+            progress_checkpoint_path=(
+                str(progress_persistence.checkpoint_path)
+                if progress_persistence is not None
+                else ""
+            ),
+            retained_accounting_seconds=(
+                0.0
+                if consume is None
+                else consume.retained_accounting_seconds
+            ),
+            retained_accounting_measured_frame_count=(
+                0
+                if consume is None
+                else consume.retained_accounting_measured_frame_count
+            ),
+            scheduler_queue_fill_seconds=(
+                0.0
+                if consume is None
+                else consume.scheduler_queue_fill_seconds
+            ),
+            scheduler_initial_queue_fill_seconds=(
+                0.0
+                if consume is None
+                else consume.scheduler_initial_queue_fill_seconds
+            ),
+            scheduler_queue_ramp_seconds=(
+                0.0
+                if consume is None
+                else consume.scheduler_queue_ramp_seconds
+            ),
+        )
+        if manifest_path is not None:
+            result.write_manifest(manifest_path)
+        return result
+
+    def _consume_code_stream(
+        self,
+        plan: QueryPlan,
+        *,
+        compute_executor: Executor,
+        failure_path: Path | None,
+        progress_path: Path | None,
+        progress_persistence: "_ProgressPersistence | None" = None,
+    ) -> _StreamingConsumeResult:
+        if self.streaming_loader is None:
+            raise RuntimeError("streaming daily loader is not configured")
+        outcomes: list[TaskRecord] = []
+        pending: dict[Future[Any], CodeTaskMetadata] = {}
+        buffered: list[
+            tuple[int, str, int, int, CodeDayInput]
+        ] = []
+        worker_intervals: list[tuple[float, float]] = []
+        max_pending = self.settings.compute_queue_depth
+        max_observed = 0
+        submitted = 0
+        completed = 0
+        payload_peak = 0
+        retained_current = 0
+        retained_peak = 0
+        retained_seconds = 0.0
+        retained_frames = 0
+        queue_fill_seconds = 0.0
+        initial_fill_seconds = 0.0
+        queue_ramp_seconds = 0.0
+        ordinal = 0
+        stream_started = time.perf_counter()
+        first_compute_started: float | None = None
+        ramp_started = stream_started
+
+        def finish_future(future: Future[Any]) -> None:
+            nonlocal completed
+            metadata = pending.pop(future)
+            completed += 1
+            try:
+                worker_outcome = future.result()
+            except Exception as exc:
+                outcomes.extend(
+                    _worker_failure_records(
+                        metadata,
+                        self._consumers,
+                        exc,
+                        failure_path=failure_path,
+                        progress_path=progress_path,
+                    )
+                )
+                return
+            received_at = time.time()
+            worker_intervals.append(
+                (
+                    worker_outcome.worker_started_at,
+                    worker_outcome.worker_finished_at,
+                )
+            )
+            outcomes.extend(
+                replace(
+                    record,
+                    parent_prepare_and_submit=(
+                        metadata.parent_prepare_and_submit
+                    ),
+                    queue_wait=worker_outcome.queue_wait,
+                    worker_execution=worker_outcome.worker_execution,
+                    parent_receive=max(
+                        0.0,
+                        received_at - worker_outcome.worker_finished_at,
+                    ),
+                    worker_started_at=worker_outcome.worker_started_at,
+                    worker_finished_at=worker_outcome.worker_finished_at,
+                )
+                for record in worker_outcome.records
+            )
+
+        def harvest_ready() -> None:
+            for future in tuple(pending):
+                if future.done():
+                    finish_future(future)
+
+        def fill_pending() -> None:
+            nonlocal first_compute_started
+            nonlocal initial_fill_seconds
+            nonlocal max_observed
+            nonlocal queue_fill_seconds
+            nonlocal queue_ramp_seconds
+            nonlocal retained_current
+            nonlocal submitted
+            nonlocal payload_peak
+            fill_started = time.perf_counter()
+            while buffered and len(pending) < max_pending:
+                _, _, _, retained, item = heapq.heappop(buffered)
+                retained_current -= retained
+                if item.input_rows == 0:
+                    outcomes.extend(
+                        _no_data_records(
+                            item,
+                            self._consumers,
+                            parent_prepare_and_submit=0.0,
+                        )
+                    )
+                    continue
+                submit_started = time.perf_counter()
+                if first_compute_started is None:
+                    first_compute_started = submit_started
+                submitted_at = time.time()
+                future = compute_executor.submit(
+                    _run_code_consumers,
+                    item,
+                    tuple(self._consumers),
+                    submitted_at,
+                    failure_path,
+                    progress_path,
+                )
+                parent_seconds = time.perf_counter() - submit_started
+                pending[future] = CodeTaskMetadata(
+                    date=item.date,
+                    code=item.code,
+                    input_rows=item.input_rows,
+                    parent_prepare_and_submit=parent_seconds,
+                )
+                submitted += 1
+                max_observed = max(max_observed, len(pending))
+                payload_peak = max(payload_peak, len(pending))
+                if (
+                    queue_ramp_seconds == 0.0
+                    and len(pending) >= self.settings.compute_workers
+                ):
+                    queue_ramp_seconds = time.perf_counter() - ramp_started
+                    initial_fill_seconds = queue_ramp_seconds
+            queue_fill_seconds += time.perf_counter() - fill_started
+
+        try:
+            stream = self.streaming_loader(
+                plan,
+                arrow_threads=self.settings.parser_threads_per_stream,
+                telemetry_sink=self.telemetry_sink,
+            )
+            for raw in stream:
+                measure_started = time.perf_counter()
+                retained = sum(
+                    int(frame.memory_usage(index=True, deep=True).sum())
+                    for frame in (raw.order, raw.trade, raw.cancel)
+                )
+                retained_seconds += time.perf_counter() - measure_started
+                retained_frames += 3
+                item = CodeDayInput(
+                    date=raw.date,
+                    code=raw.code,
+                    order=raw.order,
+                    trade=raw.trade,
+                    cancel=raw.cancel,
+                )
+                ordinal += 1
+                heapq.heappush(
+                    buffered,
+                    (-item.input_rows, item.code, ordinal, retained, item),
+                )
+                retained_current += retained
+                retained_peak = max(retained_peak, retained_current)
+                harvest_ready()
+                fill_pending()
+                if progress_persistence is not None:
+                    progress_persistence.publish_checkpoint()
+            extraction_seconds = time.perf_counter() - stream_started
+            while buffered or pending:
+                harvest_ready()
+                fill_pending()
+                if pending and (
+                    len(pending) >= max_pending or not buffered
+                ):
+                    finish_future(next(as_completed(tuple(pending))))
+                if progress_persistence is not None:
+                    progress_persistence.publish_checkpoint()
+        except BaseException:
+            for future in pending:
+                future.cancel()
+            raise
+
+        if submitted != completed:
+            raise RuntimeError("streamed compute ownership was not fully released")
+        if retained_current != 0:
+            raise RuntimeError(
+                "streamed raw parent bytes were not fully released: "
+                f"{retained_current}"
+            )
+        compute_seconds = (
+            0.0
+            if first_compute_started is None
+            else time.perf_counter() - first_compute_started
+        )
+        return _StreamingConsumeResult(
+            consume=_ConsumeDayResult(
+                records=tuple(outcomes),
+                max_compute_tasks_in_flight=max_observed,
+                max_busy_workers=_max_interval_overlap(worker_intervals),
+                raw_day_parent_retained_bytes_current=retained_current,
+                raw_day_parent_retained_bytes_peak=retained_peak,
+                submitted_stock_frames=submitted,
+                completed_stock_frames_released=completed,
+                compute_payloads_in_flight=len(pending),
+                compute_payloads_in_flight_peak=payload_peak,
+                retained_accounting_seconds=retained_seconds,
+                retained_accounting_measured_frame_count=retained_frames,
+                scheduler_queue_fill_seconds=queue_fill_seconds,
+                scheduler_initial_queue_fill_seconds=initial_fill_seconds,
+                scheduler_queue_ramp_seconds=queue_ramp_seconds,
+            ),
+            extraction_seconds=extraction_seconds,
+            compute_seconds=compute_seconds,
+        )
 
     def _load_one_day(
         self,
