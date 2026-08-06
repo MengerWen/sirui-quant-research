@@ -118,3 +118,25 @@ def test_evaluation_provenance_requires_exact_label_compatibility_contract():
             business_revision=business,
             execution_revision=execution,
         )
+
+
+def test_evaluation_provenance_accepts_only_exact_same_revision_contract():
+    module = _module()
+    revision = "a" * 40
+    provenance = {
+        "business_revision": revision,
+        "execution_revision": revision,
+        "semantic_diff_status": "same_revision",
+    }
+
+    assert module._evaluation_revision_provenance_matches(
+        provenance,
+        business_revision=revision,
+        execution_revision=revision,
+    )
+    provenance["unexpected"] = True
+    assert not module._evaluation_revision_provenance_matches(
+        provenance,
+        business_revision=revision,
+        execution_revision=revision,
+    )

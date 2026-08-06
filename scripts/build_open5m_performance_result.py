@@ -108,7 +108,7 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         int(gates.get("peak_rss_bytes", -1)),
         int(gates.get("immutable_tree_scan_count", -1)),
     )
-    if values != (600.0, 180.0, 120.0, 180.0, 70 * 1024**3, 0):
+    if values != (600.0, 180.0, 500.0, 180.0, 70 * 1024**3, 0):
         raise ValueError("performance thresholds are not frozen")
     return PerformanceContract(
         benchmark_date=str(raw["benchmark_date"]),

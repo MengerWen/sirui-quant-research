@@ -195,6 +195,12 @@ def _evaluation_revision_provenance_matches(
 ) -> bool:
     if not isinstance(provenance, Mapping):
         return False
+    if business_revision == execution_revision:
+        return dict(provenance) == {
+            "business_revision": business_revision,
+            "execution_revision": execution_revision,
+            "semantic_diff_status": "same_revision",
+        }
     compatibility = provenance.get("intraday_label_input_compatibility")
     return bool(
         provenance.get("business_revision") == business_revision

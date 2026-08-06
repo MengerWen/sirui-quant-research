@@ -251,6 +251,8 @@ def build_plan(
                 revision,
                 "--execution-revision",
                 revision,
+                "--write-workers",
+                "16",
             ],
         },
         {

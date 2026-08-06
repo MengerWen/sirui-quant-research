@@ -392,6 +392,7 @@ def test_batch_evaluator_accepts_the_versioned_open5m_binding(tmp_path):
         end="2026-04-03",
         groups=3,
         plots=False,
+        write_workers=4,
         business_revision=module._git_revision(),
     )
 
@@ -399,3 +400,4 @@ def test_batch_evaluator_accepts_the_versioned_open5m_binding(tmp_path):
     assert payload["evaluation_id"] == "intraday_open5m_vwap0944_0945_v1"
     assert payload["factor_window_token"] == "win_0930_0935"
     assert payload["label_family_id"] == "intraday_vwap_0944_0945_from_0935_v1"
+    assert payload["evaluation_write_workers"] == 4

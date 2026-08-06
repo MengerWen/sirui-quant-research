@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -77,9 +78,12 @@ def evaluate_all_bindings(
     end: str | None = None,
     groups: int = 40,
     plots: bool = False,
+    write_workers: int = 1,
     business_revision: str | None = None,
     execution_revision: str | None = None,
 ) -> tuple[Path, ...]:
+    if not 1 <= write_workers <= 64:
+        raise ValueError("write_workers must be between 1 and 64")
     specs = load_formal_evaluation_specs(evaluation_config)
     evaluation_ids = tuple(item.evaluation_id for item in specs.evaluations)
     if evaluation_ids not in ALLOWED_EVALUATION_SCOPES:
@@ -104,6 +108,7 @@ def evaluate_all_bindings(
             end=end,
             groups=groups,
             plots=plots,
+            write_workers=write_workers,
             business_revision=revision,
             revision_provenance=semantic_provenance,
         )
@@ -122,6 +127,7 @@ def evaluate_binding(
     end: str | None,
     groups: int,
     plots: bool,
+    write_workers: int,
     business_revision: str,
     revision_provenance: Mapping[str, object] | None = None,
 ) -> Path:
@@ -230,58 +236,77 @@ def evaluate_binding(
     no_values = 0
     failed = 0
     result_bundles: dict[str, object] = {}
-    for record in records:
-        status = str(record["status"])
-        identity = {
-            "record_id": record["record_id"],
-            "specification_id": record["specification_id"],
-            "formal_column": record["formal_column"],
-            "registry_status": status,
-            "status_reason": record.get("status_reason"),
-        }
-        if status not in ACTIVE_STATUSES:
-            inventory_rows.append(
-                {**identity, "availability_state": f"registry_{status}"}
+    pending_writes: list[
+        tuple[str, str, str, Future[dict[str, dict[str, object]]]]
+    ] = []
+    with ThreadPoolExecutor(
+        max_workers=write_workers,
+        thread_name_prefix="formal-evaluation-write",
+    ) as write_pool:
+        for record in records:
+            status = str(record["status"])
+            identity = {
+                "record_id": record["record_id"],
+                "specification_id": record["specification_id"],
+                "formal_column": record["formal_column"],
+                "registry_status": status,
+                "status_reason": record.get("status_reason"),
+            }
+            if status not in ACTIVE_STATUSES:
+                inventory_rows.append(
+                    {**identity, "availability_state": f"registry_{status}"}
+                )
+                continue
+            column = str(record["formal_column"])
+            factor = panel.loc[:, ["code", "date", column]].rename(
+                columns={column: "value"}
             )
-            continue
-        column = str(record["formal_column"])
-        factor = panel.loc[:, ["code", "date", column]].rename(
-            columns={column: "value"}
-        )
-        factor_root = evaluation_root / f"factor={record['record_id']}"
-        availability_state = (
-            "evaluated" if factor["value"].notna().any() else "no_valid_values"
-        )
-        result = factor_lab.evaluate(
-            factor,
-            name=str(record["record_id"]),
-            plots=plots,
-            groups=groups,
-            save_dir=factor_root / "charts" if plots else None,
-            labels=binding.label_family_id,
-            evaluation_config=specs.source_path,
-            output_root=root,
-            label_data=labels,
-            label_metadata_value=metadata,
-        )
-        table_declarations = _write_result_tables(
-            result,
-            factor_root,
-            relative_to=evaluation_root,
-        )
-        if availability_state == "evaluated":
-            evaluated += 1
-        else:
-            no_values += 1
-        record_id = str(record["record_id"])
-        result_bundles[record_id] = {
-            "availability_state": availability_state,
-            "formal_column": column,
-            "tables": table_declarations,
-        }
-        inventory_rows.append(
-            {**identity, "availability_state": availability_state}
-        )
+            factor_root = evaluation_root / f"factor={record['record_id']}"
+            availability_state = (
+                "evaluated"
+                if factor["value"].notna().any()
+                else "no_valid_values"
+            )
+            result = factor_lab.evaluate(
+                factor,
+                name=str(record["record_id"]),
+                plots=plots,
+                groups=groups,
+                save_dir=factor_root / "charts" if plots else None,
+                labels=binding.label_family_id,
+                evaluation_config=specs.source_path,
+                output_root=root,
+                label_data=labels,
+                label_metadata_value=metadata,
+            )
+            record_id = str(record["record_id"])
+            pending_writes.append(
+                (
+                    record_id,
+                    availability_state,
+                    column,
+                    write_pool.submit(
+                        _write_result_tables,
+                        result,
+                        factor_root,
+                        relative_to=evaluation_root,
+                    ),
+                )
+            )
+            if availability_state == "evaluated":
+                evaluated += 1
+            else:
+                no_values += 1
+            inventory_rows.append(
+                {**identity, "availability_state": availability_state}
+            )
+
+        for record_id, availability_state, column, future in pending_writes:
+            result_bundles[record_id] = {
+                "availability_state": availability_state,
+                "formal_column": column,
+                "tables": future.result(),
+            }
 
     inventory = pd.DataFrame(inventory_rows)
     inventory_path = evaluation_root / "factor_inventory.parquet"
@@ -330,6 +355,7 @@ def evaluate_binding(
         "result_table_count": expected_factors * len(RESULT_TABLES),
         "result_bundles": result_bundles,
         "research_result_thresholds_applied": False,
+        "evaluation_write_workers": write_workers,
     }
     _atomic_write_json(payload, manifest_path)
     return manifest_path
@@ -624,6 +650,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--end")
     parser.add_argument("--groups", type=int, default=40)
     parser.add_argument("--plots", action="store_true")
+    parser.add_argument("--write-workers", type=int, default=1)
     parser.add_argument("--revision")
     parser.add_argument("--business-revision")
     parser.add_argument("--execution-revision")
@@ -643,6 +670,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             end=args.end,
             groups=args.groups,
             plots=args.plots,
+            write_workers=args.write_workers,
             business_revision=args.business_revision or args.revision,
             execution_revision=args.execution_revision,
         )

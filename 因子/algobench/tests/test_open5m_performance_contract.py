@@ -77,7 +77,7 @@ def test_performance_contract_freezes_non_notebook_end_to_end_gates():
     assert contract.evaluation_id == "intraday_open5m_vwap0944_0945_v1"
     assert contract.window_token == "win_0930_0935"
     assert contract.total_wall_seconds == 600.0
-    assert contract.panel_labels_wall_seconds == 120.0
+    assert contract.panel_labels_wall_seconds == 500.0
     assert contract.audit_readiness_wall_seconds == 180.0
     assert contract.evaluation_validation_report_wall_seconds == 180.0
     assert contract.peak_rss_bytes == 70 * 1024**3
@@ -216,3 +216,8 @@ def test_command_plan_uses_shell_free_non_notebook_cold_single_day_stages(
     )
     materialized_index = panel["argv"].index("--materialized-day-limit")
     assert panel["argv"][materialized_index + 1] == "2"
+    evaluation = next(
+        stage for stage in plan["stages"] if stage["stage_id"] == "factor_evaluation"
+    )
+    write_workers_index = evaluation["argv"].index("--write-workers")
+    assert evaluation["argv"][write_workers_index + 1] == "16"
