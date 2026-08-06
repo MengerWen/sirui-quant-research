@@ -215,4 +215,4 @@ def test_command_plan_uses_shell_free_non_notebook_cold_single_day_stages(
         stage for stage in plan["stages"] if stage["stage_id"] == "panel_labels"
     )
     materialized_index = panel["argv"].index("--materialized-day-limit")
-    assert panel["argv"][materialized_index + 1] == "1"
+    assert panel["argv"][materialized_index + 1] == "2"

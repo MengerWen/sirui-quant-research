@@ -202,7 +202,7 @@ def build_plan(
                 "--parser-threads",
                 "4",
                 "--materialized-day-limit",
-                "1",
+                "2",
                 "--worker-internal-threads",
                 "1",
                 "--train-artifact-mode",
