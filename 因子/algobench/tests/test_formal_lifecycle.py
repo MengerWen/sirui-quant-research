@@ -112,6 +112,7 @@ def test_open3m_lifecycle_ends_at_0933_and_ignores_later_children() -> None:
     assert row["terminal_reason"] == "observation_end_0933"
     assert row["terminal_ts"] == pd.Timestamp(f"{DAY} 09:33:00")
     assert lifecycle.attrs["window"] == "win_0930_0933"
+    assert lifecycle.attrs["child_event_window_spec_hash"] == open3m.spec_hash
 
 
 def test_formal_lifecycle_emits_only_evidence_orders_and_required_schema():

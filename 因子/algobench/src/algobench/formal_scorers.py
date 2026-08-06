@@ -1531,6 +1531,10 @@ def score_cost_improving_completed_cycle(
     chain_artifact = _evidence_chain_artifact(artifacts, params)
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
+    child_window_proven = _lifecycle_child_window_proven(
+        artifacts.lifecycle,
+        artifacts.factor_window_spec,
+    )
     all_prints = _causal_trade_prints(
         artifacts.lifecycle,
         window_spec=artifacts.factor_window_spec,
@@ -1591,6 +1595,7 @@ def score_cost_improving_completed_cycle(
             after=cancel_ts,
             window_spec=artifacts.factor_window_spec,
             raw_units_per_tick=raw_units_per_tick,
+            window_proven=child_window_proven,
         )
         if references is None or not executions:
             scores[chain_id] = math.nan
@@ -2691,16 +2696,20 @@ def _chain_artifact_fits_evidence_window(
     """Prove when the standard chain already has evidence-window semantics."""
 
     end_time = artifacts.factor_window_spec.evidence_end_exclusive
-    for row in artifacts.lifecycle.itertuples(index=False):
-        day = pd.Timestamp(row.submit_ts).normalize()
-        end = pd.Timestamp.combine(day.date(), end_time)
-        for event in (
-            *_event_dicts(getattr(row, "trade_events", [])),
-            *_event_dicts(getattr(row, "cancel_events", [])),
-        ):
-            timestamp = event.get("ts")
-            if pd.isna(timestamp) or pd.Timestamp(timestamp) >= end:
-                return False
+    if not _lifecycle_child_window_proven(
+        artifacts.lifecycle,
+        artifacts.factor_window_spec,
+    ):
+        for row in artifacts.lifecycle.itertuples(index=False):
+            day = pd.Timestamp(row.submit_ts).normalize()
+            end = pd.Timestamp.combine(day.date(), end_time)
+            for event in (
+                *_event_dicts(getattr(row, "trade_events", [])),
+                *_event_dicts(getattr(row, "cancel_events", [])),
+            ):
+                timestamp = event.get("ts")
+                if pd.isna(timestamp) or pd.Timestamp(timestamp) >= end:
+                    return False
     if artifact.edges.empty:
         return True
     cancel_time = pd.to_datetime(
@@ -6259,6 +6268,14 @@ def _causal_trade_prints(
     """Deduplicate lifecycle trade children without inspecting future prices."""
 
     by_identity: dict[tuple[int, int], tuple[pd.Timestamp, float, float]] = {}
+    window_proven = _lifecycle_child_window_proven(
+        lifecycle,
+        window_spec,
+    )
+    bounds_by_day: dict[
+        object,
+        tuple[pd.Timestamp, pd.Timestamp],
+    ] = {}
     for row in lifecycle.itertuples(index=False):
         channel = int(getattr(row, "channel_no"))
         for event in _event_dicts(getattr(row, "trade_events", [])):
@@ -6267,13 +6284,23 @@ def _causal_trade_prints(
             if pd.isna(timestamp_value) or seq_value is None:
                 continue
             timestamp = pd.Timestamp(timestamp_value)
-            day = timestamp.normalize()
-            start = pd.Timestamp.combine(day.date(), window_spec.evidence_start)
-            end = pd.Timestamp.combine(
-                day.date(), window_spec.evidence_end_exclusive
-            )
-            if not start <= timestamp < end:
-                continue
+            if not window_proven:
+                day = timestamp.date()
+                bounds = bounds_by_day.get(day)
+                if bounds is None:
+                    bounds = (
+                        pd.Timestamp.combine(
+                            day,
+                            window_spec.evidence_start,
+                        ),
+                        pd.Timestamp.combine(
+                            day,
+                            window_spec.evidence_end_exclusive,
+                        ),
+                    )
+                    bounds_by_day[day] = bounds
+                if not bounds[0] <= timestamp < bounds[1]:
+                    continue
             price = _optional_positive(event.get("price_tick"))
             qty = _optional_positive(event.get("qty"))
             if price is None or qty is None:
@@ -6477,6 +6504,7 @@ def _chain_execution_prints(
     after: pd.Timestamp,
     window_spec: FactorWindowSpec,
     raw_units_per_tick: int,
+    window_proven: bool = False,
 ) -> list[tuple[pd.Timestamp, float, float]]:
     end = pd.Timestamp.combine(
         after.date(), window_spec.evidence_end_exclusive
@@ -6494,7 +6522,9 @@ def _chain_execution_prints(
             timestamp = pd.Timestamp(timestamp_value)
             # Price/quantity are read only after the event passes the causal
             # evidence-window gate.
-            if not after <= timestamp < end:
+            if timestamp < after or (
+                not window_proven and timestamp >= end
+            ):
                 continue
             price = _optional_positive(event.get("price_tick"))
             qty = _optional_positive(event.get("qty"))
@@ -6517,6 +6547,18 @@ def _chain_execution_prints(
                 raise ValueError("conflicting chain execution print")
             values[identity] = candidate
     return sorted(values.values(), key=lambda value: value[0])
+
+
+def _lifecycle_child_window_proven(
+    lifecycle: pd.DataFrame,
+    window_spec: FactorWindowSpec,
+) -> bool:
+    """Return whether lifecycle children carry the upstream window proof."""
+
+    return (
+        str(lifecycle.attrs.get("child_event_window_spec_hash", ""))
+        == window_spec.spec_hash
+    )
 
 
 def _optional_signed(value: object) -> float | None:

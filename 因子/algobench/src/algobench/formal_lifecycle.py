@@ -478,6 +478,13 @@ def _materialize_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
     result.attrs["window"] = replay.window_spec.output_token
     result.attrs["factor_window_id"] = replay.window_spec.window_id
     result.attrs["factor_window_spec_hash"] = replay.window_spec.spec_hash
+    # ``begin_formal_lifecycle_replay`` validates the replay boundary and the
+    # materializer never consumes ``future_forbidden`` rows.  Preserve that
+    # proof so downstream scorers do not rescan every child event merely to
+    # establish the same window invariant again.
+    result.attrs["child_event_window_spec_hash"] = (
+        replay.window_spec.spec_hash
+    )
     result.attrs["orphan_event_anomalies"] = tuple(
         dict.fromkeys(replay.orphan_anomalies)
     )
@@ -787,6 +794,7 @@ def _empty_formal_lifecycle(window_spec: FactorWindowSpec) -> pd.DataFrame:
     result.attrs["window"] = window_spec.output_token
     result.attrs["factor_window_id"] = window_spec.window_id
     result.attrs["factor_window_spec_hash"] = window_spec.spec_hash
+    result.attrs["child_event_window_spec_hash"] = window_spec.spec_hash
     result.attrs["orphan_event_anomalies"] = ()
     return result
 
