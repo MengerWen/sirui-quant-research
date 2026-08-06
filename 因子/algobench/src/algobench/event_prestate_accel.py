@@ -1,0 +1,761 @@
+"""Optional compiled fast path for the numeric event-prestate replay.
+
+The public replay remains available without Numba.  When Numba is installed,
+this module moves the per-event order-book/FIFO loop into one compiled call and
+materialises the exact ``event_prestate_v1`` pandas schema afterwards.
+Unsupported or anomalous inputs return ``None`` so the established Python
+state machine remains the fail-closed fallback.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pandas as pd
+
+if TYPE_CHECKING:
+    from .event_windows import EventWindows
+
+try:  # Optional on developer machines; present in the formal server runtime.
+    from numba import njit
+except ImportError:  # pragma: no cover - exercised by the no-Numba test env.
+    njit = None
+
+
+NUMBA_EVENT_PRESTATE_AVAILABLE = njit is not None
+_NA_INT = np.iinfo(np.int64).min
+
+# Scalar output matrix columns.
+(
+    _BEST_BID,
+    _BEST_ASK,
+    _BEST_BID_QTY,
+    _BEST_ASK_QTY,
+    _BID_TOP_QTY,
+    _ASK_TOP_QTY,
+    _BID_TOTAL_QTY,
+    _ASK_TOTAL_QTY,
+    _SPREAD,
+    _SAME_BEST_QTY,
+    _OPP_BEST_QTY,
+    _SAME_TOP_QTY,
+    _OPP_TOP_QTY,
+    _LEVEL_QTY,
+    _QTY_AHEAD,
+    _LAST_DIRECTION,
+    _LAST_QTY,
+    _RECENT_COUNT,
+    _RECENT_QTY,
+    _PRE_COMPLETE,
+    _REF_COMPLETE,
+    _AMOUNT_REF,
+    _AMOUNT_REASON,
+    _COUNT_ELIGIBLE,
+    _QTY_ELIGIBLE,
+    _AMOUNT_ELIGIBLE,
+) = range(26)
+
+_AMOUNT_REASONS = (
+    "not_applicable",
+    "unsupported_ord_type",
+    "invalid_limit_price",
+    "submit_price",
+    "opponent_bbo",
+    "missing_opponent_bbo",
+    "same_side_bbo",
+    "missing_same_side_bbo",
+)
+
+
+def acceleration_available() -> bool:
+    return bool(NUMBA_EVENT_PRESTATE_AVAILABLE)
+
+
+def build_event_prestate_accelerated(
+    windows: EventWindows,
+    events: pd.DataFrame,
+    *,
+    top_n: int,
+    trade_lookback_ms: int,
+    event_prestate_columns: tuple[str, ...],
+) -> pd.DataFrame | None:
+    """Return an exact accelerated prestate, or ``None`` for safe fallback."""
+
+    if not NUMBA_EVENT_PRESTATE_AVAILABLE or events.empty:
+        return None
+    prepared = _prepare_inputs(events)
+    if prepared is None:
+        return None
+    (
+        kind,
+        evidence,
+        seq,
+        event_pos,
+        ts_ns,
+        qty,
+        price_tick,
+        order_slot,
+        bid_slot,
+        ask_slot,
+        side,
+        ord_type,
+        order_ids,
+        prices,
+    ) = prepared
+    output = _compiled_replay(
+        kind,
+        evidence,
+        seq,
+        event_pos,
+        ts_ns,
+        qty,
+        price_tick,
+        order_slot,
+        bid_slot,
+        ask_slot,
+        side,
+        ord_type,
+        order_ids,
+        prices,
+        int(top_n),
+        int(trade_lookback_ms) * 1_000_000,
+    )
+    return _materialize(
+        windows,
+        events,
+        output,
+        top_n=int(top_n),
+        trade_lookback_ms=int(trade_lookback_ms),
+        columns=event_prestate_columns,
+    )
+
+
+def _prepare_inputs(events: pd.DataFrame) -> tuple[np.ndarray, ...] | None:
+    etype_text = events["etype"].astype(str)
+    kind = etype_text.map({"order": 0, "trade": 1, "cancel": 2})
+    if kind.isna().any():
+        return None
+    side_text = events["side"].astype(str).str.strip().str.upper()
+    side = side_text.map({"B": 1, "S": -1})
+    if side.loc[etype_text.eq("order")].isna().any():
+        return None
+    ord_text = events["ord_type"].astype(str).str.strip().str.upper().str[:1]
+    ord_text = ord_text.mask(ord_text.eq(""), "L")
+    ord_type = ord_text.map({"L": 0, "M": 1, "U": 2})
+    if ord_type.loc[etype_text.eq("order")].isna().any():
+        return None
+
+    numeric: dict[str, np.ndarray] = {}
+    for column in (
+        "seq",
+        "event_pos",
+        "qty",
+        "price_tick",
+        "order_id",
+        "bid_id",
+        "ask_id",
+    ):
+        values = pd.to_numeric(events[column], errors="coerce")
+        if values.isna().any():
+            return None
+        numeric[column] = values.to_numpy(dtype=np.int64, copy=False)
+    if np.any(numeric["qty"] <= 0):
+        return None
+
+    submitted = numeric["order_id"][kind.to_numpy(dtype=np.int8) == 0]
+    if (
+        not len(submitted)
+        or len(submitted) != len(np.unique(submitted))
+        or np.any(submitted <= 0)
+    ):
+        return None
+    order_ids = np.sort(submitted.astype(np.int64, copy=True))
+    order_slot = _slots(order_ids, numeric["order_id"])
+    bid_slot = _slots(order_ids, numeric["bid_id"])
+    ask_slot = _slots(order_ids, numeric["ask_id"])
+    kind_values = kind.to_numpy(dtype=np.int8)
+    if (
+        np.any(order_slot[kind_values == 2] < 0)
+        or np.any(bid_slot[kind_values == 1] < 0)
+        or np.any(ask_slot[kind_values == 1] < 0)
+    ):
+        return None
+    prices = np.unique(
+        numeric["price_tick"][(kind.to_numpy(dtype=np.int8) == 0) & (numeric["price_tick"] > 0)]
+    ).astype(np.int64, copy=False)
+    if not len(prices):
+        return None
+    timestamps = events["ts"]
+    if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
+        return None
+    return (
+        kind.to_numpy(dtype=np.int8),
+        events["formal_view"].astype(str).eq("evidence").to_numpy(dtype=np.bool_),
+        numeric["seq"],
+        numeric["event_pos"],
+        timestamps.astype("int64").to_numpy(dtype=np.int64, copy=False),
+        numeric["qty"],
+        numeric["price_tick"],
+        order_slot,
+        bid_slot,
+        ask_slot,
+        side.fillna(0).to_numpy(dtype=np.int8),
+        ord_type.fillna(0).to_numpy(dtype=np.int8),
+        order_ids,
+        prices,
+    )
+
+
+def _slots(keys: np.ndarray, values: np.ndarray) -> np.ndarray:
+    positions = np.searchsorted(keys, values)
+    valid = positions < len(keys)
+    valid &= keys[np.minimum(positions, max(len(keys) - 1, 0))] == values
+    return np.where(valid, positions, -1).astype(np.int64)
+
+
+def _fenwick_add(tree, position, delta):
+    index = position + 1
+    size = len(tree)
+    while index < size:
+        tree[index] += delta
+        index += index & -index
+
+
+def _fenwick_prefix(tree, end):
+    total = 0
+    index = end
+    while index > 0:
+        total += tree[index]
+        index -= index & -index
+    return total
+
+
+def _price_position(prices, value):
+    low = 0
+    high = len(prices)
+    while low < high:
+        middle = (low + high) // 2
+        if prices[middle] < value:
+            low = middle + 1
+        else:
+            high = middle
+    if low >= len(prices) or prices[low] != value:
+        return -1
+    return low
+
+
+def _compiled_replay_impl(
+    kind,
+    evidence,
+    seq,
+    event_pos,
+    ts_ns,
+    qty,
+    price_tick,
+    order_slot,
+    bid_slot,
+    ask_slot,
+    side,
+    ord_type,
+    order_ids,
+    prices,
+    top_n,
+    lookback_ns,
+):
+    event_count = len(kind)
+    output_count = 0
+    for index in range(event_count):
+        if evidence[index]:
+            output_count += 2 if kind[index] == 1 else 1
+
+    source = np.empty(output_count, dtype=np.int64)
+    leg = np.empty(output_count, dtype=np.int8)  # order=0, trade_bid=1, trade_ask=2, cancel=3
+    action_order = np.empty(output_count, dtype=np.int64)
+    action_side = np.empty(output_count, dtype=np.int8)
+    action_ord = np.empty(output_count, dtype=np.int8)  # -1 denotes missing ref.
+    action_price = np.empty(output_count, dtype=np.int64)
+    scalar = np.zeros((output_count, 26), dtype=np.int64)
+    scalar[:, _BEST_BID] = _NA_INT
+    scalar[:, _BEST_ASK] = _NA_INT
+    scalar[:, _SPREAD] = _NA_INT
+    scalar[:, _QTY_AHEAD] = _NA_INT
+    scalar[:, _AMOUNT_REF] = _NA_INT
+    floats = np.empty((output_count, 2), dtype=np.float64)
+    floats[:] = np.nan
+    bid_top_prices = np.zeros((output_count, top_n), dtype=np.int64)
+    bid_top_qty = np.zeros((output_count, top_n), dtype=np.int64)
+    ask_top_prices = np.zeros((output_count, top_n), dtype=np.int64)
+    ask_top_qty = np.zeros((output_count, top_n), dtype=np.int64)
+    bid_top_count = np.zeros(output_count, dtype=np.int64)
+    ask_top_count = np.zeros(output_count, dtype=np.int64)
+
+    order_count = len(order_ids)
+    price_count = len(prices)
+    exists = np.zeros(order_count, dtype=np.bool_)
+    order_side = np.zeros(order_count, dtype=np.int8)
+    order_ord = np.zeros(order_count, dtype=np.int8)
+    order_price = np.zeros(order_count, dtype=np.int64)
+    remaining = np.zeros(order_count, dtype=np.int64)
+    resting = np.zeros(order_count, dtype=np.bool_)
+    registered = np.zeros(order_count, dtype=np.bool_)
+    next_at_level = np.full(order_count, -1, dtype=np.int64)
+    level_head = np.full((2, price_count), -1, dtype=np.int64)
+    level_tail = np.full((2, price_count), -1, dtype=np.int64)
+    submit_seq = np.zeros(order_count, dtype=np.int64)
+    submit_last_pos = np.zeros(order_count, dtype=np.int64)
+    submit_best_bid = np.full(order_count, -1, dtype=np.int64)
+    submit_best_ask = np.full(order_count, -1, dtype=np.int64)
+
+    bid_depth = np.zeros(price_count, dtype=np.int64)
+    ask_depth = np.zeros(price_count, dtype=np.int64)
+    bid_tree = np.zeros(price_count + 1, dtype=np.int64)
+    ask_tree = np.zeros(price_count + 1, dtype=np.int64)
+    bid_total = 0
+    ask_total = 0
+    best_bid_pos = -1
+    best_ask_pos = -1
+
+    recent_ts = np.empty(event_count, dtype=np.int64)
+    recent_qty = np.empty(event_count, dtype=np.int64)
+    recent_head = 0
+    recent_tail = 0
+    recent_count = 0
+    recent_total = 0
+    last_direction = 0
+    last_qty = 0
+    out = 0
+
+    for index in range(event_count):
+        while best_bid_pos >= 0 and bid_depth[best_bid_pos] <= 0:
+            best_bid_pos -= 1
+        while best_ask_pos >= 0 and best_ask_pos < price_count and ask_depth[best_ask_pos] <= 0:
+            best_ask_pos += 1
+        if best_ask_pos >= price_count:
+            best_ask_pos = -1
+        if evidence[index]:
+            cutoff = ts_ns[index] - lookback_ns
+            while recent_head < recent_tail and recent_ts[recent_head] < cutoff:
+                recent_count -= 1
+                recent_total -= recent_qty[recent_head]
+                recent_head += 1
+
+            best_bid = prices[best_bid_pos] if best_bid_pos >= 0 else -1
+            best_ask = prices[best_ask_pos] if best_ask_pos >= 0 else -1
+            best_bid_qty = bid_depth[best_bid_pos] if best_bid_pos >= 0 else 0
+            best_ask_qty = ask_depth[best_ask_pos] if best_ask_pos >= 0 else 0
+
+            bid_count = 0
+            pos = best_bid_pos
+            while pos >= 0 and bid_count < top_n:
+                if bid_depth[pos] > 0:
+                    bid_top_prices[out, bid_count] = prices[pos]
+                    bid_top_qty[out, bid_count] = bid_depth[pos]
+                    bid_count += 1
+                pos -= 1
+            ask_count = 0
+            pos = best_ask_pos
+            while pos >= 0 and pos < price_count and ask_count < top_n:
+                if ask_depth[pos] > 0:
+                    ask_top_prices[out, ask_count] = prices[pos]
+                    ask_top_qty[out, ask_count] = ask_depth[pos]
+                    ask_count += 1
+                pos += 1
+            bid_top_total = 0
+            for value in range(bid_count):
+                bid_top_total += bid_top_qty[out, value]
+            ask_top_total = 0
+            for value in range(ask_count):
+                ask_top_total += ask_top_qty[out, value]
+            complete = best_bid >= 0 and best_ask >= 0 and best_bid_qty + best_ask_qty > 0
+            depth_total = bid_top_total + ask_top_total
+            bbo_total = best_bid_qty + best_ask_qty
+            if depth_total > 0:
+                floats[out, 0] = (bid_top_total - ask_top_total) / depth_total
+            if complete:
+                floats[out, 1] = (
+                    best_ask * best_bid_qty + best_bid * best_ask_qty
+                ) / bbo_total
+
+            action_count = 2 if kind[index] == 1 else 1
+            for action_number in range(action_count):
+                row = out + action_number
+                if action_number:
+                    bid_top_prices[row, :] = bid_top_prices[out, :]
+                    bid_top_qty[row, :] = bid_top_qty[out, :]
+                    ask_top_prices[row, :] = ask_top_prices[out, :]
+                    ask_top_qty[row, :] = ask_top_qty[out, :]
+                    floats[row, :] = floats[out, :]
+                source[row] = index
+                scalar[row, _BEST_BID] = best_bid if best_bid >= 0 else _NA_INT
+                scalar[row, _BEST_ASK] = best_ask if best_ask >= 0 else _NA_INT
+                scalar[row, _BEST_BID_QTY] = best_bid_qty
+                scalar[row, _BEST_ASK_QTY] = best_ask_qty
+                scalar[row, _BID_TOP_QTY] = bid_top_total
+                scalar[row, _ASK_TOP_QTY] = ask_top_total
+                scalar[row, _BID_TOTAL_QTY] = bid_total
+                scalar[row, _ASK_TOTAL_QTY] = ask_total
+                scalar[row, _SPREAD] = best_ask - best_bid if complete else _NA_INT
+                scalar[row, _LAST_DIRECTION] = last_direction
+                scalar[row, _LAST_QTY] = last_qty
+                scalar[row, _RECENT_COUNT] = recent_count
+                scalar[row, _RECENT_QTY] = recent_total
+                scalar[row, _PRE_COMPLETE] = 1 if complete else 0
+                scalar[row, _COUNT_ELIGIBLE] = -1
+                scalar[row, _QTY_ELIGIBLE] = -1
+                scalar[row, _AMOUNT_ELIGIBLE] = -1
+                scalar[row, _AMOUNT_REASON] = 0
+                bid_top_count[row] = bid_count
+                ask_top_count[row] = ask_count
+
+            if kind[index] == 0:
+                slot = order_slot[index]
+                leg[out] = 0
+                action_order[out] = order_ids[slot]
+                action_side[out] = side[index]
+                action_ord[out] = ord_type[index]
+                action_price[out] = price_tick[index]
+                scalar[out, _REF_COMPLETE] = 1
+            elif kind[index] == 2:
+                slot = order_slot[index]
+                leg[out] = 3
+                action_order[out] = order_ids[slot] if slot >= 0 else 0
+                action_side[out] = order_side[slot] if slot >= 0 and exists[slot] else 0
+                action_ord[out] = order_ord[slot] if slot >= 0 and exists[slot] else -1
+                action_price[out] = order_price[slot] if slot >= 0 and exists[slot] else 0
+                scalar[out, _REF_COMPLETE] = 1 if slot >= 0 and exists[slot] else 0
+            else:
+                bslot = bid_slot[index]
+                aslot = ask_slot[index]
+                refs = bslot >= 0 and aslot >= 0 and exists[bslot] and exists[aslot]
+                leg[out] = 1
+                action_order[out] = order_ids[bslot] if bslot >= 0 else 0
+                action_side[out] = 1
+                action_ord[out] = order_ord[bslot] if bslot >= 0 and exists[bslot] else -1
+                action_price[out] = order_price[bslot] if bslot >= 0 and exists[bslot] else 0
+                scalar[out, _REF_COMPLETE] = 1 if refs else 0
+                leg[out + 1] = 2
+                action_order[out + 1] = order_ids[aslot] if aslot >= 0 else 0
+                action_side[out + 1] = -1
+                action_ord[out + 1] = order_ord[aslot] if aslot >= 0 and exists[aslot] else -1
+                action_price[out + 1] = order_price[aslot] if aslot >= 0 and exists[aslot] else 0
+                scalar[out + 1, _REF_COMPLETE] = 1 if refs else 0
+
+            for action_number in range(action_count):
+                row = out + action_number
+                aside = action_side[row]
+                if aside == 1:
+                    scalar[row, _SAME_BEST_QTY] = best_bid_qty
+                    scalar[row, _OPP_BEST_QTY] = best_ask_qty
+                    scalar[row, _SAME_TOP_QTY] = bid_top_total
+                    scalar[row, _OPP_TOP_QTY] = ask_top_total
+                elif aside == -1:
+                    scalar[row, _SAME_BEST_QTY] = best_ask_qty
+                    scalar[row, _OPP_BEST_QTY] = best_bid_qty
+                    scalar[row, _SAME_TOP_QTY] = ask_top_total
+                    scalar[row, _OPP_TOP_QTY] = bid_top_total
+
+                level_price = action_price[row]
+                if leg[row] == 0 and action_ord[row] == 2:
+                    level_price = best_bid if aside == 1 else best_ask
+                elif leg[row] == 0 and action_ord[row] == 1:
+                    level_price = 0
+                price_pos = _price_position(prices, level_price) if level_price > 0 else -1
+                if price_pos >= 0:
+                    scalar[row, _LEVEL_QTY] = (
+                        bid_depth[price_pos] if aside == 1 else ask_depth[price_pos]
+                    )
+
+                if leg[row] == 0:
+                    base = action_order[row] > 0 and qty[index] > 0
+                    scalar[row, _COUNT_ELIGIBLE] = 1 if base else 0
+                    scalar[row, _QTY_ELIGIBLE] = 1 if base else 0
+                    reference = -1
+                    reason = 1
+                    if action_ord[row] == 0:
+                        if action_price[row] > 0:
+                            reference = action_price[row]
+                            reason = 3
+                        else:
+                            reason = 2
+                    elif action_ord[row] == 1:
+                        reference = best_ask if aside == 1 else best_bid
+                        reason = 4 if reference > 0 else 5
+                    elif action_ord[row] == 2:
+                        reference = best_bid if aside == 1 else best_ask
+                        reason = 6 if reference > 0 else 7
+                    scalar[row, _AMOUNT_REF] = reference if reference > 0 else _NA_INT
+                    scalar[row, _AMOUNT_REASON] = reason
+                    scalar[row, _AMOUNT_ELIGIBLE] = 1 if base and reference > 0 else 0
+                    if action_ord[row] != 1 and price_pos >= 0:
+                        better = (
+                            bid_total - _fenwick_prefix(bid_tree, price_pos + 1)
+                            if aside == 1
+                            else _fenwick_prefix(ask_tree, price_pos)
+                        )
+                        level_quantity = bid_depth[price_pos] if aside == 1 else ask_depth[price_pos]
+                        scalar[row, _QTY_AHEAD] = better + level_quantity
+                else:
+                    slot = bid_slot[index] if leg[row] == 1 else ask_slot[index] if leg[row] == 2 else order_slot[index]
+                    if slot >= 0 and registered[slot]:
+                        price_pos = _price_position(prices, order_price[slot])
+                        better = (
+                            bid_total - _fenwick_prefix(bid_tree, price_pos + 1)
+                            if order_side[slot] == 1
+                            else _fenwick_prefix(ask_tree, price_pos)
+                        )
+                        level_side = 0 if order_side[slot] == 1 else 1
+                        cursor = level_head[level_side, price_pos]
+                        ahead = 0
+                        while cursor >= 0 and cursor != slot:
+                            ahead += remaining[cursor]
+                            cursor = next_at_level[cursor]
+                        scalar[row, _QTY_AHEAD] = better + ahead
+            out += action_count
+
+        # Apply the current event only after all evidence rows are captured.
+        if kind[index] == 0:
+            slot = order_slot[index]
+            exists[slot] = True
+            order_side[slot] = side[index]
+            order_ord[slot] = ord_type[index]
+            submit_seq[slot] = seq[index]
+            submit_last_pos[slot] = event_pos[index]
+            submit_best_bid[slot] = prices[best_bid_pos] if best_bid_pos >= 0 else -1
+            submit_best_ask[slot] = prices[best_ask_pos] if best_ask_pos >= 0 else -1
+            effective_price = price_tick[index]
+            is_resting = ord_type[index] == 0 and effective_price > 0
+            if ord_type[index] == 2:
+                effective_price = (
+                    prices[best_bid_pos]
+                    if side[index] == 1 and best_bid_pos >= 0
+                    else prices[best_ask_pos]
+                    if side[index] == -1 and best_ask_pos >= 0
+                    else 0
+                )
+                is_resting = effective_price > 0
+            elif ord_type[index] == 1:
+                is_resting = False
+            order_price[slot] = effective_price
+            remaining[slot] = qty[index]
+            resting[slot] = is_resting
+            if is_resting:
+                pos = _price_position(prices, effective_price)
+                level_side = 0 if side[index] == 1 else 1
+                if side[index] == 1:
+                    previous = bid_depth[pos]
+                    bid_depth[pos] += qty[index]
+                    bid_total += qty[index]
+                    _fenwick_add(bid_tree, pos, qty[index])
+                    if previous == 0 and pos > best_bid_pos:
+                        best_bid_pos = pos
+                else:
+                    previous = ask_depth[pos]
+                    ask_depth[pos] += qty[index]
+                    ask_total += qty[index]
+                    _fenwick_add(ask_tree, pos, qty[index])
+                    if previous == 0 and (best_ask_pos < 0 or pos < best_ask_pos):
+                        best_ask_pos = pos
+                registered[slot] = True
+                tail = level_tail[level_side, pos]
+                if tail < 0:
+                    level_head[level_side, pos] = slot
+                else:
+                    next_at_level[tail] = slot
+                level_tail[level_side, pos] = slot
+        elif kind[index] == 1:
+            if evidence[index]:
+                bslot = bid_slot[index]
+                aslot = ask_slot[index]
+                direction = 0
+                if bslot >= 0 and aslot >= 0 and exists[bslot] and exists[aslot] and submit_seq[bslot] != submit_seq[aslot]:
+                    candidate = bslot if submit_seq[bslot] > submit_seq[aslot] else aslot
+                    expected_side = 1 if candidate == bslot else -1
+                    opponent_best = submit_best_ask[candidate] if expected_side == 1 else submit_best_bid[candidate]
+                    if (
+                        order_side[candidate] == expected_side
+                        and event_pos[index] == submit_last_pos[candidate] + 1
+                        and opponent_best > 0
+                    ):
+                        if order_ord[candidate] == 1:
+                            direction = expected_side
+                        elif order_ord[candidate] == 0 and order_price[candidate] > 0:
+                            marketable = (
+                                order_price[candidate] >= opponent_best
+                                if expected_side == 1
+                                else order_price[candidate] <= opponent_best
+                            )
+                            if marketable:
+                                direction = expected_side
+                last_direction = direction
+                last_qty = qty[index]
+                recent_ts[recent_tail] = ts_ns[index]
+                recent_qty[recent_tail] = qty[index]
+                recent_tail += 1
+                recent_count += 1
+                recent_total += qty[index]
+            for slot in (bid_slot[index], ask_slot[index]):
+                if slot < 0 or not exists[slot]:
+                    continue
+                reduction = qty[index] if qty[index] <= remaining[slot] else remaining[slot]
+                remaining[slot] -= reduction
+                if resting[slot]:
+                    pos = _price_position(prices, order_price[slot])
+                    if order_side[slot] == 1:
+                        bid_depth[pos] -= reduction
+                        bid_total -= reduction
+                        _fenwick_add(bid_tree, pos, -reduction)
+                    else:
+                        ask_depth[pos] -= reduction
+                        ask_total -= reduction
+                        _fenwick_add(ask_tree, pos, -reduction)
+                submit_last_pos[slot] = event_pos[index]
+        else:
+            slot = order_slot[index]
+            if slot >= 0 and exists[slot]:
+                reduction = qty[index] if qty[index] <= remaining[slot] else remaining[slot]
+                remaining[slot] -= reduction
+                if resting[slot]:
+                    pos = _price_position(prices, order_price[slot])
+                    if order_side[slot] == 1:
+                        bid_depth[pos] -= reduction
+                        bid_total -= reduction
+                        _fenwick_add(bid_tree, pos, -reduction)
+                    else:
+                        ask_depth[pos] -= reduction
+                        ask_total -= reduction
+                        _fenwick_add(ask_tree, pos, -reduction)
+                submit_last_pos[slot] = event_pos[index]
+
+    return (
+        source,
+        leg,
+        action_order,
+        action_side,
+        action_ord,
+        action_price,
+        scalar,
+        floats,
+        bid_top_prices,
+        bid_top_qty,
+        ask_top_prices,
+        ask_top_qty,
+        bid_top_count,
+        ask_top_count,
+    )
+
+
+_compiled_replay = (
+    njit(cache=True, nogil=True)(_compiled_replay_impl)
+    if njit is not None
+    else _compiled_replay_impl
+)
+
+
+def _materialize(
+    windows: EventWindows,
+    events: pd.DataFrame,
+    output: tuple[np.ndarray, ...],
+    *,
+    top_n: int,
+    trade_lookback_ms: int,
+    columns: tuple[str, ...],
+) -> pd.DataFrame:
+    (
+        source,
+        leg,
+        action_order,
+        action_side,
+        action_ord,
+        action_price,
+        scalar,
+        floats,
+        bid_top_prices,
+        bid_top_qty,
+        ask_top_prices,
+        ask_top_qty,
+        bid_top_count,
+        ask_top_count,
+    ) = output
+    selected = events.iloc[source]
+    row_count = len(source)
+    day = pd.Timestamp(events["ts"].iloc[0]).date().isoformat()
+    code = str(events["code"].iloc[0])
+    channel = int(events["channel_no"].iloc[0])
+    leg_names = np.asarray(("order", "trade_bid", "trade_ask", "cancel"), dtype=object)
+    side_names = np.asarray(("", "B", "S"), dtype=object)
+    ord_names = np.asarray(("L", "M", "U", ""), dtype=object)
+
+    def nullable_int(values: np.ndarray) -> pd.arrays.IntegerArray:
+        return pd.array(
+            [pd.NA if int(value) == _NA_INT else int(value) for value in values],
+            dtype="Int64",
+        )
+
+    def nullable_bool(values: np.ndarray) -> pd.arrays.BooleanArray:
+        return pd.array(
+            [pd.NA if int(value) < 0 else bool(value) for value in values],
+            dtype="boolean",
+        )
+
+    result = pd.DataFrame(
+        {
+            "date": [day] * row_count,
+            "code": [code] * row_count,
+            "channel_no": np.full(row_count, channel, dtype=np.int64),
+            "seq": selected["seq"].to_numpy(dtype=np.int64, copy=False),
+            "ts": selected["ts"].to_numpy(copy=False),
+            "event_pos": selected["event_pos"].to_numpy(dtype=np.int64, copy=False),
+            "etype": selected["etype"].astype(str).to_numpy(dtype=object),
+            "event_leg": leg_names[leg],
+            "action_order_id": action_order,
+            "action_side": side_names[np.where(action_side == 1, 1, np.where(action_side == -1, 2, 0))],
+            "ord_type": ord_names[np.where(action_ord < 0, 3, action_ord)],
+            "price_tick": action_price,
+            "qty": selected["qty"].to_numpy(dtype=np.int64, copy=False),
+            "best_bid_tick_pre": nullable_int(scalar[:, _BEST_BID]),
+            "best_ask_tick_pre": nullable_int(scalar[:, _BEST_ASK]),
+            "best_bid_qty_pre": scalar[:, _BEST_BID_QTY],
+            "best_ask_qty_pre": scalar[:, _BEST_ASK_QTY],
+            "bid_prices_topn_pre": [bid_top_prices[i, : bid_top_count[i]].tolist() for i in range(row_count)],
+            "bid_qty_topn_pre": [bid_top_qty[i, : bid_top_count[i]].tolist() for i in range(row_count)],
+            "ask_prices_topn_pre": [ask_top_prices[i, : ask_top_count[i]].tolist() for i in range(row_count)],
+            "ask_qty_topn_pre": [ask_top_qty[i, : ask_top_count[i]].tolist() for i in range(row_count)],
+            "bid_depth_topn_pre": scalar[:, _BID_TOP_QTY],
+            "ask_depth_topn_pre": scalar[:, _ASK_TOP_QTY],
+            "bid_depth_total_pre": scalar[:, _BID_TOTAL_QTY],
+            "ask_depth_total_pre": scalar[:, _ASK_TOTAL_QTY],
+            "spread_ticks_pre": nullable_int(scalar[:, _SPREAD]),
+            "same_best_qty_pre": scalar[:, _SAME_BEST_QTY],
+            "opponent_best_qty_pre": scalar[:, _OPP_BEST_QTY],
+            "same_depth_topn_pre": scalar[:, _SAME_TOP_QTY],
+            "opponent_depth_topn_pre": scalar[:, _OPP_TOP_QTY],
+            "book_imbalance_pre": floats[:, 0],
+            "microprice_tick_pre": floats[:, 1],
+            "price_level_qty_pre": scalar[:, _LEVEL_QTY],
+            "qty_ahead_pre": nullable_int(scalar[:, _QTY_AHEAD]),
+            "last_trade_side_pre": np.where(scalar[:, _LAST_DIRECTION] > 0, "B", np.where(scalar[:, _LAST_DIRECTION] < 0, "S", "")),
+            "last_trade_direction_pre": scalar[:, _LAST_DIRECTION],
+            "last_trade_qty_pre": scalar[:, _LAST_QTY],
+            "recent_trade_count_pre": scalar[:, _RECENT_COUNT],
+            "recent_trade_qty_pre": scalar[:, _RECENT_QTY],
+            "trade_intensity_pre": scalar[:, _RECENT_QTY].astype(np.float64) / (trade_lookback_ms / 1000.0),
+            "pre_state_complete_pre": pd.array(scalar[:, _PRE_COMPLETE].astype(bool), dtype="boolean"),
+            "ref_complete_pre": pd.array(scalar[:, _REF_COMPLETE].astype(bool), dtype="boolean"),
+            "amount_reference_price_tick_pre": nullable_int(scalar[:, _AMOUNT_REF]),
+            "amount_reference_reason_pre": np.asarray(_AMOUNT_REASONS, dtype=object)[scalar[:, _AMOUNT_REASON]],
+            "count_eligible_pre": nullable_bool(scalar[:, _COUNT_ELIGIBLE]),
+            "qty_eligible_pre": nullable_bool(scalar[:, _QTY_ELIGIBLE]),
+            "amount_eligible_pre": nullable_bool(scalar[:, _AMOUNT_ELIGIBLE]),
+        },
+        columns=columns,
+    )
+    result.attrs["event_prestate_schema_version"] = "event_prestate_v1"
+    result.attrs["source_event_order_proven"] = True
+    result.attrs["window"] = windows.window_spec.output_token
+    result.attrs["factor_window_id"] = windows.window_spec.window_id
+    result.attrs["factor_window_spec_hash"] = windows.window_spec.spec_hash
+    result.attrs["top_n"] = int(top_n)
+    result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
+    result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
+    return result

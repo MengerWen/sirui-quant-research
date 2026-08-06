@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 import algobench.event_prestate as prestate_module
+from algobench.event_prestate_accel import acceleration_available
 from algobench.event_prestate import (
     EVENT_PRESTATE_COLUMNS,
     PRE_STATE_FEATURE_COLUMNS,
@@ -14,6 +15,29 @@ from algobench.event_prestate import (
 )
 from algobench.event_windows import split_event_windows
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+
+
+@pytest.mark.skipif(
+    not acceleration_available(),
+    reason="Numba event-prestate accelerator is not installed",
+)
+def test_compiled_event_prestate_is_frame_exact() -> None:
+    windows = _causal_windows()
+    expected = build_event_prestate(
+        windows,
+        top_n=2,
+        trade_lookback_ms=1000,
+        accelerated=False,
+    )
+
+    actual = build_event_prestate(
+        windows,
+        top_n=2,
+        trade_lookback_ms=1000,
+    )
+
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    assert expected.attrs == actual.attrs
 
 
 DAY = "2024-01-02"

@@ -407,6 +407,7 @@ def build_event_prestate(
     top_n: int = 5,
     trade_lookback_ms: int = 1000,
     lifecycle_replay: object | None = None,
+    accelerated: bool = True,
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
@@ -455,6 +456,18 @@ def build_event_prestate(
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError("event pre-state requires unique seq within the stock-day channel")
+    if accelerated and lifecycle_replay is None:
+        from .event_prestate_accel import build_event_prestate_accelerated
+
+        accelerated = build_event_prestate_accelerated(
+            windows,
+            events,
+            top_n=int(top_n),
+            trade_lookback_ms=int(trade_lookback_ms),
+            event_prestate_columns=EVENT_PRESTATE_COLUMNS,
+        )
+        if accelerated is not None:
+            return accelerated
 
     book = OrderBook(strict=False)
     order_prices = pd.to_numeric(

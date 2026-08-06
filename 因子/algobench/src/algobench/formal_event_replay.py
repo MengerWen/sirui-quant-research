@@ -100,6 +100,7 @@ def _build_legacy(
         windows,
         top_n=top_n,
         trade_lookback_ms=trade_lookback_ms,
+        accelerated=False,
     )
     prestate_seconds = time.perf_counter() - started
     started = time.perf_counter()
@@ -134,6 +135,35 @@ def _build_fused(
             windows,
             top_n=top_n,
             trade_lookback_ms=trade_lookback_ms,
+        )
+    from .event_prestate_accel import acceleration_available
+
+    if acceleration_available():
+        started = time.perf_counter()
+        prestate = build_event_prestate(
+            windows,
+            top_n=top_n,
+            trade_lookback_ms=trade_lookback_ms,
+        )
+        prestate_seconds = time.perf_counter() - started
+        started = time.perf_counter()
+        lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+        lifecycle_seconds = time.perf_counter() - started
+        return FormalEventReplayResult(
+            event_prestate=prestate,
+            lifecycle=lifecycle,
+            phase_seconds=MappingProxyType(
+                {
+                    "event_prestate_build": float(prestate_seconds),
+                    "lifecycle_build": float(lifecycle_seconds),
+                    "event_replay_total": float(
+                        prestate_seconds + lifecycle_seconds
+                    ),
+                }
+            ),
+            factor_window_id=windows.window_spec.window_id,
+            factor_window_token=windows.window_spec.output_token,
+            factor_window_spec_hash=windows.window_spec.spec_hash,
         )
     started = time.perf_counter()
     lifecycle_replay = begin_formal_lifecycle_replay(windows)
