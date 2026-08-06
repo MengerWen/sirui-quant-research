@@ -26,6 +26,7 @@ from .io import (
     make_query_spec,
     process_peak_rss_bytes,
     validate_codes,
+    validate_columns,
     validate_data_time_intervals,
     validate_data_time_upper_bound,
     validate_date,
@@ -43,6 +44,9 @@ class QueryPlan:
     data_time_intervals_by_table: Mapping[
         TableName, tuple[DataTimeInterval, ...]
     ] = field(default_factory=dict)
+    columns_by_table: Mapping[TableName, tuple[str, ...]] = field(
+        default_factory=dict
+    )
     table_parallelism: int = 1
 
     def __post_init__(self) -> None:
@@ -89,6 +93,37 @@ class QueryPlan:
             "data_time_intervals_by_table",
             MappingProxyType(intervals_by_table),
         )
+        unknown_column_tables = sorted(
+            set(self.columns_by_table).difference(self.tables)
+        )
+        if unknown_column_tables:
+            raise ValueError(
+                "columns configured outside planned tables: "
+                f"{unknown_column_tables}"
+            )
+        columns_by_table = {
+            table: validate_columns(
+                table,
+                self.columns_by_table[table],
+            )
+            for table in self.tables
+            if table in self.columns_by_table
+        }
+        missing_code = sorted(
+            table
+            for table, columns in columns_by_table.items()
+            if "code" not in columns
+        )
+        if missing_code:
+            raise ValueError(
+                "projected query columns must include code: "
+                f"{missing_code}"
+            )
+        object.__setattr__(
+            self,
+            "columns_by_table",
+            MappingProxyType(columns_by_table),
+        )
         if isinstance(self.table_parallelism, bool) or not isinstance(
             self.table_parallelism, int
         ):
@@ -107,6 +142,9 @@ class QueryPlan:
         data_time_intervals_by_table: Mapping[
             TableName, Sequence[DataTimeInterval]
         ] | None = None,
+        columns_by_table: Mapping[
+            TableName, Sequence[str]
+        ] | None = None,
         table_parallelism: int = 1,
     ) -> "QueryPlan":
         return cls(
@@ -122,6 +160,14 @@ class QueryPlan:
                     for table, intervals in data_time_intervals_by_table.items()
                 }
             ),
+            columns_by_table=(
+                {}
+                if columns_by_table is None
+                else {
+                    table: tuple(columns)
+                    for table, columns in columns_by_table.items()
+                }
+            ),
             table_parallelism=table_parallelism,
         )
 
@@ -131,6 +177,7 @@ class QueryPlan:
                 self.date,
                 table,
                 self.codes,
+                columns=self.columns_by_table.get(table),
                 data_time_upper_bound=self.data_time_upper_bound,
                 data_time_intervals=self.data_time_intervals_by_table.get(
                     table, ()

@@ -41,6 +41,37 @@ def test_query_plan_propagates_cutoff_and_bounded_table_parallelism() -> None:
     )
 
 
+def test_query_plan_projects_explicit_allowlisted_columns() -> None:
+    plan = QueryPlan.create(
+        "2024-01-02",
+        ["000001"],
+        tables=("order", "trade"),
+        columns_by_table={
+            "order": ("seq", "code", "data_time"),
+            "trade": ("seq", "code", "data_time", "price"),
+        },
+    )
+
+    specs = plan.specs()
+    assert specs[0].columns == ("seq", "code", "data_time")
+    assert specs[1].columns == (
+        "seq",
+        "code",
+        "data_time",
+        "price",
+    )
+
+
+def test_query_plan_rejects_projection_without_code() -> None:
+    with pytest.raises(ValueError, match="must include code"):
+        QueryPlan.create(
+            "2024-01-02",
+            ["000001"],
+            tables=("trade",),
+            columns_by_table={"trade": ("seq", "data_time")},
+        )
+
+
 def test_query_plan_propagates_distinct_structured_intervals_per_table() -> None:
     factor = (DataTimeInterval(None, "2024-01-02 09:33:00"),)
     trade = (

@@ -175,6 +175,39 @@ L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 # single- and multi-window runners derive their query cutoff from window specs.
 FORMAL_L2_DATA_TIME_CUTOFF = "10:30:00"
 FORMAL_L2_TABLE_PARALLELISM = 3
+FORMAL_L2_COLUMNS_BY_TABLE = {
+    "order": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type",
+    ),
+    "trade": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id",
+    ),
+    "cancel": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "side",
+        "order_id",
+    ),
+}
 RESEARCH_START = "2020-01-02"
 RESEARCH_END = "2026-07-01"
 PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
@@ -2341,6 +2374,7 @@ def run_formal_panel(
                 data_time_upper_bound=(
                     f"{day} {query_cutoff}"
                 ),
+                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                 table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
             )
             for day, context in contexts.items()
@@ -3741,6 +3775,7 @@ def run_formal_windows(
                 data_time_intervals_by_table=_dated_query_intervals(
                     day, query_wall_intervals
                 ),
+                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                 table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
             )
             for day in plan_days
