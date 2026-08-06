@@ -117,7 +117,29 @@ def test_open5m_history_contract_stops_before_2026_july():
     assert config.scope_inventory.active_window_tokens == ("win_0930_0935",)
     assert config.frozen_parameter_binding == {
         "schema_version": "intraday_fixed_candidate_policy_binding_v1",
-        "status": "pending_calibration",
+        "status": "frozen",
+        "calibration_revision": "493ee169d1ed17196384bb7b982e652ff42955ff",
+        "quantity_gate_fraction": 0.10,
+        "ordinary_price_hard_gate": False,
+        "price_semantics_version": "continuous_price_no_hard_gate_v1",
+        "candidate_policy_hash": (
+            "a186b24df8c315124d95a4a3f460f2f8c912ed5f8c0cce72f9d8406c591a2ead"
+        ),
+        "fixed_policy_report_sha256": (
+            "e86f18086a2625abe11fe9619abc17a90633de7332616872e94c1c8078918e7e"
+        ),
+        "kernel_scale_report_sha256": (
+            "827a0f3b3fcd31bd4bc60e6d472bab6e35705d7685eb6d4106d47e7bcde0a965"
+        ),
+        "candidate_hash": (
+            "e1ef0cad2a46c750e39c917e226d88da506229dbcba05319c6fe95da2e94016f"
+        ),
+        "frozen_parameters_sha256": (
+            "c17e8f58a4d85a664833bc0a06e7d9dd727091f7e803da00c97a00c5dac7b9db"
+        ),
+        "bundle_sha256": (
+            "809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004"
+        ),
     }
 
 

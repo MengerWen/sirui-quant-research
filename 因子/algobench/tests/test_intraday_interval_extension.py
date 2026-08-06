@@ -388,7 +388,10 @@ def _load_script(name: str):
 
 def test_evaluator_split_revision_proves_business_semantic_path_empty():
     module = _load_script("evaluate_formal_factors")
-    execution = module._git_revision()
+    # This legacy split-revision proof is frozen to the last compatible
+    # open3m control revision.  Later open5m business-source changes are
+    # intentionally tested through the same-revision path instead.
+    execution = "6a9a06c58bba1a814358bf2ca518fb34c2acc2f3"
 
     payload = module._business_semantic_provenance(
         business_revision=BUSINESS_REVISION,

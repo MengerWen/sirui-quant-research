@@ -159,3 +159,60 @@ def test_runner_plan_rejects_notebook_resume_and_existing_output(tmp_path: Path)
     output_root.mkdir()
     with pytest.raises(FileExistsError, match="fresh"):
         module.validate_command_plan(plan, output_root=output_root)
+
+
+def test_command_plan_uses_shell_free_non_notebook_cold_single_day_stages(
+    tmp_path: Path,
+):
+    builder = _load_script("build_open5m_benchmark_command_plan")
+    runner = _load_script("run_open5m_single_day_benchmark")
+    inputs = {}
+    for name in ("run.yaml", "study.yaml", "evaluation.yaml", "registry.yaml"):
+        path = tmp_path / name
+        path.write_text("status: fixture\n", encoding="utf-8")
+        inputs[name] = path
+    runtime = tmp_path / "runtime"
+    baseline = (
+        runtime
+        / "hist_baselines"
+        / "hist_baseline_v1"
+        / "win_0930_0935"
+        / "frozen"
+    )
+    baseline.mkdir(parents=True)
+    (runtime / "RUNTIME_BUNDLE.json").write_text("{}\n", encoding="utf-8")
+    (baseline / "MANIFEST.json").write_text("{}\n", encoding="utf-8")
+
+    plan = builder.build_plan(
+        run_config=inputs["run.yaml"],
+        runtime_bundle_root=runtime,
+        study_config=inputs["study.yaml"],
+        evaluation_config=inputs["evaluation.yaml"],
+        registry=inputs["registry.yaml"],
+        revision="a" * 40,
+        derived_scratch_root=tmp_path / "fresh-scratch",
+    )
+
+    runner.validate_command_plan(
+        plan,
+        output_root=tmp_path / "fresh-output",
+    )
+    assert tuple(stage["stage_id"] for stage in plan["stages"]) == (
+        "data_completeness",
+        "quote_tick_audit",
+        "panel_readiness",
+        "runtime_binding_validation",
+        "panel_labels",
+        "factor_evaluation",
+        "output_validation",
+        "interval_report_hash",
+    )
+    argv = [value for stage in plan["stages"] for value in stage["argv"]]
+    lowered = [value.casefold() for value in argv]
+    assert "--resume" not in lowered
+    assert not any("notebook" in value for value in lowered)
+    panel = next(
+        stage for stage in plan["stages"] if stage["stage_id"] == "panel_labels"
+    )
+    materialized_index = panel["argv"].index("--materialized-day-limit")
+    assert panel["argv"][materialized_index + 1] == "1"
