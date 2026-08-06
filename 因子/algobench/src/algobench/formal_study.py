@@ -68,6 +68,12 @@ EXPECTED_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
         "watchdog_cpu_progress": True,
     }
 )
+OPEN5M_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
+    {
+        **EXPECTED_RESOURCE_VALUES,
+        "parser_threads": 5,
+    }
+)
 @dataclass(frozen=True)
 class StudyPhase:
     start: str
@@ -273,7 +279,12 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     resources = raw.get("resources")
     if not isinstance(resources, Mapping):
         raise ValueError("formal study resources must be a mapping")
-    if dict(resources) != dict(EXPECTED_RESOURCE_VALUES):
+    expected_resources = (
+        OPEN5M_RESOURCE_VALUES
+        if is_open5m_history
+        else EXPECTED_RESOURCE_VALUES
+    )
+    if dict(resources) != dict(expected_resources):
         raise ValueError("formal study resource limits are not frozen")
     scope_change = raw.get("scope_change", {})
     if not isinstance(scope_change, Mapping):

@@ -221,7 +221,7 @@ def test_command_plan_uses_shell_free_non_notebook_cold_single_day_stages(
     queue_index = panel["argv"].index("--compute-queue-depth")
     assert panel["argv"][queue_index + 1] == "32"
     parser_index = panel["argv"].index("--parser-threads")
-    assert panel["argv"][parser_index + 1] == "4"
+    assert panel["argv"][parser_index + 1] == "5"
     evaluation = next(
         stage for stage in plan["stages"] if stage["stage_id"] == "factor_evaluation"
     )

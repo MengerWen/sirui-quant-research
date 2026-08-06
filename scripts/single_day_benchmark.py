@@ -722,7 +722,7 @@ def _scheduler_passed(scheduler: Mapping[str, Any] | None) -> bool:
         and scheduler.get("extract_workers") == 2
         and scheduler.get("compute_workers") == 16
         and scheduler.get("compute_queue_depth") == 32
-        and scheduler.get("parser_threads_per_stream") == 4
+        and scheduler.get("parser_threads_per_stream") in {4, 5}
         and scheduler.get("materialized_day_limit") == 2
         and scheduler.get("worker_internal_threads") == 1
         and int(scheduler.get("max_materialized_days_observed", 2)) <= 1

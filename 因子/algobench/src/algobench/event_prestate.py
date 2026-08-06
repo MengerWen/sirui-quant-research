@@ -451,6 +451,7 @@ def build_event_prestate(
     ensure_reuse_paths()
     from snapshot.orderbook import BUY, SELL, OrderBook, normalize_ord_type, normalize_side
     day, code, channel_no = _validate_stock_day(events)
+    day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError("event pre-state requires unique seq within the stock-day channel")
@@ -473,12 +474,16 @@ def build_event_prestate(
     last_trade_side = ""
     last_trade_direction = 0
     last_trade_qty = 0
-    rows: list[dict[str, object]] = []
+    rows: list[tuple[object, ...]] = []
     lookback = pd.Timedelta(milliseconds=int(trade_lookback_ms))
     lookback_seconds = float(trade_lookback_ms) / 1000.0
 
     for event in events.itertuples(index=False):
         event_ts = pd.Timestamp(event.ts)
+        event_kind = str(event.etype)
+        event_seq = int(event.seq)
+        event_pos = int(event.event_pos)
+        event_qty = int(event.qty)
         is_evidence = str(event.formal_view) == "evidence"
         lifecycle_submit_pre: dict[str, object] | None = None
 
@@ -507,35 +512,88 @@ def build_event_prestate(
                     action=action,
                     common=common,
                 )
-                prestate_row = {
-                    "date": day.date().isoformat(),
-                    "code": code,
-                    "channel_no": channel_no,
-                    "seq": int(event.seq),
-                    "ts": event_ts,
-                    "event_pos": int(event.event_pos),
-                    "etype": str(event.etype),
-                    "event_leg": action.leg,
-                    "action_order_id": action.order_id,
-                    "action_side": action.side,
-                    "ord_type": action.ord_type,
-                    "price_tick": action.price_tick,
-                    "qty": int(event.qty),
-                    **common,
-                    **_side_relative_prestate(book, action, common),
-                    "qty_ahead_pre": fifo.qty_ahead(action, common),
-                    "last_trade_side_pre": last_trade_side,
-                    "last_trade_direction_pre": last_trade_direction,
-                    "last_trade_qty_pre": last_trade_qty,
-                    "recent_trade_count_pre": recent_trade_count,
-                    "recent_trade_qty_pre": recent_trade_qty,
-                    "trade_intensity_pre": recent_trade_qty / lookback_seconds,
-                    "ref_complete_pre": action.ref_complete,
-                    **eligibility,
-                }
-                rows.append(prestate_row)
+                relative = _side_relative_prestate(
+                    book,
+                    action,
+                    common,
+                )
+                rows.append(
+                    (
+                        day_text,
+                        code,
+                        channel_no,
+                        event_seq,
+                        event_ts,
+                        event_pos,
+                        event_kind,
+                        action.leg,
+                        action.order_id,
+                        action.side,
+                        action.ord_type,
+                        action.price_tick,
+                        event_qty,
+                        common["best_bid_tick_pre"],
+                        common["best_ask_tick_pre"],
+                        common["best_bid_qty_pre"],
+                        common["best_ask_qty_pre"],
+                        common["bid_prices_topn_pre"],
+                        common["bid_qty_topn_pre"],
+                        common["ask_prices_topn_pre"],
+                        common["ask_qty_topn_pre"],
+                        common["bid_depth_topn_pre"],
+                        common["ask_depth_topn_pre"],
+                        common["bid_depth_total_pre"],
+                        common["ask_depth_total_pre"],
+                        common["spread_ticks_pre"],
+                        relative["same_best_qty_pre"],
+                        relative["opponent_best_qty_pre"],
+                        relative["same_depth_topn_pre"],
+                        relative["opponent_depth_topn_pre"],
+                        common["book_imbalance_pre"],
+                        common["microprice_tick_pre"],
+                        relative["price_level_qty_pre"],
+                        fifo.qty_ahead(action, common),
+                        last_trade_side,
+                        last_trade_direction,
+                        last_trade_qty,
+                        recent_trade_count,
+                        recent_trade_qty,
+                        recent_trade_qty / lookback_seconds,
+                        common["pre_state_complete_pre"],
+                        action.ref_complete,
+                        eligibility[
+                            "amount_reference_price_tick_pre"
+                        ],
+                        eligibility["amount_reference_reason_pre"],
+                        eligibility["count_eligible_pre"],
+                        eligibility["qty_eligible_pre"],
+                        eligibility["amount_eligible_pre"],
+                    )
+                )
                 if action.leg == "order":
-                    lifecycle_submit_pre = prestate_row
+                    lifecycle_submit_pre = {
+                        "best_bid_tick_pre": common[
+                            "best_bid_tick_pre"
+                        ],
+                        "best_ask_tick_pre": common[
+                            "best_ask_tick_pre"
+                        ],
+                        "amount_reference_price_tick_pre": eligibility[
+                            "amount_reference_price_tick_pre"
+                        ],
+                        "amount_reference_reason_pre": eligibility[
+                            "amount_reference_reason_pre"
+                        ],
+                        "count_eligible_pre": eligibility[
+                            "count_eligible_pre"
+                        ],
+                        "qty_eligible_pre": eligibility[
+                            "qty_eligible_pre"
+                        ],
+                        "amount_eligible_pre": eligibility[
+                            "amount_eligible_pre"
+                        ],
+                    }
 
         if lifecycle_replay is not None:
             lifecycle_replay.consume(
@@ -543,25 +601,24 @@ def build_event_prestate(
                 submit_pre=lifecycle_submit_pre,
             )
 
-        event_kind = str(event.etype)
         if event_kind == "order":
             order_id = int(event.order_id)
             before_depth = _resting_depth_state(book, order_id)
             submit_meta_by_order[order_id] = _SubmitMeta(
-                seq=int(event.seq),
-                event_pos=int(event.event_pos),
-                last_related_event_pos=int(event.event_pos),
+                seq=event_seq,
+                event_pos=event_pos,
+                last_related_event_pos=event_pos,
                 side=normalize_side(event.side),
                 ord_type=normalize_ord_type(event.ord_type),
                 price_tick=int(event.price_tick),
-                best_bid_tick_pre=_book_best_or_none(book, BUY),
-                best_ask_tick_pre=_book_best_or_none(book, SELL),
+                best_bid_tick_pre=depth_index.best(BUY)[0],
+                best_ask_tick_pre=depth_index.best(SELL)[0],
             )
             book.apply_order(
                 order_id,
                 str(event.side),
                 int(event.price_tick),
-                int(event.qty),
+                event_qty,
                 str(event.ord_type),
             )
             _sync_depth_order(
@@ -581,43 +638,47 @@ def build_event_prestate(
                 direction = _trade_direction(
                     bid_id,
                     ask_id,
-                    trade_event_pos=int(event.event_pos),
+                    trade_event_pos=event_pos,
                     submit_meta_by_order=submit_meta_by_order,
                 )
                 last_trade_direction = direction
                 last_trade_side = "B" if direction > 0 else "S" if direction < 0 else ""
-                last_trade_qty = int(event.qty)
+                last_trade_qty = event_qty
                 recent_trades.append(
-                    _PriorTrade(ts=event_ts, qty=int(event.qty), direction=direction)
+                    _PriorTrade(
+                        ts=event_ts,
+                        qty=event_qty,
+                        direction=direction,
+                    )
                 )
                 recent_trade_count += 1
-                recent_trade_qty += int(event.qty)
-            book.apply_trade(bid_id, ask_id, int(event.qty))
+                recent_trade_qty += event_qty
+            book.apply_trade(bid_id, ask_id, event_qty)
             for order_id, previous in before_depth.items():
                 _sync_depth_order(
                     depth_index,
                     before=previous,
                     after=_resting_depth_state(book, order_id),
                 )
-            fifo.reduce(bid_id, int(event.qty))
-            fifo.reduce(ask_id, int(event.qty))
+            fifo.reduce(bid_id, event_qty)
+            fifo.reduce(ask_id, event_qty)
             for order_id in (bid_id, ask_id):
                 meta = submit_meta_by_order.get(order_id)
                 if meta is not None:
-                    meta.last_related_event_pos = int(event.event_pos)
+                    meta.last_related_event_pos = event_pos
         elif event_kind == "cancel":
             order_id = int(event.order_id)
             before_depth = _resting_depth_state(book, order_id)
-            book.apply_cancel(order_id, int(event.qty))
+            book.apply_cancel(order_id, event_qty)
             _sync_depth_order(
                 depth_index,
                 before=before_depth,
                 after=_resting_depth_state(book, order_id),
             )
-            fifo.reduce(order_id, int(event.qty))
+            fifo.reduce(order_id, event_qty)
             meta = submit_meta_by_order.get(order_id)
             if meta is not None:
-                meta.last_related_event_pos = int(event.event_pos)
+                meta.last_related_event_pos = event_pos
         else:
             raise ValueError(f"unknown event type: {event_kind!r}")
 
@@ -934,11 +995,6 @@ def _trade_direction(
     if not marketable:
         return 0
     return 1 if candidate.side == "B" else -1
-
-
-def _book_best_or_none(book: object, side: str) -> int | None:
-    value = book.best_price(side)
-    return int(value) if value is not None else None
 
 
 def _empty_event_prestate(

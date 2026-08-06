@@ -118,7 +118,7 @@ def test_open5m_history_contract_stops_before_2026_july():
         "workers": 2,
         "compute_workers": 16,
         "compute_queue_depth": 32,
-        "parser_threads": 4,
+        "parser_threads": 5,
         "materialized_day_limit": 2,
         "worker_internal_threads": 1,
         "memory_max": "100G",

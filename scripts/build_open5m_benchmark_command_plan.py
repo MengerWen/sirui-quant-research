@@ -200,7 +200,7 @@ def build_plan(
                 "--compute-queue-depth",
                 "32",
                 "--parser-threads",
-                "4",
+                "5",
                 "--materialized-day-limit",
                 "2",
                 "--worker-internal-threads",
