@@ -66,6 +66,21 @@ FORMAL_LIFECYCLE_COLUMNS = (
     "observable_for_lifecycle",
 )
 
+# Only this narrow projection is consumed while creating an order ledger.
+# Keeping the full event-prestate rows here used to build a dictionary for
+# every evidence order with roughly fifty values that lifecycle never reads.
+_LIFECYCLE_PRESTATE_COLUMNS = (
+    "seq",
+    "action_order_id",
+    "best_bid_tick_pre",
+    "best_ask_tick_pre",
+    "amount_reference_price_tick_pre",
+    "amount_reference_reason_pre",
+    "count_eligible_pre",
+    "qty_eligible_pre",
+    "amount_eligible_pre",
+)
+
 
 @dataclass
 class _Ledger:
@@ -375,7 +390,8 @@ def build_formal_lifecycle(
     order_prestate = {
         (int(row.seq), int(row.action_order_id)): row._asdict()
         for row in event_prestate.loc[
-            event_prestate["event_leg"].eq("order")
+            event_prestate["event_leg"].eq("order"),
+            _LIFECYCLE_PRESTATE_COLUMNS,
         ].itertuples(index=False)
     }
 
@@ -385,12 +401,18 @@ def build_formal_lifecycle(
         pre_state_by_submit_seq=pre_state_by_submit_seq,
         _events=events,
     )
+    # Time the batch once.  ``FormalLifecycleReplay.consume`` deliberately
+    # retains per-call timing for incremental callers, but paying for two
+    # high-resolution clock reads on every L2 event is pure overhead here.
+    replay_started = time.perf_counter()
+    consume_row = replay._consume
     for row in events.itertuples(index=False):
         key = (int(row.seq), int(row.order_id)) if str(row.etype) == "order" else None
-        replay.consume(
+        consume_row(
             row,
-            submit_pre=order_prestate.get(key, {}) if key is not None else None,
+            submit_pre=order_prestate.get(key, {}) if key is not None else {},
         )
+    replay.elapsed_seconds += time.perf_counter() - replay_started
     return replay.finish()
 
 
