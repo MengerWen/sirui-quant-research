@@ -240,6 +240,83 @@ class ScoredPairArrays:
         )
 
 
+def _ordered_group_local_best_offsets(
+    anchors: np.ndarray,
+    scores: np.ndarray,
+    abs_delta_t_seconds: np.ndarray,
+    replacement_submit_sequences: np.ndarray,
+    replacement_order_ids: np.ndarray,
+    *,
+    prefer_last_exact_tie: bool,
+) -> np.ndarray | None:
+    """Select exact local-best rows in O(n) when anchors are ordered.
+
+    Pair enumeration is cancel-major, so production batches normally arrive
+    with nondecreasing cancel-anchor positions.  The previous implementation
+    paid for a full lexicographic sort in every reducer even in that common
+    case.  Returning ``None`` preserves the sort fallback for diagnostic or
+    synthetic inputs that do not satisfy the stream-order contract.
+    """
+
+    anchor_values = np.asarray(anchors, dtype=np.int64)
+    score_values = np.asarray(scores, dtype=np.float64)
+    absolute_values = np.asarray(abs_delta_t_seconds, dtype=np.float64)
+    sequence_values = np.asarray(
+        replacement_submit_sequences, dtype=np.int64
+    )
+    order_id_values = np.asarray(replacement_order_ids, dtype=np.int64)
+    if not (
+        anchor_values.shape
+        == score_values.shape
+        == absolute_values.shape
+        == sequence_values.shape
+        == order_id_values.shape
+    ):
+        raise ValueError("local-best candidate arrays have different shapes")
+    count = len(anchor_values)
+    if count == 0:
+        return np.empty(0, dtype=np.int64)
+    if (
+        np.any(anchor_values[1:] < anchor_values[:-1])
+        or not np.all(np.isfinite(score_values))
+        or not np.all(np.isfinite(absolute_values))
+    ):
+        return None
+
+    starts = np.r_[
+        0,
+        np.flatnonzero(anchor_values[1:] != anchor_values[:-1]) + 1,
+    ]
+    ends = np.r_[starts[1:], count]
+    group = np.repeat(
+        np.arange(len(starts), dtype=np.int64),
+        ends - starts,
+    )
+
+    best_scores = np.maximum.reduceat(score_values, starts)
+    selected = score_values == best_scores[group]
+    best_absolute = np.minimum.reduceat(
+        np.where(selected, absolute_values, math.inf), starts
+    )
+    selected &= absolute_values == best_absolute[group]
+    maximum_integer = np.iinfo(np.int64).max
+    best_sequences = np.minimum.reduceat(
+        np.where(selected, sequence_values, maximum_integer), starts
+    )
+    selected &= sequence_values == best_sequences[group]
+    best_order_ids = np.minimum.reduceat(
+        np.where(selected, order_id_values, maximum_integer), starts
+    )
+    selected &= order_id_values == best_order_ids[group]
+
+    offsets = np.arange(count, dtype=np.int64)
+    if prefer_last_exact_tie:
+        return np.maximum.reduceat(np.where(selected, offsets, -1), starts)
+    return np.minimum.reduceat(
+        np.where(selected, offsets, maximum_integer), starts
+    )
+
+
 class ArrayLocalBestPairReducer:
     """Bounded local-best reducer that materializes only final winners."""
 
@@ -325,22 +402,31 @@ class ArrayLocalBestPairReducer:
             edge_positions
         ]
         candidate_replacement_ids = replacement_ids[edge_positions]
-        order = np.lexsort(
-            (
-                edge_positions,
-                candidate_replacement_ids,
-                candidate_replacement_sequences,
-                candidate_abs_delta_t,
-                -candidate_scores,
-                anchors,
-            )
+        winner_offsets = _ordered_group_local_best_offsets(
+            anchors,
+            candidate_scores,
+            candidate_abs_delta_t,
+            candidate_replacement_sequences,
+            candidate_replacement_ids,
+            prefer_last_exact_tie=False,
         )
-        ordered_anchors = anchors[order]
-        first_for_anchor = np.r_[
-            True,
-            ordered_anchors[1:] != ordered_anchors[:-1],
-        ]
-        winner_offsets = order[first_for_anchor]
+        if winner_offsets is None:
+            order = np.lexsort(
+                (
+                    edge_positions,
+                    candidate_replacement_ids,
+                    candidate_replacement_sequences,
+                    candidate_abs_delta_t,
+                    -candidate_scores,
+                    anchors,
+                )
+            )
+            ordered_anchors = anchors[order]
+            first_for_anchor = np.r_[
+                True,
+                ordered_anchors[1:] != ordered_anchors[:-1],
+            ]
+            winner_offsets = order[first_for_anchor]
         winner_edges = edge_positions[winner_offsets]
         winner_anchors = anchors[winner_offsets]
         winner_scores = edge_scores[winner_edges]
@@ -888,23 +974,34 @@ class ResponseLocalBestState:
                 if candidate > existing:
                     updated.append(int(position))
             return np.asarray(updated, dtype=np.int64)
-        order = positions[
-            np.lexsort(
-                (
-                    -candidate_ids[positions],
-                    -candidate_sequences[positions],
-                    -candidate_abs[positions],
-                    candidate_scores[positions],
-                    anchors[positions],
+        winner_offsets = _ordered_group_local_best_offsets(
+            anchors[positions],
+            candidate_scores[positions],
+            candidate_abs[positions],
+            candidate_sequences[positions],
+            candidate_ids[positions],
+            prefer_last_exact_tie=True,
+        )
+        if winner_offsets is None:
+            order = positions[
+                np.lexsort(
+                    (
+                        -candidate_ids[positions],
+                        -candidate_sequences[positions],
+                        -candidate_abs[positions],
+                        candidate_scores[positions],
+                        anchors[positions],
+                    )
                 )
-            )
-        ]
-        ordered_anchors = anchors[order]
-        group_ends = np.r_[
-            ordered_anchors[1:] != ordered_anchors[:-1],
-            True,
-        ]
-        winners = order[group_ends]
+            ]
+            ordered_anchors = anchors[order]
+            group_ends = np.r_[
+                ordered_anchors[1:] != ordered_anchors[:-1],
+                True,
+            ]
+            winners = order[group_ends]
+        else:
+            winners = positions[winner_offsets]
         winner_anchors = anchors[winners]
         group = int(compute_group_position)
         existing_scores = self.score[group, winner_anchors]

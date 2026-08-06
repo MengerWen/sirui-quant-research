@@ -217,11 +217,11 @@ def test_command_plan_uses_shell_free_non_notebook_cold_single_day_stages(
     materialized_index = panel["argv"].index("--materialized-day-limit")
     assert panel["argv"][materialized_index + 1] == "2"
     compute_index = panel["argv"].index("--compute-workers")
-    assert panel["argv"][compute_index + 1] == "32"
+    assert panel["argv"][compute_index + 1] == "16"
     queue_index = panel["argv"].index("--compute-queue-depth")
-    assert panel["argv"][queue_index + 1] == "64"
+    assert panel["argv"][queue_index + 1] == "32"
     parser_index = panel["argv"].index("--parser-threads")
-    assert panel["argv"][parser_index + 1] == "8"
+    assert panel["argv"][parser_index + 1] == "4"
     evaluation = next(
         stage for stage in plan["stages"] if stage["stage_id"] == "factor_evaluation"
     )

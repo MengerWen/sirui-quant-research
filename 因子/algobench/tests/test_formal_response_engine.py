@@ -679,6 +679,56 @@ def test_response_local_best_batch_matches_scalar_updates_exactly():
     )
 
 
+def test_response_local_best_ordered_fast_path_matches_scalar_updates_exactly():
+    rng = np.random.default_rng(20260806)
+    anchors = np.repeat(np.arange(31, dtype=np.int64), 257)
+    scores = rng.choice(
+        np.asarray([0.0, 0.2, 0.5, 0.9]), size=len(anchors)
+    )
+    absolute_deltas = rng.choice(
+        np.asarray([0.0, 0.1, 0.2, 1.0]), size=len(anchors)
+    )
+    sequences = rng.integers(1, 100, size=len(anchors), dtype=np.int64)
+    order_ids = rng.integers(1, 1_000, size=len(anchors), dtype=np.int64)
+    expected = ResponseLocalBestState.allocate(
+        compute_group_count=1,
+        cancel_anchor_count=31,
+    )
+    actual = ResponseLocalBestState.allocate(
+        compute_group_count=1,
+        cancel_anchor_count=31,
+    )
+
+    for position in range(len(anchors)):
+        expected.update(
+            compute_group_position=0,
+            cancel_anchor_position=int(anchors[position]),
+            score=float(scores[position]),
+            abs_delta_t_seconds=float(absolute_deltas[position]),
+            replacement_submit_seq=int(sequences[position]),
+            replacement_order_id=int(order_ids[position]),
+        )
+    actual.update_batch(
+        compute_group_position=0,
+        cancel_anchor_positions=anchors,
+        scores=scores,
+        abs_delta_t_seconds=absolute_deltas,
+        replacement_submit_sequences=sequences,
+        replacement_order_ids=order_ids,
+    )
+
+    assert np.array_equal(actual.score, expected.score)
+    assert np.array_equal(
+        actual.abs_delta_t_seconds, expected.abs_delta_t_seconds
+    )
+    assert np.array_equal(
+        actual.replacement_submit_seq, expected.replacement_submit_seq
+    )
+    assert np.array_equal(
+        actual.replacement_order_id, expected.replacement_order_id
+    )
+
+
 def test_response_action_profiles_match_scalar_edge_contract_exactly():
     context = build_pair_stock_context(_empty_artifacts())
     evaluator = object.__new__(ResponseBatchEvaluator)
