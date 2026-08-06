@@ -245,6 +245,12 @@ def _price_position(prices, value):
     return low
 
 
+if njit is not None:
+    _fenwick_add = njit(inline="always")(_fenwick_add)
+    _fenwick_prefix = njit(inline="always")(_fenwick_prefix)
+    _price_position = njit(inline="always")(_price_position)
+
+
 def _compiled_replay_impl(
     kind,
     evidence,
