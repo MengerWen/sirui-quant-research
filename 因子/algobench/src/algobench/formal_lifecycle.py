@@ -148,6 +148,7 @@ class FormalLifecycleReplay:
         self.orphan_anomalies: list[str] = []
         self.elapsed_seconds = 0.0
         self._finished = False
+        self._measure_individual_events = True
 
     def consume(
         self,
@@ -157,6 +158,9 @@ class FormalLifecycleReplay:
     ) -> None:
         if self._finished:
             raise RuntimeError("formal lifecycle replay is already finished")
+        if not self._measure_individual_events:
+            self._consume(row, submit_pre=submit_pre or {})
+            return
         started = time.perf_counter()
         try:
             self._consume(row, submit_pre=submit_pre or {})
@@ -405,14 +409,23 @@ def build_formal_lifecycle(
     # retains per-call timing for incremental callers, but paying for two
     # high-resolution clock reads on every L2 event is pure overhead here.
     replay_started = time.perf_counter()
-    consume_row = replay._consume
-    for row in events.itertuples(index=False):
-        key = (int(row.seq), int(row.order_id)) if str(row.etype) == "order" else None
-        consume_row(
-            row,
-            submit_pre=order_prestate.get(key, {}) if key is not None else {},
-        )
-    replay.elapsed_seconds += time.perf_counter() - replay_started
+    replay._measure_individual_events = False
+    try:
+        for row in events.itertuples(index=False):
+            key = (
+                (int(row.seq), int(row.order_id))
+                if str(row.etype) == "order"
+                else None
+            )
+            replay.consume(
+                row,
+                submit_pre=(
+                    order_prestate.get(key, {}) if key is not None else None
+                ),
+            )
+    finally:
+        replay._measure_individual_events = True
+        replay.elapsed_seconds += time.perf_counter() - replay_started
     return replay.finish()
 
 
