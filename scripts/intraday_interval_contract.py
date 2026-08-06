@@ -240,6 +240,17 @@ def load_interval_contract(
         payload.get("schema_version") == HISTORY_BACKFILL_SCHEMA_VERSION
     )
     study_history = payload.get("schema_version") == STUDY_HISTORY_SCHEMA_VERSION
+    if study_history and business_revision == BUSINESS_REVISION:
+        # Legacy callers do not carry a revision argument.  A versioned-study
+        # contract is self-authenticating through its exact config/registry
+        # hashes, so resolve its revision from the contract while preserving
+        # rejection of any explicitly supplied non-default mismatch.
+        declared_revision = str(payload.get("business_revision", ""))
+        if len(declared_revision) != 40 or any(
+            value not in "0123456789abcdef" for value in declared_revision
+        ):
+            raise ValueError("versioned interval business revision is invalid")
+        business_revision = declared_revision
     evaluation_mode = str(payload.get("evaluation_mode", "strict_prior_day"))
     requested_start = _canonical_date(
         payload.get("requested_start", ""),
