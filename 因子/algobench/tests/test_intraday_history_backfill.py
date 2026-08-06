@@ -575,6 +575,7 @@ def test_report_period_metrics_keep_rank_and_pearson_separate_and_inventory_nan(
             SOURCE_START: (1, 10),
         },
         full_group_metrics={"top_minus_bottom_bps": 3.0, "bin_count": 100},
+        full_period="full_2025_to_2026-07-31",
     )
     by_period = {row["period"]: row for row in rows}
     assert by_period["2025"]["mean_rank_ic"] == pytest.approx(0.1)
@@ -588,6 +589,42 @@ def test_report_period_metrics_keep_rank_and_pearson_separate_and_inventory_nan(
         ("rank_ic", "insufficient_observations"),
         ("pearson_ic", "insufficient_observations"),
     }
+
+
+def test_open5m_report_identity_and_periods_stop_before_july():
+    module = _load_script("build_intraday_interval_report")
+    contract = {
+        "study_id": module.OPEN5M_STUDY_ID,
+        "evaluation_ids": [module.OPEN5M_EVALUATION_ID],
+        "factor_window": {
+            "window_id": module.OPEN5M_WINDOW_ID,
+            "window_token": module.OPEN5M_WINDOW_TOKEN,
+        },
+        "label_family_id": module.OPEN5M_LABEL_FAMILY_ID,
+        "requested_start": "2025-01-02",
+        "requested_end": "2026-06-30",
+        "actual_start": "2025-01-02",
+        "actual_end": "2026-06-30",
+        "trading_dates": ["2025-01-02", "2026-06-30"],
+        "excluded_trading_dates": [],
+    }
+
+    assert module._report_identity(contract) == (
+        module.OPEN5M_EVALUATION_ID,
+        module.OPEN5M_WINDOW_TOKEN,
+    )
+    periods, full_period = module._report_periods(
+        contract,
+        evaluation_id=module.OPEN5M_EVALUATION_ID,
+    )
+    assert full_period == "full_2025-01-02_to_2026-06-30"
+    assert periods[full_period] == ("2025-01-02", "2026-06-30")
+    assert all(end <= "2026-06-30" for _, end in periods.values())
+    assert not any("2026-07" in value for value in periods)
+
+    contract["requested_end"] = "2026-07-01"
+    with pytest.raises(ValueError, match="date ceiling"):
+        module._report_identity(contract)
 
 
 def test_launcher_renderer_quotes_argv_and_keeps_validate_only_passthrough(tmp_path):

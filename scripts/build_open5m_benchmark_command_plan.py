@@ -288,6 +288,8 @@ def build_plan(
                 f"{output}/interval-report",
                 "--interval-contract",
                 interval_contract,
+                "--read-workers",
+                "16",
                 "--json-output",
                 interval_report,
             ],
