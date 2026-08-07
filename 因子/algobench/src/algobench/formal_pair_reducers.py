@@ -583,8 +583,18 @@ def _bounded_merge_offsets_impl(
 
 def _bounded_state_update_impl(
     group_positions: np.ndarray,
-    integer_rows: np.ndarray,
-    float_rows: np.ndarray,
+    cancel_ids: np.ndarray,
+    cancel_sequences: np.ndarray,
+    cancel_timestamps_ns: np.ndarray,
+    replacement_ids: np.ndarray,
+    replacement_sequences: np.ndarray,
+    cancel_quantities: np.ndarray,
+    replacement_quantities: np.ndarray,
+    delta_times: np.ndarray,
+    delta_events: np.ndarray,
+    time_similarities: np.ndarray,
+    price_similarities: np.ndarray,
+    ordinal_start: int,
     counts: np.ndarray,
     state_integers: np.ndarray,
     state_floats: np.ndarray,
@@ -603,14 +613,14 @@ def _bounded_state_update_impl(
             if merge_mode:
                 same = (
                     state_integers[0, group_position, slot]
-                    == integer_rows[0, row_position]
+                    == cancel_ids[row_position]
                     and state_integers[1, group_position, slot]
-                    == integer_rows[1, row_position]
+                    == cancel_sequences[row_position]
                 )
             else:
                 same = (
                     state_integers[3, group_position, slot]
-                    == integer_rows[3, row_position]
+                    == replacement_ids[row_position]
                 )
             if same:
                 duplicate = slot
@@ -618,17 +628,19 @@ def _bounded_state_update_impl(
 
         insert_at = count
         for slot in range(count):
-            left_first = float_rows[2, row_position]
+            left_first = delta_times[row_position]
             right_first = state_floats[2, group_position, slot]
-            left_second = float_rows[3, row_position]
+            left_second = delta_events[row_position]
             right_second = state_floats[3, group_position, slot]
-            left_third = integer_rows[
-                1 if merge_mode else 4, row_position
-            ]
+            left_third = (
+                cancel_sequences[row_position]
+                if merge_mode
+                else replacement_sequences[row_position]
+            )
             right_third = state_integers[
                 1 if merge_mode else 4, group_position, slot
             ]
-            left_ordinal = integer_rows[5, row_position]
+            left_ordinal = ordinal_start + row_position
             right_ordinal = state_integers[5, group_position, slot]
             less = False
             if np.isnan(right_first):
@@ -678,11 +690,41 @@ def _bounded_state_update_impl(
             state_floats[:, group_position, slot] = state_floats[
                 :, group_position, slot - 1
             ]
-        state_integers[:, group_position, insert_at] = integer_rows[
-            :, row_position
+        state_integers[0, group_position, insert_at] = cancel_ids[
+            row_position
         ]
-        state_floats[:, group_position, insert_at] = float_rows[
-            :, row_position
+        state_integers[1, group_position, insert_at] = cancel_sequences[
+            row_position
+        ]
+        state_integers[2, group_position, insert_at] = cancel_timestamps_ns[
+            row_position
+        ]
+        state_integers[3, group_position, insert_at] = replacement_ids[
+            row_position
+        ]
+        state_integers[4, group_position, insert_at] = (
+            replacement_sequences[row_position]
+        )
+        state_integers[5, group_position, insert_at] = (
+            ordinal_start + row_position
+        )
+        state_floats[0, group_position, insert_at] = cancel_quantities[
+            row_position
+        ]
+        state_floats[1, group_position, insert_at] = replacement_quantities[
+            row_position
+        ]
+        state_floats[2, group_position, insert_at] = delta_times[
+            row_position
+        ]
+        state_floats[3, group_position, insert_at] = delta_events[
+            row_position
+        ]
+        state_floats[4, group_position, insert_at] = time_similarities[
+            row_position
+        ]
+        state_floats[5, group_position, insert_at] = price_similarities[
+            row_position
         ]
         counts[group_position] = output_count
 
@@ -744,55 +786,48 @@ class _BoundedGroupReducer:
             raise KeyError(
                 f"bounded pair group frame missing columns: {missing}"
             )
-        ordinals = np.arange(
-            self._next_ordinal,
-            self._next_ordinal + _pair_source_num_rows(frame),
-            dtype=np.int64,
-        )
+        ordinal_start = self._next_ordinal
         self._next_ordinal += _pair_source_num_rows(frame)
         if self._context is not None and _bounded_state_update is not None:
-            integer_rows = np.vstack(
-                (
-                    _pair_source_array(
-                        frame, "cancel_order_id", dtype=np.int64
-                    ),
-                    _pair_source_array(
-                        frame, "cancel_seq", dtype=np.int64
-                    ),
-                    pd.to_datetime(
-                        _pair_source_array(frame, "cancel_ts"),
-                        errors="raise",
-                    ).astype("int64").to_numpy(dtype=np.int64),
-                    _pair_source_array(
-                        frame, "replacement_order_id", dtype=np.int64
-                    ),
-                    _pair_source_array(
-                        frame,
-                        "replacement_submit_seq",
-                        dtype=np.int64,
-                    ),
-                    ordinals,
-                )
+            cancel_ids = _pair_source_array(
+                frame, "cancel_order_id", dtype=np.int64
             )
-            float_rows = np.vstack(
-                tuple(
-                    _pair_source_array(
-                        frame, column, dtype=np.float64
-                    )
-                    for column in (
-                        "cancel_event_qty",
-                        "replacement_submit_qty",
-                        "abs_delta_t_seconds",
-                        "abs_delta_event_count",
-                        "time_similarity",
-                        "price_similarity",
-                    )
-                )
+            cancel_sequences = _pair_source_array(
+                frame, "cancel_seq", dtype=np.int64
+            )
+            cancel_timestamps_ns = _pair_source_array(
+                frame, "cancel_ts", dtype="datetime64[ns]"
+            ).view(np.int64)
+            replacement_ids = _pair_source_array(
+                frame, "replacement_order_id", dtype=np.int64
+            )
+            replacement_sequences = _pair_source_array(
+                frame, "replacement_submit_seq", dtype=np.int64
+            )
+            cancel_quantities = _pair_source_array(
+                frame, "cancel_event_qty", dtype=np.float64
+            )
+            replacement_quantities = _pair_source_array(
+                frame, "replacement_submit_qty", dtype=np.float64
+            )
+            delta_times = _pair_source_array(
+                frame, "abs_delta_t_seconds", dtype=np.float64
+            )
+            delta_events = _pair_source_array(
+                frame, "abs_delta_event_count", dtype=np.float64
+            )
+            time_similarities = _pair_source_array(
+                frame, "time_similarity", dtype=np.float64
+            )
+            price_similarities = _pair_source_array(
+                frame, "price_similarity", dtype=np.float64
             )
             split_positions = self._context.cancel_prestate.positions(
-                integer_rows[0], integer_rows[1]
+                cancel_ids, cancel_sequences
             )
-            merge_positions = self._context.lifecycle.positions(integer_rows[3])
+            merge_positions = self._context.lifecycle.positions(
+                replacement_ids
+            )
             assert self._split_counts is not None
             assert self._merge_counts is not None
             assert self._split_integers is not None
@@ -801,8 +836,18 @@ class _BoundedGroupReducer:
             assert self._merge_floats is not None
             _bounded_state_update(
                 split_positions,
-                integer_rows,
-                float_rows,
+                cancel_ids,
+                cancel_sequences,
+                cancel_timestamps_ns,
+                replacement_ids,
+                replacement_sequences,
+                cancel_quantities,
+                replacement_quantities,
+                delta_times,
+                delta_events,
+                time_similarities,
+                price_similarities,
+                ordinal_start,
                 self._split_counts,
                 self._split_integers,
                 self._split_floats,
@@ -811,8 +856,18 @@ class _BoundedGroupReducer:
             )
             _bounded_state_update(
                 merge_positions,
-                integer_rows,
-                float_rows,
+                cancel_ids,
+                cancel_sequences,
+                cancel_timestamps_ns,
+                replacement_ids,
+                replacement_sequences,
+                cancel_quantities,
+                replacement_quantities,
+                delta_times,
+                delta_events,
+                time_similarities,
+                price_similarities,
+                ordinal_start,
                 self._merge_counts,
                 self._merge_integers,
                 self._merge_floats,
@@ -830,7 +885,11 @@ class _BoundedGroupReducer:
                 }
             )
         with_ordinal = frame.loc[:, BOUNDED_GROUP_COLUMNS].copy()
-        with_ordinal[self._ORDINAL_COLUMN] = ordinals
+        with_ordinal[self._ORDINAL_COLUMN] = np.arange(
+            ordinal_start,
+            ordinal_start + _pair_source_num_rows(frame),
+            dtype=np.int64,
+        )
         self._split_frame = self._update(
             self._split_frame,
             with_ordinal,
