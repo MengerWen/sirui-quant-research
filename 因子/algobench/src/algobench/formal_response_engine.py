@@ -76,67 +76,6 @@ def _ordered_prior_local_best_scores_impl(
     return result
 
 
-def _ordered_group_local_best_offsets_impl(
-    anchors: np.ndarray,
-    scores: np.ndarray,
-    abs_delta_t_seconds: np.ndarray,
-    replacement_submit_sequences: np.ndarray,
-    replacement_order_ids: np.ndarray,
-    prefer_last_exact_tie: bool,
-) -> np.ndarray:
-    """Select one exact lexicographic winner per ordered anchor in O(n)."""
-
-    count = len(anchors)
-    group_count = 1
-    for position in range(1, count):
-        if anchors[position] != anchors[position - 1]:
-            group_count += 1
-    winners = np.empty(group_count, dtype=np.int64)
-    group_position = 0
-    best_position = 0
-    for position in range(1, count):
-        if anchors[position] != anchors[position - 1]:
-            winners[group_position] = best_position
-            group_position += 1
-            best_position = position
-            continue
-        better = scores[position] > scores[best_position]
-        if scores[position] == scores[best_position]:
-            if (
-                abs_delta_t_seconds[position]
-                < abs_delta_t_seconds[best_position]
-            ):
-                better = True
-            elif (
-                abs_delta_t_seconds[position]
-                == abs_delta_t_seconds[best_position]
-            ):
-                if (
-                    replacement_submit_sequences[position]
-                    < replacement_submit_sequences[best_position]
-                ):
-                    better = True
-                elif (
-                    replacement_submit_sequences[position]
-                    == replacement_submit_sequences[best_position]
-                ):
-                    if (
-                        replacement_order_ids[position]
-                        < replacement_order_ids[best_position]
-                    ):
-                        better = True
-                    elif (
-                        prefer_last_exact_tie
-                        and replacement_order_ids[position]
-                        == replacement_order_ids[best_position]
-                    ):
-                        better = True
-        if better:
-            best_position = position
-    winners[group_position] = best_position
-    return winners
-
-
 def _time_weighted_range_winners_impl(
     weighted: np.ndarray,
     sparse_levels: np.ndarray,
@@ -499,9 +438,6 @@ if njit is not None:
     _ordered_prior_local_best_scores_numba = njit(cache=True)(
         _ordered_prior_local_best_scores_impl
     )
-    _ordered_group_local_best_offsets_numba = njit(cache=True)(
-        _ordered_group_local_best_offsets_impl
-    )
     _time_weighted_range_winners_numba = njit(cache=True)(
         _time_weighted_range_winners_impl
     )
@@ -525,7 +461,6 @@ if njit is not None:
     )
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
-    _ordered_group_local_best_offsets_numba = None
     _time_weighted_range_winners_numba = None
     _strongest_before_sorted_numba = None
     _time_weighted_excluding_winners_numba = None
@@ -782,15 +717,6 @@ def _ordered_group_local_best_offsets(
         or not np.all(np.isfinite(absolute_values))
     ):
         return None
-    if _ordered_group_local_best_offsets_numba is not None:
-        return _ordered_group_local_best_offsets_numba(
-            anchor_values,
-            score_values,
-            absolute_values,
-            sequence_values,
-            order_id_values,
-            bool(prefer_last_exact_tie),
-        )
 
     starts = np.r_[
         0,
