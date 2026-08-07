@@ -33,6 +33,7 @@ from algobench.formal_response_engine import (
     ResponseScoreBatch,
     ScoredPairArrays,
     StrengthColumn,
+    _adaptive_refined_mask_impl,
     _ordered_adaptive_pilot_mask_impl,
     _ordered_prior_local_best_scores_impl,
     _response_time_kernel_hybrid_exact,
@@ -76,6 +77,19 @@ def test_ordered_adaptive_pilot_mask_selects_greatest_bound_per_anchor():
     np.testing.assert_array_equal(
         actual,
         np.array([False, True, False, False, True, True]),
+    )
+
+
+def test_adaptive_refined_mask_keeps_ties_and_missing_anchors():
+    actual = _adaptive_refined_mask_impl(
+        np.array([0, 0, 1, -1], dtype=np.int64),
+        np.array([0.2, 0.5, 0.6, 0.1]),
+        np.array([True, True, True, True]),
+        np.array([0.5, 0.7]),
+    )
+    np.testing.assert_array_equal(
+        actual,
+        np.array([False, True, False, True]),
     )
 
 

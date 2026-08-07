@@ -367,6 +367,27 @@ def _ordered_adaptive_pilot_mask_impl(
     return pilot
 
 
+def _adaptive_refined_mask_impl(
+    anchors: np.ndarray,
+    upper_bounds: np.ndarray,
+    initial: np.ndarray,
+    lower_by_anchor: np.ndarray,
+) -> np.ndarray:
+    """Apply pilot lower bounds without edge-sized temporary arrays."""
+
+    refined = np.zeros(len(anchors), dtype=np.bool_)
+    for position in range(len(anchors)):
+        if not initial[position]:
+            continue
+        anchor = anchors[position]
+        if (
+            anchor < 0
+            or upper_bounds[position] >= lower_by_anchor[anchor]
+        ):
+            refined[position] = True
+    return refined
+
+
 if njit is not None:
     _ordered_prior_local_best_scores_numba = njit(cache=True)(
         _ordered_prior_local_best_scores_impl
@@ -386,6 +407,9 @@ if njit is not None:
     _ordered_adaptive_pilot_mask_numba = njit(cache=True)(
         _ordered_adaptive_pilot_mask_impl
     )
+    _adaptive_refined_mask_numba = njit(cache=True)(
+        _adaptive_refined_mask_impl
+    )
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
     _time_weighted_range_winners_numba = None
@@ -393,6 +417,7 @@ else:  # pragma: no cover - optimized server runtime installs Numba.
     _time_weighted_excluding_winners_numba = None
     _response_group_scores_numba = None
     _ordered_adaptive_pilot_mask_numba = None
+    _adaptive_refined_mask_numba = None
 
 
 @dataclass(frozen=True, order=True)
@@ -4171,6 +4196,8 @@ class ResponseBatchEvaluator:
         replacement_ids: np.ndarray,
         group_positions: tuple[int, ...],
         batch_consistencies: Mapping[int, tuple[np.ndarray, ...]],
+        group_upper_bounds: Mapping[int, np.ndarray],
+        group_initial_masks: Mapping[int, np.ndarray],
         cancel_anchor_positions: np.ndarray,
         initial_mask: np.ndarray,
     ) -> np.ndarray:
@@ -4195,38 +4222,26 @@ class ResponseBatchEvaluator:
         group_pilots: dict[int, np.ndarray] = {}
         group_initials: dict[int, np.ndarray] = {}
         pilot_union = np.zeros(initial.shape, dtype=bool)
-        upper_bounds: dict[int, np.ndarray] = {}
-        for group_position in group_positions:
-            consistencies = batch_consistencies[group_position]
-            upper = np.maximum.reduce(consistencies)
-            upper_bounds[group_position] = upper
-            nonzero = np.logical_or.reduce(
-                tuple(values != 0.0 for values in consistencies)
+        ordered_fast_path = False
+        if _ordered_adaptive_pilot_mask_numba is not None:
+            ordered_anchors = anchors[valid_anchors]
+            ordered_fast_path = bool(
+                len(ordered_anchors) < 2
+                or np.all(ordered_anchors[1:] >= ordered_anchors[:-1])
             )
-            current = np.full(initial.shape, -math.inf, dtype=np.float64)
-            if np.any(valid_anchors):
-                current[valid_anchors] = self._local_best.score[
-                    group_position,
-                    anchors[valid_anchors],
-                ]
-            group_initial = nonzero & (upper >= current)
+        for group_position in group_positions:
+            upper = group_upper_bounds[group_position]
+            group_initial = group_initial_masks[group_position]
             group_initials[group_position] = group_initial
             candidates = group_initial & valid_anchors
-            positions = np.flatnonzero(candidates)
             pilot = np.zeros(initial.shape, dtype=bool)
-            if len(positions):
-                if (
-                    _ordered_adaptive_pilot_mask_numba is not None
-                    and np.all(
-                        anchors[positions][1:]
-                        >= anchors[positions][:-1]
-                    )
-                ):
-                    pilot = _ordered_adaptive_pilot_mask_numba(
-                        anchors,
-                        upper,
-                        candidates,
-                    )
+            if ordered_fast_path:
+                pilot = _ordered_adaptive_pilot_mask_numba(
+                    anchors,
+                    upper,
+                    candidates,
+                )
+                if np.any(pilot):
                     self._telemetry[
                         "response_adaptive_ordered_pilot_batches"
                     ] = int(
@@ -4234,7 +4249,9 @@ class ResponseBatchEvaluator:
                             "response_adaptive_ordered_pilot_batches"
                         ]
                     ) + 1
-                else:
+            else:
+                positions = np.flatnonzero(candidates)
+                if len(positions):
                     ordered = positions[
                         np.lexsort(
                             (
@@ -4322,13 +4339,21 @@ class ResponseBatchEvaluator:
                     anchors[pilot_positions],
                     group_scores,
                 )
-            upper = upper_bounds[group_position]
-            group_refined = group_initials[group_position].copy()
-            if np.any(valid_anchors):
-                group_refined[valid_anchors] &= (
-                    upper[valid_anchors]
-                    >= lower_by_anchor[anchors[valid_anchors]]
+            upper = group_upper_bounds[group_position]
+            if _adaptive_refined_mask_numba is not None:
+                group_refined = _adaptive_refined_mask_numba(
+                    anchors,
+                    upper,
+                    group_initials[group_position],
+                    lower_by_anchor,
                 )
+            else:  # pragma: no cover - optimized runtime installs Numba.
+                group_refined = group_initials[group_position].copy()
+                if np.any(valid_anchors):
+                    group_refined[valid_anchors] &= (
+                        upper[valid_anchors]
+                        >= lower_by_anchor[anchors[valid_anchors]]
+                    )
             refined |= group_refined
 
         final_count = int(np.count_nonzero(refined))
@@ -5230,9 +5255,12 @@ class ResponseBatchEvaluator:
         )
         lookup_needed = np.zeros(edge_count, dtype=bool)
         valid_anchors = lookup_anchor_positions >= 0
+        group_upper_bounds: dict[int, np.ndarray] = {}
+        group_initial_masks: dict[int, np.ndarray] = {}
         for group_position in group_positions:
             consistencies = batch_consistencies[group_position]
             upper_bound = np.maximum.reduce(consistencies)
+            group_upper_bounds[group_position] = upper_bound
             existing = np.full(edge_count, -math.inf, dtype=np.float64)
             if np.any(valid_anchors):
                 existing[valid_anchors] = self._local_best.score[
@@ -5242,7 +5270,9 @@ class ResponseBatchEvaluator:
             nonzero_action = np.logical_or.reduce(
                 tuple(values != 0.0 for values in consistencies)
             )
-            lookup_needed |= nonzero_action & (upper_bound >= existing)
+            group_initial = nonzero_action & (upper_bound >= existing)
+            group_initial_masks[group_position] = group_initial
+            lookup_needed |= group_initial
         if (
             self.enable_adaptive_prelookup
             and self.enable_edge_pruning
@@ -5258,6 +5288,8 @@ class ResponseBatchEvaluator:
                 replacement_ids=replacement_ids,
                 group_positions=group_positions,
                 batch_consistencies=batch_consistencies,
+                group_upper_bounds=group_upper_bounds,
+                group_initial_masks=group_initial_masks,
                 cancel_anchor_positions=lookup_anchor_positions,
                 initial_mask=lookup_needed,
             )
