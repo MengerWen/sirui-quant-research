@@ -44,6 +44,33 @@ from .formal_response_engine import (
 )
 
 
+# The reducer consumes accepted in-memory candidates and never replays the
+# calibration/audit-only columns embedded in the persisted v5 schema.  Keeping
+# this explicit projection cuts the hot pair batch roughly in half while the
+# gate counters and frozen-policy metadata remain part of stream telemetry.
+PAIR_REDUCER_STREAM_COLUMNS = (
+    "channel_no",
+    "cancel_order_id",
+    "cancel_seq",
+    "cancel_ts",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "replacement_submit_ts",
+    "side",
+    "sequence_mode",
+    "cancel_event_qty",
+    "cancel_remaining_before",
+    "replacement_submit_qty",
+    "old_price_tick",
+    "directed_price_change_ticks",
+    "cancel_spread_ticks_pre",
+    "qty_log_distance_best",
+    "price_gate_lane",
+    "price_gate_distance_ticks",
+    "replacement_marketability",
+)
+
+
 GROUP_PAIR_LOGICS = frozenset(
     {"split_reallocation", "merge_reallocation", "fill_then_reallocate"}
 )
@@ -2348,10 +2375,17 @@ class PairReducerSink:
             tuple(sorted(allowed)),
         )
         select_all = bool(np.all(mask))
+        base_columns = (
+            PAIR_CANDIDATE_BASE_COLUMNS
+            if set(PAIR_CANDIDATE_BASE_COLUMNS).issubset(
+                view.batch.schema.names
+            )
+            else PAIR_REDUCER_STREAM_COLUMNS
+        )
         requested = tuple(
             dict.fromkeys(
                 (
-                    *PAIR_CANDIDATE_BASE_COLUMNS,
+                    *base_columns,
                     "abs_delta_t_seconds",
                     "abs_delta_event_count",
                     "abs_log_qty_ratio_cancelled",
@@ -2389,7 +2423,11 @@ def _scored_pair_arrays_frame(
     columns = tuple(
         dict.fromkeys(
             (
-                *PAIR_CANDIDATE_BASE_COLUMNS,
+                *(
+                    column
+                    for column in PAIR_CANDIDATE_BASE_COLUMNS
+                    if column in arrays.columns
+                ),
                 "abs_delta_t_seconds",
                 "abs_delta_event_count",
                 quantity_column,

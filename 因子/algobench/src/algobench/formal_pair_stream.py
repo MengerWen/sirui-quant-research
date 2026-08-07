@@ -206,9 +206,13 @@ class PairStreamSummarySink:
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         if self._begun:
             raise RuntimeError("pair stream summary sink has already begun")
-        missing = sorted(
+        required_fields = (
             set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
-            - set(schema.names)
+            if self._compute_logical_fingerprint
+            else {"replacement_order_id"}
+        )
+        missing = sorted(
+            required_fields - set(schema.names)
         )
         if missing:
             raise KeyError(f"pair stream is missing summary fields: {missing}")
@@ -762,6 +766,7 @@ def produce_pair_candidate_stream(
     code: str | None = None,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     telemetry_enabled: bool = True,
+    projected_columns: Sequence[str] | None = None,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -882,6 +887,28 @@ def produce_pair_candidate_stream(
         sinks,
         telemetry_enabled=telemetry_enabled,
     )
+    stream_columns = (
+        tuple(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
+        if projected_columns is None
+        else tuple(dict.fromkeys(str(value) for value in projected_columns))
+    )
+    unknown_stream_columns = sorted(
+        set(stream_columns)
+        - set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
+    )
+    if unknown_stream_columns:
+        raise ValueError(
+            "pair stream projection contains unknown columns: "
+            f"{unknown_stream_columns}"
+        )
+    if not stream_columns:
+        raise ValueError("pair stream projection must not be empty")
+    stream_schema = pa.schema(
+        [
+            pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.field(column)
+            for column in stream_columns
+        ]
+    )
 
     basic_rejected_count = 0
     overlap_checked_count = 0
@@ -925,7 +952,7 @@ def produce_pair_candidate_stream(
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
         dispatcher.begin(
-            schema=pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5,
+            schema=stream_schema,
             metadata=metadata,
         )
         prepare_seconds = time.perf_counter() - started
@@ -1009,6 +1036,11 @@ def produce_pair_candidate_stream(
                         raise ValueError(
                             "pair candidate construction produced duplicate edge keys"
                         )
+                if stream_columns != tuple(
+                    pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names
+                ):
+                    batch = batch.select(stream_columns)
+                    candidate = replace(candidate, batch=batch)
                 dispatch_seconds += dispatcher.consume(batch)
                 candidate_row_count += batch.num_rows
                 batch_count += 1

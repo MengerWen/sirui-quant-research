@@ -1157,6 +1157,7 @@ def _produce_pair_candidate_source(
     quote_tick_metadata: QuoteTickMetadata | None = None,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     compute_logical_fingerprint: bool = True,
+    projected_columns: Sequence[str] | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
@@ -1195,6 +1196,7 @@ def _produce_pair_candidate_source(
         code=code,
         quote_tick_metadata=quote_tick_metadata,
         batch_config=batch_config,
+        projected_columns=projected_columns,
     )
     summary = next(
         (
@@ -1264,6 +1266,7 @@ def build_shared_artifacts(
     compute_pair_logical_fingerprint: bool = True,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
+    pair_candidate_projected_columns: Sequence[str] | None = None,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -1448,6 +1451,7 @@ def build_shared_artifacts(
             quote_tick_metadata=resolved_quote_metadata(),
             batch_config=pair_candidate_batch_config,
             compute_logical_fingerprint=compute_pair_logical_fingerprint,
+            projected_columns=pair_candidate_projected_columns,
         )
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
@@ -1728,8 +1732,15 @@ class FormalFactorEngine:
             active_specifications=active_specifications
         ).require_valid()
         reduction_sink = None
+        pair_projected_columns: Sequence[str] | None = None
         if pair_execution.create_reducer_sink:
-            from .formal_pair_reducers import PairReducerSink, PairReductionPlan
+            from .formal_pair_reducers import (
+                PAIR_REDUCER_STREAM_COLUMNS,
+                PairReducerSink,
+                PairReductionPlan,
+            )
+            if self.count_proxy_registry is not None:
+                pair_projected_columns = PAIR_REDUCER_STREAM_COLUMNS
 
             reduction_parameters: list[tuple[str, ScoreParameters]] = []
             for specification in active_specifications:
@@ -1846,6 +1857,7 @@ class FormalFactorEngine:
                     if self.count_proxy_registry is not None
                     else PairCandidateBatchConfig()
                 ),
+                pair_candidate_projected_columns=pair_projected_columns,
             )
         except NoEvidenceOrders:
             phase_seconds["shared_artifact_build_total"] = (

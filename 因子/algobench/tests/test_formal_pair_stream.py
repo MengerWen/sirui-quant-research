@@ -471,6 +471,7 @@ def test_summary_can_skip_row_fingerprint_without_losing_identity_evidence():
         lifecycle,
         prestate,
         sinks=(summary,),
+        projected_columns=("replacement_order_id",),
     )
     result = stream.sink_results[0]
 
@@ -478,6 +479,9 @@ def test_summary_can_skip_row_fingerprint_without_losing_identity_evidence():
     assert result.replacement_order_ids.tolist() == [2, 3]
     assert result.stats.fingerprint_seconds == 0.0
     assert stream.telemetry.phase_seconds["pair_fingerprint"] == 0.0
+    assert result.stats.arrow_bytes == (
+        result.stats.candidate_row_count * 8
+    )
 
 
 def test_summary_abort_clears_mutable_state():
