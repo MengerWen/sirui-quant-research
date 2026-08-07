@@ -15,6 +15,8 @@ from algobench.formal_pair_reducers import (
     PairReducerSink,
     PairReductionPlan,
     PairScoreSignature,
+    _bounded_merge_offsets_impl,
+    _bounded_split_offsets_impl,
 )
 from algobench.formal_pairing import (
     PairCandidateBatchConfig,
@@ -88,6 +90,24 @@ def _cancel(seq: int, milliseconds: int) -> dict[str, object]:
         "remaining_before": 100.0,
         "remaining_after": 0.0,
     }
+
+
+def test_bounded_group_offset_kernels_keep_first_unique_keys_per_group():
+    split_offsets = _bounded_split_offsets_impl(
+        np.array([1, 1, 1, 1, 2, 2, 2], dtype=np.int64),
+        np.array([10, 10, 10, 10, 20, 20, 20], dtype=np.int64),
+        np.array([100, 100, 101, 102, 200, 201, 200], dtype=np.int64),
+        2,
+    )
+    assert split_offsets.tolist() == [0, 2, 4, 5]
+
+    merge_offsets = _bounded_merge_offsets_impl(
+        np.array([100, 100, 100, 100, 200, 200, 200], dtype=np.int64),
+        np.array([1, 1, 1, 2, 3, 3, 4], dtype=np.int64),
+        np.array([10, 10, 11, 20, 30, 30, 40], dtype=np.int64),
+        2,
+    )
+    assert merge_offsets.tolist() == [0, 2, 4, 6]
 
 
 def _store(tmp_path, *, replacements: int, include_groups: bool = True):

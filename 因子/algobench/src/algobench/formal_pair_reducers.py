@@ -476,6 +476,95 @@ class LocalBestPairReducer:
         )
 
 
+def _bounded_split_offsets_impl(
+    cancel_ids: np.ndarray,
+    cancel_sequences: np.ndarray,
+    replacement_ids: np.ndarray,
+    maximum: int,
+) -> np.ndarray:
+    size = len(cancel_ids)
+    selected = np.empty(size, dtype=np.int64)
+    retained_ids = np.empty(maximum, dtype=np.int64)
+    output_count = 0
+    retained_count = 0
+    previous_id = np.int64(0)
+    previous_sequence = np.int64(0)
+    for position in range(size):
+        cancel_id = cancel_ids[position]
+        cancel_sequence = cancel_sequences[position]
+        if (
+            position == 0
+            or cancel_id != previous_id
+            or cancel_sequence != previous_sequence
+        ):
+            retained_count = 0
+            previous_id = cancel_id
+            previous_sequence = cancel_sequence
+        if retained_count >= maximum:
+            continue
+        replacement_id = replacement_ids[position]
+        duplicate = False
+        for retained_position in range(retained_count):
+            if retained_ids[retained_position] == replacement_id:
+                duplicate = True
+                break
+        if duplicate:
+            continue
+        selected[output_count] = position
+        output_count += 1
+        retained_ids[retained_count] = replacement_id
+        retained_count += 1
+    return selected[:output_count]
+
+
+def _bounded_merge_offsets_impl(
+    replacement_ids: np.ndarray,
+    cancel_ids: np.ndarray,
+    cancel_sequences: np.ndarray,
+    maximum: int,
+) -> np.ndarray:
+    size = len(replacement_ids)
+    selected = np.empty(size, dtype=np.int64)
+    retained_ids = np.empty(maximum, dtype=np.int64)
+    retained_sequences = np.empty(maximum, dtype=np.int64)
+    output_count = 0
+    retained_count = 0
+    previous_replacement = np.int64(0)
+    for position in range(size):
+        replacement_id = replacement_ids[position]
+        if position == 0 or replacement_id != previous_replacement:
+            retained_count = 0
+            previous_replacement = replacement_id
+        if retained_count >= maximum:
+            continue
+        cancel_id = cancel_ids[position]
+        cancel_sequence = cancel_sequences[position]
+        duplicate = False
+        for retained_position in range(retained_count):
+            if (
+                retained_ids[retained_position] == cancel_id
+                and retained_sequences[retained_position] == cancel_sequence
+            ):
+                duplicate = True
+                break
+        if duplicate:
+            continue
+        selected[output_count] = position
+        output_count += 1
+        retained_ids[retained_count] = cancel_id
+        retained_sequences[retained_count] = cancel_sequence
+        retained_count += 1
+    return selected[:output_count]
+
+
+if njit is not None:
+    _bounded_split_offsets = njit(cache=True)(_bounded_split_offsets_impl)
+    _bounded_merge_offsets = njit(cache=True)(_bounded_merge_offsets_impl)
+else:  # pragma: no cover - exercised by developer environments without Numba.
+    _bounded_split_offsets = None
+    _bounded_merge_offsets = None
+
+
 class _BoundedGroupReducer:
     _ORDINAL_COLUMN = "__group_reducer_ordinal"
 
@@ -548,6 +637,42 @@ class _BoundedGroupReducer:
                 for column in reversed(ordering_columns)
             )
         )
+        if (
+            _bounded_split_offsets is not None
+            and group_columns == ("cancel_order_id", "cancel_seq")
+            and deduplicate_columns == ("replacement_order_id",)
+        ):
+            offsets = _bounded_split_offsets(
+                combined["cancel_order_id"].to_numpy(
+                    dtype=np.int64, copy=False
+                )[order],
+                combined["cancel_seq"].to_numpy(
+                    dtype=np.int64, copy=False
+                )[order],
+                combined["replacement_order_id"].to_numpy(
+                    dtype=np.int64, copy=False
+                )[order],
+                self.maximum,
+            )
+            return combined.iloc[order[offsets]].reset_index(drop=True)
+        if (
+            _bounded_merge_offsets is not None
+            and group_columns == ("replacement_order_id",)
+            and deduplicate_columns == ("cancel_order_id", "cancel_seq")
+        ):
+            offsets = _bounded_merge_offsets(
+                combined["replacement_order_id"].to_numpy(
+                    dtype=np.int64, copy=False
+                )[order],
+                combined["cancel_order_id"].to_numpy(
+                    dtype=np.int64, copy=False
+                )[order],
+                combined["cancel_seq"].to_numpy(
+                    dtype=np.int64, copy=False
+                )[order],
+                self.maximum,
+            )
+            return combined.iloc[order[offsets]].reset_index(drop=True)
         ordered = combined.iloc[order]
         unique_positions = np.flatnonzero(
             ~ordered.duplicated(
