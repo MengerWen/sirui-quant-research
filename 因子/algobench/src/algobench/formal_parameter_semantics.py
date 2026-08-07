@@ -28,6 +28,7 @@ FIXED_POLICY_INTRADAY_FEASIBILITY_STUDY_ID = (
     "formal_logic_intraday_feasibility_2026q2_v4"
 )
 OPEN5M_HISTORY_STUDY_ID = "formal_logic_intraday_open5m_2025_2026h1_v1"
+OPEN5M_COUNT_PROXY_STUDY_ID = "formal_logic_intraday_open5m_count_proxy_v2"
 INTRADAY_FEASIBILITY_EVALUATION_ID = (
     "intraday_open3m_vwap0944_0945_v1"
 )
@@ -38,6 +39,7 @@ FIXED_POLICY_INTRADAY_STUDY_EVALUATIONS: Mapping[str, str] = MappingProxyType(
             INTRADAY_FEASIBILITY_EVALUATION_ID
         ),
         OPEN5M_HISTORY_STUDY_ID: OPEN5M_HISTORY_EVALUATION_ID,
+        OPEN5M_COUNT_PROXY_STUDY_ID: OPEN5M_HISTORY_EVALUATION_ID,
     }
 )
 PENDING_CALIBRATION = "pending_calibration"

@@ -111,7 +111,15 @@ def test_proxy_bank_builds_exact_490_plus_5_inventory_and_projection_identities(
     assert result.factor_values[f"f01_cancel_c__side_absnet{suffix}"] == pytest.approx(
         abs(buy - sell)
     )
-    assert result.factor_values[f"diag_f22_mktfill_c{suffix}"] == pytest.approx(0.5)
+    assert result.factor_values[
+        f"f22_mktfill_c__status_diagnostic{suffix}"
+    ] == pytest.approx(0.5)
+    assert result.factor_values[f"f54_algo_union_strength{suffix}"] == pytest.approx(
+        (0.5 + 0.6 + 0.6 + 0.8) / 4.0
+    )
+    assert f"f58_algo_spread_wide__side_total{suffix}" in result.factor_values
+    assert f"f86_algo_return_skew_signed__side_total{suffix}" in result.factor_values
+    assert f"f98_maker_wide_spread{suffix}" in result.factor_values
 
     blocks = factor_blocks(result, block_columns=64, window_hash="w" * 64)
     assert len(blocks) == 8

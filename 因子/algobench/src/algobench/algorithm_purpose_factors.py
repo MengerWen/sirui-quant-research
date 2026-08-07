@@ -15,7 +15,7 @@ from .formal_contexts import ContextMatrixResult, WindowStateResult
 from .formal_proxy_bank import MechanismEvidence
 from .formal_response_engine import (
     CausalTriggerIndex,
-    response_action_profile_values,
+    response_retreat_profile_array,
 )
 
 
@@ -78,6 +78,134 @@ class PurposeFactorResult:
         return float(self.values[factor_id])
 
 
+@dataclass(frozen=True)
+class SharedRetreatProfile:
+    """Order-aligned retreat values derived from one shared local-best edge set."""
+
+    scores: pd.Series
+    action_timestamps: pd.Series
+    matched_edge_count: int
+
+
+def build_shared_retreat_profile(
+    lifecycle: pd.DataFrame,
+    matched_edges: pd.DataFrame,
+    *,
+    c_price: float,
+    c_quantity_reduction: float,
+) -> SharedRetreatProfile:
+    """Project the frozen local-best repost edge through the shared response profile.
+
+    The expensive pair stream has already selected at most one local-best edge per
+    cancel anchor.  This function only performs an order-level reduction and never
+    scans or reconstructs candidate pairs.
+    """
+
+    if "order_id" not in lifecycle:
+        raise KeyError("lifecycle is missing order_id for retreat projection")
+    order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").astype("int64")
+    if order_ids.duplicated().any():
+        raise ValueError("lifecycle order_id must be unique for retreat projection")
+    index = pd.Index(order_ids.to_numpy(), name="order_id")
+    scores = pd.Series(np.zeros(len(index), dtype=np.float64), index=index)
+    cancel_ts = pd.to_datetime(
+        lifecycle.get("first_cancel_ts", pd.Series(pd.NaT, index=lifecycle.index)),
+        errors="coerce",
+    )
+    submit_ts = pd.to_datetime(
+        lifecycle.get("submit_ts", pd.Series(pd.NaT, index=lifecycle.index)),
+        errors="coerce",
+    )
+    default_action = cancel_ts.where(cancel_ts.notna(), submit_ts)
+    action_timestamps = pd.Series(default_action.to_numpy(), index=index)
+    if matched_edges.empty:
+        return SharedRetreatProfile(scores, action_timestamps, 0)
+
+    required = {
+        "cancel_order_id",
+        "cancel_seq",
+        "cancel_ts",
+        "replacement_order_id",
+        "replacement_submit_seq",
+        "replacement_submit_ts",
+        "directed_price_change_ticks",
+        "cancel_remaining_before",
+        "replacement_submit_qty",
+    }
+    missing = sorted(required.difference(matched_edges.columns))
+    if missing:
+        raise KeyError(f"local-best retreat edges are missing columns: {missing}")
+    edge_order_ids = pd.to_numeric(
+        matched_edges["cancel_order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    unknown = ~pd.Index(edge_order_ids).isin(index)
+    if np.any(unknown):
+        raise ValueError(
+            f"retreat edge references unknown order_id={edge_order_ids[unknown][0]}"
+        )
+    cancel_sequences = pd.to_numeric(
+        matched_edges["cancel_seq"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    replacement_sequences = pd.to_numeric(
+        matched_edges["replacement_submit_seq"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    cancel_timestamps = pd.to_datetime(
+        matched_edges["cancel_ts"], errors="raise"
+    )
+    replacement_timestamps = pd.to_datetime(
+        matched_edges["replacement_submit_ts"], errors="raise"
+    )
+    replace_first = replacement_sequences < cancel_sequences
+    action = cancel_timestamps.where(~replace_first, replacement_timestamps)
+    if action.isna().any():
+        raise ValueError("retreat edge action timestamp may not be missing")
+    reduced = pd.DataFrame(
+        {
+            "order_id": edge_order_ids,
+            "score": response_retreat_profile_array(
+                directed_price_change=pd.to_numeric(
+                    matched_edges["directed_price_change_ticks"], errors="coerce"
+                ).to_numpy(dtype=np.float64),
+                cancel_remaining_before=pd.to_numeric(
+                    matched_edges["cancel_remaining_before"], errors="coerce"
+                ).to_numpy(dtype=np.float64),
+                replacement_submit_qty=pd.to_numeric(
+                    matched_edges["replacement_submit_qty"], errors="coerce"
+                ).to_numpy(dtype=np.float64),
+                c_price=float(c_price),
+                c_quantity_reduction=float(c_quantity_reduction),
+            ),
+            "action_ts": action.to_numpy(),
+            "replacement_seq": replacement_sequences,
+            "replacement_order_id": pd.to_numeric(
+                matched_edges["replacement_order_id"], errors="raise"
+            ).to_numpy(dtype=np.int64),
+        }
+    )
+    best = (
+        reduced.sort_values(
+            [
+                "order_id",
+                "score",
+                "action_ts",
+                "replacement_seq",
+                "replacement_order_id",
+            ],
+            ascending=[True, False, True, True, True],
+            kind="mergesort",
+        )
+        .drop_duplicates("order_id", keep="first")
+        .set_index("order_id")
+    )
+    scores.loc[best.index] = best["score"].to_numpy(dtype=np.float64)
+    action_timestamps.loc[best.index] = best["action_ts"].to_numpy()
+    return SharedRetreatProfile(
+        scores=scores,
+        action_timestamps=action_timestamps,
+        matched_edge_count=int(len(matched_edges)),
+    )
+
+
 def build_algorithm_purpose_factors(
     *,
     aggregation_context: AggregationContext,
@@ -89,6 +217,8 @@ def build_algorithm_purpose_factors(
     event_prestate: pd.DataFrame,
     market_impacts: pd.DataFrame,
     retreat_scores: object | None = None,
+    retreat_action_timestamps: object | None = None,
+    retreat_matched_edge_count: int | None = None,
     tick_size: float = 1.0,
 ) -> PurposeFactorResult:
     """Evaluate the frozen p01-p36 definitions on one shared stock-day."""
@@ -104,13 +234,21 @@ def build_algorithm_purpose_factors(
     _validate_submit_cutoff(lifecycle_by_order)
     denominator = float(aggregation_context.window_count)
     if denominator == 0.0:
+        retreat_source = (
+            "shared_local_best_response_action_profile"
+            if retreat_scores is not None
+            else "none"
+        )
         return PurposeFactorResult(
             values={factor_id: math.nan for factor_id in PURPOSE_FACTOR_IDS},
             telemetry={
                 "denominator": 0.0,
                 "trigger_index_event_count": 0,
                 "cancel_impact_coverage": math.nan,
-                "retreat_source": "none",
+                "retreat_source": retreat_source,
+                "retreat_matched_edge_count": int(
+                    retreat_matched_edge_count or 0
+                ),
                 "window_truncated_cancel_count": 0,
             },
         )
@@ -141,11 +279,17 @@ def build_algorithm_purpose_factors(
         ]
     )
     if retreat_scores is None:
-        retreat = _fallback_retreat_profile(lifecycle_by_order, cancel, score)
-        retreat_source = "shared_response_profile_continuous_fallback"
+        retreat = cancel.copy()
+        retreat_source = "cancel_component_only"
+        shared_action_ts = None
     else:
-        retreat = _aligned_score(retreat_scores, order_ids)
-        retreat_source = "shared_response_profile"
+        shared_retreat = _aligned_score(retreat_scores, order_ids)
+        retreat = np.maximum(cancel, shared_retreat)
+        retreat_source = "shared_local_best_response_action_profile"
+        shared_action_ts = _aligned_timestamps(
+            retreat_action_timestamps,
+            order_ids,
+        )
 
     context = lambda context_id: order_contexts.values[
         :, order_contexts.ids.index(context_id)
@@ -166,7 +310,12 @@ def build_algorithm_purpose_factors(
     family_r = mechanisms.family("R")
 
     submit_ts = pd.to_datetime(lifecycle_by_order["submit_ts"], errors="raise")
-    action_ts = _retreat_action_timestamps(lifecycle_by_order, submit_ts)
+    action_ts = _retreat_action_timestamps(
+        lifecycle_by_order,
+        submit_ts,
+        shared_action_ts=shared_action_ts,
+        use_shared=(shared_retreat > cancel) if retreat_scores is not None else None,
+    )
     sides = lifecycle_by_order["side"].astype("string").str.upper()
     trigger_index = CausalTriggerIndex.from_market_impacts(market_impacts)
     liquidity_100 = trigger_index.strongest_before(
@@ -316,57 +465,32 @@ def build_algorithm_purpose_factors(
             ),
             "window_truncated_cancel_count": int(np.count_nonzero(truncated & base)),
             "retreat_source": retreat_source,
+            "retreat_matched_edge_count": int(retreat_matched_edge_count or 0),
             "low_attention_semantics": "low_observable_algorithm_evidence",
             "non_algo_label_created": False,
         },
     )
 
 
-def _fallback_retreat_profile(
-    lifecycle: pd.DataFrame,
-    cancel: np.ndarray,
-    score,
-) -> np.ndarray:
-    submit_qty = pd.to_numeric(lifecycle.get("submit_qty"), errors="coerce").to_numpy(
-        dtype=np.float64
-    )
-    traded_qty = pd.to_numeric(
-        lifecycle.get("traded_qty", pd.Series(np.zeros(len(lifecycle)), index=lifecycle.index)),
-        errors="coerce",
-    ).fillna(0.0).to_numpy(dtype=np.float64)
-    remaining = np.maximum(submit_qty - traded_qty, 0.0)
-    first_cancel = pd.to_datetime(
-        lifecycle.get("first_cancel_ts", pd.Series(pd.NaT, index=lifecycle.index)),
-        errors="coerce",
-    ).notna().to_numpy()
-    profile = np.zeros(len(lifecycle), dtype=np.float64)
-    retreat = response_action_profile_values(
-        directed_price_change=0.0,
-        cancel_remaining_before=1.0,
-        replacement_submit_qty=0.0,
-    )[1]
-    profile[first_cancel & (remaining > 0.0)] = retreat
-    response = np.maximum.reduce(
-        [
-            score("f43_qdformal_c"),
-            score("f44_deplete_c"),
-            score("f45_spread_wid_c"),
-            score("f46_imbflip_c"),
-            score("f47_voljump_c"),
-        ]
-    )
-    return np.maximum.reduce((cancel, profile, response))
-
-
 def _retreat_action_timestamps(
     lifecycle: pd.DataFrame,
     submit_ts: pd.Series,
+    *,
+    shared_action_ts: pd.Series | None = None,
+    use_shared: np.ndarray | None = None,
 ) -> pd.Series:
     cancel_ts = pd.to_datetime(
         lifecycle.get("first_cancel_ts", pd.Series(pd.NaT, index=lifecycle.index)),
         errors="coerce",
     )
-    return cancel_ts.where(cancel_ts.notna(), submit_ts)
+    result = cancel_ts.where(cancel_ts.notna(), submit_ts)
+    if shared_action_ts is not None and use_shared is not None:
+        valid = np.asarray(use_shared, dtype=bool) & shared_action_ts.notna().to_numpy()
+        result = result.copy()
+        result.iloc[np.flatnonzero(valid)] = shared_action_ts.iloc[
+            np.flatnonzero(valid)
+        ].to_numpy()
+    return result
 
 
 def _cancel_price_association(
@@ -413,16 +537,51 @@ def _cancel_price_association(
     eligible_positions = np.flatnonzero(observed & ~truncated)
     if not len(eligible_positions):
         return result, coverage, truncated
-    starts = np.searchsorted(
-        time_ns, cancel_ns[eligible_positions], side="left"
-    )
-    stops = (
+    starts = np.searchsorted(time_ns, cancel_ns[eligible_positions], side="left")
+    if {
+        "order_id",
+        "first_cancel_seq",
+    }.issubset(lifecycle.columns) and {
+        "event_leg",
+        "action_order_id",
+        "seq",
+    }.issubset(events.columns):
+        cancel_events = events.loc[
+            events["event_leg"].astype("string").eq("cancel")
+        ]
+        exact_offsets = {
+            (int(row.action_order_id), int(row.seq)): int(position)
+            for position, row in cancel_events.iterrows()
+        }
+        first_sequences = pd.to_numeric(
+            lifecycle["first_cancel_seq"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        lifecycle_ids = pd.to_numeric(
+            lifecycle["order_id"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        for output_position, lifecycle_position in enumerate(eligible_positions):
+            sequence = first_sequences[lifecycle_position]
+            starts[output_position] = (
+                exact_offsets.get(
+                    (lifecycle_ids[lifecycle_position], int(sequence)),
+                    -1,
+                )
+                if math.isfinite(sequence)
+                else -1
+            )
+    raw_stops = (
         np.searchsorted(
             time_ns, endpoint_ns[eligible_positions], side="right"
         )
         - 1
     )
-    within = (starts < len(time_ns)) & (stops >= starts)
+    previous_valid_micro = np.maximum.accumulate(
+        np.where(np.isfinite(micro), np.arange(len(micro), dtype=np.int64), -1)
+    )
+    stops = np.full_like(raw_stops, -1)
+    valid_raw_stops = raw_stops >= 0
+    stops[valid_raw_stops] = previous_valid_micro[raw_stops[valid_raw_stops]]
+    within = (starts >= 0) & (starts < len(time_ns)) & (stops >= starts)
     candidate_positions = eligible_positions[within]
     starts = starts[within]
     stops = stops[within]
@@ -443,6 +602,19 @@ def _cancel_price_association(
         )
     coverage[candidate_positions] = True
     return result, coverage, truncated
+
+
+def _aligned_timestamps(raw: object | None, order_ids: np.ndarray) -> pd.Series:
+    if raw is None:
+        raise ValueError("shared retreat scores require action timestamps")
+    if isinstance(raw, pd.Series):
+        aligned = raw.reindex(order_ids)
+    else:
+        values = pd.to_datetime(raw, errors="coerce")
+        if np.asarray(values).shape != order_ids.shape:
+            raise ValueError("retreat action timestamps must match the order axis")
+        aligned = pd.Series(values, index=order_ids)
+    return pd.to_datetime(aligned, errors="coerce")
 
 
 def _mean_all(values: np.ndarray, mask: np.ndarray, denominator: float) -> float:

@@ -55,6 +55,7 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_study import load_formal_study  # noqa: E402
+from algobench.formal_preregister_loader import load_preregister_document  # noqa: E402
 from algobench.formal_reference import load_formal_universe  # noqa: E402
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
@@ -499,6 +500,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    registry_document = load_preregister_document(args.registry)
+    count_proxy_mode = registry_document.get("count_proxy_registry") is not None
+    if count_proxy_mode and args.study_config is None:
+        raise ValueError("count proxy registry requires --study-config")
     study = None
     interval = None
     interval_dates = False
@@ -789,6 +794,32 @@ def main(argv: list[str] | None = None) -> int:
                     frozen_gate_hashes_by_window[
                         window_id
                     ] = bundle.bundle_sha256
+        if count_proxy_mode:
+            if args.phase != "evaluation":
+                raise ValueError("count proxy execution requires evaluation semantics")
+            if candidate_gates_by_window is None or frozen_gate_hashes_by_window is None:
+                raise ValueError("count proxy execution requires a frozen candidate gate")
+            expected_bundle_hash = str(
+                study.frozen_parameter_binding.get("bundle_sha256", "")
+            ).strip()
+            for window_id in sorted(selected_window_ids):
+                gate = candidate_gates_by_window.get(window_id)
+                bundle_hash = frozen_gate_hashes_by_window.get(window_id, "")
+                if (
+                    gate is None
+                    or gate.pair_horizon_seconds != 3.0
+                    or gate.event_horizon is not None
+                    or gate.quantity_gate_fraction != 0.10
+                    or gate.limit_price_gate_ticks is not None
+                    or gate.response_lookback_seconds != 1.0
+                ):
+                    raise ValueError(
+                        "count proxy execution requires the exact 10% fixed candidate gate"
+                    )
+                if not expected_bundle_hash or bundle_hash != expected_bundle_hash:
+                    raise ValueError(
+                        "count proxy frozen gate bundle differs from the study binding"
+                    )
         multiwindow_common = dict(
             evaluation_config=args.evaluation_config,
             evaluation_ids=tuple(args.evaluation_ids),

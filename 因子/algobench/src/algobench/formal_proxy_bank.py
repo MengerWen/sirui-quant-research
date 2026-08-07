@@ -91,9 +91,6 @@ MECHANISM_FAMILY_ALIASES = MappingProxyType(
     }
 )
 
-CONSENSUS_IDS = ("cons_union", "cons_breadth", "cons_top2", "cons_top3")
-
-
 @dataclass(frozen=True)
 class MechanismEvidence:
     order_ids: np.ndarray
@@ -250,15 +247,17 @@ def build_formal_proxy_bank(
     else:
         consensus = (math.nan,) * 4
     suffix = f"__den_all_orders__{registry.factor_window_token}"
-    for consensus_id, value in zip(CONSENSUS_IDS, consensus, strict=True):
-        values[f"{consensus_id}{suffix}"] = value
+    for factor_id, value in zip(
+        registry.consensus_factor_ids, consensus, strict=True
+    ):
+        values[f"{factor_id}{suffix}"] = value
 
     context_projection = _slice_projection(
         joint_projection, base_stop, context_stop
     )
     context_ids = tuple(
-        f"algo_union__ctx_{context_id}__side_{projection}{suffix}"
-        for context_id in order_contexts.ids
+        f"{factor_id}__side_{projection}{suffix}"
+        for factor_id in registry.context_factor_ids
         for projection in registry.projections
     )
     _append_projection_values(
@@ -273,8 +272,8 @@ def build_formal_proxy_bank(
         joint_projection, context_stop, context_stop + az.shape[1]
     )
     state_ids = tuple(
-        f"algo_union__state_{state_id}__side_{projection}{suffix}"
-        for state_id in window_states.ids
+        f"{factor_id}__side_{projection}{suffix}"
+        for factor_id in registry.window_state_factor_ids
         for projection in registry.projections
     )
     _append_projection_values(
@@ -285,9 +284,14 @@ def build_formal_proxy_bank(
         projections=registry.projections,
     )
 
-    for purpose_id in registry.purposes:
-        factor_id = f"{purpose_id}{suffix}"
-        raw_value = purpose_values.get(purpose_id, purpose_values.get(factor_id, math.nan))
+    for purpose_id, numbered_id in zip(
+        registry.purposes, registry.purpose_factor_ids, strict=True
+    ):
+        factor_id = f"{numbered_id}{suffix}"
+        raw_value = purpose_values.get(
+            purpose_id,
+            purpose_values.get(f"{purpose_id}{suffix}", math.nan),
+        )
         value = float(raw_value)
         if denominator and not math.isfinite(value):
             raise ValueError(f"purpose factor {purpose_id} is missing or non-finite")

@@ -7,8 +7,10 @@ SCRATCH_ROOT=''
 RUN_KIND=''
 START_DATE=''
 END_DATE=''
+STUDY_CONFIG=''
 FROZEN_PARAMETERS=''
 FROZEN_PARAMETERS_SHA256=''
+FROZEN_GATE_BUNDLE_HASH='809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004'
 while (($#)); do
   case "$1" in
     --expected-revision) EXPECTED_REVISION="$2"; shift 2 ;;
@@ -17,6 +19,7 @@ while (($#)); do
     --run-kind) RUN_KIND="$2"; shift 2 ;;
     --start) START_DATE="$2"; shift 2 ;;
     --end) END_DATE="$2"; shift 2 ;;
+    --study-config) STUDY_CONFIG="$2"; shift 2 ;;
     --frozen-parameters) FROZEN_PARAMETERS="$2"; shift 2 ;;
     --frozen-parameters-sha256) FROZEN_PARAMETERS_SHA256="$2"; shift 2 ;;
     --resume) printf '%s\n' '--resume is forbidden' >&2; exit 64 ;;
@@ -29,6 +32,7 @@ done
 [[ "$SCRATCH_ROOT" = /* && "$SCRATCH_ROOT" != / ]]
 [[ "$FROZEN_PARAMETERS" = /* ]]
 [[ "$FROZEN_PARAMETERS_SHA256" =~ ^[0-9a-f]{64}$ ]]
+[[ "$STUDY_CONFIG" == "因子/algobench/configs/formal_logic_intraday_open5m_count_proxy_v2.yaml" ]]
 [[ "$OUTPUT_ROOT" != "$SCRATCH_ROOT" ]]
 case "$RUN_KIND:$START_DATE:$END_DATE" in
   canary:2026-04-01:2026-04-01|q2:2026-04-01:2026-06-30|full_history:2025-01-02:2026-06-30) ;;
@@ -39,6 +43,7 @@ test -z "$(git status --porcelain)"
 test -d "$OUTPUT_ROOT/run/logs"
 test -d "$OUTPUT_ROOT/run/guards"
 test -d "$SCRATCH_ROOT"
+test -f "$STUDY_CONFIG"
 test "$(sha256sum "$FROZEN_PARAMETERS" | awk '{print $1}')" = "$FROZEN_PARAMETERS_SHA256"
 
 FORMAL_LOG="$OUTPUT_ROOT/run/logs/formal_panel.log"
@@ -48,6 +53,12 @@ EVALUATION_GUARD_POINTER="$OUTPUT_ROOT/run/guards/evaluation.manifest_path"
 STARTED_EPOCH="$(date +%s)"
 printf '%s\n' "$STARTED_EPOCH" > "$OUTPUT_ROOT/run/started_epoch"
 EXCLUDED_DATE_ARGS=()
+STUDY_DATE_ARGS=()
+LABEL_ARGS=(--build-labels)
+if [[ "$RUN_KIND" == canary ]]; then
+  STUDY_DATE_ARGS=(--study-date-subset)
+  LABEL_ARGS=(--no-build-labels)
+fi
 if [[ "$RUN_KIND" == full_history ]]; then
   EXCLUDED_DATE_ARGS=(
     --exclude-dates
@@ -71,6 +82,7 @@ python -u scripts/run_guarded.py \
     --end "$END_DATE" \
     --phase evaluation \
     "${EXCLUDED_DATE_ARGS[@]}" \
+    "${STUDY_DATE_ARGS[@]}" \
     --workers 2 \
     --compute-workers 16 \
     --compute-queue-depth 32 \
@@ -83,12 +95,15 @@ python -u scripts/run_guarded.py \
     --response-execution-mode optimized \
     --config 因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml \
     --evaluation-config 因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml \
+    --study-config "$STUDY_CONFIG" \
     --evaluation-id intraday_open5m_vwap0944_0945_v1 \
     --registry PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml \
     --frozen-parameters-root "$FROZEN_PARAMETERS" \
+    "${LABEL_ARGS[@]}" \
     --output-root "$OUTPUT_ROOT/output" \
     --derived-scratch-root "$SCRATCH_ROOT/derived"
 
+if [[ "$RUN_KIND" != canary ]]; then
 python -u scripts/run_guarded.py \
   --name "open5m_proxy_bank_evaluation_$(git rev-parse --short=12 HEAD)" \
   --memory-max 100G \
@@ -107,6 +122,7 @@ python -u scripts/run_guarded.py \
     --start "$START_DATE" \
     --end "$END_DATE" \
     --result-json "$OUTPUT_ROOT/evaluation/EVALUATION_RESULT.json"
+fi
 
 test ! -e "$OUTPUT_ROOT/output/pair_candidates"
 test ! -e "$OUTPUT_ROOT/output/.pair-candidate-staging"
@@ -117,7 +133,13 @@ python -u scripts/build_open5m_count_proxy_bank_result.py \
   --run-kind "$RUN_KIND" \
   --start "$START_DATE" \
   --end "$END_DATE" \
+  --registry PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml \
+  --expected-frozen-gate-bundle-hash "$FROZEN_GATE_BUNDLE_HASH" \
   --result-json "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json"
+
+if [[ "$RUN_KIND" == canary ]]; then
+  exit 0
+fi
 
 tar -C "$OUTPUT_ROOT" -czf "$OUTPUT_ROOT/open5m_count_proxy_bank_evidence.tar.gz" \
   FORMAL_STUDY_RESULT.json evaluation run output/panel_win0930_0935/shards \

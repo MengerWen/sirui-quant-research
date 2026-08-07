@@ -10,12 +10,20 @@ import time
 
 import pytest
 
+from algobench.formal_preregister_loader import load_count_proxy_registry
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RENDERER_PATH = REPO_ROOT / "scripts/render_open5m_count_proxy_bank_launcher.py"
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_count_proxy_bank_result.py"
 RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_count_proxy_bank_server_task.sh"
 REVISION = "a" * 40
+REGISTRY_PATH = (
+    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+)
+FROZEN_GATE_BUNDLE_HASH = (
+    "809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004"
+)
 
 
 def _load(name: str, path: Path):
@@ -51,6 +59,7 @@ def test_renderer_freezes_every_business_input_and_fresh_root_guard() -> None:
         f"RESULT_JSON={output}/FORMAL_STUDY_RESULT.json",
         "open5m_count_proxy_factor_matrix_v2.yaml",
         "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml",
+        "formal_logic_intraday_open5m_count_proxy_v2.yaml",
         "factor_preregister_intraday_open5m_count_proxy_v2.yaml",
         "open5m_frozen_20260806T165400_493ee169/parameters.yaml",
         "c17e8f58a4d85a664833bc0a06e7d9dd727091f7e803da00c97a00c5dac7b9db",
@@ -115,6 +124,10 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert text.count("--watchdog-cpu-progress") == 2
     assert text.count("--phase evaluation") == 1
     assert "--resume is forbidden" in text
+    assert '--study-config "$STUDY_CONFIG"' in text
+    assert "--no-build-labels" in text
+    assert "--study-date-subset" in text
+    assert 'if [[ "$RUN_KIND" == canary ]]' in text
     positions = [
         text.index("python -u scripts/run_formal_panel.py"),
         text.index("python -u scripts/evaluate_open5m_count_proxy_bank.py"),
@@ -126,6 +139,7 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
 
 
 def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):
+    registry = load_count_proxy_registry(REGISTRY_PATH)
     root = tmp_path / "run"
     scratch = tmp_path / "scratch"
     (root / "run/guards").mkdir(parents=True)
@@ -142,35 +156,25 @@ def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):
         "scope": {"events_delta": {"oom": 0, "oom_kill": 0}},
         "resource_usage": {"wall_seconds": 1.0, "memory_peak_bytes": 1024},
     }
-    for name in ("formal_panel", "evaluation"):
+    for name in ("formal_panel",):
         manifest = root / f"run/guards/{name}.json"
         manifest.write_text(json.dumps(guard), encoding="utf-8")
         (root / f"run/guards/{name}.manifest_path").write_text(
             str(manifest), encoding="utf-8"
         )
-    evaluation = root / "evaluation"
-    evaluation.mkdir()
-    (evaluation / "EVALUATION_RESULT.json").write_text(
-        json.dumps(
-            {
-                "status": "success",
-                "run_kind": "canary",
-                "start": "2026-04-01",
-                "end": "2026-04-01",
-                "factor_count": 495,
-                "min_names": 30,
-                "outputs": {
-                    "daily_ic": str(evaluation / "daily_ic.parquet"),
-                    "period_summary": str(evaluation / "period_summary.parquet"),
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
     block = root / "output/panel_win0930_0935/factor_blocks/date=2026-04-01"
     block.mkdir(parents=True)
     (block / "manifest.json").write_text(
-        json.dumps({"metadata": {"factor_count": 495}}), encoding="utf-8"
+        json.dumps(
+            {
+                "metadata": {
+                    "factor_count": 495,
+                    "registry_hash": registry.registry_hash,
+                    "blocks": [{"factor_ids": list(registry.factor_ids)}],
+                }
+            }
+        ),
+        encoding="utf-8",
     )
     shards = root / "output/panel_win0930_0935/shards"
     shards.mkdir(parents=True)
@@ -178,8 +182,21 @@ def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):
         json.dumps(
             {
                 "status": "success",
-                "formal_columns": [f"factor_{index:03d}" for index in range(495)],
+                "formal_columns": list(registry.factor_ids),
                 "factor_block_manifest": str(block / "manifest.json"),
+                "registry_hash": registry.registry_hash,
+                "candidate_gate_config_hash": "1" * 64,
+                "frozen_gate_bundle_hash": FROZEN_GATE_BUNDLE_HASH,
+                "pair_candidate_window_seconds": 3.0,
+                "pair_candidate_window_events": None,
+                "quantity_gate_fraction": 0.10,
+                "limit_price_gate_ticks": None,
+                "response_lookback_seconds": 1.0,
+                "quantity_gate_rejected_count": 123,
+                "multi_window_execution": {
+                    "consumer_order": ["formal_panel_win0930_0935"],
+                    "query_data_time_upper_bound": "2026-04-01 09:35:00",
+                },
                 "train_artifact_mode": "sufficient",
                 "pair_scoring_mode": "stream",
                 "event_replay_mode": "fused",
@@ -216,6 +233,8 @@ def test_result_builder_only_completes_a_fully_validated_run(tmp_path: Path) -> 
         "total_columns": 495,
     }
     assert all(payload["validations"].values())
+    assert payload["measurement_scope"] == "panel_factor_only"
+    assert "evaluation" not in payload["resource_usage"]
 
 
 def test_result_builder_refuses_missing_heavy_task_lock_without_result(
@@ -257,3 +276,38 @@ def test_result_builder_enforces_six_minute_canary_limit(tmp_path: Path) -> None
             observed_revision=REVISION,
         )
     assert not result.exists()
+
+
+@pytest.mark.parametrize(
+    "field,value,match",
+    [
+        ("quantity_gate_fraction", None, "10% quantity gate"),
+        ("quantity_gate_rejected_count", 0, "did not reject"),
+        ("frozen_gate_bundle_hash", "", "frozen gate bundle"),
+        (
+            "multi_window_execution",
+            {"consumer_order": ["formal_panel_win0930_0935", "label_consumer"]},
+            "panel-only consumer",
+        ),
+    ],
+)
+def test_result_builder_rejects_gate_or_scope_drift(
+    tmp_path: Path, field: str, value: object, match: str
+) -> None:
+    root, scratch = _completed_fixture(tmp_path)
+    telemetry = next((root / "output/panel_win0930_0935/shards").glob("*.json"))
+    payload = json.loads(telemetry.read_text(encoding="utf-8"))
+    payload[field] = value
+    telemetry.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=match):
+        BUILDER.build_result(
+            expected_revision=REVISION,
+            output_root=root,
+            scratch_root=scratch,
+            run_kind="canary",
+            start="2026-04-01",
+            end="2026-04-01",
+            result_json=root / "FORMAL_STUDY_RESULT.json",
+            observed_revision=REVISION,
+        )

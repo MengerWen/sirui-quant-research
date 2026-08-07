@@ -108,7 +108,11 @@ from .formal_proxy_bank import (
     build_formal_proxy_bank,
     build_mechanism_evidence,
 )
-from .algorithm_purpose_factors import build_algorithm_purpose_factors
+from .algorithm_purpose_factors import (
+    SharedRetreatProfile,
+    build_algorithm_purpose_factors,
+    build_shared_retreat_profile,
+)
 from .formal_scoring_workspace import (
     ScoringWorkspace,
     aggregation_cache_key,
@@ -1697,6 +1701,61 @@ class FormalFactorEngine:
             stream_coverage_complete=stream_coverage_complete,
         )
 
+    def _count_proxy_retreat_profile(
+        self,
+        artifacts: SharedArtifacts,
+    ) -> SharedRetreatProfile:
+        """Reuse f10-both's frozen local-best edge without another pair scan."""
+
+        from .formal_pair_reducers import PairReductionResult, PairScoreSignature
+
+        specification = next(
+            (
+                value
+                for value in self.specifications
+                if self._count_proxy_alias_by_specification.get(
+                    value.specification_id
+                )
+                == "f10_repost_both_c"
+            ),
+            None,
+        )
+        if specification is None:
+            raise RuntimeError("count proxy retreat requires f10_repost_both_c")
+        parameters = ScoreParameters.from_mapping(
+            specification.parameters,
+            registered_scale=specification.scale,
+            registered_sequence=specification.sequence,
+            registered_matching=specification.matching,
+            registered_calibration=specification.calibration,
+            registered_logic=specification.logic,
+        )
+        signature = PairScoreSignature.from_parameters(
+            parameters,
+            quantity_component="best_of_cancelled_or_residual",
+            include_price=True,
+        )
+        reduction = getattr(
+            artifacts.pair_candidates,
+            "_pair_reduction_result",
+            None,
+        )
+        if not isinstance(reduction, PairReductionResult):
+            raise RuntimeError(
+                "count proxy retreat requires the shared pair reduction result"
+            )
+        matched_edges = reduction.local_best.get(signature)
+        if matched_edges is None:
+            raise RuntimeError(
+                "count proxy retreat local-best signature was not retained"
+            )
+        return build_shared_retreat_profile(
+            artifacts.lifecycle,
+            matched_edges,
+            c_price=float(parameters.c_price),
+            c_quantity_reduction=float(parameters.c_quantity_reduction),
+        )
+
     def run_stock_day(
         self,
         events: pd.DataFrame,
@@ -2325,6 +2384,7 @@ class FormalFactorEngine:
                 aggregation_context.order_id,
                 proxy_scores,
             )
+            retreat_profile = self._count_proxy_retreat_profile(artifacts)
             purpose_result = workspace.get_or_compute(
                 "purpose_factor_bank",
                 (
@@ -2342,6 +2402,11 @@ class FormalFactorEngine:
                     lifecycle=artifacts.lifecycle,
                     event_prestate=artifacts.event_prestate,
                     market_impacts=artifacts.market_impacts,
+                    retreat_scores=retreat_profile.scores,
+                    retreat_action_timestamps=(
+                        retreat_profile.action_timestamps
+                    ),
+                    retreat_matched_edge_count=retreat_profile.matched_edge_count,
                     tick_size=tick_size,
                 ),
                 phase="proxy_purpose",

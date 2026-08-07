@@ -5124,6 +5124,16 @@ def _write_count_proxy_factor_blocks(
             raise ValueError("stock denominator schema hash differs from panel contract")
         if observed_context not in {None, context_hash}:
             raise ValueError("stock context schema hash differs from panel contract")
+        purpose_telemetry = telemetry.get("purposes")
+        if not isinstance(purpose_telemetry, Mapping):
+            raise ValueError("count proxy stock telemetry is missing purpose telemetry")
+        if (
+            purpose_telemetry.get("retreat_source")
+            != "shared_local_best_response_action_profile"
+        ):
+            raise ValueError(
+                "count proxy factor blocks require the shared local-best retreat profile"
+            )
     block_root = (
         formal_panel_root(root, window_token=window_spec.output_token)
         / "factor_blocks"

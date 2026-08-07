@@ -195,6 +195,10 @@ def test_retained_bytes_reports_dataframe_payload_without_copying():
         "scorer_output",
         "horizon_mask",
         "aggregation",
+        "order_context_matrix",
+        "window_state_vector",
+        "purpose_factor_bank",
+        "formal_proxy_bank",
     }
 
 

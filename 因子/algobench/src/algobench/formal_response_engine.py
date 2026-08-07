@@ -7246,6 +7246,47 @@ def response_action_profile_values(
     return aggressive, max(retreat_price, quantity_reduction), queue
 
 
+def response_retreat_profile_array(
+    *,
+    directed_price_change: object,
+    cancel_remaining_before: object,
+    replacement_submit_qty: object,
+    c_price: float = 1.0,
+    c_quantity_reduction: float = 1.0,
+) -> np.ndarray:
+    """Vectorized retreat component of :func:`response_action_profile_values`."""
+
+    # Reuse the scalar primitive for parameter validation so the array and scalar
+    # APIs reject the same invalid scales.
+    sat(0.0, c=float(c_price))
+    sat(0.0, c=float(c_quantity_reduction))
+    directed = np.asarray(directed_price_change, dtype=np.float64)
+    old_qty = np.asarray(cancel_remaining_before, dtype=np.float64)
+    new_qty = np.asarray(replacement_submit_qty, dtype=np.float64)
+    if directed.shape != old_qty.shape or directed.shape != new_qty.shape:
+        raise ValueError("retreat profile arrays must have identical shapes")
+    retreat_price = np.zeros(directed.shape, dtype=np.float64)
+    finite_directed = np.isfinite(directed)
+    retreat_price[finite_directed] = 1.0 - np.exp(
+        -np.maximum(-directed[finite_directed], 0.0) / float(c_price)
+    )
+    quantity_reduction = np.zeros(directed.shape, dtype=np.float64)
+    valid_quantity = (
+        np.isfinite(old_qty)
+        & (old_qty > 0.0)
+        & np.isfinite(new_qty)
+        & (new_qty >= 0.0)
+    )
+    ratios = np.maximum(
+        old_qty[valid_quantity] - new_qty[valid_quantity],
+        0.0,
+    ) / old_qty[valid_quantity]
+    quantity_reduction[valid_quantity] = 1.0 - np.exp(
+        -ratios / float(c_quantity_reduction)
+    )
+    return np.maximum(retreat_price, quantity_reduction)
+
+
 @dataclass(frozen=True)
 class CausalTriggerIndex:
     """Side-aware impact index supporting linear-time batched latency queries."""

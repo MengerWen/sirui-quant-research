@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
+import pytest
 
 from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -116,6 +117,24 @@ def test_proxy_engine_emits_495_columns_once_and_writes_64_column_blocks(
     assert result.proxy_bank_telemetry["l2_read_count"] == 1
     assert result.proxy_bank_telemetry["event_replay_count"] == 1
     assert result.proxy_bank_telemetry["buy_sell_grouped_sum_passes"] == 1
+    assert (
+        result.proxy_bank_telemetry["purposes"]["retreat_source"]
+        == "shared_local_best_response_action_profile"
+    )
+    assert result.proxy_bank_telemetry["purposes"]["retreat_matched_edge_count"] >= 0
+
+    invalid_telemetry = dict(result.proxy_bank_telemetry)
+    invalid_telemetry["purposes"] = {"retreat_source": "cancel_component_only"}
+    with pytest.raises(ValueError, match="shared local-best retreat profile"):
+        _write_count_proxy_factor_blocks(
+            root=tmp_path,
+            day=DAY,
+            engine=engine,
+            window_spec=engine.config.window_spec,
+            panel=result.row,
+            formal_columns=engine.formal_columns,
+            stock_telemetry=(invalid_telemetry,),
+        )
 
     manifest_path = _write_count_proxy_factor_blocks(
         root=tmp_path,

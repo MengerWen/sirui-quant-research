@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
+import re
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
@@ -91,9 +92,14 @@ class CountProxyRegistry:
     projections: tuple[str, ...]
     scorers: tuple[str, ...]
     diagnostics: tuple[str, ...]
+    consensus: tuple[str, ...]
     contexts: tuple[str, ...]
     window_states: tuple[str, ...]
     purposes: tuple[str, ...]
+    consensus_factor_ids: tuple[str, ...]
+    context_factor_ids: tuple[str, ...]
+    window_state_factor_ids: tuple[str, ...]
+    purpose_factor_ids: tuple[str, ...]
     source_records: Mapping[str, str]
     diagnostic_source_records: Mapping[str, str]
     formal_factor_ids: tuple[str, ...]
@@ -137,10 +143,18 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     )
     scorers = tuple(source_records)
     diagnostics = tuple(diagnostic_sources)
-    contexts = _definition_ids(raw.get("contexts"), "contexts")
-    states = _definition_ids(raw.get("window_states"), "window_states")
-    purposes = _definition_ids(raw.get("purposes"), "purposes")
-    consensus = _string_tuple(raw.get("consensus"), "consensus")
+    consensus, consensus_factor_ids = _numbered_definitions(
+        raw.get("consensus"), "consensus", start=54, layer="L2"
+    )
+    contexts, context_factor_ids = _numbered_definitions(
+        raw.get("contexts"), "contexts", start=58, layer="L3"
+    )
+    states, state_factor_ids = _numbered_definitions(
+        raw.get("window_states"), "window_states", start=86, layer="L4"
+    )
+    purposes, purpose_factor_ids = _numbered_definitions(
+        raw.get("purposes"), "purposes", start=98, layer="L5"
+    )
     if len(scorers) != 50 or len(diagnostics) != 5:
         raise ValueError("count proxy source inventory must be 50 formal + 5 diagnostic")
     if len(contexts) != 28 or len(states) != 12 or len(purposes) != 36:
@@ -170,55 +184,76 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     suffix = f"__den_all_orders__{window}"
     manifest: list[dict[str, object]] = []
     for scorer in scorers:
+        source_record_id = source_records[scorer]
+        source_record = record_by_id[source_record_id]
+        source_factor_id = _annotated_source_factor_id(
+            scorer, str(source_record["base_factor_id"])
+        )
         for projection in projections:
             manifest.append(
                 {
-                    "factor_id": f"{scorer}__side_{projection}{suffix}",
+                    "factor_id": f"{source_factor_id}__side_{projection}{suffix}",
                     "kind": "base_scorer_projection",
+                    "layer": "L1",
+                    "logical_factor_id": str(source_record["base_factor_id"]),
                     "source_scorer": scorer,
+                    "source_record_id": source_record_id,
+                    "source_specification_id": str(source_record["specification_id"]),
                     "projection": projection,
                     "denominator": denominator,
                 }
             )
-    for factor_id in consensus:
+    for component_id, numbered_id in zip(
+        consensus, consensus_factor_ids, strict=True
+    ):
         manifest.append(
             {
-                "factor_id": f"{factor_id}{suffix}",
+                "factor_id": f"{numbered_id}{suffix}",
                 "kind": "continuous_consensus",
+                "layer": "L2",
+                "logical_factor_id": numbered_id,
+                "component_id": component_id,
                 "source_scorer": "L/P/C/R",
                 "projection": "total",
                 "denominator": denominator,
             }
         )
-    for context_id in contexts:
+    for context_id, numbered_id in zip(contexts, context_factor_ids, strict=True):
         for projection in projections:
             manifest.append(
                 {
-                    "factor_id": f"algo_union__ctx_{context_id}__side_{projection}{suffix}",
+                    "factor_id": f"{numbered_id}__side_{projection}{suffix}",
                     "kind": "order_context_interaction",
+                    "layer": "L3",
+                    "logical_factor_id": numbered_id,
                     "source_scorer": "algo_union",
                     "context": context_id,
                     "projection": projection,
                     "denominator": denominator,
                 }
             )
-    for state_id in states:
+    for state_id, numbered_id in zip(states, state_factor_ids, strict=True):
         for projection in projections:
             manifest.append(
                 {
-                    "factor_id": f"algo_union__state_{state_id}__side_{projection}{suffix}",
+                    "factor_id": f"{numbered_id}__side_{projection}{suffix}",
                     "kind": "window_state_interaction",
+                    "layer": "L4",
+                    "logical_factor_id": numbered_id,
                     "source_scorer": "algo_union",
                     "context": state_id,
                     "projection": projection,
                     "denominator": denominator,
                 }
             )
-    for purpose_id in purposes:
+    for purpose_id, numbered_id in zip(purposes, purpose_factor_ids, strict=True):
         manifest.append(
             {
-                "factor_id": f"{purpose_id}{suffix}",
+                "factor_id": f"{numbered_id}{suffix}",
                 "kind": "algorithm_purpose",
+                "layer": "L5",
+                "logical_factor_id": numbered_id,
+                "component_id": purpose_id,
                 "source_scorer": "algo_union_and_mechanism_families",
                 "projection": "purpose_specific",
                 "denominator": denominator,
@@ -226,11 +261,20 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         )
     formal_count = len(manifest)
     for diagnostic in diagnostics:
+        source_record_id = diagnostic_sources[diagnostic]
+        source_record = record_by_id[source_record_id]
+        source_factor_id = _annotated_source_factor_id(
+            diagnostic, str(source_record["base_factor_id"])
+        )
         manifest.append(
             {
-                "factor_id": f"diag_{diagnostic}{suffix}",
+                "factor_id": f"{source_factor_id}__status_diagnostic{suffix}",
                 "kind": "market_behavior_diagnostic",
+                "layer": "L1_diagnostic",
+                "logical_factor_id": str(source_record["base_factor_id"]),
                 "source_scorer": diagnostic,
+                "source_record_id": source_record_id,
+                "source_specification_id": str(source_record["specification_id"]),
                 "projection": "total",
                 "denominator": denominator,
             }
@@ -259,9 +303,14 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         projections=projections,
         scorers=scorers,
         diagnostics=diagnostics,
+        consensus=consensus,
         contexts=contexts,
         window_states=states,
         purposes=purposes,
+        consensus_factor_ids=consensus_factor_ids,
+        context_factor_ids=context_factor_ids,
+        window_state_factor_ids=state_factor_ids,
+        purpose_factor_ids=purpose_factor_ids,
         source_records=MappingProxyType(dict(source_records)),
         diagnostic_source_records=MappingProxyType(dict(diagnostic_sources)),
         formal_factor_ids=factor_ids[:formal_count],
@@ -513,6 +562,56 @@ def _definition_ids(value: object, label: str) -> tuple[str, ...]:
     if not ids or len(ids) != len(set(ids)):
         raise ValueError(f"{label} ids must be unique")
     return ids
+
+
+def _numbered_definitions(
+    value: object,
+    label: str,
+    *,
+    start: int,
+    layer: str,
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        raise ValueError(f"{label} must be a list")
+    component_ids: list[str] = []
+    factor_ids: list[str] = []
+    for offset, item in enumerate(value):
+        if not isinstance(item, Mapping):
+            raise ValueError(f"{label} entries must be mappings")
+        component_ids.append(_required_string(item, "id"))
+        factor_id = _required_string(item, "factor_id")
+        match = re.fullmatch(r"f(\d+)_([a-z0-9_]+)", factor_id)
+        if match is None or int(match.group(1)) != start + offset:
+            raise ValueError(
+                f"{label} factor ids must be contiguous from f{start}"
+            )
+        if _required_string(item, "layer") != layer:
+            raise ValueError(f"{label} entries must belong to {layer}")
+        factor_ids.append(factor_id)
+    ids = tuple(component_ids)
+    numbered = tuple(factor_ids)
+    if (
+        not ids
+        or len(ids) != len(set(ids))
+        or len(numbered) != len(set(numbered))
+    ):
+        raise ValueError(f"{label} ids must be unique")
+    return ids, numbered
+
+
+def _annotated_source_factor_id(alias: str, base_factor_id: str) -> str:
+    alias_text = str(alias).strip()
+    base = str(base_factor_id).strip()
+    match = re.fullmatch(r"(?:f|c)(\d{2})_(.+)", alias_text)
+    if not alias_text or not base or match is None:
+        raise ValueError(f"invalid count proxy source alias: {alias_text!r}")
+    expected_number = int(match.group(1))
+    base_match = re.fullmatch(r"(?:f|ctrl)(\d{2})", base)
+    if base_match is None or int(base_match.group(1)) != expected_number:
+        raise ValueError(
+            f"source alias {alias_text!r} differs from original factor {base!r}"
+        )
+    return f"{base}_{match.group(2)}"
 
 
 def _load(path: Path, *, seen: frozenset[Path]) -> dict[str, object]:

@@ -10,6 +10,7 @@ import pytest
 from algobench.algorithm_purpose_factors import (
     PURPOSE_FACTOR_IDS,
     _cancel_price_association,
+    build_shared_retreat_profile,
     build_algorithm_purpose_factors,
 )
 from algobench.formal_aggregation import AggregationContext
@@ -22,6 +23,10 @@ from algobench.formal_contexts import (
 from algobench.formal_impacts import MARKET_IMPACT_STRENGTH_COLUMNS
 from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.formal_proxy_bank import build_mechanism_evidence
+from algobench.formal_response_engine import (
+    response_action_profile_values,
+    response_retreat_profile_array,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -226,5 +231,114 @@ def test_cancel_price_association_preserves_scalar_window_semantics() -> None:
         values,
         np.array([math.tanh(1.5), 0.0, 0.0, 0.0, 0.0]),
     )
-    assert coverage.tolist() == [True, False, False, False, False]
+    assert coverage.tolist() == [True, True, False, False, False]
     assert truncated.tolist() == [False, False, False, True, True]
+
+
+def test_cancel_price_association_anchors_the_exact_cancel_sequence() -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [7],
+            "first_cancel_seq": [11],
+            "first_cancel_ts": pd.to_datetime([f"{DAY} 09:30:00.100"]),
+        }
+    )
+    events = pd.DataFrame(
+        {
+            "event_pos": [0, 1, 2],
+            "seq": [10, 11, 12],
+            "ts": pd.to_datetime(
+                [
+                    f"{DAY} 09:30:00.100",
+                    f"{DAY} 09:30:00.100",
+                    f"{DAY} 09:30:00.350",
+                ]
+            ),
+            "event_leg": ["trade", "cancel", "order"],
+            "action_order_id": [0, 7, 8],
+            "microprice_tick_pre": [90.0, 100.0, 101.0],
+            "spread_ticks_pre": [2.0, 2.0, 2.0],
+        }
+    )
+
+    values, coverage, truncated = _cancel_price_association(
+        lifecycle,
+        events,
+        tick_size=1.0,
+    )
+
+    assert values[0] == pytest.approx(math.tanh(0.5))
+    assert coverage.tolist() == [True]
+    assert truncated.tolist() == [False]
+
+
+def test_shared_retreat_profile_reuses_local_best_edge_and_replace_first_anchor() -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [1, 2],
+            "first_cancel_ts": pd.to_datetime(
+                [f"{DAY} 09:30:01.000", f"{DAY} 09:30:02.000"]
+            ),
+        }
+    )
+    matched = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 1],
+            "cancel_seq": [10, 12],
+            "cancel_ts": pd.to_datetime(
+                [f"{DAY} 09:30:01.000", f"{DAY} 09:30:01.200"]
+            ),
+            "replacement_order_id": [11, 12],
+            "replacement_submit_seq": [9, 13],
+            "replacement_submit_ts": pd.to_datetime(
+                [f"{DAY} 09:30:00.900", f"{DAY} 09:30:01.300"]
+            ),
+            "directed_price_change_ticks": [-2.0, -0.5],
+            "cancel_remaining_before": [100.0, 100.0],
+            "replacement_submit_qty": [100.0, 0.0],
+        }
+    )
+
+    profile = build_shared_retreat_profile(
+        lifecycle,
+        matched,
+        c_price=1.0,
+        c_quantity_reduction=1.0,
+    )
+
+    expected = 1.0 - math.exp(-2.0)
+    assert profile.scores.loc[1] == pytest.approx(expected)
+    assert profile.scores.loc[2] == 0.0
+    assert profile.action_timestamps.loc[1] == pd.Timestamp(
+        f"{DAY} 09:30:00.900"
+    )
+    assert profile.action_timestamps.loc[2] == pd.Timestamp(
+        f"{DAY} 09:30:02.000"
+    )
+    assert profile.matched_edge_count == 2
+
+
+def test_vectorized_retreat_profile_matches_shared_scalar_semantics() -> None:
+    directed = np.array([-2.0, 1.0, np.nan, -0.5])
+    old_qty = np.array([100.0, 100.0, 0.0, np.nan])
+    new_qty = np.array([100.0, 25.0, 0.0, 0.0])
+    observed = response_retreat_profile_array(
+        directed_price_change=directed,
+        cancel_remaining_before=old_qty,
+        replacement_submit_qty=new_qty,
+        c_price=2.0,
+        c_quantity_reduction=0.5,
+    )
+    expected = np.array(
+        [
+            response_action_profile_values(
+                directed_price_change=float(price),
+                cancel_remaining_before=float(old),
+                replacement_submit_qty=float(new),
+                c_price=2.0,
+                c_quantity_reduction=0.5,
+            )[1]
+            for price, old, new in zip(directed, old_qty, new_qty, strict=True)
+        ]
+    )
+    np.testing.assert_allclose(observed, expected, rtol=0.0, atol=0.0)

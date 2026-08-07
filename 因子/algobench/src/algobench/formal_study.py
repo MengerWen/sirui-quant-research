@@ -47,6 +47,7 @@ ALLOWED_EVALUATION_SCOPES = frozenset(
     }
 )
 OPEN5M_HISTORY_STUDY_ID = "formal_logic_intraday_open5m_2025_2026h1_v1"
+OPEN5M_COUNT_PROXY_STUDY_ID = "formal_logic_intraday_open5m_count_proxy_v2"
 OPEN5M_HISTORY_START = "2025-01-02"
 OPEN5M_HISTORY_END = "2026-06-30"
 OPEN5M_HISTORY_EXCLUDED_DATES = (
@@ -195,7 +196,11 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     if raw.get("schema_version") != STUDY_SCHEMA_VERSION:
         raise ValueError("unsupported formal study schema_version")
     study_id = _text(raw, "study_id")
-    is_open5m_history = study_id == OPEN5M_HISTORY_STUDY_ID
+    is_open5m_count_proxy = study_id == OPEN5M_COUNT_PROXY_STUDY_ID
+    is_open5m_history = study_id in {
+        OPEN5M_HISTORY_STUDY_ID,
+        OPEN5M_COUNT_PROXY_STUDY_ID,
+    }
     calibration = _phase(raw.get("calibration"), expected_phase="calibration")
     evaluation = _phase(raw.get("evaluation"), expected_phase="evaluation")
     if (calibration.start, calibration.end) != ("2026-03-23", "2026-03-27"):
@@ -350,7 +355,9 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     if not isinstance(resources, Mapping):
         raise ValueError("formal study resources must be a mapping")
     expected_resources = (
-        OPEN5M_RESOURCE_VALUES
+        EXPECTED_RESOURCE_VALUES
+        if is_open5m_count_proxy
+        else OPEN5M_RESOURCE_VALUES
         if is_open5m_history
         else EXPECTED_RESOURCE_VALUES
     )
@@ -365,16 +372,24 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
     }:
         expected_scope = {
             "reason": (
-                "versioned_open5m_history_2025_2026h1"
+                "count_proxy_v2_panel_and_fixed_candidate_policy"
+                if is_open5m_count_proxy
+                else "versioned_open5m_history_2025_2026h1"
                 if is_open5m_history
                 else "scope_narrowed_to_intraday_only_without_interrupting_calibration"
             ),
             "calibration_execution_scope": (
-                "open5m_recalibration_required"
+                "inherited_open5m_frozen_parameters"
+                if is_open5m_count_proxy
+                else "open5m_recalibration_required"
                 if is_open5m_history
                 else "dual_window_already_in_progress"
             ),
-            "formal_result_scope": "intraday_only",
+            "formal_result_scope": (
+                "intraday_count_proxy_only"
+                if is_open5m_count_proxy
+                else "intraday_only"
+            ),
             "source_window_id": "open5m_v1" if is_open5m_history else "open3m_v1",
             "source_window_token": (
                 "win_0930_0935" if is_open5m_history else "win_0930_0933"

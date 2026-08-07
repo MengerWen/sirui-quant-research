@@ -21,6 +21,9 @@ CONFIG = "因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml"
 EVALUATION_CONFIG = (
     "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 )
+STUDY_CONFIG = (
+    "因子/algobench/configs/formal_logic_intraday_open5m_count_proxy_v2.yaml"
+)
 REGISTRY = "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
 FROZEN_PARAMETERS = (
     "/home/wenjie/hdd-store/outputs/sirui/open5m-frozen/"
@@ -66,6 +69,7 @@ def render_launcher(
         "result": str(result),
         "config": CONFIG,
         "evaluation_config": EVALUATION_CONFIG,
+        "study_config": STUDY_CONFIG,
         "registry": REGISTRY,
         "frozen_parameters": FROZEN_PARAMETERS,
         "frozen_parameters_sha256": FROZEN_PARAMETERS_SHA256,
@@ -86,6 +90,7 @@ END_DATE={quoted['end']}
 RESULT_JSON={quoted['result']}
 FORMAL_CONFIG={quoted['config']}
 EVALUATION_CONFIG={quoted['evaluation_config']}
+STUDY_CONFIG={quoted['study_config']}
 PROXY_REGISTRY={quoted['registry']}
 FROZEN_PARAMETERS={quoted['frozen_parameters']}
 FROZEN_PARAMETERS_SHA256={quoted['frozen_parameters_sha256']}
@@ -109,6 +114,7 @@ bash scripts/run_open5m_count_proxy_bank_server_task.sh \\
   --run-kind "$RUN_KIND" \\
   --start "$START_DATE" \\
   --end "$END_DATE" \\
+  --study-config "$STUDY_CONFIG" \\
   --frozen-parameters "$FROZEN_PARAMETERS" \\
   --frozen-parameters-sha256 "$FROZEN_PARAMETERS_SHA256"
 

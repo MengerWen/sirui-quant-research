@@ -1080,3 +1080,35 @@ def test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels(
         match="frozen calibration replay requires|pending_calibration",
     ):
         module.main(arguments)
+
+
+def test_count_proxy_cli_rejects_missing_study_config() -> None:
+    module = _load_module()
+    with pytest.raises(ValueError, match="count proxy registry requires --study-config"):
+        module.main(
+            [
+                "--registry",
+                str(
+                    REPO_ROOT
+                    / "PLAN"
+                    / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+                ),
+                "--evaluation-config",
+                str(
+                    REPO_ROOT
+                    / "因子"
+                    / "algobench"
+                    / "configs"
+                    / "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+                ),
+                "--evaluation-id",
+                "intraday_open5m_vwap0944_0945_v1",
+                "--phase",
+                "evaluation",
+                "--start",
+                "2026-04-01",
+                "--end",
+                "2026-04-01",
+                "--no-build-labels",
+            ]
+        )

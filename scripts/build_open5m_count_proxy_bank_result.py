@@ -10,11 +10,24 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 from typing import Mapping
 from uuid import uuid4
 
 
-SCHEMA_VERSION = "open5m-count-proxy-study-result-v2"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ALGOBENCH_SRC = REPO_ROOT / "因子" / "algobench" / "src"
+if str(ALGOBENCH_SRC) not in sys.path:
+    sys.path.insert(0, str(ALGOBENCH_SRC))
+
+from algobench.formal_preregister_loader import load_count_proxy_registry
+
+
+SCHEMA_VERSION = "open5m-count-proxy-study-result-v3"
+DEFAULT_REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+DEFAULT_FROZEN_GATE_BUNDLE_HASH = (
+    "809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004"
+)
 RUN_PERIODS = {
     "canary": ("2026-04-01", "2026-04-01"),
     "q2": ("2026-04-01", "2026-06-30"),
@@ -33,6 +46,8 @@ def build_result(
     end: str,
     result_json: str | Path,
     observed_revision: str | None = None,
+    registry_path: str | Path = DEFAULT_REGISTRY,
+    expected_frozen_gate_bundle_hash: str = DEFAULT_FROZEN_GATE_BUNDLE_HASH,
 ) -> Path:
     if not re.fullmatch(r"[0-9a-f]{40}", expected_revision):
         raise ValueError("expected_revision must be a full lowercase Git SHA")
@@ -46,10 +61,22 @@ def build_result(
     revision = observed_revision or _git_revision()
     if revision != expected_revision:
         raise ValueError("business revision differs from the expected revision")
+    registry = load_count_proxy_registry(registry_path)
+    expected_gate_hash = str(expected_frozen_gate_bundle_hash).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_gate_hash):
+        raise ValueError("expected frozen gate bundle hash must be SHA-256")
+    panel_only = run_kind == "canary"
 
     formal_guard = _read_guard(root / "run/guards/formal_panel.manifest_path")
-    evaluation_guard = _read_guard(root / "run/guards/evaluation.manifest_path")
-    for name, guard in (("formal", formal_guard), ("evaluation", evaluation_guard)):
+    evaluation_guard = (
+        None
+        if panel_only
+        else _read_guard(root / "run/guards/evaluation.manifest_path")
+    )
+    guards = [("formal", formal_guard)]
+    if evaluation_guard is not None:
+        guards.append(("evaluation", evaluation_guard))
+    for name, guard in guards:
         if int(guard.get("exit_code", -1)) != 0:
             raise ValueError(f"{name} guard did not exit successfully")
         watchdog = guard.get("watchdog", {})
@@ -65,19 +92,24 @@ def build_result(
             raise ValueError(f"{name} guard observed an OOM event")
 
     evaluation_path = root / "evaluation/EVALUATION_RESULT.json"
-    evaluation = _read_json(evaluation_path)
-    if evaluation.get("status") != "success":
-        raise ValueError("evaluation result is incomplete")
-    expected_evaluation = {
-        "run_kind": run_kind,
-        "start": start,
-        "end": end,
-        "factor_count": 495,
-        "min_names": 30,
-    }
-    for key, value in expected_evaluation.items():
-        if evaluation.get(key) != value:
-            raise ValueError(f"evaluation result differs at {key}")
+    evaluation: dict[str, object] | None = None
+    if panel_only:
+        if evaluation_path.exists() or (root / "evaluation").exists():
+            raise ValueError("panel-only canary may not create evaluation outputs")
+    else:
+        evaluation = _read_json(evaluation_path)
+        if evaluation.get("status") != "success":
+            raise ValueError("evaluation result is incomplete")
+        expected_evaluation = {
+            "run_kind": run_kind,
+            "start": start,
+            "end": end,
+            "factor_count": 495,
+            "min_names": 30,
+        }
+        for key, value in expected_evaluation.items():
+            if evaluation.get(key) != value:
+                raise ValueError(f"evaluation result differs at {key}")
 
     telemetry_paths = sorted(
         (root / "output/panel_win0930_0935/shards").glob(
@@ -101,18 +133,63 @@ def build_result(
         if payload.get("status") != "success":
             raise ValueError(f"panel day is incomplete: {day}")
         columns = payload.get("formal_columns")
-        if not isinstance(columns, list) or len(columns) != 495 or len(set(columns)) != 495:
+        if columns != list(registry.factor_ids):
             raise ValueError(f"panel factor inventory mismatch: {day}")
+        if payload.get("registry_hash") != registry.registry_hash:
+            raise ValueError(f"panel registry hash mismatch: {day}")
+        if payload.get("quantity_gate_fraction") != 0.10:
+            raise ValueError(f"panel does not bind the exact 10% quantity gate: {day}")
+        if payload.get("limit_price_gate_ticks") is not None:
+            raise ValueError(f"panel unexpectedly applies an ordinary price hard gate: {day}")
+        if (
+            payload.get("pair_candidate_window_seconds") != 3.0
+            or payload.get("pair_candidate_window_events") is not None
+            or payload.get("response_lookback_seconds") != 1.0
+        ):
+            raise ValueError(f"panel candidate horizon contract mismatch: {day}")
+        if payload.get("frozen_gate_bundle_hash") != expected_gate_hash:
+            raise ValueError(f"panel frozen gate bundle hash mismatch: {day}")
+        if panel_only:
+            execution = payload.get("multi_window_execution")
+            consumers = (
+                execution.get("consumer_order")
+                if isinstance(execution, Mapping)
+                else None
+            )
+            if consumers != ["formal_panel_win0930_0935"]:
+                raise ValueError(f"panel-only consumer contract mismatch: {day}")
+            if execution.get("query_data_time_upper_bound") != f"{day} 09:35:00":
+                raise ValueError(f"panel-only query cutoff mismatch: {day}")
         block_manifest = Path(str(payload.get("factor_block_manifest", "")))
         if not block_manifest.is_file():
             raise ValueError(f"factor block manifest is missing: {day}")
         block = _read_json(block_manifest)
-        if block.get("metadata", {}).get("factor_count") != 495:
+        metadata = block.get("metadata", {})
+        if not isinstance(metadata, Mapping) or metadata.get("factor_count") != 495:
             raise ValueError(f"factor block count mismatch: {day}")
+        if metadata.get("registry_hash") != registry.registry_hash:
+            raise ValueError(f"factor block registry hash mismatch: {day}")
+        block_rows = metadata.get("blocks")
+        if not isinstance(block_rows, list):
+            raise ValueError(f"factor block inventory is missing: {day}")
+        block_factor_ids = [
+            str(factor_id)
+            for row in block_rows
+            if isinstance(row, Mapping)
+            for factor_id in row.get("factor_ids", ())
+        ]
+        if block_factor_ids != list(registry.factor_ids):
+            raise ValueError(f"factor block ids mismatch: {day}")
         panel_days.append(day)
         panel_telemetry.append(payload)
     if not panel_days:
         raise ValueError("no panel days fall inside the requested interval")
+    quantity_rejected = sum(
+        int(payload.get("quantity_gate_rejected_count", 0))
+        for payload in panel_telemetry
+    )
+    if quantity_rejected <= 0:
+        raise ValueError("10% quantity gate did not reject any enumerated pair")
 
     forbidden = (
         root / "output/pair_candidates",
@@ -125,7 +202,11 @@ def build_result(
     )
     now_epoch = datetime.now(timezone.utc).timestamp()
     formal_resource = _resource_usage(formal_guard)
-    evaluation_resource = _resource_usage(evaluation_guard)
+    evaluation_resource = (
+        _resource_usage(evaluation_guard)
+        if evaluation_guard is not None
+        else None
+    )
     formal_wall_seconds = float(formal_resource.get("wall_seconds", float("inf")))
     if run_kind == "canary" and formal_wall_seconds > 360.0:
         raise ValueError(
@@ -138,6 +219,9 @@ def build_result(
     payload = {
         "schema_version": SCHEMA_VERSION,
         "status": "complete",
+        "measurement_scope": (
+            "panel_factor_only" if panel_only else "panel_and_evaluation"
+        ),
         "revision": revision,
         "run_kind": run_kind,
         "start": start,
@@ -151,14 +235,26 @@ def build_result(
         },
         "resource_usage": {
             "formal_panel": formal_resource,
-            "evaluation": evaluation_resource,
+            **(
+                {"evaluation": evaluation_resource}
+                if evaluation_resource is not None
+                else {}
+            ),
         },
         "outputs": {
             "panel_day_count": len(panel_days),
             "panel_days": panel_days,
-            "evaluation_result": str(evaluation_path),
-            "daily_ic": evaluation.get("outputs", {}).get("daily_ic"),
-            "period_summary": evaluation.get("outputs", {}).get("period_summary"),
+            **(
+                {
+                    "evaluation_result": str(evaluation_path),
+                    "daily_ic": evaluation.get("outputs", {}).get("daily_ic"),
+                    "period_summary": evaluation.get("outputs", {}).get(
+                        "period_summary"
+                    ),
+                }
+                if evaluation is not None
+                else {}
+            ),
             "scratch_root": str(scratch),
         },
         "validations": {
@@ -166,11 +262,19 @@ def build_result(
             "date_contract_matches": True,
             "factor_contract_matches": True,
             "formal_guard_success": True,
-            "evaluation_guard_success": True,
+            "evaluation_guard_success": (
+                evaluation_guard is not None if not panel_only else True
+            ),
             "watchdogs_clear": True,
             "oom_events_clear": True,
             "forbidden_pair_artifacts_absent": True,
-            "evaluation_complete": True,
+            "evaluation_complete": evaluation is not None if not panel_only else True,
+            "registry_hash_matches": True,
+            "factor_ids_match_registry": True,
+            "fixed_10pct_quantity_gate_bound": True,
+            "quantity_gate_observed_rejecting_pairs": quantity_rejected > 0,
+            "frozen_gate_bundle_hash_matches": True,
+            "panel_only_consumer_scope": True if panel_only else None,
             "single_day_formal_panel_under_360_seconds": (
                 formal_wall_seconds <= 360.0 if run_kind == "canary" else True
             ),
@@ -190,12 +294,21 @@ def build_result(
                 formal_wall_seconds if run_kind == "canary" else None
             ),
             "single_day_required_limit_seconds": 360.0,
+            "quantity_gate_rejected_count": quantity_rejected,
         },
         "execution_observability": {
             "formal_guard_manifest": formal_guard.get("manifest_path"),
-            "evaluation_guard_manifest": evaluation_guard.get("manifest_path"),
             "formal_log": str(root / "run/logs/formal_panel.log"),
-            "evaluation_log": str(root / "run/logs/evaluation.log"),
+            **(
+                {
+                    "evaluation_guard_manifest": evaluation_guard.get(
+                        "manifest_path"
+                    ),
+                    "evaluation_log": str(root / "run/logs/evaluation.log"),
+                }
+                if evaluation_guard is not None
+                else {}
+            ),
             "panel_telemetry": [str(path) for path in telemetry_paths],
         },
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -283,6 +396,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--run-kind", choices=tuple(RUN_PERIODS), required=True)
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True)
+    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument(
+        "--expected-frozen-gate-bundle-hash",
+        default=DEFAULT_FROZEN_GATE_BUNDLE_HASH,
+    )
     parser.add_argument("--result-json", type=Path, required=True)
     return parser.parse_args()
 
@@ -297,6 +415,10 @@ def main() -> int:
         start=args.start,
         end=args.end,
         result_json=args.result_json,
+        registry_path=args.registry,
+        expected_frozen_gate_bundle_hash=(
+            args.expected_frozen_gate_bundle_hash
+        ),
     )
     print(json.dumps({"status": "complete", "result_json": str(result)}))
     return 0
