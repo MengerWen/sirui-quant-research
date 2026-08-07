@@ -129,7 +129,7 @@ def test_full_market_order_sql_is_one_exact_day_and_backticked() -> None:
     assert "code =" not in sql
     assert "code IN" not in sql
     assert "SELECT *" not in sql
-    assert "ORDER BY code, data_time, channel_no, seq" in sql
+    assert "ORDER BY code, channel_no, seq" in sql
 
 
 def test_priority_codes_generate_one_safe_ordering_expression() -> None:
@@ -146,7 +146,7 @@ def test_priority_codes_generate_one_safe_ordering_expression() -> None:
     assert sql.count(";") == 1
     assert (
         "ORDER BY CASE WHEN code IN ('000001', '000003') THEN 0 ELSE 1 END, "
-        "code, data_time, channel_no, seq"
+        "code, channel_no, seq"
     ) in sql
 
 

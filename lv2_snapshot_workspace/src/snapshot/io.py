@@ -319,18 +319,14 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
         else:
             quoted = ", ".join(f"'{code}'" for code in spec.codes)
             clauses.append(f"code IN ({quoted})")
-    # With one exact date, this is the remaining physical DUPLICATE KEY
-    # prefix on all three L2 tables.  Matching it lets Doris merge its 32
-    # code buckets without a second within-code sort.  Consumers establish
-    # canonical channel/sequence event order after the three tables merge.
-    order_by = "code, data_time, channel_no, seq"
+    order_by = "code, channel_no, seq"
     if spec.priority_codes:
         quoted_priority = ", ".join(
             f"'{code}'" for code in spec.priority_codes
         )
         order_by = (
             f"CASE WHEN code IN ({quoted_priority}) THEN 0 ELSE 1 END, "
-            "code, data_time, channel_no, seq"
+            "code, channel_no, seq"
         )
     sql = (
         f"SELECT {', '.join(spec.columns)}\n"
