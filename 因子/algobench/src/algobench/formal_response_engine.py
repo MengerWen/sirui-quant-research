@@ -367,6 +367,52 @@ def _ordered_adaptive_pilot_mask_impl(
     return pilot
 
 
+def _ordered_adaptive_pilot_mask_k_impl(
+    anchors: np.ndarray,
+    upper_bounds: np.ndarray,
+    candidates: np.ndarray,
+    maximum: int,
+) -> np.ndarray:
+    """Select the greatest ``maximum`` upper bounds per ordered anchor."""
+
+    pilot = np.zeros(len(anchors), dtype=np.bool_)
+    limit = max(int(maximum), 1)
+    best_positions = np.full(limit, -1, dtype=np.int64)
+    best_upper = np.full(limit, -math.inf, dtype=np.float64)
+    previous_anchor = np.int64(-1)
+    retained = 0
+    for position in range(len(anchors)):
+        if not candidates[position]:
+            continue
+        anchor = anchors[position]
+        if anchor != previous_anchor:
+            for offset in range(retained):
+                pilot[best_positions[offset]] = True
+            previous_anchor = anchor
+            retained = 0
+            for offset in range(limit):
+                best_positions[offset] = -1
+                best_upper[offset] = -math.inf
+        value = upper_bounds[position]
+        insert_at = retained
+        for offset in range(retained):
+            if value > best_upper[offset]:
+                insert_at = offset
+                break
+        if retained >= limit and insert_at >= limit:
+            continue
+        output_count = min(retained + 1, limit)
+        for offset in range(output_count - 1, insert_at, -1):
+            best_positions[offset] = best_positions[offset - 1]
+            best_upper[offset] = best_upper[offset - 1]
+        best_positions[insert_at] = position
+        best_upper[insert_at] = value
+        retained = output_count
+    for offset in range(retained):
+        pilot[best_positions[offset]] = True
+    return pilot
+
+
 def _adaptive_refined_mask_impl(
     anchors: np.ndarray,
     upper_bounds: np.ndarray,
@@ -407,6 +453,9 @@ if njit is not None:
     _ordered_adaptive_pilot_mask_numba = njit(cache=True)(
         _ordered_adaptive_pilot_mask_impl
     )
+    _ordered_adaptive_pilot_mask_k_numba = njit(cache=True)(
+        _ordered_adaptive_pilot_mask_k_impl
+    )
     _adaptive_refined_mask_numba = njit(cache=True)(
         _adaptive_refined_mask_impl
     )
@@ -417,6 +466,7 @@ else:  # pragma: no cover - optimized server runtime installs Numba.
     _time_weighted_excluding_winners_numba = None
     _response_group_scores_numba = None
     _ordered_adaptive_pilot_mask_numba = None
+    _ordered_adaptive_pilot_mask_k_numba = None
     _adaptive_refined_mask_numba = None
 
 
@@ -3007,6 +3057,7 @@ class ResponseBatchEvaluator:
         enable_edge_pruning: bool = True,
         enable_adaptive_prelookup: bool = False,
         adaptive_prelookup_min_edges: int = 128,
+        adaptive_pilot_edges_per_anchor: int = 4,
     ) -> None:
         mode = str(execution_mode).strip().lower()
         if mode not in RESPONSE_EXECUTION_MODES:
@@ -3023,6 +3074,9 @@ class ResponseBatchEvaluator:
         )
         self.adaptive_prelookup_min_edges = max(
             int(adaptive_prelookup_min_edges), 1
+        )
+        self.adaptive_pilot_edges_per_anchor = max(
+            int(adaptive_pilot_edges_per_anchor), 1
         )
         self.compute_groups = tuple(
             group
@@ -3075,6 +3129,9 @@ class ResponseBatchEvaluator:
             ),
             "response_adaptive_prelookup_min_edges": (
                 self.adaptive_prelookup_min_edges
+            ),
+            "response_adaptive_pilot_edges_per_anchor": (
+                self.adaptive_pilot_edges_per_anchor
             ),
             "response_code": context.code,
             "response_date": context.date,
@@ -4273,10 +4330,19 @@ class ResponseBatchEvaluator:
             candidates = group_initial & valid_anchors
             pilot = np.zeros(initial.shape, dtype=bool)
             if ordered_fast_path:
-                pilot = _ordered_adaptive_pilot_mask_numba(
-                    anchors,
-                    upper,
-                    candidates,
+                pilot = (
+                    _ordered_adaptive_pilot_mask_numba(
+                        anchors,
+                        upper,
+                        candidates,
+                    )
+                    if self.adaptive_pilot_edges_per_anchor == 1
+                    else _ordered_adaptive_pilot_mask_k_numba(
+                        anchors,
+                        upper,
+                        candidates,
+                        self.adaptive_pilot_edges_per_anchor,
+                    )
                 )
                 if np.any(pilot):
                     self._telemetry[
@@ -4303,7 +4369,18 @@ class ResponseBatchEvaluator:
                         True,
                         ordered_anchors[1:] != ordered_anchors[:-1],
                     ]
-                    pilot[ordered[first]] = True
+                    starts = np.flatnonzero(first)
+                    ends = np.r_[starts[1:], len(ordered)]
+                    for start, end in zip(starts, ends, strict=True):
+                        pilot[
+                            ordered[
+                                start : min(
+                                    end,
+                                    start
+                                    + self.adaptive_pilot_edges_per_anchor,
+                                )
+                            ]
+                        ] = True
                     self._telemetry[
                         "response_adaptive_sort_fallback_batches"
                     ] = int(
