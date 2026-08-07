@@ -490,7 +490,9 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         execution_mode="optimized",
         enable_adaptive_prelookup=True,
     )
-    adaptive.evaluate(None, {signature: frame})[identity]
+    adaptive_result = adaptive.evaluate(None, {signature: frame})[
+        identity
+    ]
     baseline = ResponseBatchEvaluator(
         context=context,
         plan=plan,
@@ -512,6 +514,14 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         adaptive.local_best_scores,
         evaluator.local_best_scores,
         equal_nan=True,
+    )
+    assert adaptive_result.source_edge_positions is not None
+    assert len(adaptive_result.edge_score) <= repeated_edge_count
+    np.testing.assert_array_equal(
+        adaptive_result.cancel_order_id,
+        frame.array("cancel_order_id")[
+            adaptive_result.source_edge_positions
+        ],
     )
     consistency = 0.8 * (1.0 - math.exp(-1.0))
     candidates = []
