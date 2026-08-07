@@ -649,6 +649,8 @@ class ResponseScoreBatch:
 class ScoredPairArrays:
     columns: Mapping[str, np.ndarray]
     cancel_anchor_position: np.ndarray | None = None
+    replacement_order_position: np.ndarray | None = None
+    replacement_lifecycle_position: np.ndarray | None = None
 
     @property
     def num_rows(self) -> int:
@@ -671,6 +673,16 @@ class ScoredPairArrays:
                 0
                 if self.cancel_anchor_position is None
                 else self.cancel_anchor_position.nbytes
+            )
+            + (
+                0
+                if self.replacement_order_position is None
+                else self.replacement_order_position.nbytes
+            )
+            + (
+                0
+                if self.replacement_lifecycle_position is None
+                else self.replacement_lifecycle_position.nbytes
             )
         )
 
@@ -4511,6 +4523,7 @@ class ResponseBatchEvaluator:
         cancel_remaining: np.ndarray,
         replacement_quantities: np.ndarray,
         cancel_positions: np.ndarray | None = None,
+        replacement_positions: np.ndarray | None = None,
     ) -> dict[
         ResponseActionProfileSignature,
         tuple[np.ndarray, np.ndarray, np.ndarray],
@@ -4526,8 +4539,10 @@ class ResponseBatchEvaluator:
             if cancel_positions is None
             else np.asarray(cancel_positions, dtype=np.int64)
         )
-        replacement_positions = self.context.order_prestate.positions(
-            replacement_ids
+        replacement_positions = (
+            self.context.order_prestate.positions(replacement_ids)
+            if replacement_positions is None
+            else np.asarray(replacement_positions, dtype=np.int64)
         )
         old_ahead = np.full(edge_count, np.nan, dtype=np.float64)
         new_ahead = np.full(edge_count, np.nan, dtype=np.float64)
@@ -4663,6 +4678,7 @@ class ResponseBatchEvaluator:
         abs_delta_t: np.ndarray,
         anchors: np.ndarray,
         cancel_anchor_positions: np.ndarray,
+        replacement_lifecycle_positions: np.ndarray | None = None,
     ) -> Mapping[ResponseComputeGroup, ResponseScoreBatch]:
         """Reduce an adaptively pruned lookup without full-edge outputs.
 
@@ -4681,7 +4697,14 @@ class ResponseBatchEvaluator:
         lifecycle = self.context.lifecycle
         available = (
             (lifecycle.positions(cancel_ids) >= 0)
-            & (lifecycle.positions(replacement_ids) >= 0)
+            & (
+                lifecycle.positions(replacement_ids) >= 0
+                if replacement_lifecycle_positions is None
+                else np.asarray(
+                    replacement_lifecycle_positions, dtype=np.int64
+                )
+                >= 0
+            )
             & np.isfinite(link_scores)
         )
         self._telemetry["response_edges_seen"] = int(
@@ -4974,6 +4997,7 @@ class ResponseBatchEvaluator:
         selected: np.ndarray,
         candidate_state: ResponseCandidateState,
         cancel_anchor_positions: np.ndarray | None = None,
+        replacement_lifecycle_positions: np.ndarray | None = None,
     ) -> Mapping[ResponseComputeGroup, ResponseScoreBatch]:
         """Reduce exact batch lookups without a Python loop over every rule."""
 
@@ -4990,7 +5014,14 @@ class ResponseBatchEvaluator:
         )
         available = (
             (lifecycle.positions(cancel_ids) >= 0)
-            & (lifecycle.positions(replacement_ids) >= 0)
+            & (
+                lifecycle.positions(replacement_ids) >= 0
+                if replacement_lifecycle_positions is None
+                else np.asarray(
+                    replacement_lifecycle_positions, dtype=np.int64
+                )
+                >= 0
+            )
             & np.isfinite(link_scores)
         )
         self._telemetry["response_edges_seen"] = int(
@@ -5550,6 +5581,12 @@ class ResponseBatchEvaluator:
             )
             sides = np.asarray(frame.array("side")).astype(str)
             cancel_anchor_positions = frame.cancel_anchor_position
+            replacement_order_positions = (
+                frame.replacement_order_position
+            )
+            replacement_lifecycle_positions = (
+                frame.replacement_lifecycle_position
+            )
         else:
             cancel_ids = pd.to_numeric(
                 frame["cancel_order_id"], errors="raise"
@@ -5586,6 +5623,8 @@ class ResponseBatchEvaluator:
             ).to_numpy(dtype=np.float64)
             sides = frame["side"].astype(str).to_numpy()
             cancel_anchor_positions = None
+            replacement_order_positions = None
+            replacement_lifecycle_positions = None
         action_sequences = np.minimum(
             cancel_sequences, replacement_sequences
         )
@@ -5613,6 +5652,7 @@ class ResponseBatchEvaluator:
             cancel_remaining=cancel_remaining,
             replacement_quantities=replacement_quantities,
             cancel_positions=cancel_anchor_positions,
+            replacement_positions=replacement_order_positions,
         )
         self._telemetry["response_batch_action_profile_seconds"] = float(
             self._telemetry["response_batch_action_profile_seconds"]
@@ -5744,6 +5784,9 @@ class ResponseBatchEvaluator:
                         cancel_anchor_positions=(
                             lookup_anchor_positions
                         ),
+                        replacement_lifecycle_positions=(
+                            replacement_lifecycle_positions
+                        ),
                     )
                 )
                 self._telemetry["response_batch_reduce_seconds"] = float(
@@ -5796,6 +5839,9 @@ class ResponseBatchEvaluator:
                 selected=selected,
                 candidate_state=candidate_state,
                 cancel_anchor_positions=cancel_anchor_positions,
+                replacement_lifecycle_positions=(
+                    replacement_lifecycle_positions
+                ),
             )
             self._telemetry["response_batch_reduce_seconds"] = float(
                 self._telemetry["response_batch_reduce_seconds"]

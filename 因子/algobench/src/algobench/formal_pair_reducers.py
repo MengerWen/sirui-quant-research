@@ -1988,11 +1988,19 @@ class PairReducerSink:
             Mapping[str, np.ndarray],
         ] = {}
         anchor_positions_by_sequence: dict[str, np.ndarray] = {}
+        replacement_order_positions_by_sequence: dict[
+            str, np.ndarray
+        ] = {}
+        replacement_lifecycle_positions_by_sequence: dict[
+            str, np.ndarray
+        ] = {}
         score_component_cache: dict[
             tuple[object, ...],
             np.ndarray,
         ] = {}
         base_cancel_anchor_positions: np.ndarray | None = None
+        base_replacement_order_positions: np.ndarray | None = None
+        base_replacement_lifecycle_positions: np.ndarray | None = None
         base_sequence_values: np.ndarray | None = None
         if isinstance(self._pair_stock_context, PairStockContext):
             base_cancel_anchor_positions = _readonly_array(
@@ -2003,6 +2011,17 @@ class PairReducerSink:
             )
             base_sequence_values = np.asarray(
                 view.array("sequence_mode")
+            )
+            replacement_ids = view.array("replacement_order_id")
+            base_replacement_order_positions = _readonly_array(
+                self._pair_stock_context.order_prestate.positions(
+                    replacement_ids
+                )
+            )
+            base_replacement_lifecycle_positions = _readonly_array(
+                self._pair_stock_context.lifecycle.positions(
+                    replacement_ids
+                )
             )
         for signature in self.plan.signatures:
             started = time.perf_counter()
@@ -2052,7 +2071,58 @@ class PairReducerSink:
                 arrays = ScoredPairArrays(
                     columns=arrays.columns,
                     cancel_anchor_position=cancel_anchor_positions,
+                    replacement_order_position=(
+                        replacement_order_positions_by_sequence.get(
+                            signature.sequence
+                        )
+                    ),
+                    replacement_lifecycle_position=(
+                        replacement_lifecycle_positions_by_sequence.get(
+                            signature.sequence
+                        )
+                    ),
                 )
+                if arrays.replacement_order_position is None:
+                    if (
+                        base_replacement_order_positions is None
+                        or base_replacement_lifecycle_positions is None
+                        or base_sequence_values is None
+                    ):
+                        raise RuntimeError(
+                            "pair replacement projection has no base positions"
+                        )
+                    sequence = signature.sequence.removeprefix("seq_")
+                    if sequence == "both":
+                        order_positions = base_replacement_order_positions
+                        lifecycle_positions = (
+                            base_replacement_lifecycle_positions
+                        )
+                    else:
+                        sequence_mask = base_sequence_values == sequence
+                        order_positions = _readonly_array(
+                            base_replacement_order_positions[sequence_mask]
+                        )
+                        lifecycle_positions = _readonly_array(
+                            base_replacement_lifecycle_positions[
+                                sequence_mask
+                            ]
+                        )
+                    replacement_order_positions_by_sequence[
+                        signature.sequence
+                    ] = order_positions
+                    replacement_lifecycle_positions_by_sequence[
+                        signature.sequence
+                    ] = lifecycle_positions
+                    arrays = ScoredPairArrays(
+                        columns=arrays.columns,
+                        cancel_anchor_position=(
+                            arrays.cancel_anchor_position
+                        ),
+                        replacement_order_position=order_positions,
+                        replacement_lifecycle_position=(
+                            lifecycle_positions
+                        ),
+                    )
             scored_arrays_by_signature[signature] = arrays
             self._signature_metrics[signature]["derive_seconds"] += (
                 time.perf_counter() - started
@@ -2239,6 +2309,12 @@ class PairReducerSink:
                                 ),
                                 cancel_anchor_position=(
                                     transform_input.cancel_anchor_position
+                                ),
+                                replacement_order_position=(
+                                    transform_input.replacement_order_position
+                                ),
+                                replacement_lifecycle_position=(
+                                    transform_input.replacement_lifecycle_position
                                 ),
                             )
                         )

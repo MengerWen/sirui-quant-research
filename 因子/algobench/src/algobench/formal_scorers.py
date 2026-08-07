@@ -4931,50 +4931,68 @@ def build_pair_stream_array_transform(
             errors="coerce",
         ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
         missing_timestamp = int(pd.NaT.value)
+        cancel_rows = context.cancel_prestate
+        cancel_lifecycle_positions = lifecycle.positions(
+            cancel_rows.key_values["order_id"]
+        )
+        submit_sequences_by_anchor = np.full(
+            len(cancel_rows), np.nan, dtype=np.float64
+        )
+        submit_timestamps_by_anchor = np.full(
+            len(cancel_rows), missing_timestamp, dtype=np.int64
+        )
+        cancel_available = cancel_lifecycle_positions >= 0
+        if np.any(cancel_available):
+            selected = cancel_lifecycle_positions[cancel_available]
+            submit_sequences_by_anchor[cancel_available] = (
+                submit_sequences[selected]
+            )
+            submit_timestamps_by_anchor[cancel_available] = (
+                submit_timestamps_ns[selected]
+            )
 
         def transform(batch: ScoredPairArrays) -> np.ndarray:
-            order_ids = np.asarray(
-                batch.array("cancel_order_id"),
-                dtype=np.int64,
+            anchors = (
+                cancel_rows.positions(
+                    batch.array("cancel_order_id"),
+                    batch.array("cancel_seq"),
+                )
+                if batch.cancel_anchor_position is None
+                else np.asarray(
+                    batch.cancel_anchor_position, dtype=np.int64
+                )
             )
-            positions = np.searchsorted(lifecycle.key_values, order_ids)
-            valid = positions < len(lifecycle.key_values)
-            safe = np.minimum(positions, max(len(lifecycle.key_values) - 1, 0))
-            if len(lifecycle.key_values):
-                valid &= lifecycle.key_values[safe] == order_ids
-            else:
-                valid[:] = False
+            valid = anchors >= 0
             result = np.full(batch.num_rows, np.nan, dtype=np.float64)
             if not np.any(valid):
                 return result
-            selected = safe[valid]
-            cancel_timestamps_ns = pd.to_datetime(
-                batch.array("cancel_ts"),
-                errors="coerce",
-            ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+            selected = anchors[valid]
+            cancel_timestamps_ns = np.asarray(
+                batch.array("cancel_ts"), dtype="datetime64[ns]"
+            ).view(np.int64)
             cancel_sequences = np.asarray(
                 batch.array("cancel_seq"),
                 dtype=np.float64,
             )
-            start_ns = submit_timestamps_ns[selected]
+            start_ns = submit_timestamps_by_anchor[selected]
             valid_rows = valid.copy()
             valid_rows[valid] &= (
                 (start_ns != missing_timestamp)
                 & (cancel_timestamps_ns[valid] != missing_timestamp)
-                & np.isfinite(submit_sequences[selected])
+                & np.isfinite(submit_sequences_by_anchor[selected])
                 & np.isfinite(cancel_sequences[valid])
             )
             if not np.any(valid_rows):
                 return result
-            selected = safe[valid_rows]
+            selected = anchors[valid_rows]
             wall = np.abs(
                 cancel_timestamps_ns[valid_rows]
-                - submit_timestamps_ns[selected]
+                - submit_timestamps_by_anchor[selected]
             ).astype(np.float64) / 1_000_000_000.0
             events = np.maximum(
                 np.abs(
                     cancel_sequences[valid_rows]
-                    - submit_sequences[selected]
+                    - submit_sequences_by_anchor[selected]
                 )
                 - 1.0,
                 0.0,
@@ -5073,11 +5091,23 @@ def build_pair_stream_array_transform(
                 old[valid_cancel] = cancel_ahead_values[
                     cancel_positions[valid_cancel]
                 ]
-            new, _ = _take_int_lookup_values(
-                order_lookup,
-                replacement_ahead_values,
-                replacement_ids,
-            )
+            replacement_positions = batch.replacement_order_position
+            if replacement_positions is None:
+                new, _ = _take_int_lookup_values(
+                    order_lookup,
+                    replacement_ahead_values,
+                    replacement_ids,
+                )
+            else:
+                positions = np.asarray(
+                    replacement_positions, dtype=np.int64
+                )
+                new = np.full(batch.num_rows, np.nan, dtype=np.float64)
+                replacement_available = positions >= 0
+                if np.any(replacement_available):
+                    new[replacement_available] = replacement_ahead_values[
+                        positions[replacement_available]
+                    ]
             valid = (
                 np.isfinite(old)
                 & (old >= 0.0)
@@ -5125,11 +5155,21 @@ def build_pair_stream_array_transform(
                 batch.array("replacement_order_id"),
                 dtype=np.int64,
             )
-            switch, _ = _take_int_lookup_values(
-                lifecycle_lookup,
-                switch_values,
-                replacement_ids,
-            )
+            replacement_positions = batch.replacement_lifecycle_position
+            if replacement_positions is None:
+                switch, _ = _take_int_lookup_values(
+                    lifecycle_lookup,
+                    switch_values,
+                    replacement_ids,
+                )
+            else:
+                positions = np.asarray(
+                    replacement_positions, dtype=np.int64
+                )
+                switch = np.full(batch.num_rows, np.nan, dtype=np.float64)
+                valid = positions >= 0
+                if np.any(valid):
+                    switch[valid] = switch_values[positions[valid]]
             return scores(batch) * switch
 
         return transform
@@ -5273,13 +5313,29 @@ def build_pair_stream_array_transform(
                     dtype=np.int64,
                 )
             )
-            new_ahead, replacement_available = (
-                _take_int_lookup_values(
-                    order_prestate,
-                    replacement_ahead_values,
-                    replacement_ids,
+            replacement_positions = batch.replacement_order_position
+            if replacement_positions is None:
+                new_ahead, replacement_available = (
+                    _take_int_lookup_values(
+                        order_prestate,
+                        replacement_ahead_values,
+                        replacement_ids,
+                    )
                 )
-            )
+            else:
+                positions = np.asarray(
+                    replacement_positions, dtype=np.int64
+                )
+                new_ahead = np.full(
+                    batch.num_rows, np.nan, dtype=np.float64
+                )
+                replacement_available = positions >= 0
+                if np.any(replacement_available):
+                    new_ahead[replacement_available] = (
+                        replacement_ahead_values[
+                            positions[replacement_available]
+                        ]
+                    )
             available = (
                 (anchors >= 0)
                 & replacement_available
