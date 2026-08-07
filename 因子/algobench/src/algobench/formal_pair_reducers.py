@@ -425,6 +425,26 @@ class _BoundedGroupView(
             )
         )
 
+    def limited(self, maximum: int) -> "_BoundedGroupView":
+        limit = max(int(maximum), 0)
+        if self._frame is None or not len(self._locations):
+            return _BoundedGroupView(
+                self._frame,
+                group_columns=self._group_columns,
+                ordinal_column=self._ordinal_column,
+            )
+        positions = np.concatenate(
+            tuple(
+                np.arange(start, min(end, start + limit), dtype=np.int64)
+                for start, end in self._locations.values()
+            )
+        )
+        return _BoundedGroupView(
+            self._frame.iloc[positions].reset_index(drop=True),
+            group_columns=self._group_columns,
+            ordinal_column=self._ordinal_column,
+        )
+
 
 @dataclass(frozen=True)
 class PairReductionResult:
@@ -1693,8 +1713,20 @@ class PairReducerSink:
             )
             for signature in plan.signatures
         }
+        self._groups_by_signature = {
+            signature: _BoundedGroupReducer(
+                max(
+                    spec.group_max_orders
+                    for spec in plan.group_specs
+                    if spec.signature == signature
+                )
+            )
+            for signature in {
+                spec.signature for spec in plan.group_specs
+            }
+        }
         self.groups = {
-            spec: _BoundedGroupReducer(spec.group_max_orders)
+            spec: self._groups_by_signature[spec.signature]
             for spec in plan.group_specs
         }
         self.bursts = {
@@ -1847,7 +1879,7 @@ class PairReducerSink:
                     ),
                 ):
                     reducer.bind_context(context)
-            for reducer in self.groups.values():
+            for reducer in self._groups_by_signature.values():
                 reducer.bind_context(context)
 
         projection_started = time.perf_counter()
@@ -2115,10 +2147,10 @@ class PairReducerSink:
             self._signature_metrics[signature]["local_best_seconds"] += (
                 time.perf_counter() - started
             )
-        for spec, reducer in self.groups.items():
+        for signature, reducer in self._groups_by_signature.items():
             started = time.perf_counter()
-            reducer.consume(scored_arrays_by_signature[spec.signature])
-            self._signature_metrics[spec.signature]["group_seconds"] += (
+            reducer.consume(scored_arrays_by_signature[signature])
+            self._signature_metrics[signature]["group_seconds"] += (
                 time.perf_counter() - started
             )
         for spec, reducer in self.bursts.items():
@@ -2321,13 +2353,17 @@ class PairReducerSink:
             local_best=MappingProxyType(local),
             split_groups=MappingProxyType(
                 {
-                    spec: reducer.split
+                    spec: reducer.split.limited(
+                        spec.group_max_orders
+                    )
                     for spec, reducer in self.groups.items()
                 }
             ),
             merge_groups=MappingProxyType(
                 {
-                    spec: reducer.merge
+                    spec: reducer.merge.limited(
+                        spec.group_max_orders
+                    )
                     for spec, reducer in self.groups.items()
                 }
             ),
@@ -2367,7 +2403,7 @@ class PairReducerSink:
             )
             + sum(
                 reducer.retained_bytes()
-                for reducer in self.groups.values()
+                for reducer in self._groups_by_signature.values()
             )
             + sum(
                 (
