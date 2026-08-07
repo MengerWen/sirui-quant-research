@@ -60,12 +60,24 @@ class AggregationResult:
     coverage_qty: float
     coverage_amount: float
     activity_count: float
+    activity_count_buy: float
+    activity_count_sell: float
+    activity_count_unknown_side: float
+    positive_activity_order_count_buy: float
+    positive_activity_order_count_sell: float
+    positive_activity_order_count_unknown_side: float
     activity_qty: float
     activity_amount: float
     determinable_total_count: float
+    determinable_total_count_buy: float
+    determinable_total_count_sell: float
+    determinable_total_count_unknown_side: float
     determinable_total_qty: float
     determinable_total_amount: float
     window_total_count: float
+    window_total_count_buy: float
+    window_total_count_sell: float
+    window_total_count_unknown_side: float
     window_total_qty: float
     window_total_amount: float
 
@@ -128,7 +140,13 @@ class AggregationContext:
     qty_base_mask: np.ndarray
     amount_base_mask: np.ndarray
     lifecycle_quality_mask: np.ndarray
+    buy_side_mask: np.ndarray
+    sell_side_mask: np.ndarray
+    unknown_side_mask: np.ndarray
     window_count: float
+    window_count_buy: float
+    window_count_sell: float
+    window_count_unknown_side: float
     window_qty: float
     window_amount: float
 
@@ -183,6 +201,17 @@ class AggregationContext:
         lifecycle_quality = np.ones(len(lifecycle), dtype=bool)
         for column in required_quality_columns:
             lifecycle_quality &= _bool_array(lifecycle[column])
+        if "side" in lifecycle.columns:
+            side = lifecycle["side"].astype("string").str.strip().str.upper()
+            buy_side = side.eq("B").fillna(False).to_numpy(dtype=bool)
+            sell_side = side.eq("S").fillna(False).to_numpy(dtype=bool)
+        else:
+            # Backward-compatible for small legacy unit fixtures.  Production
+            # lifecycle_v1 always carries the original new-order side and the
+            # directional result audit rejects any unknown-side activity.
+            buy_side = np.zeros(len(lifecycle), dtype=bool)
+            sell_side = np.zeros(len(lifecycle), dtype=bool)
+        unknown_side = ~(buy_side | sell_side)
         amount_weight = submit_qty * price / scale
         arrays = (
             order_id,
@@ -192,6 +221,9 @@ class AggregationContext:
             qty_base,
             amount_base,
             lifecycle_quality,
+            buy_side,
+            sell_side,
+            unknown_side,
         )
         for values in arrays:
             values.setflags(write=False)
@@ -209,7 +241,15 @@ class AggregationContext:
             qty_base_mask=qty_base,
             amount_base_mask=amount_base,
             lifecycle_quality_mask=lifecycle_quality,
+            buy_side_mask=buy_side,
+            sell_side_mask=sell_side,
+            unknown_side_mask=unknown_side,
             window_count=float(np.count_nonzero(count_base)),
+            window_count_buy=float(np.count_nonzero(count_base & buy_side)),
+            window_count_sell=float(np.count_nonzero(count_base & sell_side)),
+            window_count_unknown_side=float(
+                np.count_nonzero(count_base & unknown_side)
+            ),
             window_qty=float(np.sum(submit_qty[qty_base])),
             window_amount=float(np.sum(amount_weight[amount_base])),
         )
@@ -307,9 +347,32 @@ class AggregationContext:
         amount_mask = self.amount_base_mask & determinable
 
         determinable_count = float(np.count_nonzero(count_mask))
+        count_mask_buy = count_mask & self.buy_side_mask
+        count_mask_sell = count_mask & self.sell_side_mask
+        count_mask_unknown_side = count_mask & self.unknown_side_mask
+        determinable_count_buy = float(np.count_nonzero(count_mask_buy))
+        determinable_count_sell = float(np.count_nonzero(count_mask_sell))
+        determinable_count_unknown_side = float(
+            np.count_nonzero(count_mask_unknown_side)
+        )
         determinable_qty = float(np.sum(self.submit_qty[qty_mask]))
         determinable_amount = float(np.sum(self.amount_weight[amount_mask]))
         activity_count = float(np.sum(score[count_mask]))
+        activity_count_buy = float(np.sum(score[count_mask_buy]))
+        activity_count_sell = float(np.sum(score[count_mask_sell]))
+        activity_count_unknown_side = float(
+            np.sum(score[count_mask_unknown_side])
+        )
+        positive = score > 0.0
+        positive_activity_order_count_buy = float(
+            np.count_nonzero(count_mask_buy & positive)
+        )
+        positive_activity_order_count_sell = float(
+            np.count_nonzero(count_mask_sell & positive)
+        )
+        positive_activity_order_count_unknown_side = float(
+            np.count_nonzero(count_mask_unknown_side & positive)
+        )
         activity_qty = float(
             np.sum(score[qty_mask] * self.submit_qty[qty_mask])
         )
@@ -345,15 +408,130 @@ class AggregationContext:
             coverage_qty=coverage_qty,
             coverage_amount=coverage_amount,
             activity_count=activity_count,
+            activity_count_buy=activity_count_buy,
+            activity_count_sell=activity_count_sell,
+            activity_count_unknown_side=activity_count_unknown_side,
+            positive_activity_order_count_buy=positive_activity_order_count_buy,
+            positive_activity_order_count_sell=positive_activity_order_count_sell,
+            positive_activity_order_count_unknown_side=(
+                positive_activity_order_count_unknown_side
+            ),
             activity_qty=activity_qty,
             activity_amount=activity_amount,
             determinable_total_count=determinable_count,
+            determinable_total_count_buy=determinable_count_buy,
+            determinable_total_count_sell=determinable_count_sell,
+            determinable_total_count_unknown_side=(
+                determinable_count_unknown_side
+            ),
             determinable_total_qty=determinable_qty,
             determinable_total_amount=determinable_amount,
             window_total_count=self.window_count,
+            window_total_count_buy=self.window_count_buy,
+            window_total_count_sell=self.window_count_sell,
+            window_total_count_unknown_side=self.window_count_unknown_side,
             window_total_qty=self.window_qty,
             window_total_amount=self.window_amount,
         )
+
+
+@dataclass(frozen=True)
+class CountDirectionalProjection:
+    """Five count/all-orders projections for one contribution matrix."""
+
+    total: np.ndarray
+    buy: np.ndarray
+    sell: np.ndarray
+    net: np.ndarray
+    absnet: np.ndarray
+    denominator: float
+
+    def __post_init__(self) -> None:
+        arrays = (self.total, self.buy, self.sell, self.net, self.absnet)
+        shape = np.asarray(arrays[0]).shape
+        if any(np.asarray(value).shape != shape for value in arrays):
+            raise ValueError("directional projection arrays must share one shape")
+        for value in arrays:
+            np.asarray(value).setflags(write=False)
+
+    def as_matrix(self) -> np.ndarray:
+        result = np.stack(
+            (self.total, self.buy, self.sell, self.net, self.absnet), axis=0
+        )
+        result.setflags(write=False)
+        return result
+
+
+def reduce_count_directional_matrix(
+    context: AggregationContext,
+    contributions: np.ndarray,
+    *,
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+) -> CountDirectionalProjection:
+    """Reduce many order contributions with one buy/sell grouped sum.
+
+    The denominator is always the stock-day count base, never a factor-specific
+    determinability mask. Missing contexts therefore have to enter as zero
+    before this function is called.
+    """
+
+    if not isinstance(context, AggregationContext):
+        raise TypeError("context must be an AggregationContext")
+    matrix = np.asarray(contributions, dtype=np.float64)
+    if matrix.ndim == 1:
+        matrix = matrix[:, None]
+    if matrix.ndim != 2 or matrix.shape[0] != len(context.order_id):
+        raise ValueError("contribution matrix must have one row per lifecycle order")
+    if not np.isfinite(matrix).all():
+        raise ValueError("count/all-orders contributions must be finite")
+    lower = float(minimum)
+    upper = float(maximum)
+    if not math.isfinite(lower) or not math.isfinite(upper) or lower > upper:
+        raise ValueError("invalid contribution bounds")
+    if np.any((matrix < lower) | (matrix > upper)):
+        raise ValueError("count/all-orders contributions exceed declared bounds")
+
+    base = context.count_base_mask
+    unknown = base & context.unknown_side_mask
+    if np.any(matrix[unknown] != 0.0):
+        raise ValueError("unknown-side orders cannot carry directional activity")
+    denominator = float(context.window_count)
+    column_count = matrix.shape[1]
+    if denominator == 0.0:
+        missing = np.full(column_count, np.nan, dtype=np.float64)
+        return CountDirectionalProjection(
+            total=missing.copy(),
+            buy=missing.copy(),
+            sell=missing.copy(),
+            net=missing.copy(),
+            absnet=missing.copy(),
+            denominator=0.0,
+        )
+
+    buy_sum = np.sum(
+        matrix[base & context.buy_side_mask], axis=0, dtype=np.float64
+    )
+    sell_sum = np.sum(
+        matrix[base & context.sell_side_mask], axis=0, dtype=np.float64
+    )
+    buy = buy_sum / denominator
+    sell = sell_sum / denominator
+    total = buy + sell
+    net = buy - sell
+    absnet = np.abs(net)
+    if not np.allclose(total, buy + sell, rtol=0.0, atol=1.0e-15):
+        raise AssertionError("directional total identity failed")
+    if not np.allclose(absnet, np.abs(buy - sell), rtol=0.0, atol=1.0e-15):
+        raise AssertionError("directional absnet identity failed")
+    return CountDirectionalProjection(
+        total=total,
+        buy=buy,
+        sell=sell,
+        net=net,
+        absnet=absnet,
+        denominator=denominator,
+    )
 
 
 def assign_evidence_scores(

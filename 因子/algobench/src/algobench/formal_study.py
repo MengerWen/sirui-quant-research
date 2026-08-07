@@ -23,6 +23,7 @@ from .formal_parameter_semantics import (
 )
 from .formal_preregister_loader import (
     StudyScopeInventory,
+    load_count_proxy_registry,
     load_preregister_document,
     select_study_registry,
     study_scope_inventory,
@@ -55,6 +56,75 @@ OPEN5M_HISTORY_EXCLUDED_DATES = (
     "2026-03-26",
     "2026-03-27",
 )
+
+
+def validate_count_proxy_study_contract(
+    *,
+    registry_path: str | Path,
+    evaluation_config_path: str | Path,
+) -> dict[str, object]:
+    """Fail closed when the 495-column registry drifts from Open5m labels."""
+
+    registry = load_count_proxy_registry(registry_path)
+    evaluation_path = Path(evaluation_config_path).expanduser().resolve()
+    document = yaml.safe_load(evaluation_path.read_text(encoding="utf-8"))
+    if not isinstance(document, Mapping):
+        raise ValueError("formal evaluation config must be a mapping")
+    windows = document.get("factor_windows")
+    labels = document.get("label_families")
+    evaluations = document.get("evaluations")
+    if not isinstance(windows, Mapping) or not isinstance(labels, Mapping):
+        raise ValueError("formal evaluation config is missing windows/labels")
+    if not isinstance(evaluations, list):
+        raise ValueError("formal evaluation config evaluations must be a list")
+    window = windows.get(registry.factor_window_id)
+    label = labels.get(registry.label_family_id)
+    evaluation = next(
+        (
+            item
+            for item in evaluations
+            if isinstance(item, Mapping)
+            and str(item.get("id", "")) == registry.evaluation_id
+        ),
+        None,
+    )
+    if not isinstance(window, Mapping) or not isinstance(label, Mapping):
+        raise ValueError("count proxy window or label family is missing")
+    if not isinstance(evaluation, Mapping):
+        raise ValueError("count proxy evaluation binding is missing")
+    if str(window.get("output_token", "")) != registry.factor_window_token:
+        raise ValueError("count proxy window token differs from evaluation config")
+    if str(evaluation.get("factor_window_id", "")) != registry.factor_window_id:
+        raise ValueError("count proxy evaluation window binding mismatch")
+    if str(evaluation.get("label_family_id", "")) != registry.label_family_id:
+        raise ValueError("count proxy evaluation label binding mismatch")
+    returns = label.get("return_columns")
+    if not isinstance(returns, list) or returns != [registry.return_column]:
+        raise ValueError("count proxy return column must be the only label")
+    anchor = label.get("anchor")
+    target = label.get("target")
+    if not isinstance(anchor, Mapping) or not isinstance(target, Mapping):
+        raise ValueError("count proxy label anchor/target is missing")
+    return {
+        "registry_hash": registry.registry_hash,
+        "factor_window_id": registry.factor_window_id,
+        "factor_window_token": registry.factor_window_token,
+        "label_family_id": registry.label_family_id,
+        "evaluation_id": registry.evaluation_id,
+        "return_column": registry.return_column,
+        "aggregation_scope": list(registry.aggregation_scope),
+        "denominator": registry.denominator,
+        "formal_candidates": len(registry.formal_factor_ids),
+        "diagnostics": len(registry.diagnostic_factor_ids),
+        "total_columns": len(registry.factor_ids),
+        "evidence_start": str(window.get("evidence_start", "")),
+        "evidence_end_exclusive": str(
+            window.get("evidence_end_exclusive", "")
+        ),
+        "anchor_time": str(anchor.get("time", "")),
+        "target_start_inclusive": str(target.get("start_inclusive", "")),
+        "target_end_exclusive": str(target.get("end_exclusive", "")),
+    }
 EXPECTED_RESOURCE_VALUES: Mapping[str, object] = MappingProxyType(
     {
         "workers": 2,

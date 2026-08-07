@@ -1,0 +1,69 @@
+# Formal Open5m proxy-bank run config. The standard BenchConfig sections keep
+# the existing Doris extraction path intact; count_proxy selects the new bank.
+paths:
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+
+runtime:
+  price_scale: 10000
+  time_bucket_s: 1
+  continuous_only: true
+  skip_existing: false
+  max_stock_day_seconds: 120
+
+universe:
+  exchange: XSHE
+  security_type: CS
+  require_forward_label_for_inclusion: false
+  stocks: []
+  dates: []
+
+attention:
+  orientation: higher_is_more_attention
+  use_trade_direction: false
+  primary_weight: count
+  weights: [count]
+  factor_sets: [open5m_count_proxy_v2]
+
+labels:
+  horizons_trading_days: []
+  primary_family: intraday_vwap_0944_0945_from_0935_v1
+  auxiliary_family: none
+  adjusted_price_required: false
+  forward_fill_suspended: false
+  fetch_skip_suspended: false
+  suspension_source: none
+
+evaluation:
+  neutralize: false
+  primary_ic: rank_ic
+  secondary_ic: pearson_ic
+  min_cross_section_names: 30
+  group_count: 40
+  group_ties_policy: same_group_average_rank
+  equal_width_bins: 100
+  scatter_max_points: 0
+  scatter_seed: 42
+  annualize_icir: false
+  newey_west_lags: {}
+  periods:
+    canary: ["2026-04-01", "2026-04-01"]
+    q2: ["2026-04-01", "2026-06-30"]
+    full_history: ["2025-01-02", "2026-06-30"]
+
+methods:
+  enabled: []
+
+eval: {}
+
+count_proxy:
+  enabled: true
+  registry: ../../../PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml
+  aggregation_scope: [count]
+  denominator: all_valid_deduplicated_new_orders
+  output_block_columns: 64
+  matrix_reduction: vectorized_buy_sell_once
+  persist_order_matrices: false
+  shared_event_history_index: true
+  reject_label_columns: true

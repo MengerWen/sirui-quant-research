@@ -28,7 +28,12 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from .config import BenchConfig
-from .formal_artifact_commit import COMMIT_SCHEMA_VERSION, begin_artifact_generation
+from .formal_artifact_commit import (
+    COMMIT_SCHEMA_VERSION,
+    FACTOR_BLOCK_SCHEMA_VERSION,
+    begin_artifact_generation,
+    write_factor_block_generation,
+)
 from .formal_artifact_graph import Artifact, persisted_artifacts
 from .formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
@@ -1898,6 +1903,9 @@ class FormalPanelConsumer:
                     getattr(result, "pair_reduction_counts", {})
                 ),
                 "pair_reduction_telemetry": pair_reduction_telemetry,
+                "proxy_bank_telemetry": dict(
+                    getattr(result, "proxy_bank_telemetry", {})
+                ),
                 "exactness_evidence": exactness_evidence,
                 "retained_bytes_by_cache": dict(
                     getattr(result, "retained_bytes_by_cache", {})
@@ -2136,6 +2144,7 @@ def run_formal_panel(
     phase: str = "all",
     output_root: str | Path | None = None,
     dates: Sequence[str] | None = None,
+    excluded_dates: Sequence[str] = (),
     codes: Sequence[str] | None = None,
     universe_loader: Callable[[BenchConfig, Sequence[str]], pd.DataFrame] | None = None,
     date_loader: Callable[..., Sequence[str]] | None = None,
@@ -2318,6 +2327,12 @@ def run_formal_panel(
                 )
             )
         )
+    excluded = {
+        day
+        for day in (_normalise_date(value) for value in excluded_dates)
+        if day
+    }
+    requested_dates = tuple(day for day in requested_dates if day not in excluded)
     if not requested_dates:
         raise ValueError("formal panel range contains no accepted L1 trading dates")
     day_preflight_seconds = time.perf_counter() - preflight_started
@@ -2616,6 +2631,7 @@ def run_formal_panel(
         pending_calibration_count = 0
         pair_candidate_stocks: list[dict[str, object]] = []
         stock_response_telemetry: list[dict[str, object]] = []
+        stock_proxy_bank_telemetry: list[dict[str, object]] = []
         stock_day_exactness_evidence: list[dict[str, object]] = []
         artifact_commit_contract_complete = True
         day_error = ""
@@ -2744,6 +2760,11 @@ def run_formal_panel(
                         code=code,
                     )
                 )
+                raw_proxy_telemetry = payload.get("proxy_bank_telemetry", {})
+                if isinstance(raw_proxy_telemetry, Mapping) and raw_proxy_telemetry:
+                    stock_proxy_bank_telemetry.append(
+                        {"code": code, **dict(raw_proxy_telemetry)}
+                    )
                 raw_exactness = payload.get("exactness_evidence", {})
                 if isinstance(raw_exactness, Mapping) and raw_exactness:
                     stock_day_exactness_evidence.append(
@@ -2915,6 +2936,15 @@ def run_formal_panel(
         write_started = time.perf_counter()
         _atomic_write_parquet(panel, context["shard"])
         panel_sha256 = _sha256_file(context["shard"])
+        factor_block_manifest = _write_count_proxy_factor_blocks(
+            root=root,
+            day=day,
+            engine=current_engine,
+            window_spec=window_spec,
+            panel=panel,
+            formal_columns=formal_columns,
+            stock_telemetry=stock_proxy_bank_telemetry,
+        )
         availability = _availability_frame(day, available_codes)
         _atomic_write_parquet(availability, context["availability"])
         availability_sha256 = _sha256_file(context["availability"])
@@ -2995,6 +3025,16 @@ def run_formal_panel(
             "stock_day_progress_count": len(stock_phase_rows),
             "output_rows": output_rows,
             "panel_parquet_sha256": panel_sha256,
+            "factor_block_schema_version": (
+                FACTOR_BLOCK_SCHEMA_VERSION
+                if factor_block_manifest is not None
+                else None
+            ),
+            "factor_block_manifest": (
+                str(factor_block_manifest)
+                if factor_block_manifest is not None
+                else None
+            ),
             "formal_columns": list(formal_columns),
             "universe": context["universe"],
             "provider": L2_PROVIDER,
@@ -3081,6 +3121,10 @@ def run_formal_panel(
             ),
             "stock_response_telemetry": sorted(
                 stock_response_telemetry,
+                key=lambda value: str(value["code"]),
+            ),
+            "stock_proxy_bank_telemetry": sorted(
+                stock_proxy_bank_telemetry,
                 key=lambda value: str(value["code"]),
             ),
             "stock_day_exactness_evidence": sorted(
@@ -3230,6 +3274,7 @@ def run_formal_windows(
     phase: str = "all",
     output_root: str | Path | None = None,
     dates: Sequence[str] | None = None,
+    excluded_dates: Sequence[str] = (),
     codes: Sequence[str] | None = None,
     universe_loader: Callable[[BenchConfig, Sequence[str]], pd.DataFrame] | None = None,
     date_loader: Callable[..., Sequence[str]] | None = None,
@@ -3583,6 +3628,12 @@ def run_formal_windows(
                 )
             )
         )
+    excluded = {
+        day
+        for day in (_normalise_date(value) for value in excluded_dates)
+        if day
+    }
+    requested_dates = tuple(day for day in requested_dates if day not in excluded)
     if not requested_dates:
         raise ValueError("formal panel range contains no accepted L1 trading dates")
     day_preflight_seconds = time.perf_counter() - preflight_started
@@ -4341,6 +4392,7 @@ def _finalize_formal_day(
     pending_calibration_count = 0
     pair_candidate_stocks: list[dict[str, object]] = []
     stock_response_telemetry: list[dict[str, object]] = []
+    stock_proxy_bank_telemetry: list[dict[str, object]] = []
     stock_day_exactness_evidence: list[dict[str, object]] = []
     artifact_commit_contract_complete = True
     derived_fragments: list[DerivedFragment] = []
@@ -4467,6 +4519,11 @@ def _finalize_formal_day(
                     code=code,
                 )
             )
+            raw_proxy_telemetry = payload.get("proxy_bank_telemetry", {})
+            if isinstance(raw_proxy_telemetry, Mapping) and raw_proxy_telemetry:
+                stock_proxy_bank_telemetry.append(
+                    {"code": code, **dict(raw_proxy_telemetry)}
+                )
             raw_exactness = payload.get("exactness_evidence", {})
             if isinstance(raw_exactness, Mapping) and raw_exactness:
                 stock_day_exactness_evidence.append(
@@ -4688,6 +4745,15 @@ def _finalize_formal_day(
     write_started = time.perf_counter()
     _atomic_write_parquet(panel, context["shard"])
     panel_sha256 = _sha256_file(context["shard"])
+    factor_block_manifest = _write_count_proxy_factor_blocks(
+        root=root,
+        day=day,
+        engine=current_engine,
+        window_spec=window_spec,
+        panel=panel,
+        formal_columns=formal_columns,
+        stock_telemetry=stock_proxy_bank_telemetry,
+    )
     availability = _availability_frame(day, available_codes)
     _atomic_write_parquet(availability, context["availability"])
     availability_sha256 = _sha256_file(context["availability"])
@@ -4778,6 +4844,16 @@ def _finalize_formal_day(
         "stock_day_progress_count": len(stock_phase_rows),
         "output_rows": output_rows,
         "panel_parquet_sha256": panel_sha256,
+        "factor_block_schema_version": (
+            FACTOR_BLOCK_SCHEMA_VERSION
+            if factor_block_manifest is not None
+            else None
+        ),
+        "factor_block_manifest": (
+            str(factor_block_manifest)
+            if factor_block_manifest is not None
+            else None
+        ),
         "formal_columns": list(formal_columns),
         "universe": context["universe"],
         "provider": L2_PROVIDER,
@@ -4860,6 +4936,10 @@ def _finalize_formal_day(
         ),
         "stock_response_telemetry": sorted(
             stock_response_telemetry,
+            key=lambda value: str(value["code"]),
+        ),
+        "stock_proxy_bank_telemetry": sorted(
+            stock_proxy_bank_telemetry,
             key=lambda value: str(value["code"]),
         ),
         "stock_day_exactness_evidence": sorted(
@@ -5000,6 +5080,65 @@ def _finalize_formal_day(
         time.perf_counter() - day_manifest_finalize_started
     )
     return manifest
+
+
+def _stable_contract_hash(value: object) -> str:
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _write_count_proxy_factor_blocks(
+    *,
+    root: Path,
+    day: str,
+    engine: FormalFactorEngine,
+    window_spec: FactorWindowSpec,
+    panel: pd.DataFrame,
+    formal_columns: Sequence[str],
+    stock_telemetry: Sequence[Mapping[str, object]],
+) -> Path | None:
+    """Publish the count-proxy panel as immutable 64-factor blocks."""
+
+    registry = getattr(engine, "count_proxy_registry", None)
+    if registry is None:
+        return None
+    expected_columns = tuple(registry.factor_ids)
+    if tuple(formal_columns) != expected_columns:
+        raise ValueError("count proxy block columns differ from the frozen registry")
+    denominator_hash = _stable_contract_hash(
+        {
+            "aggregation": "count",
+            "denominator": registry.denominator,
+        }
+    )
+    context_hash = _stable_contract_hash(tuple(registry.contexts))
+    for telemetry in stock_telemetry:
+        observed_denominator = telemetry.get("denominator_schema_hash")
+        observed_context = telemetry.get("context_schema_hash")
+        if observed_denominator not in {None, denominator_hash}:
+            raise ValueError("stock denominator schema hash differs from panel contract")
+        if observed_context not in {None, context_hash}:
+            raise ValueError("stock context schema hash differs from panel contract")
+    block_root = (
+        formal_panel_root(root, window_token=window_spec.output_token)
+        / "factor_blocks"
+        / f"date={day}"
+    )
+    return write_factor_block_generation(
+        block_root,
+        panel,
+        factor_columns=expected_columns,
+        registry_hash=registry.registry_hash,
+        window_hash=window_spec.spec_hash,
+        denominator_schema_hash=denominator_hash,
+        context_schema_hash=context_hash,
+        block_columns=64,
+    )
 
 
 def _universe_identity(frame: pd.DataFrame) -> dict[str, object]:

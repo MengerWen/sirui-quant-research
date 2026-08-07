@@ -153,6 +153,21 @@ def _parse_codes(value: str) -> tuple[str, ...]:
         raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
+def _parse_excluded_dates(value: str) -> tuple[str, ...]:
+    raw = tuple(part.strip() for part in str(value).split(",") if part.strip())
+    if not raw:
+        raise argparse.ArgumentTypeError("--exclude-dates requires at least one date")
+    try:
+        parsed = tuple(date.fromisoformat(item).isoformat() for item in raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            "--exclude-dates must contain comma-separated YYYY-MM-DD values"
+        ) from exc
+    if len(parsed) != len(set(parsed)):
+        raise argparse.ArgumentTypeError("--exclude-dates values must be unique")
+    return parsed
+
+
 def _parse_profile_code(value: str) -> str:
     try:
         return assert_szse_codes((value,), label="--profile-code")[0]
@@ -402,6 +417,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--codes",
         type=_parse_codes,
         help="audited canary codes, comma-separated (for example 000725,300059)",
+    )
+    parser.add_argument(
+        "--exclude-dates",
+        type=_parse_excluded_dates,
+        default=(),
+        help="comma-separated trading dates to exclude from this fresh run",
     )
     parser.add_argument(
         "--profile-code",
@@ -680,6 +701,7 @@ def main(argv: list[str] | None = None) -> int:
             if interval is not None
             else None
         ),
+        excluded_dates=tuple(args.exclude_dates),
         universe_loader=interval_universe_loader,
     )
     if args.evaluation_ids:

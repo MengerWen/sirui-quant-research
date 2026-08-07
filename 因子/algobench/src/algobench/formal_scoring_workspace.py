@@ -303,6 +303,10 @@ class ScoringWorkspace:
             "scorer_output",
             "horizon_mask",
             "aggregation",
+            "order_context_matrix",
+            "window_state_vector",
+            "purpose_factor_bank",
+            "formal_proxy_bank",
         )
         result = {
             f"{namespace}_cache_{outcome}": int(
@@ -315,6 +319,8 @@ class ScoringWorkspace:
             "aggregation_position_map_build_count",
             "aggregation_score_alignment_count",
             "aggregation_aligned_vector_reuse_count",
+            "proxy_scorer_matrix_build_count",
+            "proxy_buy_sell_reduction_pass_count",
             "scorer_output_cache_eligible_key_count",
             "scorer_output_cache_eligible_request_count",
             "scorer_output_cache_bypass_request_count",
@@ -331,7 +337,7 @@ class ScoringWorkspace:
 
     @property
     def phase_seconds(self) -> Mapping[str, float]:
-        expected = (
+        expected = [
             "pair_batch_read",
             "pair_column_derive",
             "pair_score",
@@ -342,6 +348,15 @@ class ScoringWorkspace:
             "response_query",
             "other_scorer",
             "aggregation",
+        ]
+        expected.extend(
+            phase
+            for phase in (
+                "proxy_context",
+                "proxy_purpose",
+                "proxy_reduction",
+            )
+            if phase in self._phase_seconds
         )
         return {
             phase: float(self._phase_seconds[phase])
@@ -367,6 +382,10 @@ class ScoringWorkspace:
             "scorer_output",
             "horizon_mask",
             "aggregation",
+            "order_context_matrix",
+            "window_state_vector",
+            "purpose_factor_bank",
+            "formal_proxy_bank",
         )
         return {
             namespace: sum(

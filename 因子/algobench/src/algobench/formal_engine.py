@@ -48,6 +48,12 @@ from .formal_aggregation import (
     HorizonSpec,
     factor_observability,
 )
+from .formal_contexts import (
+    ORDER_CONTEXT_IDS,
+    WINDOW_STATE_IDS,
+    build_order_context_matrix,
+    build_window_state_vector,
+)
 from .formal_lifecycle import build_formal_lifecycle
 from .formal_candidate_gates import CandidateGateConfig
 from .formal_fixed_candidate_policy import (
@@ -57,7 +63,12 @@ from .formal_fixed_candidate_policy import (
 )
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 from .formal_naming import render_formal_column_for_window
-from .formal_preregister_loader import apply_study_exclusions, load_preregister_document
+from .formal_preregister_loader import (
+    CountProxyRegistry,
+    apply_study_exclusions,
+    load_count_proxy_registry,
+    load_preregister_document,
+)
 from .formal_impacts import build_market_impacts
 from .historical_baselines import (
     BASELINE_KINDS,
@@ -93,6 +104,11 @@ from .formal_price_units import (
     resolve_quote_tick_metadata,
 )
 from .formal_response_engine import RESPONSE_EXECUTION_MODES
+from .formal_proxy_bank import (
+    build_formal_proxy_bank,
+    build_mechanism_evidence,
+)
+from .algorithm_purpose_factors import build_algorithm_purpose_factors
 from .formal_scoring_workspace import (
     ScoringWorkspace,
     aggregation_cache_key,
@@ -556,10 +572,16 @@ class PreregisterCatalog:
         specifications: Sequence[RegisteredSpecification],
         registry_hash: str | None = None,
         window_spec: FactorWindowSpec | None = None,
+        count_proxy_registry: CountProxyRegistry | None = None,
     ) -> None:
         self._document = document
         self.specifications = tuple(specifications)
-        self.registry_hash = registry_hash or _mapping_hash(document)
+        self.count_proxy_registry = count_proxy_registry
+        self.registry_hash = registry_hash or (
+            count_proxy_registry.registry_hash
+            if count_proxy_registry is not None
+            else _mapping_hash(document)
+        )
         self.window_spec = window_spec or default_factor_window_spec()
         if not isinstance(self.window_spec, FactorWindowSpec):
             raise TypeError("window_spec must be a FactorWindowSpec")
@@ -567,7 +589,9 @@ class PreregisterCatalog:
             {
                 "registry_hash": self.registry_hash,
                 "factor_window_spec_hash": self.window_spec.spec_hash,
-                "formal_columns": [
+                "formal_columns": list(count_proxy_registry.factor_ids)
+                if count_proxy_registry is not None
+                else [
                     column
                     for specification in self.specifications
                     for column in specification.formal_columns.values()
@@ -584,6 +608,11 @@ class PreregisterCatalog:
         window_spec: FactorWindowSpec | None = None,
     ) -> "PreregisterCatalog":
         document = load_preregister_document(path)
+        count_proxy_registry = (
+            load_count_proxy_registry(path)
+            if document.get("count_proxy_registry") is not None
+            else None
+        )
         if document.get("study_exclusions"):
             document = apply_study_exclusions(document)
         if frozen_parameters_path is not None:
@@ -601,11 +630,19 @@ class PreregisterCatalog:
                 if window_spec is not None:
                     _validate_frozen_window(frozen_document, window_spec)
                 document = _merge_frozen_parameters(document, frozen_document)
-        catalog = cls.from_document(document)
+        catalog = cls.from_document(
+            document,
+            count_proxy_registry=count_proxy_registry,
+        )
         return catalog.for_window(window_spec) if window_spec is not None else catalog
 
     @classmethod
-    def from_document(cls, document: Mapping[str, object]) -> "PreregisterCatalog":
+    def from_document(
+        cls,
+        document: Mapping[str, object],
+        *,
+        count_proxy_registry: CountProxyRegistry | None = None,
+    ) -> "PreregisterCatalog":
         if not isinstance(document, Mapping):
             raise TypeError("factor preregister document must be a mapping")
         records = document.get("records")
@@ -619,16 +656,30 @@ class PreregisterCatalog:
         for record in records:
             grouped.setdefault(str(record.get("specification_id", "")), []).append(record)
         specifications = [
-            _build_registered_specification(specification_id, members, parameter_sets)
+            _build_registered_specification(
+                specification_id,
+                members,
+                parameter_sets,
+                aggregations=("count",) if count_proxy_registry is not None else AGGREGATIONS,
+            )
             for specification_id, members in grouped.items()
         ]
-        return cls(document=document, specifications=specifications)
+        return cls(
+            document=document,
+            specifications=specifications,
+            count_proxy_registry=count_proxy_registry,
+        )
 
     def for_window(self, window_spec: FactorWindowSpec) -> "PreregisterCatalog":
         """Return a validated view with only the formal window dimension changed."""
 
         if not isinstance(window_spec, FactorWindowSpec):
             raise TypeError("window_spec must be a FactorWindowSpec")
+        if (
+            self.count_proxy_registry is not None
+            and window_spec.window_id != self.count_proxy_registry.factor_window_id
+        ):
+            raise ValueError("count proxy registry can only bind its frozen Open5m window")
         rendered = tuple(
             replace(
                 specification,
@@ -658,6 +709,7 @@ class PreregisterCatalog:
             specifications=rendered,
             registry_hash=self.registry_hash,
             window_spec=window_spec,
+            count_proxy_registry=self.count_proxy_registry,
         )
 
     def supported_specifications(
@@ -1059,6 +1111,7 @@ class FormalStockDayResult:
     pair_reduction_counts: Mapping[str, int] = field(default_factory=dict)
     pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
     exactness_evidence: Mapping[str, object] = field(default_factory=dict)
+    proxy_bank_telemetry: Mapping[str, object] = field(default_factory=dict)
     factor_window_id: str = "open1h_v1"
     factor_window_token: str = "win_0930_1030"
     factor_window_spec_hash: str = ""
@@ -1527,6 +1580,15 @@ class FormalFactorEngine:
         self.specifications = self.catalog.supported_specifications(scorer_registry)
         if not self.specifications:
             raise ValueError("no preregistered specifications match the scorer registry")
+        self.count_proxy_registry = self.catalog.count_proxy_registry
+        self._count_proxy_alias_by_specification = (
+            _count_proxy_alias_by_specification(
+                self.catalog._document,
+                self.count_proxy_registry,
+            )
+            if self.count_proxy_registry is not None
+            else MappingProxyType({})
+        )
 
     @classmethod
     def from_defaults(cls, *, config: EngineConfig | None = None) -> "FormalFactorEngine":
@@ -1540,6 +1602,8 @@ class FormalFactorEngine:
 
     @property
     def formal_columns(self) -> tuple[str, ...]:
+        if self.count_proxy_registry is not None:
+            return self.count_proxy_registry.factor_ids
         return tuple(
             column
             for specification in self.specifications
@@ -1741,7 +1805,10 @@ class FormalFactorEngine:
                 pair_execution_plan=pair_execution,
                 pair_scoring_mode=self.config.pair_scoring_mode,
                 window_spec=self.config.window_spec,
-                retain_market_impacts_dataframe=self.config.phase == "train",
+                retain_market_impacts_dataframe=(
+                    self.config.phase == "train"
+                    or self.count_proxy_registry is not None
+                ),
                 capture_exactness_evidence=(
                     self.config.capture_exactness_evidence
                 ),
@@ -1863,15 +1930,23 @@ class FormalFactorEngine:
             "scorer_registry_hash": self.scorer_registry.registry_hash,
         }
         telemetry: list[FactorTelemetry] = []
+        proxy_scores: dict[str, np.ndarray] = {}
+        proxy_bank_telemetry: dict[str, object] = {}
         for specification in self.specifications:
             registration = self.scorer_registry[specification.base_logic]
-            row.update({column: math.nan for column in specification.formal_columns.values()})
-            row.update(
-                {
-                    diagnostic_column(specification.specification_id, name): math.nan
-                    for name in _diagnostic_names()
-                }
-            )
+            if self.count_proxy_registry is None:
+                row.update(
+                    {
+                        column: math.nan
+                        for column in specification.formal_columns.values()
+                    }
+                )
+                row.update(
+                    {
+                        diagnostic_column(specification.specification_id, name): math.nan
+                        for name in _diagnostic_names()
+                    }
+                )
             skip_reason = pre_artifact_skip_reasons[
                 specification.specification_id
             ]
@@ -1888,6 +1963,20 @@ class FormalFactorEngine:
                         right_censored_count=0,
                     )
                 )
+                if (
+                    self.count_proxy_registry is not None
+                    and skip_reason.startswith("blocked: missing_hist_baseline")
+                ):
+                    alias = self._count_proxy_alias_by_specification.get(
+                        specification.specification_id
+                    )
+                    if alias is None or aggregation_context is None:
+                        raise ValueError(
+                            "count proxy registry is missing a baseline-blocked scorer"
+                        )
+                    proxy_scores[alias] = np.zeros(
+                        len(aggregation_context.order_id), dtype=np.float64
+                    )
                 continue
 
             planned_scorer = planned_scorers[
@@ -1945,6 +2034,17 @@ class FormalFactorEngine:
                         right_censored_count=0,
                     )
                 )
+                if self.count_proxy_registry is not None:
+                    alias = self._count_proxy_alias_by_specification.get(
+                        specification.specification_id
+                    )
+                    if alias is None or aggregation_context is None:
+                        raise ValueError(
+                            "count proxy registry is missing a baseline-blocked scorer"
+                        )
+                    proxy_scores[alias] = np.zeros(
+                        len(aggregation_context.order_id), dtype=np.float64
+                    )
                 continue
             scorer_seconds = time.perf_counter() - scorer_started
             phase_seconds["scorer_total"] += scorer_seconds
@@ -2018,6 +2118,48 @@ class FormalFactorEngine:
                 build_horizon_mask,
                 phase="aggregation",
             )
+            if self.count_proxy_registry is not None:
+                alias = self._count_proxy_alias_by_specification.get(
+                    specification.specification_id
+                )
+                if alias is None:
+                    raise ValueError(
+                        "count proxy registry has no alias for active "
+                        f"specification {specification.specification_id}"
+                    )
+                available = (
+                    aggregation_context.lifecycle_quality_mask
+                    & np.asarray(observable, dtype=bool)
+                    & np.isfinite(score_by_order)
+                )
+                proxy_score = np.where(available, score_by_order, 0.0).astype(
+                    np.float64,
+                    copy=False,
+                )
+                proxy_score.setflags(write=False)
+                proxy_scores[alias] = proxy_score
+                telemetry.append(
+                    FactorTelemetry(
+                        specification_id=specification.specification_id,
+                        base_logic=specification.base_logic,
+                        status="computed",
+                        reason="",
+                        horizon_anchor_column=registration.horizon_anchor_column,
+                        horizon_seconds=horizon.horizon_seconds,
+                        score_na_count=int(pd.isna(score_by_order).sum()),
+                        right_censored_count=int(
+                            (
+                                aggregation_context.lifecycle_quality_mask
+                                & ~np.asarray(observable, dtype=bool)
+                            ).sum()
+                        ),
+                    )
+                )
+                workspace.record_count("aggregation_aligned_vector_reuse_count")
+                phase_seconds["aggregation_total"] += (
+                    time.perf_counter() - aggregation_started
+                )
+                continue
             aggregation_key = aggregation_cache_key(
                 score_by_order,
                 observable,
@@ -2076,6 +2218,135 @@ class FormalFactorEngine:
                     phase_seconds["aggregation_total"]
                 ),
             )
+
+        if self.count_proxy_registry is not None:
+            expected_aliases = {
+                *self.count_proxy_registry.scorers,
+                *self.count_proxy_registry.diagnostics,
+            }
+            if set(proxy_scores) != expected_aliases:
+                raise ValueError(
+                    "count proxy scorer matrix is incomplete: "
+                    f"missing={sorted(expected_aliases.difference(proxy_scores))} "
+                    f"unexpected={sorted(set(proxy_scores).difference(expected_aliases))}"
+                )
+            if aggregation_context is None:
+                raise RuntimeError("count proxy bank requires an aggregation context")
+            proxy_started = time.perf_counter()
+            tick_size = float(
+                artifacts.quote_tick_metadata.raw_units_per_tick
+                if artifacts.quote_tick_metadata is not None
+                else 1.0
+            )
+            order_contexts = workspace.get_or_compute(
+                "order_context_matrix",
+                (
+                    self.count_proxy_registry.registry_hash,
+                    artifacts.date,
+                    artifacts.code,
+                ),
+                lambda: build_order_context_matrix(
+                    artifacts.lifecycle,
+                    artifacts.order_prestate,
+                    artifacts.event_prestate,
+                    market_impacts=artifacts.market_impacts,
+                    diagnostic_scores=proxy_scores,
+                    tick_size=tick_size,
+                ),
+                phase="proxy_context",
+            )
+            if order_contexts.ids != tuple(self.count_proxy_registry.contexts):
+                raise ValueError("computed context schema differs from proxy registry")
+            window_states = workspace.get_or_compute(
+                "window_state_vector",
+                (
+                    self.count_proxy_registry.registry_hash,
+                    artifacts.date,
+                    artifacts.code,
+                    "window_states",
+                ),
+                lambda: build_window_state_vector(
+                    artifacts.lifecycle,
+                    artifacts.event_prestate,
+                    order_contexts,
+                    market_impacts=artifacts.market_impacts,
+                ),
+                phase="proxy_context",
+            )
+            if window_states.ids != tuple(self.count_proxy_registry.window_states):
+                raise ValueError("computed window-state schema differs from proxy registry")
+            mechanisms = build_mechanism_evidence(
+                aggregation_context.order_id,
+                proxy_scores,
+            )
+            purpose_result = workspace.get_or_compute(
+                "purpose_factor_bank",
+                (
+                    self.count_proxy_registry.registry_hash,
+                    artifacts.date,
+                    artifacts.code,
+                    "purposes",
+                ),
+                lambda: build_algorithm_purpose_factors(
+                    aggregation_context=aggregation_context,
+                    mechanisms=mechanisms,
+                    scorer_scores=proxy_scores,
+                    order_contexts=order_contexts,
+                    window_states=window_states,
+                    lifecycle=artifacts.lifecycle,
+                    event_prestate=artifacts.event_prestate,
+                    market_impacts=artifacts.market_impacts,
+                    tick_size=tick_size,
+                ),
+                phase="proxy_purpose",
+            )
+            proxy_result = workspace.get_or_compute(
+                "formal_proxy_bank",
+                (
+                    self.count_proxy_registry.registry_hash,
+                    artifacts.date,
+                    artifacts.code,
+                    "bank",
+                ),
+                lambda: build_formal_proxy_bank(
+                    registry=self.count_proxy_registry,
+                    aggregation_context=aggregation_context,
+                    scorer_scores=proxy_scores,
+                    order_contexts=order_contexts,
+                    window_states=window_states,
+                    purpose_values=purpose_result.values,
+                    mechanisms=mechanisms,
+                ),
+                phase="proxy_reduction",
+            )
+            row.update(proxy_result.factor_values)
+            workspace.record_count("proxy_scorer_matrix_build_count")
+            workspace.record_count(
+                "proxy_buy_sell_reduction_pass_count",
+                int(proxy_result.telemetry["buy_sell_grouped_sum_passes"]),
+            )
+            proxy_bank_telemetry = {
+                **dict(proxy_result.telemetry),
+                "order_contexts": dict(order_contexts.telemetry),
+                "window_states": dict(window_states.telemetry),
+                "purposes": dict(purpose_result.telemetry),
+                "l2_read_count": 1,
+                "event_replay_count": 1,
+                "lifecycle_build_count": 1,
+                "prestate_build_count": 1,
+                "pair_build_count": 1,
+                "chain_shared_count": 1,
+                "impact_build_count": 1,
+                "context_schema_hash": _mapping_hash(ORDER_CONTEXT_IDS),
+                "window_state_schema_hash": _mapping_hash(WINDOW_STATE_IDS),
+                "denominator_schema_hash": _mapping_hash(
+                    {
+                        "aggregation": "count",
+                        "denominator": "all_valid_deduplicated_new_orders",
+                    }
+                ),
+            }
+            phase_seconds["aggregation_total"] += time.perf_counter() - proxy_started
 
         formal_columns = self.formal_columns
         identity = (
@@ -2164,6 +2435,7 @@ class FormalFactorEngine:
             pair_reduction_counts=MappingProxyType(pair_reduction_counts),
             pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
             exactness_evidence=artifacts.exactness_evidence,
+            proxy_bank_telemetry=MappingProxyType(proxy_bank_telemetry),
             factor_window_id=self.config.window_spec.window_id,
             factor_window_token=self.config.window_spec.output_token,
             factor_window_spec_hash=self.config.window_spec.spec_hash,
@@ -2478,13 +2750,19 @@ def _build_registered_specification(
     specification_id: str,
     members: Sequence[Mapping[str, object]],
     parameter_sets: Mapping[str, object],
+    *,
+    aggregations: Sequence[str] = AGGREGATIONS,
 ) -> RegisteredSpecification:
     if not specification_id:
         raise ValueError("factor record has an empty specification_id")
     by_aggregation = {str(record.get("aggregation")): record for record in members}
-    if tuple(by_aggregation) != AGGREGATIONS or len(members) != 3:
+    expected_aggregations = tuple(str(value) for value in aggregations)
+    if tuple(by_aggregation) != expected_aggregations or len(members) != len(
+        expected_aggregations
+    ):
         raise ValueError(
-            f"{specification_id}: aggregation family must be ordered count, qty, amount"
+            f"{specification_id}: aggregation family must be ordered "
+            + ", ".join(expected_aggregations)
         )
     invariant_fields = (
         "base_logic",
@@ -2514,7 +2792,7 @@ def _build_registered_specification(
         formal_columns=MappingProxyType(
             {
                 aggregation: str(by_aggregation[aggregation].get("formal_column", ""))
-                for aggregation in AGGREGATIONS
+                for aggregation in expected_aggregations
             }
         ),
         params_set_id=params_set_id,
@@ -2528,7 +2806,10 @@ def _build_registered_specification(
         sequence=str(first.get("sequence", "")),
         matching=str(first.get("matching", "")),
         calibration=str(first.get("calibration", "")),
-        record_ids=tuple(str(by_aggregation[value].get("record_id", "")) for value in AGGREGATIONS),
+        record_ids=tuple(
+            str(by_aggregation[value].get("record_id", ""))
+            for value in expected_aggregations
+        ),
     )
 
 
@@ -3033,6 +3314,37 @@ def _non_negative(value: object, name: str) -> float:
     if not math.isfinite(number) or number < 0:
         raise ValueError(f"{name} must be a non-negative number")
     return number
+
+
+def _count_proxy_alias_by_specification(
+    document: Mapping[str, object],
+    registry: CountProxyRegistry,
+) -> Mapping[str, str]:
+    records = document.get("records")
+    if not isinstance(records, list):
+        raise ValueError("count proxy catalog records must be a list")
+    specification_by_record = {
+        str(row.get("record_id", "")): str(row.get("specification_id", ""))
+        for row in records
+        if isinstance(row, Mapping)
+    }
+    result: dict[str, str] = {}
+    for alias, record_id in {
+        **dict(registry.source_records),
+        **dict(registry.diagnostic_source_records),
+    }.items():
+        specification_id = specification_by_record.get(record_id, "")
+        if not specification_id:
+            raise ValueError(f"count proxy record has no specification: {record_id}")
+        if specification_id in result:
+            raise ValueError(
+                "count proxy aliases must map one-to-one to specifications: "
+                f"{specification_id}"
+            )
+        result[specification_id] = alias
+    if len(result) != 55:
+        raise ValueError("count proxy engine binding must contain 55 specifications")
+    return MappingProxyType(result)
 
 
 def _mapping_hash(value: object) -> str:

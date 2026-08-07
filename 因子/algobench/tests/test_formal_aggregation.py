@@ -43,6 +43,7 @@ def _known_answer_lifecycle() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "order_id": [1, 2, 3, 4],
+            "side": ["B", "S", "B", "S"],
             "submit_qty": [100, 200, 300, 400],
             "amount_reference_price_tick_pre": pd.array([10, 20, 30, pd.NA], dtype="Int64"),
             "count_eligible_pre": [True, True, True, True],
@@ -70,12 +71,24 @@ def test_aggregator_known_answers_for_shares_coverage_activity_and_totals():
     assert result.coverage_qty == pytest.approx(700.0 / 1000.0)
     assert result.coverage_amount == pytest.approx(5000.0 / 14000.0)
     assert result.activity_count == pytest.approx(2.0)
+    assert result.activity_count_buy == pytest.approx(0.2)
+    assert result.activity_count_sell == pytest.approx(1.8)
+    assert result.activity_count_unknown_side == 0.0
+    assert result.positive_activity_order_count_buy == 1.0
+    assert result.positive_activity_order_count_sell == 2.0
+    assert result.positive_activity_order_count_unknown_side == 0.0
     assert result.activity_qty == pytest.approx(580.0)
     assert result.activity_amount == pytest.approx(3400.0)
     assert result.determinable_total_count == 3.0
+    assert result.determinable_total_count_buy == 1.0
+    assert result.determinable_total_count_sell == 2.0
+    assert result.determinable_total_count_unknown_side == 0.0
     assert result.determinable_total_qty == 700.0
     assert result.determinable_total_amount == 5000.0
     assert result.window_total_count == 4.0
+    assert result.window_total_count_buy == 2.0
+    assert result.window_total_count_sell == 2.0
+    assert result.window_total_count_unknown_side == 0.0
     assert result.window_total_qty == 1000.0
     assert result.window_total_amount == 14000.0
 
@@ -138,6 +151,9 @@ def test_aggregation_context_freezes_reused_stock_day_arrays():
 
     assert context.order_id.tolist() == [1, 2, 3, 4]
     assert context.window_count == 4.0
+    assert context.window_count_buy == 2.0
+    assert context.window_count_sell == 2.0
+    assert context.window_count_unknown_side == 0.0
     assert context.window_qty == 1000.0
     assert context.window_amount == 14000.0
     assert not context.order_id.flags.writeable

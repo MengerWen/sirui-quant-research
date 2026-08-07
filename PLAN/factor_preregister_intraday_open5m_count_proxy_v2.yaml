@@ -1,0 +1,168 @@
+base_registry: factor_preregister_intraday_open5m_2025_2026h1_v1.yaml
+
+aggregation_scope: [count]
+denominator: all_valid_deduplicated_new_orders
+
+count_proxy_registry:
+  schema_version: open5m-count-proxy-registry-v2
+  identity:
+    factor_window_id: open5m_v1
+    factor_window_token: win_0930_0935
+    label_family_id: intraday_vwap_0944_0945_from_0935_v1
+    evaluation_id: intraday_open5m_vwap0944_0945_v1
+    return_column: ret_intraday_vwap_0944_0945_from_d1_0935_last
+  projections: [total, buy, sell, net, absnet]
+  consensus: [cons_union, cons_breadth, cons_top2, cons_top3]
+
+  # Exactly one frozen count record feeds every order-level scorer alias.
+  source_records:
+    f01_cancel_c: f01_default_v1_count
+    f02_cfrac_c: f02_default_v1_count
+    f03_curg_hybrid_c: f03_hybrid_v1_count
+    f04_subhuman_50ms_c: f04_50ms_v1_count
+    f05_fleet_c: f05_default_v1_count
+    f06_touchfleet_c: f06_default_v1_count
+    f07_pfexit_c: f07_default_v1_count
+    f10_repost_cf_c: f10_cancel_first_v1_count
+    f10_repost_rf_c: f10_replace_first_v1_count
+    f10_repost_both_c: f10_both_v1_count
+    f11_urgentrep_c: f11_default_v1_count
+    f12_residrep_c: f12_default_v1_count
+    f13_refresh_c: f13_default_v1_count
+    f14_pricesave_c: f14_default_v1_count
+    f15_aggrep_c: f15_default_v1_count
+    f16_queueimp_c: f16_default_v1_count
+    f17_split_c: f17_default_v1_count
+    f18_merge_c: f18_default_v1_count
+    f19_c2mkt_c: f19_default_v1_count
+    f20_fillre_c: f20_default_v1_count
+    f21_repburst_c: f21_default_v1_count
+    f26_aggburst_c: f26_default_v1_count
+    f27_childseq_c: f27_default_v1_count
+    f28_liqswitch_c: f28_default_v1_count
+    f29_softrun_c: f29_default_v1_count
+    f30_longrun_c: f30_default_v1_count
+    f31_hcrun_c: f31_default_v1_count
+    f32_reprice_c: f32_default_v1_count
+    f33_bbofollow_c: f33_default_v1_count
+    f34_queueopt_c: f34_default_v1_count
+    f35_costsave_c: f35_default_v1_count
+    f36_escalate_c: f36_default_v1_count
+    f37_complete_c: f37_default_v1_count
+    f38_adaptive_c: f38_default_v1_count
+    f40_iceberg_c: f40_default_v1_count
+    f41_reactive_c: f41_default_v1_count
+    f42_bq_own_c: f42_own_bbo_v1_count
+    f42_bq_opp_c: f42_opposite_bbo_v1_count
+    f43_qdilute_c: f43_default_v1_count
+    f43_qdformal_c: f43_formal_v2_count
+    f44_deplete_c: f44_default_v1_count
+    f45_spread_nar_c: f45_narrowing_v1_count
+    f45_spread_wid_c: f45_widening_v1_count
+    f46_imbflip_c: f46_default_v1_count
+    f47_voljump_c: f47_default_v1_count
+    f51_revcycle_c: f51_default_v1_count
+    f52_costcycle_c: f52_default_v1_count
+    c01_periodic_c: ctrl01_default_v1_count
+    c02_fixed_c: ctrl02_default_v1_count
+    c03_volpart_c: ctrl03_default_v1_count
+
+  diagnostic_source_records:
+    f22_mktfill_c: f22_default_v1_count
+    f23_instfill_c: f23_default_v1_count
+    f24_depth_c: f24_default_v1_count
+    f25_sweep_c: f25_default_v1_count
+    c04_oneshot_c: ctrl04_default_v1_count
+
+  contexts:
+    - {id: x01_spread_wide, formula: max(spread_ticks-1,0)/max(spread_ticks,1)}
+    - {id: x02_queue_crowded, formula: qty_ahead/(qty_ahead+submit_qty)}
+    - {id: x03_opponent_thin, formula: submit_qty/(submit_qty+opponent_topn_depth)}
+    - {id: x04_book_align, formula: max(side_sign*book_imbalance,0)}
+    - {id: x05_book_oppose, formula: max(-side_sign*book_imbalance,0)}
+    - {id: x06_passive_neartouch, formula: (1-marketability)*within_one_same_bbo_tick}
+    - {id: x07_stale_quote_250ms, formula: 1-exp(-same_bbo_age_seconds/0.25)}
+    - {id: x08_stale_quote_1000ms, formula: 1-exp(-same_bbo_age_seconds/1.00)}
+    - {id: x09_ofi8_align, formula: max(side_sign*ofi8,0)}
+    - {id: x10_ofi8_oppose, formula: max(-side_sign*ofi8,0)}
+    - {id: x11_ofi32_align, formula: max(side_sign*ofi32,0)}
+    - {id: x12_ofi32_oppose, formula: max(-side_sign*ofi32,0)}
+    - {id: x13_tradeflow8_align, formula: max(side_sign*tradeflow8,0)}
+    - {id: x14_tradeflow8_oppose, formula: max(-side_sign*tradeflow8,0)}
+    - {id: x15_aggressive, formula: marketability}
+    - {id: x16_depth_consuming, formula: f24_depth_c}
+    - {id: x17_multilevel_sweep, formula: f25_sweep_c}
+    - {id: x18_instant_fill, formula: f23_instfill_c}
+    - {id: x19_trend8_align, formula: max(side_sign*microprice_trend8,0)}
+    - {id: x20_trend8_oppose, formula: max(-side_sign*microprice_trend8,0)}
+    - {id: x21_trend32_align, formula: max(side_sign*microprice_trend32,0)}
+    - {id: x22_trend32_oppose, formula: max(-side_sign*microprice_trend32,0)}
+    - {id: x23_short_volatility, formula: rms8/(1+rms8)}
+    - {id: x24_recent_jump, formula: max_prior8_volatility_jump_strength}
+    - {id: x25_same_book_frontloaded, formula: topn_frontloaded_same_side}
+    - {id: x26_opponent_book_frontloaded, formula: topn_frontloaded_opponent_side}
+    - {id: x27_same_best_thickness, formula: same_best_qty/(same_best_qty+opponent_best_qty)}
+    - {id: x28_opponent_best_thickness, formula: opponent_best_qty/(same_best_qty+opponent_best_qty)}
+
+  window_states:
+    - {id: z01_return_skew_signed, signed: true}
+    - {id: z02_return_excess_kurtosis, signed: false}
+    - {id: z03_semivariance_asymmetry, signed: true}
+    - {id: z04_path_efficiency, signed: false}
+    - {id: z05_max_drawdown_strength, signed: false}
+    - {id: z06_trade_price_concentration, signed: false}
+    - {id: z07_price_trade_resonance_signed, signed: true}
+    - {id: z08_realized_volatility, signed: false}
+    - {id: z09_jump_variation_share, signed: false}
+    - {id: z10_local_count_illiquidity, signed: false}
+    - {id: z11_average_spread_wide, signed: false}
+    - {id: z12_average_opponent_thin, signed: false}
+
+  purposes:
+    - {id: p01_maker_wide_spread, family: maker}
+    - {id: p02_maker_refresh, family: maker}
+    - {id: p03_maker_depletion_refill, family: maker}
+    - {id: p04_maker_against_book, family: maker}
+    - {id: p05_maker_against_ofi, family: maker}
+    - {id: p06_maker_balanced_sides, family: maker}
+    - {id: p07_stale_quote_refresh, family: maker}
+    - {id: p08_queue_competition, family: maker}
+    - {id: p09_taker_aggressive, family: taker}
+    - {id: p10_taker_depth_consuming, family: taker}
+    - {id: p11_taker_multilevel_sweep, family: taker}
+    - {id: p12_taker_child_execution, family: taker}
+    - {id: p13_taker_buy_pressure, family: taker}
+    - {id: p14_taker_sell_pressure, family: taker}
+    - {id: p15_trend_execution_buy, family: taker}
+    - {id: p16_trend_execution_sell, family: taker}
+    - {id: p17_counterflow_buy_liquidity, family: absorption}
+    - {id: p18_counterflow_sell_liquidity, family: absorption}
+    - {id: p19_flow_amplification, family: flow}
+    - {id: p20_flow_absorption, family: absorption}
+    - {id: p21_withdraw_spread_widening, family: withdrawal}
+    - {id: p22_withdraw_volatility_jump, family: withdrawal}
+    - {id: p23_withdraw_imbalance_flip, family: withdrawal}
+    - {id: p24_cancel_impact_signed_250ms, family: withdrawal}
+    - {id: p25_cancel_impact_abs_250ms, family: withdrawal}
+    - {id: p26_algo_refill_100ms, family: resilience}
+    - {id: p27_algo_refill_500ms, family: resilience}
+    - {id: p28_algo_refill_1000ms, family: resilience}
+    - {id: p29_algo_shock_withdrawal, family: withdrawal}
+    - {id: p30_algo_herding_follow, family: herding}
+    - {id: p31_algo_herding_contrarian, family: herding}
+    - {id: p32_high_algo_illiquid, family: attention}
+    - {id: p33_low_algo_illiquid, family: attention}
+    - {id: p34_maker_minus_taker, family: contrast}
+    - {id: p35_refill_minus_withdrawal, family: contrast}
+    - {id: p36_directional_taker_net, family: contrast}
+
+  output_contract:
+    base_projection_factors: 250
+    consensus_factors: 4
+    order_context_factors: 140
+    window_state_factors: 60
+    purpose_factors: 36
+    formal_candidates: 490
+    diagnostics: 5
+    total_columns: 495
+    block_columns: 64

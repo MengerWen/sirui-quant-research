@@ -5799,41 +5799,6 @@ def _response_action_profile_values(
     cancel_remaining_before: float,
     replacement_submit_qty: float,
 ) -> tuple[float, float, float]:
-    directed = (
-        directed_price_change
-        if math.isfinite(directed_price_change)
-        else None
-    )
-    aggressive = (
-        sat(max(directed, 0.0), c=signature.c_price)
-        if directed is not None
-        else 0.0
-    )
-    retreat_price = (
-        sat(max(-directed, 0.0), c=signature.c_price)
-        if directed is not None
-        else 0.0
-    )
-    old_qty = (
-        cancel_remaining_before
-        if math.isfinite(cancel_remaining_before)
-        and cancel_remaining_before > 0.0
-        else None
-    )
-    new_qty = (
-        replacement_submit_qty
-        if math.isfinite(replacement_submit_qty)
-        and replacement_submit_qty >= 0.0
-        else None
-    )
-    quantity_reduction = (
-        sat(
-            max(old_qty - new_qty, 0.0) / old_qty,
-            c=signature.c_quantity_reduction,
-        )
-        if old_qty is not None and new_qty is not None
-        else 0.0
-    )
     cancel = context.cancel_prestate.get((cancel_id, cancel_seq))
     replacement = context.order_prestate.get(replacement_id)
     old_ahead = _finite_non_negative(
@@ -5842,14 +5807,272 @@ def _response_action_profile_values(
     new_ahead = _finite_non_negative(
         None if replacement is None else replacement.get("qty_ahead_pre")
     )
+    return response_action_profile_values(
+        directed_price_change=directed_price_change,
+        cancel_remaining_before=cancel_remaining_before,
+        replacement_submit_qty=replacement_submit_qty,
+        old_qty_ahead=old_ahead,
+        new_qty_ahead=new_ahead,
+        c_price=signature.c_price,
+        c_quantity_reduction=signature.c_quantity_reduction,
+        c_queue_improvement=signature.c_queue_improvement,
+    )
+
+
+def response_action_profile_values(
+    *,
+    directed_price_change: float,
+    cancel_remaining_before: float,
+    replacement_submit_qty: float,
+    old_qty_ahead: float | None = None,
+    new_qty_ahead: float | None = None,
+    c_price: float = 1.0,
+    c_quantity_reduction: float = 1.0,
+    c_queue_improvement: float = 1.0,
+) -> tuple[float, float, float]:
+    """Public, side-effect-free aggressive/retreat/queue action profile."""
+
+    directed = (
+        float(directed_price_change)
+        if math.isfinite(float(directed_price_change))
+        else None
+    )
+    aggressive = (
+        sat(max(directed, 0.0), c=c_price) if directed is not None else 0.0
+    )
+    retreat_price = (
+        sat(max(-directed, 0.0), c=c_price) if directed is not None else 0.0
+    )
+    old_qty = (
+        float(cancel_remaining_before)
+        if math.isfinite(float(cancel_remaining_before))
+        and float(cancel_remaining_before) > 0.0
+        else None
+    )
+    new_qty = (
+        float(replacement_submit_qty)
+        if math.isfinite(float(replacement_submit_qty))
+        and float(replacement_submit_qty) >= 0.0
+        else None
+    )
+    quantity_reduction = (
+        sat(
+            max(old_qty - new_qty, 0.0) / old_qty,
+            c=c_quantity_reduction,
+        )
+        if old_qty is not None and new_qty is not None
+        else 0.0
+    )
+    old_ahead = _finite_non_negative(old_qty_ahead)
+    new_ahead = _finite_non_negative(new_qty_ahead)
     if old_ahead is None or new_ahead is None or old_ahead <= 0.0:
         queue = 0.0
     else:
         queue = sat(
             max(old_ahead - new_ahead, 0.0) / old_ahead,
-            c=signature.c_queue_improvement,
+            c=c_queue_improvement,
         )
     return aggressive, max(retreat_price, quantity_reduction), queue
+
+
+@dataclass(frozen=True)
+class CausalTriggerIndex:
+    """Side-aware impact index supporting linear-time batched latency queries."""
+
+    times_by_side: Mapping[str, np.ndarray]
+    strengths_by_side: Mapping[str, Mapping[str, np.ndarray]]
+    event_count: int
+
+    @classmethod
+    def from_market_impacts(cls, frame: pd.DataFrame) -> "CausalTriggerIndex":
+        virtual_columns = {
+            "liquidity_shock": (
+                "queue_dilution_strength",
+                "aggressive_trade_pressure_strength",
+                "own_bbo_retreat_strength",
+                "spread_widening_strength",
+            ),
+            "directional_shock": (
+                "aggressive_trade_pressure_strength",
+                "aggressive_imbalance_flip_strength",
+                "retreat_imbalance_flip_strength",
+            ),
+        }
+        if frame.empty:
+            empty = np.empty(0, dtype=np.int64)
+            empty.setflags(write=False)
+            strengths = MappingProxyType(
+                {
+                    side: MappingProxyType(
+                        {
+                            name: np.empty(0, dtype=np.float64)
+                            for name in (*MARKET_IMPACT_STRENGTH_COLUMNS, *virtual_columns)
+                        }
+                    )
+                    for side in ("B", "S")
+                }
+            )
+            for mapping in strengths.values():
+                for values in mapping.values():
+                    values.setflags(write=False)
+            return cls(
+                times_by_side=MappingProxyType({"B": empty, "S": empty}),
+                strengths_by_side=strengths,
+                event_count=0,
+            )
+        required = {"shock_ts", "response_side", *MARKET_IMPACT_STRENGTH_COLUMNS}
+        missing = sorted(required.difference(frame.columns))
+        if missing:
+            raise KeyError(f"market impacts are missing trigger columns: {missing}")
+        times_by_side: dict[str, np.ndarray] = {}
+        strengths_by_side: dict[str, Mapping[str, np.ndarray]] = {}
+        for side in ("B", "S"):
+            selected = frame.loc[
+                frame["response_side"].astype("string").str.upper().eq(side)
+            ].copy()
+            selected["__shock_ns"] = pd.to_datetime(
+                selected["shock_ts"], errors="raise"
+            ).astype("int64")
+            selected = selected.sort_values("__shock_ns", kind="mergesort")
+            times = selected["__shock_ns"].to_numpy(dtype=np.int64, copy=True)
+            mapping: dict[str, np.ndarray] = {}
+            for column in MARKET_IMPACT_STRENGTH_COLUMNS:
+                values = pd.to_numeric(selected[column], errors="coerce").fillna(0.0).to_numpy(
+                    dtype=np.float64, copy=True
+                )
+                np.clip(values, 0.0, 1.0, out=values)
+                values.setflags(write=False)
+                mapping[column] = values
+            for name, columns in virtual_columns.items():
+                if len(selected):
+                    values = np.max(
+                        np.column_stack([mapping[column] for column in columns]),
+                        axis=1,
+                    )
+                else:
+                    values = np.empty(0, dtype=np.float64)
+                values.setflags(write=False)
+                mapping[name] = values
+            times.setflags(write=False)
+            times_by_side[side] = times
+            strengths_by_side[side] = MappingProxyType(mapping)
+        return cls(
+            times_by_side=MappingProxyType(times_by_side),
+            strengths_by_side=MappingProxyType(strengths_by_side),
+            event_count=int(len(frame)),
+        )
+
+    def strongest_before(
+        self,
+        action_timestamps: pd.Series | np.ndarray,
+        action_sides: pd.Series | np.ndarray,
+        *,
+        strength: str,
+        max_latency_seconds: float,
+        relation: str = "same",
+    ) -> np.ndarray:
+        """Return the strongest strictly-prior compatible trigger per action."""
+
+        latency = float(max_latency_seconds)
+        if not math.isfinite(latency) or latency <= 0.0:
+            raise ValueError("max_latency_seconds must be finite and positive")
+        relation_value = str(relation).strip().lower()
+        if relation_value not in {"same", "opposite"}:
+            raise ValueError("trigger relation must be same or opposite")
+        query_times = pd.to_datetime(action_timestamps, errors="coerce").astype("int64").to_numpy(
+            dtype=np.int64, copy=False
+        ) if isinstance(action_timestamps, pd.Series) else pd.to_datetime(action_timestamps, errors="coerce").astype("int64")
+        query_times = np.asarray(query_times, dtype=np.int64)
+        sides = pd.Series(action_sides, copy=False).astype("string").str.upper().to_numpy()
+        if sides.shape != query_times.shape:
+            raise ValueError("action timestamps and sides must share one shape")
+        result = np.zeros(len(query_times), dtype=np.float64)
+        for action_side in ("B", "S"):
+            target_side = action_side
+            if relation_value == "opposite":
+                target_side = "S" if action_side == "B" else "B"
+            positions = np.flatnonzero(sides == action_side)
+            if len(positions):
+                result[positions] = self._strongest_for_side(
+                    query_times[positions],
+                    side=target_side,
+                    strength=strength,
+                    max_latency_seconds=latency,
+                )
+        result.setflags(write=False)
+        return result
+
+    def strongest_directional_before(
+        self,
+        action_timestamps: pd.Series | np.ndarray,
+        *,
+        max_latency_seconds: float,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        query_times = pd.to_datetime(action_timestamps, errors="coerce").astype("int64").to_numpy(
+            dtype=np.int64, copy=False
+        ) if isinstance(action_timestamps, pd.Series) else np.asarray(
+            pd.to_datetime(action_timestamps, errors="coerce").astype("int64"),
+            dtype=np.int64,
+        )
+        buy = self._strongest_for_side(
+            query_times,
+            side="B",
+            strength="directional_shock",
+            max_latency_seconds=max_latency_seconds,
+        )
+        sell = self._strongest_for_side(
+            query_times,
+            side="S",
+            strength="directional_shock",
+            max_latency_seconds=max_latency_seconds,
+        )
+        strength = np.maximum(buy, sell)
+        direction = np.where(
+            strength > 0.0,
+            np.where(buy >= sell, 1.0, -1.0),
+            0.0,
+        )
+        strength.setflags(write=False)
+        direction.setflags(write=False)
+        return strength, direction
+
+    def _strongest_for_side(
+        self,
+        query_times: np.ndarray,
+        *,
+        side: str,
+        strength: str,
+        max_latency_seconds: float,
+    ) -> np.ndarray:
+        event_times = self.times_by_side[side]
+        mapping = self.strengths_by_side[side]
+        if strength not in mapping:
+            raise KeyError(f"unknown trigger strength: {strength}")
+        event_strength = mapping[strength]
+        result = np.zeros(len(query_times), dtype=np.float64)
+        if not len(event_times) or not len(query_times):
+            return result
+        latency_ns = int(round(float(max_latency_seconds) * 1.0e9))
+        order = np.argsort(query_times, kind="mergesort")
+        candidate_heap: list[tuple[float, int]] = []
+        first_live = 0
+        available = 0
+        for query_position in order:
+            query = int(query_times[query_position])
+            while available < len(event_times) and int(event_times[available]) < query:
+                heapq.heappush(
+                    candidate_heap,
+                    (-float(event_strength[available]), available),
+                )
+                available += 1
+            minimum_time = query - latency_ns
+            while first_live < available and int(event_times[first_live]) < minimum_time:
+                first_live += 1
+            while candidate_heap and candidate_heap[0][1] < first_live:
+                heapq.heappop(candidate_heap)
+            if candidate_heap:
+                result[query_position] = -candidate_heap[0][0]
+        return result
 
 
 def _finite_non_negative(value: object) -> float | None:

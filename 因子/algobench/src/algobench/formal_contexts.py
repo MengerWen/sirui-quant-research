@@ -1,0 +1,923 @@
+"""Leakage-safe Open5m order contexts and stock-day window states.
+
+The module deliberately builds one unique market-event axis per stock-day.  All
+H=8/32 features are then prefix/rolling lookups on that axis; no order performs
+a slice scan and no artificial time bucket is created.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from types import MappingProxyType
+from typing import Mapping, Sequence
+
+import numpy as np
+import pandas as pd
+from scipy.stats import kurtosis, skew
+
+from .formal_primitives import marketability
+
+
+EPSILON = 1.0e-12
+EVIDENCE_START = pd.Timedelta(hours=9, minutes=30)
+EVIDENCE_END = pd.Timedelta(hours=9, minutes=35)
+
+ORDER_CONTEXT_IDS = (
+    "x01_spread_wide",
+    "x02_queue_crowded",
+    "x03_opponent_thin",
+    "x04_book_align",
+    "x05_book_oppose",
+    "x06_passive_neartouch",
+    "x07_stale_quote_250ms",
+    "x08_stale_quote_1000ms",
+    "x09_ofi8_align",
+    "x10_ofi8_oppose",
+    "x11_ofi32_align",
+    "x12_ofi32_oppose",
+    "x13_tradeflow8_align",
+    "x14_tradeflow8_oppose",
+    "x15_aggressive",
+    "x16_depth_consuming",
+    "x17_multilevel_sweep",
+    "x18_instant_fill",
+    "x19_trend8_align",
+    "x20_trend8_oppose",
+    "x21_trend32_align",
+    "x22_trend32_oppose",
+    "x23_short_volatility",
+    "x24_recent_jump",
+    "x25_same_book_frontloaded",
+    "x26_opponent_book_frontloaded",
+    "x27_same_best_thickness",
+    "x28_opponent_best_thickness",
+)
+
+WINDOW_STATE_IDS = (
+    "z01_return_skew_signed",
+    "z02_return_excess_kurtosis",
+    "z03_semivariance_asymmetry",
+    "z04_path_efficiency",
+    "z05_max_drawdown_strength",
+    "z06_trade_price_concentration",
+    "z07_price_trade_resonance_signed",
+    "z08_realized_volatility",
+    "z09_jump_variation_share",
+    "z10_local_count_illiquidity",
+    "z11_average_spread_wide",
+    "z12_average_opponent_thin",
+)
+
+SIGNED_WINDOW_STATE_IDS = frozenset(
+    {
+        "z01_return_skew_signed",
+        "z03_semivariance_asymmetry",
+        "z07_price_trade_resonance_signed",
+    }
+)
+
+
+@dataclass(frozen=True)
+class ContextMatrixResult:
+    order_ids: np.ndarray
+    ids: tuple[str, ...]
+    values: np.ndarray
+    coverage: np.ndarray
+    telemetry: Mapping[str, object]
+
+    def __post_init__(self) -> None:
+        values = np.asarray(self.values, dtype=np.float64)
+        coverage = np.asarray(self.coverage, dtype=bool)
+        order_ids = np.asarray(self.order_ids, dtype=np.int64)
+        if values.shape != (len(order_ids), len(self.ids)):
+            raise ValueError("context values do not match order/id axes")
+        if coverage.shape != values.shape:
+            raise ValueError("context coverage must match context values")
+        if not np.isfinite(values).all():
+            raise ValueError("order contexts must be finite")
+        if np.any((values < 0.0) | (values > 1.0)):
+            raise ValueError("order contexts must be inside [0, 1]")
+        order_ids.setflags(write=False)
+        values.setflags(write=False)
+        coverage.setflags(write=False)
+        object.__setattr__(self, "order_ids", order_ids)
+        object.__setattr__(self, "values", values)
+        object.__setattr__(self, "coverage", coverage)
+        object.__setattr__(self, "telemetry", MappingProxyType(dict(self.telemetry)))
+
+    def __getitem__(self, context_id: str) -> np.ndarray:
+        return self.values[:, self.ids.index(context_id)]
+
+
+@dataclass(frozen=True)
+class WindowStateResult:
+    ids: tuple[str, ...]
+    values: np.ndarray
+    coverage: np.ndarray
+    telemetry: Mapping[str, object]
+
+    def __post_init__(self) -> None:
+        values = np.asarray(self.values, dtype=np.float64)
+        coverage = np.asarray(self.coverage, dtype=bool)
+        if values.shape != (len(self.ids),) or coverage.shape != values.shape:
+            raise ValueError("window-state axes do not match")
+        if not np.isfinite(values).all():
+            raise ValueError("window states must be finite")
+        for state_id, value in zip(self.ids, values, strict=True):
+            lower = -1.0 if state_id in SIGNED_WINDOW_STATE_IDS else 0.0
+            if not lower <= float(value) <= 1.0:
+                raise ValueError(f"window state {state_id} is outside its bounds")
+        values.setflags(write=False)
+        coverage.setflags(write=False)
+        object.__setattr__(self, "values", values)
+        object.__setattr__(self, "coverage", coverage)
+        object.__setattr__(self, "telemetry", MappingProxyType(dict(self.telemetry)))
+
+    def __getitem__(self, state_id: str) -> float:
+        return float(self.values[self.ids.index(state_id)])
+
+
+@dataclass(frozen=True)
+class _EventAxis:
+    frame: pd.DataFrame
+    positions: np.ndarray
+    timestamps_ns: np.ndarray
+    best_bid: np.ndarray
+    best_ask: np.ndarray
+    best_bid_qty: np.ndarray
+    best_ask_qty: np.ndarray
+    spread: np.ndarray
+    microprice: np.ndarray
+    ofi_prefix: np.ndarray
+    trade_prefix: np.ndarray
+    bid_age_seconds: np.ndarray
+    ask_age_seconds: np.ndarray
+    jump_strength: np.ndarray
+    position_to_offset: Mapping[int, int]
+
+
+def build_order_context_matrix(
+    lifecycle: pd.DataFrame,
+    order_prestate: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    *,
+    market_impacts: pd.DataFrame | None = None,
+    diagnostic_scores: Mapping[str, object] | None = None,
+    tick_size: float = 1.0,
+) -> ContextMatrixResult:
+    """Build all 28 order contexts with one shared event-history scan."""
+
+    _require_columns(
+        lifecycle,
+        ("order_id", "submit_ts", "side", "ord_type", "submit_price_tick", "submit_qty"),
+        "lifecycle",
+    )
+    if lifecycle["order_id"].duplicated().any():
+        raise ValueError("lifecycle order_id must be unique")
+    tick = _positive(tick_size, "tick_size")
+    _validate_evidence_timestamps(lifecycle, "submit_ts", "lifecycle")
+    _validate_evidence_timestamps(event_prestate, "ts", "event_prestate")
+    if "ts" in order_prestate:
+        _validate_evidence_timestamps(order_prestate, "ts", "order_prestate")
+    impacts = market_impacts if market_impacts is not None else pd.DataFrame()
+    if not impacts.empty and "shock_ts" in impacts:
+        _validate_evidence_timestamps(impacts, "shock_ts", "market_impacts")
+
+    axis = _build_event_axis(event_prestate, impacts)
+    order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
+        dtype=np.int64, copy=True
+    )
+    prestates = _align_order_prestate(order_prestate, order_ids)
+    count = len(order_ids)
+    values = np.zeros((count, len(ORDER_CONTEXT_IDS)), dtype=np.float64)
+    coverage = np.zeros_like(values, dtype=bool)
+    column = {name: position for position, name in enumerate(ORDER_CONTEXT_IDS)}
+
+    side_text = lifecycle["side"].astype("string").str.strip().str.upper()
+    side = np.where(side_text.eq("B"), 1.0, np.where(side_text.eq("S"), -1.0, 0.0))
+    qty = _numeric(lifecycle["submit_qty"])
+    price = _numeric(lifecycle["submit_price_tick"])
+    ord_type = lifecycle["ord_type"].astype("string").str.strip().str.upper().to_numpy()
+
+    spread_raw = _numeric_column(prestates, "spread_ticks_pre")
+    spread_ticks = spread_raw / tick
+    valid_spread = np.isfinite(spread_ticks) & (spread_ticks > 0.0)
+    values[:, column["x01_spread_wide"]] = np.where(
+        valid_spread,
+        np.maximum(spread_ticks - 1.0, 0.0) / np.maximum(spread_ticks, 1.0),
+        0.0,
+    )
+    coverage[:, column["x01_spread_wide"]] = valid_spread
+
+    ahead = _numeric_column(prestates, "qty_ahead_pre")
+    valid_queue = np.isfinite(ahead) & (ahead >= 0.0) & np.isfinite(qty) & (qty > 0.0)
+    values[:, column["x02_queue_crowded"]] = np.where(
+        valid_queue, ahead / (ahead + qty + EPSILON), 0.0
+    )
+    coverage[:, column["x02_queue_crowded"]] = valid_queue
+
+    opponent_depth = _numeric_column(prestates, "opponent_depth_topn_pre")
+    valid_depth = (
+        np.isfinite(opponent_depth)
+        & (opponent_depth >= 0.0)
+        & np.isfinite(qty)
+        & (qty > 0.0)
+    )
+    values[:, column["x03_opponent_thin"]] = np.where(
+        valid_depth, qty / (qty + opponent_depth + EPSILON), 0.0
+    )
+    coverage[:, column["x03_opponent_thin"]] = valid_depth
+
+    imbalance = _numeric_column(prestates, "book_imbalance_pre")
+    valid_book = np.isfinite(imbalance) & (side != 0.0)
+    signed_book = side * np.clip(imbalance, -1.0, 1.0)
+    values[:, column["x04_book_align"]] = np.where(valid_book, np.maximum(signed_book, 0.0), 0.0)
+    values[:, column["x05_book_oppose"]] = np.where(valid_book, np.maximum(-signed_book, 0.0), 0.0)
+    coverage[:, column["x04_book_align"]] = valid_book
+    coverage[:, column["x05_book_oppose"]] = valid_book
+
+    marketable = np.zeros(count, dtype=np.float64)
+    marketable_coverage = np.zeros(count, dtype=bool)
+    best_bid = _numeric_column(prestates, "best_bid_tick_pre")
+    best_ask = _numeric_column(prestates, "best_ask_tick_pre")
+    same_best = np.where(side > 0.0, best_bid, best_ask)
+    opponent_best = np.where(side > 0.0, best_ask, best_bid)
+    for position in range(count):
+        try:
+            candidate = marketability(
+                str(side_text.iloc[position]),
+                str(ord_type[position]),
+                float(price[position]),
+                opponent_best_tick_pre=float(opponent_best[position]),
+                effective_price_tick_pre=float(same_best[position]),
+                tick_size=tick,
+                theta_ticks=1.0,
+            )
+        except (TypeError, ValueError):
+            candidate = math.nan
+        if math.isfinite(candidate):
+            marketable[position] = float(candidate)
+            marketable_coverage[position] = True
+    near_touch = (
+        np.isfinite(price)
+        & np.isfinite(same_best)
+        & (np.abs(price - same_best) <= tick + EPSILON)
+        & np.isin(ord_type, ("L", "U"))
+    )
+    values[:, column["x06_passive_neartouch"]] = np.where(
+        marketable_coverage & near_touch, 1.0 - marketable, 0.0
+    )
+    coverage[:, column["x06_passive_neartouch"]] = marketable_coverage & np.isfinite(same_best)
+    values[:, column["x15_aggressive"]] = marketable
+    coverage[:, column["x15_aggressive"]] = marketable_coverage
+
+    event_offsets = _order_event_offsets(prestates, lifecycle, axis)
+    valid_offsets = event_offsets >= 0
+    same_age = np.zeros(count, dtype=np.float64)
+    same_age[valid_offsets] = np.where(
+        side[valid_offsets] > 0.0,
+        axis.bid_age_seconds[event_offsets[valid_offsets]],
+        axis.ask_age_seconds[event_offsets[valid_offsets]],
+    )
+    valid_age = valid_offsets & (side != 0.0) & np.isfinite(same_age)
+    values[:, column["x07_stale_quote_250ms"]] = np.where(
+        valid_age, 1.0 - np.exp(-same_age / 0.25), 0.0
+    )
+    values[:, column["x08_stale_quote_1000ms"]] = np.where(
+        valid_age, 1.0 - np.exp(-same_age), 0.0
+    )
+    coverage[:, column["x07_stale_quote_250ms"]] = valid_age
+    coverage[:, column["x08_stale_quote_1000ms"]] = valid_age
+
+    for horizon, align_id, oppose_id in (
+        (8, "x09_ofi8_align", "x10_ofi8_oppose"),
+        (32, "x11_ofi32_align", "x12_ofi32_oppose"),
+    ):
+        available = valid_offsets & (event_offsets >= horizon) & (side != 0.0)
+        ofi = np.zeros(count, dtype=np.float64)
+        positions = np.flatnonzero(available)
+        if len(positions):
+            stop = event_offsets[positions]
+            raw = axis.ofi_prefix[stop] - axis.ofi_prefix[stop - horizon]
+            depth_sum = _numeric_column(prestates, "bid_depth_topn_pre")[positions] + _numeric_column(
+                prestates, "ask_depth_topn_pre"
+            )[positions]
+            valid_raw = np.isfinite(raw) & np.isfinite(depth_sum) & (depth_sum >= 0.0)
+            normalized = np.zeros(len(positions), dtype=np.float64)
+            normalized[valid_raw] = raw[valid_raw] / (
+                np.abs(raw[valid_raw]) + depth_sum[valid_raw] + EPSILON
+            )
+            ofi[positions] = normalized
+            available[positions[~valid_raw]] = False
+        signed = side * ofi
+        values[:, column[align_id]] = np.where(available, np.maximum(signed, 0.0), 0.0)
+        values[:, column[oppose_id]] = np.where(available, np.maximum(-signed, 0.0), 0.0)
+        coverage[:, column[align_id]] = available
+        coverage[:, column[oppose_id]] = available
+
+    trade_available = valid_offsets & (event_offsets >= 8) & (side != 0.0)
+    tradeflow = np.zeros(count, dtype=np.float64)
+    positions = np.flatnonzero(trade_available)
+    if len(positions):
+        stop = event_offsets[positions]
+        signed_trade = axis.trade_prefix[stop] - axis.trade_prefix[stop - 8]
+        absolute_trade = _rolling_abs_trade(axis.trade_prefix, stop, 8)
+        tradeflow[positions] = signed_trade / (absolute_trade + EPSILON)
+    signed_tradeflow = side * tradeflow
+    values[:, column["x13_tradeflow8_align"]] = np.where(
+        trade_available, np.maximum(signed_tradeflow, 0.0), 0.0
+    )
+    values[:, column["x14_tradeflow8_oppose"]] = np.where(
+        trade_available, np.maximum(-signed_tradeflow, 0.0), 0.0
+    )
+    coverage[:, column["x13_tradeflow8_align"]] = trade_available
+    coverage[:, column["x14_tradeflow8_oppose"]] = trade_available
+
+    diagnostic_scores = diagnostic_scores or {}
+    for factor_id, context_id in (
+        ("f24_depth_c", "x16_depth_consuming"),
+        ("f25_sweep_c", "x17_multilevel_sweep"),
+        ("f23_instfill_c", "x18_instant_fill"),
+    ):
+        diagnostic, observed = _aligned_optional_scores(
+            diagnostic_scores.get(factor_id), order_ids
+        )
+        values[:, column[context_id]] = diagnostic
+        coverage[:, column[context_id]] = observed
+
+    for horizon, align_id, oppose_id in (
+        (8, "x19_trend8_align", "x20_trend8_oppose"),
+        (32, "x21_trend32_align", "x22_trend32_oppose"),
+    ):
+        available = valid_offsets & (event_offsets >= horizon) & (side != 0.0)
+        trend = np.zeros(count, dtype=np.float64)
+        positions = np.flatnonzero(available)
+        if len(positions):
+            stop = event_offsets[positions]
+            current = axis.microprice[stop]
+            prior = axis.microprice[stop - horizon]
+            scale = np.maximum(spread_raw[positions], tick)
+            valid_trend = np.isfinite(current) & np.isfinite(prior) & np.isfinite(scale)
+            trend_values = np.zeros(len(positions), dtype=np.float64)
+            trend_values[valid_trend] = np.tanh(
+                (current[valid_trend] - prior[valid_trend]) / scale[valid_trend]
+            )
+            trend[positions] = trend_values
+            available[positions[~valid_trend]] = False
+        signed_trend = side * trend
+        values[:, column[align_id]] = np.where(available, np.maximum(signed_trend, 0.0), 0.0)
+        values[:, column[oppose_id]] = np.where(available, np.maximum(-signed_trend, 0.0), 0.0)
+        coverage[:, column[align_id]] = available
+        coverage[:, column[oppose_id]] = available
+
+    volatility_available = valid_offsets & (event_offsets >= 8)
+    positions = np.flatnonzero(volatility_available)
+    if len(positions):
+        stop = event_offsets[positions]
+        rms = _prior_rms(axis.microprice, axis.spread, stop, 8, tick)
+        valid_rms = np.isfinite(rms)
+        values[positions, column["x23_short_volatility"]] = np.where(
+            valid_rms, rms / (1.0 + rms), 0.0
+        )
+        coverage[positions, column["x23_short_volatility"]] = valid_rms
+
+        jumps = _prior_rolling_max(axis.jump_strength, stop, 8)
+        valid_jump = np.isfinite(jumps)
+        values[positions, column["x24_recent_jump"]] = np.where(
+            valid_jump, np.clip(jumps, 0.0, 1.0), 0.0
+        )
+        coverage[positions, column["x24_recent_jump"]] = valid_jump
+
+    same_prices = np.where(side[:, None] > 0.0, _object_column(prestates, "bid_prices_topn_pre")[:, None], _object_column(prestates, "ask_prices_topn_pre")[:, None])[:, 0]
+    same_qty = np.where(side[:, None] > 0.0, _object_column(prestates, "bid_qty_topn_pre")[:, None], _object_column(prestates, "ask_qty_topn_pre")[:, None])[:, 0]
+    opp_prices = np.where(side[:, None] > 0.0, _object_column(prestates, "ask_prices_topn_pre")[:, None], _object_column(prestates, "bid_prices_topn_pre")[:, None])[:, 0]
+    opp_qty = np.where(side[:, None] > 0.0, _object_column(prestates, "ask_qty_topn_pre")[:, None], _object_column(prestates, "bid_qty_topn_pre")[:, None])[:, 0]
+    for prices, quantities, context_id in (
+        (same_prices, same_qty, "x25_same_book_frontloaded"),
+        (opp_prices, opp_qty, "x26_opponent_book_frontloaded"),
+    ):
+        target = column[context_id]
+        for position, (levels, sizes) in enumerate(zip(prices, quantities, strict=True)):
+            score, observed = _frontloaded(levels, sizes, tick)
+            values[position, target] = score
+            coverage[position, target] = observed
+
+    same_best_qty = _numeric_column(prestates, "same_best_qty_pre")
+    opponent_best_qty = _numeric_column(prestates, "opponent_best_qty_pre")
+    best_sum = same_best_qty + opponent_best_qty
+    valid_best = np.isfinite(best_sum) & (best_sum > 0.0)
+    values[:, column["x27_same_best_thickness"]] = np.where(
+        valid_best, same_best_qty / (best_sum + EPSILON), 0.0
+    )
+    values[:, column["x28_opponent_best_thickness"]] = np.where(
+        valid_best, opponent_best_qty / (best_sum + EPSILON), 0.0
+    )
+    coverage[:, column["x27_same_best_thickness"]] = valid_best
+    coverage[:, column["x28_opponent_best_thickness"]] = valid_best
+
+    np.clip(values, 0.0, 1.0, out=values)
+    coverage_counts = coverage.sum(axis=0, dtype=np.int64)
+    denominator = max(count, 1)
+    telemetry = {
+        "event_history_scan_count": 1,
+        "event_axis_count": int(len(axis.positions)),
+        "order_count": int(count),
+        "coverage_by_context": {
+            context_id: float(coverage_counts[position] / denominator)
+            for position, context_id in enumerate(ORDER_CONTEXT_IDS)
+        },
+        "missing_by_context": {
+            context_id: int(count - coverage_counts[position])
+            for position, context_id in enumerate(ORDER_CONTEXT_IDS)
+        },
+        "post_cutoff_input_count": 0,
+    }
+    return ContextMatrixResult(
+        order_ids=order_ids,
+        ids=ORDER_CONTEXT_IDS,
+        values=values,
+        coverage=coverage,
+        telemetry=telemetry,
+    )
+
+
+def build_window_state_vector(
+    lifecycle: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    order_contexts: ContextMatrixResult,
+    *,
+    market_impacts: pd.DataFrame | None = None,
+) -> WindowStateResult:
+    """Build the 12 full-window states without constructing time buckets."""
+
+    _validate_evidence_timestamps(lifecycle, "submit_ts", "lifecycle")
+    _validate_evidence_timestamps(event_prestate, "ts", "event_prestate")
+    impacts = market_impacts if market_impacts is not None else pd.DataFrame()
+    if not impacts.empty and "shock_ts" in impacts:
+        _validate_evidence_timestamps(impacts, "shock_ts", "market_impacts")
+    axis = _build_event_axis(event_prestate, impacts)
+    values = np.zeros(len(WINDOW_STATE_IDS), dtype=np.float64)
+    coverage = np.zeros(len(WINDOW_STATE_IDS), dtype=bool)
+    at = {name: position for position, name in enumerate(WINDOW_STATE_IDS)}
+
+    micro = axis.microprice
+    spread = np.maximum(axis.spread, 1.0)
+    valid_pair = (
+        np.isfinite(micro[1:])
+        & np.isfinite(micro[:-1])
+        & np.isfinite(spread[1:])
+        & (spread[1:] > 0.0)
+    )
+    raw_changes = np.diff(micro)[valid_pair]
+    normalized_changes = raw_changes / spread[1:][valid_pair]
+    nonzero = normalized_changes[np.isfinite(normalized_changes) & (normalized_changes != 0.0)]
+    enough_moments = len(nonzero) >= 8
+    if enough_moments:
+        skew_value = float(skew(nonzero, bias=False))
+        kurtosis_value = float(kurtosis(nonzero, fisher=False, bias=False))
+        if math.isfinite(skew_value):
+            values[at["z01_return_skew_signed"]] = skew_value / (1.0 + abs(skew_value))
+            coverage[at["z01_return_skew_signed"]] = True
+        if math.isfinite(kurtosis_value):
+            excess = max(kurtosis_value - 3.0, 0.0)
+            values[at["z02_return_excess_kurtosis"]] = excess / (1.0 + excess)
+            coverage[at["z02_return_excess_kurtosis"]] = True
+        squares = nonzero * nonzero
+        denominator = float(np.sum(squares))
+        values[at["z03_semivariance_asymmetry"]] = float(
+            (np.sum(squares[nonzero > 0.0]) - np.sum(squares[nonzero < 0.0]))
+            / (denominator + EPSILON)
+        )
+        coverage[at["z03_semivariance_asymmetry"]] = True
+
+    finite_micro = micro[np.isfinite(micro)]
+    finite_changes = raw_changes[np.isfinite(raw_changes)]
+    total_variation = float(np.sum(np.abs(finite_changes)))
+    if len(finite_micro) >= 2 and total_variation > 0.0:
+        values[at["z04_path_efficiency"]] = float(
+            abs(finite_micro[-1] - finite_micro[0]) / (total_variation + EPSILON)
+        )
+        coverage[at["z04_path_efficiency"]] = True
+        running_peak = np.maximum.accumulate(finite_micro)
+        drawdown = float(np.max(running_peak - finite_micro))
+        finite_spread = axis.spread[np.isfinite(axis.spread) & (axis.spread > 0.0)]
+        if len(finite_spread):
+            scaled = drawdown / (float(np.median(finite_spread)) + EPSILON)
+            values[at["z05_max_drawdown_strength"]] = scaled / (1.0 + scaled)
+            coverage[at["z05_max_drawdown_strength"]] = True
+
+        rms = float(np.sqrt(np.mean(normalized_changes * normalized_changes)))
+        if math.isfinite(rms):
+            values[at["z08_realized_volatility"]] = rms / (1.0 + rms)
+            coverage[at["z08_realized_volatility"]] = True
+        change_jump = axis.jump_strength[:-1][valid_pair]
+        absolute = np.abs(raw_changes)
+        if len(change_jump) == len(absolute):
+            values[at["z09_jump_variation_share"]] = float(
+                np.sum(absolute[change_jump > 0.0]) / (np.sum(absolute) + EPSILON)
+            )
+            coverage[at["z09_jump_variation_share"]] = True
+
+    trade_mask = axis.frame["event_leg"].astype("string").str.startswith("trade").to_numpy()
+    trade_prices = _numeric(axis.frame.loc[trade_mask, "price_tick"])
+    trade_prices = trade_prices[np.isfinite(trade_prices)]
+    trade_count = int(len(trade_prices))
+    if trade_count:
+        _, counts = np.unique(trade_prices, return_counts=True)
+        if len(counts) == 1:
+            concentration = 1.0
+        else:
+            probabilities = counts.astype(np.float64) / float(np.sum(counts))
+            entropy = -float(np.sum(probabilities * np.log(probabilities)))
+            concentration = 1.0 - entropy / math.log(len(counts))
+        values[at["z06_trade_price_concentration"]] = concentration
+        coverage[at["z06_trade_price_concentration"]] = True
+
+        trade_sign = _event_trade_signs(axis.frame)[trade_mask]
+        price_changes = np.diff(trade_prices)
+        usable = min(len(price_changes), max(len(trade_sign) - 1, 0))
+        if usable:
+            resonance = trade_sign[1 : usable + 1] * np.sign(price_changes[:usable])
+            resonance = resonance[np.isfinite(resonance)]
+            if len(resonance):
+                values[at["z07_price_trade_resonance_signed"]] = float(np.mean(resonance))
+                coverage[at["z07_price_trade_resonance_signed"]] = True
+
+        finite_spread = axis.spread[np.isfinite(axis.spread) & (axis.spread > 0.0)]
+        if len(finite_changes) and len(finite_spread):
+            elasticity = float(np.sum(np.abs(finite_changes))) / (
+                trade_count * float(np.median(finite_spread)) + EPSILON
+            )
+            values[at["z10_local_count_illiquidity"]] = elasticity / (1.0 + elasticity)
+            coverage[at["z10_local_count_illiquidity"]] = True
+
+    context_count_mask = np.ones(len(order_contexts.order_ids), dtype=bool)
+    if "count_eligible_pre" in lifecycle:
+        context_count_mask = (
+            lifecycle.set_index("order_id")["count_eligible_pre"]
+            .reindex(order_contexts.order_ids)
+            .fillna(False)
+            .to_numpy(dtype=bool)
+        )
+    for context_token, state_id in (
+        ("x01", "z11_average_spread_wide"),
+        ("x03", "z12_average_opponent_thin"),
+    ):
+        context_position = _context_position(order_contexts.ids, context_token)
+        denominator = int(np.count_nonzero(context_count_mask))
+        if denominator:
+            values[at[state_id]] = float(
+                np.sum(order_contexts.values[context_count_mask, context_position]) / denominator
+            )
+            coverage[at[state_id]] = True
+
+    np.clip(values, -1.0, 1.0, out=values)
+    for state_id in set(WINDOW_STATE_IDS) - SIGNED_WINDOW_STATE_IDS:
+        values[at[state_id]] = max(values[at[state_id]], 0.0)
+    telemetry = {
+        "event_history_scan_count": 1,
+        "event_axis_count": int(len(axis.positions)),
+        "time_bucket_column_count": 0,
+        "nonzero_return_count": int(len(nonzero)),
+        "trade_count": trade_count,
+        "coverage_by_state": {
+            state_id: bool(coverage[position])
+            for position, state_id in enumerate(WINDOW_STATE_IDS)
+        },
+        "post_cutoff_input_count": 0,
+    }
+    return WindowStateResult(
+        ids=WINDOW_STATE_IDS,
+        values=values,
+        coverage=coverage,
+        telemetry=telemetry,
+    )
+
+
+def _build_event_axis(
+    event_prestate: pd.DataFrame,
+    market_impacts: pd.DataFrame,
+) -> _EventAxis:
+    _require_columns(
+        event_prestate,
+        (
+            "event_pos",
+            "ts",
+            "event_leg",
+            "action_side",
+            "price_tick",
+            "spread_ticks_pre",
+            "microprice_tick_pre",
+        ),
+        "event_prestate",
+    )
+    ordered = event_prestate.sort_values(["event_pos", "seq"], kind="mergesort")
+    frame = ordered.drop_duplicates("event_pos", keep="first").reset_index(drop=True)
+    positions = pd.to_numeric(frame["event_pos"], errors="raise").to_numpy(
+        dtype=np.int64, copy=True
+    )
+    if len(positions) and np.any(np.diff(positions) <= 0):
+        raise ValueError("event_prestate event_pos must be strictly ordered")
+    timestamps_ns = pd.to_datetime(frame["ts"], errors="raise").astype("int64").to_numpy(copy=True)
+    best_bid = _numeric_column(frame, "best_bid_tick_pre")
+    best_ask = _numeric_column(frame, "best_ask_tick_pre")
+    best_bid_qty = _numeric_column(frame, "best_bid_qty_pre")
+    best_ask_qty = _numeric_column(frame, "best_ask_qty_pre")
+    spread = _numeric(frame["spread_ticks_pre"])
+    microprice = _numeric(frame["microprice_tick_pre"])
+
+    ofi = np.zeros(len(frame), dtype=np.float64)
+    if len(frame) > 1:
+        new_bid = best_bid[1:]
+        old_bid = best_bid[:-1]
+        new_ask = best_ask[1:]
+        old_ask = best_ask[:-1]
+        valid = (
+            np.isfinite(new_bid)
+            & np.isfinite(old_bid)
+            & np.isfinite(new_ask)
+            & np.isfinite(old_ask)
+            & np.isfinite(best_bid_qty[1:])
+            & np.isfinite(best_bid_qty[:-1])
+            & np.isfinite(best_ask_qty[1:])
+            & np.isfinite(best_ask_qty[:-1])
+        )
+        contribution = (
+            (new_bid >= old_bid) * best_bid_qty[1:]
+            - (new_bid <= old_bid) * best_bid_qty[:-1]
+            - (new_ask <= old_ask) * best_ask_qty[1:]
+            + (new_ask >= old_ask) * best_ask_qty[:-1]
+        )
+        ofi[1:] = np.where(valid, contribution, 0.0)
+    ofi_prefix = np.concatenate(([0.0], np.cumsum(ofi, dtype=np.float64)))
+
+    trade_sign = _event_trade_signs(frame)
+    trade_prefix = np.concatenate(([0.0], np.cumsum(trade_sign, dtype=np.float64)))
+    bid_age = _quote_age_seconds(best_bid, timestamps_ns)
+    ask_age = _quote_age_seconds(best_ask, timestamps_ns)
+    jump = np.zeros(len(frame), dtype=np.float64)
+    if not market_impacts.empty and {
+        "shock_event_pos",
+        "volatility_jump_strength",
+    }.issubset(market_impacts.columns):
+        impact_positions = pd.to_numeric(
+            market_impacts["shock_event_pos"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        strengths = _numeric(market_impacts["volatility_jump_strength"])
+        grouped: dict[int, float] = {}
+        for event_position, strength in zip(impact_positions, strengths, strict=True):
+            if math.isfinite(event_position) and math.isfinite(strength):
+                key = int(event_position)
+                grouped[key] = max(grouped.get(key, 0.0), float(strength))
+        for offset, event_position in enumerate(positions):
+            jump[offset] = grouped.get(int(event_position), 0.0)
+    readonly_arrays = (
+        positions,
+        timestamps_ns,
+        best_bid,
+        best_ask,
+        best_bid_qty,
+        best_ask_qty,
+        spread,
+        microprice,
+        ofi_prefix,
+        trade_prefix,
+        bid_age,
+        ask_age,
+        jump,
+    )
+    for array in readonly_arrays:
+        array.setflags(write=False)
+    return _EventAxis(
+        frame=frame,
+        positions=positions,
+        timestamps_ns=timestamps_ns,
+        best_bid=best_bid,
+        best_ask=best_ask,
+        best_bid_qty=best_bid_qty,
+        best_ask_qty=best_ask_qty,
+        spread=spread,
+        microprice=microprice,
+        ofi_prefix=ofi_prefix,
+        trade_prefix=trade_prefix,
+        bid_age_seconds=bid_age,
+        ask_age_seconds=ask_age,
+        jump_strength=jump,
+        position_to_offset=MappingProxyType(
+            {int(position): offset for offset, position in enumerate(positions)}
+        ),
+    )
+
+
+def _event_trade_signs(frame: pd.DataFrame) -> np.ndarray:
+    leg = frame["event_leg"].astype("string").str.startswith("trade").to_numpy()
+    result = np.zeros(len(frame), dtype=np.float64)
+    if "trade_direction" in frame:
+        candidate = _numeric(frame["trade_direction"])
+        result[leg & np.isfinite(candidate)] = np.sign(candidate[leg & np.isfinite(candidate)])
+    if "last_trade_direction_pre" in frame and len(frame) > 1:
+        next_direction = _numeric(frame["last_trade_direction_pre"])[1:]
+        use = leg[:-1] & (result[:-1] == 0.0) & np.isfinite(next_direction)
+        result[:-1][use] = np.sign(next_direction[use])
+    side = frame["action_side"].astype("string").str.strip().str.upper()
+    fallback = np.where(side.eq("B"), 1.0, np.where(side.eq("S"), -1.0, 0.0))
+    use = leg & (result == 0.0)
+    result[use] = fallback[use]
+    return result
+
+
+def _quote_age_seconds(values: np.ndarray, timestamps_ns: np.ndarray) -> np.ndarray:
+    result = np.zeros(len(values), dtype=np.float64)
+    last_change = 0
+    for position in range(1, len(values)):
+        if not (
+            math.isfinite(float(values[position]))
+            and math.isfinite(float(values[position - 1]))
+            and values[position] == values[position - 1]
+        ):
+            last_change = position
+        result[position] = max(
+            float(timestamps_ns[position] - timestamps_ns[last_change]) / 1.0e9,
+            0.0,
+        )
+    return result
+
+
+def _align_order_prestate(frame: pd.DataFrame, order_ids: np.ndarray) -> pd.DataFrame:
+    if "action_order_id" in frame.columns:
+        indexed = frame.drop_duplicates("action_order_id", keep="first").set_index(
+            "action_order_id", drop=False
+        )
+    else:
+        indexed = frame
+    try:
+        indexed.index = pd.Index(indexed.index.astype("int64"), name="order_id")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("order_prestate index must contain order ids") from exc
+    return indexed.reindex(order_ids)
+
+
+def _order_event_offsets(
+    prestates: pd.DataFrame,
+    lifecycle: pd.DataFrame,
+    axis: _EventAxis,
+) -> np.ndarray:
+    if "event_pos" in prestates:
+        event_positions = _numeric(prestates["event_pos"])
+    elif "submit_seq" in lifecycle and "seq" in axis.frame:
+        seq_to_position = dict(
+            zip(
+                pd.to_numeric(axis.frame["seq"], errors="raise").astype("int64"),
+                axis.positions,
+                strict=True,
+            )
+        )
+        event_positions = np.asarray(
+            [seq_to_position.get(int(value), math.nan) for value in lifecycle["submit_seq"]],
+            dtype=np.float64,
+        )
+    else:
+        return np.full(len(lifecycle), -1, dtype=np.int64)
+    return np.asarray(
+        [
+            axis.position_to_offset.get(int(value), -1)
+            if math.isfinite(float(value))
+            else -1
+            for value in event_positions
+        ],
+        dtype=np.int64,
+    )
+
+
+def _aligned_optional_scores(
+    raw: object,
+    order_ids: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    if raw is None:
+        return np.zeros(len(order_ids), dtype=np.float64), np.zeros(len(order_ids), dtype=bool)
+    if isinstance(raw, pd.Series):
+        values = _numeric(raw.reindex(order_ids))
+    else:
+        values = np.asarray(raw, dtype=np.float64)
+        if values.shape != order_ids.shape:
+            raise ValueError("diagnostic score vector must match lifecycle order axis")
+    observed = np.isfinite(values)
+    if np.any(observed & ((values < 0.0) | (values > 1.0))):
+        raise ValueError("diagnostic scores must be inside [0, 1]")
+    return np.where(observed, values, 0.0), observed
+
+
+def _prior_rms(
+    microprice: np.ndarray,
+    spread: np.ndarray,
+    stops: np.ndarray,
+    horizon: int,
+    tick_size: float,
+) -> np.ndarray:
+    result = np.full(len(stops), np.nan, dtype=np.float64)
+    for offset, stop in enumerate(stops):
+        values = microprice[stop - horizon : stop + 1]
+        scales = np.maximum(spread[stop - horizon + 1 : stop + 1], tick_size)
+        changes = np.diff(values) / scales
+        if len(changes) == horizon and np.isfinite(changes).all():
+            result[offset] = float(np.sqrt(np.mean(changes * changes)))
+    return result
+
+
+def _prior_rolling_max(values: np.ndarray, stops: np.ndarray, horizon: int) -> np.ndarray:
+    result = np.full(len(stops), np.nan, dtype=np.float64)
+    for offset, stop in enumerate(stops):
+        window = values[stop - horizon : stop]
+        if len(window) == horizon and np.isfinite(window).all():
+            result[offset] = float(np.max(window))
+    return result
+
+
+def _rolling_abs_trade(prefix: np.ndarray, stops: np.ndarray, horizon: int) -> np.ndarray:
+    increments = np.diff(prefix)
+    absolute_prefix = np.concatenate(([0.0], np.cumsum(np.abs(increments))))
+    return absolute_prefix[stops] - absolute_prefix[stops - horizon]
+
+
+def _frontloaded(levels: object, quantities: object, tick_size: float) -> tuple[float, bool]:
+    if not isinstance(levels, Sequence) or isinstance(levels, (str, bytes)):
+        return 0.0, False
+    if not isinstance(quantities, Sequence) or isinstance(quantities, (str, bytes)):
+        return 0.0, False
+    pairs = []
+    for level, quantity in zip(levels, quantities):
+        try:
+            level_number = float(level)
+            quantity_number = float(quantity)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(level_number) and math.isfinite(quantity_number) and quantity_number > 0.0:
+            pairs.append((level_number, quantity_number))
+    if not pairs:
+        return 0.0, False
+    if len(pairs) == 1:
+        return 1.0, True
+    best = pairs[0][0]
+    distances = np.asarray([abs(level - best) / tick_size for level, _ in pairs])
+    sizes = np.asarray([quantity for _, quantity in pairs])
+    maximum = max(float(np.max(distances)), 1.0)
+    score = 1.0 - float(np.sum(sizes * (distances / maximum))) / (
+        float(np.sum(sizes)) + EPSILON
+    )
+    return min(max(score, 0.0), 1.0), True
+
+
+def _context_position(ids: Sequence[str], prefix: str) -> int:
+    matches = [position for position, value in enumerate(ids) if value == prefix or value.startswith(f"{prefix}_")]
+    if len(matches) != 1:
+        raise ValueError(f"context result must contain exactly one {prefix} column")
+    return matches[0]
+
+
+def _validate_evidence_timestamps(frame: pd.DataFrame, column: str, label: str) -> None:
+    if frame.empty or column not in frame:
+        return
+    timestamps = pd.to_datetime(frame[column], errors="raise")
+    if timestamps.isna().any():
+        raise ValueError(f"{label}.{column} contains missing timestamps")
+    normalised = timestamps.dt.normalize()
+    if normalised.nunique() != 1:
+        raise ValueError(f"{label} must contain exactly one stock-day")
+    start = normalised.iloc[0] + EVIDENCE_START
+    end = normalised.iloc[0] + EVIDENCE_END
+    if bool((timestamps >= end).any()):
+        raise ValueError(f"{label}.{column} must be strictly before 09:35:00")
+    if bool((timestamps < start).any()):
+        raise ValueError(f"{label}.{column} must be inside [09:30:00, 09:35:00)")
+
+
+def _numeric(values: pd.Series | object) -> np.ndarray:
+    return pd.to_numeric(values, errors="coerce").to_numpy(dtype=np.float64, copy=True)
+
+
+def _numeric_column(frame: pd.DataFrame, column: str) -> np.ndarray:
+    if column not in frame:
+        return np.full(len(frame), np.nan, dtype=np.float64)
+    return _numeric(frame[column])
+
+
+def _object_column(frame: pd.DataFrame, column: str) -> np.ndarray:
+    if column not in frame:
+        result = np.empty(len(frame), dtype=object)
+        result[:] = None
+        return result
+    return frame[column].to_numpy(dtype=object, copy=False)
+
+
+def _require_columns(frame: pd.DataFrame, columns: Sequence[str], label: str) -> None:
+    missing = sorted(set(columns).difference(frame.columns))
+    if missing:
+        raise KeyError(f"{label} is missing required columns: {missing}")
+
+
+def _positive(value: object, label: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or number <= 0.0:
+        raise ValueError(f"{label} must be finite and positive")
+    return number

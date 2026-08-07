@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+EXPECTED_REVISION=''
+OUTPUT_ROOT=''
+SCRATCH_ROOT=''
+RUN_KIND=''
+START_DATE=''
+END_DATE=''
+FROZEN_PARAMETERS=''
+FROZEN_PARAMETERS_SHA256=''
+while (($#)); do
+  case "$1" in
+    --expected-revision) EXPECTED_REVISION="$2"; shift 2 ;;
+    --output-root) OUTPUT_ROOT="$2"; shift 2 ;;
+    --scratch-root) SCRATCH_ROOT="$2"; shift 2 ;;
+    --run-kind) RUN_KIND="$2"; shift 2 ;;
+    --start) START_DATE="$2"; shift 2 ;;
+    --end) END_DATE="$2"; shift 2 ;;
+    --frozen-parameters) FROZEN_PARAMETERS="$2"; shift 2 ;;
+    --frozen-parameters-sha256) FROZEN_PARAMETERS_SHA256="$2"; shift 2 ;;
+    --resume) printf '%s\n' '--resume is forbidden' >&2; exit 64 ;;
+    *) printf 'unknown argument: %s\n' "$1" >&2; exit 64 ;;
+  esac
+done
+
+[[ "$EXPECTED_REVISION" =~ ^[0-9a-f]{40}$ ]]
+[[ "$OUTPUT_ROOT" = /* && "$OUTPUT_ROOT" != / ]]
+[[ "$SCRATCH_ROOT" = /* && "$SCRATCH_ROOT" != / ]]
+[[ "$FROZEN_PARAMETERS" = /* ]]
+[[ "$FROZEN_PARAMETERS_SHA256" =~ ^[0-9a-f]{64}$ ]]
+[[ "$OUTPUT_ROOT" != "$SCRATCH_ROOT" ]]
+case "$RUN_KIND:$START_DATE:$END_DATE" in
+  canary:2026-04-01:2026-04-01|q2:2026-04-01:2026-06-30|full_history:2025-01-02:2026-06-30) ;;
+  *) printf '%s\n' 'run kind and interval do not match the frozen contract' >&2; exit 64 ;;
+esac
+test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+test -z "$(git status --porcelain)"
+test -d "$OUTPUT_ROOT/run/logs"
+test -d "$OUTPUT_ROOT/run/guards"
+test -d "$SCRATCH_ROOT"
+test "$(sha256sum "$FROZEN_PARAMETERS" | awk '{print $1}')" = "$FROZEN_PARAMETERS_SHA256"
+
+FORMAL_LOG="$OUTPUT_ROOT/run/logs/formal_panel.log"
+FORMAL_GUARD_POINTER="$OUTPUT_ROOT/run/guards/formal_panel.manifest_path"
+EVALUATION_LOG="$OUTPUT_ROOT/run/logs/evaluation.log"
+EVALUATION_GUARD_POINTER="$OUTPUT_ROOT/run/guards/evaluation.manifest_path"
+STARTED_EPOCH="$(date +%s)"
+printf '%s\n' "$STARTED_EPOCH" > "$OUTPUT_ROOT/run/started_epoch"
+EXCLUDED_DATE_ARGS=()
+if [[ "$RUN_KIND" == full_history ]]; then
+  EXCLUDED_DATE_ARGS=(
+    --exclude-dates
+    2026-03-23,2026-03-24,2026-03-25,2026-03-26,2026-03-27
+  )
+fi
+
+python -u scripts/run_guarded.py \
+  --name "open5m_proxy_bank_panel_$(git rev-parse --short=12 HEAD)" \
+  --memory-max 100G \
+  --lock-name heavy_task \
+  --manifest-out "$FORMAL_GUARD_POINTER" \
+  --log "$FORMAL_LOG" \
+  --watchdog-timeout 7200 \
+  --watchdog-check-interval 60 \
+  --watchdog-path "$OUTPUT_ROOT/output" \
+  --watchdog-cpu-progress \
+  -- \
+  python -u scripts/run_formal_panel.py \
+    --start "$START_DATE" \
+    --end "$END_DATE" \
+    "${EXCLUDED_DATE_ARGS[@]}" \
+    --workers 2 \
+    --compute-workers 16 \
+    --compute-queue-depth 32 \
+    --parser-threads 4 \
+    --materialized-day-limit 2 \
+    --worker-internal-threads 1 \
+    --train-artifact-mode sufficient \
+    --pair-scoring-mode stream \
+    --event-replay-mode fused \
+    --response-execution-mode optimized \
+    --config 因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml \
+    --evaluation-config 因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml \
+    --evaluation-id intraday_open5m_vwap0944_0945_v1 \
+    --registry PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml \
+    --frozen-parameters-root "$FROZEN_PARAMETERS" \
+    --output-root "$OUTPUT_ROOT/output" \
+    --derived-scratch-root "$SCRATCH_ROOT/derived"
+
+python -u scripts/run_guarded.py \
+  --name "open5m_proxy_bank_evaluation_$(git rev-parse --short=12 HEAD)" \
+  --memory-max 100G \
+  --lock-name heavy_task \
+  --manifest-out "$EVALUATION_GUARD_POINTER" \
+  --log "$EVALUATION_LOG" \
+  --watchdog-timeout 7200 \
+  --watchdog-check-interval 60 \
+  --watchdog-path "$OUTPUT_ROOT/evaluation" \
+  --watchdog-cpu-progress \
+  -- \
+  python -u scripts/evaluate_open5m_count_proxy_bank.py \
+    --panel-root "$OUTPUT_ROOT/output" \
+    --output-root "$OUTPUT_ROOT/evaluation" \
+    --run-kind "$RUN_KIND" \
+    --start "$START_DATE" \
+    --end "$END_DATE" \
+    --result-json "$OUTPUT_ROOT/evaluation/EVALUATION_RESULT.json"
+
+test ! -e "$OUTPUT_ROOT/output/pair_candidates"
+test ! -e "$OUTPUT_ROOT/output/.pair-candidate-staging"
+python -u scripts/build_open5m_count_proxy_bank_result.py \
+  --expected-revision "$EXPECTED_REVISION" \
+  --output-root "$OUTPUT_ROOT" \
+  --scratch-root "$SCRATCH_ROOT" \
+  --run-kind "$RUN_KIND" \
+  --start "$START_DATE" \
+  --end "$END_DATE" \
+  --result-json "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json"
+
+tar -C "$OUTPUT_ROOT" -czf "$OUTPUT_ROOT/open5m_count_proxy_bank_evidence.tar.gz" \
+  FORMAL_STUDY_RESULT.json evaluation run output/panel_win0930_0935/shards \
+  output/panel_win0930_0935/factor_blocks
+sha256sum \
+  "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json" \
+  "$OUTPUT_ROOT/open5m_count_proxy_bank_evidence.tar.gz" \
+  > "$OUTPUT_ROOT/EVIDENCE_SHA256SUMS"
+sha256sum -c "$OUTPUT_ROOT/EVIDENCE_SHA256SUMS"

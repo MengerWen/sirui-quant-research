@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
 from typing import Mapping, Sequence
 from uuid import uuid4
 
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
 
 COMMIT_SCHEMA_VERSION = "formal_artifact_commit_v1"
+FACTOR_BLOCK_SCHEMA_VERSION = "open5m_factor_blocks_v2"
 _COMMITTED_MARKER = ".committed"
 
 
@@ -271,4 +277,82 @@ def list_uncommitted_generations(root: str | Path) -> tuple[Path, ...]:
         if path.is_dir()
         and path.name != current_id
         and not (path / _COMMITTED_MARKER).is_file()
+    )
+
+
+def write_factor_block_generation(
+    root: str | Path,
+    panel: pd.DataFrame,
+    *,
+    factor_columns: Sequence[str],
+    registry_hash: str,
+    window_hash: str,
+    denominator_schema_hash: str,
+    context_schema_hash: str,
+    block_columns: int = 64,
+) -> Path:
+    """Atomically publish independently readable fixed-width factor blocks."""
+
+    columns = tuple(str(value) for value in factor_columns)
+    if len(columns) != len(set(columns)) or not columns:
+        raise ValueError("factor block columns must be non-empty and unique")
+    missing = sorted(set(("date", "code", *columns)).difference(panel.columns))
+    if missing:
+        raise KeyError(f"panel is missing factor block columns: {missing}")
+    width = int(block_columns)
+    if width <= 0:
+        raise ValueError("block_columns must be positive")
+    generation = begin_artifact_generation(root)
+    components: list[ArtifactComponent] = []
+    block_manifest: list[dict[str, object]] = []
+    parquet_metadata = {
+        b"artifact_schema_version": FACTOR_BLOCK_SCHEMA_VERSION.encode("utf-8"),
+        b"registry_hash": str(registry_hash).encode("utf-8"),
+        b"window_hash": str(window_hash).encode("utf-8"),
+        b"denominator_schema_hash": str(denominator_schema_hash).encode("utf-8"),
+        b"context_schema_hash": str(context_schema_hash).encode("utf-8"),
+    }
+    for start in range(0, len(columns), width):
+        block_number = start // width
+        block_id = f"block_{block_number:03d}"
+        block_factors = columns[start : start + width]
+        relative_path = f"{block_id}.parquet"
+        path = generation.component_path(relative_path)
+        frame = panel.loc[:, ["date", "code", *block_factors]]
+        table = pa.Table.from_pandas(frame, preserve_index=False)
+        table = table.replace_schema_metadata(
+            {**(table.schema.metadata or {}), **parquet_metadata}
+        )
+        pq.write_table(table, path)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        components.append(
+            ArtifactComponent(
+                name=block_id,
+                relative_path=relative_path,
+                row_count=int(len(frame)),
+                byte_size=int(path.stat().st_size),
+                logical_fingerprint=digest,
+            )
+        )
+        block_manifest.append(
+            {
+                "block_id": block_id,
+                "factor_ids": list(block_factors),
+                "factor_count": len(block_factors),
+                "sha256": digest,
+            }
+        )
+    return generation.commit(
+        artifact_schema_version=FACTOR_BLOCK_SCHEMA_VERSION,
+        components=components,
+        metadata={
+            "registry_hash": str(registry_hash),
+            "window_hash": str(window_hash),
+            "denominator_schema_hash": str(denominator_schema_hash),
+            "context_schema_hash": str(context_schema_hash),
+            "block_columns": width,
+            "factor_count": len(columns),
+            "block_count": len(components),
+            "blocks": block_manifest,
+        },
     )

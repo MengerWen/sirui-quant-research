@@ -6,7 +6,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
-from typing import Mapping
+from types import MappingProxyType
+from typing import Mapping, Sequence
 
 import yaml
 
@@ -14,6 +15,8 @@ from .formal_naming import render_formal_column_for_window
 
 
 STUDY_ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
+COUNT_PROXY_SCHEMA_VERSION = "open5m-count-proxy-registry-v2"
+COUNT_PROXY_PROJECTIONS = ("total", "buy", "sell", "net", "absnet")
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,201 @@ class StudyScopeInventory:
     @property
     def final_notebook_count(self) -> int:
         return self.final_study_active_records
+
+
+@dataclass(frozen=True)
+class CountProxyRegistry:
+    """Expanded immutable contract for the Open5m count-only proxy bank."""
+
+    path: Path
+    factor_window_id: str
+    factor_window_token: str
+    label_family_id: str
+    evaluation_id: str
+    return_column: str
+    aggregation_scope: tuple[str, ...]
+    denominator: str
+    projections: tuple[str, ...]
+    scorers: tuple[str, ...]
+    diagnostics: tuple[str, ...]
+    contexts: tuple[str, ...]
+    window_states: tuple[str, ...]
+    purposes: tuple[str, ...]
+    source_records: Mapping[str, str]
+    diagnostic_source_records: Mapping[str, str]
+    formal_factor_ids: tuple[str, ...]
+    diagnostic_factor_ids: tuple[str, ...]
+    manifest: tuple[Mapping[str, object], ...]
+    registry_hash: str
+
+    @property
+    def factor_ids(self) -> tuple[str, ...]:
+        return (*self.formal_factor_ids, *self.diagnostic_factor_ids)
+
+
+def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
+    """Load and expand the compact 490+5 Open5m factor declaration."""
+
+    source = Path(path).expanduser().resolve()
+    document = load_preregister_document(source)
+    raw = document.get("count_proxy_registry")
+    if not isinstance(raw, Mapping):
+        raise ValueError("count_proxy_registry must be a mapping")
+    if str(raw.get("schema_version", "")) != COUNT_PROXY_SCHEMA_VERSION:
+        raise ValueError(
+            f"count_proxy_registry.schema_version must be {COUNT_PROXY_SCHEMA_VERSION}"
+        )
+    identity = _required_mapping(raw, "identity")
+    aggregation_scope = _string_tuple(
+        document.get("aggregation_scope"), "aggregation_scope"
+    )
+    if aggregation_scope != ("count",):
+        raise ValueError("count proxy aggregation_scope must be exactly [count]")
+    denominator = str(document.get("denominator", "")).strip()
+    if denominator != "all_valid_deduplicated_new_orders":
+        raise ValueError("count proxy denominator contract mismatch")
+    projections = _string_tuple(raw.get("projections"), "projections")
+    if projections != COUNT_PROXY_PROJECTIONS:
+        raise ValueError("count proxy projections must be total/buy/sell/net/absnet")
+
+    source_records = _string_mapping(raw.get("source_records"), "source_records")
+    diagnostic_sources = _string_mapping(
+        raw.get("diagnostic_source_records"), "diagnostic_source_records"
+    )
+    scorers = tuple(source_records)
+    diagnostics = tuple(diagnostic_sources)
+    contexts = _definition_ids(raw.get("contexts"), "contexts")
+    states = _definition_ids(raw.get("window_states"), "window_states")
+    purposes = _definition_ids(raw.get("purposes"), "purposes")
+    consensus = _string_tuple(raw.get("consensus"), "consensus")
+    if len(scorers) != 50 or len(diagnostics) != 5:
+        raise ValueError("count proxy source inventory must be 50 formal + 5 diagnostic")
+    if len(contexts) != 28 or len(states) != 12 or len(purposes) != 36:
+        raise ValueError("count proxy context/state/purpose inventory mismatch")
+    if len(consensus) != 4:
+        raise ValueError("count proxy consensus inventory must contain four factors")
+
+    records = document.get("records")
+    if not isinstance(records, list):
+        raise ValueError("count proxy base preregister records must be a list")
+    record_by_id = {
+        str(row.get("record_id", "")): row
+        for row in records
+        if isinstance(row, Mapping)
+    }
+    selected_record_ids = (*source_records.values(), *diagnostic_sources.values())
+    if len(set(selected_record_ids)) != 55:
+        raise ValueError("count proxy source record ids must be unique")
+    for record_id in selected_record_ids:
+        row = record_by_id.get(record_id)
+        if row is None:
+            raise ValueError(f"count proxy source record does not exist: {record_id}")
+        if _record_aggregation(row) != "count":
+            raise ValueError(f"count proxy source record is not count-only: {record_id}")
+
+    window = str(identity.get("factor_window_token", "")).strip()
+    suffix = f"__den_all_orders__{window}"
+    manifest: list[dict[str, object]] = []
+    for scorer in scorers:
+        for projection in projections:
+            manifest.append(
+                {
+                    "factor_id": f"{scorer}__side_{projection}{suffix}",
+                    "kind": "base_scorer_projection",
+                    "source_scorer": scorer,
+                    "projection": projection,
+                    "denominator": denominator,
+                }
+            )
+    for factor_id in consensus:
+        manifest.append(
+            {
+                "factor_id": f"{factor_id}{suffix}",
+                "kind": "continuous_consensus",
+                "source_scorer": "L/P/C/R",
+                "projection": "total",
+                "denominator": denominator,
+            }
+        )
+    for context_id in contexts:
+        for projection in projections:
+            manifest.append(
+                {
+                    "factor_id": f"algo_union__ctx_{context_id}__side_{projection}{suffix}",
+                    "kind": "order_context_interaction",
+                    "source_scorer": "algo_union",
+                    "context": context_id,
+                    "projection": projection,
+                    "denominator": denominator,
+                }
+            )
+    for state_id in states:
+        for projection in projections:
+            manifest.append(
+                {
+                    "factor_id": f"algo_union__state_{state_id}__side_{projection}{suffix}",
+                    "kind": "window_state_interaction",
+                    "source_scorer": "algo_union",
+                    "context": state_id,
+                    "projection": projection,
+                    "denominator": denominator,
+                }
+            )
+    for purpose_id in purposes:
+        manifest.append(
+            {
+                "factor_id": f"{purpose_id}{suffix}",
+                "kind": "algorithm_purpose",
+                "source_scorer": "algo_union_and_mechanism_families",
+                "projection": "purpose_specific",
+                "denominator": denominator,
+            }
+        )
+    formal_count = len(manifest)
+    for diagnostic in diagnostics:
+        manifest.append(
+            {
+                "factor_id": f"diag_{diagnostic}{suffix}",
+                "kind": "market_behavior_diagnostic",
+                "source_scorer": diagnostic,
+                "projection": "total",
+                "denominator": denominator,
+            }
+        )
+    factor_ids = tuple(str(item["factor_id"]) for item in manifest)
+    if formal_count != 490 or len(factor_ids) != 495 or len(set(factor_ids)) != 495:
+        raise ValueError("expanded count proxy manifest must contain 490+5 unique factors")
+    if any("__qty" in value or "__amount" in value for value in factor_ids):
+        raise ValueError("count proxy factor ids cannot contain qty/amount aggregations")
+    digest = hashlib.sha256(
+        yaml.safe_dump(
+            {"contract": dict(raw), "manifest": manifest},
+            allow_unicode=True,
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+    return CountProxyRegistry(
+        path=source,
+        factor_window_id=_required_string(identity, "factor_window_id"),
+        factor_window_token=window,
+        label_family_id=_required_string(identity, "label_family_id"),
+        evaluation_id=_required_string(identity, "evaluation_id"),
+        return_column=_required_string(identity, "return_column"),
+        aggregation_scope=aggregation_scope,
+        denominator=denominator,
+        projections=projections,
+        scorers=scorers,
+        diagnostics=diagnostics,
+        contexts=contexts,
+        window_states=states,
+        purposes=purposes,
+        source_records=MappingProxyType(dict(source_records)),
+        diagnostic_source_records=MappingProxyType(dict(diagnostic_sources)),
+        formal_factor_ids=factor_ids[:formal_count],
+        diagnostic_factor_ids=factor_ids[formal_count:],
+        manifest=tuple(MappingProxyType(dict(item)) for item in manifest),
+        registry_hash=digest,
+    )
 
 
 def study_scope_inventory(
@@ -222,7 +420,19 @@ def apply_study_exclusions(document: Mapping[str, object]) -> dict[str, object]:
 
     selection = select_study_registry(document)
     filtered = deepcopy(dict(document))
-    filtered["records"] = deepcopy(list(selection.active_records))
+    selected_records = list(selection.active_records)
+    aggregation_scope_value = filtered.get("aggregation_scope")
+    if aggregation_scope_value is not None:
+        aggregation_scope = _string_tuple(
+            aggregation_scope_value, "aggregation_scope"
+        )
+        if not aggregation_scope:
+            raise ValueError("aggregation_scope cannot be empty")
+        allowed = set(aggregation_scope)
+        selected_records = [
+            row for row in selected_records if _record_aggregation(row) in allowed
+        ]
+    filtered["records"] = deepcopy(selected_records)
     referenced_parameter_sets = {
         str(row["params_set_id"]) for row in filtered["records"]
     }
@@ -241,8 +451,68 @@ def apply_study_exclusions(document: Mapping[str, object]) -> dict[str, object]:
         "excluded_base_factor_ids": list(selection.excluded_base_factor_ids),
         "excluded_record_ids": list(selection.excluded_record_ids),
         "reason": selection.exclusion_reason,
+        "selected_source_record_count": len(selected_records),
     }
     return filtered
+
+
+def _record_aggregation(record: Mapping[str, object]) -> str:
+    declared = str(record.get("aggregation", "")).strip()
+    if declared:
+        return declared
+    formal_column = str(record.get("formal_column", "")).strip()
+    aggregation = formal_column.rsplit("__", 1)[-1]
+    if aggregation not in {"count", "qty", "amount"}:
+        raise ValueError(
+            f"cannot infer aggregation for record {record.get('record_id', '')!r}"
+        )
+    return aggregation
+
+
+def _required_mapping(mapping: Mapping[str, object], key: str) -> Mapping[str, object]:
+    value = mapping.get(key)
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{key} must be a mapping")
+    return value
+
+
+def _required_string(mapping: Mapping[str, object], key: str) -> str:
+    value = str(mapping.get(key, "")).strip()
+    if not value:
+        raise ValueError(f"{key} must be a non-empty string")
+    return value
+
+
+def _string_tuple(value: object, label: str) -> tuple[str, ...]:
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        raise ValueError(f"{label} must be a string list")
+    result = tuple(str(item).strip() for item in value)
+    if not result or any(not item for item in result) or len(set(result)) != len(result):
+        raise ValueError(f"{label} must contain unique non-empty strings")
+    return result
+
+
+def _string_mapping(value: object, label: str) -> dict[str, str]:
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{label} must be a mapping")
+    result = {str(key).strip(): str(item).strip() for key, item in value.items()}
+    if not result or any(not key or not item for key, item in result.items()):
+        raise ValueError(f"{label} must contain non-empty string pairs")
+    return result
+
+
+def _definition_ids(value: object, label: str) -> tuple[str, ...]:
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        raise ValueError(f"{label} must be a list")
+    result: list[str] = []
+    for item in value:
+        if not isinstance(item, Mapping):
+            raise ValueError(f"{label} entries must be mappings")
+        result.append(_required_string(item, "id"))
+    ids = tuple(result)
+    if not ids or len(ids) != len(set(ids)):
+        raise ValueError(f"{label} ids must be unique")
+    return ids
 
 
 def _load(path: Path, *, seen: frozenset[Path]) -> dict[str, object]:

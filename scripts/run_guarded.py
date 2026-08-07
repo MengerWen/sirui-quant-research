@@ -1648,6 +1648,7 @@ def _manifest_base(
     return {
         "name": args.name,
         "argv": command,
+        "lock_name": args.lock_name,
         "git_revision": _git_revision(),
         "hostname": socket.gethostname(),
         "mode": None,

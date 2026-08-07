@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Validate a completed Open5m proxy run and publish its result contract."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from typing import Mapping
+from uuid import uuid4
+
+
+SCHEMA_VERSION = "open5m-count-proxy-study-result-v2"
+RUN_PERIODS = {
+    "canary": ("2026-04-01", "2026-04-01"),
+    "q2": ("2026-04-01", "2026-06-30"),
+    "full_history": ("2025-01-02", "2026-06-30"),
+}
+DATE_RE = re.compile(r"date=(\d{4}-\d{2}-\d{2})\.telemetry\.json")
+
+
+def build_result(
+    *,
+    expected_revision: str,
+    output_root: str | Path,
+    scratch_root: str | Path,
+    run_kind: str,
+    start: str,
+    end: str,
+    result_json: str | Path,
+    observed_revision: str | None = None,
+) -> Path:
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_revision):
+        raise ValueError("expected_revision must be a full lowercase Git SHA")
+    if run_kind not in RUN_PERIODS or (start, end) != RUN_PERIODS[run_kind]:
+        raise ValueError("run kind and interval do not match the frozen contract")
+    root = Path(output_root).expanduser().resolve()
+    scratch = Path(scratch_root).expanduser().resolve()
+    result_path = Path(result_json).expanduser().resolve()
+    if result_path != root / "FORMAL_STUDY_RESULT.json":
+        raise ValueError("result_json must be OUTPUT_ROOT/FORMAL_STUDY_RESULT.json")
+    revision = observed_revision or _git_revision()
+    if revision != expected_revision:
+        raise ValueError("business revision differs from the expected revision")
+
+    formal_guard = _read_guard(root / "run/guards/formal_panel.manifest_path")
+    evaluation_guard = _read_guard(root / "run/guards/evaluation.manifest_path")
+    for name, guard in (("formal", formal_guard), ("evaluation", evaluation_guard)):
+        if int(guard.get("exit_code", -1)) != 0:
+            raise ValueError(f"{name} guard did not exit successfully")
+        watchdog = guard.get("watchdog", {})
+        if not isinstance(watchdog, Mapping) or not watchdog.get("enabled"):
+            raise ValueError(f"{name} guard watchdog was not enabled")
+        if watchdog.get("triggered"):
+            raise ValueError(f"{name} guard watchdog triggered")
+        if guard.get("lock_name") != "heavy_task":
+            raise ValueError(f"{name} guard lacks the heavy_task lock contract")
+        if int(guard.get("memory_max", 0)) != 100 * 1024**3:
+            raise ValueError(f"{name} guard memory limit differs from 100G")
+        if _oom_events(guard) > 0:
+            raise ValueError(f"{name} guard observed an OOM event")
+
+    evaluation_path = root / "evaluation/EVALUATION_RESULT.json"
+    evaluation = _read_json(evaluation_path)
+    if evaluation.get("status") != "success":
+        raise ValueError("evaluation result is incomplete")
+    expected_evaluation = {
+        "run_kind": run_kind,
+        "start": start,
+        "end": end,
+        "factor_count": 495,
+        "min_names": 30,
+    }
+    for key, value in expected_evaluation.items():
+        if evaluation.get(key) != value:
+            raise ValueError(f"evaluation result differs at {key}")
+
+    telemetry_paths = sorted(
+        (root / "output/panel_win0930_0935/shards").glob(
+            "date=*.telemetry.json"
+        )
+    )
+    if not telemetry_paths:
+        raise ValueError("no successful panel telemetry was published")
+    panel_days: list[str] = []
+    panel_telemetry: list[dict[str, object]] = []
+    for path in telemetry_paths:
+        match = DATE_RE.fullmatch(path.name)
+        if not match:
+            continue
+        day = match.group(1)
+        if not start <= day <= end:
+            continue
+        if day in {"2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27"}:
+            raise ValueError("calibration dates may not enter the evaluation panel")
+        payload = _read_json(path)
+        if payload.get("status") != "success":
+            raise ValueError(f"panel day is incomplete: {day}")
+        columns = payload.get("formal_columns")
+        if not isinstance(columns, list) or len(columns) != 495 or len(set(columns)) != 495:
+            raise ValueError(f"panel factor inventory mismatch: {day}")
+        block_manifest = Path(str(payload.get("factor_block_manifest", "")))
+        if not block_manifest.is_file():
+            raise ValueError(f"factor block manifest is missing: {day}")
+        block = _read_json(block_manifest)
+        if block.get("metadata", {}).get("factor_count") != 495:
+            raise ValueError(f"factor block count mismatch: {day}")
+        panel_days.append(day)
+        panel_telemetry.append(payload)
+    if not panel_days:
+        raise ValueError("no panel days fall inside the requested interval")
+
+    forbidden = (
+        root / "output/pair_candidates",
+        root / "output/.pair-candidate-staging",
+    )
+    if any(path.exists() for path in forbidden):
+        raise ValueError("forbidden pair candidate artifacts were persisted")
+    started_epoch = float(
+        (root / "run/started_epoch").read_text(encoding="utf-8").strip()
+    )
+    now_epoch = datetime.now(timezone.utc).timestamp()
+    formal_resource = _resource_usage(formal_guard)
+    evaluation_resource = _resource_usage(evaluation_guard)
+    formal_wall_seconds = float(formal_resource.get("wall_seconds", float("inf")))
+    if run_kind == "canary" and formal_wall_seconds > 360.0:
+        raise ValueError(
+            "single-day formal panel exceeded the required 360-second limit"
+        )
+    timing = [
+        payload.get("timing_seconds", {}) for payload in panel_telemetry
+    ]
+    modes = _observed_modes(panel_telemetry[0])
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "status": "complete",
+        "revision": revision,
+        "run_kind": run_kind,
+        "start": start,
+        "end": end,
+        "wall_seconds": max(0.0, now_epoch - started_epoch),
+        **modes,
+        "factor_contract": {
+            "formal_candidates": 490,
+            "diagnostics": 5,
+            "total_columns": 495,
+        },
+        "resource_usage": {
+            "formal_panel": formal_resource,
+            "evaluation": evaluation_resource,
+        },
+        "outputs": {
+            "panel_day_count": len(panel_days),
+            "panel_days": panel_days,
+            "evaluation_result": str(evaluation_path),
+            "daily_ic": evaluation.get("outputs", {}).get("daily_ic"),
+            "period_summary": evaluation.get("outputs", {}).get("period_summary"),
+            "scratch_root": str(scratch),
+        },
+        "validations": {
+            "revision_matches": True,
+            "date_contract_matches": True,
+            "factor_contract_matches": True,
+            "formal_guard_success": True,
+            "evaluation_guard_success": True,
+            "watchdogs_clear": True,
+            "oom_events_clear": True,
+            "forbidden_pair_artifacts_absent": True,
+            "evaluation_complete": True,
+            "single_day_formal_panel_under_360_seconds": (
+                formal_wall_seconds <= 360.0 if run_kind == "canary" else True
+            ),
+        },
+        "performance_comparisons": {
+            "interpretation": "observed values only; not a causal A/B and not a PASS/FAIL gate",
+            "daily_extraction_seconds": [
+                float(value.get("daily_extraction", 0.0)) for value in timing
+            ],
+            "daily_compute_seconds": [
+                float(value.get("daily_compute", 0.0)) for value in timing
+            ],
+            "daily_write_seconds": [
+                float(value.get("shard_write", 0.0)) for value in timing
+            ],
+            "single_day_formal_panel_wall_seconds": (
+                formal_wall_seconds if run_kind == "canary" else None
+            ),
+            "single_day_required_limit_seconds": 360.0,
+        },
+        "execution_observability": {
+            "formal_guard_manifest": formal_guard.get("manifest_path"),
+            "evaluation_guard_manifest": evaluation_guard.get("manifest_path"),
+            "formal_log": str(root / "run/logs/formal_panel.log"),
+            "evaluation_log": str(root / "run/logs/evaluation.log"),
+            "panel_telemetry": [str(path) for path in telemetry_paths],
+        },
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _atomic_write_json(payload, result_path)
+    return result_path
+
+
+def _observed_modes(telemetry: Mapping[str, object]) -> dict[str, object]:
+    pair = telemetry.get("pair_execution_plan", {})
+    fingerprint = telemetry
+    return {
+        "train_artifact_mode": fingerprint.get(
+            "train_artifact_mode", pair.get("train_artifact_mode", "observed_unknown")
+        ),
+        "pair_scoring_mode": fingerprint.get(
+            "pair_scoring_mode", pair.get("pair_scoring_mode", "observed_unknown")
+        ),
+        "event_replay_mode": fingerprint.get("event_replay_mode", "observed_unknown"),
+        "response_execution_mode": fingerprint.get(
+            "response_execution_mode", "observed_unknown"
+        ),
+    }
+
+
+def _read_guard(pointer: Path) -> dict[str, object]:
+    if not pointer.is_file():
+        raise FileNotFoundError(pointer)
+    manifest = Path(pointer.read_text(encoding="utf-8").strip())
+    payload = _read_json(manifest)
+    payload["manifest_path"] = str(manifest)
+    return payload
+
+
+def _read_json(path: Path) -> dict[str, object]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"JSON root must be an object: {path}")
+    return payload
+
+
+def _resource_usage(guard: Mapping[str, object]) -> Mapping[str, object]:
+    value = guard.get("resource_usage", {})
+    return value if isinstance(value, Mapping) else {}
+
+
+def _oom_events(value: object) -> int:
+    if isinstance(value, Mapping):
+        return sum(
+            int(item)
+            for key, item in value.items()
+            if key in {"oom", "oom_kill"} and isinstance(item, (int, float))
+        ) + sum(_oom_events(item) for item in value.values())
+    if isinstance(value, list):
+        return sum(_oom_events(item) for item in value)
+    return 0
+
+
+def _git_revision() -> str:
+    return subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True, encoding="utf-8"
+    ).strip()
+
+
+def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
+    if path.exists():
+        raise FileExistsError(f"refusing to overwrite result: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid4().hex[:8]}.tmp")
+    try:
+        temporary.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expected-revision", required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--scratch-root", type=Path, required=True)
+    parser.add_argument("--run-kind", choices=tuple(RUN_PERIODS), required=True)
+    parser.add_argument("--start", required=True)
+    parser.add_argument("--end", required=True)
+    parser.add_argument("--result-json", type=Path, required=True)
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = _parse_args()
+    result = build_result(
+        expected_revision=args.expected_revision,
+        output_root=args.output_root,
+        scratch_root=args.scratch_root,
+        run_kind=args.run_kind,
+        start=args.start,
+        end=args.end,
+        result_json=args.result_json,
+    )
+    print(json.dumps({"status": "complete", "result_json": str(result)}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
