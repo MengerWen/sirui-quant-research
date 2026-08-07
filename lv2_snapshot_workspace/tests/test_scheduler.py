@@ -617,55 +617,6 @@ def test_progress_jsonl_is_process_safe_without_nul_holes(tmp_path) -> None:
     }
 
 
-def test_worker_progress_reporter_reuses_open_descriptors(
-    tmp_path, monkeypatch
-) -> None:
-    path = tmp_path / "scheduler.progress.jsonl"
-    item = CodeDayInput(
-        date="2024-01-02",
-        code="000001",
-        order=pd.DataFrame(),
-        trade=pd.DataFrame(),
-        cancel=pd.DataFrame(),
-    )
-    open_calls: list[Path] = []
-    close_calls: list[int] = []
-    original_open = scheduler_module.os.open
-    original_close = scheduler_module.os.close
-
-    def tracked_open(target, flags, mode=0o777):
-        open_calls.append(Path(target))
-        return original_open(target, flags, mode)
-
-    def tracked_close(descriptor):
-        close_calls.append(int(descriptor))
-        return original_close(descriptor)
-
-    monkeypatch.setattr(scheduler_module.os, "open", tracked_open)
-    monkeypatch.setattr(scheduler_module.os, "close", tracked_close)
-    reporter = scheduler_module._WorkerProgressReporter(
-        path=path,
-        item=item,
-        consumer="factor",
-        started_at=time.perf_counter(),
-    )
-
-    reporter.start()
-    for index in range(8):
-        reporter.emit(
-            event_type="response_progress",
-            elapsed_seconds=float(index),
-            status="running",
-            details={"index": index},
-        )
-    reporter.stop()
-
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
-    assert [row["details"]["index"] for row in rows] == list(range(8))
-    assert len(open_calls) == 2
-    assert len(close_calls) == 2
-
-
 def test_four_day_run_bounds_materialized_days_and_records_manifest(
     tmp_path,
 ) -> None:

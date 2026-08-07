@@ -2195,15 +2195,10 @@ class _WorkerProgressReporter:
             "details": {},
         }
         self._thread: threading.Thread | None = None
-        self._writer = (
-            _PersistentJsonlWriter(path) if path is not None else None
-        )
 
     def start(self) -> None:
         if self.path is None:
             return
-        assert self._writer is not None
-        self._writer.open()
         self._thread = threading.Thread(
             target=self._heartbeat_loop,
             name=f"progress-{self.consumer}-{self.item.code}",
@@ -2215,8 +2210,6 @@ class _WorkerProgressReporter:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=1.0)
-        if self._writer is not None:
-            self._writer.close()
 
     def update(
         self,
@@ -2258,7 +2251,6 @@ class _WorkerProgressReporter:
             exception_type=exception_type,
             exception_message=exception_message,
             details=details,
-            writer=self._writer,
         )
 
     def current_details(self) -> dict[str, object]:
@@ -2291,7 +2283,6 @@ def _append_worker_progress(
     exception_type: str = "",
     exception_message: str = "",
     details: Mapping[str, object] | None = None,
-    writer: _PersistentJsonlWriter | None = None,
 ) -> None:
     if path is None:
         return
@@ -2312,79 +2303,18 @@ def _append_worker_progress(
         "exception_message": str(exception_message),
         "details": dict(details or {}),
     }
-    _append_jsonl_payload(path, payload, writer=writer)
+    _append_jsonl_payload(path, payload)
 
 
-def _append_jsonl_payload(
-    path: Path,
-    payload: Mapping[str, object],
-    *,
-    writer: _PersistentJsonlWriter | None = None,
-) -> None:
+def _append_jsonl_payload(path: Path, payload: Mapping[str, object]) -> None:
     encoded = (
         json.dumps(dict(payload), ensure_ascii=False, sort_keys=True) + "\n"
     ).encode("utf-8")
-    if writer is not None:
-        writer.append(encoded)
-        return
     _append_jsonl_bytes(
         path,
         encoded,
         error_message="JSONL append did not write a complete line",
     )
-
-
-class _PersistentJsonlWriter:
-    """Reuse data and lock descriptors for one worker-consumer lifetime."""
-
-    def __init__(self, path: Path) -> None:
-        self.path = Path(path)
-        self._thread_lock = threading.Lock()
-        self._data_descriptor: int | None = None
-        self._lock_descriptor: int | None = None
-
-    def open(self) -> None:
-        if self._data_descriptor is not None:
-            return
-        data_flags = os.O_WRONLY | os.O_CREAT
-        lock_flags = os.O_RDWR | os.O_CREAT
-        if hasattr(os, "O_BINARY"):
-            data_flags |= os.O_BINARY
-            lock_flags |= os.O_BINARY
-        self._data_descriptor = os.open(self.path, data_flags, 0o600)
-        lock_path = self.path.with_name(f".{self.path.name}.lock")
-        try:
-            self._lock_descriptor = os.open(lock_path, lock_flags, 0o600)
-        except BaseException:
-            os.close(self._data_descriptor)
-            self._data_descriptor = None
-            raise
-
-    def append(self, encoded: bytes) -> None:
-        if self._data_descriptor is None or self._lock_descriptor is None:
-            raise RuntimeError("persistent JSONL writer is not open")
-        with self._thread_lock:
-            with _exclusive_jsonl_descriptor_lock(self._lock_descriptor):
-                os.lseek(self._data_descriptor, 0, os.SEEK_END)
-                remaining = memoryview(encoded)
-                while remaining:
-                    written = os.write(self._data_descriptor, remaining)
-                    if written <= 0:
-                        raise OSError(
-                            "JSONL append did not write a complete line"
-                        )
-                    remaining = remaining[written:]
-
-    def close(self) -> None:
-        with self._thread_lock:
-            data_descriptor = self._data_descriptor
-            lock_descriptor = self._lock_descriptor
-            self._data_descriptor = None
-            self._lock_descriptor = None
-            if data_descriptor is not None:
-                os.close(data_descriptor)
-            if lock_descriptor is not None:
-                os.close(lock_descriptor)
 
 
 def _append_jsonl_bytes(
@@ -2420,15 +2350,6 @@ def _exclusive_jsonl_lock(path: Path) -> Iterable[None]:
     if hasattr(os, "O_BINARY"):
         flags |= os.O_BINARY
     descriptor = os.open(lock_path, flags, 0o600)
-    try:
-        with _exclusive_jsonl_descriptor_lock(descriptor):
-            yield
-    finally:
-        os.close(descriptor)
-
-
-@contextmanager
-def _exclusive_jsonl_descriptor_lock(descriptor: int) -> Iterable[None]:
     windows_lock = False
     try:
         if os.name == "nt":
@@ -2455,6 +2376,7 @@ def _exclusive_jsonl_descriptor_lock(descriptor: int) -> Iterable[None]:
             import fcntl
 
             fcntl.flock(descriptor, fcntl.LOCK_UN)
+        os.close(descriptor)
 
 
 def _call_consumer_with_optional_profile(
