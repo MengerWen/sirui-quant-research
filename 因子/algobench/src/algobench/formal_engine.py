@@ -149,7 +149,7 @@ SHARED_ARTIFACT_PHASES = (
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
 
-# A two-million-edge score batch can retain several GiB while the pair
+# A large score batch can retain several GiB while the pair
 # reducers hold all signature projections at once.  The count-proxy bank runs
 # sixteen stock workers, so use a cache-sized streaming batch for that path.
 # Reducers are associative across batches and the logical fingerprint is
@@ -157,7 +157,7 @@ ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"}
 # to factor semantics.
 COUNT_PROXY_PAIR_BATCH_CONFIG = PairCandidateBatchConfig(
     cancel_batch_size=2048,
-    max_pairs_per_batch=1_000_000,
+    max_pairs_per_batch=250_000,
     parquet_row_group_rows=250_000,
 )
 AGGREGATIONS = ("count", "qty", "amount")
