@@ -340,13 +340,12 @@ def _fallback_retreat_profile(
         errors="coerce",
     ).notna().to_numpy()
     profile = np.zeros(len(lifecycle), dtype=np.float64)
-    for position in np.flatnonzero(first_cancel & (remaining > 0.0)):
-        _, retreat, _ = response_action_profile_values(
-            directed_price_change=0.0,
-            cancel_remaining_before=float(remaining[position]),
-            replacement_submit_qty=0.0,
-        )
-        profile[position] = retreat
+    retreat = response_action_profile_values(
+        directed_price_change=0.0,
+        cancel_remaining_before=1.0,
+        replacement_submit_qty=0.0,
+    )[1]
+    profile[first_cancel & (remaining > 0.0)] = retreat
     response = np.maximum.reduce(
         [
             score("f43_qdformal_c"),
@@ -405,26 +404,44 @@ def _cancel_price_association(
         lifecycle.get("first_cancel_ts", pd.Series(pd.NaT, index=lifecycle.index)),
         errors="coerce",
     )
-    for position, timestamp in enumerate(cancel_ts):
-        if pd.isna(timestamp):
-            continue
-        endpoint = pd.Timestamp(timestamp) + pd.Timedelta(milliseconds=250)
-        if endpoint >= cutoff:
-            truncated[position] = True
-            continue
-        start = int(np.searchsorted(time_ns, int(pd.Timestamp(timestamp).value), side="left"))
-        stop = int(np.searchsorted(time_ns, int(endpoint.value), side="right") - 1)
-        if start >= len(time_ns) or stop < start:
-            continue
-        if not (
-            math.isfinite(float(micro[start]))
-            and math.isfinite(float(micro[stop]))
-            and math.isfinite(float(spread[start]))
-        ):
-            continue
+    observed = cancel_ts.notna().to_numpy()
+    cancel_ns = cancel_ts.astype("int64").to_numpy(dtype=np.int64)
+    endpoint_ns = np.zeros_like(cancel_ns)
+    endpoint_ns[observed] = cancel_ns[observed] + 250_000_000
+    cutoff_ns = int(cutoff.value)
+    truncated[:] = observed & (endpoint_ns >= cutoff_ns)
+    eligible_positions = np.flatnonzero(observed & ~truncated)
+    if not len(eligible_positions):
+        return result, coverage, truncated
+    starts = np.searchsorted(
+        time_ns, cancel_ns[eligible_positions], side="left"
+    )
+    stops = (
+        np.searchsorted(
+            time_ns, endpoint_ns[eligible_positions], side="right"
+        )
+        - 1
+    )
+    within = (starts < len(time_ns)) & (stops >= starts)
+    candidate_positions = eligible_positions[within]
+    starts = starts[within]
+    stops = stops[within]
+    finite = (
+        np.isfinite(micro[starts])
+        & np.isfinite(micro[stops])
+        & np.isfinite(spread[starts])
+    )
+    candidate_positions = candidate_positions[finite]
+    starts = starts[finite]
+    stops = stops[finite]
+    for position, start, stop in zip(
+        candidate_positions, starts, stops, strict=True
+    ):
         scale = max(float(spread[start]), float(tick_size))
-        result[position] = math.tanh((float(micro[stop]) - float(micro[start])) / scale)
-        coverage[position] = True
+        result[position] = math.tanh(
+            (float(micro[stop]) - float(micro[start])) / scale
+        )
+    coverage[candidate_positions] = True
     return result, coverage, truncated
 
 

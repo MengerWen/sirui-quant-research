@@ -36,6 +36,7 @@ from algobench.formal_response_engine import (
     _ordered_prior_local_best_scores_impl,
     _response_time_kernel_hybrid_exact,
     _response_time_kernel_hybrid_exact_array,
+    _strongest_before_sorted_impl,
     _time_weighted_range_winners_impl,
     build_pair_stock_context,
     compare_response_batches_exact,
@@ -84,6 +85,33 @@ def test_time_weighted_range_kernel_uses_exact_latest_tie_breaks():
         8,
     )
     assert actual.tolist() == [6, 5, 3, 2, -1]
+
+
+def test_strongest_before_sorted_kernel_matches_strict_window_reference():
+    event_times = np.array([10, 15, 20, 20, 24, 40], dtype=np.int64)
+    strengths = np.array([0.1, 0.7, 0.2, 0.9, 0.4, 1.0])
+    query_times = np.array(
+        [21, 10, 25, np.iinfo(np.int64).min, 41, 16, 20],
+        dtype=np.int64,
+    )
+    order = np.argsort(query_times, kind="mergesort")
+
+    actual = _strongest_before_sorted_impl(
+        event_times,
+        strengths,
+        query_times,
+        order,
+        10,
+    )
+    expected = np.zeros(len(query_times), dtype=np.float64)
+    for position, query in enumerate(query_times):
+        if query == np.iinfo(np.int64).min:
+            continue
+        eligible = (event_times < query) & (event_times >= query - 10)
+        if np.any(eligible):
+            expected[position] = float(np.max(strengths[eligible]))
+
+    np.testing.assert_array_equal(actual, expected)
 
 
 def _empty_artifacts() -> SharedArtifacts:

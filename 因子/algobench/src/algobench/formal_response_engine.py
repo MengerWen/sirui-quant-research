@@ -162,6 +162,44 @@ def _time_weighted_range_winners_impl(
     return winners
 
 
+def _strongest_before_sorted_impl(
+    event_times: np.ndarray,
+    event_strength: np.ndarray,
+    query_times: np.ndarray,
+    query_order: np.ndarray,
+    latency_ns: int,
+) -> np.ndarray:
+    """Sliding maximum for sorted events and stably ordered query times."""
+
+    result = np.zeros(len(query_times), dtype=np.float64)
+    deque = np.empty(len(event_times), dtype=np.int64)
+    head = 0
+    tail = 0
+    available = 0
+    missing_time = np.iinfo(np.int64).min
+    for ordered_position in range(len(query_order)):
+        query_position = int(query_order[ordered_position])
+        query = int(query_times[query_position])
+        if query == missing_time:
+            continue
+        while available < len(event_times) and event_times[available] < query:
+            strength = event_strength[available]
+            while tail > head and event_strength[deque[tail - 1]] <= strength:
+                tail -= 1
+            deque[tail] = available
+            tail += 1
+            available += 1
+        minimum_time = query - int(latency_ns)
+        while head < tail and event_times[deque[head]] < minimum_time:
+            head += 1
+        if head < tail:
+            result[query_position] = event_strength[deque[head]]
+        if head == tail:
+            head = 0
+            tail = 0
+    return result
+
+
 if njit is not None:
     _ordered_prior_local_best_scores_numba = njit(cache=True)(
         _ordered_prior_local_best_scores_impl
@@ -169,9 +207,13 @@ if njit is not None:
     _time_weighted_range_winners_numba = njit(cache=True)(
         _time_weighted_range_winners_impl
     )
+    _strongest_before_sorted_numba = njit(cache=True)(
+        _strongest_before_sorted_impl
+    )
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
     _time_weighted_range_winners_numba = None
+    _strongest_before_sorted_numba = None
 
 
 @dataclass(frozen=True, order=True)
@@ -6507,6 +6549,14 @@ class CausalTriggerIndex:
             return result
         latency_ns = int(round(float(max_latency_seconds) * 1.0e9))
         order = np.argsort(query_times, kind="mergesort")
+        if _strongest_before_sorted_numba is not None:
+            return _strongest_before_sorted_numba(
+                np.asarray(event_times, dtype=np.int64),
+                np.asarray(event_strength, dtype=np.float64),
+                np.asarray(query_times, dtype=np.int64),
+                np.asarray(order, dtype=np.int64),
+                latency_ns,
+            )
         candidate_heap: list[tuple[float, int]] = []
         first_live = 0
         available = 0

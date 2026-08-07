@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +9,7 @@ import pytest
 
 from algobench.algorithm_purpose_factors import (
     PURPOSE_FACTOR_IDS,
+    _cancel_price_association,
     build_algorithm_purpose_factors,
 )
 from algobench.formal_aggregation import AggregationContext
@@ -180,3 +182,49 @@ def test_cancel_impact_requires_a_complete_250ms_window_before_0935() -> None:
     assert result.telemetry["window_truncated_cancel_count"] == 1
     assert result["p25_cancel_impact_abs_250ms"] > 0.0
     assert result["p24_cancel_impact_signed_250ms"] > 0.0
+
+
+def test_cancel_price_association_preserves_scalar_window_semantics() -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "first_cancel_ts": pd.to_datetime(
+                [
+                    f"{DAY} 09:30:00.100",
+                    f"{DAY} 09:30:00.350",
+                    None,
+                    f"{DAY} 09:34:59.750",
+                    f"{DAY} 09:34:59.751",
+                ]
+            )
+        }
+    )
+    events = pd.DataFrame(
+        {
+            "event_pos": [0, 1, 2, 3, 4],
+            "seq": [1, 2, 3, 4, 5],
+            "ts": pd.to_datetime(
+                [
+                    f"{DAY} 09:30:00.000",
+                    f"{DAY} 09:30:00.100",
+                    f"{DAY} 09:30:00.200",
+                    f"{DAY} 09:30:00.350",
+                    f"{DAY} 09:30:00.600",
+                ]
+            ),
+            "microprice_tick_pre": [100.0, 100.0, 101.0, 103.0, np.nan],
+            "spread_ticks_pre": [2.0, 2.0, 2.0, 2.0, 2.0],
+        }
+    )
+
+    values, coverage, truncated = _cancel_price_association(
+        lifecycle,
+        events,
+        tick_size=1.0,
+    )
+
+    np.testing.assert_array_equal(
+        values,
+        np.array([math.tanh(1.5), 0.0, 0.0, 0.0, 0.0]),
+    )
+    assert coverage.tolist() == [True, False, False, False, False]
+    assert truncated.tolist() == [False, False, False, True, True]
