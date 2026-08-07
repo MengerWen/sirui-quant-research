@@ -3218,10 +3218,6 @@ class ResponseBatchEvaluator:
             "response_adaptive_pilot_seconds": 0.0,
             "response_adaptive_ordered_pilot_batches": 0,
             "response_adaptive_sort_fallback_batches": 0,
-            "response_adaptive_tight_bound_batches": 0,
-            "response_adaptive_tight_bound_edges": 0,
-            "response_adaptive_tight_bound_final_edges": 0,
-            "response_adaptive_tight_bound_seconds": 0.0,
             "response_time_weighted_batch_fallbacks": 0,
             "response_time_weighted_batch_fallback_reasons": {},
             "response_time_weighted_batch_seconds": 0.0,
@@ -4283,193 +4279,6 @@ class ResponseBatchEvaluator:
             "response_time_weighted_batch_fallback_reasons"
         ] = reasons
 
-    def _adaptive_tight_group_upper_bounds(
-        self,
-        *,
-        action_sequences: np.ndarray,
-        action_timestamps_ns: np.ndarray,
-        sides: np.ndarray,
-        group_positions: tuple[int, ...],
-        batch_consistencies: Mapping[int, tuple[np.ndarray, ...]],
-        active_positions: np.ndarray,
-    ) -> dict[int, np.ndarray] | None:
-        """Bound loose-pilot survivors with exact p=1 range maxima."""
-
-        started = time.perf_counter()
-        response = self.context.response
-        positions = np.asarray(active_positions, dtype=np.int64)
-        timestamps_ns = response.shock_timestamps.view(np.int64)
-        if (
-            self.execution_mode != "optimized"
-            or not response.block_index.enabled
-            or not len(positions)
-            or np.any(action_timestamps_ns[positions] % 1_000 != 0)
-            or np.any(timestamps_ns % 1_000 != 0)
-        ):
-            return None
-        kernels = {
-            self.compute_groups[position].kernel_signature
-            for position in group_positions
-        }
-        if any(
-            kernel.p != 1.0
-            or kernel not in self._time_weighted_block_sparse_argmax
-            or kernel not in self._time_weighted_event_values
-            for kernel in kernels
-        ):
-            return None
-
-        active_sequences = action_sequences[positions]
-        active_timestamps = action_timestamps_ns[positions]
-        lookback_ns = round(
-            response.response_lookback_seconds * 1_000_000_000
-        )
-        lower_timestamps = np.maximum(
-            active_timestamps - lookback_ns,
-            response.evidence_start_ts_ns,
-        )
-        left = np.searchsorted(
-            timestamps_ns, lower_timestamps, side="left"
-        ).astype(np.int64, copy=False)
-        right = np.minimum(
-            np.searchsorted(
-                response.shock_sequences,
-                active_sequences,
-                side="left",
-            ),
-            np.searchsorted(
-                timestamps_ns,
-                active_timestamps,
-                side="right",
-            ),
-        ).astype(np.int64, copy=False)
-        active_sides = np.asarray(sides)[positions]
-        side_positions = np.full(len(positions), -1, dtype=np.int8)
-        side_positions[active_sides == "B"] = 0
-        side_positions[active_sides == "S"] = 1
-        if np.any(side_positions < 0):
-            return None
-
-        event_base = int(response.event_count) + 1
-        range_identity = (
-            (left * event_base + right) * 2
-            + side_positions.astype(np.int64, copy=False)
-        )
-        _, unique_positions, unique_inverse = np.unique(
-            range_identity,
-            return_index=True,
-            return_inverse=True,
-        )
-        unique_left = left[unique_positions]
-        unique_right = right[unique_positions]
-        unique_sides = side_positions[unique_positions]
-        unique_count = len(unique_positions)
-        identity = np.arange(unique_count, dtype=np.int64)
-
-        group_bounds = {
-            group_position: np.zeros(len(positions), dtype=np.float64)
-            for group_position in group_positions
-        }
-        consumers: dict[
-            tuple[ResponseKernelSignature, int],
-            list[tuple[int, np.ndarray]],
-        ] = {}
-        for group_position in group_positions:
-            group = self.compute_groups[group_position]
-            for rule, consistency in zip(
-                group.rule_specs,
-                batch_consistencies[group_position],
-                strict=True,
-            ):
-                rule_position = self._index_rule_positions.get(
-                    rule.strength_column
-                )
-                if rule_position is None:
-                    return None
-                consumers.setdefault(
-                    (group.kernel_signature, int(rule_position)), []
-                ).append((group_position, consistency[positions]))
-
-        action_upper_by_kernel: dict[
-            ResponseKernelSignature, np.ndarray
-        ] = {}
-        for kernel in kernels:
-            origin_us, origin_seq = self._time_weighted_origins[kernel]
-            action_exponent = -0.5 * (
-                (
-                    (
-                        active_timestamps // 1_000 - origin_us
-                    ).astype(np.float64)
-                    * 1e-6
-                    / kernel.theta_wall_seconds
-                )
-                + (
-                    (active_sequences - origin_seq).astype(np.float64)
-                    / kernel.theta_events
-                )
-            )
-            action_exponent += 0.5e-6 / kernel.theta_wall_seconds
-            action_exponent += 0.5 / kernel.theta_events
-            action_exponent += 1e-12
-            with np.errstate(over="ignore", invalid="ignore"):
-                action_upper_by_kernel[kernel] = np.nextafter(
-                    np.exp(action_exponent), math.inf
-                )
-
-        for (kernel, rule_position), rule_consumers in consumers.items():
-            winner = self._time_weighted_batch_rule_range_winners_no_exclusion(
-                kernel=kernel,
-                rule_position=rule_position,
-                left=unique_left,
-                right=unique_right,
-                side_positions=unique_sides,
-                unique_positions=identity,
-                unique_inverse=identity,
-            )
-            if winner is None:
-                return None
-            valid = winner >= 0
-            weighted_unique = np.zeros(unique_count, dtype=np.float64)
-            if np.any(valid):
-                weighted_unique[valid] = self._time_weighted_event_values[
-                    kernel
-                ][
-                    unique_sides[valid].astype(np.int64, copy=False),
-                    rule_position,
-                    winner[valid],
-                ]
-            raw_bound = np.nextafter(
-                weighted_unique[unique_inverse], math.inf
-            )
-            raw_bound = np.nextafter(
-                raw_bound * action_upper_by_kernel[kernel], math.inf
-            )
-            invalid_raw = ~np.isfinite(raw_bound) | (raw_bound < 0.0)
-            raw_bound[invalid_raw] = 1.0
-            for group_position, consistency in rule_consumers:
-                candidate = np.nextafter(
-                    raw_bound * consistency, math.inf
-                )
-                candidate = np.minimum(candidate, 1.0)
-                invalid = ~np.isfinite(candidate) | (candidate < 0.0)
-                candidate[invalid] = 1.0
-                np.maximum(
-                    group_bounds[group_position],
-                    candidate,
-                    out=group_bounds[group_position],
-                )
-
-        self._telemetry["response_adaptive_tight_bound_batches"] = int(
-            self._telemetry["response_adaptive_tight_bound_batches"]
-        ) + 1
-        self._telemetry["response_adaptive_tight_bound_edges"] = int(
-            self._telemetry["response_adaptive_tight_bound_edges"]
-        ) + len(positions)
-        self._telemetry["response_adaptive_tight_bound_seconds"] = float(
-            self._telemetry["response_adaptive_tight_bound_seconds"]
-        ) + (time.perf_counter() - started)
-        return group_bounds
-
     def _adaptive_prelookup_mask(
         self,
         *,
@@ -4485,7 +4294,7 @@ class ResponseBatchEvaluator:
         group_initial_masks: Mapping[int, np.ndarray],
         cancel_anchor_positions: np.ndarray,
         initial_mask: np.ndarray,
-    ) -> tuple[np.ndarray, dict[int, np.ndarray]]:
+    ) -> np.ndarray:
         """Tighten the safe response mask with one exact pilot per cancel.
 
         A consistency value is an upper bound on the corresponding final
@@ -4501,7 +4310,7 @@ class ResponseBatchEvaluator:
         initial = np.asarray(initial_mask, dtype=bool)
         anchors = np.asarray(cancel_anchor_positions, dtype=np.int64)
         if initial.shape != anchors.shape or not np.any(initial):
-            return initial, {}
+            return initial
 
         valid_anchors = anchors >= 0
         group_pilots: dict[int, np.ndarray] = {}
@@ -4584,7 +4393,7 @@ class ResponseBatchEvaluator:
 
         pilot_count = int(np.count_nonzero(pilot_union))
         if not pilot_count:
-            return initial, {}
+            return initial
         pilot_union_positions = np.flatnonzero(pilot_union)
         pilot_lookup = self._time_weighted_batch_lookup(
             # The pilot contains only one edge per cancel/compute group.  A
@@ -4603,11 +4412,10 @@ class ResponseBatchEvaluator:
             group_positions=group_positions,
         )
         if pilot_lookup is None:
-            return initial, {}
+            return initial
         _, _, rule_lookup = pilot_lookup
 
         refined = np.zeros(initial.shape, dtype=bool)
-        lower_bounds: dict[int, np.ndarray] = {}
         for group_position in group_positions:
             group = self.compute_groups[group_position]
             pilot = group_pilots[group_position]
@@ -4657,7 +4465,6 @@ class ResponseBatchEvaluator:
                     anchors[pilot_positions],
                     group_scores,
                 )
-            lower_bounds[group_position] = lower_by_anchor
             upper = group_upper_bounds[group_position]
             if _adaptive_refined_mask_numba is not None:
                 group_refined = _adaptive_refined_mask_numba(
@@ -4691,7 +4498,7 @@ class ResponseBatchEvaluator:
         self._telemetry["response_adaptive_pilot_seconds"] = float(
             self._telemetry["response_adaptive_pilot_seconds"]
         ) + (time.perf_counter() - started)
-        return refined, lower_bounds
+        return refined
 
     def _batch_action_profiles(
         self,
@@ -5885,7 +5692,7 @@ class ResponseBatchEvaluator:
             and np.any(lookup_needed)
         )
         if adaptive_compact:
-            lookup_needed, pilot_lower_bounds = self._adaptive_prelookup_mask(
+            lookup_needed = self._adaptive_prelookup_mask(
                 action_sequences=action_sequences,
                 action_timestamps_ns=action_timestamps_ns,
                 sides=sides,
@@ -5899,46 +5706,6 @@ class ResponseBatchEvaluator:
                 cancel_anchor_positions=lookup_anchor_positions,
                 initial_mask=lookup_needed,
             )
-            loose_positions = np.flatnonzero(lookup_needed)
-            tight_bounds = self._adaptive_tight_group_upper_bounds(
-                action_sequences=action_sequences,
-                action_timestamps_ns=action_timestamps_ns,
-                sides=sides,
-                group_positions=group_positions,
-                batch_consistencies=batch_consistencies,
-                active_positions=loose_positions,
-            )
-            if tight_bounds is not None and pilot_lower_bounds:
-                tight_needed = np.zeros(edge_count, dtype=bool)
-                loose_anchors = lookup_anchor_positions[loose_positions]
-                valid_loose_anchors = loose_anchors >= 0
-                for group_position in group_positions:
-                    candidates = group_initial_masks[group_position][
-                        loose_positions
-                    ]
-                    keep = candidates & ~valid_loose_anchors
-                    if np.any(valid_loose_anchors):
-                        lower = pilot_lower_bounds[group_position]
-                        keep[valid_loose_anchors] |= (
-                            candidates[valid_loose_anchors]
-                            & (
-                                tight_bounds[group_position][
-                                    valid_loose_anchors
-                                ]
-                                >= lower[
-                                    loose_anchors[valid_loose_anchors]
-                                ]
-                            )
-                        )
-                    tight_needed[loose_positions[keep]] = True
-                lookup_needed = tight_needed
-                self._telemetry[
-                    "response_adaptive_tight_bound_final_edges"
-                ] = int(
-                    self._telemetry[
-                        "response_adaptive_tight_bound_final_edges"
-                    ]
-                ) + int(np.count_nonzero(lookup_needed))
             lookup_positions = np.flatnonzero(lookup_needed)
             compact_lookup = self._time_weighted_batch_lookup(
                 action_sequences=action_sequences[lookup_positions],
