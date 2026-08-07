@@ -3220,6 +3220,7 @@ class ResponseBatchEvaluator:
             "response_adaptive_sort_fallback_batches": 0,
             "response_adaptive_range_bound_batches": 0,
             "response_adaptive_range_bound_edges": 0,
+            "response_adaptive_range_bound_runs": 0,
             "response_adaptive_range_bound_seconds": 0.0,
             "response_time_weighted_batch_fallbacks": 0,
             "response_time_weighted_batch_fallback_reasons": {},
@@ -4359,29 +4360,30 @@ class ResponseBatchEvaluator:
         if np.any(side_positions < 0):
             return None
 
-        event_base = int(response.event_count) + 1
-        range_identity = (
-            (
-                left.astype(np.int64, copy=False) * event_base
-                + right.astype(np.int64, copy=False)
+        # Candidate enumeration is cancel-major.  Equal response ranges are
+        # consequently long adjacent runs; compressing those runs avoids an
+        # O(n log n) global ``unique`` over tens of millions of pair edges.
+        run_start = np.empty(len(active_positions), dtype=bool)
+        run_start[0] = True
+        if len(run_start) > 1:
+            run_start[1:] = (
+                (left[1:] != left[:-1])
+                | (right[1:] != right[:-1])
+                | (side_positions[1:] != side_positions[:-1])
             )
-            * 2
-            + side_positions.astype(np.int64, copy=False)
+        run_positions = np.flatnonzero(run_start)
+        run_lengths = np.diff(
+            np.r_[run_positions, len(active_positions)]
         )
-        _, unique_positions, unique_inverse = np.unique(
-            range_identity,
-            return_index=True,
-            return_inverse=True,
-        )
-        unique_left = left[unique_positions]
-        unique_right = right[unique_positions]
-        unique_sides = side_positions[unique_positions]
-        unique_count = len(unique_positions)
-        identity = np.arange(unique_count, dtype=np.int64)
+        run_left = left[run_positions]
+        run_right = right[run_positions]
+        run_sides = side_positions[run_positions]
+        run_count = len(run_positions)
+        identity = np.arange(run_count, dtype=np.int64)
 
-        group_bounds = {
+        group_active_bounds = {
             group_position: np.zeros(
-                len(action_sequences), dtype=np.float64
+                len(active_positions), dtype=np.float64
             )
             for group_position in group_positions
         }
@@ -4445,9 +4447,9 @@ class ResponseBatchEvaluator:
             winner = self._time_weighted_batch_rule_range_winners_no_exclusion(
                 kernel=kernel,
                 rule_position=rule_position,
-                left=unique_left,
-                right=unique_right,
-                side_positions=unique_sides,
+                left=run_left,
+                right=run_right,
+                side_positions=run_sides,
                 unique_positions=identity,
                 unique_inverse=identity,
             )
@@ -4455,16 +4457,16 @@ class ResponseBatchEvaluator:
                 return None
             valid = winner >= 0
             safe_winner = np.maximum(winner, 0)
-            weighted_unique = np.zeros(unique_count, dtype=np.float64)
+            weighted_runs = np.zeros(run_count, dtype=np.float64)
             if np.any(valid):
-                weighted_unique[valid] = self._time_weighted_event_values[
+                weighted_runs[valid] = self._time_weighted_event_values[
                     kernel
                 ][
-                    unique_sides[valid].astype(np.int64, copy=False),
+                    run_sides[valid].astype(np.int64, copy=False),
                     int(rule_position),
                     safe_winner[valid],
                 ]
-            weighted = weighted_unique[unique_inverse]
+            weighted = np.repeat(weighted_runs, run_lengths)
             raw_bound = np.nextafter(weighted, math.inf)
             raw_bound = np.nextafter(
                 raw_bound * action_upper_by_kernel[kernel], math.inf
@@ -4479,10 +4481,17 @@ class ResponseBatchEvaluator:
                 candidate = np.minimum(candidate, 1.0)
                 invalid = ~np.isfinite(candidate) | (candidate < 0.0)
                 candidate[invalid] = 1.0
-                current = group_bounds[group_position][active_positions]
-                group_bounds[group_position][active_positions] = np.maximum(
-                    current, candidate
+                np.maximum(
+                    group_active_bounds[group_position],
+                    candidate,
+                    out=group_active_bounds[group_position],
                 )
+
+        group_bounds: dict[int, np.ndarray] = {}
+        for group_position in group_positions:
+            bound = np.zeros(len(action_sequences), dtype=np.float64)
+            bound[active_positions] = group_active_bounds[group_position]
+            group_bounds[group_position] = bound
 
         self._telemetry["response_adaptive_range_bound_batches"] = int(
             self._telemetry["response_adaptive_range_bound_batches"]
@@ -4490,6 +4499,9 @@ class ResponseBatchEvaluator:
         self._telemetry["response_adaptive_range_bound_edges"] = int(
             self._telemetry["response_adaptive_range_bound_edges"]
         ) + len(active_positions)
+        self._telemetry["response_adaptive_range_bound_runs"] = int(
+            self._telemetry["response_adaptive_range_bound_runs"]
+        ) + run_count
         self._telemetry["response_adaptive_range_bound_seconds"] = float(
             self._telemetry["response_adaptive_range_bound_seconds"]
         ) + (time.perf_counter() - started)
