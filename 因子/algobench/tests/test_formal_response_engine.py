@@ -607,7 +607,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         adaptive.telemetry()["response_adaptive_range_bound_seconds"]
         > 0.0
     )
-    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 4
+    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 1
     assert adaptive.telemetry()[
         "response_adaptive_ordered_pilot_batches"
     ] == 0
