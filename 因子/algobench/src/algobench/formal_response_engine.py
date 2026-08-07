@@ -4485,7 +4485,6 @@ class ResponseBatchEvaluator:
         group_initial_masks: Mapping[int, np.ndarray],
         cancel_anchor_positions: np.ndarray,
         initial_mask: np.ndarray,
-        pilot_edges_per_anchor: int | None = None,
     ) -> tuple[np.ndarray, dict[int, np.ndarray]]:
         """Tighten the safe response mask with one exact pilot per cancel.
 
@@ -4505,11 +4504,6 @@ class ResponseBatchEvaluator:
             return initial, {}
 
         valid_anchors = anchors >= 0
-        pilot_edge_count = (
-            self.adaptive_pilot_edges_per_anchor
-            if pilot_edges_per_anchor is None
-            else max(int(pilot_edges_per_anchor), 1)
-        )
         group_pilots: dict[int, np.ndarray] = {}
         group_initials: dict[int, np.ndarray] = {}
         pilot_union = np.zeros(initial.shape, dtype=bool)
@@ -4533,12 +4527,12 @@ class ResponseBatchEvaluator:
                         upper,
                         candidates,
                     )
-                    if pilot_edge_count == 1
+                    if self.adaptive_pilot_edges_per_anchor == 1
                     else _ordered_adaptive_pilot_mask_k_numba(
                         anchors,
                         upper,
                         candidates,
-                        pilot_edge_count,
+                        self.adaptive_pilot_edges_per_anchor,
                     )
                 )
                 if np.any(pilot):
@@ -4574,7 +4568,7 @@ class ResponseBatchEvaluator:
                                 start : min(
                                     end,
                                     start
-                                    + pilot_edge_count,
+                                    + self.adaptive_pilot_edges_per_anchor,
                                 )
                             ]
                         ] = True
@@ -5915,10 +5909,9 @@ class ResponseBatchEvaluator:
                 active_positions=loose_positions,
             )
             if tight_bounds is not None and pilot_lower_bounds:
+                tight_needed = np.zeros(edge_count, dtype=bool)
                 loose_anchors = lookup_anchor_positions[loose_positions]
                 valid_loose_anchors = loose_anchors >= 0
-                tight_group_initials: dict[int, np.ndarray] = {}
-                tight_initial = np.zeros(len(loose_positions), dtype=bool)
                 for group_position in group_positions:
                     candidates = group_initial_masks[group_position][
                         loose_positions
@@ -5937,34 +5930,8 @@ class ResponseBatchEvaluator:
                                 ]
                             )
                         )
-                    tight_group_initials[group_position] = keep
-                    tight_initial |= keep
-                tight_consistencies = {
-                    group_position: tuple(
-                        values[loose_positions]
-                        for values in batch_consistencies[group_position]
-                    )
-                    for group_position in group_positions
-                }
-                tight_refined, _ = self._adaptive_prelookup_mask(
-                    action_sequences=action_sequences[loose_positions],
-                    action_timestamps_ns=action_timestamps_ns[
-                        loose_positions
-                    ],
-                    sides=sides[loose_positions],
-                    cancel_ids=cancel_ids[loose_positions],
-                    cancel_sequences=cancel_sequences[loose_positions],
-                    replacement_ids=replacement_ids[loose_positions],
-                    group_positions=group_positions,
-                    batch_consistencies=tight_consistencies,
-                    group_upper_bounds=tight_bounds,
-                    group_initial_masks=tight_group_initials,
-                    cancel_anchor_positions=loose_anchors,
-                    initial_mask=tight_initial,
-                    pilot_edges_per_anchor=1,
-                )
-                lookup_needed = np.zeros(edge_count, dtype=bool)
-                lookup_needed[loose_positions[tight_refined]] = True
+                    tight_needed[loose_positions[keep]] = True
+                lookup_needed = tight_needed
                 self._telemetry[
                     "response_adaptive_tight_bound_final_edges"
                 ] = int(

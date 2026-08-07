@@ -594,7 +594,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         evaluator.telemetry()["response_time_weighted_range_fallbacks"]
         == repeated_edge_count
     )
-    assert adaptive.telemetry()["response_adaptive_pilot_batches"] == 2
+    assert adaptive.telemetry()["response_adaptive_pilot_batches"] == 1
     assert (
         adaptive.telemetry()["response_adaptive_tight_bound_batches"]
         == 1
@@ -605,7 +605,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
             "response_adaptive_tight_bound_final_edges"
         ]
     )
-    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 5
+    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 4
     assert adaptive.telemetry()[
         "response_adaptive_ordered_pilot_batches"
     ] == 0
@@ -613,11 +613,11 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         adaptive.telemetry()[
             "response_adaptive_sort_fallback_batches"
         ]
-        == 2
+        == 1
     )
     assert (
         adaptive.telemetry()["response_adaptive_final_edges"]
-        <= 2 * repeated_edge_count
+        <= repeated_edge_count
     )
     assert (
         evaluator.telemetry()[
