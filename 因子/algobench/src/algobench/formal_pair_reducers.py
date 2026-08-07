@@ -2763,7 +2763,7 @@ class PairReducerSink:
         base_columns = (
             PAIR_CANDIDATE_BASE_COLUMNS
             if set(PAIR_CANDIDATE_BASE_COLUMNS).issubset(
-                view.batch.schema.names
+                view.column_names
             )
             else PAIR_REDUCER_STREAM_COLUMNS
         )

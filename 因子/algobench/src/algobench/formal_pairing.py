@@ -1032,6 +1032,7 @@ class _CandidateBatchResult:
     gate_seconds: float
     arrow_encode_seconds: float
     price_tick_telemetry: Mapping[str, object]
+    view_arrays: Mapping[str, np.ndarray] | None = None
 
 
 @dataclass(frozen=True)
@@ -2180,9 +2181,10 @@ def reduce_local_best(
 class PairCandidateBatchView:
     """One immutable typed-array projection shared by stream reducers."""
 
-    batch: pa.RecordBatch
+    batch: pa.RecordBatch | None
     metadata: Mapping[str, object]
     _arrays: dict[str, np.ndarray] = field(default_factory=dict)
+    _num_rows: int | None = None
 
     @classmethod
     def create(
@@ -2196,9 +2198,44 @@ class PairCandidateBatchView:
             metadata=MappingProxyType(dict(metadata)),
         )
 
+    @classmethod
+    def from_arrays(
+        cls,
+        arrays: Mapping[str, np.ndarray],
+        *,
+        metadata: Mapping[str, object],
+    ) -> "PairCandidateBatchView":
+        projected = {
+            str(name): np.asarray(values) for name, values in arrays.items()
+        }
+        lengths = {len(values) for values in projected.values()}
+        if len(lengths) != 1:
+            raise ValueError("pair candidate arrays have different lengths")
+        for values in projected.values():
+            try:
+                values.setflags(write=False)
+            except ValueError:
+                pass
+        return cls(
+            batch=None,
+            metadata=MappingProxyType(dict(metadata)),
+            _arrays=projected,
+            _num_rows=(next(iter(lengths)) if lengths else 0),
+        )
+
     @property
     def num_rows(self) -> int:
-        return int(self.batch.num_rows)
+        return int(
+            self.batch.num_rows if self.batch is not None else self._num_rows or 0
+        )
+
+    @property
+    def column_names(self) -> tuple[str, ...]:
+        return (
+            tuple(self.batch.schema.names)
+            if self.batch is not None
+            else tuple(self._arrays)
+        )
 
     def array(self, column: str) -> np.ndarray:
         cached = self._arrays.get(column)
@@ -2219,6 +2256,10 @@ class PairCandidateBatchView:
                 dtype=object,
             )
         else:
+            if self.batch is None:
+                raise KeyError(
+                    f"pair candidate array projection is missing column: {column}"
+                )
             value = np.asarray(_pair_batch_numpy(self.batch, column))
         try:
             value.setflags(write=False)
@@ -2795,6 +2836,7 @@ def _candidate_record_batch(
     quote_tick_metadata: QuoteTickMetadata,
     indices_prefiltered: bool = False,
     projected_columns: Sequence[str] | None = None,
+    encode_arrow: bool = True,
 ) -> _CandidateBatchResult:
     output_columns = (
         tuple(PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
@@ -3192,18 +3234,26 @@ def _candidate_record_batch(
         "bbo_distance_ticks",
         "special_marketability_tick_gap",
     }
-    arrays = [
-        pa.array(
-            factories[name](),
-            type=output_schema.field(name).type,
-            from_pandas=(name in nullable_from_pandas),
-        )
-        for name in output_columns
-    ]
-    batch = pa.RecordBatch.from_arrays(
-        [_record_batch_array(value) for value in arrays],
-        schema=output_schema,
+    view_arrays = MappingProxyType(
+        {name: np.asarray(factories[name]()) for name in output_columns}
     )
+    if encode_arrow:
+        arrays = [
+            pa.array(
+                view_arrays[name],
+                type=output_schema.field(name).type,
+                from_pandas=(name in nullable_from_pandas),
+            )
+            for name in output_columns
+        ]
+        batch = pa.RecordBatch.from_arrays(
+            [_record_batch_array(value) for value in arrays],
+            schema=output_schema,
+        )
+        retained_view_arrays = None
+    else:
+        batch = _empty_v3_record_batch()
+        retained_view_arrays = view_arrays
     return _CandidateBatchResult(
         batch=batch,
         accepted_cancel_positions=cancel_index,
@@ -3235,6 +3285,7 @@ def _candidate_record_batch(
         gate_seconds=gate_seconds,
         arrow_encode_seconds=time.perf_counter() - encode_started,
         price_tick_telemetry=gates.price_tick_telemetry,
+        view_arrays=retained_view_arrays,
     )
 
 

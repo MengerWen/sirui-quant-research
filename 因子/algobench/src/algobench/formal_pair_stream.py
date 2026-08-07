@@ -371,27 +371,40 @@ class _PairSinkDispatcher:
                 metadata=MappingProxyType(dict(metadata)),
             )
 
+    @property
+    def accepts_array_views(self) -> bool:
+        return all(
+            callable(getattr(sink, "consume_view", None))
+            for sink in self._sinks
+        )
+
     def consume(self, batch: pa.RecordBatch) -> float:
         # Arrow arrays are immutable.  A distinct RecordBatch view also keeps
         # sink-local Python object mutation from affecting the next consumer.
+        return self.consume_view(
+            pairing.PairCandidateBatchView.create(
+                batch,
+                metadata=self._metadata,
+            )
+        )
+
+    def consume_view(self, view: pairing.PairCandidateBatchView) -> float:
         dispatch_started = (
             time.perf_counter() if self._telemetry_enabled else None
         )
-        shared_view: pairing.PairCandidateBatchView | None = None
         for index, sink in enumerate(self._started):
             sink_started = (
                 time.perf_counter() if self._telemetry_enabled else None
             )
             consume_view = getattr(sink, "consume_view", None)
             if callable(consume_view):
-                if shared_view is None:
-                    shared_view = pairing.PairCandidateBatchView.create(
-                        batch,
-                        metadata=self._metadata,
-                    )
-                consume_view(shared_view)
+                consume_view(view)
             else:
-                sink.consume(batch.slice(0, batch.num_rows))
+                if view.batch is None:
+                    raise RuntimeError(
+                        "pair sink requires Arrow but received an array view"
+                    )
+                sink.consume(view.batch.slice(0, view.batch.num_rows))
             if sink_started is not None:
                 observation = self._observations[index]
                 observation["consume_calls"] = int(
@@ -399,7 +412,7 @@ class _PairSinkDispatcher:
                 ) + 1
                 observation["consume_rows"] = int(
                     observation["consume_rows"]
-                ) + int(batch.num_rows)
+                ) + int(view.num_rows)
                 observation["consume_seconds"] = float(
                     observation["consume_seconds"]
                 ) + (time.perf_counter() - sink_started)
@@ -994,6 +1007,7 @@ def produce_pair_candidate_stream(
                     quote_tick_metadata=quote_metadata,
                     indices_prefiltered=True,
                     projected_columns=stream_columns,
+                    encode_arrow=not dispatcher.accepts_array_views,
                 )
                 _merge_price_tick_accumulator(
                     price_tick_telemetry,
@@ -1023,8 +1037,8 @@ def produce_pair_candidate_stream(
                 overlap_lookup_seconds += candidate.overlap_lookup_seconds
                 gate_seconds += candidate.gate_seconds
                 arrow_encode_seconds += candidate.arrow_encode_seconds
-                batch = candidate.batch
-                if batch.num_rows == 0:
+                row_count = len(candidate.accepted_cancel_positions)
+                if row_count == 0:
                     continue
                 for cancel_position in np.unique(candidate.accepted_cancel_positions):
                     old_position = int(cancels.cancel_old_position[cancel_position])
@@ -1037,11 +1051,23 @@ def produce_pair_candidate_stream(
                         raise ValueError(
                             "pair candidate construction produced duplicate edge keys"
                         )
-                dispatch_seconds += dispatcher.consume(batch)
-                candidate_row_count += batch.num_rows
+                if candidate.view_arrays is not None:
+                    view = pairing.PairCandidateBatchView.from_arrays(
+                        candidate.view_arrays,
+                        metadata=metadata,
+                    )
+                    dispatch_seconds += dispatcher.consume_view(view)
+                    batch_bytes = int(
+                        sum(values.nbytes for values in candidate.view_arrays.values())
+                    )
+                else:
+                    batch = candidate.batch
+                    dispatch_seconds += dispatcher.consume(batch)
+                    batch_bytes = int(batch.nbytes)
+                candidate_row_count += row_count
                 batch_count += 1
-                max_output_batch_rows = max(max_output_batch_rows, batch.num_rows)
-                arrow_bytes += int(batch.nbytes)
+                max_output_batch_rows = max(max_output_batch_rows, row_count)
+                arrow_bytes += batch_bytes
                 replace_first_live_count += candidate.replace_first_live_count
                 replace_first_traded_count += candidate.replace_first_traded_count
         basic_rejected_count += enumeration_basic_rejected_count
