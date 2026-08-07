@@ -56,8 +56,6 @@ _WORKER_THREAD_ENVIRONMENT = (
     "BLIS_NUM_THREADS",
 )
 WORKER_PROGRESS_HEARTBEAT_SECONDS = 40.0
-STREAM_HEAVY_INPUT_ROWS = 100_000
-STREAM_HEAVY_PENDING_DIVISOR = 4
 _ACTIVE_WORKER_PROGRESS: ContextVar["_WorkerProgressReporter | None"] = (
     ContextVar("_ACTIVE_WORKER_PROGRESS", default=None)
 )
@@ -521,50 +519,6 @@ class _WorkerOutcome:
     worker_execution: float
     worker_started_at: float
     worker_finished_at: float
-
-
-def _pop_stream_buffered_item(
-    buffered: list[tuple[int, str, int, int, CodeDayInput]],
-    *,
-    pending: Mapping[Future[Any], CodeTaskMetadata],
-    compute_workers: int | None,
-) -> tuple[int, str, int, int, CodeDayInput]:
-    """Keep the streamed pool busy without co-scheduling every heavy stock.
-
-    The normal heap order remains largest-processing-time first.  Once the
-    submitted queue already contains its bounded share of high-row stock
-    payloads, choose the largest light payload instead.  This preserves a
-    full executor queue while preventing pair-heavy stocks from multiplying
-    one another's memory-bandwidth and cache cost.
-    """
-
-    if not buffered:
-        raise IndexError("cannot pop from an empty stream buffer")
-    workers = max(int(compute_workers or 1), 1)
-    heavy_limit = max(1, workers // STREAM_HEAVY_PENDING_DIVISOR)
-    heavy_pending = sum(
-        metadata.input_rows >= STREAM_HEAVY_INPUT_ROWS
-        for metadata in pending.values()
-    )
-    if heavy_pending < heavy_limit:
-        return heapq.heappop(buffered)
-
-    selected_index: int | None = None
-    for index, item in enumerate(buffered):
-        input_rows = -int(item[0])
-        if input_rows >= STREAM_HEAVY_INPUT_ROWS:
-            continue
-        if selected_index is None or item < buffered[selected_index]:
-            selected_index = index
-    if selected_index is None:
-        return heapq.heappop(buffered)
-
-    selected = buffered[selected_index]
-    tail = buffered.pop()
-    if selected_index < len(buffered):
-        buffered[selected_index] = tail
-        heapq.heapify(buffered)
-    return selected
 
 
 class _ProgressPersistence:
@@ -1475,11 +1429,7 @@ class DailyScheduler:
             nonlocal payload_peak
             fill_started = time.perf_counter()
             while buffered and len(pending) < max_pending:
-                _, _, _, retained, item = _pop_stream_buffered_item(
-                    buffered,
-                    pending=pending,
-                    compute_workers=self.settings.compute_workers,
-                )
+                _, _, _, retained, item = heapq.heappop(buffered)
                 retained_current -= retained
                 if item.input_rows == 0:
                     outcomes.extend(
