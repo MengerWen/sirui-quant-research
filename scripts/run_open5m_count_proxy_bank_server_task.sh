@@ -69,6 +69,7 @@ python -u scripts/run_guarded.py \
   python -u scripts/run_formal_panel.py \
     --start "$START_DATE" \
     --end "$END_DATE" \
+    --phase evaluation \
     "${EXCLUDED_DATE_ARGS[@]}" \
     --workers 2 \
     --compute-workers 16 \

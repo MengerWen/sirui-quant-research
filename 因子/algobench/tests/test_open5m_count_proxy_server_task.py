@@ -113,6 +113,7 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert text.count("--lock-name heavy_task") == 2
     assert text.count("--watchdog-timeout 7200") == 2
     assert text.count("--watchdog-cpu-progress") == 2
+    assert text.count("--phase evaluation") == 1
     assert "--resume is forbidden" in text
     positions = [
         text.index("python -u scripts/run_formal_panel.py"),
