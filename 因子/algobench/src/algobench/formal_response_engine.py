@@ -2696,6 +2696,11 @@ class ResponseBatchEvaluator:
             "response_time_weighted_batch_queries": 0,
             "response_time_weighted_batch_edges": 0,
             "response_time_weighted_prelookup_edges_pruned": 0,
+            "response_adaptive_pilot_batches": 0,
+            "response_adaptive_pilot_edges": 0,
+            "response_adaptive_final_edges": 0,
+            "response_adaptive_edges_pruned": 0,
+            "response_adaptive_pilot_seconds": 0.0,
             "response_time_weighted_batch_fallbacks": 0,
             "response_time_weighted_batch_fallback_reasons": {},
             "response_time_weighted_batch_seconds": 0.0,
@@ -3618,6 +3623,168 @@ class ResponseBatchEvaluator:
             "response_time_weighted_batch_fallback_reasons"
         ] = reasons
 
+    def _adaptive_prelookup_mask(
+        self,
+        *,
+        action_sequences: np.ndarray,
+        action_timestamps_ns: np.ndarray,
+        sides: np.ndarray,
+        cancel_ids: np.ndarray,
+        cancel_sequences: np.ndarray,
+        replacement_ids: np.ndarray,
+        group_positions: tuple[int, ...],
+        batch_consistencies: Mapping[int, tuple[np.ndarray, ...]],
+        cancel_anchor_positions: np.ndarray,
+        initial_mask: np.ndarray,
+    ) -> np.ndarray:
+        """Tighten the safe response mask with one exact pilot per cancel.
+
+        A consistency value is an upper bound on the corresponding final
+        response score because both impact strength and the time kernel are in
+        ``[0, 1]``.  Querying the greatest-bound candidate for every
+        cancel/group provides a real lower bound.  An unqueried edge is then
+        removable only when that lower bound is *strictly* greater than its
+        upper bound.  Equality remains queryable, preserving all score and
+        replacement tie breakers.
+        """
+
+        started = time.perf_counter()
+        initial = np.asarray(initial_mask, dtype=bool)
+        anchors = np.asarray(cancel_anchor_positions, dtype=np.int64)
+        if initial.shape != anchors.shape or not np.any(initial):
+            return initial
+
+        valid_anchors = anchors >= 0
+        group_pilots: dict[int, np.ndarray] = {}
+        group_initials: dict[int, np.ndarray] = {}
+        pilot_union = np.zeros(initial.shape, dtype=bool)
+        upper_bounds: dict[int, np.ndarray] = {}
+        for group_position in group_positions:
+            consistencies = batch_consistencies[group_position]
+            upper = np.maximum.reduce(consistencies)
+            upper_bounds[group_position] = upper
+            nonzero = np.logical_or.reduce(
+                tuple(values != 0.0 for values in consistencies)
+            )
+            current = np.full(initial.shape, -math.inf, dtype=np.float64)
+            if np.any(valid_anchors):
+                current[valid_anchors] = self._local_best.score[
+                    group_position,
+                    anchors[valid_anchors],
+                ]
+            group_initial = nonzero & (upper >= current)
+            group_initials[group_position] = group_initial
+            candidates = group_initial & valid_anchors
+            positions = np.flatnonzero(candidates)
+            pilot = np.zeros(initial.shape, dtype=bool)
+            if len(positions):
+                ordered = positions[
+                    np.lexsort(
+                        (
+                            positions,
+                            -upper[positions],
+                            anchors[positions],
+                        )
+                    )
+                ]
+                ordered_anchors = anchors[ordered]
+                first = np.r_[
+                    True,
+                    ordered_anchors[1:] != ordered_anchors[:-1],
+                ]
+                pilot[ordered[first]] = True
+            group_pilots[group_position] = pilot
+            pilot_union |= pilot
+
+        pilot_count = int(np.count_nonzero(pilot_union))
+        if not pilot_count:
+            return initial
+        pilot_lookup = self._time_weighted_batch_lookup(
+            action_sequences=action_sequences,
+            action_timestamps_ns=action_timestamps_ns,
+            sides=sides,
+            cancel_ids=cancel_ids,
+            replacement_ids=replacement_ids,
+            group_positions=group_positions,
+            edge_mask=pilot_union,
+        )
+        if pilot_lookup is None:
+            return initial
+        _, _, rule_lookup = pilot_lookup
+
+        refined = np.zeros(initial.shape, dtype=bool)
+        for group_position in group_positions:
+            group = self.compute_groups[group_position]
+            pilot = group_pilots[group_position]
+            pilot_positions = np.flatnonzero(pilot)
+            lower_by_anchor = self._local_best.score[
+                group_position
+            ].copy()
+            if len(pilot_positions):
+                group_scores = np.full(
+                    len(pilot_positions), -math.inf, dtype=np.float64
+                )
+                for rule, consistencies in zip(
+                    group.rule_specs,
+                    batch_consistencies[group_position],
+                    strict=True,
+                ):
+                    rule_position = self._index_rule_positions[
+                        rule.strength_column
+                    ]
+                    raw_scores, _, winners = rule_lookup[
+                        (group.kernel_signature, rule_position)
+                    ]
+                    raw = raw_scores[pilot_positions]
+                    rule_scores = np.minimum(
+                        np.maximum(
+                            np.multiply(
+                                raw,
+                                consistencies[pilot_positions],
+                            ),
+                            0.0,
+                        ),
+                        1.0,
+                    )
+                    valid = winners[pilot_positions] >= 0
+                    group_scores = np.where(
+                        valid & (rule_scores > group_scores),
+                        rule_scores,
+                        group_scores,
+                    )
+                group_scores[group_scores == -math.inf] = 0.0
+                np.maximum.at(
+                    lower_by_anchor,
+                    anchors[pilot_positions],
+                    group_scores,
+                )
+            upper = upper_bounds[group_position]
+            group_refined = group_initials[group_position].copy()
+            if np.any(valid_anchors):
+                group_refined[valid_anchors] &= (
+                    upper[valid_anchors]
+                    >= lower_by_anchor[anchors[valid_anchors]]
+                )
+            refined |= group_refined
+
+        final_count = int(np.count_nonzero(refined))
+        self._telemetry["response_adaptive_pilot_batches"] = int(
+            self._telemetry["response_adaptive_pilot_batches"]
+        ) + 1
+        self._telemetry["response_adaptive_pilot_edges"] = int(
+            self._telemetry["response_adaptive_pilot_edges"]
+        ) + pilot_count
+        self._telemetry["response_adaptive_final_edges"] = int(
+            self._telemetry["response_adaptive_final_edges"]
+        ) + final_count
+        self._telemetry["response_adaptive_edges_pruned"] = int(
+            self._telemetry["response_adaptive_edges_pruned"]
+        ) + int(np.count_nonzero(initial) - final_count)
+        self._telemetry["response_adaptive_pilot_seconds"] = float(
+            self._telemetry["response_adaptive_pilot_seconds"]
+        ) + (time.perf_counter() - started)
+        return refined
+
     def _batch_action_profiles(
         self,
         *,
@@ -4441,6 +4608,23 @@ class ResponseBatchEvaluator:
                 tuple(values != 0.0 for values in consistencies)
             )
             lookup_needed |= nonzero_action & (upper_bound >= existing)
+        if (
+            self.enable_edge_pruning
+            and edge_count >= 128
+            and np.any(lookup_needed)
+        ):
+            lookup_needed = self._adaptive_prelookup_mask(
+                action_sequences=action_sequences,
+                action_timestamps_ns=action_timestamps_ns,
+                sides=sides,
+                cancel_ids=cancel_ids,
+                cancel_sequences=cancel_sequences,
+                replacement_ids=replacement_ids,
+                group_positions=group_positions,
+                batch_consistencies=batch_consistencies,
+                cancel_anchor_positions=lookup_anchor_positions,
+                initial_mask=lookup_needed,
+            )
         batch_lookup = self._time_weighted_batch_lookup(
             action_sequences=action_sequences,
             action_timestamps_ns=action_timestamps_ns,
