@@ -17,6 +17,7 @@ from algobench.formal_pair_reducers import (
     PairScoreSignature,
     _bounded_merge_offsets_impl,
     _bounded_split_offsets_impl,
+    _bounded_state_update_impl,
 )
 from algobench.formal_pairing import (
     PairCandidateBatchConfig,
@@ -108,6 +109,71 @@ def test_bounded_group_offset_kernels_keep_first_unique_keys_per_group():
         2,
     )
     assert merge_offsets.tolist() == [0, 2, 4, 6]
+
+
+def test_bounded_group_state_kernel_preserves_cross_batch_top_k_and_dedup():
+    counts = np.zeros(2, dtype=np.int8)
+    state_integers = np.zeros((6, 2, 2), dtype=np.int64)
+    state_floats = np.zeros((6, 2, 2), dtype=np.float64)
+    first_integers = np.array(
+        [
+            [1, 1, 2],
+            [10, 10, 20],
+            [100, 100, 200],
+            [101, 102, 201],
+            [11, 12, 21],
+            [0, 1, 2],
+        ],
+        dtype=np.int64,
+    )
+    first_floats = np.array(
+        [
+            [1.0, 1.0, 1.0],
+            [2.0, 2.0, 2.0],
+            [0.3, 0.1, 0.2],
+            [3.0, 1.0, 2.0],
+            [0.9, 0.8, 0.7],
+            [0.6, 0.5, 0.4],
+        ]
+    )
+    _bounded_state_update_impl(
+        np.array([0, 0, 1], dtype=np.int64),
+        first_integers,
+        first_floats,
+        counts,
+        state_integers,
+        state_floats,
+        2,
+        False,
+    )
+    second_integers = np.array(
+        [[1, 1], [10, 10], [100, 100], [101, 103], [13, 14], [3, 4]],
+        dtype=np.int64,
+    )
+    second_floats = np.array(
+        [
+            [1.0, 1.0],
+            [2.0, 2.0],
+            [0.05, 0.2],
+            [1.0, 2.0],
+            [0.7, 0.6],
+            [0.3, 0.2],
+        ]
+    )
+    _bounded_state_update_impl(
+        np.array([0, 0], dtype=np.int64),
+        second_integers,
+        second_floats,
+        counts,
+        state_integers,
+        state_floats,
+        2,
+        False,
+    )
+
+    assert counts.tolist() == [2, 1]
+    assert state_integers[3, 0].tolist() == [101, 102]
+    assert state_integers[4, 0].tolist() == [13, 12]
 
 
 def _store(tmp_path, *, replacements: int, include_groups: bool = True):

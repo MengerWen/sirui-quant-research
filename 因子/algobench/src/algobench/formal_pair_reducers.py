@@ -557,12 +557,120 @@ def _bounded_merge_offsets_impl(
     return selected[:output_count]
 
 
+def _bounded_state_update_impl(
+    group_positions: np.ndarray,
+    integer_rows: np.ndarray,
+    float_rows: np.ndarray,
+    counts: np.ndarray,
+    state_integers: np.ndarray,
+    state_floats: np.ndarray,
+    maximum: int,
+    merge_mode: bool,
+) -> None:
+    """Maintain exact top-k group rows in fixed per-group slots."""
+
+    for row_position in range(len(group_positions)):
+        group_position = int(group_positions[row_position])
+        if group_position < 0:
+            continue
+        count = int(counts[group_position])
+        duplicate = -1
+        for slot in range(count):
+            if merge_mode:
+                same = (
+                    state_integers[0, group_position, slot]
+                    == integer_rows[0, row_position]
+                    and state_integers[1, group_position, slot]
+                    == integer_rows[1, row_position]
+                )
+            else:
+                same = (
+                    state_integers[3, group_position, slot]
+                    == integer_rows[3, row_position]
+                )
+            if same:
+                duplicate = slot
+                break
+
+        insert_at = count
+        for slot in range(count):
+            left_first = float_rows[2, row_position]
+            right_first = state_floats[2, group_position, slot]
+            left_second = float_rows[3, row_position]
+            right_second = state_floats[3, group_position, slot]
+            left_third = integer_rows[
+                1 if merge_mode else 4, row_position
+            ]
+            right_third = state_integers[
+                1 if merge_mode else 4, group_position, slot
+            ]
+            left_ordinal = integer_rows[5, row_position]
+            right_ordinal = state_integers[5, group_position, slot]
+            less = False
+            if np.isnan(right_first):
+                less = not np.isnan(left_first)
+            elif not np.isnan(left_first):
+                if left_first < right_first:
+                    less = True
+                elif left_first == right_first:
+                    if np.isnan(right_second):
+                        less = not np.isnan(left_second)
+                    elif not np.isnan(left_second):
+                        if left_second < right_second:
+                            less = True
+                        elif left_second == right_second:
+                            if left_third < right_third:
+                                less = True
+                            elif (
+                                left_third == right_third
+                                and left_ordinal < right_ordinal
+                            ):
+                                less = True
+            if less:
+                insert_at = slot
+                break
+
+        if duplicate >= 0:
+            if insert_at > duplicate:
+                # The retained duplicate sorts before or equal to the new row.
+                continue
+            for slot in range(duplicate, count - 1):
+                state_integers[:, group_position, slot] = state_integers[
+                    :, group_position, slot + 1
+                ]
+                state_floats[:, group_position, slot] = state_floats[
+                    :, group_position, slot + 1
+                ]
+            count -= 1
+            if insert_at > duplicate:
+                insert_at -= 1
+        if count >= maximum and insert_at >= maximum:
+            continue
+        output_count = min(count + 1, maximum)
+        for slot in range(output_count - 1, insert_at, -1):
+            state_integers[:, group_position, slot] = state_integers[
+                :, group_position, slot - 1
+            ]
+            state_floats[:, group_position, slot] = state_floats[
+                :, group_position, slot - 1
+            ]
+        state_integers[:, group_position, insert_at] = integer_rows[
+            :, row_position
+        ]
+        state_floats[:, group_position, insert_at] = float_rows[
+            :, row_position
+        ]
+        counts[group_position] = output_count
+
+
 if njit is not None:
     _bounded_split_offsets = njit(cache=True)(_bounded_split_offsets_impl)
     _bounded_merge_offsets = njit(cache=True)(_bounded_merge_offsets_impl)
+    _bounded_state_update = njit(cache=True)(_bounded_state_update_impl)
 else:  # pragma: no cover - exercised by developer environments without Numba.
     _bounded_split_offsets = None
     _bounded_merge_offsets = None
+    _bounded_state_update = None
 
 
 class _BoundedGroupReducer:
@@ -573,6 +681,34 @@ class _BoundedGroupReducer:
         self._split_frame: pd.DataFrame | None = None
         self._merge_frame: pd.DataFrame | None = None
         self._next_ordinal = 0
+        self._context: PairStockContext | None = None
+        self._split_counts: np.ndarray | None = None
+        self._merge_counts: np.ndarray | None = None
+        self._split_integers: np.ndarray | None = None
+        self._merge_integers: np.ndarray | None = None
+        self._split_floats: np.ndarray | None = None
+        self._merge_floats: np.ndarray | None = None
+
+    def bind_context(self, context: PairStockContext) -> None:
+        self._context = context
+        if _bounded_state_update is None:
+            return
+        self._split_counts = np.zeros(
+            len(context.cancel_prestate), dtype=np.int8
+        )
+        self._merge_counts = np.zeros(len(context.lifecycle), dtype=np.int8)
+        self._split_integers = np.zeros(
+            (6, len(context.cancel_prestate), self.maximum), dtype=np.int64
+        )
+        self._merge_integers = np.zeros(
+            (6, len(context.lifecycle), self.maximum), dtype=np.int64
+        )
+        self._split_floats = np.zeros(
+            (6, len(context.cancel_prestate), self.maximum), dtype=np.float64
+        )
+        self._merge_floats = np.zeros(
+            (6, len(context.lifecycle), self.maximum), dtype=np.float64
+        )
 
     def consume(self, frame: pd.DataFrame) -> None:
         if frame.empty:
@@ -582,13 +718,73 @@ class _BoundedGroupReducer:
             raise KeyError(
                 f"bounded pair group frame missing columns: {missing}"
             )
-        with_ordinal = frame.loc[:, BOUNDED_GROUP_COLUMNS].copy()
-        with_ordinal[self._ORDINAL_COLUMN] = np.arange(
+        ordinals = np.arange(
             self._next_ordinal,
             self._next_ordinal + len(frame),
             dtype=np.int64,
         )
         self._next_ordinal += len(frame)
+        if self._context is not None and _bounded_state_update is not None:
+            integer_rows = np.vstack(
+                (
+                    frame["cancel_order_id"].to_numpy(dtype=np.int64),
+                    frame["cancel_seq"].to_numpy(dtype=np.int64),
+                    pd.to_datetime(frame["cancel_ts"], errors="raise")
+                    .astype("int64")
+                    .to_numpy(dtype=np.int64),
+                    frame["replacement_order_id"].to_numpy(dtype=np.int64),
+                    frame["replacement_submit_seq"].to_numpy(dtype=np.int64),
+                    ordinals,
+                )
+            )
+            float_rows = np.vstack(
+                tuple(
+                    frame[column].to_numpy(dtype=np.float64)
+                    for column in (
+                        "cancel_event_qty",
+                        "replacement_submit_qty",
+                        "abs_delta_t_seconds",
+                        "abs_delta_event_count",
+                        "time_similarity",
+                        "price_similarity",
+                    )
+                )
+            )
+            split_positions = self._context.cancel_prestate.positions(
+                integer_rows[0], integer_rows[1]
+            )
+            merge_positions = self._context.lifecycle.positions(integer_rows[3])
+            assert self._split_counts is not None
+            assert self._merge_counts is not None
+            assert self._split_integers is not None
+            assert self._merge_integers is not None
+            assert self._split_floats is not None
+            assert self._merge_floats is not None
+            _bounded_state_update(
+                split_positions,
+                integer_rows,
+                float_rows,
+                self._split_counts,
+                self._split_integers,
+                self._split_floats,
+                self.maximum,
+                False,
+            )
+            _bounded_state_update(
+                merge_positions,
+                integer_rows,
+                float_rows,
+                self._merge_counts,
+                self._merge_integers,
+                self._merge_floats,
+                self.maximum,
+                True,
+            )
+            self._split_frame = None
+            self._merge_frame = None
+            return
+        with_ordinal = frame.loc[:, BOUNDED_GROUP_COLUMNS].copy()
+        with_ordinal[self._ORDINAL_COLUMN] = ordinals
         self._split_frame = self._update(
             self._split_frame,
             with_ordinal,
@@ -705,6 +901,12 @@ class _BoundedGroupReducer:
 
     @property
     def split(self) -> Mapping[tuple[int, ...], pd.DataFrame]:
+        if self._split_counts is not None:
+            self._split_frame = self._materialize_state(
+                self._split_counts,
+                self._split_integers,
+                self._split_floats,
+            )
         return _BoundedGroupView(
             self._split_frame,
             group_columns=("cancel_order_id", "cancel_seq"),
@@ -713,6 +915,12 @@ class _BoundedGroupReducer:
 
     @property
     def merge(self) -> Mapping[tuple[int, ...], pd.DataFrame]:
+        if self._merge_counts is not None:
+            self._merge_frame = self._materialize_state(
+                self._merge_counts,
+                self._merge_integers,
+                self._merge_floats,
+            )
         return _BoundedGroupView(
             self._merge_frame,
             group_columns=("replacement_order_id",),
@@ -720,6 +928,18 @@ class _BoundedGroupReducer:
         )
 
     def retained_bytes(self) -> int:
+        state_arrays = (
+            self._split_counts,
+            self._merge_counts,
+            self._split_integers,
+            self._merge_integers,
+            self._split_floats,
+            self._merge_floats,
+        )
+        if any(value is not None for value in state_arrays):
+            return int(
+                sum(value.nbytes for value in state_arrays if value is not None)
+            )
         return int(
             sum(
                 frame.memory_usage(index=True, deep=True).sum()
@@ -729,6 +949,44 @@ class _BoundedGroupReducer:
                 )
                 if frame is not None
             )
+        )
+
+    def _materialize_state(
+        self,
+        counts: np.ndarray,
+        integers: np.ndarray | None,
+        floats: np.ndarray | None,
+    ) -> pd.DataFrame:
+        if integers is None or floats is None:
+            raise RuntimeError("bounded group array state is incomplete")
+        group_positions = np.repeat(
+            np.arange(len(counts), dtype=np.int64), counts.astype(np.int64)
+        )
+        if not len(group_positions):
+            return pd.DataFrame(
+                columns=[*BOUNDED_GROUP_COLUMNS, self._ORDINAL_COLUMN]
+            )
+        slots = np.concatenate(
+            [np.arange(int(count), dtype=np.int64) for count in counts if count]
+        )
+        selected_integers = integers[:, group_positions, slots]
+        selected_floats = floats[:, group_positions, slots]
+        return pd.DataFrame(
+            {
+                "cancel_order_id": selected_integers[0],
+                "cancel_seq": selected_integers[1],
+                "cancel_ts": pd.to_datetime(selected_integers[2], unit="ns"),
+                "cancel_event_qty": selected_floats[0],
+                "replacement_order_id": selected_integers[3],
+                "replacement_submit_seq": selected_integers[4],
+                "replacement_submit_qty": selected_floats[1],
+                "abs_delta_t_seconds": selected_floats[2],
+                "abs_delta_event_count": selected_floats[3],
+                "time_similarity": selected_floats[4],
+                "price_similarity": selected_floats[5],
+                self._ORDINAL_COLUMN: selected_integers[5],
+            },
+            columns=[*BOUNDED_GROUP_COLUMNS, self._ORDINAL_COLUMN],
         )
 
 
@@ -1547,6 +1805,8 @@ class PairReducerSink:
                     ),
                 ):
                     reducer.bind_context(context)
+            for reducer in self.groups.values():
+                reducer.bind_context(context)
 
         projection_started = time.perf_counter()
         projection_workspace = ScoringWorkspace()
