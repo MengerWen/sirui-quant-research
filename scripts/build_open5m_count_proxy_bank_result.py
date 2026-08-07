@@ -185,7 +185,7 @@ def build_result(
     if not panel_days:
         raise ValueError("no panel days fall inside the requested interval")
     quantity_rejected = sum(
-        int(payload.get("quantity_gate_rejected_count", 0))
+        int(payload.get("pair_qty_gate_rejected_count", 0))
         for payload in panel_telemetry
     )
     if quantity_rejected <= 0:

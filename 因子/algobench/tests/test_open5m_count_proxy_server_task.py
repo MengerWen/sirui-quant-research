@@ -192,7 +192,7 @@ def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):
                 "quantity_gate_fraction": 0.10,
                 "limit_price_gate_ticks": None,
                 "response_lookback_seconds": 1.0,
-                "quantity_gate_rejected_count": 123,
+                "pair_qty_gate_rejected_count": 123,
                 "multi_window_execution": {
                     "consumer_order": ["formal_panel_win0930_0935"],
                     "query_data_time_upper_bound": "2026-04-01 09:35:00",
@@ -282,7 +282,7 @@ def test_result_builder_enforces_six_minute_canary_limit(tmp_path: Path) -> None
     "field,value,match",
     [
         ("quantity_gate_fraction", None, "10% quantity gate"),
-        ("quantity_gate_rejected_count", 0, "did not reject"),
+        ("pair_qty_gate_rejected_count", 0, "did not reject"),
         ("frozen_gate_bundle_hash", "", "frozen gate bundle"),
         (
             "multi_window_execution",
