@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 import inspect
+import heapq
 import json
 import multiprocessing
 from pathlib import Path
@@ -311,6 +312,48 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
     assert result.submitted_stock_frames == 2
     assert result.completed_stock_frames_released == 2
     assert result.compute_payloads_in_flight == 0
+
+
+def test_stream_buffer_limits_heavy_pending_without_draining_workers() -> None:
+    empty = pd.DataFrame()
+
+    def buffered_item(code: str, rows: int):
+        item = CodeDayInput(
+            date="2024-01-02",
+            code=code,
+            order=empty,
+            trade=empty,
+            cancel=empty,
+        )
+        return (-rows, code, rows, 0, item)
+
+    buffered = [
+        buffered_item("heavy", 200_000),
+        buffered_item("large-light", 90_000),
+        buffered_item("small-light", 20_000),
+    ]
+    heapq.heapify(buffered)
+    heavy_metadata = scheduler_module.CodeTaskMetadata(
+        date="2024-01-02",
+        code="pending-heavy",
+        input_rows=scheduler_module.STREAM_HEAVY_INPUT_ROWS,
+        parent_prepare_and_submit=0.0,
+    )
+    saturated = {object(): heavy_metadata for _ in range(4)}
+
+    selected = scheduler_module._pop_stream_buffered_item(
+        buffered,
+        pending=saturated,
+        compute_workers=16,
+    )
+    assert selected[4].code == "large-light"
+
+    selected = scheduler_module._pop_stream_buffered_item(
+        buffered,
+        pending=dict(tuple(saturated.items())[:3]),
+        compute_workers=16,
+    )
+    assert selected[4].code == "heavy"
 
 
 def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:
