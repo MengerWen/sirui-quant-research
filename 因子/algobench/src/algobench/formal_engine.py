@@ -157,7 +157,7 @@ ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"}
 # to factor semantics.
 COUNT_PROXY_PAIR_BATCH_CONFIG = PairCandidateBatchConfig(
     cancel_batch_size=2048,
-    max_pairs_per_batch=500_000,
+    max_pairs_per_batch=1_000_000,
     parquet_row_group_rows=250_000,
 )
 AGGREGATIONS = ("count", "qty", "amount")
