@@ -463,6 +463,23 @@ def test_summary_retained_bytes_scale_with_unique_order_ids_not_edges():
     assert repeated.retained_bytes() == one_bytes
 
 
+def test_summary_can_skip_row_fingerprint_without_losing_identity_evidence():
+    lifecycle, prestate = _inputs(replacements=2)
+    summary = PairStreamSummarySink(compute_logical_fingerprint=False)
+
+    stream = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(summary,),
+    )
+    result = stream.sink_results[0]
+
+    assert result.logical_fingerprint is None
+    assert result.replacement_order_ids.tolist() == [2, 3]
+    assert result.stats.fingerprint_seconds == 0.0
+    assert stream.telemetry.phase_seconds["pair_fingerprint"] == 0.0
+
+
 def test_summary_abort_clears_mutable_state():
     lifecycle, prestate = _inputs(replacements=1)
     recording = _RecordingSink()

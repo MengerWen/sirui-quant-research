@@ -2695,6 +2695,7 @@ class ResponseBatchEvaluator:
             "response_time_weighted_range_exclusion_retries": 0,
             "response_time_weighted_batch_queries": 0,
             "response_time_weighted_batch_edges": 0,
+            "response_time_weighted_prelookup_edges_pruned": 0,
             "response_time_weighted_batch_fallbacks": 0,
             "response_time_weighted_batch_fallback_reasons": {},
             "response_time_weighted_batch_seconds": 0.0,
@@ -3408,6 +3409,7 @@ class ResponseBatchEvaluator:
         cancel_ids: np.ndarray,
         replacement_ids: np.ndarray,
         group_positions: tuple[int, ...],
+        edge_mask: np.ndarray | None = None,
     ) -> tuple[
         np.ndarray,
         np.ndarray,
@@ -3485,6 +3487,14 @@ class ResponseBatchEvaluator:
         side_positions[np.asarray(sides) == "S"] = 1
         if np.any(side_positions < 0):
             return None
+        active = (
+            np.ones(len(action_sequences), dtype=bool)
+            if edge_mask is None
+            else np.asarray(edge_mask, dtype=bool)
+        )
+        if active.shape != action_sequences.shape:
+            raise ValueError("response prelookup edge mask has invalid shape")
+        active_positions = np.flatnonzero(active)
 
         started = time.perf_counter()
         lookup: dict[
@@ -3508,23 +3518,25 @@ class ResponseBatchEvaluator:
             )
         )
         for kernel, rule_position in rule_keys:
-            winners = self._time_weighted_batch_rule_winner_positions(
+            active_winners = self._time_weighted_batch_rule_winner_positions(
                 kernel=kernel,
                 rule_position=rule_position,
-                left=left,
-                right=right,
-                side_positions=side_positions,
-                cancel_ids=cancel_ids,
-                replacement_ids=replacement_ids,
+                left=left[active_positions],
+                right=right[active_positions],
+                side_positions=side_positions[active_positions],
+                cancel_ids=cancel_ids[active_positions],
+                replacement_ids=replacement_ids[active_positions],
             )
-            if winners is None:
+            if active_winners is None:
                 self._record_time_weighted_batch_fallback(
                     "rule_winner_unavailable"
                 )
                 return None
-            raw_scores = np.zeros(len(winners), dtype=np.float64)
+            winners = np.full(len(action_sequences), -1, dtype=np.int64)
+            winners[active_positions] = active_winners
+            raw_scores = np.zeros(len(action_sequences), dtype=np.float64)
             shock_sequences = np.full(
-                len(winners), -1, dtype=np.int64
+                len(action_sequences), -1, dtype=np.int64
             )
             valid = winners >= 0
             if np.any(valid):
@@ -3572,7 +3584,14 @@ class ResponseBatchEvaluator:
         ) + 1
         self._telemetry["response_time_weighted_batch_edges"] = int(
             self._telemetry["response_time_weighted_batch_edges"]
-        ) + len(action_sequences)
+        ) + len(active_positions)
+        self._telemetry[
+            "response_time_weighted_prelookup_edges_pruned"
+        ] = int(
+            self._telemetry[
+                "response_time_weighted_prelookup_edges_pruned"
+            ]
+        ) + int(len(action_sequences) - len(active_positions))
         self._telemetry["response_time_weighted_batch_seconds"] = float(
             self._telemetry["response_time_weighted_batch_seconds"]
         ) + (time.perf_counter() - started)
@@ -4337,14 +4356,6 @@ class ResponseBatchEvaluator:
             cancel_timestamps,
         ).astype(np.int64, copy=False)
         anchors[:] = action_timestamps_ns
-        batch_lookup = self._time_weighted_batch_lookup(
-            action_sequences=action_sequences,
-            action_timestamps_ns=action_timestamps_ns,
-            sides=sides,
-            cancel_ids=cancel_ids,
-            replacement_ids=replacement_ids,
-            group_positions=group_positions,
-        )
         action_signatures = tuple(
             dict.fromkeys(
                 self.compute_groups[
@@ -4407,6 +4418,38 @@ class ResponseBatchEvaluator:
         self._telemetry["response_batch_consistency_seconds"] = float(
             self._telemetry["response_batch_consistency_seconds"]
         ) + (time.perf_counter() - consistency_started)
+        lookup_anchor_positions = (
+            self.context.cancel_prestate.positions(
+                cancel_ids,
+                cancel_sequences,
+            )
+            if cancel_anchor_positions is None
+            else np.asarray(cancel_anchor_positions, dtype=np.int64)
+        )
+        lookup_needed = np.zeros(edge_count, dtype=bool)
+        valid_anchors = lookup_anchor_positions >= 0
+        for group_position in group_positions:
+            consistencies = batch_consistencies[group_position]
+            upper_bound = np.maximum.reduce(consistencies)
+            existing = np.full(edge_count, -math.inf, dtype=np.float64)
+            if np.any(valid_anchors):
+                existing[valid_anchors] = self._local_best.score[
+                    group_position,
+                    lookup_anchor_positions[valid_anchors],
+                ]
+            nonzero_action = np.logical_or.reduce(
+                tuple(values != 0.0 for values in consistencies)
+            )
+            lookup_needed |= nonzero_action & (upper_bound >= existing)
+        batch_lookup = self._time_weighted_batch_lookup(
+            action_sequences=action_sequences,
+            action_timestamps_ns=action_timestamps_ns,
+            sides=sides,
+            cancel_ids=cancel_ids,
+            replacement_ids=replacement_ids,
+            group_positions=group_positions,
+            edge_mask=lookup_needed,
+        )
         if batch_lookup is not None:
             batch_reduce_started = time.perf_counter()
             batch_result = self._evaluate_signature_frame_batched(

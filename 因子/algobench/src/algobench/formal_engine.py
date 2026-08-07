@@ -1156,10 +1156,13 @@ def _produce_pair_candidate_source(
     window_token: str | None = None,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
+    compute_logical_fingerprint: bool = True,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
-    summary_sink = PairStreamSummarySink()
+    summary_sink = PairStreamSummarySink(
+        compute_logical_fingerprint=compute_logical_fingerprint
+    )
     sinks: list[object] = [summary_sink]
     if execution.create_parquet_sink:
         target = (
@@ -1258,6 +1261,7 @@ def build_shared_artifacts(
     window_spec: FactorWindowSpec | None = None,
     retain_market_impacts_dataframe: bool = True,
     capture_exactness_evidence: bool = False,
+    compute_pair_logical_fingerprint: bool = True,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
 ) -> SharedArtifacts:
@@ -1443,6 +1447,7 @@ def build_shared_artifacts(
             window_token=window.output_token,
             quote_tick_metadata=resolved_quote_metadata(),
             batch_config=pair_candidate_batch_config,
+            compute_logical_fingerprint=compute_pair_logical_fingerprint,
         )
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
@@ -1827,6 +1832,10 @@ class FormalFactorEngine:
                 ),
                 capture_exactness_evidence=(
                     self.config.capture_exactness_evidence
+                ),
+                compute_pair_logical_fingerprint=(
+                    self.count_proxy_registry is None
+                    or self.config.capture_exactness_evidence
                 ),
                 pair_candidate_batch_config=(
                     COUNT_PROXY_PAIR_BATCH_CONFIG

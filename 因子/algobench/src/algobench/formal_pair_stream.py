@@ -190,10 +190,11 @@ class PairStreamSummarySink:
 
     _pair_sink_kind = "summary"
 
-    def __init__(self) -> None:
+    def __init__(self, *, compute_logical_fingerprint: bool = True) -> None:
         self._metadata: dict[str, object] = {}
         self._replacement_order_ids = np.empty(0, dtype=np.int64)
         self._fingerprint_hasher: object | None = None
+        self._compute_logical_fingerprint = bool(compute_logical_fingerprint)
         self._begun = False
         self._telemetry_enabled = True
         self._fingerprint_seconds = 0.0
@@ -218,12 +219,15 @@ class PairStreamSummarySink:
                 f"{pairing.PAIR_CANDIDATE_SCHEMA_VERSION} batches"
             )
         self._metadata = dict(metadata)
-        self._fingerprint_hasher = hashlib.sha256()
-        self._fingerprint_hasher.update(
-            f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}\0".encode(
-                "utf-8"
-            )
+        self._fingerprint_hasher = (
+            hashlib.sha256() if self._compute_logical_fingerprint else None
         )
+        if self._fingerprint_hasher is not None:
+            self._fingerprint_hasher.update(
+                f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}\0".encode(
+                    "utf-8"
+                )
+            )
         for key in (
             "price_unit_semantics",
             "quote_metadata_schema_version",
@@ -238,9 +242,10 @@ class PairStreamSummarySink:
                 raise ValueError(
                     f"pair stream fingerprint metadata is missing {key!r}"
                 )
-            self._fingerprint_hasher.update(
-                f"{key}={self._metadata[key]}\0".encode("utf-8")
-            )
+            if self._fingerprint_hasher is not None:
+                self._fingerprint_hasher.update(
+                    f"{key}={self._metadata[key]}\0".encode("utf-8")
+                )
         self._begun = True
 
     def consume(self, batch: pa.RecordBatch) -> None:
@@ -252,26 +257,29 @@ class PairStreamSummarySink:
         )
 
     def consume_view(self, view: pairing.PairCandidateBatchView) -> None:
-        if not self._begun or self._fingerprint_hasher is None:
+        if not self._begun:
             raise RuntimeError("pair stream summary sink is not active")
         replacement = view.array("replacement_order_id")
         self._replacement_order_ids = pairing._merge_sorted_unique_int64(
             self._replacement_order_ids,
             replacement,
         )
-        fingerprint_started = (
-            time.perf_counter() if self._telemetry_enabled else None
-        )
-        self._fingerprint_hasher.update(
-            view.pandas_row_hash_bytes(pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS)
-        )
-        if fingerprint_started is not None:
-            self._fingerprint_seconds += (
-                time.perf_counter() - fingerprint_started
+        if self._fingerprint_hasher is not None:
+            fingerprint_started = (
+                time.perf_counter() if self._telemetry_enabled else None
             )
+            self._fingerprint_hasher.update(
+                view.pandas_row_hash_bytes(
+                    pairing.PAIR_CANDIDATE_CANONICAL_COLUMNS
+                )
+            )
+            if fingerprint_started is not None:
+                self._fingerprint_seconds += (
+                    time.perf_counter() - fingerprint_started
+                )
 
     def finish(self, *, stats: pairing.PairCandidateBuildStats) -> object:
-        if not self._begun or self._fingerprint_hasher is None:
+        if not self._begun:
             raise RuntimeError("pair stream summary sink is not active")
         self.result = PairStreamSummary(
             stats=replace(
@@ -282,6 +290,8 @@ class PairStreamSummarySink:
             logical_fingerprint=(
                 f"{pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5}:"
                 f"{self._fingerprint_hasher.hexdigest()}"
+                if self._fingerprint_hasher is not None
+                else None
             ),
         )
         self._replacement_order_ids = np.empty(0, dtype=np.int64)
