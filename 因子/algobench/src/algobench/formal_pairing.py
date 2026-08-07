@@ -1544,6 +1544,9 @@ class _PairEnumerationAudit:
     basic_rejected_count: int
     segment_rejected_count: int
     missing_segment_rejected_count: int
+    quantity_unobservable_rejected_count: int = 0
+    quantity_distance_rejected_count: int = 0
+    qty_gate_rejected_count: int = 0
 
 
 def _build_grouped_order_index(
@@ -1597,6 +1600,7 @@ def _iter_candidate_pair_windows(
     batch_config: PairCandidateBatchConfig,
     cancel_segments: np.ndarray | None = None,
     order_segments: np.ndarray | None = None,
+    quantity_gate_fraction: float | None = None,
     audit_sink: Callable[[_PairEnumerationAudit], None] | None = None,
 ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield bounded ragged pair indices from intersected seq/time windows."""
@@ -1633,6 +1637,10 @@ def _iter_candidate_pair_windows(
         )
     if cancel_segments is not None and len(cancel_segments) != len(cancels):
         raise ValueError("cancel segment codes must align with cancels")
+    if quantity_gate_fraction is not None and quantity_gate_fraction < 0.0:
+        raise ValueError("quantity gate fraction must be non-negative")
+    if quantity_gate_fraction is not None and grouped_index is None:
+        raise ValueError("quantity prefilter requires grouped segment indexes")
 
     for cancel_start in range(0, len(cancels), batch_config.cancel_batch_size):
         cancel_stop = min(
@@ -1698,6 +1706,13 @@ def _iter_candidate_pair_windows(
                 candidates.astype(np.int64, copy=False),
                 kind="stable",
             )
+            raw_pair_count = len(candidates)
+            basic_rejected_count = 0
+            segment_rejected_count = 0
+            missing_segment_rejected_count = 0
+            quantity_unobservable_rejected_count = 0
+            quantity_distance_rejected_count = 0
+            qty_gate_rejected_count = 0
             if grouped_index is not None:
                 old_position = int(
                     cancels.cancel_old_position[cancel_position]
@@ -1729,21 +1744,15 @@ def _iter_candidate_pair_windows(
                     & ~missing_segment
                     & (replacement_segments != cancel_segment)
                 )
-                if audit_sink is not None:
-                    audit_sink(
-                        _PairEnumerationAudit(
-                            raw_pair_count=len(candidates),
-                            basic_rejected_count=int(
-                                len(candidates) - np.count_nonzero(basic)
-                            ),
-                            segment_rejected_count=int(
-                                np.count_nonzero(segment_mismatch)
-                            ),
-                            missing_segment_rejected_count=int(
-                                np.count_nonzero(missing_segment)
-                            ),
-                        )
-                    )
+                basic_rejected_count = int(
+                    len(candidates) - np.count_nonzero(basic)
+                )
+                segment_rejected_count = int(
+                    np.count_nonzero(segment_mismatch)
+                )
+                missing_segment_rejected_count = int(
+                    np.count_nonzero(missing_segment)
+                )
                 if old_side == 0 or cancel_segment < 0:
                     candidates = np.empty(0, dtype=np.int64)
                 else:
@@ -1767,6 +1776,74 @@ def _iter_candidate_pair_windows(
                             >= orders.submit_ts_ns[old_position]
                         )
                     ]
+                    if quantity_gate_fraction is not None and len(candidates):
+                        replacement_qty = orders.submit_qty[candidates].astype(
+                            np.float64,
+                            copy=False,
+                        )
+                        cancel_qty = float(
+                            cancels.cancel_event_qty[cancel_position]
+                        )
+                        residual_qty = float(
+                            cancels.remaining_before[cancel_position]
+                        )
+                        replacement_valid = (
+                            np.isfinite(replacement_qty)
+                            & (replacement_qty > 0.0)
+                        )
+                        cancel_valid = math.isfinite(cancel_qty) and cancel_qty > 0.0
+                        residual_valid = (
+                            math.isfinite(residual_qty) and residual_qty > 0.0
+                        )
+                        quantity_observable = replacement_valid & (
+                            cancel_valid | residual_valid
+                        )
+                        quantity_accepted = np.zeros(
+                            len(candidates),
+                            dtype=np.bool_,
+                        )
+                        limit = 1.0 + float(quantity_gate_fraction)
+                        if cancel_valid:
+                            quantity_accepted |= quantity_observable & (
+                                np.maximum(replacement_qty, cancel_qty)
+                                <= np.minimum(replacement_qty, cancel_qty) * limit
+                            )
+                        if residual_valid:
+                            quantity_accepted |= quantity_observable & (
+                                np.maximum(replacement_qty, residual_qty)
+                                <= np.minimum(replacement_qty, residual_qty) * limit
+                            )
+                        quantity_unobservable_rejected_count = int(
+                            np.count_nonzero(~quantity_observable)
+                        )
+                        quantity_distance_rejected_count = int(
+                            np.count_nonzero(
+                                quantity_observable & ~quantity_accepted
+                            )
+                        )
+                        qty_gate_rejected_count = (
+                            quantity_unobservable_rejected_count
+                            + quantity_distance_rejected_count
+                        )
+                        candidates = candidates[quantity_accepted]
+            if audit_sink is not None:
+                audit_sink(
+                    _PairEnumerationAudit(
+                        raw_pair_count=raw_pair_count,
+                        basic_rejected_count=basic_rejected_count,
+                        segment_rejected_count=segment_rejected_count,
+                        missing_segment_rejected_count=(
+                            missing_segment_rejected_count
+                        ),
+                        quantity_unobservable_rejected_count=(
+                            quantity_unobservable_rejected_count
+                        ),
+                        quantity_distance_rejected_count=(
+                            quantity_distance_rejected_count
+                        ),
+                        qty_gate_rejected_count=qty_gate_rejected_count,
+                    )
+                )
             offset = 0
             while offset < len(candidates):
                 available = bound - pending_count

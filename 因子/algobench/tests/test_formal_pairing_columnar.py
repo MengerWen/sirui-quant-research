@@ -709,7 +709,9 @@ def test_quantity_and_price_gates_run_before_overlap_lookup(
         ]
     )
     observed_overlap_rows: list[int] = []
+    observed_gate_input_rows: list[int] = []
     original = pairing._overlap_from_csr
+    original_batch = pairing._candidate_record_batch
 
     def observed(*args, replacement_positions, cancel_seq, **kwargs):
         observed_overlap_rows.append(len(replacement_positions))
@@ -721,6 +723,16 @@ def test_quantity_and_price_gates_run_before_overlap_lookup(
         )
 
     monkeypatch.setattr(pairing, "_overlap_from_csr", observed)
+
+    def observed_batch(*args, cancel_positions, **kwargs):
+        observed_gate_input_rows.append(len(cancel_positions))
+        return original_batch(
+            *args,
+            cancel_positions=cancel_positions,
+            **kwargs,
+        )
+
+    monkeypatch.setattr(pairing, "_candidate_record_batch", observed_batch)
     store = pairing.build_pair_candidate_store(
         lifecycle,
         _prestate(100, 1),
@@ -732,6 +744,7 @@ def test_quantity_and_price_gates_run_before_overlap_lookup(
         ),
     )
 
+    assert observed_gate_input_rows == [10]
     assert observed_overlap_rows == [10]
     assert store.stats.raw_pair_count == 100
     assert store.stats.pair_qty_gate_rejected_count == 90

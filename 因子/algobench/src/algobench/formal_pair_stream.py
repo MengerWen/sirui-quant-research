@@ -950,6 +950,9 @@ def produce_pair_candidate_stream(
     enumeration_basic_rejected_count = 0
     enumeration_segment_rejected_count = 0
     enumeration_missing_segment_rejected_count = 0
+    enumeration_quantity_unobservable_rejected_count = 0
+    enumeration_quantity_distance_rejected_count = 0
+    enumeration_qty_gate_rejected_count = 0
     price_tick_telemetry = _new_price_tick_accumulator(metadata)
 
     def collect_enumeration_audit(audit: pairing._PairEnumerationAudit) -> None:
@@ -957,10 +960,20 @@ def produce_pair_candidate_stream(
         nonlocal enumeration_basic_rejected_count
         nonlocal enumeration_segment_rejected_count
         nonlocal enumeration_missing_segment_rejected_count
+        nonlocal enumeration_quantity_unobservable_rejected_count
+        nonlocal enumeration_quantity_distance_rejected_count
+        nonlocal enumeration_qty_gate_rejected_count
         enumeration_raw_pair_count += audit.raw_pair_count
         enumeration_basic_rejected_count += audit.basic_rejected_count
         enumeration_segment_rejected_count += audit.segment_rejected_count
         enumeration_missing_segment_rejected_count += audit.missing_segment_rejected_count
+        enumeration_quantity_unobservable_rejected_count += (
+            audit.quantity_unobservable_rejected_count
+        )
+        enumeration_quantity_distance_rejected_count += (
+            audit.quantity_distance_rejected_count
+        )
+        enumeration_qty_gate_rejected_count += audit.qty_gate_rejected_count
 
     output_anchor_by_key: dict[tuple[int, int], int] = {}
     try:
@@ -980,6 +993,7 @@ def produce_pair_candidate_stream(
                     batch_config=batch_config,
                     cancel_segments=cancel_segments,
                     order_segments=order_segments,
+                    quantity_gate_fraction=gate_config.quantity_gate_fraction,
                     audit_sink=collect_enumeration_audit,
                 )
             )
@@ -1073,6 +1087,13 @@ def produce_pair_candidate_stream(
         basic_rejected_count += enumeration_basic_rejected_count
         segment_rejected_count += enumeration_segment_rejected_count
         missing_segment_rejected_count += enumeration_missing_segment_rejected_count
+        quantity_unobservable_rejected_count += (
+            enumeration_quantity_unobservable_rejected_count
+        )
+        quantity_distance_rejected_count += (
+            enumeration_quantity_distance_rejected_count
+        )
+        qty_gate_rejected_count += enumeration_qty_gate_rejected_count
         stats = pairing.PairCandidateBuildStats(
             order_count=len(orders),
             valid_cancel_count=len(cancels),
