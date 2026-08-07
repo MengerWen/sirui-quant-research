@@ -37,6 +37,7 @@ from algobench.formal_response_engine import (
     _response_time_kernel_hybrid_exact,
     _response_time_kernel_hybrid_exact_array,
     _strongest_before_sorted_impl,
+    _time_weighted_excluding_winners_impl,
     _time_weighted_range_winners_impl,
     build_pair_stock_context,
     compare_response_batches_exact,
@@ -112,6 +113,28 @@ def test_strongest_before_sorted_kernel_matches_strict_window_reference():
             expected[position] = float(np.max(strengths[eligible]))
 
     np.testing.assert_array_equal(actual, expected)
+
+
+def test_time_weighted_excluding_kernel_uses_latest_allowed_exact_maximum():
+    weighted = np.zeros((2, 1, 7), dtype=np.float64)
+    weighted[0, 0] = [0.1, 0.9, 0.9, 0.8, 1.0, 0.7, 0.0]
+    weighted[1, 0] = [0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+    trigger_offsets = np.array([0, 0, 1, 2, 2, 3, 4, 4], dtype=np.int64)
+    trigger_ids = np.array([10, 20, 30, 40], dtype=np.int64)
+
+    actual = _time_weighted_excluding_winners_impl(
+        weighted,
+        np.array([0, 0, 1, 6], dtype=np.int64),
+        np.array([7, 6, 5, 7], dtype=np.int64),
+        np.array([0, 1, 0, 0], dtype=np.int8),
+        np.array([30, 99, 10, 99], dtype=np.int64),
+        np.array([40, 99, 20, 99], dtype=np.int64),
+        trigger_offsets,
+        trigger_ids,
+        0,
+    )
+
+    assert actual.tolist() == [2, 5, 4, -1]
 
 
 def _empty_artifacts() -> SharedArtifacts:

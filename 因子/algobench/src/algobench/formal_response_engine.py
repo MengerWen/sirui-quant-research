@@ -200,6 +200,52 @@ def _strongest_before_sorted_impl(
     return result
 
 
+def _time_weighted_excluding_winners_impl(
+    weighted_events: np.ndarray,
+    left: np.ndarray,
+    right: np.ndarray,
+    side_positions: np.ndarray,
+    cancel_ids: np.ndarray,
+    replacement_ids: np.ndarray,
+    trigger_offsets: np.ndarray,
+    trigger_order_ids: np.ndarray,
+    rule_position: int,
+) -> np.ndarray:
+    """Exact range winners after trigger-order exclusions for rejected edges."""
+
+    winners = np.full(len(left), -1, dtype=np.int64)
+    for edge_position in range(len(left)):
+        best_position = -1
+        best_value = 0.0
+        side_position = int(side_positions[edge_position])
+        cancel_id = int(cancel_ids[edge_position])
+        replacement_id = int(replacement_ids[edge_position])
+        for event_position in range(
+            int(left[edge_position]), int(right[edge_position])
+        ):
+            value = weighted_events[
+                side_position, int(rule_position), event_position
+            ]
+            if value < best_value or (
+                value == best_value and event_position <= best_position
+            ):
+                continue
+            excluded = False
+            for trigger_position in range(
+                int(trigger_offsets[event_position]),
+                int(trigger_offsets[event_position + 1]),
+            ):
+                trigger_id = int(trigger_order_ids[trigger_position])
+                if trigger_id == cancel_id or trigger_id == replacement_id:
+                    excluded = True
+                    break
+            if not excluded and value > 0.0:
+                best_position = event_position
+                best_value = value
+        winners[edge_position] = best_position
+    return winners
+
+
 if njit is not None:
     _ordered_prior_local_best_scores_numba = njit(cache=True)(
         _ordered_prior_local_best_scores_impl
@@ -210,10 +256,14 @@ if njit is not None:
     _strongest_before_sorted_numba = njit(cache=True)(
         _strongest_before_sorted_impl
     )
+    _time_weighted_excluding_winners_numba = njit(cache=True)(
+        _time_weighted_excluding_winners_impl
+    )
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
     _time_weighted_range_winners_numba = None
     _strongest_before_sorted_numba = None
+    _time_weighted_excluding_winners_numba = None
 
 
 @dataclass(frozen=True, order=True)
@@ -3435,6 +3485,28 @@ class ResponseBatchEvaluator:
         self._telemetry["response_exclusion_rejects"] = int(
             self._telemetry["response_exclusion_rejects"]
         ) + len(rejected)
+
+        if _time_weighted_excluding_winners_numba is not None:
+            response = self.context.response
+            winner[rejected] = _time_weighted_excluding_winners_numba(
+                self._time_weighted_event_values[kernel],
+                np.asarray(left[rejected], dtype=np.int64),
+                np.asarray(right[rejected], dtype=np.int64),
+                np.asarray(side_positions[rejected], dtype=np.int8),
+                np.asarray(cancel_ids[rejected], dtype=np.int64),
+                np.asarray(replacement_ids[rejected], dtype=np.int64),
+                np.asarray(response.trigger_offsets, dtype=np.int64),
+                np.asarray(response.trigger_order_ids, dtype=np.int64),
+                int(rule_position),
+            )
+            self._telemetry[
+                "response_time_weighted_range_exclusion_retries"
+            ] = int(
+                self._telemetry[
+                    "response_time_weighted_range_exclusion_retries"
+                ]
+            ) + len(rejected)
+            return winner
 
         rejected_winners = winner[rejected]
         split_left = np.concatenate(
