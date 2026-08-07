@@ -239,9 +239,16 @@ def test_pair_context_uses_readonly_columnar_lookups_with_scalar_indexes():
     assert context.lifecycle.positions(
         np.asarray([7, 999, 3], dtype=np.int64)
     ).tolist() == [1, -1, 0]
+    assert context.lifecycle.positions(
+        np.asarray([[7, 7, 999], [3, 3, 7]], dtype=np.int64)
+    ).tolist() == [[1, 1, -1], [0, 0, 1]]
     assert context.cancel_prestate.position((3, 31)) == 0
     assert context.cancel_prestate.position((7, 71)) == 1
     assert context.cancel_prestate.position((3, 999)) is None
+    assert context.cancel_prestate.positions(
+        np.asarray([[7, 7, 999], [3, 3, 7]], dtype=np.int64),
+        np.asarray([[71, 71, 1], [31, 31, 71]], dtype=np.int64),
+    ).tolist() == [[1, 1, -1], [0, 0, 1]]
     assert context.retained_bytes() > 0
 
 
@@ -574,6 +581,51 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     assert (
         evaluator.telemetry()["response_block_impacts_scanned"]
         <= baseline.telemetry()["response_block_impacts_scanned"] // 4
+    )
+
+    duplicate_frame = ScoredPairArrays(
+        columns=MappingProxyType(
+            {
+                name: np.repeat(values, repeated_edge_count)
+                for name, values in single_edge_columns.items()
+            }
+        )
+    )
+    duplicate = ResponseBatchEvaluator(
+        context=context,
+        plan=plan,
+        execution_mode="optimized",
+    )
+    duplicate_result = duplicate.evaluate(
+        None, {signature: duplicate_frame}
+    )[identity]
+    duplicate_baseline = ResponseBatchEvaluator(
+        context=context,
+        plan=plan,
+        execution_mode="optimized",
+    )
+    duplicate_baseline._time_weighted_node_maxima = {}
+    duplicate_baseline._time_weighted_node_argmax = {}
+    duplicate_baseline._time_weighted_event_values = {}
+    duplicate_baseline._time_weighted_origins = {}
+    compare_response_batches_exact(
+        duplicate_baseline.evaluate(
+            None, {signature: duplicate_frame}
+        )[identity],
+        duplicate_result,
+        code=context.code,
+        date=context.date,
+        output_identity=str(identity),
+    )
+    assert (
+        duplicate.telemetry()[
+            "response_time_weighted_action_dedup_saved"
+        ]
+        >= repeated_edge_count - 1
+    )
+    assert (
+        duplicate.telemetry()["response_time_weighted_action_runs"]
+        < repeated_edge_count
     )
 
 

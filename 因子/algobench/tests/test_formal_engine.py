@@ -1242,6 +1242,17 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
         or event.get("transform_output_identity")
         for event in response_progress
     )
+    completion_progress = [
+        event
+        for event in progress_events
+        if event.get("phase") == "formal_stock_day_complete"
+    ]
+    assert len(completion_progress) == 1
+    assert completion_progress[0]["immediate"] is False
+    assert completion_progress[0]["phase_seconds"][
+        "shared_artifact_build_total"
+    ] > 0.0
+    assert completion_progress[0]["scorer_phase_seconds"]
     if result.pair_candidates is not None:
         result.pair_candidates.close(remove_owned_staging=True)
 

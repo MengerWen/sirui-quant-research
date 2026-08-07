@@ -2460,6 +2460,18 @@ class FormalFactorEngine:
             if self.config.phase == "train"
             else None
         )
+        _emit_formal_progress(
+            immediate=False,
+            phase="formal_stock_day_complete",
+            phase_seconds={
+                name: float(value)
+                for name, value in phase_seconds.items()
+            },
+            scorer_phase_seconds={
+                name: float(value)
+                for name, value in scorer_phase_seconds.items()
+            },
+        )
         workspace.clear()
         return FormalStockDayResult(
             row=output,

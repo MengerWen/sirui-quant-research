@@ -1918,6 +1918,7 @@ def _run_code_consumers(
                 event_type="consumer_complete",
                 elapsed_seconds=time.perf_counter() - started,
                 status="done",
+                details=reporter.current_details(),
             )
             records.append(
                 TaskRecord(
@@ -2251,6 +2252,13 @@ class _WorkerProgressReporter:
             exception_message=exception_message,
             details=details,
         )
+
+    def current_details(self) -> dict[str, object]:
+        """Snapshot the latest heartbeat payload for the completion event."""
+
+        with self._lock:
+            details = dict(self._state.get("details", {}))
+        return {"last_progress": details} if details else {}
 
     def _heartbeat_loop(self) -> None:
         while not self._stop.wait(WORKER_PROGRESS_HEARTBEAT_SECONDS):

@@ -1622,19 +1622,33 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
         """Return exact row positions for a vector of integer identities."""
 
         queries = np.asarray(keys, dtype=np.int64)
-        offsets = np.searchsorted(self.key_values, queries)
-        result = np.full(queries.shape, -1, dtype=np.int64)
+        flat_queries = queries.reshape(-1)
+        if not len(flat_queries):
+            return np.empty(queries.shape, dtype=np.int64)
+        run_start = np.empty(len(flat_queries), dtype=bool)
+        run_start[0] = True
+        if len(flat_queries) > 1:
+            run_start[1:] = flat_queries[1:] != flat_queries[:-1]
+        run_queries = flat_queries[run_start]
+        offsets = np.searchsorted(self.key_values, run_queries)
+        run_result = np.full(run_queries.shape, -1, dtype=np.int64)
         available = offsets < len(self.key_values)
         if not np.any(available):
-            return result
+            return run_result[
+                np.cumsum(run_start, dtype=np.int64) - 1
+            ].reshape(queries.shape)
         available_positions = np.flatnonzero(available)
         available_offsets = offsets[available]
-        matches = self.key_values[available_offsets] == queries[available]
+        matches = (
+            self.key_values[available_offsets] == run_queries[available]
+        )
         if np.any(matches):
-            result[available_positions[matches]] = available_offsets[
+            run_result[available_positions[matches]] = available_offsets[
                 matches
             ]
-        return result
+        return run_result[
+            np.cumsum(run_start, dtype=np.int64) - 1
+        ].reshape(queries.shape)
 
     def get(self, key: int, default: object = None) -> ColumnarRow | object:
         position = self.position(int(key))
@@ -1760,17 +1774,30 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
             raise ValueError(
                 "cancel order-id and sequence arrays have different shapes"
             )
+        flat_order_ids = query_order_ids.reshape(-1)
+        flat_sequences = query_sequences.reshape(-1)
+        if not len(flat_order_ids):
+            return np.empty(query_order_ids.shape, dtype=np.int64)
+        run_start = np.empty(len(flat_order_ids), dtype=bool)
+        run_start[0] = True
+        if len(flat_order_ids) > 1:
+            run_start[1:] = (
+                (flat_order_ids[1:] != flat_order_ids[:-1])
+                | (flat_sequences[1:] != flat_sequences[:-1])
+            )
         queries = np.empty(
-            query_order_ids.shape,
+            int(np.count_nonzero(run_start)),
             dtype=self.key_values.dtype,
         )
-        queries["order_id"] = query_order_ids
-        queries["sequence"] = query_sequences
+        queries["order_id"] = flat_order_ids[run_start]
+        queries["sequence"] = flat_sequences[run_start]
         offsets = np.searchsorted(self.key_values, queries)
-        result = np.full(query_order_ids.shape, -1, dtype=np.int64)
+        run_result = np.full(queries.shape, -1, dtype=np.int64)
         available = offsets < len(self.key_values)
         if not np.any(available):
-            return result
+            return run_result[
+                np.cumsum(run_start, dtype=np.int64) - 1
+            ].reshape(query_order_ids.shape)
         available_positions = np.flatnonzero(available)
         available_offsets = offsets[available]
         matches = (
@@ -1778,10 +1805,12 @@ class CancelColumnarLookup(Mapping[tuple[int, int], ColumnarRow]):
             == queries[available]
         )
         if np.any(matches):
-            result[available_positions[matches]] = available_offsets[
+            run_result[available_positions[matches]] = available_offsets[
                 matches
             ]
-        return result
+        return run_result[
+            np.cumsum(run_start, dtype=np.int64) - 1
+        ].reshape(query_order_ids.shape)
 
     def get(
         self,
@@ -2924,6 +2953,8 @@ class ResponseBatchEvaluator:
             "response_time_weighted_batch_edges": 0,
             "response_time_weighted_unique_ranges": 0,
             "response_time_weighted_range_dedup_saved": 0,
+            "response_time_weighted_action_runs": 0,
+            "response_time_weighted_action_dedup_saved": 0,
             "response_time_weighted_prelookup_edges_pruned": 0,
             "response_adaptive_pilot_batches": 0,
             "response_adaptive_pilot_edges": 0,
@@ -3869,16 +3900,46 @@ class ResponseBatchEvaluator:
             valid = winners >= 0
             if np.any(valid):
                 edge_positions = np.flatnonzero(valid)
-                winner_positions = winners[valid]
-                shock_sequences[valid] = response.shock_sequences[
+                winner_positions = winners[edge_positions]
+                shock_sequences[edge_positions] = response.shock_sequences[
                     winner_positions
                 ]
-                shock_timestamps = timestamps_ns[winner_positions]
+                # Candidate enumeration is cancel-major, so many adjacent
+                # replacement edges share the exact response action and RMQ
+                # winner.  The time kernel and strength lookup are therefore
+                # bit-identical within each run.  Evaluate one representative
+                # per run and broadcast its already-rounded float instead of
+                # repeating exp/sqrt work for every edge.  Winner changes are
+                # part of the run key, preserving trigger-exclusion retries.
+                action_seq = action_sequences[edge_positions]
+                action_ts = action_timestamps_ns[edge_positions]
+                action_side = side_positions[edge_positions]
+                run_start = np.empty(len(edge_positions), dtype=bool)
+                run_start[0] = True
+                if len(edge_positions) > 1:
+                    run_start[1:] = (
+                        (action_seq[1:] != action_seq[:-1])
+                        | (action_ts[1:] != action_ts[:-1])
+                        | (action_side[1:] != action_side[:-1])
+                        | (winner_positions[1:] != winner_positions[:-1])
+                    )
+                run_positions = np.flatnonzero(run_start)
+                representative_edges = edge_positions[run_positions]
+                representative_winners = winners[representative_edges]
+                shock_timestamps = timestamps_ns[
+                    representative_winners
+                ]
                 time_scores = _response_time_kernel_hybrid_exact_array(
                     shock_timestamps_ns=shock_timestamps,
-                    action_timestamps_ns=action_timestamps_ns[valid],
-                    shock_sequences=shock_sequences[valid],
-                    action_sequences=action_sequences[valid],
+                    action_timestamps_ns=action_timestamps_ns[
+                        representative_edges
+                    ],
+                    shock_sequences=response.shock_sequences[
+                        representative_winners
+                    ],
+                    action_sequences=action_sequences[
+                        representative_edges
+                    ],
                     theta_wall_seconds=kernel.theta_wall_seconds,
                     theta_events=kernel.theta_events,
                     p=kernel.p,
@@ -3893,15 +3954,30 @@ class ResponseBatchEvaluator:
                     rule_position
                 ]
                 strength_positions = (
-                    side_positions[valid].astype(np.int64)
+                    side_positions[representative_edges].astype(np.int64)
                     * response.event_count
-                    + winner_positions
+                    + representative_winners
                 )
                 strengths = response.strengths[column].take(
                     strength_positions
                 )
-                scores = np.multiply(strengths, time_scores)
-                raw_scores[edge_positions] = scores
+                run_scores = np.multiply(strengths, time_scores)
+                run_inverse = np.cumsum(run_start, dtype=np.int64) - 1
+                raw_scores[edge_positions] = run_scores[run_inverse]
+                self._telemetry[
+                    "response_time_weighted_action_runs"
+                ] = int(
+                    self._telemetry[
+                        "response_time_weighted_action_runs"
+                    ]
+                ) + len(run_positions)
+                self._telemetry[
+                    "response_time_weighted_action_dedup_saved"
+                ] = int(
+                    self._telemetry[
+                        "response_time_weighted_action_dedup_saved"
+                    ]
+                ) + int(len(edge_positions) - len(run_positions))
             lookup[(kernel, rule_position)] = (
                 raw_scores,
                 shock_sequences,
