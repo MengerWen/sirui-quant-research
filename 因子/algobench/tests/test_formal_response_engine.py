@@ -436,6 +436,15 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         == repeated_edge_count
     )
     assert (
+        0
+        < evaluator.telemetry()["response_time_weighted_unique_ranges"]
+        <= repeated_edge_count
+    )
+    assert (
+        evaluator.telemetry()["response_time_weighted_range_dedup_saved"]
+        > 0
+    )
+    assert (
         evaluator.telemetry()["response_time_weighted_range_fallbacks"]
         == repeated_edge_count
     )

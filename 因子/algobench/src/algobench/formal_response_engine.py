@@ -2702,6 +2702,8 @@ class ResponseBatchEvaluator:
             "response_time_weighted_range_exclusion_retries": 0,
             "response_time_weighted_batch_queries": 0,
             "response_time_weighted_batch_edges": 0,
+            "response_time_weighted_unique_ranges": 0,
+            "response_time_weighted_range_dedup_saved": 0,
             "response_time_weighted_prelookup_edges_pruned": 0,
             "response_adaptive_pilot_batches": 0,
             "response_adaptive_pilot_edges": 0,
@@ -3026,6 +3028,8 @@ class ResponseBatchEvaluator:
         left: np.ndarray,
         right: np.ndarray,
         side_positions: np.ndarray,
+        unique_positions: np.ndarray | None = None,
+        unique_inverse: np.ndarray | None = None,
     ) -> np.ndarray | None:
         """Return exact p=1 rule winners without trigger-ID exclusions."""
 
@@ -3035,7 +3039,17 @@ class ResponseBatchEvaluator:
             return None
         index = self.context.response.block_index
         expand: np.ndarray | None = None
-        if len(left) > 1:
+        if unique_positions is not None or unique_inverse is not None:
+            if unique_positions is None or unique_inverse is None:
+                raise ValueError(
+                    "response shared range compression is incomplete"
+                )
+            selected = np.asarray(unique_positions, dtype=np.int64)
+            expand = np.asarray(unique_inverse, dtype=np.int64)
+            left = left[selected]
+            right = right[selected]
+            side_positions = side_positions[selected]
+        elif len(left) > 1:
             event_base = int(self.context.response.event_count) + 1
             query_identity = (
                 (
@@ -3196,6 +3210,8 @@ class ResponseBatchEvaluator:
         side_positions: np.ndarray,
         cancel_ids: np.ndarray,
         replacement_ids: np.ndarray,
+        unique_positions: np.ndarray | None = None,
+        unique_inverse: np.ndarray | None = None,
     ) -> np.ndarray | None:
         """Return exact p=1 winners with batched first exclusion retries."""
 
@@ -3206,6 +3222,8 @@ class ResponseBatchEvaluator:
                 left=left,
                 right=right,
                 side_positions=side_positions,
+                unique_positions=unique_positions,
+                unique_inverse=unique_inverse,
             )
         )
         if winner is None:
@@ -3507,6 +3525,36 @@ class ResponseBatchEvaluator:
         if active.shape != action_sequences.shape:
             raise ValueError("response prelookup edge mask has invalid shape")
         active_positions = np.flatnonzero(active)
+        range_unique_positions: np.ndarray | None = None
+        range_unique_inverse: np.ndarray | None = None
+        if len(active_positions) > 1:
+            event_base = int(response.event_count) + 1
+            range_identity = (
+                (
+                    left[active_positions].astype(np.int64, copy=False)
+                    * event_base
+                    + right[active_positions].astype(np.int64, copy=False)
+                )
+                * 2
+                + side_positions[active_positions].astype(
+                    np.int64, copy=False
+                )
+            )
+            _, range_unique_positions, range_unique_inverse = np.unique(
+                range_identity,
+                return_index=True,
+                return_inverse=True,
+            )
+            self._telemetry["response_time_weighted_unique_ranges"] = int(
+                self._telemetry["response_time_weighted_unique_ranges"]
+            ) + len(range_unique_positions)
+            self._telemetry[
+                "response_time_weighted_range_dedup_saved"
+            ] = int(
+                self._telemetry[
+                    "response_time_weighted_range_dedup_saved"
+                ]
+            ) + int(len(active_positions) - len(range_unique_positions))
 
         started = time.perf_counter()
         lookup: dict[
@@ -3538,6 +3586,8 @@ class ResponseBatchEvaluator:
                 side_positions=side_positions[active_positions],
                 cancel_ids=cancel_ids[active_positions],
                 replacement_ids=replacement_ids[active_positions],
+                unique_positions=range_unique_positions,
+                unique_inverse=range_unique_inverse,
             )
             if active_winners is None:
                 self._record_time_weighted_batch_fallback(
