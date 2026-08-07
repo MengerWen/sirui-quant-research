@@ -58,6 +58,7 @@ def test_renderer_freezes_every_business_input_and_fresh_root_guard() -> None:
         assert exact in rendered
     assert 'test ! -e "$OUTPUT_ROOT"' in rendered
     assert 'test ! -e "$SCRATCH_ROOT"' in rendered
+    assert 'export SIRUI_OUTPUT_ROOT="$OUTPUT_ROOT"' not in rendered
     assert "--resume" not in rendered
 
 

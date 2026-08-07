@@ -101,7 +101,6 @@ fi
 test ! -e "$OUTPUT_ROOT"
 test ! -e "$SCRATCH_ROOT"
 mkdir -p "$OUTPUT_ROOT/run/logs" "$OUTPUT_ROOT/run/guards" "$SCRATCH_ROOT"
-export SIRUI_OUTPUT_ROOT="$OUTPUT_ROOT"
 
 bash scripts/run_open5m_count_proxy_bank_server_task.sh \\
   --expected-revision "$EXPECTED_REVISION" \\
