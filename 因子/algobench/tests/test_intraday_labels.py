@@ -9,6 +9,7 @@ from algobench.formal_evaluation_specs import (
     IntradayLabelSpec,
     load_formal_evaluation_specs,
 )
+import algobench.intraday_labels as intraday_labels_module
 from algobench.intraday_labels import (
     aggregate_trade_vwap,
     assemble_intraday_labels,
@@ -70,6 +71,39 @@ def test_open5m_anchor_is_strictly_before_0935(open5m_spec: IntradayLabelSpec) -
     assert labels.loc[
         0, "ret_intraday_vwap_0944_0945_from_d1_0935_last"
     ] == 0.25
+
+
+def test_price_primitive_bank_prepares_trade_rows_once(
+    open5m_spec: IntradayLabelSpec,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    trades = pd.DataFrame(
+        {
+            "data_time": pd.to_datetime(
+                [
+                    f"{DAY} 09:34:59.999",
+                    f"{DAY} 09:44:00.000",
+                ]
+            ),
+            "price": [10.0, 11.0],
+            "qty": [100.0, 200.0],
+        }
+    )
+    original = intraday_labels_module._prepare_trades
+    calls = 0
+
+    def counted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(
+        intraday_labels_module, "_prepare_trades", counted
+    )
+    payload = build_intraday_price_primitives(trades, DAY, open5m_spec)
+    assert calls == 1
+    assert payload["price_d1_0935_last_raw"] == 10.0
+    assert payload["price_d1_vwap_0944_0945_raw"] == 11.0
 
 
 def test_exact_boundaries_and_quantity_weighted_return(spec):

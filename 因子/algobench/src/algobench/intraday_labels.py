@@ -44,6 +44,17 @@ def extract_last_valid_trade_before(
 
     cutoff_time = _wall_time(cutoff, "cutoff")
     work, common = _prepare_trades(trades, date)
+    primitive = _extract_last_valid_trade_before_prepared(
+        work, common, cutoff_time
+    )
+    return primitive if return_audit else primitive.price
+
+
+def _extract_last_valid_trade_before_prepared(
+    work: pd.DataFrame,
+    common: Mapping[str, object],
+    cutoff_time: time,
+) -> TradePricePrimitive:
     cutoff_at = common["day"] + _time_delta(cutoff_time)
     valid_base = common["valid_base"]
     same_day = common["same_day"]
@@ -62,13 +73,12 @@ def extract_last_valid_trade_before(
         "anchor_at_cutoff_count": int((same_day & timestamps.eq(cutoff_at)).sum()),
         "anchor_after_cutoff_count": int((same_day & timestamps.gt(cutoff_at)).sum()),
     }
-    primitive = TradePricePrimitive(
+    return TradePricePrimitive(
         price=price,
         valid_trade_count=int(valid.sum()),
         valid_qty=valid_qty,
         audit=audit,
     )
-    return primitive if return_audit else primitive.price
 
 
 def aggregate_trade_vwap(
@@ -86,6 +96,18 @@ def aggregate_trade_vwap(
     if not start_time < end_time:
         raise ValueError("start_inclusive must precede end_exclusive")
     work, common = _prepare_trades(trades, date)
+    primitive = _aggregate_trade_vwap_prepared(
+        work, common, start_time, end_time
+    )
+    return primitive if return_audit else primitive.price
+
+
+def _aggregate_trade_vwap_prepared(
+    work: pd.DataFrame,
+    common: Mapping[str, object],
+    start_time: time,
+    end_time: time,
+) -> TradePricePrimitive:
     start_at = common["day"] + _time_delta(start_time)
     end_at = common["day"] + _time_delta(end_time)
     valid_base = common["valid_base"]
@@ -111,13 +133,12 @@ def aggregate_trade_vwap(
         "target_at_end_count": int((same_day & timestamps.eq(end_at)).sum()),
         "target_after_end_count": int((same_day & timestamps.gt(end_at)).sum()),
     }
-    primitive = TradePricePrimitive(
+    return TradePricePrimitive(
         price=price,
         valid_trade_count=int(valid.sum()),
         valid_qty=valid_qty,
         audit=audit,
     )
-    return primitive if return_audit else primitive.price
 
 
 def build_intraday_price_primitives(
@@ -128,21 +149,26 @@ def build_intraday_price_primitives(
     """Build the two raw prices and flattened audit payload for one stock-day."""
 
     _require_spec(spec)
-    anchor = extract_last_valid_trade_before(
-        trades,
-        date,
-        spec.anchor_time,
-        return_audit=True,
+    work, common = _prepare_trades(trades, date)
+    anchor = _extract_last_valid_trade_before_prepared(
+        work,
+        common,
+        _wall_time(spec.anchor_time, "cutoff"),
     )
-    target = aggregate_trade_vwap(
-        trades,
-        date,
-        spec.target_start_inclusive,
-        spec.target_end_exclusive,
-        return_audit=True,
+    start_time = _wall_time(
+        spec.target_start_inclusive, "start_inclusive"
     )
-    assert isinstance(anchor, TradePricePrimitive)
-    assert isinstance(target, TradePricePrimitive)
+    end_time = _wall_time(
+        spec.target_end_exclusive, "end_exclusive"
+    )
+    if not start_time < end_time:
+        raise ValueError("start_inclusive must precede end_exclusive")
+    target = _aggregate_trade_vwap_prepared(
+        work,
+        common,
+        start_time,
+        end_time,
+    )
     return {
         spec.price_columns[0]: anchor.price,
         spec.price_columns[1]: target.price,
@@ -224,9 +250,8 @@ def _prepare_trades(
             if fallback
             else trades.copy()
         )
-    work["data_time"] = pd.to_datetime(
-        work["data_time"].map(_shanghai_wall_timestamp),
-        errors="coerce",
+    work["data_time"] = _normalize_shanghai_timestamp_series(
+        work["data_time"]
     )
     work["price"] = pd.to_numeric(work["price"], errors="coerce")
     work["qty"] = pd.to_numeric(work["qty"], errors="coerce")
@@ -256,6 +281,25 @@ def _prepare_trades(
         "valid_base": valid_base,
         "audit": audit,
     }
+
+
+def _normalize_shanghai_timestamp_series(
+    values: pd.Series,
+) -> pd.Series:
+    """Use the native datetime64 path before the mixed-object fallback."""
+
+    if isinstance(values.dtype, pd.DatetimeTZDtype):
+        return (
+            pd.to_datetime(values, errors="coerce")
+            .dt.tz_convert("Asia/Shanghai")
+            .dt.tz_localize(None)
+        )
+    if pd.api.types.is_datetime64_dtype(values.dtype):
+        return pd.to_datetime(values, errors="coerce")
+    return pd.to_datetime(
+        values.map(_shanghai_wall_timestamp),
+        errors="coerce",
+    )
 
 
 def _shanghai_wall_timestamp(value: object) -> pd.Timestamp:
