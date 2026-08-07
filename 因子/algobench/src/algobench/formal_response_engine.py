@@ -4280,14 +4280,22 @@ class ResponseBatchEvaluator:
         pilot_count = int(np.count_nonzero(pilot_union))
         if not pilot_count:
             return initial
+        pilot_union_positions = np.flatnonzero(pilot_union)
         pilot_lookup = self._time_weighted_batch_lookup(
-            action_sequences=action_sequences,
-            action_timestamps_ns=action_timestamps_ns,
-            sides=sides,
-            cancel_ids=cancel_ids,
-            replacement_ids=replacement_ids,
+            # The pilot contains only one edge per cancel/compute group.  A
+            # masked full-batch lookup still allocates every rule result at
+            # the original edge count, which made a ~55k-edge pilot pay the
+            # memory-bandwidth cost of a 36m-edge day.  Materialize the exact
+            # compact pilot instead; ``pilot_union_positions`` maps it back
+            # to the source batch below.
+            action_sequences=action_sequences[pilot_union_positions],
+            action_timestamps_ns=action_timestamps_ns[
+                pilot_union_positions
+            ],
+            sides=sides[pilot_union_positions],
+            cancel_ids=cancel_ids[pilot_union_positions],
+            replacement_ids=replacement_ids[pilot_union_positions],
             group_positions=group_positions,
-            edge_mask=pilot_union,
         )
         if pilot_lookup is None:
             return initial
@@ -4302,6 +4310,10 @@ class ResponseBatchEvaluator:
                 group_position
             ].copy()
             if len(pilot_positions):
+                pilot_offsets = np.searchsorted(
+                    pilot_union_positions,
+                    pilot_positions,
+                )
                 group_scores = np.full(
                     len(pilot_positions), -math.inf, dtype=np.float64
                 )
@@ -4316,7 +4328,7 @@ class ResponseBatchEvaluator:
                     raw_scores, _, winners = rule_lookup[
                         (group.kernel_signature, rule_position)
                     ]
-                    raw = raw_scores[pilot_positions]
+                    raw = raw_scores[pilot_offsets]
                     rule_scores = np.minimum(
                         np.maximum(
                             np.multiply(
@@ -4327,7 +4339,7 @@ class ResponseBatchEvaluator:
                         ),
                         1.0,
                     )
-                    valid = winners[pilot_positions] >= 0
+                    valid = winners[pilot_offsets] >= 0
                     group_scores = np.where(
                         valid & (rule_scores > group_scores),
                         rule_scores,
