@@ -13,6 +13,11 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 
+try:  # Optional locally; installed in the formal server runtime.
+    from numba import njit
+except ImportError:  # pragma: no cover - no-Numba developer environments.
+    njit = None
+
 from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
@@ -822,6 +827,378 @@ class _BurstReducer:
         return tuple(evidence)
 
 
+if njit is not None:
+
+    @njit(cache=True)
+    def _burst_find_roots(parent: np.ndarray, nodes: np.ndarray) -> np.ndarray:
+        roots = np.empty(len(nodes), dtype=np.int64)
+        for offset in range(len(nodes)):
+            node = int(nodes[offset])
+            root = node
+            while parent[root] != root:
+                root = int(parent[root])
+            while parent[node] != node:
+                next_node = int(parent[node])
+                parent[node] = root
+                node = next_node
+            roots[offset] = root
+        return roots
+
+
+    @njit(cache=True)
+    def _burst_union_batch(
+        parent: np.ndarray,
+        first_seen: np.ndarray,
+        time_count: np.ndarray,
+        time_log_sum: np.ndarray,
+        time_zero: np.ndarray,
+        time_invalid: np.ndarray,
+        price_count: np.ndarray,
+        price_log_sum: np.ndarray,
+        price_zero: np.ndarray,
+        price_invalid: np.ndarray,
+        cancel_nodes: np.ndarray,
+        replacement_nodes: np.ndarray,
+        time_similarity: np.ndarray,
+        price_similarity: np.ndarray,
+    ) -> None:
+        for edge in range(len(cancel_nodes)):
+            left = int(cancel_nodes[edge])
+            while parent[left] != left:
+                parent[left] = parent[parent[left]]
+                left = int(parent[left])
+            right = int(replacement_nodes[edge])
+            while parent[right] != right:
+                parent[right] = parent[parent[right]]
+                right = int(parent[right])
+            if left != right:
+                keep = min(left, right)
+                drop = max(left, right)
+                parent[drop] = keep
+                first_seen[keep] = min(first_seen[keep], first_seen[drop])
+                time_count[keep] += time_count[drop]
+                time_log_sum[keep] += time_log_sum[drop]
+                time_zero[keep] = time_zero[keep] or time_zero[drop]
+                time_invalid[keep] = time_invalid[keep] or time_invalid[drop]
+                price_count[keep] += price_count[drop]
+                price_log_sum[keep] += price_log_sum[drop]
+                price_zero[keep] = price_zero[keep] or price_zero[drop]
+                price_invalid[keep] = price_invalid[keep] or price_invalid[drop]
+                root = keep
+            else:
+                root = left
+            time_value = float(time_similarity[edge])
+            time_count[root] += 1
+            if not math.isfinite(time_value) or time_value < 0.0:
+                time_invalid[root] = True
+            elif time_value == 0.0:
+                time_zero[root] = True
+            else:
+                time_log_sum[root] += math.log(time_value)
+            price_value = float(price_similarity[edge])
+            price_count[root] += 1
+            if not math.isfinite(price_value) or price_value < 0.0:
+                price_invalid[root] = True
+            elif price_value == 0.0:
+                price_zero[root] = True
+            else:
+                price_log_sum[root] += math.log(price_value)
+
+else:  # pragma: no cover - selected only without the optional accelerator.
+    _burst_find_roots = None
+    _burst_union_batch = None
+
+
+class _ArrayBurstReducer:
+    """Exact burst connected components with one compiled pass per batch."""
+
+    def __init__(self, spec: BurstReductionSpec) -> None:
+        self.spec = spec
+        self.capacity = 1024
+        self.node_count = 0
+        self.edge_number = 0
+        self.parent = np.full(self.capacity, -1, dtype=np.int64)
+        self.first_seen = np.full(
+            self.capacity, np.iinfo(np.int64).max, dtype=np.int64
+        )
+        self.time_count = np.zeros(self.capacity, dtype=np.int64)
+        self.time_log_sum = np.zeros(self.capacity, dtype=np.float64)
+        self.time_zero = np.zeros(self.capacity, dtype=bool)
+        self.time_invalid = np.zeros(self.capacity, dtype=bool)
+        self.price_count = np.zeros(self.capacity, dtype=np.int64)
+        self.price_log_sum = np.zeros(self.capacity, dtype=np.float64)
+        self.price_zero = np.zeros(self.capacity, dtype=bool)
+        self.price_invalid = np.zeros(self.capacity, dtype=bool)
+        self.cancel_nodes: dict[tuple[int, int], int] = {}
+        self.replacement_nodes: dict[int, int] = {}
+        self.node_kind = np.zeros(self.capacity, dtype=np.int8)
+        self.node_identity = np.zeros(self.capacity, dtype=np.int64)
+        self.node_sequence = np.zeros(self.capacity, dtype=np.int64)
+        self.node_quantity = np.zeros(self.capacity, dtype=np.float64)
+        self.node_timestamp_ns = np.zeros(self.capacity, dtype=np.int64)
+        self.member_first_seen = np.full(
+            self.capacity, np.iinfo(np.int64).max, dtype=np.int64
+        )
+
+    def _grow(self, needed: int) -> None:
+        if needed <= self.capacity:
+            return
+        new_capacity = self.capacity
+        while new_capacity < needed:
+            new_capacity *= 2
+        for name, fill in (
+            ("parent", -1),
+            ("first_seen", np.iinfo(np.int64).max),
+            ("time_count", 0),
+            ("time_log_sum", 0.0),
+            ("time_zero", False),
+            ("time_invalid", False),
+            ("price_count", 0),
+            ("price_log_sum", 0.0),
+            ("price_zero", False),
+            ("price_invalid", False),
+            ("node_kind", 0),
+            ("node_identity", 0),
+            ("node_sequence", 0),
+            ("node_quantity", 0.0),
+            ("node_timestamp_ns", 0),
+            ("member_first_seen", np.iinfo(np.int64).max),
+        ):
+            current = getattr(self, name)
+            grown = np.full(new_capacity, fill, dtype=current.dtype)
+            grown[: self.node_count] = current[: self.node_count]
+            setattr(self, name, grown)
+        self.capacity = new_capacity
+
+    def _new_node(
+        self,
+        *,
+        kind: int,
+        identity: int,
+        sequence: int,
+        quantity: float,
+        timestamp_ns: int,
+        edge_number: int,
+    ) -> int:
+        node = self.node_count
+        self._grow(node + 1)
+        self.node_count += 1
+        self.parent[node] = node
+        self.first_seen[node] = edge_number
+        self.node_kind[node] = kind
+        self.node_identity[node] = identity
+        self.node_sequence[node] = sequence
+        self.node_quantity[node] = quantity
+        self.node_timestamp_ns[node] = timestamp_ns
+        self.member_first_seen[node] = edge_number
+        return node
+
+    def consume(self, frame: pd.DataFrame) -> None:
+        horizon_multiplier = (-math.log(0.01)) ** (1.0 / self.spec.signature.p)
+        delta_time = frame["abs_delta_t_seconds"].to_numpy(
+            dtype=np.float64, copy=False
+        )
+        delta_events = frame["abs_delta_event_count"].to_numpy(
+            dtype=np.float64, copy=False
+        )
+        positions = np.flatnonzero(
+            (delta_time <= self.spec.signature.theta_wall_seconds * horizon_multiplier)
+            & (delta_events <= self.spec.signature.theta_events * horizon_multiplier)
+        )
+        if not len(positions):
+            return
+        cancel_ids = frame["cancel_order_id"].to_numpy(
+            dtype=np.int64, copy=False
+        )[positions]
+        cancel_sequences = frame["cancel_seq"].to_numpy(
+            dtype=np.int64, copy=False
+        )[positions]
+        replacement_ids = frame["replacement_order_id"].to_numpy(
+            dtype=np.int64, copy=False
+        )[positions]
+        time_similarity = frame["time_similarity"].to_numpy(
+            dtype=np.float64, copy=False
+        )[positions]
+        price_similarity = frame["price_similarity"].to_numpy(
+            dtype=np.float64, copy=False
+        )[positions]
+        cancel_quantities = frame["cancel_event_qty"].to_numpy(
+            dtype=np.float64, copy=False
+        )[positions]
+        replacement_quantities = frame["replacement_submit_qty"].to_numpy(
+            dtype=np.float64, copy=False
+        )[positions]
+        cancel_timestamps = frame["cancel_ts"].to_numpy(
+            dtype="datetime64[ns]", copy=False
+        ).astype(np.int64, copy=False)[positions]
+        edge_numbers = self.edge_number + np.arange(len(positions), dtype=np.int64)
+
+        cancel_keys = np.rec.fromarrays(
+            (cancel_ids, cancel_sequences), names=("order_id", "sequence")
+        )
+        unique_cancel, cancel_first, cancel_inverse = np.unique(
+            cancel_keys, return_index=True, return_inverse=True
+        )
+        cancel_node_lookup = np.empty(len(unique_cancel), dtype=np.int64)
+        for offset, key in enumerate(unique_cancel):
+            identity = (int(key.order_id), int(key.sequence))
+            node = self.cancel_nodes.get(identity)
+            if node is None:
+                first = int(cancel_first[offset])
+                node = self._new_node(
+                    kind=1,
+                    identity=identity[0],
+                    sequence=identity[1],
+                    quantity=float(cancel_quantities[first]),
+                    timestamp_ns=int(cancel_timestamps[first]),
+                    edge_number=int(edge_numbers[first]),
+                )
+                self.cancel_nodes[identity] = node
+            cancel_node_lookup[offset] = node
+
+        unique_replacement, replacement_first, replacement_inverse = np.unique(
+            replacement_ids, return_index=True, return_inverse=True
+        )
+        replacement_node_lookup = np.empty(len(unique_replacement), dtype=np.int64)
+        for offset, identity_value in enumerate(unique_replacement):
+            identity = int(identity_value)
+            node = self.replacement_nodes.get(identity)
+            if node is None:
+                first = int(replacement_first[offset])
+                node = self._new_node(
+                    kind=2,
+                    identity=identity,
+                    sequence=0,
+                    quantity=float(replacement_quantities[first]),
+                    timestamp_ns=0,
+                    edge_number=int(edge_numbers[first]),
+                )
+                self.replacement_nodes[identity] = node
+            replacement_node_lookup[offset] = node
+
+        if _burst_union_batch is None:
+            raise RuntimeError("compiled burst reducer is unavailable")
+        _burst_union_batch(
+            self.parent,
+            self.first_seen,
+            self.time_count,
+            self.time_log_sum,
+            self.time_zero,
+            self.time_invalid,
+            self.price_count,
+            self.price_log_sum,
+            self.price_zero,
+            self.price_invalid,
+            cancel_node_lookup[cancel_inverse],
+            replacement_node_lookup[replacement_inverse],
+            time_similarity,
+            price_similarity,
+        )
+        self.edge_number += len(positions)
+
+    def finish(
+        self,
+    ) -> tuple[tuple[tuple[int, ...], float, pd.Timestamp, str], ...]:
+        if self.node_count == 0:
+            return ()
+        if _burst_find_roots is None:
+            raise RuntimeError("compiled burst reducer is unavailable")
+        nodes = np.arange(self.node_count, dtype=np.int64)
+        roots = _burst_find_roots(self.parent, nodes)
+        component_roots = sorted(
+            set(int(root) for root in roots),
+            key=lambda root: int(self.first_seen[root]),
+        )
+        members_by_root: dict[int, list[int]] = {root: [] for root in component_roots}
+        for node, root in enumerate(roots):
+            members_by_root[int(root)].append(node)
+        evidence: list[tuple[tuple[int, ...], float, pd.Timestamp, str]] = []
+        for number, root in enumerate(component_roots, start=1):
+            members = members_by_root[root]
+            cancels = sorted(
+                (node for node in members if self.node_kind[node] == 1),
+                key=lambda node: int(self.member_first_seen[node]),
+            )
+            replacements = sorted(
+                (node for node in members if self.node_kind[node] == 2),
+                key=lambda node: int(self.member_first_seen[node]),
+            )
+            if len(cancels) < 2 or len(replacements) < 2:
+                continue
+            total_cancel = sum(float(self.node_quantity[node]) for node in cancels)
+            total_new = sum(float(self.node_quantity[node]) for node in replacements)
+            quantity = math.exp(
+                -abs(math.log((total_new + 1e-12) / (total_cancel + 1e-12)))
+                / self.spec.signature.theta_qty
+            )
+            time_value = _finish_array_geometric(
+                int(self.time_count[root]),
+                float(self.time_log_sum[root]),
+                bool(self.time_zero[root]),
+                bool(self.time_invalid[root]),
+            )
+            price_value = _finish_array_geometric(
+                int(self.price_count[root]),
+                float(self.price_log_sum[root]),
+                bool(self.price_zero[root]),
+                bool(self.price_invalid[root]),
+            )
+            score = _geometric_mean((time_value, quantity, price_value))
+            order_ids = (
+                *(int(self.node_identity[node]) for node in cancels),
+                *(int(self.node_identity[node]) for node in replacements),
+            )
+            evidence.append(
+                (
+                    tuple(dict.fromkeys(order_ids)),
+                    score,
+                    pd.Timestamp(
+                        max(int(self.node_timestamp_ns[node]) for node in cancels)
+                    ),
+                    f"burst_component:{number}",
+                )
+            )
+        return tuple(evidence)
+
+    def retained_bytes(self) -> int:
+        return int(
+            sum(
+                getattr(self, name).nbytes
+                for name in (
+                    "parent",
+                    "first_seen",
+                    "time_count",
+                    "time_log_sum",
+                    "time_zero",
+                    "time_invalid",
+                    "price_count",
+                    "price_log_sum",
+                    "price_zero",
+                    "price_invalid",
+                    "node_kind",
+                    "node_identity",
+                    "node_sequence",
+                    "node_quantity",
+                    "node_timestamp_ns",
+                    "member_first_seen",
+                )
+            )
+        )
+
+
+def _finish_array_geometric(
+    count: int,
+    log_sum: float,
+    zero: bool,
+    invalid: bool,
+) -> float:
+    if count == 0 or invalid:
+        return math.nan
+    if zero:
+        return 0.0
+    return math.exp(log_sum / count)
+
+
 class PairReducerSink:
     """Score each unique signature once and feed all exact bounded reducers."""
 
@@ -858,7 +1235,12 @@ class PairReducerSink:
             for spec in plan.group_specs
         }
         self.bursts = {
-            spec: _BurstReducer(spec) for spec in plan.burst_specs
+            spec: (
+                _ArrayBurstReducer(spec)
+                if _burst_union_batch is not None
+                else _BurstReducer(spec)
+            )
+            for spec in plan.burst_specs
         }
         self._array_response_identities = {
             output.output_identity
@@ -1514,15 +1896,23 @@ class PairReducerSink:
     def retained_bytes(self) -> int:
         return (
             sum(
-            reducer.retained_bytes()
-            for reducer in (
-                *self.locals.values(),
-                *self.transform_reducers.values(),
-            )
+                reducer.retained_bytes()
+                for reducer in (
+                    *self.locals.values(),
+                    *self.transform_reducers.values(),
+                )
             )
             + sum(
                 reducer.retained_bytes()
                 for reducer in self.groups.values()
+            )
+            + sum(
+                (
+                    reducer.retained_bytes()
+                    if isinstance(reducer, _ArrayBurstReducer)
+                    else 0
+                )
+                for reducer in self.bursts.values()
             )
             + (
                 0

@@ -156,9 +156,9 @@ ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"}
 # incremental, making this a performance/memory choice rather than a change
 # to factor semantics.
 COUNT_PROXY_PAIR_BATCH_CONFIG = PairCandidateBatchConfig(
-    cancel_batch_size=1024,
-    max_pairs_per_batch=100_000,
-    parquet_row_group_rows=100_000,
+    cancel_batch_size=2048,
+    max_pairs_per_batch=500_000,
+    parquet_row_group_rows=250_000,
 )
 AGGREGATIONS = ("count", "qty", "amount")
 CANONICAL_STRUCTURAL_SCALE_FIELDS = frozenset(
