@@ -1965,10 +1965,7 @@ class PairReducerSink:
         )
         if response_outputs:
             _emit_pair_progress(
-                immediate=(
-                    self._accepted_batch_count == 1
-                    or self._accepted_batch_count % 32 == 0
-                ),
+                immediate=False,
                 phase="response",
                 batch_index=self._accepted_batch_count,
                 batch_count_if_known=None,
@@ -2104,7 +2101,7 @@ class PairReducerSink:
         ):
             response_telemetry = self._response_evaluator.telemetry()
             _emit_pair_progress(
-                immediate=True,
+                immediate=False,
                 phase="response_evaluator",
                 batch_index=self._accepted_batch_count,
                 accepted_pairs_total=int(self._accepted_pair_rows),
@@ -2297,7 +2294,7 @@ class PairReducerSink:
                 if _is_response_logic(spec.base_logic)
             )
             _emit_pair_progress(
-                immediate=True,
+                immediate=False,
                 phase="response_reducers",
                 batch_index=self._accepted_batch_count,
                 accepted_pairs_total=int(self._accepted_pair_rows),
@@ -2405,6 +2402,18 @@ class PairReducerSink:
             telemetry_counts=self.plan.telemetry_counts,
             telemetry_details=MappingProxyType(self.telemetry_details()),
         )
+        if self._response_evaluator is not None and self._accepted_pair_rows:
+            _emit_pair_progress(
+                immediate=True,
+                phase="response_complete",
+                batch_count=int(self._accepted_batch_count),
+                accepted_pairs_total=int(self._accepted_pair_rows),
+                response_output_identities=tuple(
+                    _transform_label(spec)
+                    for spec in self.plan.transform_specs
+                    if _is_response_logic(spec.base_logic)
+                ),
+            )
         return self.result
 
     def abort(self, exc: BaseException) -> None:
