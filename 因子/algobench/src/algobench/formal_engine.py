@@ -1761,6 +1761,10 @@ class FormalFactorEngine:
                     capture_exactness_evidence=(
                         self.config.capture_exactness_evidence
                     ),
+                    enable_adaptive_response_prelookup=(
+                        self.count_proxy_registry is not None
+                        and not self.config.capture_exactness_evidence
+                    ),
                 )
         required = set(persisted_artifacts(self.config.phase))
         observation_kinds = self.historical_baseline_kinds

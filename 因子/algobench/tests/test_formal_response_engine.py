@@ -362,6 +362,13 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         execution_mode="optimized",
     )
     actual = evaluator.evaluate(None, {signature: frame})[identity]
+    adaptive = ResponseBatchEvaluator(
+        context=context,
+        plan=plan,
+        execution_mode="optimized",
+        enable_adaptive_prelookup=True,
+    )
+    adaptive.evaluate(None, {signature: frame})[identity]
     baseline = ResponseBatchEvaluator(
         context=context,
         plan=plan,
@@ -378,6 +385,11 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         code=context.code,
         date=context.date,
         output_identity=str(identity),
+    )
+    assert np.array_equal(
+        adaptive.local_best_scores,
+        evaluator.local_best_scores,
+        equal_nan=True,
     )
     consistency = 0.8 * (1.0 - math.exp(-1.0))
     candidates = []
@@ -418,21 +430,20 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         evaluator.telemetry()["response_time_weighted_range_queries"]
         <= repeated_edge_count
     )
-    assert evaluator.telemetry()["response_time_weighted_batch_queries"] == 2
+    assert evaluator.telemetry()["response_time_weighted_batch_queries"] == 1
     assert (
         evaluator.telemetry()["response_time_weighted_batch_edges"]
-        <= repeated_edge_count * 2
-    )
-    assert evaluator.telemetry()["response_adaptive_pilot_batches"] == 1
-    assert evaluator.telemetry()["response_adaptive_pilot_edges"] == 1
-    assert (
-        evaluator.telemetry()["response_adaptive_final_edges"]
-        <= repeated_edge_count
+        == repeated_edge_count
     )
     assert (
         evaluator.telemetry()["response_time_weighted_range_fallbacks"]
         == repeated_edge_count
-        + evaluator.telemetry()["response_adaptive_pilot_edges"]
+    )
+    assert adaptive.telemetry()["response_adaptive_pilot_batches"] == 1
+    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 1
+    assert (
+        adaptive.telemetry()["response_adaptive_final_edges"]
+        <= repeated_edge_count
     )
     assert (
         evaluator.telemetry()[

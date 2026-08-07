@@ -1210,6 +1210,7 @@ class PairReducerSink:
         *,
         response_execution_mode: str = "legacy",
         capture_exactness_evidence: bool = False,
+        enable_adaptive_response_prelookup: bool = False,
     ) -> None:
         response_mode = str(response_execution_mode).strip().lower()
         if response_mode not in RESPONSE_EXECUTION_MODES:
@@ -1222,6 +1223,17 @@ class PairReducerSink:
         self.capture_exactness_evidence = bool(
             capture_exactness_evidence
         )
+        self.enable_adaptive_response_prelookup = bool(
+            enable_adaptive_response_prelookup
+        )
+        if (
+            self.capture_exactness_evidence
+            and self.enable_adaptive_response_prelookup
+        ):
+            raise ValueError(
+                "adaptive response prelookup is incompatible with "
+                "edge-level exactness capture"
+            )
         self.locals = {
             signature: (
                 ArrayLocalBestPairReducer()
@@ -1367,6 +1379,9 @@ class PairReducerSink:
                     context=context,
                     plan=self.plan.response_plan,
                     execution_mode=self.response_execution_mode,
+                    enable_adaptive_prelookup=(
+                        self.enable_adaptive_response_prelookup
+                    ),
                 )
             for reducer in (
                 *self.locals.values(),

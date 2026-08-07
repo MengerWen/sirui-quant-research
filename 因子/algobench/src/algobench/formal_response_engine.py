@@ -2565,6 +2565,7 @@ class ResponseBatchEvaluator:
         plan: ResponseReductionPlan,
         execution_mode: str = "legacy",
         enable_edge_pruning: bool = True,
+        enable_adaptive_prelookup: bool = False,
     ) -> None:
         mode = str(execution_mode).strip().lower()
         if mode not in RESPONSE_EXECUTION_MODES:
@@ -2576,6 +2577,9 @@ class ResponseBatchEvaluator:
         self.plan = plan
         self.execution_mode = mode
         self.enable_edge_pruning = bool(enable_edge_pruning)
+        self.enable_adaptive_prelookup = bool(
+            enable_adaptive_prelookup
+        )
         self.compute_groups = tuple(
             group
             for group in plan.compute_groups
@@ -2622,6 +2626,9 @@ class ResponseBatchEvaluator:
         )
         self._telemetry: dict[str, object] = {
             "response_execution_mode": mode,
+            "response_adaptive_prelookup_enabled": (
+                self.enable_adaptive_prelookup
+            ),
             "response_code": context.code,
             "response_date": context.date,
             "response_current_output": "",
@@ -4609,7 +4616,8 @@ class ResponseBatchEvaluator:
             )
             lookup_needed |= nonzero_action & (upper_bound >= existing)
         if (
-            self.enable_edge_pruning
+            self.enable_adaptive_prelookup
+            and self.enable_edge_pruning
             and edge_count >= 128
             and np.any(lookup_needed)
         ):
