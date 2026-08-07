@@ -108,6 +108,30 @@ BOUNDED_GROUP_COLUMNS = (
 )
 
 
+def _pair_source_num_rows(
+    source: pd.DataFrame | ScoredPairArrays,
+) -> int:
+    return (
+        source.num_rows
+        if isinstance(source, ScoredPairArrays)
+        else int(len(source))
+    )
+
+
+def _pair_source_array(
+    source: pd.DataFrame | ScoredPairArrays,
+    column: str,
+    *,
+    dtype: object | None = None,
+) -> np.ndarray:
+    values = (
+        source.array(column)
+        if isinstance(source, ScoredPairArrays)
+        else source[column].to_numpy(copy=False)
+    )
+    return np.asarray(values, dtype=dtype)
+
+
 @dataclass(frozen=True, order=True)
 class PairScoreSignature:
     sequence: str
@@ -710,8 +734,10 @@ class _BoundedGroupReducer:
             (6, len(context.lifecycle), self.maximum), dtype=np.float64
         )
 
-    def consume(self, frame: pd.DataFrame) -> None:
-        if frame.empty:
+    def consume(
+        self, frame: pd.DataFrame | ScoredPairArrays
+    ) -> None:
+        if not _pair_source_num_rows(frame):
             return
         missing = sorted(set(BOUNDED_GROUP_COLUMNS) - set(frame.columns))
         if missing:
@@ -720,26 +746,39 @@ class _BoundedGroupReducer:
             )
         ordinals = np.arange(
             self._next_ordinal,
-            self._next_ordinal + len(frame),
+            self._next_ordinal + _pair_source_num_rows(frame),
             dtype=np.int64,
         )
-        self._next_ordinal += len(frame)
+        self._next_ordinal += _pair_source_num_rows(frame)
         if self._context is not None and _bounded_state_update is not None:
             integer_rows = np.vstack(
                 (
-                    frame["cancel_order_id"].to_numpy(dtype=np.int64),
-                    frame["cancel_seq"].to_numpy(dtype=np.int64),
-                    pd.to_datetime(frame["cancel_ts"], errors="raise")
-                    .astype("int64")
-                    .to_numpy(dtype=np.int64),
-                    frame["replacement_order_id"].to_numpy(dtype=np.int64),
-                    frame["replacement_submit_seq"].to_numpy(dtype=np.int64),
+                    _pair_source_array(
+                        frame, "cancel_order_id", dtype=np.int64
+                    ),
+                    _pair_source_array(
+                        frame, "cancel_seq", dtype=np.int64
+                    ),
+                    pd.to_datetime(
+                        _pair_source_array(frame, "cancel_ts"),
+                        errors="raise",
+                    ).astype("int64").to_numpy(dtype=np.int64),
+                    _pair_source_array(
+                        frame, "replacement_order_id", dtype=np.int64
+                    ),
+                    _pair_source_array(
+                        frame,
+                        "replacement_submit_seq",
+                        dtype=np.int64,
+                    ),
                     ordinals,
                 )
             )
             float_rows = np.vstack(
                 tuple(
-                    frame[column].to_numpy(dtype=np.float64)
+                    _pair_source_array(
+                        frame, column, dtype=np.float64
+                    )
                     for column in (
                         "cancel_event_qty",
                         "replacement_submit_qty",
@@ -783,6 +822,13 @@ class _BoundedGroupReducer:
             self._split_frame = None
             self._merge_frame = None
             return
+        if isinstance(frame, ScoredPairArrays):
+            frame = pd.DataFrame(
+                {
+                    column: frame.array(column)
+                    for column in BOUNDED_GROUP_COLUMNS
+                }
+            )
         with_ordinal = frame.loc[:, BOUNDED_GROUP_COLUMNS].copy()
         with_ordinal[self._ORDINAL_COLUMN] = ordinals
         self._split_frame = self._update(
@@ -1060,16 +1106,16 @@ class _BurstReducer:
                 left_values.setdefault(key, value)
         return keep
 
-    def consume(self, frame: pd.DataFrame) -> None:
+    def consume(
+        self, frame: pd.DataFrame | ScoredPairArrays
+    ) -> None:
         horizon_multiplier = (-math.log(0.01)) ** (1.0 / self.spec.signature.p)
-        delta_time = pd.to_numeric(
-            frame["abs_delta_t_seconds"],
-            errors="coerce",
-        ).to_numpy(dtype=np.float64, copy=False)
-        delta_events = pd.to_numeric(
-            frame["abs_delta_event_count"],
-            errors="coerce",
-        ).to_numpy(dtype=np.float64, copy=False)
+        delta_time = _pair_source_array(
+            frame, "abs_delta_t_seconds", dtype=np.float64
+        )
+        delta_events = _pair_source_array(
+            frame, "abs_delta_event_count", dtype=np.float64
+        )
         positions = np.flatnonzero(
             (delta_time <= self.spec.signature.theta_wall_seconds * horizon_multiplier)
             & (
@@ -1079,35 +1125,28 @@ class _BurstReducer:
         )
         if not len(positions):
             return
-        cancel_ids = frame["cancel_order_id"].to_numpy(
-            dtype=np.int64,
-            copy=False,
+        cancel_ids = _pair_source_array(
+            frame, "cancel_order_id", dtype=np.int64
         )
-        cancel_sequences = frame["cancel_seq"].to_numpy(
-            dtype=np.int64,
-            copy=False,
+        cancel_sequences = _pair_source_array(
+            frame, "cancel_seq", dtype=np.int64
         )
-        replacement_ids = frame["replacement_order_id"].to_numpy(
-            dtype=np.int64,
-            copy=False,
+        replacement_ids = _pair_source_array(
+            frame, "replacement_order_id", dtype=np.int64
         )
-        time_similarity = frame["time_similarity"].to_numpy(
-            dtype=np.float64,
-            copy=False,
+        time_similarity = _pair_source_array(
+            frame, "time_similarity", dtype=np.float64
         )
-        price_similarity = frame["price_similarity"].to_numpy(
-            dtype=np.float64,
-            copy=False,
+        price_similarity = _pair_source_array(
+            frame, "price_similarity", dtype=np.float64
         )
-        cancel_quantities = frame["cancel_event_qty"].to_numpy(
-            dtype=np.float64,
-            copy=False,
+        cancel_quantities = _pair_source_array(
+            frame, "cancel_event_qty", dtype=np.float64
         )
-        replacement_quantities = frame["replacement_submit_qty"].to_numpy(
-            dtype=np.float64,
-            copy=False,
+        replacement_quantities = _pair_source_array(
+            frame, "replacement_submit_qty", dtype=np.float64
         )
-        cancel_timestamps = frame["cancel_ts"].to_numpy(copy=False)
+        cancel_timestamps = _pair_source_array(frame, "cancel_ts")
         cancel_nodes = self.cancel_nodes
         replacement_nodes = self.replacement_nodes
         states = self.states
@@ -1403,13 +1442,15 @@ class _ArrayBurstReducer:
         self.member_first_seen[node] = edge_number
         return node
 
-    def consume(self, frame: pd.DataFrame) -> None:
+    def consume(
+        self, frame: pd.DataFrame | ScoredPairArrays
+    ) -> None:
         horizon_multiplier = (-math.log(0.01)) ** (1.0 / self.spec.signature.p)
-        delta_time = frame["abs_delta_t_seconds"].to_numpy(
-            dtype=np.float64, copy=False
+        delta_time = _pair_source_array(
+            frame, "abs_delta_t_seconds", dtype=np.float64
         )
-        delta_events = frame["abs_delta_event_count"].to_numpy(
-            dtype=np.float64, copy=False
+        delta_events = _pair_source_array(
+            frame, "abs_delta_event_count", dtype=np.float64
         )
         positions = np.flatnonzero(
             (delta_time <= self.spec.signature.theta_wall_seconds * horizon_multiplier)
@@ -1417,29 +1458,29 @@ class _ArrayBurstReducer:
         )
         if not len(positions):
             return
-        cancel_ids = frame["cancel_order_id"].to_numpy(
-            dtype=np.int64, copy=False
+        cancel_ids = _pair_source_array(
+            frame, "cancel_order_id", dtype=np.int64
         )[positions]
-        cancel_sequences = frame["cancel_seq"].to_numpy(
-            dtype=np.int64, copy=False
+        cancel_sequences = _pair_source_array(
+            frame, "cancel_seq", dtype=np.int64
         )[positions]
-        replacement_ids = frame["replacement_order_id"].to_numpy(
-            dtype=np.int64, copy=False
+        replacement_ids = _pair_source_array(
+            frame, "replacement_order_id", dtype=np.int64
         )[positions]
-        time_similarity = frame["time_similarity"].to_numpy(
-            dtype=np.float64, copy=False
+        time_similarity = _pair_source_array(
+            frame, "time_similarity", dtype=np.float64
         )[positions]
-        price_similarity = frame["price_similarity"].to_numpy(
-            dtype=np.float64, copy=False
+        price_similarity = _pair_source_array(
+            frame, "price_similarity", dtype=np.float64
         )[positions]
-        cancel_quantities = frame["cancel_event_qty"].to_numpy(
-            dtype=np.float64, copy=False
+        cancel_quantities = _pair_source_array(
+            frame, "cancel_event_qty", dtype=np.float64
         )[positions]
-        replacement_quantities = frame["replacement_submit_qty"].to_numpy(
-            dtype=np.float64, copy=False
+        replacement_quantities = _pair_source_array(
+            frame, "replacement_submit_qty", dtype=np.float64
         )[positions]
-        cancel_timestamps = frame["cancel_ts"].to_numpy(
-            dtype="datetime64[ns]", copy=False
+        cancel_timestamps = _pair_source_array(
+            frame, "cancel_ts", dtype="datetime64[ns]"
         ).astype(np.int64, copy=False)[positions]
         edge_numbers = self.edge_number + np.arange(len(positions), dtype=np.int64)
 
@@ -1957,13 +1998,7 @@ class PairReducerSink:
             self._signature_metrics[signature]["derive_seconds"] += (
                 time.perf_counter() - started
             )
-        frame_signatures = {
-            spec.signature
-            for spec in (
-                *self.plan.group_specs,
-                *self.plan.burst_specs,
-            )
-        }
+        frame_signatures: set[PairScoreSignature] = set()
         frame_signatures.update(
             signature
             for signature, reducer in self.locals.items()
@@ -2082,13 +2117,13 @@ class PairReducerSink:
             )
         for spec, reducer in self.groups.items():
             started = time.perf_counter()
-            reducer.consume(scored_by_signature[spec.signature])
+            reducer.consume(scored_arrays_by_signature[spec.signature])
             self._signature_metrics[spec.signature]["group_seconds"] += (
                 time.perf_counter() - started
             )
         for spec, reducer in self.bursts.items():
             started = time.perf_counter()
-            reducer.consume(scored_by_signature[spec.signature])
+            reducer.consume(scored_arrays_by_signature[spec.signature])
             self._signature_metrics[spec.signature]["burst_seconds"] += (
                 time.perf_counter() - started
             )
