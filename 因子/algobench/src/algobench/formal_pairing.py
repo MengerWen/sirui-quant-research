@@ -2794,7 +2794,23 @@ def _candidate_record_batch(
     candidate_gate_config: CandidateGateConfig,
     quote_tick_metadata: QuoteTickMetadata,
     indices_prefiltered: bool = False,
+    projected_columns: Sequence[str] | None = None,
 ) -> _CandidateBatchResult:
+    output_columns = (
+        tuple(PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
+        if projected_columns is None
+        else tuple(dict.fromkeys(str(value) for value in projected_columns))
+    )
+    unknown_output_columns = sorted(
+        set(output_columns) - set(PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
+    )
+    if unknown_output_columns:
+        raise ValueError(
+            "pair candidate projection contains unknown columns: "
+            f"{unknown_output_columns}"
+        )
+    if not output_columns:
+        raise ValueError("pair candidate projection must not be empty")
     cancel_index = np.asarray(cancel_positions, dtype=np.int64)
     replacement = np.asarray(replacement_positions, dtype=np.int64)
     if cancel_index.shape != replacement.shape:
@@ -3077,11 +3093,6 @@ def _candidate_record_batch(
     directed[~valid_prices] = np.nan
     side = np.where(orders.side_code[old] == 1, "B", "S")
     sequence_mode = np.where(cancel_first, "cancel_first", "replace_first")
-    ord_type_labels = np.asarray(("", "L", "M", "U"), dtype=object)
-    cancel_ord_type = ord_type_labels[orders.ord_type_code[old]]
-    replacement_ord_type = ord_type_labels[
-        orders.ord_type_code[replacement]
-    ]
     replacement_best_opponent = np.where(
         orders.side_code[replacement] == 1,
         orders.pre_best_ask_tick[replacement],
@@ -3090,10 +3101,6 @@ def _candidate_record_batch(
     replacement_effective_price = orders.effective_price_tick_pre[
         replacement
     ].astype(np.float64, copy=False)
-    candidate_gate_hash = np.repeat(
-        candidate_gate_config.config_hash,
-        len(cancel_index),
-    )
     fixed_policy = (
         candidate_gate_config.quantity_gate_fraction
         == FIXED_CANDIDATE_POLICY.quantity_gate_fraction
@@ -3110,103 +3117,92 @@ def _candidate_record_batch(
         else candidate_gate_config.config_hash
     )
 
+    ord_type_labels = np.asarray(("", "L", "M", "U"), dtype=object)
+    constant_true = lambda: np.ones(len(cancel_index), dtype=bool)
+    factories: Mapping[str, Callable[[], np.ndarray]] = {
+        "channel_no": lambda: orders.channel_no[old],
+        "cancel_order_id": lambda: orders.order_id[old],
+        "cancel_seq": lambda: cancels.cancel_seq[cancel_index],
+        "cancel_ts": lambda: cancels.cancel_ts_ns[cancel_index].astype(
+            "datetime64[ns]"
+        ),
+        "replacement_order_id": lambda: orders.order_id[replacement],
+        "replacement_submit_seq": lambda: orders.submit_seq[replacement],
+        "replacement_submit_ts": lambda: orders.submit_ts_ns[
+            replacement
+        ].astype("datetime64[ns]"),
+        "side": lambda: side,
+        "sequence_mode": lambda: sequence_mode,
+        "cancel_event_qty": lambda: cancels.cancel_event_qty[cancel_index],
+        "cancel_remaining_before": lambda: cancels.remaining_before[
+            cancel_index
+        ],
+        "replacement_submit_qty": lambda: orders.submit_qty[replacement],
+        "old_price_tick": lambda: old_price,
+        "directed_price_change_ticks": lambda: directed,
+        "cancel_spread_ticks_pre": lambda: normalised_cancel_spreads,
+        "cancel_ord_type": lambda: ord_type_labels[orders.ord_type_code[old]],
+        "replacement_ord_type": lambda: ord_type_labels[
+            orders.ord_type_code[replacement]
+        ],
+        "replacement_best_opponent_tick_pre": lambda: replacement_best_opponent,
+        "replacement_effective_price_tick_pre": lambda: replacement_effective_price,
+        "qty_gate_distance_fraction": lambda: qty_gate_distance,
+        "qty_log_distance_best": lambda: qty_log_distance,
+        "qty_reference_selected": lambda: qty_reference,
+        "price_gate_lane": lambda: price_gate_lane,
+        "price_gate_distance_ticks": lambda: price_gate_distance,
+        "replacement_marketability": lambda: replacement_marketability,
+        "candidate_gate_config_hash": lambda: np.repeat(
+            candidate_gate_config.config_hash, len(cancel_index)
+        ),
+        "candidate_policy_schema_version": lambda: np.repeat(
+            candidate_policy_schema_version, len(cancel_index)
+        ),
+        "candidate_policy_hash": lambda: np.repeat(
+            candidate_policy_hash, len(cancel_index)
+        ),
+        "quantity_gate_fraction": lambda: np.repeat(
+            candidate_gate_config.quantity_gate_fraction, len(cancel_index)
+        ),
+        "quantity_distance_fraction": lambda: qty_gate_distance,
+        "quantity_selected_source": lambda: qty_reference,
+        "ordinary_price_distance_ticks": lambda: price_gate_distance,
+        "bbo_distance_ticks": lambda: bbo_distance,
+        "special_marketability_tick_gap": lambda: special_marketability_tick_gap,
+        "price_hard_gate_applied": lambda: np.repeat(
+            candidate_gate_config.limit_price_gate_ticks is not None,
+            len(cancel_index),
+        ),
+        "quote_tick_rule_hash": lambda: np.repeat(
+            quote_tick_metadata.source_sha256, len(cancel_index)
+        ),
+        "candidate_accepted_before_overlap": constant_true,
+        "overlap_accepted": constant_true,
+    }
+    output_schema = pa.schema(
+        [PAIR_CANDIDATE_ARROW_SCHEMA_V5.field(name) for name in output_columns]
+    )
+    nullable_from_pandas = {
+        "replacement_best_opponent_tick_pre",
+        "replacement_effective_price_tick_pre",
+        "price_gate_distance_ticks",
+        "replacement_marketability",
+        "ordinary_price_distance_ticks",
+        "bbo_distance_ticks",
+        "special_marketability_tick_gap",
+    }
     arrays = [
-        pa.array(orders.channel_no[old], type=pa.int64()),
-        pa.array(orders.order_id[old], type=pa.int64()),
-        pa.array(cancels.cancel_seq[cancel_index], type=pa.int64()),
         pa.array(
-            cancels.cancel_ts_ns[cancel_index].astype("datetime64[ns]"),
-            type=pa.timestamp("ns"),
-        ),
-        pa.array(orders.order_id[replacement], type=pa.int64()),
-        pa.array(orders.submit_seq[replacement], type=pa.int64()),
-        pa.array(
-            orders.submit_ts_ns[replacement].astype("datetime64[ns]"),
-            type=pa.timestamp("ns"),
-        ),
-        pa.array(side, type=pa.string()),
-        pa.array(sequence_mode, type=pa.string()),
-        pa.array(cancels.cancel_event_qty[cancel_index], type=pa.float64()),
-        pa.array(cancels.remaining_before[cancel_index], type=pa.float64()),
-        pa.array(orders.submit_qty[replacement], type=pa.float64()),
-        pa.array(old_price, type=pa.float64()),
-        pa.array(directed, type=pa.float64()),
-        pa.array(normalised_cancel_spreads, type=pa.float64()),
-        pa.array(cancel_ord_type, type=pa.string()),
-        pa.array(replacement_ord_type, type=pa.string()),
-        pa.array(
-            replacement_best_opponent,
-            type=pa.float64(),
-            from_pandas=True,
-        ),
-        pa.array(
-            replacement_effective_price,
-            type=pa.float64(),
-            from_pandas=True,
-        ),
-        pa.array(qty_gate_distance, type=pa.float64()),
-        pa.array(qty_log_distance, type=pa.float64()),
-        pa.array(qty_reference, type=pa.string()),
-        pa.array(price_gate_lane, type=pa.string()),
-        pa.array(
-            price_gate_distance,
-            type=pa.float64(),
-            from_pandas=True,
-        ),
-        pa.array(
-            replacement_marketability,
-            type=pa.float64(),
-            from_pandas=True,
-        ),
-        pa.array(candidate_gate_hash, type=pa.string()),
-        pa.array(
-            np.repeat(candidate_policy_schema_version, len(cancel_index)),
-            type=pa.string(),
-        ),
-        pa.array(
-            np.repeat(candidate_policy_hash, len(cancel_index)),
-            type=pa.string(),
-        ),
-        pa.array(
-            np.repeat(
-                candidate_gate_config.quantity_gate_fraction,
-                len(cancel_index),
-            ),
-            type=pa.float64(),
-        ),
-        pa.array(qty_gate_distance, type=pa.float64()),
-        pa.array(qty_reference, type=pa.string()),
-        pa.array(
-            price_gate_distance,
-            type=pa.float64(),
-            from_pandas=True,
-        ),
-        pa.array(bbo_distance, type=pa.float64(), from_pandas=True),
-        pa.array(
-            special_marketability_tick_gap,
-            type=pa.float64(),
-            from_pandas=True,
-        ),
-        pa.array(
-            np.repeat(
-                candidate_gate_config.limit_price_gate_ticks is not None,
-                len(cancel_index),
-            ),
-            type=pa.bool_(),
-        ),
-        pa.array(
-            np.repeat(
-                quote_tick_metadata.source_sha256,
-                len(cancel_index),
-            ),
-            type=pa.string(),
-        ),
-        pa.array(np.ones(len(cancel_index), dtype=bool), type=pa.bool_()),
-        pa.array(np.ones(len(cancel_index), dtype=bool), type=pa.bool_()),
+            factories[name](),
+            type=output_schema.field(name).type,
+            from_pandas=(name in nullable_from_pandas),
+        )
+        for name in output_columns
     ]
     batch = pa.RecordBatch.from_arrays(
         [_record_batch_array(value) for value in arrays],
-        schema=PAIR_CANDIDATE_ARROW_SCHEMA_V5,
+        schema=output_schema,
     )
     return _CandidateBatchResult(
         batch=batch,

@@ -993,6 +993,7 @@ def produce_pair_candidate_stream(
                     candidate_gate_config=gate_config,
                     quote_tick_metadata=quote_metadata,
                     indices_prefiltered=True,
+                    projected_columns=stream_columns,
                 )
                 _merge_price_tick_accumulator(
                     price_tick_telemetry,
@@ -1036,11 +1037,6 @@ def produce_pair_candidate_stream(
                         raise ValueError(
                             "pair candidate construction produced duplicate edge keys"
                         )
-                if stream_columns != tuple(
-                    pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names
-                ):
-                    batch = batch.select(stream_columns)
-                    candidate = replace(candidate, batch=batch)
                 dispatch_seconds += dispatcher.consume(batch)
                 candidate_row_count += batch.num_rows
                 batch_count += 1
