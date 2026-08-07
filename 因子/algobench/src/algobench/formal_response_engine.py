@@ -137,65 +137,6 @@ def _ordered_group_local_best_offsets_impl(
     return winners
 
 
-def _sorted_int_positions_impl(
-    key_values: np.ndarray,
-    queries: np.ndarray,
-) -> np.ndarray:
-    """Map integer runs to sorted-key positions without edge-sized helpers."""
-
-    result = np.empty(len(queries), dtype=np.int64)
-    previous_query = np.int64(0)
-    previous_result = np.int64(-1)
-    for position in range(len(queries)):
-        query = queries[position]
-        if position and query == previous_query:
-            result[position] = previous_result
-            continue
-        left = 0
-        right = len(key_values)
-        while left < right:
-            middle = (left + right) // 2
-            if key_values[middle] < query:
-                left = middle + 1
-            else:
-                right = middle
-        match = (
-            np.int64(left)
-            if left < len(key_values) and key_values[left] == query
-            else np.int64(-1)
-        )
-        result[position] = match
-        previous_query = query
-        previous_result = match
-    return result
-
-
-def _batch_trigger_excluded_impl(
-    selected_positions: np.ndarray,
-    cancel_ids: np.ndarray,
-    replacement_ids: np.ndarray,
-    trigger_offsets: np.ndarray,
-    trigger_order_ids: np.ndarray,
-) -> np.ndarray:
-    """Check ragged trigger exclusions in one compiled edge pass."""
-
-    excluded = np.zeros(len(selected_positions), dtype=np.bool_)
-    for edge_position in range(len(selected_positions)):
-        selected = selected_positions[edge_position]
-        if selected < 0:
-            continue
-        start = trigger_offsets[selected]
-        end = trigger_offsets[selected + 1]
-        cancel_id = cancel_ids[edge_position]
-        replacement_id = replacement_ids[edge_position]
-        for trigger_position in range(start, end):
-            trigger_id = trigger_order_ids[trigger_position]
-            if trigger_id == cancel_id or trigger_id == replacement_id:
-                excluded[edge_position] = True
-                break
-    return excluded
-
-
 def _time_weighted_range_winners_impl(
     weighted: np.ndarray,
     sparse_levels: np.ndarray,
@@ -561,12 +502,6 @@ if njit is not None:
     _ordered_group_local_best_offsets_numba = njit(cache=True)(
         _ordered_group_local_best_offsets_impl
     )
-    _sorted_int_positions_numba = njit(cache=True)(
-        _sorted_int_positions_impl
-    )
-    _batch_trigger_excluded_numba = njit(cache=True)(
-        _batch_trigger_excluded_impl
-    )
     _time_weighted_range_winners_numba = njit(cache=True)(
         _time_weighted_range_winners_impl
     )
@@ -591,8 +526,6 @@ if njit is not None:
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
     _ordered_group_local_best_offsets_numba = None
-    _sorted_int_positions_numba = None
-    _batch_trigger_excluded_numba = None
     _time_weighted_range_winners_numba = None
     _strongest_before_sorted_numba = None
     _time_weighted_excluding_winners_numba = None
@@ -2007,11 +1940,6 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
         flat_queries = queries.reshape(-1)
         if not len(flat_queries):
             return np.empty(queries.shape, dtype=np.int64)
-        if _sorted_int_positions_numba is not None:
-            return _sorted_int_positions_numba(
-                self.key_values,
-                flat_queries,
-            ).reshape(queries.shape)
         run_start = np.empty(len(flat_queries), dtype=bool)
         run_start[0] = True
         if len(flat_queries) > 1:
@@ -3256,15 +3184,6 @@ class ResponseBatchEvaluator:
             column: position
             for position, column in enumerate(index.rule_columns)
         }
-        self._dense_rule_strengths = {
-            column: (
-                storage.dense
-                if storage.dense is not None
-                else _readonly(storage.to_dense())
-            )
-            for column, storage in context.response.strengths.items()
-            if column in self._index_rule_positions
-        }
         (
             self._time_weighted_node_maxima,
             self._time_weighted_node_argmax,
@@ -3441,13 +3360,6 @@ class ResponseBatchEvaluator:
                         else storage.sparse_values.nbytes
                     )
                     for storage in context.response.strengths.values()
-                )
-            ),
-            "response_batch_dense_strength_bytes": int(
-                sum(
-                    values.nbytes
-                    for column, values in self._dense_rule_strengths.items()
-                    if context.response.strengths[column].dense is None
                 )
             ),
         }
@@ -4119,19 +4031,11 @@ class ResponseBatchEvaluator:
             raise ValueError(
                 "response trigger exclusion arrays have different shapes"
             )
-        response = self.context.response
-        if _batch_trigger_excluded_numba is not None:
-            return _batch_trigger_excluded_numba(
-                selected,
-                cancel,
-                replacement,
-                response.trigger_offsets,
-                response.trigger_order_ids,
-            )
         excluded = np.zeros(selected.shape, dtype=bool)
         available = selected >= 0
         if not np.any(available):
             return excluded
+        response = self.context.response
         edge_positions = np.flatnonzero(available)
         selected_available = selected[available]
         starts = response.trigger_offsets[selected_available]
@@ -4377,15 +4281,17 @@ class ResponseBatchEvaluator:
                         response.kernel_boundary_end_ts_ns
                     ),
                 )
-                column = response.block_index.rule_columns[rule_position]
+                column = response.block_index.rule_columns[
+                    rule_position
+                ]
                 strength_positions = (
                     side_positions[representative_edges].astype(np.int64)
                     * response.event_count
                     + representative_winners
                 )
-                strengths = self._dense_rule_strengths[column][
+                strengths = response.strengths[column].take(
                     strength_positions
-                ]
+                )
                 run_scores = np.multiply(strengths, time_scores)
                 run_inverse = np.cumsum(run_start, dtype=np.int64) - 1
                 raw_scores[edge_positions] = run_scores[run_inverse]
@@ -5614,11 +5520,6 @@ class ResponseBatchEvaluator:
                 for positions in (
                     self._trigger_event_positions_by_order.values()
                 )
-            )
-            + sum(
-                values.nbytes
-                for column, values in self._dense_rule_strengths.items()
-                if self.context.response.strengths[column].dense is None
             )
             + (
                 0
