@@ -246,6 +246,98 @@ def _time_weighted_excluding_winners_impl(
     return winners
 
 
+def _response_group_scores_impl(
+    raw_scores_0: np.ndarray,
+    shock_sequences_0: np.ndarray,
+    winners_0: np.ndarray,
+    consistencies_0: np.ndarray,
+    kind_code_0: int,
+    raw_scores_1: np.ndarray,
+    shock_sequences_1: np.ndarray,
+    winners_1: np.ndarray,
+    consistencies_1: np.ndarray,
+    kind_code_1: int,
+    rule_count: int,
+    no_shock_code: int,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+]:
+    """Fuse one/two-rule response selection without edge-sized temporaries."""
+
+    count = len(raw_scores_0)
+    zero_action = np.empty(count, dtype=np.bool_)
+    upper_bound = np.empty(count, dtype=np.float64)
+    group_scores = np.empty(count, dtype=np.float64)
+    group_sequences = np.empty(count, dtype=np.int64)
+    group_kinds = np.empty(count, dtype=np.int32)
+    use_second = int(rule_count) == 2
+    for position in range(count):
+        consistency_0 = consistencies_0[position]
+        consistency_1 = consistencies_1[position] if use_second else 0.0
+        zero_action[position] = (
+            consistency_0 == 0.0 and consistency_1 == 0.0
+        )
+        upper_bound[position] = (
+            consistency_1
+            if use_second and consistency_1 > consistency_0
+            else consistency_0
+        )
+        best_score = -math.inf
+        best_sequence = np.int64(-1)
+        best_kind = np.int32(-1)
+        if winners_0[position] >= 0 and consistency_0 != 0.0:
+            score = raw_scores_0[position] * consistency_0
+            if score < 0.0:
+                score = 0.0
+            elif score > 1.0:
+                score = 1.0
+            best_score = score
+            best_sequence = shock_sequences_0[position]
+            best_kind = np.int32(kind_code_0)
+        if (
+            use_second
+            and winners_1[position] >= 0
+            and consistency_1 != 0.0
+        ):
+            score = raw_scores_1[position] * consistency_1
+            if score < 0.0:
+                score = 0.0
+            elif score > 1.0:
+                score = 1.0
+            sequence = shock_sequences_1[position]
+            kind = np.int32(kind_code_1)
+            if score > best_score or (
+                score == best_score
+                and (
+                    sequence > best_sequence
+                    or (
+                        sequence == best_sequence
+                        and kind > best_kind
+                    )
+                )
+            ):
+                best_score = score
+                best_sequence = sequence
+                best_kind = kind
+        if best_score == -math.inf:
+            best_score = 0.0
+            best_kind = np.int32(no_shock_code)
+        group_scores[position] = best_score
+        group_sequences[position] = best_sequence
+        group_kinds[position] = best_kind
+    return (
+        zero_action,
+        upper_bound,
+        group_scores,
+        group_sequences,
+        group_kinds,
+    )
+
+
 if njit is not None:
     _ordered_prior_local_best_scores_numba = njit(cache=True)(
         _ordered_prior_local_best_scores_impl
@@ -259,11 +351,15 @@ if njit is not None:
     _time_weighted_excluding_winners_numba = njit(cache=True)(
         _time_weighted_excluding_winners_impl
     )
+    _response_group_scores_numba = njit(cache=True)(
+        _response_group_scores_impl
+    )
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
     _time_weighted_range_winners_numba = None
     _strongest_before_sorted_numba = None
     _time_weighted_excluding_winners_numba = None
+    _response_group_scores_numba = None
 
 
 @dataclass(frozen=True, order=True)
@@ -4380,57 +4476,112 @@ class ResponseBatchEvaluator:
         for group_position in group_positions:
             group = self.compute_groups[group_position]
             consistency_arrays = batch_consistencies[group_position]
-            zero_action = np.logical_and.reduce(
-                tuple(values == 0.0 for values in consistency_arrays)
-            )
-            upper_bound = np.maximum.reduce(consistency_arrays)
-            group_scores = np.full(
-                edge_count, -math.inf, dtype=np.float64
-            )
-            group_sequences = np.full(
-                edge_count, -1, dtype=np.int64
-            )
-            group_kinds = np.full(edge_count, -1, dtype=np.int32)
-            for rule, consistencies in zip(
-                group.rule_specs,
-                consistency_arrays,
-                strict=True,
+            compiled_group = None
+            if (
+                _response_group_scores_numba is not None
+                and 1 <= len(group.rule_specs) <= 2
             ):
-                rule_position = self._index_rule_positions[
-                    rule.strength_column
+                first_rule = group.rule_specs[0]
+                first_position = self._index_rule_positions[
+                    first_rule.strength_column
                 ]
-                raw_scores, shock_sequences, winners = rule_lookup[
-                    (group.kernel_signature, rule_position)
+                first_lookup = rule_lookup[
+                    (group.kernel_signature, first_position)
                 ]
-                rule_scores = np.minimum(
-                    np.maximum(
-                        np.multiply(raw_scores, consistencies),
-                        0.0,
-                    ),
-                    1.0,
+                if len(group.rule_specs) == 2:
+                    second_rule = group.rule_specs[1]
+                    second_position = self._index_rule_positions[
+                        second_rule.strength_column
+                    ]
+                    second_lookup = rule_lookup[
+                        (group.kernel_signature, second_position)
+                    ]
+                    second_consistencies = consistency_arrays[1]
+                    second_kind = self._source_codes[
+                        second_rule.response_kind
+                    ]
+                else:
+                    second_lookup = first_lookup
+                    second_consistencies = consistency_arrays[0]
+                    second_kind = self._source_codes[
+                        first_rule.response_kind
+                    ]
+                compiled_group = _response_group_scores_numba(
+                    first_lookup[0],
+                    first_lookup[1],
+                    first_lookup[2],
+                    consistency_arrays[0],
+                    self._source_codes[first_rule.response_kind],
+                    second_lookup[0],
+                    second_lookup[1],
+                    second_lookup[2],
+                    second_consistencies,
+                    second_kind,
+                    len(group.rule_specs),
+                    self._source_codes["no_shock"],
                 )
-                kind_code = self._source_codes[rule.response_kind]
-                valid = (winners >= 0) & (consistencies != 0.0)
-                better = valid & (
-                    (rule_scores > group_scores)
-                    | (
-                        (rule_scores == group_scores)
-                        & (
-                            (shock_sequences > group_sequences)
-                            | (
-                                (shock_sequences == group_sequences)
-                                & (kind_code > group_kinds)
+            if compiled_group is not None:
+                (
+                    zero_action,
+                    upper_bound,
+                    group_scores,
+                    group_sequences,
+                    group_kinds,
+                ) = compiled_group
+            else:
+                zero_action = np.logical_and.reduce(
+                    tuple(values == 0.0 for values in consistency_arrays)
+                )
+                upper_bound = np.maximum.reduce(consistency_arrays)
+                group_scores = np.full(
+                    edge_count, -math.inf, dtype=np.float64
+                )
+                group_sequences = np.full(
+                    edge_count, -1, dtype=np.int64
+                )
+                group_kinds = np.full(edge_count, -1, dtype=np.int32)
+                for rule, consistencies in zip(
+                    group.rule_specs,
+                    consistency_arrays,
+                    strict=True,
+                ):
+                    rule_position = self._index_rule_positions[
+                        rule.strength_column
+                    ]
+                    raw_scores, shock_sequences, winners = rule_lookup[
+                        (group.kernel_signature, rule_position)
+                    ]
+                    rule_scores = np.minimum(
+                        np.maximum(
+                            np.multiply(raw_scores, consistencies),
+                            0.0,
+                        ),
+                        1.0,
+                    )
+                    kind_code = self._source_codes[rule.response_kind]
+                    valid = (winners >= 0) & (consistencies != 0.0)
+                    better = valid & (
+                        (rule_scores > group_scores)
+                        | (
+                            (rule_scores == group_scores)
+                            & (
+                                (shock_sequences > group_sequences)
+                                | (
+                                    (shock_sequences == group_sequences)
+                                    & (kind_code > group_kinds)
+                                )
                             )
                         )
                     )
-                )
-                group_scores[better] = rule_scores[better]
-                group_sequences[better] = shock_sequences[better]
-                group_kinds[better] = kind_code
+                    group_scores[better] = rule_scores[better]
+                    group_sequences[better] = shock_sequences[better]
+                    group_kinds[better] = kind_code
 
-            no_shock = group_scores == -math.inf
-            group_scores[no_shock] = 0.0
-            group_kinds[no_shock] = self._source_codes["no_shock"]
+                no_shock = group_scores == -math.inf
+                group_scores[no_shock] = 0.0
+                group_kinds[no_shock] = self._source_codes[
+                    "no_shock"
+                ]
             unavailable = ~available
             selected[group_position, unavailable] = True
             zero_available = available & zero_action
