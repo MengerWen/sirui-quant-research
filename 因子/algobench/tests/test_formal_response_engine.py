@@ -595,7 +595,7 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
         == repeated_edge_count
     )
     assert adaptive.telemetry()["response_adaptive_pilot_batches"] == 1
-    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 4
+    assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 16
     assert adaptive.telemetry()[
         "response_adaptive_ordered_pilot_batches"
     ] == 0

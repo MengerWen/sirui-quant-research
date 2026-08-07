@@ -3057,7 +3057,7 @@ class ResponseBatchEvaluator:
         enable_edge_pruning: bool = True,
         enable_adaptive_prelookup: bool = False,
         adaptive_prelookup_min_edges: int = 128,
-        adaptive_pilot_edges_per_anchor: int = 4,
+        adaptive_pilot_edges_per_anchor: int = 16,
     ) -> None:
         mode = str(execution_mode).strip().lower()
         if mode not in RESPONSE_EXECUTION_MODES:
