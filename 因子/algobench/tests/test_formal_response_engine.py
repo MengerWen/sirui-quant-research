@@ -33,8 +33,10 @@ from algobench.formal_response_engine import (
     ResponseScoreBatch,
     ScoredPairArrays,
     StrengthColumn,
+    _ordered_prior_local_best_scores_impl,
     _response_time_kernel_hybrid_exact,
     _response_time_kernel_hybrid_exact_array,
+    _time_weighted_range_winners_impl,
     build_pair_stock_context,
     compare_response_batches_exact,
     should_prune_response_output,
@@ -47,6 +49,41 @@ from algobench.formal_scorers import (
     _lifecycle_by_order,
     _response_action_anchor,
 )
+
+
+def test_ordered_prior_local_best_kernel_matches_stream_visibility():
+    actual = _ordered_prior_local_best_scores_impl(
+        np.array([0, 0, 0, 1, 1, 2], dtype=np.int64),
+        np.array([0.2, 0.5, 0.4, 0.1, 0.9, 0.3]),
+        np.array([True, True, False, True, True, True]),
+        np.array([0.3, 0.6, -math.inf]),
+    )
+    np.testing.assert_array_equal(
+        actual,
+        np.array([0.3, 0.3, -math.inf, 0.6, 0.6, -math.inf]),
+    )
+
+
+def test_time_weighted_range_kernel_uses_exact_latest_tie_breaks():
+    weighted = np.zeros((2, 1, 8), dtype=np.float64)
+    weighted[0, 0] = [0.0, 0.2, 0.5, 0.5, 0.1, 0.9, 0.9, 0.0]
+    weighted[1, 0] = [0.1, 0.8, 0.8, 0.0, 0.4, 0.4, 0.3, 0.0]
+    levels = np.full((2, 2, 1, 2), -1, dtype=np.int32)
+    levels[0, 0, 0] = [3, 6]
+    levels[0, 1, 0] = [2, 5]
+    levels[1, 0, 0, 0] = 6
+    levels[1, 1, 0, 0] = 2
+    actual = _time_weighted_range_winners_impl(
+        weighted,
+        levels,
+        np.array([0, 1, 0, 0, 3], dtype=np.int64),
+        np.array([8, 6, 4, 8, 3], dtype=np.int64),
+        np.array([0, 0, 0, 1, 0], dtype=np.int8),
+        0,
+        4,
+        8,
+    )
+    assert actual.tolist() == [6, 5, 3, 2, -1]
 
 
 def _empty_artifacts() -> SharedArtifacts:

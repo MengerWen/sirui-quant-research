@@ -13,6 +13,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
+try:  # Optional locally; installed in the formal server runtime.
+    from numba import njit
+except ImportError:  # pragma: no cover - no-Numba developer environments.
+    njit = None
+
 from .formal_impacts import (
     MARKET_IMPACT_COLUMNS,
     MARKET_IMPACT_SCHEMA_VERSION,
@@ -44,6 +49,129 @@ _IMPACT_COMMON_NUMERIC_COLUMNS = (
 RESPONSE_EVALUATOR_IMPACT = "market_impact_exact_v1"
 RESPONSE_EVALUATOR_QUEUE_LEGACY = "queue_dilution_legacy_v1"
 RESPONSE_EVALUATOR_UNEXPECTED = "unexpected_response_v1"
+
+
+def _ordered_prior_local_best_scores_impl(
+    anchors: np.ndarray,
+    candidate_scores: np.ndarray,
+    eligible: np.ndarray,
+    existing_scores: np.ndarray,
+) -> np.ndarray:
+    """Return exact prior maxima for an anchor-ordered candidate stream."""
+
+    result = np.full(len(anchors), -math.inf, dtype=np.float64)
+    previous_anchor = np.int64(-1)
+    running = -math.inf
+    for position in range(len(anchors)):
+        if not eligible[position]:
+            continue
+        anchor = anchors[position]
+        if anchor != previous_anchor:
+            previous_anchor = anchor
+            running = existing_scores[anchor]
+        result[position] = running
+        value = candidate_scores[position]
+        if value > running:
+            running = value
+    return result
+
+
+def _time_weighted_range_winners_impl(
+    weighted: np.ndarray,
+    sparse_levels: np.ndarray,
+    left: np.ndarray,
+    right: np.ndarray,
+    side_positions: np.ndarray,
+    rule_position: int,
+    block_size: int,
+    event_count: int,
+) -> np.ndarray:
+    """Resolve exact latest-on-tie weighted range winners without temporaries."""
+
+    winners = np.full(len(left), -1, dtype=np.int64)
+    size = int(block_size)
+    events = int(event_count)
+    rule = int(rule_position)
+    for query in range(len(left)):
+        query_left = int(left[query])
+        query_right = int(right[query])
+        side = int(side_positions[query])
+        if query_right <= query_left or side < 0 or side > 1:
+            continue
+        full_left = (query_left + size - 1) // size
+        full_right = query_right // size
+        best_position = -1
+        best_value = -math.inf
+        full_length = full_right - full_left
+        if full_length > 0:
+            power = 0
+            width = 1
+            while (width << 1) <= full_length:
+                width <<= 1
+                power += 1
+            first = int(
+                sparse_levels[power, side, rule, full_left]
+            )
+            second = int(
+                sparse_levels[
+                    power,
+                    side,
+                    rule,
+                    full_right - width,
+                ]
+            )
+            if first >= 0:
+                best_position = first
+                best_value = weighted[side, rule, first]
+            if second >= 0:
+                value = weighted[side, rule, second]
+                if value > best_value or (
+                    value == best_value and second > best_position
+                ):
+                    best_position = second
+                    best_value = value
+
+        first_end = min(
+            query_right,
+            ((query_left + size - 1) // size) * size,
+        )
+        for position in range(query_left, first_end):
+            if position >= events:
+                break
+            value = weighted[side, rule, position]
+            if value > best_value or (
+                value == best_value and position > best_position
+            ):
+                best_position = position
+                best_value = value
+        second_start = max(
+            first_end,
+            (query_right // size) * size,
+        )
+        for position in range(second_start, query_right):
+            if position >= events:
+                break
+            value = weighted[side, rule, position]
+            if value > best_value or (
+                value == best_value and position > best_position
+            ):
+                best_position = position
+                best_value = value
+        if best_value > 0.0:
+            winners[query] = best_position
+    return winners
+
+
+if njit is not None:
+    _ordered_prior_local_best_scores_numba = njit(cache=True)(
+        _ordered_prior_local_best_scores_impl
+    )
+    _time_weighted_range_winners_numba = njit(cache=True)(
+        _time_weighted_range_winners_impl
+    )
+else:  # pragma: no cover - optimized server runtime installs Numba.
+    _ordered_prior_local_best_scores_numba = None
+    _time_weighted_range_winners_numba = None
 
 
 @dataclass(frozen=True, order=True)
@@ -2716,13 +2844,14 @@ class ResponseBatchEvaluator:
             "response_batch_action_profile_seconds": 0.0,
             "response_batch_consistency_seconds": 0.0,
             "response_batch_reduce_seconds": 0.0,
+            "response_prior_ordered_batches": 0,
+            "response_prior_sort_fallbacks": 0,
             "response_time_weighted_batch_sparse_bytes": int(
                 sum(
-                    level.nbytes
+                    levels.nbytes
                     for levels in (
                         self._time_weighted_block_sparse_argmax.values()
                     )
-                    for level in levels
                 )
             ),
             "response_strength_nonzero_count_by_rule": {
@@ -2950,7 +3079,7 @@ class ResponseBatchEvaluator:
 
     def _build_time_weighted_block_sparse_argmax(
         self,
-    ) -> dict[ResponseKernelSignature, tuple[np.ndarray, ...]]:
+    ) -> dict[ResponseKernelSignature, np.ndarray]:
         """Build compact block RMQ tables for vectorized exact range winners."""
 
         response = self.context.response
@@ -2959,26 +3088,37 @@ class ResponseBatchEvaluator:
             return {}
         leaf_capacity = (index.node_count + 1) // 2
         leaf_start = leaf_capacity - 1
-        result: dict[
-            ResponseKernelSignature, tuple[np.ndarray, ...]
-        ] = {}
+        result: dict[ResponseKernelSignature, np.ndarray] = {}
         for kernel, tree_argmax in self._time_weighted_node_argmax.items():
             weighted = self._time_weighted_event_values.get(kernel)
             if weighted is None:
                 continue
-            level = np.asarray(
+            first_level = np.asarray(
                 tree_argmax[
                     :,
                     :,
                     leaf_start : leaf_start + index.block_count,
                 ]
             ).copy()
-            levels = [level]
+            level_count = int(math.floor(math.log2(index.block_count))) + 1
+            levels = np.full(
+                (
+                    level_count,
+                    first_level.shape[0],
+                    first_level.shape[1],
+                    index.block_count,
+                ),
+                -1,
+                dtype=tree_argmax.dtype,
+            )
+            levels[0, :, :, : index.block_count] = first_level
             width = 1
+            power = 1
             while width * 2 <= index.block_count:
-                previous = levels[-1]
-                left = previous[:, :, : -width]
-                right = previous[:, :, width:]
+                previous = levels[power - 1]
+                output_width = index.block_count - (width * 2 - 1)
+                left = previous[:, :, :output_width]
+                right = previous[:, :, width : width + output_width]
                 left_safe = np.maximum(left, 0)
                 right_safe = np.maximum(right, 0)
                 left_values = np.take_along_axis(
@@ -2999,11 +3139,11 @@ class ResponseBatchEvaluator:
                 level = np.where(choose_right, right, left).astype(
                     tree_argmax.dtype, copy=False
                 )
-                level.setflags(write=False)
-                levels.append(level)
+                levels[power, :, :, :output_width] = level
                 width *= 2
-            levels[0].setflags(write=False)
-            result[kernel] = tuple(levels)
+                power += 1
+            levels.setflags(write=False)
+            result[kernel] = levels
         return result
 
     def _build_trigger_event_positions_by_order(
@@ -3035,7 +3175,7 @@ class ResponseBatchEvaluator:
 
         levels = self._time_weighted_block_sparse_argmax.get(kernel)
         weighted_all = self._time_weighted_event_values.get(kernel)
-        if not levels or weighted_all is None:
+        if levels is None or weighted_all is None:
             return None
         index = self.context.response.block_index
         expand: np.ndarray | None = None
@@ -3069,6 +3209,18 @@ class ResponseBatchEvaluator:
                 right = right[unique_positions]
                 side_positions = side_positions[unique_positions]
                 expand = inverse
+        if _time_weighted_range_winners_numba is not None:
+            winner = _time_weighted_range_winners_numba(
+                weighted_all,
+                levels,
+                np.asarray(left, dtype=np.int64),
+                np.asarray(right, dtype=np.int64),
+                np.asarray(side_positions, dtype=np.int8),
+                int(rule_position),
+                int(index.block_size),
+                int(self.context.response.event_count),
+            )
+            return winner if expand is None else winner[expand]
         size = int(index.block_size)
         winner = np.full(len(left), -1, dtype=np.int64)
         for side_position in (0, 1):
@@ -3098,8 +3250,8 @@ class ResponseBatchEvaluator:
                 mask = full_power == power
                 query_positions = np.flatnonzero(mask)
                 width = 1 << int(power)
-                level = levels[int(power)][
-                    side_position, int(rule_position)
+                level = levels[
+                    int(power), side_position, int(rule_position)
                 ]
                 left_positions = level[
                     full_left[query_positions]
@@ -4333,6 +4485,23 @@ class ResponseBatchEvaluator:
         positions = np.flatnonzero(eligible)
         if not len(positions):
             return prior
+        position_anchors = anchors[positions]
+        if (
+            _ordered_prior_local_best_scores_numba is not None
+            and np.all(position_anchors[1:] >= position_anchors[:-1])
+        ):
+            self._telemetry["response_prior_ordered_batches"] = int(
+                self._telemetry["response_prior_ordered_batches"]
+            ) + 1
+            return _ordered_prior_local_best_scores_numba(
+                anchors,
+                values,
+                eligible,
+                self._local_best.score[int(group_position)],
+            )
+        self._telemetry["response_prior_sort_fallbacks"] = int(
+            self._telemetry["response_prior_sort_fallbacks"]
+        ) + 1
         ordered = positions[
             np.lexsort((positions, anchors[positions]))
         ]
@@ -4396,11 +4565,10 @@ class ResponseBatchEvaluator:
                 for values in self._time_weighted_event_values.values()
             )
             + sum(
-                level.nbytes
+                levels.nbytes
                 for levels in (
                     self._time_weighted_block_sparse_argmax.values()
                 )
-                for level in levels
             )
             + sum(
                 len(positions) * 16
