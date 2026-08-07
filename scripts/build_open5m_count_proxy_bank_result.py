@@ -86,7 +86,7 @@ def build_result(
             raise ValueError(f"{name} guard watchdog triggered")
         if guard.get("lock_name") != "heavy_task":
             raise ValueError(f"{name} guard lacks the heavy_task lock contract")
-        if int(guard.get("memory_max", 0)) != 100 * 1024**3:
+        if _memory_max_bytes(guard.get("memory_max")) != 100 * 1024**3:
             raise ValueError(f"{name} guard memory limit differs from 100G")
         if _oom_events(guard) > 0:
             raise ValueError(f"{name} guard observed an OOM event")
@@ -353,6 +353,28 @@ def _read_json(path: Path) -> dict[str, object]:
 def _resource_usage(guard: Mapping[str, object]) -> Mapping[str, object]:
     value = guard.get("resource_usage", {})
     return value if isinstance(value, Mapping) else {}
+
+
+def _memory_max_bytes(value: object) -> int:
+    """Normalize the exact formats emitted by current and legacy guards."""
+
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, int):
+        return value
+    if not isinstance(value, str):
+        return 0
+    match = re.fullmatch(r"([1-9][0-9]*)([KMGT]?)", value.strip(), re.IGNORECASE)
+    if match is None:
+        return 0
+    multiplier = {
+        "": 1,
+        "K": 1024,
+        "M": 1024**2,
+        "G": 1024**3,
+        "T": 1024**4,
+    }[match.group(2).upper()]
+    return int(match.group(1)) * multiplier
 
 
 def _oom_events(value: object) -> int:

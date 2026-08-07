@@ -151,7 +151,8 @@ def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):
     guard = {
         "exit_code": 0,
         "lock_name": lock_name,
-        "memory_max": 100 * 1024**3,
+        # run_guarded persists the CLI value, not the normalized byte count.
+        "memory_max": "100G",
         "watchdog": {"enabled": True, "triggered": False},
         "scope": {"events_delta": {"oom": 0, "oom_kill": 0}},
         "resource_usage": {"wall_seconds": 1.0, "memory_peak_bytes": 1024},
