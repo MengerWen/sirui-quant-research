@@ -13,6 +13,11 @@ from typing import Callable, Mapping
 import pandas as pd
 import numpy as np
 
+try:  # Optional locally; installed in the formal server runtime.
+    from numba import njit
+except ImportError:  # pragma: no cover - no-Numba developer environments.
+    njit = None
+
 from .formal_chains import (
     AggressiveClusterArtifact,
     ChainArtifact,
@@ -4023,6 +4028,100 @@ def _reallocation_group_score_arrays(
     )
 
 
+def _best_group_prefixes_impl(
+    starts: np.ndarray,
+    ends: np.ndarray,
+    time_similarity: np.ndarray,
+    price_similarity: np.ndarray,
+    replacement_quantities: np.ndarray,
+    cancel_quantities: np.ndarray,
+    theta_qty: float,
+    minimum_size: int,
+    merge_mode: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Exact best prefix scores for bounded split/merge groups."""
+
+    best_scores = np.full(len(starts), -math.inf, dtype=np.float64)
+    best_sizes = np.zeros(len(starts), dtype=np.int64)
+    for group_position in range(len(starts)):
+        start = int(starts[group_position])
+        end = int(ends[group_position])
+        time_log_sum = 0.0
+        price_log_sum = 0.0
+        time_zero = False
+        price_zero = False
+        time_invalid = False
+        price_invalid = False
+        running_quantity = 0.0
+        for position in range(start, end):
+            time_value = float(time_similarity[position])
+            if not math.isfinite(time_value) or time_value < 0.0:
+                time_invalid = True
+            elif time_value == 0.0:
+                time_zero = True
+            else:
+                time_log_sum += math.log(time_value)
+            price_value = float(price_similarity[position])
+            if not math.isfinite(price_value) or price_value < 0.0:
+                price_invalid = True
+            elif price_value == 0.0:
+                price_zero = True
+            else:
+                price_log_sum += math.log(price_value)
+            if merge_mode:
+                running_quantity += float(cancel_quantities[position])
+                total_new = float(replacement_quantities[start])
+                total_cancel = running_quantity
+            else:
+                running_quantity += float(replacement_quantities[position])
+                total_new = running_quantity
+                total_cancel = float(cancel_quantities[start])
+            size = position - start + 1
+            if size < minimum_size or total_new <= 0.0 or total_cancel <= 0.0:
+                continue
+            if time_invalid or price_invalid:
+                continue
+            time_score = (
+                0.0
+                if time_zero
+                else math.exp(time_log_sum / float(size))
+            )
+            price_score = (
+                0.0
+                if price_zero
+                else math.exp(price_log_sum / float(size))
+            )
+            quantity_score = math.exp(
+                -abs(
+                    math.log(
+                        (total_new + 1e-12) / (total_cancel + 1e-12)
+                    )
+                )
+                / theta_qty
+            )
+            if time_score == 0.0 or price_score == 0.0:
+                score = 0.0
+            else:
+                score = math.exp(
+                    (
+                        math.log(time_score)
+                        + math.log(quantity_score)
+                        + math.log(price_score)
+                    )
+                    / 3.0
+                )
+            if score > best_scores[group_position]:
+                best_scores[group_position] = score
+                best_sizes[group_position] = size
+    return best_scores, best_sizes
+
+
+if njit is not None:
+    _best_group_prefixes_numba = njit(cache=True)(_best_group_prefixes_impl)
+else:  # pragma: no cover - optimized server runtime installs Numba.
+    _best_group_prefixes_numba = None
+
+
 def _best_split_group_view(
     groups: _BoundedGroupView,
     params: ScoreParameters,
@@ -4050,41 +4149,59 @@ def _best_split_group_view(
     ] = []
     start_size = max(int(minimum_size), 1)
     theta_qty = params_or_positive(params.theta_qty, "theta_qty")
-    for key, start, end in groups.iter_slices():
+    slices = tuple(groups.iter_slices())
+    compiled = None
+    if _best_group_prefixes_numba is not None and slices:
+        compiled = _best_group_prefixes_numba(
+            np.asarray([start for _, start, _ in slices], dtype=np.int64),
+            np.asarray([end for _, _, end in slices], dtype=np.int64),
+            time_similarity,
+            price_similarity,
+            replacement_quantities,
+            cancel_quantities,
+            theta_qty,
+            start_size,
+            False,
+        )
+    for group_position, (key, start, end) in enumerate(slices):
         length = end - start
-        time_prefix = _geometric_mean_prefix_exact(
-            time_similarity[start:end]
-        )
-        price_prefix = _geometric_mean_prefix_exact(
-            price_similarity[start:end]
-        )
-        total_new = 0.0
-        best_score = -math.inf
-        best_size = 0
-        for offset in range(length):
-            total_new += float(replacement_quantities[start + offset])
-            size = offset + 1
-            if size < start_size:
-                continue
-            quantity_score = math.exp(
-                -abs(
-                    math.log(
-                        (total_new + 1e-12)
-                        / (float(cancel_quantities[start]) + 1e-12)
+        if compiled is not None:
+            best_score = float(compiled[0][group_position])
+            best_size = int(compiled[1][group_position])
+        else:
+            time_prefix = _geometric_mean_prefix_exact(
+                time_similarity[start:end]
+            )
+            price_prefix = _geometric_mean_prefix_exact(
+                price_similarity[start:end]
+            )
+            total_new = 0.0
+            best_score = -math.inf
+            best_size = 0
+            for offset in range(length):
+                total_new += float(replacement_quantities[start + offset])
+                size = offset + 1
+                if size < start_size:
+                    continue
+                quantity_score = math.exp(
+                    -abs(
+                        math.log(
+                            (total_new + 1e-12)
+                            / (float(cancel_quantities[start]) + 1e-12)
+                        )
                     )
+                    / theta_qty
                 )
-                / theta_qty
-            )
-            score = _geometric_mean_three_exact(
-                float(time_prefix[offset]),
-                quantity_score,
-                float(price_prefix[offset]),
-            )
-            if math.isnan(score):
-                continue
-            if score > best_score:
-                best_score = score
-                best_size = size
+                score = _geometric_mean_three_exact(
+                    float(time_prefix[offset]),
+                    quantity_score,
+                    float(price_prefix[offset]),
+                )
+                if math.isnan(score):
+                    continue
+                if score > best_score:
+                    best_score = score
+                    best_size = size
         if best_size:
             stop = start + best_size
             order_ids = (
@@ -4128,41 +4245,59 @@ def _best_merge_group_view(
         tuple[tuple[int, ...], float, pd.Timestamp, str]
     ] = []
     theta_qty = params_or_positive(params.theta_qty, "theta_qty")
-    for key, start, end in groups.iter_slices():
+    slices = tuple(groups.iter_slices())
+    compiled = None
+    if _best_group_prefixes_numba is not None and slices:
+        compiled = _best_group_prefixes_numba(
+            np.asarray([start for _, start, _ in slices], dtype=np.int64),
+            np.asarray([end for _, _, end in slices], dtype=np.int64),
+            time_similarity,
+            price_similarity,
+            replacement_quantities,
+            cancel_quantities,
+            theta_qty,
+            2,
+            True,
+        )
+    for group_position, (key, start, end) in enumerate(slices):
         length = end - start
-        time_prefix = _geometric_mean_prefix_exact(
-            time_similarity[start:end]
-        )
-        price_prefix = _geometric_mean_prefix_exact(
-            price_similarity[start:end]
-        )
-        total_cancel = 0.0
-        best_score = -math.inf
-        best_size = 0
-        for offset in range(length):
-            total_cancel += float(cancel_quantities[start + offset])
-            size = offset + 1
-            if size < 2:
-                continue
-            quantity_score = math.exp(
-                -abs(
-                    math.log(
-                        (float(replacement_quantities[start]) + 1e-12)
-                        / (total_cancel + 1e-12)
+        if compiled is not None:
+            best_score = float(compiled[0][group_position])
+            best_size = int(compiled[1][group_position])
+        else:
+            time_prefix = _geometric_mean_prefix_exact(
+                time_similarity[start:end]
+            )
+            price_prefix = _geometric_mean_prefix_exact(
+                price_similarity[start:end]
+            )
+            total_cancel = 0.0
+            best_score = -math.inf
+            best_size = 0
+            for offset in range(length):
+                total_cancel += float(cancel_quantities[start + offset])
+                size = offset + 1
+                if size < 2:
+                    continue
+                quantity_score = math.exp(
+                    -abs(
+                        math.log(
+                            (float(replacement_quantities[start]) + 1e-12)
+                            / (total_cancel + 1e-12)
+                        )
                     )
+                    / theta_qty
                 )
-                / theta_qty
-            )
-            score = _geometric_mean_three_exact(
-                float(time_prefix[offset]),
-                quantity_score,
-                float(price_prefix[offset]),
-            )
-            if math.isnan(score):
-                continue
-            if score > best_score:
-                best_score = score
-                best_size = size
+                score = _geometric_mean_three_exact(
+                    float(time_prefix[offset]),
+                    quantity_score,
+                    float(price_prefix[offset]),
+                )
+                if math.isnan(score):
+                    continue
+                if score > best_score:
+                    best_score = score
+                    best_size = size
         if best_size:
             stop = start + best_size
             order_ids = (

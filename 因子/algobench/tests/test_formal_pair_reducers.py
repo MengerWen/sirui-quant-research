@@ -28,8 +28,11 @@ from algobench.formal_pairing import (
     score_candidate_components,
 )
 from algobench.formal_scorers import (
+    _best_group_prefixes_impl,
+    _best_group_prefixes_numba,
     _bounded_grouped_pair_edges,
     _burst_evidence,
+    _reallocation_group_score_arrays,
 )
 from algobench.formal_scoring_workspace import ScoringWorkspace
 
@@ -174,6 +177,60 @@ def test_bounded_group_state_kernel_preserves_cross_batch_top_k_and_dedup():
     assert counts.tolist() == [2, 1]
     assert state_integers[3, 0].tolist() == [101, 102]
     assert state_integers[4, 0].tolist() == [13, 12]
+
+
+def test_best_group_prefix_kernel_matches_scalar_prefix_scores_exactly():
+    time_values = np.array([0.8, 0.5, 0.9, 0.7, 0.6], dtype=np.float64)
+    price_values = np.array([0.9, 0.6, 0.8, 0.5, 0.4], dtype=np.float64)
+    replacements = np.array([50.0, 30.0, 20.0, 40.0, 60.0])
+    cancels = np.array([100.0, 100.0, 100.0, 90.0, 90.0])
+    starts = np.array([0, 3], dtype=np.int64)
+    ends = np.array([3, 5], dtype=np.int64)
+
+    actual_scores, actual_sizes = _best_group_prefixes_impl(
+        starts,
+        ends,
+        time_values,
+        price_values,
+        replacements,
+        cancels,
+        2.0,
+        2,
+        False,
+    )
+    expected_scores = []
+    expected_sizes = []
+    for start, end in zip(starts, ends, strict=True):
+        candidates = [
+            _reallocation_group_score_arrays(
+                time_values[start : start + size],
+                price_values[start : start + size],
+                total_new=float(np.sum(replacements[start : start + size])),
+                total_cancel=float(cancels[start]),
+                theta_qty=2.0,
+            )
+            for size in range(2, end - start + 1)
+        ]
+        best_offset = int(np.argmax(candidates))
+        expected_scores.append(candidates[best_offset])
+        expected_sizes.append(best_offset + 2)
+
+    np.testing.assert_array_equal(actual_scores, expected_scores)
+    assert actual_sizes.tolist() == expected_sizes
+    if _best_group_prefixes_numba is not None:
+        compiled_scores, compiled_sizes = _best_group_prefixes_numba(
+            starts,
+            ends,
+            time_values,
+            price_values,
+            replacements,
+            cancels,
+            2.0,
+            2,
+            False,
+        )
+        np.testing.assert_array_equal(compiled_scores, actual_scores)
+        np.testing.assert_array_equal(compiled_sizes, actual_sizes)
 
 
 def _store(tmp_path, *, replacements: int, include_groups: bool = True):
