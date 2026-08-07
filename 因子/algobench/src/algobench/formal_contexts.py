@@ -16,9 +16,6 @@ import numpy as np
 import pandas as pd
 from scipy.stats import kurtosis, skew
 
-from .formal_primitives import marketability
-
-
 EPSILON = 1.0e-12
 EVIDENCE_START = pd.Timedelta(hours=9, minutes=30)
 EVIDENCE_END = pd.Timedelta(hours=9, minutes=35)
@@ -85,6 +82,7 @@ class ContextMatrixResult:
     values: np.ndarray
     coverage: np.ndarray
     telemetry: Mapping[str, object]
+    event_axis: object | None = None
 
     def __post_init__(self) -> None:
         values = np.asarray(self.values, dtype=np.float64)
@@ -237,28 +235,18 @@ def build_order_context_matrix(
     coverage[:, column["x04_book_align"]] = valid_book
     coverage[:, column["x05_book_oppose"]] = valid_book
 
-    marketable = np.zeros(count, dtype=np.float64)
-    marketable_coverage = np.zeros(count, dtype=bool)
     best_bid = _numeric_column(prestates, "best_bid_tick_pre")
     best_ask = _numeric_column(prestates, "best_ask_tick_pre")
     same_best = np.where(side > 0.0, best_bid, best_ask)
     opponent_best = np.where(side > 0.0, best_ask, best_bid)
-    for position in range(count):
-        try:
-            candidate = marketability(
-                str(side_text.iloc[position]),
-                str(ord_type[position]),
-                float(price[position]),
-                opponent_best_tick_pre=float(opponent_best[position]),
-                effective_price_tick_pre=float(same_best[position]),
-                tick_size=tick,
-                theta_ticks=1.0,
-            )
-        except (TypeError, ValueError):
-            candidate = math.nan
-        if math.isfinite(candidate):
-            marketable[position] = float(candidate)
-            marketable_coverage[position] = True
+    marketable, marketable_coverage = _marketability_vector(
+        side,
+        ord_type,
+        price,
+        opponent_best,
+        same_best,
+        tick,
+    )
     near_touch = (
         np.isfinite(price)
         & np.isfinite(same_best)
@@ -398,10 +386,9 @@ def build_order_context_matrix(
         (opp_prices, opp_qty, "x26_opponent_book_frontloaded"),
     ):
         target = column[context_id]
-        for position, (levels, sizes) in enumerate(zip(prices, quantities, strict=True)):
-            score, observed = _frontloaded(levels, sizes, tick)
-            values[position, target] = score
-            coverage[position, target] = observed
+        scores, observed = _frontloaded_vectors(prices, quantities, tick)
+        values[:, target] = scores
+        coverage[:, target] = observed
 
     same_best_qty = _numeric_column(prestates, "same_best_qty_pre")
     opponent_best_qty = _numeric_column(prestates, "opponent_best_qty_pre")
@@ -439,6 +426,7 @@ def build_order_context_matrix(
         values=values,
         coverage=coverage,
         telemetry=telemetry,
+        event_axis=axis,
     )
 
 
@@ -456,7 +444,11 @@ def build_window_state_vector(
     impacts = market_impacts if market_impacts is not None else pd.DataFrame()
     if not impacts.empty and "shock_ts" in impacts:
         _validate_evidence_timestamps(impacts, "shock_ts", "market_impacts")
-    axis = _build_event_axis(event_prestate, impacts)
+    axis = (
+        order_contexts.event_axis
+        if isinstance(order_contexts.event_axis, _EventAxis)
+        else _build_event_axis(event_prestate, impacts)
+    )
     values = np.zeros(len(WINDOW_STATE_IDS), dtype=np.float64)
     coverage = np.zeros(len(WINDOW_STATE_IDS), dtype=bool)
     at = {name: position for position, name in enumerate(WINDOW_STATE_IDS)}
@@ -779,15 +771,16 @@ def _order_event_offsets(
         )
     else:
         return np.full(len(lifecycle), -1, dtype=np.int64)
-    return np.asarray(
-        [
-            axis.position_to_offset.get(int(value), -1)
-            if math.isfinite(float(value))
-            else -1
-            for value in event_positions
-        ],
-        dtype=np.int64,
-    )
+    result = np.full(len(event_positions), -1, dtype=np.int64)
+    finite_positions = np.flatnonzero(np.isfinite(event_positions))
+    if len(finite_positions) and len(axis.positions):
+        requested = event_positions[finite_positions].astype(np.int64)
+        offsets = np.searchsorted(axis.positions, requested)
+        inside = offsets < len(axis.positions)
+        matched = np.zeros(len(offsets), dtype=bool)
+        matched[inside] = axis.positions[offsets[inside]] == requested[inside]
+        result[finite_positions[matched]] = offsets[matched]
+    return result
 
 
 def _aligned_optional_scores(
@@ -815,22 +808,27 @@ def _prior_rms(
     horizon: int,
     tick_size: float,
 ) -> np.ndarray:
+    changes = np.diff(microprice) / np.maximum(spread[1:], tick_size)
+    valid = np.isfinite(changes)
+    squared_prefix = np.concatenate(
+        ([0.0], np.cumsum(np.where(valid, changes * changes, 0.0)))
+    )
+    valid_prefix = np.concatenate(([0], np.cumsum(valid, dtype=np.int64)))
+    starts = stops - horizon
+    sums = squared_prefix[stops] - squared_prefix[starts]
+    counts = valid_prefix[stops] - valid_prefix[starts]
     result = np.full(len(stops), np.nan, dtype=np.float64)
-    for offset, stop in enumerate(stops):
-        values = microprice[stop - horizon : stop + 1]
-        scales = np.maximum(spread[stop - horizon + 1 : stop + 1], tick_size)
-        changes = np.diff(values) / scales
-        if len(changes) == horizon and np.isfinite(changes).all():
-            result[offset] = float(np.sqrt(np.mean(changes * changes)))
+    complete = counts == horizon
+    result[complete] = np.sqrt(sums[complete] / float(horizon))
     return result
 
 
 def _prior_rolling_max(values: np.ndarray, stops: np.ndarray, horizon: int) -> np.ndarray:
+    windows = np.lib.stride_tricks.sliding_window_view(values, horizon)
+    selected = windows[stops - horizon]
+    complete = np.isfinite(selected).all(axis=1)
     result = np.full(len(stops), np.nan, dtype=np.float64)
-    for offset, stop in enumerate(stops):
-        window = values[stop - horizon : stop]
-        if len(window) == horizon and np.isfinite(window).all():
-            result[offset] = float(np.max(window))
+    result[complete] = np.max(selected[complete], axis=1)
     return result
 
 
@@ -866,6 +864,110 @@ def _frontloaded(levels: object, quantities: object, tick_size: float) -> tuple[
         float(np.sum(sizes)) + EPSILON
     )
     return min(max(score, 0.0), 1.0), True
+
+
+def _frontloaded_vectors(
+    levels: np.ndarray,
+    quantities: np.ndarray,
+    tick_size: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Vectorize the common fixed-depth list case with an exact fallback."""
+
+    count = len(levels)
+    scores = np.zeros(count, dtype=np.float64)
+    observed = np.zeros(count, dtype=bool)
+    widths: dict[int, list[int]] = {}
+    fallback: list[int] = []
+    for position, (row_levels, row_quantities) in enumerate(
+        zip(levels, quantities, strict=True)
+    ):
+        if (
+            isinstance(row_levels, Sequence)
+            and not isinstance(row_levels, (str, bytes))
+            and isinstance(row_quantities, Sequence)
+            and not isinstance(row_quantities, (str, bytes))
+            and len(row_levels) == len(row_quantities)
+            and len(row_levels) > 0
+        ):
+            widths.setdefault(len(row_levels), []).append(position)
+        else:
+            fallback.append(position)
+    for width, positions_list in widths.items():
+        positions = np.asarray(positions_list, dtype=np.int64)
+        try:
+            price_matrix = np.asarray(
+                [levels[position] for position in positions_list],
+                dtype=np.float64,
+            ).reshape(len(positions), width)
+            quantity_matrix = np.asarray(
+                [quantities[position] for position in positions_list],
+                dtype=np.float64,
+            ).reshape(len(positions), width)
+        except (TypeError, ValueError):
+            fallback.extend(positions_list)
+            continue
+        valid = (
+            np.isfinite(price_matrix)
+            & np.isfinite(quantity_matrix)
+            & (quantity_matrix > 0.0)
+        )
+        row_observed = valid.any(axis=1)
+        first = np.argmax(valid, axis=1)
+        best = price_matrix[np.arange(len(positions)), first]
+        distances = np.abs(price_matrix - best[:, None]) / tick_size
+        masked_distances = np.where(valid, distances, 0.0)
+        maximum = np.maximum(np.max(masked_distances, axis=1), 1.0)
+        weights = np.where(valid, quantity_matrix, 0.0)
+        weighted_distance = np.sum(
+            weights * (masked_distances / maximum[:, None]), axis=1
+        )
+        totals = np.sum(weights, axis=1)
+        batch_scores = 1.0 - weighted_distance / (totals + EPSILON)
+        scores[positions] = np.where(
+            row_observed,
+            np.clip(batch_scores, 0.0, 1.0),
+            0.0,
+        )
+        observed[positions] = row_observed
+    for position in fallback:
+        scores[position], observed[position] = _frontloaded(
+            levels[position], quantities[position], tick_size
+        )
+    return scores, observed
+
+
+def _marketability_vector(
+    side: np.ndarray,
+    ord_type: np.ndarray,
+    submit_price: np.ndarray,
+    opponent_best: np.ndarray,
+    same_best: np.ndarray,
+    tick_size: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    result = np.zeros(len(side), dtype=np.float64)
+    observed = (side != 0.0) & (ord_type == "M")
+    result[observed] = 1.0
+    for kind, effective in (("L", submit_price), ("U", same_best)):
+        valid = (
+            (side != 0.0)
+            & (ord_type == kind)
+            & np.isfinite(opponent_best)
+            & (opponent_best > 0.0)
+            & np.isfinite(effective)
+            & (effective > 0.0)
+        )
+        gap = np.where(
+            side > 0.0,
+            np.maximum(opponent_best - effective, 0.0),
+            np.maximum(effective - opponent_best, 0.0),
+        )
+        with np.errstate(under="ignore"):
+            result[valid] = np.maximum(
+                np.exp(-(gap[valid] / tick_size)),
+                np.nextafter(np.float64(0.0), np.float64(1.0)),
+            )
+        observed |= valid
+    return result, observed
 
 
 def _context_position(ids: Sequence[str], prefix: str) -> int:

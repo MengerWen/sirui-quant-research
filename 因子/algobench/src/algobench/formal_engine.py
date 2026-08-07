@@ -148,6 +148,18 @@ SHARED_ARTIFACT_PHASES = (
     "shared_artifact_unattributed",
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
+
+# A two-million-edge score batch can retain several GiB while the pair
+# reducers hold all signature projections at once.  The count-proxy bank runs
+# sixteen stock workers, so use a cache-sized streaming batch for that path.
+# Reducers are associative across batches and the logical fingerprint is
+# incremental, making this a performance/memory choice rather than a change
+# to factor semantics.
+COUNT_PROXY_PAIR_BATCH_CONFIG = PairCandidateBatchConfig(
+    cancel_batch_size=1024,
+    max_pairs_per_batch=100_000,
+    parquet_row_group_rows=100_000,
+)
 AGGREGATIONS = ("count", "qty", "amount")
 CANONICAL_STRUCTURAL_SCALE_FIELDS = frozenset(
     {
@@ -1143,6 +1155,7 @@ def _produce_pair_candidate_source(
     code: str,
     window_token: str | None = None,
     quote_tick_metadata: QuoteTickMetadata | None = None,
+    batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
@@ -1163,7 +1176,7 @@ def _produce_pair_candidate_source(
         sinks.append(
             ParquetPairCandidateSink(
                 target=target,
-                batch_config=PairCandidateBatchConfig(),
+                batch_config=batch_config,
             )
         )
     sinks.extend(pair_candidate_sinks)
@@ -1178,6 +1191,7 @@ def _produce_pair_candidate_source(
         date=date,
         code=code,
         quote_tick_metadata=quote_tick_metadata,
+        batch_config=batch_config,
     )
     summary = next(
         (
@@ -1245,6 +1259,7 @@ def build_shared_artifacts(
     retain_market_impacts_dataframe: bool = True,
     capture_exactness_evidence: bool = False,
     quote_tick_metadata: QuoteTickMetadata | None = None,
+    pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -1427,6 +1442,7 @@ def build_shared_artifacts(
             code=identity["code"],
             window_token=window.output_token,
             quote_tick_metadata=resolved_quote_metadata(),
+            batch_config=pair_candidate_batch_config,
         )
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
@@ -1811,6 +1827,11 @@ class FormalFactorEngine:
                 ),
                 capture_exactness_evidence=(
                     self.config.capture_exactness_evidence
+                ),
+                pair_candidate_batch_config=(
+                    COUNT_PROXY_PAIR_BATCH_CONFIG
+                    if self.count_proxy_registry is not None
+                    else PairCandidateBatchConfig()
                 ),
             )
         except NoEvidenceOrders:
