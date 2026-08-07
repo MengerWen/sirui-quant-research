@@ -612,14 +612,14 @@ def _bounded_state_update_impl(
         for slot in range(count):
             if merge_mode:
                 same = (
-                    state_integers[0, group_position, slot]
+                    state_integers[group_position, slot, 0]
                     == cancel_ids[row_position]
-                    and state_integers[1, group_position, slot]
+                    and state_integers[group_position, slot, 1]
                     == cancel_sequences[row_position]
                 )
             else:
                 same = (
-                    state_integers[3, group_position, slot]
+                    state_integers[group_position, slot, 3]
                     == replacement_ids[row_position]
                 )
             if same:
@@ -629,19 +629,19 @@ def _bounded_state_update_impl(
         insert_at = count
         for slot in range(count):
             left_first = delta_times[row_position]
-            right_first = state_floats[2, group_position, slot]
+            right_first = state_floats[group_position, slot, 2]
             left_second = delta_events[row_position]
-            right_second = state_floats[3, group_position, slot]
+            right_second = state_floats[group_position, slot, 3]
             left_third = (
                 cancel_sequences[row_position]
                 if merge_mode
                 else replacement_sequences[row_position]
             )
             right_third = state_integers[
-                1 if merge_mode else 4, group_position, slot
+                group_position, slot, 1 if merge_mode else 4
             ]
             left_ordinal = ordinal_start + row_position
-            right_ordinal = state_integers[5, group_position, slot]
+            right_ordinal = state_integers[group_position, slot, 5]
             less = False
             if np.isnan(right_first):
                 less = not np.isnan(left_first)
@@ -671,11 +671,11 @@ def _bounded_state_update_impl(
                 # The retained duplicate sorts before or equal to the new row.
                 continue
             for slot in range(duplicate, count - 1):
-                state_integers[:, group_position, slot] = state_integers[
-                    :, group_position, slot + 1
+                state_integers[group_position, slot, :] = state_integers[
+                    group_position, slot + 1, :
                 ]
-                state_floats[:, group_position, slot] = state_floats[
-                    :, group_position, slot + 1
+                state_floats[group_position, slot, :] = state_floats[
+                    group_position, slot + 1, :
                 ]
             count -= 1
             if insert_at > duplicate:
@@ -684,46 +684,46 @@ def _bounded_state_update_impl(
             continue
         output_count = min(count + 1, maximum)
         for slot in range(output_count - 1, insert_at, -1):
-            state_integers[:, group_position, slot] = state_integers[
-                :, group_position, slot - 1
+            state_integers[group_position, slot, :] = state_integers[
+                group_position, slot - 1, :
             ]
-            state_floats[:, group_position, slot] = state_floats[
-                :, group_position, slot - 1
+            state_floats[group_position, slot, :] = state_floats[
+                group_position, slot - 1, :
             ]
-        state_integers[0, group_position, insert_at] = cancel_ids[
+        state_integers[group_position, insert_at, 0] = cancel_ids[
             row_position
         ]
-        state_integers[1, group_position, insert_at] = cancel_sequences[
+        state_integers[group_position, insert_at, 1] = cancel_sequences[
             row_position
         ]
-        state_integers[2, group_position, insert_at] = cancel_timestamps_ns[
+        state_integers[group_position, insert_at, 2] = cancel_timestamps_ns[
             row_position
         ]
-        state_integers[3, group_position, insert_at] = replacement_ids[
+        state_integers[group_position, insert_at, 3] = replacement_ids[
             row_position
         ]
-        state_integers[4, group_position, insert_at] = (
+        state_integers[group_position, insert_at, 4] = (
             replacement_sequences[row_position]
         )
-        state_integers[5, group_position, insert_at] = (
+        state_integers[group_position, insert_at, 5] = (
             ordinal_start + row_position
         )
-        state_floats[0, group_position, insert_at] = cancel_quantities[
+        state_floats[group_position, insert_at, 0] = cancel_quantities[
             row_position
         ]
-        state_floats[1, group_position, insert_at] = replacement_quantities[
+        state_floats[group_position, insert_at, 1] = replacement_quantities[
             row_position
         ]
-        state_floats[2, group_position, insert_at] = delta_times[
+        state_floats[group_position, insert_at, 2] = delta_times[
             row_position
         ]
-        state_floats[3, group_position, insert_at] = delta_events[
+        state_floats[group_position, insert_at, 3] = delta_events[
             row_position
         ]
-        state_floats[4, group_position, insert_at] = time_similarities[
+        state_floats[group_position, insert_at, 4] = time_similarities[
             row_position
         ]
-        state_floats[5, group_position, insert_at] = price_similarities[
+        state_floats[group_position, insert_at, 5] = price_similarities[
             row_position
         ]
         counts[group_position] = output_count
@@ -764,16 +764,16 @@ class _BoundedGroupReducer:
         )
         self._merge_counts = np.zeros(len(context.lifecycle), dtype=np.int8)
         self._split_integers = np.zeros(
-            (6, len(context.cancel_prestate), self.maximum), dtype=np.int64
+            (len(context.cancel_prestate), self.maximum, 6), dtype=np.int64
         )
         self._merge_integers = np.zeros(
-            (6, len(context.lifecycle), self.maximum), dtype=np.int64
+            (len(context.lifecycle), self.maximum, 6), dtype=np.int64
         )
         self._split_floats = np.zeros(
-            (6, len(context.cancel_prestate), self.maximum), dtype=np.float64
+            (len(context.cancel_prestate), self.maximum, 6), dtype=np.float64
         )
         self._merge_floats = np.zeros(
-            (6, len(context.lifecycle), self.maximum), dtype=np.float64
+            (len(context.lifecycle), self.maximum, 6), dtype=np.float64
         )
 
     def consume(
@@ -1074,8 +1074,8 @@ class _BoundedGroupReducer:
         slots = np.concatenate(
             [np.arange(int(count), dtype=np.int64) for count in counts if count]
         )
-        selected_integers = integers[:, group_positions, slots]
-        selected_floats = floats[:, group_positions, slots]
+        selected_integers = integers[group_positions, slots, :].T
+        selected_floats = floats[group_positions, slots, :].T
         return pd.DataFrame(
             {
                 "cancel_order_id": selected_integers[0],

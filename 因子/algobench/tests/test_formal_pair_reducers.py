@@ -116,8 +116,8 @@ def test_bounded_group_offset_kernels_keep_first_unique_keys_per_group():
 
 def test_bounded_group_state_kernel_preserves_cross_batch_top_k_and_dedup():
     counts = np.zeros(2, dtype=np.int8)
-    state_integers = np.zeros((6, 2, 2), dtype=np.int64)
-    state_floats = np.zeros((6, 2, 2), dtype=np.float64)
+    state_integers = np.zeros((2, 2, 6), dtype=np.int64)
+    state_floats = np.zeros((2, 2, 6), dtype=np.float64)
     first_integers = np.array(
         [
             [1, 1, 2],
@@ -195,8 +195,8 @@ def test_bounded_group_state_kernel_preserves_cross_batch_top_k_and_dedup():
     )
 
     assert counts.tolist() == [2, 1]
-    assert state_integers[3, 0].tolist() == [101, 102]
-    assert state_integers[4, 0].tolist() == [13, 12]
+    assert state_integers[0, :, 3].tolist() == [101, 102]
+    assert state_integers[0, :, 4].tolist() == [13, 12]
 
 
 def test_best_group_prefix_kernel_matches_scalar_prefix_scores_exactly():
