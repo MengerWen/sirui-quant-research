@@ -1792,6 +1792,7 @@ class PairReducerSink:
                     enable_adaptive_prelookup=(
                         self.enable_adaptive_response_prelookup
                     ),
+                    adaptive_prelookup_min_edges=262_144,
                 )
             for reducer in (
                 *self.locals.values(),

@@ -338,6 +338,35 @@ def _response_group_scores_impl(
     )
 
 
+def _ordered_adaptive_pilot_mask_impl(
+    anchors: np.ndarray,
+    upper_bounds: np.ndarray,
+    candidates: np.ndarray,
+) -> np.ndarray:
+    """Select the greatest upper bound once per ordered cancel anchor."""
+
+    pilot = np.zeros(len(anchors), dtype=np.bool_)
+    previous_anchor = np.int64(-1)
+    best_position = -1
+    best_upper = -math.inf
+    for position in range(len(anchors)):
+        if not candidates[position]:
+            continue
+        anchor = anchors[position]
+        if anchor != previous_anchor:
+            if best_position >= 0:
+                pilot[best_position] = True
+            previous_anchor = anchor
+            best_position = position
+            best_upper = upper_bounds[position]
+        elif upper_bounds[position] > best_upper:
+            best_position = position
+            best_upper = upper_bounds[position]
+    if best_position >= 0:
+        pilot[best_position] = True
+    return pilot
+
+
 if njit is not None:
     _ordered_prior_local_best_scores_numba = njit(cache=True)(
         _ordered_prior_local_best_scores_impl
@@ -354,12 +383,16 @@ if njit is not None:
     _response_group_scores_numba = njit(cache=True)(
         _response_group_scores_impl
     )
+    _ordered_adaptive_pilot_mask_numba = njit(cache=True)(
+        _ordered_adaptive_pilot_mask_impl
+    )
 else:  # pragma: no cover - optimized server runtime installs Numba.
     _ordered_prior_local_best_scores_numba = None
     _time_weighted_range_winners_numba = None
     _strongest_before_sorted_numba = None
     _time_weighted_excluding_winners_numba = None
     _response_group_scores_numba = None
+    _ordered_adaptive_pilot_mask_numba = None
 
 
 @dataclass(frozen=True, order=True)
@@ -2911,6 +2944,7 @@ class ResponseBatchEvaluator:
         execution_mode: str = "legacy",
         enable_edge_pruning: bool = True,
         enable_adaptive_prelookup: bool = False,
+        adaptive_prelookup_min_edges: int = 128,
     ) -> None:
         mode = str(execution_mode).strip().lower()
         if mode not in RESPONSE_EXECUTION_MODES:
@@ -2924,6 +2958,9 @@ class ResponseBatchEvaluator:
         self.enable_edge_pruning = bool(enable_edge_pruning)
         self.enable_adaptive_prelookup = bool(
             enable_adaptive_prelookup
+        )
+        self.adaptive_prelookup_min_edges = max(
+            int(adaptive_prelookup_min_edges), 1
         )
         self.compute_groups = tuple(
             group
@@ -2973,6 +3010,9 @@ class ResponseBatchEvaluator:
             "response_execution_mode": mode,
             "response_adaptive_prelookup_enabled": (
                 self.enable_adaptive_prelookup
+            ),
+            "response_adaptive_prelookup_min_edges": (
+                self.adaptive_prelookup_min_edges
             ),
             "response_code": context.code,
             "response_date": context.date,
@@ -3057,6 +3097,8 @@ class ResponseBatchEvaluator:
             "response_adaptive_final_edges": 0,
             "response_adaptive_edges_pruned": 0,
             "response_adaptive_pilot_seconds": 0.0,
+            "response_adaptive_ordered_pilot_batches": 0,
+            "response_adaptive_sort_fallback_batches": 0,
             "response_time_weighted_batch_fallbacks": 0,
             "response_time_weighted_batch_fallback_reasons": {},
             "response_time_weighted_batch_seconds": 0.0,
@@ -4173,21 +4215,48 @@ class ResponseBatchEvaluator:
             positions = np.flatnonzero(candidates)
             pilot = np.zeros(initial.shape, dtype=bool)
             if len(positions):
-                ordered = positions[
-                    np.lexsort(
-                        (
-                            positions,
-                            -upper[positions],
-                            anchors[positions],
-                        )
+                if (
+                    _ordered_adaptive_pilot_mask_numba is not None
+                    and np.all(
+                        anchors[positions][1:]
+                        >= anchors[positions][:-1]
                     )
-                ]
-                ordered_anchors = anchors[ordered]
-                first = np.r_[
-                    True,
-                    ordered_anchors[1:] != ordered_anchors[:-1],
-                ]
-                pilot[ordered[first]] = True
+                ):
+                    pilot = _ordered_adaptive_pilot_mask_numba(
+                        anchors,
+                        upper,
+                        candidates,
+                    )
+                    self._telemetry[
+                        "response_adaptive_ordered_pilot_batches"
+                    ] = int(
+                        self._telemetry[
+                            "response_adaptive_ordered_pilot_batches"
+                        ]
+                    ) + 1
+                else:
+                    ordered = positions[
+                        np.lexsort(
+                            (
+                                positions,
+                                -upper[positions],
+                                anchors[positions],
+                            )
+                        )
+                    ]
+                    ordered_anchors = anchors[ordered]
+                    first = np.r_[
+                        True,
+                        ordered_anchors[1:] != ordered_anchors[:-1],
+                    ]
+                    pilot[ordered[first]] = True
+                    self._telemetry[
+                        "response_adaptive_sort_fallback_batches"
+                    ] = int(
+                        self._telemetry[
+                            "response_adaptive_sort_fallback_batches"
+                        ]
+                    ) + 1
             group_pilots[group_position] = pilot
             pilot_union |= pilot
 
@@ -5177,7 +5246,7 @@ class ResponseBatchEvaluator:
         if (
             self.enable_adaptive_prelookup
             and self.enable_edge_pruning
-            and edge_count >= 128
+            and edge_count >= self.adaptive_prelookup_min_edges
             and np.any(lookup_needed)
         ):
             lookup_needed = self._adaptive_prelookup_mask(

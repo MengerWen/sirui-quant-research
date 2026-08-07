@@ -33,6 +33,7 @@ from algobench.formal_response_engine import (
     ResponseScoreBatch,
     ScoredPairArrays,
     StrengthColumn,
+    _ordered_adaptive_pilot_mask_impl,
     _ordered_prior_local_best_scores_impl,
     _response_time_kernel_hybrid_exact,
     _response_time_kernel_hybrid_exact_array,
@@ -63,6 +64,18 @@ def test_ordered_prior_local_best_kernel_matches_stream_visibility():
     np.testing.assert_array_equal(
         actual,
         np.array([0.3, 0.3, -math.inf, 0.6, 0.6, -math.inf]),
+    )
+
+
+def test_ordered_adaptive_pilot_mask_selects_greatest_bound_per_anchor():
+    actual = _ordered_adaptive_pilot_mask_impl(
+        np.array([0, 0, 0, 1, 1, 2], dtype=np.int64),
+        np.array([0.2, 0.5, 0.4, 0.1, 0.9, 0.3]),
+        np.array([True, True, False, True, True, True]),
+    )
+    np.testing.assert_array_equal(
+        actual,
+        np.array([False, True, False, False, True, True]),
     )
 
 
@@ -545,6 +558,15 @@ def test_response_chunk_scan_matches_scalar_formal_order_bitwise():
     )
     assert adaptive.telemetry()["response_adaptive_pilot_batches"] == 1
     assert adaptive.telemetry()["response_adaptive_pilot_edges"] == 1
+    assert adaptive.telemetry()[
+        "response_adaptive_ordered_pilot_batches"
+    ] == 0
+    assert (
+        adaptive.telemetry()[
+            "response_adaptive_sort_fallback_batches"
+        ]
+        == 1
+    )
     assert (
         adaptive.telemetry()["response_adaptive_final_edges"]
         <= repeated_edge_count
