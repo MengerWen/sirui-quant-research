@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -32,9 +33,12 @@ from .formal_price_units import (
     resolve_quote_tick_metadata,
 )
 from .formal_quote_tick_daily_validation import (
+    DAILY_ACTIVITY_COLUMNS,
     DAILY_PRICE_COLUMNS,
+    PRECOMPUTED_TRADE_ACTIVITY_COLUMN,
     RULE_3315_EXEMPTIONS,
     DailyQuoteTickValidation,
+    daily_bar_row_has_trades,
     validate_daily_quote_ticks,
 )
 
@@ -85,6 +89,8 @@ def _has_positive_history_evidence(
 
     day = str(getattr(row, "date"))
     code = str(getattr(row, "code"))
+    if not daily_bar_row_has_trades(row):
+        return False
     if (
         metadata is None
         or getattr(metadata, "date", None) != day
@@ -431,7 +437,12 @@ def build_formal_quote_tick_daily_validations(
     sql = l1_io.sql_daily_bar(start=start, end=dates[-1])
     runner = query_runner or l1_io.run_l1_query
     bars = runner(sql).copy()
-    required_bars = {"order_book_id", "date", *DAILY_PRICE_COLUMNS}
+    required_bars = {
+        "order_book_id",
+        "date",
+        *DAILY_PRICE_COLUMNS,
+        *DAILY_ACTIVITY_COLUMNS,
+    }
     missing_bars = sorted(required_bars.difference(bars.columns))
     if missing_bars:
         raise QuoteTickContractError(
@@ -442,6 +453,34 @@ def build_formal_quote_tick_daily_validations(
     bars["code"] = (
         bars["code"].astype(str).str.split(".", n=1).str[0].str.zfill(6)
     )
+    activity = bars.loc[:, list(DAILY_ACTIVITY_COLUMNS)].apply(
+        pd.to_numeric,
+        errors="coerce",
+    )
+    finite_activity = pd.Series(
+        np.isfinite(activity.to_numpy(dtype=float)).all(axis=1),
+        index=activity.index,
+    )
+    invalid_activity = (
+        activity.isna().any(axis=1)
+        | ~finite_activity
+        | activity.lt(0.0).any(axis=1)
+    )
+    activity_positive = activity.gt(0.0)
+    inconsistent_activity = activity_positive.any(axis=1) & ~activity_positive.all(
+        axis=1
+    )
+    if invalid_activity.any():
+        raise QuoteTickContractError(
+            "daily_bar_activity_invalid",
+            f"row_count={int(invalid_activity.sum())}",
+        )
+    if inconsistent_activity.any():
+        raise QuoteTickContractError(
+            "daily_bar_activity_inconsistent",
+            f"row_count={int(inconsistent_activity.sum())}",
+        )
+    bars[PRECOMPUTED_TRADE_ACTIVITY_COLUMN] = activity_positive.all(axis=1)
     requested_codes = set(days["code"])
     bars = bars.loc[
         bars["code"].isin(requested_codes)

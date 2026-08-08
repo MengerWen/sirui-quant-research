@@ -31,6 +31,8 @@ DAILY_PRICE_COLUMNS = (
     "limit_up",
     "limit_down",
 )
+DAILY_ACTIVITY_COLUMNS = ("volume", "total_turnover", "num_trades")
+PRECOMPUTED_TRADE_ACTIVITY_COLUMN = "quote_tick_has_trades"
 RULE_3315_EXEMPTIONS = frozenset(
     {
         "ipo_first_five_days",
@@ -42,6 +44,50 @@ RULE_3315_EXEMPTIONS = frozenset(
 TARGET_BAR_ABSENCE_REASONS = frozenset(
     {"delisted_on_target_date", "suspended_no_l1_events"}
 )
+
+
+def daily_bar_row_has_trades(row: object) -> bool:
+    """Return whether a daily bar contains real trading activity.
+
+    Doris emits zero-activity placeholder bars while a security is suspended.
+    Their repeated OHLC values are not observations of the executable price
+    grid and must not enter the coarse-tick falsification window.
+    """
+
+    if hasattr(row, PRECOMPUTED_TRADE_ACTIVITY_COLUMN):
+        return bool(getattr(row, PRECOMPUTED_TRADE_ACTIVITY_COLUMN))
+    present = tuple(hasattr(row, column) for column in DAILY_ACTIVITY_COLUMNS)
+    if not any(present):
+        # Backwards-compatible direct validator use.  The formal evidence
+        # builder requires and validates all three activity columns.
+        return True
+    if not all(present):
+        raise QuoteTickContractError(
+            "daily_bar_activity_schema_incomplete",
+            f"required={DAILY_ACTIVITY_COLUMNS}",
+        )
+    values: list[float] = []
+    for column in DAILY_ACTIVITY_COLUMNS:
+        try:
+            value = float(getattr(row, column))
+        except (TypeError, ValueError) as exc:
+            raise QuoteTickContractError(
+                "daily_bar_activity_invalid",
+                f"{column}={getattr(row, column)!r}",
+            ) from exc
+        if not math.isfinite(value) or value < 0.0:
+            raise QuoteTickContractError(
+                "daily_bar_activity_invalid",
+                f"{column}={value!r}",
+            )
+        values.append(value)
+    positive = tuple(value > 0.0 for value in values)
+    if any(positive) and not all(positive):
+        raise QuoteTickContractError(
+            "daily_bar_activity_inconsistent",
+            f"values={dict(zip(DAILY_ACTIVITY_COLUMNS, values))}",
+        )
+    return all(positive)
 
 
 @dataclass(frozen=True)
@@ -270,6 +316,8 @@ def validate_daily_quote_ticks(
         rule_clauses.add(quote.rule_clause)
 
     for row in normalised.itertuples(index=False):
+        if not daily_bar_row_has_trades(row):
+            continue
         code = str(row.code)
         key = (str(row.date), code)
         quote = metadata_map.get(key)

@@ -41,7 +41,14 @@ def _bars(
     prices = values or (10.00, 10.01, 10.02, 9.99, 10.00, 11.00, 9.00)
     return pd.DataFrame(
         [
-            {"date": date, "code": code, **dict(zip(PRICE_COLUMNS, prices))}
+            {
+                "date": date,
+                "code": code,
+                **dict(zip(PRICE_COLUMNS, prices)),
+                "volume": 1_000,
+                "total_turnover": 10_000.0,
+                "num_trades": 100,
+            }
             for date in dates
         ]
     )
@@ -170,6 +177,9 @@ def test_bounded_interval_history_is_exactly_equivalent_to_exhaustive_scan() -> 
                     "date": day,
                     "code": code,
                     **dict(zip(PRICE_COLUMNS, values)),
+                    "volume": 1_000,
+                    "total_turnover": 10_000.0,
+                    "num_trades": 100,
                 }
             )
         frames.append(pd.DataFrame(rows))
@@ -219,6 +229,55 @@ def test_bounded_interval_history_is_exactly_equivalent_to_exhaustive_scan() -> 
     assert bounded_result.as_payload() == exhaustive_result.as_payload()
     assert len(bounded) <= len(codes) * HISTORY_TRADING_DAYS
     assert len(bounded) < len(bars)
+
+
+def test_zero_activity_placeholder_bars_do_not_supply_grid_evidence() -> None:
+    dates = tuple(
+        day.date().isoformat()
+        for day in pd.bdate_range("2025-08-01", periods=40)
+    )
+    rows = []
+    for index, day in enumerate(dates):
+        if index < 25:
+            base = 0.31 + index * 0.01
+            values = (
+                base,
+                base + 0.01,
+                base + 0.03,
+                base - 0.02,
+                base + 0.02,
+                base + 0.05,
+                base - 0.05,
+            )
+            activity = (1_000, 10_000.0, 100)
+        else:
+            values = (0.56, 0.56, 0.56, 0.56, 0.56, 0.58, 0.54)
+            activity = (0, 0.0, 0)
+        rows.append(
+            {
+                "date": day,
+                "code": "000001",
+                **dict(zip(PRICE_COLUMNS, values)),
+                **dict(
+                    zip(
+                        ("volume", "total_turnover", "num_trades"),
+                        activity,
+                    )
+                ),
+            }
+        )
+    bars = pd.DataFrame(rows)
+
+    result = validate_daily_quote_ticks(
+        bars,
+        _metadata(bars),
+        target_date=dates[-1],
+        rqdata_tick_sizes={"000001": 0.01},
+    )
+
+    assert result.status == "passed"
+    assert result.coarser_tick_suspicion_count == 0
+    assert result.thin_evidence_count == 0
 
 
 def test_zero_limit_requires_explicit_rule_3315_exemption() -> None:
@@ -538,10 +597,19 @@ def test_formal_daily_evidence_rejects_absence_for_observed_bar() -> None:
         )
 
 
-def test_rule_3315_catalog_binds_four_delisting_first_days() -> None:
+def test_rule_3315_catalog_binds_audited_delisting_first_days() -> None:
     catalog = load_rule_3315_exemption_catalog()
 
     assert catalog.reasons == {
+        ("2025-04-28", "300630"): "delisting_consolidation_first_day",
+        ("2025-06-06", "002750"): "delisting_consolidation_first_day",
+        ("2025-06-13", "002336"): "delisting_consolidation_first_day",
+        ("2025-06-20", "000584"): "delisting_consolidation_first_day",
+        ("2025-06-25", "000622"): "delisting_consolidation_first_day",
+        ("2025-06-30", "300208"): "delisting_consolidation_first_day",
+        ("2025-09-15", "300280"): "delisting_consolidation_first_day",
+        ("2025-12-30", "300379"): "delisting_consolidation_first_day",
+        ("2026-03-20", "300391"): "delisting_consolidation_first_day",
         ("2026-06-18", "300029"): "delisting_consolidation_first_day",
         ("2026-06-23", "000004"): "delisting_consolidation_first_day",
         ("2026-06-23", "002808"): "delisting_consolidation_first_day",

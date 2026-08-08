@@ -2,6 +2,60 @@ schema_version: formal_quote_tick_exemption_catalog_v1
 catalog_id: szse_quote_tick_exemptions_v1
 rule_clause: "3.3.15"
 entries:
+  - date: "2025-04-28"
+    code: "300630"
+    reason: delisting_consolidation_first_day
+    source_title: 关于海南普利制药股份有限公司股票及可转换公司债券终止上市的公告
+    source_notice_date: "2025-04-18"
+    source_url: https://www.szse.cn/disclosure/notice/company/index_3.html
+  - date: "2025-06-06"
+    code: "002750"
+    reason: delisting_consolidation_first_day
+    source_title: 关于昆明龙津药业股份有限公司股票终止上市的公告
+    source_notice_date: "2025-05-28"
+    source_url: https://www.szse.cn/www/certificate/maind/maindynamice/t20250528_613846.html
+  - date: "2025-06-13"
+    code: "002336"
+    reason: delisting_consolidation_first_day
+    source_title: 关于人人乐连锁商业集团股份有限公司股票终止上市的公告
+    source_notice_date: "2025-06-05"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20250605_613919.html
+  - date: "2025-06-20"
+    code: "000584"
+    reason: delisting_consolidation_first_day
+    source_title: 关于江苏哈工智能机器人股份有限公司股票终止上市的公告
+    source_notice_date: "2025-06-12"
+    source_url: https://www.szse.cn/certificate/maind/maindynamice/t20250612_613999.html
+  - date: "2025-06-25"
+    code: "000622"
+    reason: delisting_consolidation_first_day
+    source_title: 关于恒立实业发展集团股份有限公司股票终止上市的公告
+    source_notice_date: "2025-06-17"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20250617_614208.html
+  - date: "2025-06-30"
+    code: "300208"
+    reason: delisting_consolidation_first_day
+    source_title: 关于青岛中资中程集团股份有限公司股票终止上市的公告
+    source_notice_date: "2025-06-20"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20250620_614314.html
+  - date: "2025-09-15"
+    code: "300280"
+    reason: delisting_consolidation_first_day
+    source_title: 关于福建紫天传媒科技股份有限公司股票终止上市的公告
+    source_notice_date: "2025-09-05"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20250905_615859.html
+  - date: "2025-12-30"
+    code: "300379"
+    reason: delisting_consolidation_first_day
+    source_title: 关于北京东方通科技股份有限公司股票终止上市的公告
+    source_notice_date: "2025-12-22"
+    source_url: https://www.szse.cn/www/disclosure/notice/t20251222_618089.html
+  - date: "2026-03-20"
+    code: "300391"
+    reason: delisting_consolidation_first_day
+    source_title: 关于长江医药控股股份有限公司股票终止上市的公告
+    source_notice_date: "2026-03-12"
+    source_url: https://investor.szse.cn/disclosure/notice/company/t20260312_619374.html
   - date: "2026-06-18"
     code: "300029"
     reason: delisting_consolidation_first_day
