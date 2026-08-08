@@ -72,7 +72,7 @@ def prepare_history_contract(
     requested_start: str,
     requested_end: str,
     data_completeness: str | Path,
-    quote_tick_audit: str | Path,
+    quote_tick_audit: str | Path | None = None,
     readiness_output: str | Path,
     contract_output: str | Path,
 ) -> tuple[Path, Path]:
@@ -114,23 +114,27 @@ def prepare_history_contract(
     ):
         raise ValueError("full-history data-completeness evidence mismatch")
 
-    quote_path = Path(quote_tick_audit).expanduser().resolve()
-    quote = _read_object(quote_path)
-    if (
-        quote.get("schema_version") != QUOTE_AUDIT_SCHEMA_VERSION
-        or quote.get("status") != "passed"
-        or quote.get("start") != requested_start
-        or quote.get("end") != requested_end
-        or quote.get("date_count") != len(requested_dates)
-        or quote.get("audited_trading_dates") != list(requested_dates)
-        or quote.get("audited_trading_date_count") != len(requested_dates)
-        or quote.get("skipped_data_failure_dates") != []
-        or quote.get("failed_date_count") != 0
-        or quote.get("failed_dates") != {}
-        or quote.get("formal_gate_modified") is not False
-        or quote.get("catalog_modified") is not False
-    ):
-        raise ValueError("full-history quote-tick audit did not pass every trading date")
+    quote_path: Path | None = None
+    if quote_tick_audit is not None:
+        quote_path = Path(quote_tick_audit).expanduser().resolve()
+        quote = _read_object(quote_path)
+        if (
+            quote.get("schema_version") != QUOTE_AUDIT_SCHEMA_VERSION
+            or quote.get("status") != "passed"
+            or quote.get("start") != requested_start
+            or quote.get("end") != requested_end
+            or quote.get("date_count") != len(requested_dates)
+            or quote.get("audited_trading_dates") != list(requested_dates)
+            or quote.get("audited_trading_date_count") != len(requested_dates)
+            or quote.get("skipped_data_failure_dates") != []
+            or quote.get("failed_date_count") != 0
+            or quote.get("failed_dates") != {}
+            or quote.get("formal_gate_modified") is not False
+            or quote.get("catalog_modified") is not False
+        ):
+            raise ValueError(
+                "full-history quote-tick audit did not pass every trading date"
+            )
 
     excluded = tuple(identity.history_excluded_dates)
     if not excluded or any(day not in requested_dates for day in excluded):
@@ -157,7 +161,14 @@ def prepare_history_contract(
         "data_complete_prefix_dates_sha256": requested_digest,
         "excluded_trading_date_count": len(exclusions),
         "excluded_trading_dates": exclusions,
-        "accepted_quote_tick_audit": {"path": str(quote_path)},
+        "quote_tick_validation": (
+            {"mode": "interval_preflight", "path": str(quote_path)}
+            if quote_path is not None
+            else {
+                "mode": "formal_panel_per_day_fail_closed",
+                "reason": "avoid_redundant_quadratic_interval_preflight",
+            }
+        ),
         "data_completeness": {"path": str(completeness_path)},
         "calibration_exclusion": {
             "start": min(excluded),
@@ -215,7 +226,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--requested-start", required=True)
     parser.add_argument("--requested-end", required=True)
     parser.add_argument("--data-completeness", type=Path, required=True)
-    parser.add_argument("--quote-tick-audit", type=Path, required=True)
+    parser.add_argument("--quote-tick-audit", type=Path)
     parser.add_argument("--readiness-output", type=Path, required=True)
     parser.add_argument("--contract-output", type=Path, required=True)
     return parser.parse_args()

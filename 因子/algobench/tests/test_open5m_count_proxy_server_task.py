@@ -136,7 +136,7 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert "--no-build-labels" in text
     assert "--study-date-subset" in text
     assert 'if [[ "$RUN_KIND" == full_history ]]' in text
-    assert "audit_intraday_interval_quote_ticks.py" in text
+    assert "audit_intraday_interval_quote_ticks.py" not in text
     assert "prepare_open5m_count_proxy_history_contract.py" in text
     assert 'INTERVAL_CONTRACT_ARGS=(--interval-contract "$INTERVAL_CONTRACT")' in text
     assert '"${INTERVAL_CONTRACT_ARGS[@]}"' in text
@@ -256,7 +256,7 @@ def test_full_history_preparer_freezes_all_noncalibration_dates(
         requested_start=dates[0],
         requested_end=dates[-1],
         data_completeness=completeness,
-        quote_tick_audit=quote,
+        quote_tick_audit=None,
         readiness_output=tmp_path / "PANEL_READINESS.json",
         contract_output=tmp_path / "INTERVAL_CONTRACT.json",
     )
@@ -272,6 +272,10 @@ def test_full_history_preparer_freezes_all_noncalibration_dates(
     }
     assert contract_payload["trading_date_count"] == len(dates) - 5
     assert excluded.isdisjoint(contract_payload["trading_dates"])
+    assert readiness_payload["quote_tick_validation"] == {
+        "mode": "formal_panel_per_day_fail_closed",
+        "reason": "avoid_redundant_quadratic_interval_preflight",
+    }
 
 
 def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):

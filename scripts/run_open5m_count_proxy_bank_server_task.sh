@@ -92,15 +92,9 @@ if [[ "$RUN_KIND" == full_history ]]; then
   test "$(sha256sum "$FULL_HISTORY_COMPLETENESS" | awk '{print $1}')" = \
     "$FULL_HISTORY_COMPLETENESS_SHA256"
   HISTORY_EVIDENCE_ROOT="$OUTPUT_ROOT/run/history_contract"
-  QUOTE_TICK_AUDIT="$HISTORY_EVIDENCE_ROOT/QUOTE_TICK_AUDIT.json"
   PANEL_READINESS="$HISTORY_EVIDENCE_ROOT/PANEL_READINESS.json"
   INTERVAL_CONTRACT="$HISTORY_EVIDENCE_ROOT/INTERVAL_CONTRACT.json"
   mkdir -p "$HISTORY_EVIDENCE_ROOT"
-  python -u scripts/audit_intraday_interval_quote_ticks.py \
-    --config "$FORMAL_CONFIG" \
-    --start "$START_DATE" \
-    --end "$END_DATE" \
-    --json-output "$QUOTE_TICK_AUDIT"
   python -u scripts/prepare_open5m_count_proxy_history_contract.py \
     --config "$FORMAL_CONFIG" \
     --study-config "$STUDY_CONFIG" \
@@ -110,7 +104,6 @@ if [[ "$RUN_KIND" == full_history ]]; then
     --requested-start "$START_DATE" \
     --requested-end "$END_DATE" \
     --data-completeness "$FULL_HISTORY_COMPLETENESS" \
-    --quote-tick-audit "$QUOTE_TICK_AUDIT" \
     --readiness-output "$PANEL_READINESS" \
     --contract-output "$INTERVAL_CONTRACT"
   INTERVAL_CONTRACT_ARGS=(--interval-contract "$INTERVAL_CONTRACT")
