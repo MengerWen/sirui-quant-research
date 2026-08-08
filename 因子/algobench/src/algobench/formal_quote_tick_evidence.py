@@ -9,6 +9,8 @@ resulting immutable payloads.
 
 from __future__ import annotations
 
+from bisect import bisect_right
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import timedelta
 import hashlib
@@ -25,6 +27,7 @@ import yaml
 from .anchors import l1_io
 from .formal_price_units import (
     QuoteTickContractError,
+    decimal_round_half_up_to_raw,
     load_quote_tick_rules,
     resolve_quote_tick_metadata,
 )
@@ -43,6 +46,7 @@ EXPECTED_RQDATAC_BASIC_SHA256 = (
 RQDATA_LICENSE_SOURCE = "server_secure_runtime"
 DAILY_BAR_SOURCE = "DorisL1.daily_bar"
 HISTORY_CALENDAR_DAYS = 45
+HISTORY_TRADING_DAYS = 20
 EXEMPTION_CATALOG_SCHEMA_VERSION = (
     "formal_quote_tick_exemption_catalog_v1"
 )
@@ -69,6 +73,108 @@ class Rule3315ExemptionCatalog:
     evidence: Mapping[tuple[str, str], Mapping[str, str]]
     source_path: str
     source_sha256: str
+
+
+def _has_positive_history_evidence(
+    row: object,
+    *,
+    metadata: object,
+    exemption_reasons: Mapping[tuple[str, str], str],
+) -> bool:
+    """Match the history-row inclusion rule used by the daily validator."""
+
+    day = str(getattr(row, "date"))
+    code = str(getattr(row, "code"))
+    if (
+        metadata is None
+        or getattr(metadata, "date", None) != day
+        or getattr(metadata, "code", None) != code
+    ):
+        return False
+    has_positive_price = False
+    zero_limit = False
+    for column in DAILY_PRICE_COLUMNS:
+        value = getattr(row, column)
+        if value is None or pd.isna(value):
+            continue
+        raw = decimal_round_half_up_to_raw(
+            value,
+            int(getattr(metadata, "price_scale")),
+        )
+        if raw == 0 and column in {"limit_up", "limit_down"}:
+            zero_limit = True
+            continue
+        has_positive_price = has_positive_price or raw > 0
+    if zero_limit and str(exemption_reasons.get((day, code), "")).strip() in (
+        RULE_3315_EXEMPTIONS
+    ):
+        return False
+    return has_positive_price
+
+
+def _build_bounded_history_index(
+    bars: pd.DataFrame,
+    *,
+    metadata: Mapping[tuple[str, str], object],
+    exemption_reasons: Mapping[tuple[str, str], str],
+) -> tuple[
+    dict[str, tuple[tuple[str, ...], tuple[int, ...]]],
+    dict[tuple[str, str], int],
+]:
+    """Index the exact rows that can affect a 20-trading-day validation."""
+
+    eligible: defaultdict[str, list[tuple[str, int]]] = defaultdict(list)
+    target_rows: dict[tuple[str, str], int] = {}
+    for index, row in enumerate(bars.itertuples(index=False)):
+        identity = (str(row.date), str(row.code))
+        target_rows[identity] = index
+        quote = metadata.get(identity)
+        if _has_positive_history_evidence(
+            row,
+            metadata=quote,
+            exemption_reasons=exemption_reasons,
+        ):
+            eligible[identity[1]].append((identity[0], index))
+    by_code = {
+        code: (
+            tuple(day for day, _ in rows),
+            tuple(index for _, index in rows),
+        )
+        for code, rows in eligible.items()
+    }
+    return by_code, target_rows
+
+
+def _select_bounded_history_bars(
+    bars: pd.DataFrame,
+    *,
+    target_date: str,
+    expected_codes: Sequence[str],
+    eligible_by_code: Mapping[
+        str,
+        tuple[tuple[str, ...], tuple[int, ...]],
+    ],
+    target_rows: Mapping[tuple[str, str], int],
+    history_trading_days: int = HISTORY_TRADING_DAYS,
+) -> pd.DataFrame:
+    """Select only rows capable of changing the exact daily result.
+
+    The daily validator ultimately retains the last ``history_trading_days``
+    rows with positive price evidence per stock.  Target rows are added even
+    when they have no positive evidence so all target-day failure checks stay
+    fail-closed and bit-for-bit equivalent to the exhaustive history scan.
+    """
+
+    selected: set[int] = set()
+    for code in expected_codes:
+        days, indices = eligible_by_code.get(str(code), ((), ()))
+        stop = bisect_right(days, target_date)
+        start = max(0, stop - int(history_trading_days))
+        selected.update(indices[start:stop])
+        target_index = target_rows.get((target_date, str(code)))
+        if target_index is not None:
+            selected.add(target_index)
+    return bars.iloc[sorted(selected)].copy()
 
 
 def load_rule_3315_exemption_catalog(
@@ -404,13 +510,52 @@ def build_formal_quote_tick_daily_validations(
             )
         exemptions[identity] = reason
 
+    # Resolve each stock-day rule once for the whole interval.  The previous
+    # per-target construction repeatedly resolved all preceding stock-days and
+    # was quadratic in the number of requested dates.
+    metadata_identities = {
+        (str(row.date), str(row.code))
+        for row in bars[["date", "code"]]
+        .drop_duplicates()
+        .itertuples(index=False)
+    }
+    metadata_identities.update(
+        (str(row.date), str(row.code))
+        for row in days[["date", "code"]]
+        .drop_duplicates()
+        .itertuples(index=False)
+    )
+    metadata = {
+        (day, code): resolve_quote_tick_metadata(
+            date=day,
+            code=code,
+            rules=rules,
+        )
+        for day, code in sorted(metadata_identities)
+    }
+    bars = bars.sort_values(["code", "date"], kind="stable").reset_index(
+        drop=True
+    )
+    eligible_by_code, target_rows = _build_bounded_history_index(
+        bars,
+        metadata=metadata,
+        exemption_reasons=exemptions,
+    )
+    bar_row_counts = bars.groupby("code", sort=False).size().to_dict()
+
     query_sha256 = hashlib.sha256(sql.encode("utf-8")).hexdigest()
     payloads: dict[str, dict[str, object]] = {}
     for target in dates:
         expected_codes = tuple(
             sorted(days.loc[days["date"].eq(target), "code"].astype(str).unique())
         )
-        target_bars = bars.loc[bars["code"].isin(expected_codes)].copy()
+        target_bars = _select_bounded_history_bars(
+            bars,
+            target_date=target,
+            expected_codes=expected_codes,
+            eligible_by_code=eligible_by_code,
+            target_rows=target_rows,
+        )
         observed_target_codes = set(
             target_bars.loc[target_bars["date"].eq(target), "code"].astype(str)
         )
@@ -488,23 +633,6 @@ def build_formal_quote_tick_daily_validations(
                 f"unresolved_missing={unresolved_missing_target_codes} "
                 f"extra={extra_target_codes}",
             )
-        metadata_identities = {
-            (str(row.date), str(row.code))
-            for row in target_bars[["date", "code"]]
-            .drop_duplicates()
-            .itertuples(index=False)
-        }
-        metadata_identities.update(
-            (target, str(code)) for code in expected_codes
-        )
-        metadata = [
-            resolve_quote_tick_metadata(
-                date=date,
-                code=code,
-                rules=rules,
-            )
-            for date, code in sorted(metadata_identities)
-        ]
         result = validate_daily_quote_ticks(
             target_bars,
             metadata,
@@ -517,6 +645,7 @@ def build_formal_quote_tick_daily_validations(
             exemption_reasons=exemptions,
             expected_codes=expected_codes,
             target_bar_absence_reasons=target_bar_absence_reasons,
+            history_trading_days=HISTORY_TRADING_DAYS,
         )
         target_explicit_evidence = [
             dict(exemption_catalog.evidence[identity])
@@ -555,7 +684,12 @@ def build_formal_quote_tick_daily_validations(
                 "daily_bar_history_start": start,
                 "daily_bar_history_end": target,
                 "daily_bar_query_sha256": query_sha256,
-                "daily_bar_history_row_count": int(len(target_bars)),
+                "daily_bar_history_row_count": int(
+                    sum(
+                        int(bar_row_counts.get(code, 0))
+                        for code in expected_codes
+                    )
+                ),
                 "target_daily_bar_observed_count": len(
                     observed_target_codes
                 ),

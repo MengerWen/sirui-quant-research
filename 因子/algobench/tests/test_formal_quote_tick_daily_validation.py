@@ -12,7 +12,10 @@ from algobench.formal_quote_tick_daily_validation import (
     validate_daily_quote_ticks,
 )
 from algobench.formal_quote_tick_evidence import (
+    HISTORY_TRADING_DAYS,
     RQDataTickSizeEvidence,
+    _build_bounded_history_index,
+    _select_bounded_history_bars,
     build_formal_quote_tick_daily_validations,
     load_rule_3315_exemption_catalog,
 )
@@ -139,6 +142,83 @@ def test_sufficient_multiday_coarser_grid_fails_closed() -> None:
     )
     assert result.status == "failed"
     assert result.coarser_tick_suspicion_count == 1
+
+
+def test_bounded_interval_history_is_exactly_equivalent_to_exhaustive_scan() -> None:
+    dates = tuple(
+        day.date().isoformat()
+        for day in pd.bdate_range("2026-01-05", periods=36)
+    )
+    frames = []
+    for code, offset in (("000001", 0.0), ("000002", 2.0)):
+        rows = []
+        for index, day in enumerate(dates):
+            base = 10.0 + offset + index * 0.01
+            values = (
+                base,
+                base + 0.01,
+                base + 0.03,
+                base - 0.02,
+                base + 0.02,
+                base + 1.0,
+                base - 1.0,
+            )
+            if code == "000002" and index == 9:
+                values = (*values[:5], 0.0, 0.0)
+            rows.append(
+                {
+                    "date": day,
+                    "code": code,
+                    **dict(zip(PRICE_COLUMNS, values)),
+                }
+            )
+        frames.append(pd.DataFrame(rows))
+    bars = (
+        pd.concat(frames, ignore_index=True)
+        .sort_values(["code", "date"], kind="stable")
+        .reset_index(drop=True)
+    )
+    metadata = {
+        (quote.date, quote.code): quote for quote in _metadata(bars)
+    }
+    exemptions = {
+        (dates[9], "000002"): "ipo_first_five_days",
+    }
+    eligible, target_rows = _build_bounded_history_index(
+        bars,
+        metadata=metadata,
+        exemption_reasons=exemptions,
+    )
+    target = dates[-1]
+    codes = ("000001", "000002")
+    bounded = _select_bounded_history_bars(
+        bars,
+        target_date=target,
+        expected_codes=codes,
+        eligible_by_code=eligible,
+        target_rows=target_rows,
+    )
+
+    exhaustive_result = validate_daily_quote_ticks(
+        bars,
+        metadata,
+        target_date=target,
+        rqdata_tick_sizes={code: 0.01 for code in codes},
+        exemption_reasons=exemptions,
+        expected_codes=codes,
+    )
+    bounded_result = validate_daily_quote_ticks(
+        bounded,
+        metadata,
+        target_date=target,
+        rqdata_tick_sizes={code: 0.01 for code in codes},
+        exemption_reasons=exemptions,
+        expected_codes=codes,
+    )
+
+    assert bounded_result.as_payload() == exhaustive_result.as_payload()
+    assert len(bounded) <= len(codes) * HISTORY_TRADING_DAYS
+    assert len(bounded) < len(bars)
 
 
 def test_zero_limit_requires_explicit_rule_3315_exemption() -> None:

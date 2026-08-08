@@ -140,8 +140,11 @@ def validate_daily_quote_ticks(
     target = pd.Timestamp(target_date).date().isoformat()
     if history_trading_days <= 0:
         raise ValueError("history_trading_days must be positive")
+    # Bulk interval validation shares one immutable metadata mapping across
+    # every target day.  Copying that mapping here would turn an otherwise
+    # bounded daily check back into O(days * interval_stock_days) work.
     metadata_map = (
-        dict(metadata)
+        metadata
         if isinstance(metadata, Mapping)
         else validate_quote_metadata_identities(metadata)
     )
