@@ -11,6 +11,11 @@ STUDY_CONFIG=''
 FROZEN_PARAMETERS=''
 FROZEN_PARAMETERS_SHA256=''
 FROZEN_GATE_BUNDLE_HASH='809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004'
+FORMAL_CONFIG='因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml'
+EVALUATION_CONFIG='因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml'
+PROXY_REGISTRY='PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml'
+FULL_HISTORY_COMPLETENESS='/home/wenjie/hdd-store/outputs/sirui/open5m-readiness/open5m_20250102_20260630_ced0f4b06c9b46e9c22d191715d9edc21a09b3bf/DATA_COMPLETENESS.json'
+FULL_HISTORY_COMPLETENESS_SHA256='bdacaed81d4ff8da05906c7cdb4fcfc8e043cdf9215e9677d0b1c330c9c2b555'
 while (($#)); do
   case "$1" in
     --expected-revision) EXPECTED_REVISION="$2"; shift 2 ;;
@@ -72,6 +77,7 @@ STARTED_EPOCH="$(date +%s)"
 printf '%s\n' "$STARTED_EPOCH" > "$OUTPUT_ROOT/run/started_epoch"
 EXCLUDED_DATE_ARGS=()
 STUDY_DATE_ARGS=()
+INTERVAL_CONTRACT_ARGS=()
 LABEL_ARGS=(--build-labels)
 if [[ "$RUN_KIND" == canary ]]; then
   STUDY_DATE_ARGS=(--study-date-subset)
@@ -82,6 +88,32 @@ if [[ "$RUN_KIND" == full_history ]]; then
     --exclude-dates
     2026-03-23,2026-03-24,2026-03-25,2026-03-26,2026-03-27
   )
+  test -s "$FULL_HISTORY_COMPLETENESS"
+  test "$(sha256sum "$FULL_HISTORY_COMPLETENESS" | awk '{print $1}')" = \
+    "$FULL_HISTORY_COMPLETENESS_SHA256"
+  HISTORY_EVIDENCE_ROOT="$OUTPUT_ROOT/run/history_contract"
+  QUOTE_TICK_AUDIT="$HISTORY_EVIDENCE_ROOT/QUOTE_TICK_AUDIT.json"
+  PANEL_READINESS="$HISTORY_EVIDENCE_ROOT/PANEL_READINESS.json"
+  INTERVAL_CONTRACT="$HISTORY_EVIDENCE_ROOT/INTERVAL_CONTRACT.json"
+  mkdir -p "$HISTORY_EVIDENCE_ROOT"
+  python -u scripts/audit_intraday_interval_quote_ticks.py \
+    --config "$FORMAL_CONFIG" \
+    --start "$START_DATE" \
+    --end "$END_DATE" \
+    --json-output "$QUOTE_TICK_AUDIT"
+  python -u scripts/prepare_open5m_count_proxy_history_contract.py \
+    --config "$FORMAL_CONFIG" \
+    --study-config "$STUDY_CONFIG" \
+    --evaluation-config "$EVALUATION_CONFIG" \
+    --registry "$PROXY_REGISTRY" \
+    --business-revision "$EXPECTED_REVISION" \
+    --requested-start "$START_DATE" \
+    --requested-end "$END_DATE" \
+    --data-completeness "$FULL_HISTORY_COMPLETENESS" \
+    --quote-tick-audit "$QUOTE_TICK_AUDIT" \
+    --readiness-output "$PANEL_READINESS" \
+    --contract-output "$INTERVAL_CONTRACT"
+  INTERVAL_CONTRACT_ARGS=(--interval-contract "$INTERVAL_CONTRACT")
 fi
 
 python -u scripts/run_guarded.py \
@@ -101,6 +133,7 @@ python -u scripts/run_guarded.py \
     --phase evaluation \
     "${EXCLUDED_DATE_ARGS[@]}" \
     "${STUDY_DATE_ARGS[@]}" \
+    "${INTERVAL_CONTRACT_ARGS[@]}" \
     --workers 2 \
     --compute-workers 16 \
     --compute-queue-depth 32 \
@@ -111,11 +144,11 @@ python -u scripts/run_guarded.py \
     --pair-scoring-mode stream \
     --event-replay-mode fused \
     --response-execution-mode optimized \
-    --config 因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml \
-    --evaluation-config 因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml \
+    --config "$FORMAL_CONFIG" \
+    --evaluation-config "$EVALUATION_CONFIG" \
     --study-config "$STUDY_CONFIG" \
     --evaluation-id intraday_open5m_vwap0944_0945_v1 \
-    --registry PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml \
+    --registry "$PROXY_REGISTRY" \
     --frozen-parameters-root "$FROZEN_PARAMETERS" \
     "${LABEL_ARGS[@]}" \
     --output-root "$OUTPUT_ROOT/output" \
@@ -151,7 +184,7 @@ python -u scripts/build_open5m_count_proxy_bank_result.py \
   --run-kind "$RUN_KIND" \
   --start "$START_DATE" \
   --end "$END_DATE" \
-  --registry PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml \
+  --registry "$PROXY_REGISTRY" \
   --expected-frozen-gate-bundle-hash "$FROZEN_GATE_BUNDLE_HASH" \
   --result-json "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json"
 

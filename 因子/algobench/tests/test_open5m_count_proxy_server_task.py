@@ -17,6 +17,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 RENDERER_PATH = REPO_ROOT / "scripts/render_open5m_count_proxy_bank_launcher.py"
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_count_proxy_bank_result.py"
 RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_count_proxy_bank_server_task.sh"
+PREPARER_PATH = (
+    REPO_ROOT / "scripts/prepare_open5m_count_proxy_history_contract.py"
+)
 REVISION = "a" * 40
 REGISTRY_PATH = (
     REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
@@ -36,6 +39,7 @@ def _load(name: str, path: Path):
 
 RENDERER = _load("open5m_renderer", RENDERER_PATH)
 BUILDER = _load("open5m_builder", BUILDER_PATH)
+PREPARER = _load("open5m_history_preparer", PREPARER_PATH)
 
 
 def test_renderer_freezes_every_business_input_and_fresh_root_guard() -> None:
@@ -131,6 +135,12 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert "fuse*|nfs*|cifs|smb3" in text
     assert "--no-build-labels" in text
     assert "--study-date-subset" in text
+    assert 'if [[ "$RUN_KIND" == full_history ]]' in text
+    assert "audit_intraday_interval_quote_ticks.py" in text
+    assert "prepare_open5m_count_proxy_history_contract.py" in text
+    assert 'INTERVAL_CONTRACT_ARGS=(--interval-contract "$INTERVAL_CONTRACT")' in text
+    assert '"${INTERVAL_CONTRACT_ARGS[@]}"' in text
+    assert "FULL_HISTORY_COMPLETENESS_SHA256" in text
     assert 'if [[ "$RUN_KIND" == canary ]]' in text
     positions = [
         text.index("python -u scripts/run_formal_panel.py"),
@@ -140,6 +150,128 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
         text.rindex("sha256sum"),
     ]
     assert positions == sorted(positions)
+
+
+def test_full_history_preparer_freezes_all_noncalibration_dates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = (
+        REPO_ROOT
+        / "因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml"
+    )
+    study = (
+        REPO_ROOT
+        / "因子/algobench/configs/formal_logic_intraday_open5m_count_proxy_v2.yaml"
+    )
+    evaluation = (
+        REPO_ROOT
+        / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    )
+    dates = (
+        "2025-01-02",
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+        "2026-06-30",
+    )
+    identity = type(
+        "Identity",
+        (),
+        {
+            "history_start": dates[0],
+            "history_end": dates[-1],
+            "history_excluded_dates": dates[1:6],
+            "evaluation_id": "intraday_open5m_vwap0944_0945_v1",
+            "window_id": "open5m_v1",
+            "window_token": "win_0930_0935",
+            "label_family_id": "intraday_vwap_0944_0945_from_0935_v1",
+        },
+    )()
+    monkeypatch.setattr(PREPARER, "load_intraday_study_identity", lambda **_: identity)
+    monkeypatch.setattr(PREPARER, "load_config", lambda _path: object())
+    monkeypatch.setattr(PREPARER, "load_formal_dates", lambda *_args, **_kwargs: dates)
+
+    def fake_build_contract(**kwargs):
+        readiness_payload = json.loads(
+            Path(kwargs["panel_readiness_evidence"]).read_text(encoding="utf-8")
+        )
+        accepted = readiness_payload["accepted_trading_dates"]
+        return {
+            "actual_start": accepted[0],
+            "actual_end": accepted[-1],
+            "trading_dates": accepted,
+            "trading_date_count": len(accepted),
+        }
+
+    monkeypatch.setattr(PREPARER, "build_contract", fake_build_contract)
+    monkeypatch.setattr(
+        PREPARER,
+        "load_interval_contract",
+        lambda path, **_: json.loads(Path(path).read_text(encoding="utf-8")),
+    )
+    completeness = tmp_path / "DATA_COMPLETENESS.json"
+    completeness.write_text(
+        json.dumps(
+            {
+                "schema_version": PREPARER.COMPLETENESS_SCHEMA_VERSION,
+                "status": "complete",
+                "requested_start": dates[0],
+                "requested_end": dates[-1],
+                "latest_complete_date": dates[-1],
+                "accepted_trading_date_count": len(dates),
+                "accepted_trading_dates_sha256": PREPARER.dates_sha256(dates),
+                "excluded_trading_dates": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    quote = tmp_path / "QUOTE_TICK_AUDIT.json"
+    quote.write_text(
+        json.dumps(
+            {
+                "schema_version": PREPARER.QUOTE_AUDIT_SCHEMA_VERSION,
+                "status": "passed",
+                "start": dates[0],
+                "end": dates[-1],
+                "date_count": len(dates),
+                "audited_trading_dates": list(dates),
+                "audited_trading_date_count": len(dates),
+                "skipped_data_failure_dates": [],
+                "failed_date_count": 0,
+                "failed_dates": {},
+                "formal_gate_modified": False,
+                "catalog_modified": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    readiness, contract = PREPARER.prepare_history_contract(
+        config=config,
+        study_config=study,
+        evaluation_config=evaluation,
+        registry=REGISTRY_PATH,
+        business_revision=REVISION,
+        requested_start=dates[0],
+        requested_end=dates[-1],
+        data_completeness=completeness,
+        quote_tick_audit=quote,
+        readiness_output=tmp_path / "PANEL_READINESS.json",
+        contract_output=tmp_path / "INTERVAL_CONTRACT.json",
+    )
+    readiness_payload = json.loads(readiness.read_text(encoding="utf-8"))
+    contract_payload = json.loads(contract.read_text(encoding="utf-8"))
+    excluded = {row["date"] for row in readiness_payload["excluded_trading_dates"]}
+    assert excluded == {
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+    }
+    assert contract_payload["trading_date_count"] == len(dates) - 5
+    assert excluded.isdisjoint(contract_payload["trading_dates"])
 
 
 def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):

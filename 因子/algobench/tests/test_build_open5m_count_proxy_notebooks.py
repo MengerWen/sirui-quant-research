@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+import nbformat
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = REPO_ROOT / "scripts/build_open5m_count_proxy_notebooks.py"
+REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("open5m_count_proxy_notebooks", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_generates_exact_expanded_registry_inventory(tmp_path: Path) -> None:
+    module = _load()
+    index_path, paths = module.generate_notebooks(
+        registry_path=REGISTRY,
+        output_root=tmp_path / "notebooks",
+    )
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    registry = module.load_count_proxy_registry(REGISTRY)
+    assert len(paths) == index["factor_count"] == 495
+    assert index["formal_factor_count"] == 490
+    assert index["diagnostic_factor_count"] == 5
+    assert index["registry_hash"] == registry.registry_hash
+    assert tuple(row["factor_id"] for row in index["notebooks"]) == registry.factor_ids
+    assert len({row["relative_path"] for row in index["notebooks"]}) == 495
+    assert {row["layer"] for row in index["notebooks"]} == {
+        "L1", "L1_diagnostic", "L2", "L3", "L4", "L5"
+    }
+
+    for path in (paths[0], paths[250], paths[-1]):
+        notebook = nbformat.read(path, as_version=4)
+        assert len(notebook.cells) == 6
+        assert sum(cell.cell_type == "code" for cell in notebook.cells) == 4
+        assert notebook.metadata["sirui"]["registry_hash"] == registry.registry_hash
+        assert notebook.metadata["sirui"]["template_state"] == "unexecuted"
+        assert "SIRUI_OPEN5M_COUNT_PROXY_RUN_ROOT" in notebook.cells[1].source
+
+
+def test_refuses_to_overwrite_existing_notebook_root(tmp_path: Path) -> None:
+    module = _load()
+    root = tmp_path / "notebooks"
+    root.mkdir()
+    (root / "owned.txt").write_text("user data", encoding="utf-8")
+    try:
+        module.generate_notebooks(registry_path=REGISTRY, output_root=root)
+    except FileExistsError:
+        pass
+    else:
+        raise AssertionError("existing Notebook root must not be overwritten")

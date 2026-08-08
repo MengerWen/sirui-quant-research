@@ -1,0 +1,4474 @@
+{
+  "diagnostic_factor_count": 5,
+  "factor_count": 495,
+  "formal_factor_count": 490,
+  "layers": {
+    "L1": "第一层_L1_老scorer计数侧投影",
+    "L1_diagnostic": "诊断层_L1_市场行为状态",
+    "L2": "第二层_L2_多证据共识",
+    "L3": "第三层_L3_订单微观结构情境",
+    "L4": "第四层_L4_股票日窗口状态",
+    "L5": "第五层_L5_算法目的与流动性机制"
+  },
+  "notebooks": [
+    {
+      "factor_id": "f01_cancel_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f01",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f01_cancel_c__total.ipynb",
+      "sha256": "ec539e3e15b923af57ea020f78dd83df001eb034b9325f798d73da755217c48c"
+    },
+    {
+      "factor_id": "f01_cancel_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f01",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f01_cancel_c__buy.ipynb",
+      "sha256": "31a0802a7ec02b383d3d8815a4acf4d6940d257330fcb5d65240038979c29100"
+    },
+    {
+      "factor_id": "f01_cancel_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f01",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f01_cancel_c__sell.ipynb",
+      "sha256": "eef9e6b69767e8ef52fff695f34c77eb13d24b9e035140ad287bfda86908a290"
+    },
+    {
+      "factor_id": "f01_cancel_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f01",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f01_cancel_c__net.ipynb",
+      "sha256": "989cdaddce353d7981bd2b4110f04cd3cd6b8d9702d8d4ab2fb8211b81efd9d2"
+    },
+    {
+      "factor_id": "f01_cancel_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f01",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f01_cancel_c__absnet.ipynb",
+      "sha256": "88079a183b69b7ffd7f242eaab0511c99eb3f4d2a71bcdc790310d1046981167"
+    },
+    {
+      "factor_id": "f02_cfrac_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f02",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f02_cfrac_c__total.ipynb",
+      "sha256": "0012bb78aa760ab46d2e83dbec374b55d07bd427c02016b46aa4cb9480b120e1"
+    },
+    {
+      "factor_id": "f02_cfrac_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f02",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f02_cfrac_c__buy.ipynb",
+      "sha256": "13e564947829226046550c163fa1f922a1dbbda6d0cd8a6500ada9bab02ba809"
+    },
+    {
+      "factor_id": "f02_cfrac_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f02",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f02_cfrac_c__sell.ipynb",
+      "sha256": "1c408b5d31df92e1ae40402b47bfde1ac1ab5ddbaf589b5e494c4aab9464086b"
+    },
+    {
+      "factor_id": "f02_cfrac_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f02",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f02_cfrac_c__net.ipynb",
+      "sha256": "6071a1d4838471ef2e119a6e66379b50dc67a181de4384e09988a393fa83c50a"
+    },
+    {
+      "factor_id": "f02_cfrac_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f02",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f02_cfrac_c__absnet.ipynb",
+      "sha256": "205cf1df0c4c3dcfbf65c5eddb8eda43d5973f10bc7b5c6446e1478ec5421b74"
+    },
+    {
+      "factor_id": "f03_curg_hybrid_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f03",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f03_curg_hybrid_c__total.ipynb",
+      "sha256": "fc8577981135dd139af082128e9360bf36a2190d78337ebb29a7397bdeaa833e"
+    },
+    {
+      "factor_id": "f03_curg_hybrid_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f03",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f03_curg_hybrid_c__buy.ipynb",
+      "sha256": "6ce58188697c52c3d8a071aa9f8d9293505a696b9223347426947dcaf60a723d"
+    },
+    {
+      "factor_id": "f03_curg_hybrid_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f03",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f03_curg_hybrid_c__sell.ipynb",
+      "sha256": "f35eb316a5cd9190cb17da42c82264eaa08a0e7653a9a575a859bb7984420900"
+    },
+    {
+      "factor_id": "f03_curg_hybrid_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f03",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f03_curg_hybrid_c__net.ipynb",
+      "sha256": "f6d3a6a51f822520add303309005788b67a3cb28fa64647a61adc385a40c004f"
+    },
+    {
+      "factor_id": "f03_curg_hybrid_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f03",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f03_curg_hybrid_c__absnet.ipynb",
+      "sha256": "1f4ba752dca2213b343690f3de69b186753d6906a6fe2e06cf0abcb780d5cab6"
+    },
+    {
+      "factor_id": "f04_subhuman_50ms_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f04",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f04_subhuman_50ms_c__total.ipynb",
+      "sha256": "4a48e05f99618aee7751dcc75ba78d9ce5f5597cbb77be3c689c52a94e2da563"
+    },
+    {
+      "factor_id": "f04_subhuman_50ms_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f04",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f04_subhuman_50ms_c__buy.ipynb",
+      "sha256": "2e836a559164c698daf1daa37da1c2f5afb7d12b8ff1685c7d97dc19aff936fd"
+    },
+    {
+      "factor_id": "f04_subhuman_50ms_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f04",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f04_subhuman_50ms_c__sell.ipynb",
+      "sha256": "5a8774873e4028f1121beb954de4d94a4e729145c683e7b90fe82ea593bcc44d"
+    },
+    {
+      "factor_id": "f04_subhuman_50ms_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f04",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f04_subhuman_50ms_c__net.ipynb",
+      "sha256": "92b21ba025ad5002919c99751e55db97b37cdcc0ca97661ac9f0fd1d6896d456"
+    },
+    {
+      "factor_id": "f04_subhuman_50ms_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f04",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f04_subhuman_50ms_c__absnet.ipynb",
+      "sha256": "fd1c5af133f7abc2f40406bc9fb10aa876c9b0e04ccd12b80d3e7f455d45ef47"
+    },
+    {
+      "factor_id": "f05_fleet_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f05",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f05_fleet_c__total.ipynb",
+      "sha256": "b085239cbae2c753a4cd29d47bbc8f913f6a875f8ffed8899b3670cd4fecfc3b"
+    },
+    {
+      "factor_id": "f05_fleet_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f05",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f05_fleet_c__buy.ipynb",
+      "sha256": "e38e6f38ceaeb2e90b75c11903fc67f1ab95f976060189c0f4e226ebf0eeb300"
+    },
+    {
+      "factor_id": "f05_fleet_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f05",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f05_fleet_c__sell.ipynb",
+      "sha256": "5538d621520af4c489e8bf8e297e62d37eb2ee2d3a93c07c73bb6e99024fd42f"
+    },
+    {
+      "factor_id": "f05_fleet_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f05",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f05_fleet_c__net.ipynb",
+      "sha256": "d9a164d8687f3677de683461f7dcf6c797c8f7c72860dfb79365d7b352a40375"
+    },
+    {
+      "factor_id": "f05_fleet_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f05",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f05_fleet_c__absnet.ipynb",
+      "sha256": "bad682df9ea19303d961a5c88ffd27b56fe2d9fd3060e1dff28e88a53f2e6125"
+    },
+    {
+      "factor_id": "f06_touchfleet_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f06",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f06_touchfleet_c__total.ipynb",
+      "sha256": "1f80f8747eb476c1f695c7db6f15cacfd4479796485344c6d82b86df7d955e8b"
+    },
+    {
+      "factor_id": "f06_touchfleet_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f06",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f06_touchfleet_c__buy.ipynb",
+      "sha256": "db35579726861d07c5e817936a57b2f5852058e964d50b0d8bd80542e33930eb"
+    },
+    {
+      "factor_id": "f06_touchfleet_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f06",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f06_touchfleet_c__sell.ipynb",
+      "sha256": "72d44d9c7d069494d2efb5c6ef04641af602eb68a0bbb0f3ade01d88340d954e"
+    },
+    {
+      "factor_id": "f06_touchfleet_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f06",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f06_touchfleet_c__net.ipynb",
+      "sha256": "251c50d853efc3ef25d0ccd8e4a9f1e5f4d22c258c533ebda8e413ab23a86cda"
+    },
+    {
+      "factor_id": "f06_touchfleet_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f06",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f06_touchfleet_c__absnet.ipynb",
+      "sha256": "4961892a7431b1e71a0788019fc8bc25da2c322486b4db7ac51a092dc4e243a4"
+    },
+    {
+      "factor_id": "f07_pfexit_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f07",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f07_pfexit_c__total.ipynb",
+      "sha256": "eeec12207d045f83fb61fe645626898a47d0e0fab70b5b9fc3722c110a811c46"
+    },
+    {
+      "factor_id": "f07_pfexit_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f07",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f07_pfexit_c__buy.ipynb",
+      "sha256": "94aee4e130e711c901485f854b55589c4a2ae6fedb6a5f34d523103e47835dbd"
+    },
+    {
+      "factor_id": "f07_pfexit_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f07",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f07_pfexit_c__sell.ipynb",
+      "sha256": "abe19f5527c91d68b36084b4cb96470f12cf43ace7d078c00cc876c22b47dceb"
+    },
+    {
+      "factor_id": "f07_pfexit_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f07",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f07_pfexit_c__net.ipynb",
+      "sha256": "63f9f1d923b3e317779d8f829eb5d3732ec2f1861ee044ac5b423651ec35200b"
+    },
+    {
+      "factor_id": "f07_pfexit_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f07",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f07_pfexit_c__absnet.ipynb",
+      "sha256": "78c6d3e5e7e67653bc9a4ddf134ecf6483775728183c6474c79236403ceaa214"
+    },
+    {
+      "factor_id": "f10_repost_cf_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_cf_c__total.ipynb",
+      "sha256": "e8ac07970dcb9de479de51c055bcf8c5a4815c849ef9f8603bb14526cae7444e"
+    },
+    {
+      "factor_id": "f10_repost_cf_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_cf_c__buy.ipynb",
+      "sha256": "7d72a21d8915c77902ca04cb30112652793d3cf1056b9bfc2b889ab2b23c2289"
+    },
+    {
+      "factor_id": "f10_repost_cf_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_cf_c__sell.ipynb",
+      "sha256": "fa8580094982444674724f936ced0fe1157def6f025a2fc95ff9d0e7340bf250"
+    },
+    {
+      "factor_id": "f10_repost_cf_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_cf_c__net.ipynb",
+      "sha256": "28e9bf7ff32efd5ab9b605cb3b97ec6b27958fecf95218f9ed4c9ce028d74d25"
+    },
+    {
+      "factor_id": "f10_repost_cf_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_cf_c__absnet.ipynb",
+      "sha256": "587fe7863eeab5bc4545941d9d1f08eed41f6443916306e47b94f4f6dbe0673b"
+    },
+    {
+      "factor_id": "f10_repost_rf_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_rf_c__total.ipynb",
+      "sha256": "b68c3fa3fc3e33fbc36478221ee22b09dd1d2b4835cfdc5516e895288f473c80"
+    },
+    {
+      "factor_id": "f10_repost_rf_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_rf_c__buy.ipynb",
+      "sha256": "46cb10e4f8ce3b3e47233677e54ba09abd875d98a668497a1f8940c51005ce23"
+    },
+    {
+      "factor_id": "f10_repost_rf_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_rf_c__sell.ipynb",
+      "sha256": "2d6d779ca7991ea2a9b863f9039e466f09de2c5574521892df426a2aa62a8103"
+    },
+    {
+      "factor_id": "f10_repost_rf_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_rf_c__net.ipynb",
+      "sha256": "93bb34b65fa1060ec5e7df3cae2be59f16d4ee056c1b171c0e8964ebf40616d6"
+    },
+    {
+      "factor_id": "f10_repost_rf_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_rf_c__absnet.ipynb",
+      "sha256": "aaf5ebf659dff04b2fd14de9868236e223d4694027217c9e7b3063cddd663bfa"
+    },
+    {
+      "factor_id": "f10_repost_both_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_both_c__total.ipynb",
+      "sha256": "c4f9b0399c6607566b1df2f79b12d7546046012a8ca816f6ae62d23bc308da78"
+    },
+    {
+      "factor_id": "f10_repost_both_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_both_c__buy.ipynb",
+      "sha256": "6e6ed10ad0cbbd2708987d5b3bb6aa9cde2c7d4b1ec9c08f49ccd9c7a0290e84"
+    },
+    {
+      "factor_id": "f10_repost_both_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_both_c__sell.ipynb",
+      "sha256": "9d1338510f7e4ebcfbcc313ad6f009867cfb96b95f8203d29d7d07d455e825a4"
+    },
+    {
+      "factor_id": "f10_repost_both_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_both_c__net.ipynb",
+      "sha256": "5364eb663b1f3499c9dac2e9bb1dccf5d1ac5caa4c53096d66c07745e0f3caee"
+    },
+    {
+      "factor_id": "f10_repost_both_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f10",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f10_repost_both_c__absnet.ipynb",
+      "sha256": "145a8515ed898837c35fcbfc16cb13b341f9528e1cf83621ae1eac7f652d1e74"
+    },
+    {
+      "factor_id": "f11_urgentrep_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f11",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f11_urgentrep_c__total.ipynb",
+      "sha256": "19e4d7fbdd4ad851837cf45d3752089c7fac0cc57b3b6c79512b9e9694194118"
+    },
+    {
+      "factor_id": "f11_urgentrep_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f11",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f11_urgentrep_c__buy.ipynb",
+      "sha256": "6a8a29f7b7c5d4e014ac977bf1b7d119bd38576cf59e2eb10b79581d3b035ed5"
+    },
+    {
+      "factor_id": "f11_urgentrep_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f11",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f11_urgentrep_c__sell.ipynb",
+      "sha256": "d2503d6337f39678f0e239a19f17d426bdd8a6349191982f159c285b949c0b51"
+    },
+    {
+      "factor_id": "f11_urgentrep_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f11",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f11_urgentrep_c__net.ipynb",
+      "sha256": "ce3253e8fe045be03ce00020d1695f1bec3626952c6a05b0de3791637094d47c"
+    },
+    {
+      "factor_id": "f11_urgentrep_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f11",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f11_urgentrep_c__absnet.ipynb",
+      "sha256": "4d2d09c5629a076bf6d4014db435ed10f56644b2fc451b3e980c2b43ff3b11e1"
+    },
+    {
+      "factor_id": "f12_residrep_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f12",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f12_residrep_c__total.ipynb",
+      "sha256": "bc7c0bcd1a26c8bd88dfa6fa206b1d3be6cb5cd5de393b9aaa338305d5345054"
+    },
+    {
+      "factor_id": "f12_residrep_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f12",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f12_residrep_c__buy.ipynb",
+      "sha256": "2c9dd2ee391c057cdf76204b9fbd6a48aa92f9f50652e0f4da06f26f115c2752"
+    },
+    {
+      "factor_id": "f12_residrep_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f12",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f12_residrep_c__sell.ipynb",
+      "sha256": "9094a07e8c1bc665e5ffc84c6d5f0d967fd74e1e2cab47877a02b0ab104f5f5f"
+    },
+    {
+      "factor_id": "f12_residrep_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f12",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f12_residrep_c__net.ipynb",
+      "sha256": "62b42fefe1357fcc011a480bee8cce4af5093496f8d8ae17792fc26fe84a414d"
+    },
+    {
+      "factor_id": "f12_residrep_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f12",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f12_residrep_c__absnet.ipynb",
+      "sha256": "7926f94276b24736ef2a07fcb0df9255d8f23f5b0508237db221a71107648f22"
+    },
+    {
+      "factor_id": "f13_refresh_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f13",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f13_refresh_c__total.ipynb",
+      "sha256": "d51baf7342d786054336f105cc2d71f2fde42f93508de1bdd0b6e573c6a0dd0b"
+    },
+    {
+      "factor_id": "f13_refresh_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f13",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f13_refresh_c__buy.ipynb",
+      "sha256": "8bb9f13e3bc78cb3339040096e54f1a41e18cc4afc33501b4c8316590614c771"
+    },
+    {
+      "factor_id": "f13_refresh_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f13",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f13_refresh_c__sell.ipynb",
+      "sha256": "2a9a449683512537ddaaacde75ec662f6cf2315ab913ca74c5a10e618624be14"
+    },
+    {
+      "factor_id": "f13_refresh_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f13",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f13_refresh_c__net.ipynb",
+      "sha256": "251a1264df34f096e0660e88a9454d50eb1aee1bc98d7bbce106d9d415fa0157"
+    },
+    {
+      "factor_id": "f13_refresh_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f13",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f13_refresh_c__absnet.ipynb",
+      "sha256": "5b5129a4b8b52de21e7c3431b91a8da0584084d0038ebc16953f6b08041fb657"
+    },
+    {
+      "factor_id": "f14_pricesave_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f14",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f14_pricesave_c__total.ipynb",
+      "sha256": "b7b294d914ef919500149107f0aa2af782981519ed2f998e7ad01cee7c3c7dbe"
+    },
+    {
+      "factor_id": "f14_pricesave_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f14",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f14_pricesave_c__buy.ipynb",
+      "sha256": "b6fc07c6676b2f350af416ed468600025e87af068edf0f3e0909dddc6fd6b676"
+    },
+    {
+      "factor_id": "f14_pricesave_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f14",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f14_pricesave_c__sell.ipynb",
+      "sha256": "dad566e2dec02174ffc4ecff8ba896ebf9d1f47ed79cc0be495226f8d7c3eb1f"
+    },
+    {
+      "factor_id": "f14_pricesave_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f14",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f14_pricesave_c__net.ipynb",
+      "sha256": "40e402cf43df29d20b34bca6ce9279b6205ad45eb845f2cf1ba8645295716599"
+    },
+    {
+      "factor_id": "f14_pricesave_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f14",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f14_pricesave_c__absnet.ipynb",
+      "sha256": "bd9bd852ba31c6f8167ab183d48f407963ced1d1e15916b52426fcfb081b3556"
+    },
+    {
+      "factor_id": "f15_aggrep_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f15",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f15_aggrep_c__total.ipynb",
+      "sha256": "c780c27bf817e04134bf544c4b997ecfcc4a76cf9398936ebf82ffa59064f035"
+    },
+    {
+      "factor_id": "f15_aggrep_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f15",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f15_aggrep_c__buy.ipynb",
+      "sha256": "580d8ca66e625ce59461d5fa6ad87b6ed947c4e45448e090e70e6c734975cfcc"
+    },
+    {
+      "factor_id": "f15_aggrep_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f15",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f15_aggrep_c__sell.ipynb",
+      "sha256": "f9cca7bdec75051352e3926ce445227f2f5fcce5560b52c0b3a98fd22123b805"
+    },
+    {
+      "factor_id": "f15_aggrep_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f15",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f15_aggrep_c__net.ipynb",
+      "sha256": "395ebbd7f23492378a0ee7d5571fcddf4ba649b79f41b291d0b99397f979d9c0"
+    },
+    {
+      "factor_id": "f15_aggrep_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f15",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f15_aggrep_c__absnet.ipynb",
+      "sha256": "889c22635a8c2393a0cc167d38c393966302ae6b3431fe0eb1a35241c092134d"
+    },
+    {
+      "factor_id": "f16_queueimp_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f16",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f16_queueimp_c__total.ipynb",
+      "sha256": "612f7e45aa775649e648ea68873efd742aca9f8ac4f7cb87b0b02ac6fc62156c"
+    },
+    {
+      "factor_id": "f16_queueimp_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f16",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f16_queueimp_c__buy.ipynb",
+      "sha256": "830cf16d060a7f34068a88a66e6f20cd26361f3228954517dd6998ac91dcfa9e"
+    },
+    {
+      "factor_id": "f16_queueimp_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f16",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f16_queueimp_c__sell.ipynb",
+      "sha256": "8adc1c23c5b9088da694d8ce55b8dab027279a449158d4c6557c6a4e4d5cc5a7"
+    },
+    {
+      "factor_id": "f16_queueimp_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f16",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f16_queueimp_c__net.ipynb",
+      "sha256": "c45ff00fcefd13c27c926f9bd62ef21e9fb437237d1d03326d80545f7a3f303c"
+    },
+    {
+      "factor_id": "f16_queueimp_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f16",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f16_queueimp_c__absnet.ipynb",
+      "sha256": "ea528b7b888acd5a443d4d0a44d7a512ebfefdc3ec3111886d112cee2f42cf2b"
+    },
+    {
+      "factor_id": "f17_split_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f17",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f17_split_c__total.ipynb",
+      "sha256": "3c7ba665c205b09ddad65c9b78336c77792bad3864a8f8e654879c1e41dbe8c1"
+    },
+    {
+      "factor_id": "f17_split_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f17",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f17_split_c__buy.ipynb",
+      "sha256": "c44ab29000c6ca5a90579ce1e4116334eb8f4f79f43828a99dd284d12f59de5f"
+    },
+    {
+      "factor_id": "f17_split_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f17",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f17_split_c__sell.ipynb",
+      "sha256": "1bf1deba950aedd3380b970be558a9f4d7c581dd71c61499fad869384c805862"
+    },
+    {
+      "factor_id": "f17_split_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f17",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f17_split_c__net.ipynb",
+      "sha256": "7a7c2210e5e273e8bcd201f2f27c75391eaa55291eafd1db4b3c9bf69c483fd8"
+    },
+    {
+      "factor_id": "f17_split_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f17",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f17_split_c__absnet.ipynb",
+      "sha256": "a0376719dcc47897fc0abc5a88bee971d91deb9382db7d1935b4a5489d4ef5de"
+    },
+    {
+      "factor_id": "f18_merge_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f18",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f18_merge_c__total.ipynb",
+      "sha256": "ccd429645d7eb7c6d5a502e8c04902534c60cf39bb821bc48b1ba3d531b04084"
+    },
+    {
+      "factor_id": "f18_merge_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f18",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f18_merge_c__buy.ipynb",
+      "sha256": "16e1e6c94fe2229698f38149d3d98a6af79ae657553a29f3d74f0534b0d34bf7"
+    },
+    {
+      "factor_id": "f18_merge_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f18",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f18_merge_c__sell.ipynb",
+      "sha256": "f8d869416cc45d1392cf7b7550d34677d7acde7bc4ef8a4cd6b791ffb2775adb"
+    },
+    {
+      "factor_id": "f18_merge_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f18",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f18_merge_c__net.ipynb",
+      "sha256": "392e1152b8958cfa0fffa707320954a5e679f746e9bc327c487401a44bca2b06"
+    },
+    {
+      "factor_id": "f18_merge_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f18",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f18_merge_c__absnet.ipynb",
+      "sha256": "aaff32568be4d460ddf8214454beae03dd697b13e02e0a69fa9d0c424dffbfab"
+    },
+    {
+      "factor_id": "f19_c2mkt_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f19",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f19_c2mkt_c__total.ipynb",
+      "sha256": "e10c3d5350d4b77a8929f84a2528531bd90c0906ab6212794221ba5ab811bcc6"
+    },
+    {
+      "factor_id": "f19_c2mkt_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f19",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f19_c2mkt_c__buy.ipynb",
+      "sha256": "0cd57640d03aa09b4a8aa54573cb11511c27b2207725f63c0fe7fccb79c98ec9"
+    },
+    {
+      "factor_id": "f19_c2mkt_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f19",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f19_c2mkt_c__sell.ipynb",
+      "sha256": "79d8bfd7ea7d31de83cb0e288b1faad82f41a6afc7e9d7d57f24cc974442df88"
+    },
+    {
+      "factor_id": "f19_c2mkt_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f19",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f19_c2mkt_c__net.ipynb",
+      "sha256": "1070676b20f7a18d3052c22a8f2ae99a300199f6a64615f346961ae785e09677"
+    },
+    {
+      "factor_id": "f19_c2mkt_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f19",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f19_c2mkt_c__absnet.ipynb",
+      "sha256": "96d2172a282d2abe459a3d92f7cb2824ce31f5d692a6efdc9c2730257ddb723d"
+    },
+    {
+      "factor_id": "f20_fillre_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f20",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f20_fillre_c__total.ipynb",
+      "sha256": "01a64812a5345247d2428718548c980e3cb5fe0c6f57977e4ab981af5c64d0d6"
+    },
+    {
+      "factor_id": "f20_fillre_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f20",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f20_fillre_c__buy.ipynb",
+      "sha256": "5c2aa0fd5a73931247312ae783a59c57a702e37f6e49a23a920307be3385efad"
+    },
+    {
+      "factor_id": "f20_fillre_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f20",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f20_fillre_c__sell.ipynb",
+      "sha256": "1cde7d85e7b5004cff61e13f5ab64c7c09b4c628be647fcedac51759451aec97"
+    },
+    {
+      "factor_id": "f20_fillre_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f20",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f20_fillre_c__net.ipynb",
+      "sha256": "d5a2d098dde6eb3b5bd50600c9660bc9aff79346f3c95d117ce83b7ba8a58af4"
+    },
+    {
+      "factor_id": "f20_fillre_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f20",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f20_fillre_c__absnet.ipynb",
+      "sha256": "d463ce9fbc3b8232dd80382d726274ab1a815d9402d7981aefdcb607b0da8ac6"
+    },
+    {
+      "factor_id": "f21_repburst_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f21",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f21_repburst_c__total.ipynb",
+      "sha256": "6f37fbbea61241f8ad9fd43ee911a86a09180f6cd50fbe0d6163f8812cc7bc9a"
+    },
+    {
+      "factor_id": "f21_repburst_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f21",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f21_repburst_c__buy.ipynb",
+      "sha256": "21b83585138aeea789b3e697d0c2948ced986d1139d863bbf45c827284253234"
+    },
+    {
+      "factor_id": "f21_repburst_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f21",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f21_repburst_c__sell.ipynb",
+      "sha256": "bb0c53aa85a5734adbba46dda1e22027581ab7d0fc26151c529b969c23f0a4c2"
+    },
+    {
+      "factor_id": "f21_repburst_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f21",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f21_repburst_c__net.ipynb",
+      "sha256": "3692f950970c5bdd5109097e4f5b9e96272b6cc1b8ce3b5cc0ed49ccb07ed87e"
+    },
+    {
+      "factor_id": "f21_repburst_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f21",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f21_repburst_c__absnet.ipynb",
+      "sha256": "9efc7f2c38eaf4c4a19169914467cd66c7fa92737b35c4737bbcdacefa068a40"
+    },
+    {
+      "factor_id": "f26_aggburst_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f26",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f26_aggburst_c__total.ipynb",
+      "sha256": "1821269ed9b394576fb2b88e0ac9f5fdb443a03a9fb71ffcb20135164278a503"
+    },
+    {
+      "factor_id": "f26_aggburst_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f26",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f26_aggburst_c__buy.ipynb",
+      "sha256": "3e81de2cd8313cc68082388fe67b1742718ce87c5d70b213b22dd53727e9ad6d"
+    },
+    {
+      "factor_id": "f26_aggburst_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f26",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f26_aggburst_c__sell.ipynb",
+      "sha256": "c1eefb95a2b280abdf2be76d8ffaffb4fd90bf71547833933662841c75478811"
+    },
+    {
+      "factor_id": "f26_aggburst_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f26",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f26_aggburst_c__net.ipynb",
+      "sha256": "68facc1c1c20756aa0615e0b67f9a62ff837d21debab11ddfde77fd2704e4369"
+    },
+    {
+      "factor_id": "f26_aggburst_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f26",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f26_aggburst_c__absnet.ipynb",
+      "sha256": "6ad00a8461c8c818fc976e33c28ffa94a6af43ad0be00c27741bc1aa1bb368e9"
+    },
+    {
+      "factor_id": "f27_childseq_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f27",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f27_childseq_c__total.ipynb",
+      "sha256": "d285a04dee6cf701388c0725aaafc3cbcb50f45376394a605d5f9d773fef6626"
+    },
+    {
+      "factor_id": "f27_childseq_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f27",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f27_childseq_c__buy.ipynb",
+      "sha256": "a6c699a3798133b901c9e7075111aa0c69deadb344c393069c61006736a0302e"
+    },
+    {
+      "factor_id": "f27_childseq_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f27",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f27_childseq_c__sell.ipynb",
+      "sha256": "63cbd3dd4dbcae0c5407618e7ea3e8f2b75d69005b86d275d079d864f442fa89"
+    },
+    {
+      "factor_id": "f27_childseq_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f27",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f27_childseq_c__net.ipynb",
+      "sha256": "279a261bd3cd5f72a8c9fcaf6eeee75072845a35cf35ffa7705ecb9e53d98a96"
+    },
+    {
+      "factor_id": "f27_childseq_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f27",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f27_childseq_c__absnet.ipynb",
+      "sha256": "1cb7d1eefda87b2b23d480826f6bc6d600b137ef851372302e00d882c2ee18b2"
+    },
+    {
+      "factor_id": "f28_liqswitch_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f28",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f28_liqswitch_c__total.ipynb",
+      "sha256": "8fbbbc4fac950cd086097c866e331055ac2a6e8a5cc512aafa8808acb0e27603"
+    },
+    {
+      "factor_id": "f28_liqswitch_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f28",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f28_liqswitch_c__buy.ipynb",
+      "sha256": "ddedfd41473135d206fdf2cf604e11924d0618eeb71c8a0975f00037ecb30650"
+    },
+    {
+      "factor_id": "f28_liqswitch_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f28",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f28_liqswitch_c__sell.ipynb",
+      "sha256": "f8abcf352acca0a681c3e1c87308ca27c1f353fc7462b64ed67216a17c2c0a9e"
+    },
+    {
+      "factor_id": "f28_liqswitch_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f28",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f28_liqswitch_c__net.ipynb",
+      "sha256": "18ea27f9f5a1c245d48d3ca5ede1231f31676e3b51eaa93e9e2102e290ead399"
+    },
+    {
+      "factor_id": "f28_liqswitch_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f28",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f28_liqswitch_c__absnet.ipynb",
+      "sha256": "35d4a5d59a581a7b3cd2bedc4f2809c61fa8ff81e155c6b3bfab111305ddf11e"
+    },
+    {
+      "factor_id": "f29_softrun_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f29",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f29_softrun_c__total.ipynb",
+      "sha256": "0d14567be8ff4f74a535e4ab75314ea8e1abd2a938b3a99031f555f64498c8d2"
+    },
+    {
+      "factor_id": "f29_softrun_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f29",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f29_softrun_c__buy.ipynb",
+      "sha256": "ef46da7e554312d7fe79d563a590bd32bcceb9d16e93070a70d2ec1f4464334a"
+    },
+    {
+      "factor_id": "f29_softrun_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f29",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f29_softrun_c__sell.ipynb",
+      "sha256": "303d4184f1b832be2824fa8b086f0ce95977ccb573f84c572a6b168dea073114"
+    },
+    {
+      "factor_id": "f29_softrun_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f29",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f29_softrun_c__net.ipynb",
+      "sha256": "437d8615e5a7eed7ba090b92b52e9d9d697288eeb2fc48fb7b7392cfeb0a3fd9"
+    },
+    {
+      "factor_id": "f29_softrun_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f29",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f29_softrun_c__absnet.ipynb",
+      "sha256": "1f72748c410e5cb6ca26dd1bdc60b0e03f34e12cab67afb0451811b643768d40"
+    },
+    {
+      "factor_id": "f30_longrun_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f30",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f30_longrun_c__total.ipynb",
+      "sha256": "d433c8a98dc1f8ad6d5866022f6e40c8bdbf758806001b876b3106162386039f"
+    },
+    {
+      "factor_id": "f30_longrun_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f30",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f30_longrun_c__buy.ipynb",
+      "sha256": "5a4926739c898908268cca5aaa5a32353d3509f64f28ce1e921021459573f500"
+    },
+    {
+      "factor_id": "f30_longrun_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f30",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f30_longrun_c__sell.ipynb",
+      "sha256": "ca45a65d1545faef2075da52172fe4960b88a23f5402ca623177ee6f1bc64c8d"
+    },
+    {
+      "factor_id": "f30_longrun_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f30",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f30_longrun_c__net.ipynb",
+      "sha256": "d93dd7590919997b79b02cddbae0ce9127f6c240e5438bf14a6601aac516f32c"
+    },
+    {
+      "factor_id": "f30_longrun_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f30",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f30_longrun_c__absnet.ipynb",
+      "sha256": "22a2bdf3a2de54b0356b59c41309f44abde905d50e84541ce154dcb5e8702fa4"
+    },
+    {
+      "factor_id": "f31_hcrun_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f31",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f31_hcrun_c__total.ipynb",
+      "sha256": "70e40577cdd826dbcfc31b73d0a8460d6c026887378bf024599d27cae7cadf69"
+    },
+    {
+      "factor_id": "f31_hcrun_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f31",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f31_hcrun_c__buy.ipynb",
+      "sha256": "6746cd50388995dcfbdfd6e84d276bca51b9d62beb013d78b241b817a901b21d"
+    },
+    {
+      "factor_id": "f31_hcrun_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f31",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f31_hcrun_c__sell.ipynb",
+      "sha256": "8f5ced5903c949fdfd7db48153b131f5bf400618affa5d12d15bd7f819c8bb65"
+    },
+    {
+      "factor_id": "f31_hcrun_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f31",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f31_hcrun_c__net.ipynb",
+      "sha256": "aa06b7cd5260b4281f98117fcc21a695597ebf0dc2079e4fdc5554eee2bd14c8"
+    },
+    {
+      "factor_id": "f31_hcrun_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f31",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f31_hcrun_c__absnet.ipynb",
+      "sha256": "067f4719ff7ce648b04e5716a602dc1b325e96dbfc61285e1a5165ac13329a86"
+    },
+    {
+      "factor_id": "f32_reprice_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f32",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f32_reprice_c__total.ipynb",
+      "sha256": "8fc5529867a0ccdc93ea285ac94f160b6f316c8a459cc8fa56f1f76860234adb"
+    },
+    {
+      "factor_id": "f32_reprice_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f32",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f32_reprice_c__buy.ipynb",
+      "sha256": "13b711b48947d4182b9bf14c03fd7b9ae9164b8c194cedb96147c3ecd0df8d78"
+    },
+    {
+      "factor_id": "f32_reprice_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f32",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f32_reprice_c__sell.ipynb",
+      "sha256": "40e2e891039abf7ddcb5871e15383ff4c173649edc9d9a294c36f7397ef60a9b"
+    },
+    {
+      "factor_id": "f32_reprice_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f32",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f32_reprice_c__net.ipynb",
+      "sha256": "f4be14e3d534acb9d6a0c4135a67c4b2ed1f79496e2948729058dc47198bf2f2"
+    },
+    {
+      "factor_id": "f32_reprice_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f32",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f32_reprice_c__absnet.ipynb",
+      "sha256": "11a0bf16171429ea11883c06a9a0f2dda17630635178836c267411ff40424ae3"
+    },
+    {
+      "factor_id": "f33_bbofollow_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f33",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f33_bbofollow_c__total.ipynb",
+      "sha256": "e92d371cae7feb7afd6ca401ccde39253f48196f9647bcc5675b88dc93650342"
+    },
+    {
+      "factor_id": "f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f33",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f33_bbofollow_c__buy.ipynb",
+      "sha256": "033a97c9b38be1594b5b1971dab930994336bf5907a94a1369d56a35e2df943a"
+    },
+    {
+      "factor_id": "f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f33",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f33_bbofollow_c__sell.ipynb",
+      "sha256": "3b92dce33356f347085027c685abce22ddc2b466f89d82247000511229b79dd6"
+    },
+    {
+      "factor_id": "f33_bbofollow_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f33",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f33_bbofollow_c__net.ipynb",
+      "sha256": "e12d8671805828d27764342add41f40403056093eb82b5c1663e5fe89dd58167"
+    },
+    {
+      "factor_id": "f33_bbofollow_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f33",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f33_bbofollow_c__absnet.ipynb",
+      "sha256": "fa4ab98676033cff02dc3f69cd6bfba2eb7065973e6291c1dbad7570b94e0727"
+    },
+    {
+      "factor_id": "f34_queueopt_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f34",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f34_queueopt_c__total.ipynb",
+      "sha256": "63739e735c3e53bb3023141c8437f1eb5fbb3b915c07df424ac0b847c6621698"
+    },
+    {
+      "factor_id": "f34_queueopt_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f34",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f34_queueopt_c__buy.ipynb",
+      "sha256": "c801b22c2ce508139419514832fc402d52a211265dcde7bb4f43eafc7f99b7c2"
+    },
+    {
+      "factor_id": "f34_queueopt_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f34",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f34_queueopt_c__sell.ipynb",
+      "sha256": "c79b8244fed9f6966bb7d1a62a0630534a8a2c1fae7c4c1eb72b2ac2171e6c41"
+    },
+    {
+      "factor_id": "f34_queueopt_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f34",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f34_queueopt_c__net.ipynb",
+      "sha256": "5358cf8c17756b0c687d83d9a7cd0c96c7a173da3decf0557ec98b28e6c62930"
+    },
+    {
+      "factor_id": "f34_queueopt_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f34",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f34_queueopt_c__absnet.ipynb",
+      "sha256": "45dc920fa2a7a0ad752e3c4bc49cfbd41018d674078db685af7362f416382f16"
+    },
+    {
+      "factor_id": "f35_costsave_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f35",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f35_costsave_c__total.ipynb",
+      "sha256": "5f6d69a81c7005c4f02e43e45d980583f003d33d81b5ff8cd2c7045863e427a3"
+    },
+    {
+      "factor_id": "f35_costsave_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f35",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f35_costsave_c__buy.ipynb",
+      "sha256": "c6c23978f12a2954782705175da394cc72e7f08f71172f59c401e7b535a5efed"
+    },
+    {
+      "factor_id": "f35_costsave_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f35",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f35_costsave_c__sell.ipynb",
+      "sha256": "56c7dd01121cccc6258cc211d341d788afe339af5866f686214b5b148ce447e6"
+    },
+    {
+      "factor_id": "f35_costsave_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f35",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f35_costsave_c__net.ipynb",
+      "sha256": "c0b96be3e523182d815f6726c2e2b679bfa1e9055540ebbed57a6aa02233b8e2"
+    },
+    {
+      "factor_id": "f35_costsave_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f35",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f35_costsave_c__absnet.ipynb",
+      "sha256": "16777ef208bf8357a7901cf0c59dafd5d43d939844d0e821522678e51941aeb6"
+    },
+    {
+      "factor_id": "f36_escalate_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f36",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f36_escalate_c__total.ipynb",
+      "sha256": "ed4ba008e301a2e7029e18d42799e5a284f469b636c397564f35a22ed00abce4"
+    },
+    {
+      "factor_id": "f36_escalate_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f36",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f36_escalate_c__buy.ipynb",
+      "sha256": "f9c1f95d7e135d75290cc380edf5fdb9ebeee2714ae95bd19a744779bcf93567"
+    },
+    {
+      "factor_id": "f36_escalate_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f36",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f36_escalate_c__sell.ipynb",
+      "sha256": "29dd9a56779df5fb41a0027f1c8a3d123f471a9b883f2f0b69ce04b25f35c1f6"
+    },
+    {
+      "factor_id": "f36_escalate_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f36",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f36_escalate_c__net.ipynb",
+      "sha256": "03c41af137d9679f59b83fadd3816e8276731f049b54f609a209d945f9bba380"
+    },
+    {
+      "factor_id": "f36_escalate_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f36",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f36_escalate_c__absnet.ipynb",
+      "sha256": "40b22cf046c7fd23edb1be04c85b1fca54748a3d04e6f5e8c695209c0823a134"
+    },
+    {
+      "factor_id": "f37_complete_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f37",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f37_complete_c__total.ipynb",
+      "sha256": "90ba4df00d2e36d18ae874251d5ca514a6402d29d7fd6e55644a000648fc8ca5"
+    },
+    {
+      "factor_id": "f37_complete_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f37",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f37_complete_c__buy.ipynb",
+      "sha256": "8f699ac7bcdec41427d5649828611b1cc068d7c15aaaee58386cb1465e389a93"
+    },
+    {
+      "factor_id": "f37_complete_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f37",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f37_complete_c__sell.ipynb",
+      "sha256": "e959d3057ca53ad893fd82befb0b2a9b7c49b6c8ae4bb3771ba75c612c71f04c"
+    },
+    {
+      "factor_id": "f37_complete_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f37",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f37_complete_c__net.ipynb",
+      "sha256": "f0ad6f2ca4b21dd031e934adbaef581f8806cbe0396ef5bfa71cae6bada0044a"
+    },
+    {
+      "factor_id": "f37_complete_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f37",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f37_complete_c__absnet.ipynb",
+      "sha256": "e34f490815232682e41259c6d5944b3b47e8e4b53d0e2bbb0f04ba31988dfba4"
+    },
+    {
+      "factor_id": "f38_adaptive_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f38",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f38_adaptive_c__total.ipynb",
+      "sha256": "cb0b7b6ed3356c4e82e83abbfddec1b9752db243a78f2195c3cba3a380479421"
+    },
+    {
+      "factor_id": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f38",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f38_adaptive_c__buy.ipynb",
+      "sha256": "0d3d2ff84bf5c6d6baed5c2ced9b995e8d0cc0f4a29414f70810799803ba8ed0"
+    },
+    {
+      "factor_id": "f38_adaptive_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f38",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f38_adaptive_c__sell.ipynb",
+      "sha256": "2bf65b94fa2a1439d8653a1113fd1e2f5194d2776aff47529ed1b996ad033195"
+    },
+    {
+      "factor_id": "f38_adaptive_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f38",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f38_adaptive_c__net.ipynb",
+      "sha256": "d22a56de6d9d338140096893589ddd6b52f9bb2dd11aaac85bd75f9afc0b437a"
+    },
+    {
+      "factor_id": "f38_adaptive_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f38",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f38_adaptive_c__absnet.ipynb",
+      "sha256": "003f1063c337f19329ea46e295da4813215de3c713afe482df407c585555dba0"
+    },
+    {
+      "factor_id": "f40_iceberg_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f40",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f40_iceberg_c__total.ipynb",
+      "sha256": "b95adfb8a775e997b96e9ccd22e271e86e28e76fd7e49d036eb450754c5d1007"
+    },
+    {
+      "factor_id": "f40_iceberg_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f40",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f40_iceberg_c__buy.ipynb",
+      "sha256": "1df701016a1f5ed29e0fff7f3d15d3099665055c119c86acc1ac264a8d3984e9"
+    },
+    {
+      "factor_id": "f40_iceberg_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f40",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f40_iceberg_c__sell.ipynb",
+      "sha256": "10bc9754c83e75286b5dd3e298abcd65f6e9a399e7b464aa73bdd9d8e8e417c4"
+    },
+    {
+      "factor_id": "f40_iceberg_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f40",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f40_iceberg_c__net.ipynb",
+      "sha256": "bbb32eb07925e450341d49a1898118691494992c8e18ba54252014c7da3eaeba"
+    },
+    {
+      "factor_id": "f40_iceberg_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f40",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f40_iceberg_c__absnet.ipynb",
+      "sha256": "d955f1410241c22510f00419343695382b64059140b7cbe3b668123a3697342c"
+    },
+    {
+      "factor_id": "f41_reactive_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f41",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f41_reactive_c__total.ipynb",
+      "sha256": "bcef57044eaffc9d09da615ce78e47c084a68c111815dc65b1e586b9215153b1"
+    },
+    {
+      "factor_id": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f41",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f41_reactive_c__buy.ipynb",
+      "sha256": "2f983abf12fc33044bc46c6d54767a780e8f686053097dcc4005837986342369"
+    },
+    {
+      "factor_id": "f41_reactive_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f41",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f41_reactive_c__sell.ipynb",
+      "sha256": "95905ca9daf200c709c2d946f85c7466bf59cb52145171bb9cfb956e5a95dae3"
+    },
+    {
+      "factor_id": "f41_reactive_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f41",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f41_reactive_c__net.ipynb",
+      "sha256": "e2c8f1ed4381e319079395d80dce60836ae7541037187565fc543f5df7119152"
+    },
+    {
+      "factor_id": "f41_reactive_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f41",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f41_reactive_c__absnet.ipynb",
+      "sha256": "5e779e66e6a39c5444c37edc448a72dee838d61be1102c7a5a4f0581e8b28e36"
+    },
+    {
+      "factor_id": "f42_bq_own_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_own_c__total.ipynb",
+      "sha256": "8405d1a0f64fcf55cae17a702d5941066de6ae1aa241c546200ce2dc1003df60"
+    },
+    {
+      "factor_id": "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_own_c__buy.ipynb",
+      "sha256": "f192072771614b0b37e2f12f2b37f5e8349c18d62822040feed74ff20eb9c2b9"
+    },
+    {
+      "factor_id": "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_own_c__sell.ipynb",
+      "sha256": "330c8f8ac8dca3c5905d2923122a2002907706d041171b0955d10a93fc8983ce"
+    },
+    {
+      "factor_id": "f42_bq_own_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_own_c__net.ipynb",
+      "sha256": "0e8261b8aec9f84aab0c02254b6869be277e1190f94ef50c7515674446ba6bf4"
+    },
+    {
+      "factor_id": "f42_bq_own_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_own_c__absnet.ipynb",
+      "sha256": "0554dffe81be4f0d3504ba3f36df2bd9ca37ac5f4d19dcb4c2254f05b45264df"
+    },
+    {
+      "factor_id": "f42_bq_opp_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_opp_c__total.ipynb",
+      "sha256": "fc9da0d5333d1c19dd036188f94c152a0c6788700aea2e65a5c373071dfc7e4c"
+    },
+    {
+      "factor_id": "f42_bq_opp_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_opp_c__buy.ipynb",
+      "sha256": "2ce5d34a71e3bfdf3f5777607c4316ae346fdac0c3ee28af768e949ffe6a1e58"
+    },
+    {
+      "factor_id": "f42_bq_opp_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_opp_c__sell.ipynb",
+      "sha256": "4467a5e797bf86117a85a89d69983fe21cee16eee512e5e4bd3ce61d077ffcaf"
+    },
+    {
+      "factor_id": "f42_bq_opp_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_opp_c__net.ipynb",
+      "sha256": "f9c2654de7cf5ef54aeca88803e237f9d68a0dc12df849922ad49d23b780153d"
+    },
+    {
+      "factor_id": "f42_bq_opp_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f42",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f42_bq_opp_c__absnet.ipynb",
+      "sha256": "f61cebe74d60be39f4880345ad9aefbe5ef8c183999298d78e4af60aaa383d16"
+    },
+    {
+      "factor_id": "f43_qdilute_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdilute_c__total.ipynb",
+      "sha256": "97a5ade7d40906a013aa4e046b636acf201c3c382b2564ec7559d8d42c269e36"
+    },
+    {
+      "factor_id": "f43_qdilute_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdilute_c__buy.ipynb",
+      "sha256": "251364af60133962cb6fe112d38fa6facd707063e7d26601aa6bdbcbc240ce7f"
+    },
+    {
+      "factor_id": "f43_qdilute_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdilute_c__sell.ipynb",
+      "sha256": "188daecc62bbbe1a2a7f512ce1300ab669161fd7b928e4467bbba9cd6a42af2b"
+    },
+    {
+      "factor_id": "f43_qdilute_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdilute_c__net.ipynb",
+      "sha256": "18de429d5c0b45217c2b6f2e2327d8071fa5c961bafe83b07d0c8838578decb4"
+    },
+    {
+      "factor_id": "f43_qdilute_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdilute_c__absnet.ipynb",
+      "sha256": "d73b1f8e24f017ab8dde55b71275cdd0d785cab9bf7679ab9576dff407bf61bc"
+    },
+    {
+      "factor_id": "f43_qdformal_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdformal_c__total.ipynb",
+      "sha256": "f6482a819526dc8d7d7ccbca8f486f6459a5fbd184a73739b04f4b22e0b24d6b"
+    },
+    {
+      "factor_id": "f43_qdformal_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdformal_c__buy.ipynb",
+      "sha256": "dccd752a7269b2e3d460c7476d2197c3bc3e4978ea3e50e08c33b59963e32683"
+    },
+    {
+      "factor_id": "f43_qdformal_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdformal_c__sell.ipynb",
+      "sha256": "ca03f09a85e6b97d6abc6e20d89b4ac573fdd2bf496210141a5e2af4e2a98df3"
+    },
+    {
+      "factor_id": "f43_qdformal_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdformal_c__net.ipynb",
+      "sha256": "b4ac85cae722213ce4370c36661ef7c97223a3f59e93743e6a2d2310cb0463b7"
+    },
+    {
+      "factor_id": "f43_qdformal_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f43",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f43_qdformal_c__absnet.ipynb",
+      "sha256": "325704ac9d19621a3b4380ccb697fe40e8a9ab9cabdb9fd84bfa53bfc9c4c2e8"
+    },
+    {
+      "factor_id": "f44_deplete_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f44",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f44_deplete_c__total.ipynb",
+      "sha256": "eeca4722915163f361e062c1bcf09038676fc37eff566b21ab42a70b05a0e86c"
+    },
+    {
+      "factor_id": "f44_deplete_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f44",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f44_deplete_c__buy.ipynb",
+      "sha256": "54d465fb14d209705572d4f0da26e016a4fb42c002fb2d9b2e896f3e50c35e95"
+    },
+    {
+      "factor_id": "f44_deplete_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f44",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f44_deplete_c__sell.ipynb",
+      "sha256": "2dca846494bdfb2a96344cf44a1207db7ab1439568d3d07d3009e8162b0f7a4a"
+    },
+    {
+      "factor_id": "f44_deplete_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f44",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f44_deplete_c__net.ipynb",
+      "sha256": "914c20bb1cea063293567b0d13f2121c0082de1a58bc86ac05f46dc7484a2e0a"
+    },
+    {
+      "factor_id": "f44_deplete_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f44",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f44_deplete_c__absnet.ipynb",
+      "sha256": "d73add2fd9def5b579c61e1c6512108570ef10a1118169a2516690cce7d40b91"
+    },
+    {
+      "factor_id": "f45_spread_nar_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_nar_c__total.ipynb",
+      "sha256": "b5fba9a4132f3c4b1f0b3e47f550d7f626e6ba26b863866a76be36c1399c41b8"
+    },
+    {
+      "factor_id": "f45_spread_nar_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_nar_c__buy.ipynb",
+      "sha256": "2b2c4fecc11efabf0c630f034c04de6ac381fcc750b0ec11f831eddf88acb5db"
+    },
+    {
+      "factor_id": "f45_spread_nar_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_nar_c__sell.ipynb",
+      "sha256": "79877b1842c8fcead69e21eabab170eb1951f6461511ddfed1728c1e0377d73f"
+    },
+    {
+      "factor_id": "f45_spread_nar_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_nar_c__net.ipynb",
+      "sha256": "0d7bcd56bc0a0e4918b8608d2fde4e9fbea1364adb74c27f54af304c3704a722"
+    },
+    {
+      "factor_id": "f45_spread_nar_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_nar_c__absnet.ipynb",
+      "sha256": "2ac70f05eada06b1fd072fb33de773bfb9f1fa9234e0aefd327339e43b5e8729"
+    },
+    {
+      "factor_id": "f45_spread_wid_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_wid_c__total.ipynb",
+      "sha256": "8fe5f2ae7240a30536c24973bba8b806782a63fb565929d6f5d03d51e819e387"
+    },
+    {
+      "factor_id": "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_wid_c__buy.ipynb",
+      "sha256": "81844fb3f4cdc656adc7180bd6088bb87654b2a656d56b10cf9515f61b2d3638"
+    },
+    {
+      "factor_id": "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_wid_c__sell.ipynb",
+      "sha256": "eb547332fdd971d785dca5c63b80ccde7abc9af08382bb20a3cbc9ee39220024"
+    },
+    {
+      "factor_id": "f45_spread_wid_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_wid_c__net.ipynb",
+      "sha256": "933c39af2a5d3f356497d473102381aa6f20f92adc62aa05d0b901aac125a379"
+    },
+    {
+      "factor_id": "f45_spread_wid_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f45",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f45_spread_wid_c__absnet.ipynb",
+      "sha256": "1b93644060356fc9da6b567939771fa757e5b1bccde305c9622610322598c902"
+    },
+    {
+      "factor_id": "f46_imbflip_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f46",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f46_imbflip_c__total.ipynb",
+      "sha256": "2103f0ffbe779b5414817ecebaca1dce0fc0e1901fd648139c1d291f12e01a43"
+    },
+    {
+      "factor_id": "f46_imbflip_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f46",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f46_imbflip_c__buy.ipynb",
+      "sha256": "a23d63d783ce01e4b3a247cf2daae8caad5c6d504e1d6941d262032bc0228ac0"
+    },
+    {
+      "factor_id": "f46_imbflip_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f46",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f46_imbflip_c__sell.ipynb",
+      "sha256": "844bc6676ea7912ea0ac7050643d822d2db2eef51e0b473493e68449ee358f12"
+    },
+    {
+      "factor_id": "f46_imbflip_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f46",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f46_imbflip_c__net.ipynb",
+      "sha256": "3e39c8b71d9bf8bb46965f27ab762bee6afeceefcdc4c489c063742d5e1b63f2"
+    },
+    {
+      "factor_id": "f46_imbflip_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f46",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f46_imbflip_c__absnet.ipynb",
+      "sha256": "1fad0bdfadf99fc46850c40d63e44618e5ad9634c412b0885e94ffe222c6b628"
+    },
+    {
+      "factor_id": "f47_voljump_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f47",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f47_voljump_c__total.ipynb",
+      "sha256": "c922ed1b1bac33280f79e50039a9c0ce2fb456888a0ae68c0ba1f642377aa8dd"
+    },
+    {
+      "factor_id": "f47_voljump_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f47",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f47_voljump_c__buy.ipynb",
+      "sha256": "bf1e70b7e70f8ad63b39ba7b568beac7da6cc008677de56622d5b2295b25a20a"
+    },
+    {
+      "factor_id": "f47_voljump_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f47",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f47_voljump_c__sell.ipynb",
+      "sha256": "c270f0b20987622fb6a4dbece60758c04fe70f26a8a92bbabc2ac0fcbf43a3dc"
+    },
+    {
+      "factor_id": "f47_voljump_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f47",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f47_voljump_c__net.ipynb",
+      "sha256": "c0214c0872feaf4cfd5e3ce30fbd1d86203bb996d6636d142bc7d41adf31dfb3"
+    },
+    {
+      "factor_id": "f47_voljump_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f47",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f47_voljump_c__absnet.ipynb",
+      "sha256": "14888407a6267fcabc2d168747ff1730e81611d9a52ba9effdecf86e03458fce"
+    },
+    {
+      "factor_id": "f51_revcycle_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f51",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f51_revcycle_c__total.ipynb",
+      "sha256": "2a0c27f2189b78f98ea0743ad11cba32d134d1be44c573e58fc4460fdfeaf912"
+    },
+    {
+      "factor_id": "f51_revcycle_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f51",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f51_revcycle_c__buy.ipynb",
+      "sha256": "9841959b18e61699e31d30d4449ddd9f023ba45bbee50e69a29f8cd3a6f1064e"
+    },
+    {
+      "factor_id": "f51_revcycle_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f51",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f51_revcycle_c__sell.ipynb",
+      "sha256": "ab6d91088dafc6fa5a9b6d89c9e74233712dc0e9911e3a9cd5c73bb4b8dd4601"
+    },
+    {
+      "factor_id": "f51_revcycle_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f51",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f51_revcycle_c__net.ipynb",
+      "sha256": "056694aec44f8ff5bcd7dc08ad4fd03e3ae7fb4f1c2e5e1069b9be8833f29f68"
+    },
+    {
+      "factor_id": "f51_revcycle_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f51",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f51_revcycle_c__absnet.ipynb",
+      "sha256": "9b2618a186759ce1f4d7185062a836850ee915eba8e259ce91b5ee962c66e69f"
+    },
+    {
+      "factor_id": "f52_costcycle_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f52",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f52_costcycle_c__total.ipynb",
+      "sha256": "7747decb5ac7eacb563b0dcd9c44d1d02f0037b407ccacb8cd5ce033535f6aea"
+    },
+    {
+      "factor_id": "f52_costcycle_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f52",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f52_costcycle_c__buy.ipynb",
+      "sha256": "ac0bc8ea6927ecd4bbef9a4ff39105073a643ae078385948c9465200e9ddcb4e"
+    },
+    {
+      "factor_id": "f52_costcycle_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f52",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f52_costcycle_c__sell.ipynb",
+      "sha256": "4d4b3dde4e87779b44ba18b9fc6eb5a46f5848b776465b9d558b9687ece72b56"
+    },
+    {
+      "factor_id": "f52_costcycle_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f52",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f52_costcycle_c__net.ipynb",
+      "sha256": "7517f7272533f902f1281b7bf2a0eabf06b794f5a9227eeaeeb813187c9c8671"
+    },
+    {
+      "factor_id": "f52_costcycle_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "f52",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/f52_costcycle_c__absnet.ipynb",
+      "sha256": "7681f8242d368c9db4d6b5bc9080277fa25ae5c6a7421281ef054c97681182f4"
+    },
+    {
+      "factor_id": "ctrl01_periodic_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl01",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c01_periodic_c__total.ipynb",
+      "sha256": "0b7102c03b6526a1a25dc86eeb2c20a3d06cf2bb7ba94ebae47fff28486026f1"
+    },
+    {
+      "factor_id": "ctrl01_periodic_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl01",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c01_periodic_c__buy.ipynb",
+      "sha256": "a4a7cacd51391215c70e6350352388582c5599a2199403b0201334e22db63503"
+    },
+    {
+      "factor_id": "ctrl01_periodic_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl01",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c01_periodic_c__sell.ipynb",
+      "sha256": "cee4811a715a4756b662187594f4cbbfb6ee40e62f34a2a80fdbd3ddbfaae4c5"
+    },
+    {
+      "factor_id": "ctrl01_periodic_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl01",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c01_periodic_c__net.ipynb",
+      "sha256": "b0f7dfd431d09459d87bb85a09cb8fa8d32c0f013dcf6a09291bea3c8e3e6fca"
+    },
+    {
+      "factor_id": "ctrl01_periodic_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl01",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c01_periodic_c__absnet.ipynb",
+      "sha256": "163c3bf2ff33128191360dea74719debd6b87b361669a9a031eb70803a5b081d"
+    },
+    {
+      "factor_id": "ctrl02_fixed_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl02",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c02_fixed_c__total.ipynb",
+      "sha256": "e02f4fd168482a693c55764e1f71046b6eca3adb63b541b38659afcfb39136c3"
+    },
+    {
+      "factor_id": "ctrl02_fixed_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl02",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c02_fixed_c__buy.ipynb",
+      "sha256": "4d7ffd4a89c7b98caea0a7e3d136706bfd3c09b5717ac91df47f29b8cae9f19b"
+    },
+    {
+      "factor_id": "ctrl02_fixed_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl02",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c02_fixed_c__sell.ipynb",
+      "sha256": "73122d975cebc775c11bea49809040cdc7431f4b72bb3f459822ccbd4609fa45"
+    },
+    {
+      "factor_id": "ctrl02_fixed_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl02",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c02_fixed_c__net.ipynb",
+      "sha256": "810b755f1ca466548899ad711259357116705a9e8e312848e2f51d86de5914d7"
+    },
+    {
+      "factor_id": "ctrl02_fixed_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl02",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c02_fixed_c__absnet.ipynb",
+      "sha256": "43fc885150f7a735c9468c7daaf0c4e4ed263f1f989888de9dbbd1eab1589718"
+    },
+    {
+      "factor_id": "ctrl03_volpart_c__side_total__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl03",
+      "projection": "total",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c03_volpart_c__total.ipynb",
+      "sha256": "2487d7cc3866f25bfcf49fc9dc99b7a93a158732596aaa90bfa61ee9b85d5370"
+    },
+    {
+      "factor_id": "ctrl03_volpart_c__side_buy__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl03",
+      "projection": "buy",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c03_volpart_c__buy.ipynb",
+      "sha256": "c0b98ef97fce5a1e6146e2a51eaa0c0ee3cf42e27e45aed70272ea7e1f5be8d6"
+    },
+    {
+      "factor_id": "ctrl03_volpart_c__side_sell__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl03",
+      "projection": "sell",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c03_volpart_c__sell.ipynb",
+      "sha256": "3701c08e1c4ee77451d18c4c690563b575c0e755e26337487722c9d34de56f82"
+    },
+    {
+      "factor_id": "ctrl03_volpart_c__side_net__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl03",
+      "projection": "net",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c03_volpart_c__net.ipynb",
+      "sha256": "fcba6a294cd976865fdce2f23a00cfb6aae80aa41c9d1c24561cb9e33b253732"
+    },
+    {
+      "factor_id": "ctrl03_volpart_c__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "base_scorer_projection",
+      "layer": "L1",
+      "logical_factor_id": "ctrl03",
+      "projection": "absnet",
+      "relative_path": "第一层_L1_老scorer计数侧投影/c03_volpart_c__absnet.ipynb",
+      "sha256": "d20eda93a9328e7c36a0a55b367249251f14434ca8e80c01e4636d757a62a1e6"
+    },
+    {
+      "factor_id": "f54_algo_union_strength__den_all_orders__win_0930_0935",
+      "kind": "continuous_consensus",
+      "layer": "L2",
+      "logical_factor_id": "f54_algo_union_strength",
+      "projection": "total",
+      "relative_path": "第二层_L2_多证据共识/f54_algo_union_strength.ipynb",
+      "sha256": "3c48684f7a85dc39f97b38fad02696cbd957b26fa5ce5486699962d274ab83b0"
+    },
+    {
+      "factor_id": "f55_algo_family_breadth__den_all_orders__win_0930_0935",
+      "kind": "continuous_consensus",
+      "layer": "L2",
+      "logical_factor_id": "f55_algo_family_breadth",
+      "projection": "total",
+      "relative_path": "第二层_L2_多证据共识/f55_algo_family_breadth.ipynb",
+      "sha256": "16a32d270d445e34381daf8177dc49960f7950b05570943c578f5458406186e1"
+    },
+    {
+      "factor_id": "f56_algo_second_strongest_family__den_all_orders__win_0930_0935",
+      "kind": "continuous_consensus",
+      "layer": "L2",
+      "logical_factor_id": "f56_algo_second_strongest_family",
+      "projection": "total",
+      "relative_path": "第二层_L2_多证据共识/f56_algo_second_strongest_family.ipynb",
+      "sha256": "29fe31e13fc104ba010adcd95da2ffece16afbd1608842f4474a41e0ba2afd5b"
+    },
+    {
+      "factor_id": "f57_algo_third_strongest_family__den_all_orders__win_0930_0935",
+      "kind": "continuous_consensus",
+      "layer": "L2",
+      "logical_factor_id": "f57_algo_third_strongest_family",
+      "projection": "total",
+      "relative_path": "第二层_L2_多证据共识/f57_algo_third_strongest_family.ipynb",
+      "sha256": "2af8e2ceff51fec006e7607a76f406fe82620cc4cfaba7655e391cf441b3acec"
+    },
+    {
+      "factor_id": "f58_algo_spread_wide__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f58_algo_spread_wide",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f58_algo_spread_wide.ipynb",
+      "sha256": "0192fa0ba4373c49e13e3d07890564511f53989cddaeb1ffbaba73ba5857bb28"
+    },
+    {
+      "factor_id": "f58_algo_spread_wide__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f58_algo_spread_wide",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f58_algo_spread_wide__buy.ipynb",
+      "sha256": "973f346d86285a56f6ba307aec20ac1c8d1b99974940add4525bead99307818f"
+    },
+    {
+      "factor_id": "f58_algo_spread_wide__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f58_algo_spread_wide",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f58_algo_spread_wide__sell.ipynb",
+      "sha256": "aba0f76d8d2217bea04119e43970bda3a200d7f4e2835935ed7947e45052bf5b"
+    },
+    {
+      "factor_id": "f58_algo_spread_wide__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f58_algo_spread_wide",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f58_algo_spread_wide__net.ipynb",
+      "sha256": "8a4c3c05c7d729f2df8e62d33f9ac493f5aa6a72259aa880b938ed18a5796408"
+    },
+    {
+      "factor_id": "f58_algo_spread_wide__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f58_algo_spread_wide",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f58_algo_spread_wide__absnet.ipynb",
+      "sha256": "a1b7b11b149f5d6c626ca210184c2d56602d1608072013705e40e0cb3dfabd08"
+    },
+    {
+      "factor_id": "f59_algo_queue_crowded__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f59_algo_queue_crowded",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f59_algo_queue_crowded.ipynb",
+      "sha256": "aaa6e7c1116222537ebbb50d8a8afc3983ae11a98a4f626b9dc370b5a3b9857e"
+    },
+    {
+      "factor_id": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f59_algo_queue_crowded",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f59_algo_queue_crowded__buy.ipynb",
+      "sha256": "55afed142b675dcbbf9416f90ca10487d27f94dbd1b498a5a148371acd0b200c"
+    },
+    {
+      "factor_id": "f59_algo_queue_crowded__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f59_algo_queue_crowded",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f59_algo_queue_crowded__sell.ipynb",
+      "sha256": "7ef3cb7e85d2b3b52bbe8ba7b280f9c02b6f8f8c918d7c0f25a228c1f035ace1"
+    },
+    {
+      "factor_id": "f59_algo_queue_crowded__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f59_algo_queue_crowded",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f59_algo_queue_crowded__net.ipynb",
+      "sha256": "031cf24e173db796e5054775a7aa03d403ae14e7ea21f68652b30d9db7d9863f"
+    },
+    {
+      "factor_id": "f59_algo_queue_crowded__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f59_algo_queue_crowded",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f59_algo_queue_crowded__absnet.ipynb",
+      "sha256": "d27aa9bfe9fc652c0914d66bd517abef3e8ef7e0b9349f912f5cbdc8a9b78b79"
+    },
+    {
+      "factor_id": "f60_algo_opponent_thin__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f60_algo_opponent_thin",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f60_algo_opponent_thin.ipynb",
+      "sha256": "9eb7e49712a2434ec8343b5fb78f96388f7b8c2244932cc4613fae834e6c002d"
+    },
+    {
+      "factor_id": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f60_algo_opponent_thin",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f60_algo_opponent_thin__buy.ipynb",
+      "sha256": "e3aea6dcc8a9780f41b130dee98ea393b4437170b4d61ee52aecc11eb1018552"
+    },
+    {
+      "factor_id": "f60_algo_opponent_thin__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f60_algo_opponent_thin",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f60_algo_opponent_thin__sell.ipynb",
+      "sha256": "8f2052d25a99a4986bc450372329df4a136b865edb95cf92f9c8cc9af7bdd31c"
+    },
+    {
+      "factor_id": "f60_algo_opponent_thin__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f60_algo_opponent_thin",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f60_algo_opponent_thin__net.ipynb",
+      "sha256": "1c69c9bdd1bc1c108d6cd6aa68da85365054ddb9aa391abd48b58036e32b3d7c"
+    },
+    {
+      "factor_id": "f60_algo_opponent_thin__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f60_algo_opponent_thin",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f60_algo_opponent_thin__absnet.ipynb",
+      "sha256": "15662745be7c996ac3910e3419e9665620640bd2b3ded06d03e9a8386fb901c0"
+    },
+    {
+      "factor_id": "f61_algo_book_align__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f61_algo_book_align",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f61_algo_book_align.ipynb",
+      "sha256": "ac02f65f332caea03fda104bd1cfeec6754eb403445ea038e3b109241f09fbb6"
+    },
+    {
+      "factor_id": "f61_algo_book_align__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f61_algo_book_align",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f61_algo_book_align__buy.ipynb",
+      "sha256": "47873564ee60bf20da3f0bdb1d078b7eb380295354888d3ae78fa9b1c0b20713"
+    },
+    {
+      "factor_id": "f61_algo_book_align__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f61_algo_book_align",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f61_algo_book_align__sell.ipynb",
+      "sha256": "5cd78a65ba35e0cae7f68bcb7a4b3820046036c2784cd7a3f709caab3e283eda"
+    },
+    {
+      "factor_id": "f61_algo_book_align__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f61_algo_book_align",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f61_algo_book_align__net.ipynb",
+      "sha256": "1e0caf42ebdf9196531a2472814abd3eb01b1d53347cc099e220f98604174890"
+    },
+    {
+      "factor_id": "f61_algo_book_align__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f61_algo_book_align",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f61_algo_book_align__absnet.ipynb",
+      "sha256": "5370185a062297c3a94c368bdef7e117c42ea5c5593a2d0b134d306bb4c11bbf"
+    },
+    {
+      "factor_id": "f62_algo_book_oppose__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f62_algo_book_oppose",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f62_algo_book_oppose.ipynb",
+      "sha256": "888d01a5791a4e314ba4e9e331e63e386901e3f5c3f450b5e7f22e27c60b30fe"
+    },
+    {
+      "factor_id": "f62_algo_book_oppose__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f62_algo_book_oppose",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f62_algo_book_oppose__buy.ipynb",
+      "sha256": "168b6fc769912e5e65f7597079ada0b73a014e89c582e7376e9d411ff974bb4d"
+    },
+    {
+      "factor_id": "f62_algo_book_oppose__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f62_algo_book_oppose",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f62_algo_book_oppose__sell.ipynb",
+      "sha256": "1ff48e4a9388a985a2d07a2904595325dff11fc5628bc4d30b1b95c614595a61"
+    },
+    {
+      "factor_id": "f62_algo_book_oppose__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f62_algo_book_oppose",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f62_algo_book_oppose__net.ipynb",
+      "sha256": "a1f963ef594b79b2b8a4ccef16fba79187fffe395e78aacac5345a0c4b8fe65f"
+    },
+    {
+      "factor_id": "f62_algo_book_oppose__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f62_algo_book_oppose",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f62_algo_book_oppose__absnet.ipynb",
+      "sha256": "42e9f3af2877cfc1c2354bc41c50d1cf0679a6562dfe18fc3d2b10634acdb77e"
+    },
+    {
+      "factor_id": "f63_algo_passive_neartouch__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f63_algo_passive_neartouch",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f63_algo_passive_neartouch.ipynb",
+      "sha256": "c1b494465a493783450450f46812cb550046824a5a9b1da7e813ec489722eba1"
+    },
+    {
+      "factor_id": "f63_algo_passive_neartouch__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f63_algo_passive_neartouch",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f63_algo_passive_neartouch__buy.ipynb",
+      "sha256": "6486533dfc69cc990450d952f5de747535dd70f34c0f4b0e7dc3f4d77531e55f"
+    },
+    {
+      "factor_id": "f63_algo_passive_neartouch__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f63_algo_passive_neartouch",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f63_algo_passive_neartouch__sell.ipynb",
+      "sha256": "66bbe9885ed2ad77d85d10818259b60935bbcdebddfba8d24789ce8bf7ec94e4"
+    },
+    {
+      "factor_id": "f63_algo_passive_neartouch__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f63_algo_passive_neartouch",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f63_algo_passive_neartouch__net.ipynb",
+      "sha256": "dae53021673ff7bf52aa4dc90c289a9368b8d4df47f0fcb850252530b390b167"
+    },
+    {
+      "factor_id": "f63_algo_passive_neartouch__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f63_algo_passive_neartouch",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f63_algo_passive_neartouch__absnet.ipynb",
+      "sha256": "1d5af1ef16e126628512b459012fa2a56a4a636b2c1510b8c9298c204203a79c"
+    },
+    {
+      "factor_id": "f64_algo_stale_quote_250ms__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f64_algo_stale_quote_250ms",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f64_algo_stale_quote_250ms.ipynb",
+      "sha256": "e31ba1a8674c3a95c6e501ebe3e80eef7967dbd636708f92661b5a96a495b7e5"
+    },
+    {
+      "factor_id": "f64_algo_stale_quote_250ms__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f64_algo_stale_quote_250ms",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f64_algo_stale_quote_250ms__buy.ipynb",
+      "sha256": "6c7cb68f1c612ceb82c780e017da62ff8785a13f087fcc3099212f61ffa1a9d9"
+    },
+    {
+      "factor_id": "f64_algo_stale_quote_250ms__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f64_algo_stale_quote_250ms",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f64_algo_stale_quote_250ms__sell.ipynb",
+      "sha256": "20ec9f654fb9aa38a144a626e1ad93dc99800adc1cbe9e68ffc48d90a01cace0"
+    },
+    {
+      "factor_id": "f64_algo_stale_quote_250ms__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f64_algo_stale_quote_250ms",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f64_algo_stale_quote_250ms__net.ipynb",
+      "sha256": "e519616594ff4e6dda8d9f44a4ad4a2198398f33662fc5d3a3fd539f73557dfd"
+    },
+    {
+      "factor_id": "f64_algo_stale_quote_250ms__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f64_algo_stale_quote_250ms",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f64_algo_stale_quote_250ms__absnet.ipynb",
+      "sha256": "c2963dfbff72c7d529461ffc4b3d94c6fd1224e47ae2d1b922242e21722a8367"
+    },
+    {
+      "factor_id": "f65_algo_stale_quote_1000ms__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f65_algo_stale_quote_1000ms",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f65_algo_stale_quote_1000ms.ipynb",
+      "sha256": "9a1a43c0ea1417f92bea812fa5a07449b755a6ff80cb27282c273318da8ac1be"
+    },
+    {
+      "factor_id": "f65_algo_stale_quote_1000ms__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f65_algo_stale_quote_1000ms",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f65_algo_stale_quote_1000ms__buy.ipynb",
+      "sha256": "816a3ec16a7761ec3c7383d632630a2586baccbc10ebbb9c116e8d731c5bec11"
+    },
+    {
+      "factor_id": "f65_algo_stale_quote_1000ms__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f65_algo_stale_quote_1000ms",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f65_algo_stale_quote_1000ms__sell.ipynb",
+      "sha256": "bb5201ef15b753d933dc953288f430c8c676dbf825d4e58d979cb3b918eaa446"
+    },
+    {
+      "factor_id": "f65_algo_stale_quote_1000ms__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f65_algo_stale_quote_1000ms",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f65_algo_stale_quote_1000ms__net.ipynb",
+      "sha256": "e026f7ae7f7c11c28f7c841b4149263a0e8d7776c517e390782496668e593eb9"
+    },
+    {
+      "factor_id": "f65_algo_stale_quote_1000ms__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f65_algo_stale_quote_1000ms",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f65_algo_stale_quote_1000ms__absnet.ipynb",
+      "sha256": "77e213a9bfc1c22acf0424321ecb009b374b70d4cce10e8ba3ba8dfc8d7b5a16"
+    },
+    {
+      "factor_id": "f66_algo_ofi8_align__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f66_algo_ofi8_align",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f66_algo_ofi8_align.ipynb",
+      "sha256": "b1d4e2523f4144bc58d864ab0f94687ff3d2e078b03af71be06c163b36cabb52"
+    },
+    {
+      "factor_id": "f66_algo_ofi8_align__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f66_algo_ofi8_align",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f66_algo_ofi8_align__buy.ipynb",
+      "sha256": "f096d00926099d6ae8fe959f50b50a212e116dc46a9c06f32d84ad3f13fe1157"
+    },
+    {
+      "factor_id": "f66_algo_ofi8_align__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f66_algo_ofi8_align",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f66_algo_ofi8_align__sell.ipynb",
+      "sha256": "66170520f0ad824e976aef5919508577d08fefcdb0b1faafc243a4455c7dd74a"
+    },
+    {
+      "factor_id": "f66_algo_ofi8_align__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f66_algo_ofi8_align",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f66_algo_ofi8_align__net.ipynb",
+      "sha256": "223ff42eb4017f8f7e72647a5b00795794b30b838474fae78334a714dd83350e"
+    },
+    {
+      "factor_id": "f66_algo_ofi8_align__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f66_algo_ofi8_align",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f66_algo_ofi8_align__absnet.ipynb",
+      "sha256": "aa2736cb0173f5525d92a55404423a10f4b2ef7afc685e5f0e974ee3f5f80162"
+    },
+    {
+      "factor_id": "f67_algo_ofi8_oppose__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f67_algo_ofi8_oppose",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f67_algo_ofi8_oppose.ipynb",
+      "sha256": "65b96e131114cf6bc852d34f6d916a0fe970affbcd23cf499cf1d8a03279bebf"
+    },
+    {
+      "factor_id": "f67_algo_ofi8_oppose__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f67_algo_ofi8_oppose",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f67_algo_ofi8_oppose__buy.ipynb",
+      "sha256": "6b9f779c845e856da5df662a7e478bd80eeac419a43b542be35102581b5d6deb"
+    },
+    {
+      "factor_id": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f67_algo_ofi8_oppose",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f67_algo_ofi8_oppose__sell.ipynb",
+      "sha256": "e253f0412e062ec3304d65d23330027536fb51451a378c1200304bdefbf132ad"
+    },
+    {
+      "factor_id": "f67_algo_ofi8_oppose__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f67_algo_ofi8_oppose",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f67_algo_ofi8_oppose__net.ipynb",
+      "sha256": "3b590811ca9601af10c9122d7f724d5b264f4cf5ffeb0e2ca5d080b7648ed4d0"
+    },
+    {
+      "factor_id": "f67_algo_ofi8_oppose__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f67_algo_ofi8_oppose",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f67_algo_ofi8_oppose__absnet.ipynb",
+      "sha256": "78094d279e22d16d8afa10860a9e0ba951575e21019c20a0db505869db7f32b7"
+    },
+    {
+      "factor_id": "f68_algo_ofi32_align__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f68_algo_ofi32_align",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f68_algo_ofi32_align.ipynb",
+      "sha256": "b0dd01bfe1d315b82664424b0013a824be130f86a137b0817e821a6b6533e33e"
+    },
+    {
+      "factor_id": "f68_algo_ofi32_align__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f68_algo_ofi32_align",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f68_algo_ofi32_align__buy.ipynb",
+      "sha256": "a8ee7e201e64bce959d45bec00c9aed179229dc5da68fcace34ffbde3482d4ca"
+    },
+    {
+      "factor_id": "f68_algo_ofi32_align__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f68_algo_ofi32_align",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f68_algo_ofi32_align__sell.ipynb",
+      "sha256": "98eadca45b9df804037ee0251bceea2e1c146b9d3e5284642574efd232d67a6f"
+    },
+    {
+      "factor_id": "f68_algo_ofi32_align__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f68_algo_ofi32_align",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f68_algo_ofi32_align__net.ipynb",
+      "sha256": "9ff3d20201bf4d558437aa2d245747b1d18c6f56d9d667182db3df1200028710"
+    },
+    {
+      "factor_id": "f68_algo_ofi32_align__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f68_algo_ofi32_align",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f68_algo_ofi32_align__absnet.ipynb",
+      "sha256": "d2ffea5e268e190b9ab3a2680098e20ec7d56240d82a1fa82a56c350db3c6f36"
+    },
+    {
+      "factor_id": "f69_algo_ofi32_oppose__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f69_algo_ofi32_oppose",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f69_algo_ofi32_oppose.ipynb",
+      "sha256": "745f40d4443203574d9e21d43f106449537489c4dbd685a582a253c6b2f753b4"
+    },
+    {
+      "factor_id": "f69_algo_ofi32_oppose__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f69_algo_ofi32_oppose",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f69_algo_ofi32_oppose__buy.ipynb",
+      "sha256": "0afef38d8323d01d8fd9c9d0d1f00dd63c4f89bf9925b56d58be965cff58ef73"
+    },
+    {
+      "factor_id": "f69_algo_ofi32_oppose__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f69_algo_ofi32_oppose",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f69_algo_ofi32_oppose__sell.ipynb",
+      "sha256": "e6e2d53291ab635c8797c9a6181504c9e45542a62772ba2f9f05da38b01d56d9"
+    },
+    {
+      "factor_id": "f69_algo_ofi32_oppose__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f69_algo_ofi32_oppose",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f69_algo_ofi32_oppose__net.ipynb",
+      "sha256": "ba55f91dbf15df8533408c89b3ab2e0cd57237872a89a818449d4159b9859267"
+    },
+    {
+      "factor_id": "f69_algo_ofi32_oppose__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f69_algo_ofi32_oppose",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f69_algo_ofi32_oppose__absnet.ipynb",
+      "sha256": "b19f57833c4b2275461d3563d1424a59bfeba46f6e02c2424d0394cc0b51eb46"
+    },
+    {
+      "factor_id": "f70_algo_tradeflow8_align__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f70_algo_tradeflow8_align",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f70_algo_tradeflow8_align.ipynb",
+      "sha256": "83dff61900fb3e021fadd2343448ae6cbbfb42bc4ea770395abdb6e77793a475"
+    },
+    {
+      "factor_id": "f70_algo_tradeflow8_align__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f70_algo_tradeflow8_align",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f70_algo_tradeflow8_align__buy.ipynb",
+      "sha256": "fc07b220fc56d8273a6d3f4e48f19edf921a0fa849f8a0c00624ec3361f7c155"
+    },
+    {
+      "factor_id": "f70_algo_tradeflow8_align__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f70_algo_tradeflow8_align",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f70_algo_tradeflow8_align__sell.ipynb",
+      "sha256": "1840620b9cc69a5e5ec87723aede2f6379df9f7b03e089a6cb084ca3949214ad"
+    },
+    {
+      "factor_id": "f70_algo_tradeflow8_align__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f70_algo_tradeflow8_align",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f70_algo_tradeflow8_align__net.ipynb",
+      "sha256": "3de789f708877a4874cad1e011a2afbc467c33b0ba814d179fd7843753a9a4ed"
+    },
+    {
+      "factor_id": "f70_algo_tradeflow8_align__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f70_algo_tradeflow8_align",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f70_algo_tradeflow8_align__absnet.ipynb",
+      "sha256": "1109e9a95690afcb99dbd399dae426b855bb21ae5d3491e8aec608c9dd478664"
+    },
+    {
+      "factor_id": "f71_algo_tradeflow8_oppose__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f71_algo_tradeflow8_oppose",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f71_algo_tradeflow8_oppose.ipynb",
+      "sha256": "f0cef82fd0f2bbfd51be20bd06b8f198d9a98b04919679524408b65f93772f56"
+    },
+    {
+      "factor_id": "f71_algo_tradeflow8_oppose__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f71_algo_tradeflow8_oppose",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f71_algo_tradeflow8_oppose__buy.ipynb",
+      "sha256": "7f0dc0f8a9abb7e796f222d1a46198714263f729161223450cbb2098061c58dc"
+    },
+    {
+      "factor_id": "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f71_algo_tradeflow8_oppose",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f71_algo_tradeflow8_oppose__sell.ipynb",
+      "sha256": "3dbdaab214646b6da636d0adbea71714759238160396721c9f3cfde7411275c1"
+    },
+    {
+      "factor_id": "f71_algo_tradeflow8_oppose__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f71_algo_tradeflow8_oppose",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f71_algo_tradeflow8_oppose__net.ipynb",
+      "sha256": "cd3e2aac1049f503cad0015c2d410864338ec3b32a34013ef38ceaf065ac9042"
+    },
+    {
+      "factor_id": "f71_algo_tradeflow8_oppose__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f71_algo_tradeflow8_oppose",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f71_algo_tradeflow8_oppose__absnet.ipynb",
+      "sha256": "9d043016eeaf599797e66eb36f07eca0b4ab9e7008af54327ed6504dd7f8e258"
+    },
+    {
+      "factor_id": "f72_algo_aggressive__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f72_algo_aggressive",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f72_algo_aggressive.ipynb",
+      "sha256": "8c8d77a82cdbfa49953634764d93a7e79bddd390aa661a737fab9ca2abe37a58"
+    },
+    {
+      "factor_id": "f72_algo_aggressive__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f72_algo_aggressive",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f72_algo_aggressive__buy.ipynb",
+      "sha256": "06e1620d74c2d277999a3b3f4396ff45d57f4ceb0b15c25fb00c58c0f68f174b"
+    },
+    {
+      "factor_id": "f72_algo_aggressive__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f72_algo_aggressive",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f72_algo_aggressive__sell.ipynb",
+      "sha256": "f5a63a6f212f0b420c520cd0332333978a3aeae0efd4c5dae3f7ed3526f98079"
+    },
+    {
+      "factor_id": "f72_algo_aggressive__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f72_algo_aggressive",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f72_algo_aggressive__net.ipynb",
+      "sha256": "50411af8e6bd8221853fb8babd2e0baa606acd9bf10fec1b6a8ff02a4410105b"
+    },
+    {
+      "factor_id": "f72_algo_aggressive__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f72_algo_aggressive",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f72_algo_aggressive__absnet.ipynb",
+      "sha256": "ac664ce0d9a4adcd79d08c8a4dbabc6e169b20a941de4cce2060b42ccff39aa4"
+    },
+    {
+      "factor_id": "f73_algo_depth_consuming__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f73_algo_depth_consuming",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f73_algo_depth_consuming.ipynb",
+      "sha256": "f5ddcae3efd5f94e3c8c6397f976fd3e78646f2a6c7cd15a5ccd81a7005b92bc"
+    },
+    {
+      "factor_id": "f73_algo_depth_consuming__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f73_algo_depth_consuming",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f73_algo_depth_consuming__buy.ipynb",
+      "sha256": "cfe96bb08e09fe901017f0cf93b3df9b651f0e30d0c593c8b77ef070dad9fec3"
+    },
+    {
+      "factor_id": "f73_algo_depth_consuming__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f73_algo_depth_consuming",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f73_algo_depth_consuming__sell.ipynb",
+      "sha256": "69af7f64e80f977bdaeabc998491aee49180d82e411aba969f1e5c5331a30cd2"
+    },
+    {
+      "factor_id": "f73_algo_depth_consuming__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f73_algo_depth_consuming",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f73_algo_depth_consuming__net.ipynb",
+      "sha256": "a0ad793d6850807f9a5025f0476c62a4edf6fb827f2ed0fe23fd00c0b17ba38d"
+    },
+    {
+      "factor_id": "f73_algo_depth_consuming__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f73_algo_depth_consuming",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f73_algo_depth_consuming__absnet.ipynb",
+      "sha256": "05f3d29e563c9787a51ba6f64686db7ae54fad53b420ba2d38fb05d808ccd417"
+    },
+    {
+      "factor_id": "f74_algo_multilevel_sweep__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f74_algo_multilevel_sweep",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f74_algo_multilevel_sweep.ipynb",
+      "sha256": "b981e5413373eb671db7edeee476df12994294488b25cf480ab457e179c4ffab"
+    },
+    {
+      "factor_id": "f74_algo_multilevel_sweep__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f74_algo_multilevel_sweep",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f74_algo_multilevel_sweep__buy.ipynb",
+      "sha256": "a84b8e9ae8014d2da8569ba83a054f5d0efdd9538db229efa0b7a8c653e4fddd"
+    },
+    {
+      "factor_id": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f74_algo_multilevel_sweep",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f74_algo_multilevel_sweep__sell.ipynb",
+      "sha256": "20b2b27ffce1a92e12901a6ca25265d7e1a6ed0bb017bf3f77889133cf02111d"
+    },
+    {
+      "factor_id": "f74_algo_multilevel_sweep__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f74_algo_multilevel_sweep",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f74_algo_multilevel_sweep__net.ipynb",
+      "sha256": "27d44fa459ad03b73b99abd03e70db7bbd77cd2feb31fe64140efd9f1c27a1f6"
+    },
+    {
+      "factor_id": "f74_algo_multilevel_sweep__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f74_algo_multilevel_sweep",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f74_algo_multilevel_sweep__absnet.ipynb",
+      "sha256": "935723a85373c10359535d9e56e14c9ecb157888910f5649ba1aaa7327a2ce33"
+    },
+    {
+      "factor_id": "f75_algo_instant_fill__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f75_algo_instant_fill",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f75_algo_instant_fill.ipynb",
+      "sha256": "752092aa58a1da934726992023a1a785df62070bbc826de487b01b915fcce625"
+    },
+    {
+      "factor_id": "f75_algo_instant_fill__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f75_algo_instant_fill",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f75_algo_instant_fill__buy.ipynb",
+      "sha256": "f0561a83855b009df99ce87c7e6555c4cbe87c4dce13f4131501d860fcd09351"
+    },
+    {
+      "factor_id": "f75_algo_instant_fill__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f75_algo_instant_fill",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f75_algo_instant_fill__sell.ipynb",
+      "sha256": "e35f28ccce3ffa2429a7da72d6438c109d8f6153e56e95a514907ac332f6b791"
+    },
+    {
+      "factor_id": "f75_algo_instant_fill__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f75_algo_instant_fill",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f75_algo_instant_fill__net.ipynb",
+      "sha256": "8d212acfb57441c82a590349566c09912868badf0596fe82dd9449437ee9622b"
+    },
+    {
+      "factor_id": "f75_algo_instant_fill__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f75_algo_instant_fill",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f75_algo_instant_fill__absnet.ipynb",
+      "sha256": "7bd9a82e0818683096e820c8d5f43ca950afa8379212c846cf96eddcd449a2e8"
+    },
+    {
+      "factor_id": "f76_algo_trend8_align__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f76_algo_trend8_align",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f76_algo_trend8_align.ipynb",
+      "sha256": "4446567b0ce01aade655981a5e6dadc964aa2c2864c259dc0a8ac779075e0d18"
+    },
+    {
+      "factor_id": "f76_algo_trend8_align__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f76_algo_trend8_align",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f76_algo_trend8_align__buy.ipynb",
+      "sha256": "5524966ebf83a00d6f4c55d7ee8dcc5dda153837234593e036520d888c288d65"
+    },
+    {
+      "factor_id": "f76_algo_trend8_align__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f76_algo_trend8_align",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f76_algo_trend8_align__sell.ipynb",
+      "sha256": "df47727605025585c75d12e742996be7403d4be520a97d6f6e12c71eeb58f629"
+    },
+    {
+      "factor_id": "f76_algo_trend8_align__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f76_algo_trend8_align",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f76_algo_trend8_align__net.ipynb",
+      "sha256": "ca02be7f96ab231071cfb0ff140bb4f26e987225cc0f0f991c6b97e81882fa3b"
+    },
+    {
+      "factor_id": "f76_algo_trend8_align__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f76_algo_trend8_align",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f76_algo_trend8_align__absnet.ipynb",
+      "sha256": "4b90350cd7359c10624163fb4427c642f1ccd8e539c162deb65211f5beedcc94"
+    },
+    {
+      "factor_id": "f77_algo_trend8_oppose__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f77_algo_trend8_oppose",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f77_algo_trend8_oppose.ipynb",
+      "sha256": "cb9c0cc81e6615bbef1e9fb3784a93c72ef44fc8e443a4c69f5f60ec2a154c07"
+    },
+    {
+      "factor_id": "f77_algo_trend8_oppose__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f77_algo_trend8_oppose",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f77_algo_trend8_oppose__buy.ipynb",
+      "sha256": "8b783ca50bb9af27cf95e583fa6156a48177175d3c16a2ceb9aa541f83982da8"
+    },
+    {
+      "factor_id": "f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f77_algo_trend8_oppose",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f77_algo_trend8_oppose__sell.ipynb",
+      "sha256": "e33987759947688dbc1be0c6228fc81df63a56cbe48fa97da122238916af686e"
+    },
+    {
+      "factor_id": "f77_algo_trend8_oppose__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f77_algo_trend8_oppose",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f77_algo_trend8_oppose__net.ipynb",
+      "sha256": "06044f561a1d043c19a191bc0466657699fd7a3b2028898b9b3cf99f3a63ac48"
+    },
+    {
+      "factor_id": "f77_algo_trend8_oppose__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f77_algo_trend8_oppose",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f77_algo_trend8_oppose__absnet.ipynb",
+      "sha256": "6601bf2d9b6ba122429999cb10b4bcc7a994da1433672aad7097746d3dd557d3"
+    },
+    {
+      "factor_id": "f78_algo_trend32_align__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f78_algo_trend32_align",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f78_algo_trend32_align.ipynb",
+      "sha256": "901f0224c616b173b9b08c0bcb68e7967d8a63d488d34b4040be8b4aeb219571"
+    },
+    {
+      "factor_id": "f78_algo_trend32_align__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f78_algo_trend32_align",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f78_algo_trend32_align__buy.ipynb",
+      "sha256": "6832baea40da3fefd9c0a512d580618fa7a15d3e436442dbc0be17434b9a6d3d"
+    },
+    {
+      "factor_id": "f78_algo_trend32_align__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f78_algo_trend32_align",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f78_algo_trend32_align__sell.ipynb",
+      "sha256": "1f02fe0b7ce266aea06ed8268807ef72c57e9e29476857b077d2afab4ab832a4"
+    },
+    {
+      "factor_id": "f78_algo_trend32_align__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f78_algo_trend32_align",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f78_algo_trend32_align__net.ipynb",
+      "sha256": "34a7b372589bafe77efdb447de95ebc93644de5f506c22eb8bc166cf8ea3fe49"
+    },
+    {
+      "factor_id": "f78_algo_trend32_align__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f78_algo_trend32_align",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f78_algo_trend32_align__absnet.ipynb",
+      "sha256": "bfd896f88c59a619c135735eab7fb787f2650439e93c1a2805d0c031a12a62c1"
+    },
+    {
+      "factor_id": "f79_algo_trend32_oppose__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f79_algo_trend32_oppose",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f79_algo_trend32_oppose.ipynb",
+      "sha256": "06e368d077486a0e5c7b6ce8fcd556c8611c04f2043a9e7d4a3070a76f145ee7"
+    },
+    {
+      "factor_id": "f79_algo_trend32_oppose__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f79_algo_trend32_oppose",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f79_algo_trend32_oppose__buy.ipynb",
+      "sha256": "8cb12d028393aeb33b227bd992718eebbd063d83f388aca57fbdb02151449902"
+    },
+    {
+      "factor_id": "f79_algo_trend32_oppose__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f79_algo_trend32_oppose",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f79_algo_trend32_oppose__sell.ipynb",
+      "sha256": "8b59559a6c250cedee1b3c9970b7177bc8299be6d420cfa2a9e38a53c57f075c"
+    },
+    {
+      "factor_id": "f79_algo_trend32_oppose__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f79_algo_trend32_oppose",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f79_algo_trend32_oppose__net.ipynb",
+      "sha256": "e8f68acca3f146ab6bbf6adc6ef5d2daae91105161cecfefbaa5665e92fbe9d1"
+    },
+    {
+      "factor_id": "f79_algo_trend32_oppose__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f79_algo_trend32_oppose",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f79_algo_trend32_oppose__absnet.ipynb",
+      "sha256": "b7fcedd7cb19d46db9caae23244e7e09ab34286b8034431053ef1cac981fcf12"
+    },
+    {
+      "factor_id": "f80_algo_short_volatility__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f80_algo_short_volatility",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f80_algo_short_volatility.ipynb",
+      "sha256": "7dad47845ade0462503305899009cfa4c717fb07d6520ae205000d81bc23c332"
+    },
+    {
+      "factor_id": "f80_algo_short_volatility__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f80_algo_short_volatility",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f80_algo_short_volatility__buy.ipynb",
+      "sha256": "17e6c551d0784fffe64ef4f4cfe754db3d48904f8e448b81a048bd830fc55b60"
+    },
+    {
+      "factor_id": "f80_algo_short_volatility__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f80_algo_short_volatility",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f80_algo_short_volatility__sell.ipynb",
+      "sha256": "c693c619ef7d41fc24e6a7b22d432acc1795286162dac1c67656aa05424fd89c"
+    },
+    {
+      "factor_id": "f80_algo_short_volatility__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f80_algo_short_volatility",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f80_algo_short_volatility__net.ipynb",
+      "sha256": "a6d017d0f59aed89a367e30ad0bc82463cf8ea6d681bef61af2be5823ad26848"
+    },
+    {
+      "factor_id": "f80_algo_short_volatility__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f80_algo_short_volatility",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f80_algo_short_volatility__absnet.ipynb",
+      "sha256": "a75664cbdd88de6f68aa8073725a8ca5a1b5cb9575d5a93f5576b6b353db755a"
+    },
+    {
+      "factor_id": "f81_algo_recent_jump__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f81_algo_recent_jump",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f81_algo_recent_jump.ipynb",
+      "sha256": "4f3089e4b73cfd660ad1a3c30aa047b2542411bc1681effd57c165d0a0e69ef0"
+    },
+    {
+      "factor_id": "f81_algo_recent_jump__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f81_algo_recent_jump",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f81_algo_recent_jump__buy.ipynb",
+      "sha256": "8b9659d002f4118f29faf0ebe5526fa972d382ac2732414926e8cf8e512d194c"
+    },
+    {
+      "factor_id": "f81_algo_recent_jump__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f81_algo_recent_jump",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f81_algo_recent_jump__sell.ipynb",
+      "sha256": "9a9d6336cead08acd3f7b0c440b8f5b8076c7a3d4a750eee6a44dd14ac8b16b9"
+    },
+    {
+      "factor_id": "f81_algo_recent_jump__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f81_algo_recent_jump",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f81_algo_recent_jump__net.ipynb",
+      "sha256": "f2bb438b7cf85189053c0d86b79b35fc1e0a4ba3ae2104df80c57a86ddb63c19"
+    },
+    {
+      "factor_id": "f81_algo_recent_jump__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f81_algo_recent_jump",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f81_algo_recent_jump__absnet.ipynb",
+      "sha256": "e06de18e7ee5fbbddcaba815d9b2be1f922f3bf33b76d42a67cb8dd76888a8bf"
+    },
+    {
+      "factor_id": "f82_algo_same_book_frontloaded__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f82_algo_same_book_frontloaded",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f82_algo_same_book_frontloaded.ipynb",
+      "sha256": "35f9ef5164cbb0e696df998f8b2c91dccbbc692642a9d9af034becc2ba1164d6"
+    },
+    {
+      "factor_id": "f82_algo_same_book_frontloaded__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f82_algo_same_book_frontloaded",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f82_algo_same_book_frontloaded__buy.ipynb",
+      "sha256": "e83405c77b35b989b03dd615e4e73b467c1e4a972a065270bbd6cb3cb328ba74"
+    },
+    {
+      "factor_id": "f82_algo_same_book_frontloaded__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f82_algo_same_book_frontloaded",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f82_algo_same_book_frontloaded__sell.ipynb",
+      "sha256": "c1fdfb528e1604ae4fd7bbb5b2ceb83dbd6e1d260b85f2168c2836d0dcad79dd"
+    },
+    {
+      "factor_id": "f82_algo_same_book_frontloaded__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f82_algo_same_book_frontloaded",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f82_algo_same_book_frontloaded__net.ipynb",
+      "sha256": "b95a34829d4585b0b9cd8db0fbc29f1e17652ef685d5e2d6e54963b62dc3dc0f"
+    },
+    {
+      "factor_id": "f82_algo_same_book_frontloaded__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f82_algo_same_book_frontloaded",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f82_algo_same_book_frontloaded__absnet.ipynb",
+      "sha256": "dc66eff0e2a878de308f38c9084aae0a7bb56a4c170ae55ef4c3caf59b95f995"
+    },
+    {
+      "factor_id": "f83_algo_opponent_book_frontloaded__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f83_algo_opponent_book_frontloaded",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f83_algo_opponent_book_frontloaded.ipynb",
+      "sha256": "d90b6f16c43bfb31faf4c01ee3b719995bef4d038ceeb55fd5d967694b8679aa"
+    },
+    {
+      "factor_id": "f83_algo_opponent_book_frontloaded__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f83_algo_opponent_book_frontloaded",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f83_algo_opponent_book_frontloaded__buy.ipynb",
+      "sha256": "527893c1ca7130ea4703ca22639bdcfe49fb089c5e690021799b6648677089b4"
+    },
+    {
+      "factor_id": "f83_algo_opponent_book_frontloaded__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f83_algo_opponent_book_frontloaded",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f83_algo_opponent_book_frontloaded__sell.ipynb",
+      "sha256": "ed49fc89bdd23f9927bdad9dfad0322f8da8f59be86aff9a2d827a771312048e"
+    },
+    {
+      "factor_id": "f83_algo_opponent_book_frontloaded__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f83_algo_opponent_book_frontloaded",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f83_algo_opponent_book_frontloaded__net.ipynb",
+      "sha256": "6e322852d639a3b5abc482e4f547a862c87becade3f3756f605c2b6d01a12e56"
+    },
+    {
+      "factor_id": "f83_algo_opponent_book_frontloaded__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f83_algo_opponent_book_frontloaded",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f83_algo_opponent_book_frontloaded__absnet.ipynb",
+      "sha256": "d34818a6b54ed4c5a04cef72dcd04d7683e53fa7031a0c1594b4582275a0bf8a"
+    },
+    {
+      "factor_id": "f84_algo_same_best_thickness__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f84_algo_same_best_thickness",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f84_algo_same_best_thickness.ipynb",
+      "sha256": "87c4ec56a98be58684604871152cc3439eab6c452301b452d2851f48a6e4fa4a"
+    },
+    {
+      "factor_id": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f84_algo_same_best_thickness",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f84_algo_same_best_thickness__buy.ipynb",
+      "sha256": "1fff4556f2daa3b9e4305676a506679ca1b21e7e8e798d7e7fb0a40e8383be79"
+    },
+    {
+      "factor_id": "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f84_algo_same_best_thickness",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f84_algo_same_best_thickness__sell.ipynb",
+      "sha256": "1a2e5e9fefa11d416cda9d47e8c2d01155b0ccfc7bbcf82ff296989613e8aa26"
+    },
+    {
+      "factor_id": "f84_algo_same_best_thickness__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f84_algo_same_best_thickness",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f84_algo_same_best_thickness__net.ipynb",
+      "sha256": "f6a6ea3fe60b185664e2b69d8d953ed557eafb8ba712557af3950fe58e3178ae"
+    },
+    {
+      "factor_id": "f84_algo_same_best_thickness__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f84_algo_same_best_thickness",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f84_algo_same_best_thickness__absnet.ipynb",
+      "sha256": "1cfa3588ec549c16a6f46b35b868a88c8d1c50d2608fdeb35cc38feb2deb3121"
+    },
+    {
+      "factor_id": "f85_algo_opponent_best_thickness__side_total__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f85_algo_opponent_best_thickness",
+      "projection": "total",
+      "relative_path": "第三层_L3_订单微观结构情境/f85_algo_opponent_best_thickness.ipynb",
+      "sha256": "d0fc2138ce0c95919e4f5791c665e95f50430232e0855181e9263767eb37ee44"
+    },
+    {
+      "factor_id": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f85_algo_opponent_best_thickness",
+      "projection": "buy",
+      "relative_path": "第三层_L3_订单微观结构情境/f85_algo_opponent_best_thickness__buy.ipynb",
+      "sha256": "b06d2c6c08b33e6a74c08607bf60a52be054f3bbedaa92dfb1a2fb876d366938"
+    },
+    {
+      "factor_id": "f85_algo_opponent_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f85_algo_opponent_best_thickness",
+      "projection": "sell",
+      "relative_path": "第三层_L3_订单微观结构情境/f85_algo_opponent_best_thickness__sell.ipynb",
+      "sha256": "28f5ef4fdd0e0f97095be36970efd59ba6bdc41bb0643790fee3704ae5c446bf"
+    },
+    {
+      "factor_id": "f85_algo_opponent_best_thickness__side_net__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f85_algo_opponent_best_thickness",
+      "projection": "net",
+      "relative_path": "第三层_L3_订单微观结构情境/f85_algo_opponent_best_thickness__net.ipynb",
+      "sha256": "fe17af61fc001225c16837ef3baf9ee4a0acdf1b14d40015336d2d8e8a002b44"
+    },
+    {
+      "factor_id": "f85_algo_opponent_best_thickness__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "order_context_interaction",
+      "layer": "L3",
+      "logical_factor_id": "f85_algo_opponent_best_thickness",
+      "projection": "absnet",
+      "relative_path": "第三层_L3_订单微观结构情境/f85_algo_opponent_best_thickness__absnet.ipynb",
+      "sha256": "63b179d94d2382a33844f682641dd0b4419d2f538f42c5f77d8162e45324e376"
+    },
+    {
+      "factor_id": "f86_algo_return_skew_signed__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f86_algo_return_skew_signed",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f86_algo_return_skew_signed.ipynb",
+      "sha256": "1663cb855906c1d715e9e86c13986ff2dadc9305cc37cd85b38728ee4fccd963"
+    },
+    {
+      "factor_id": "f86_algo_return_skew_signed__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f86_algo_return_skew_signed",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f86_algo_return_skew_signed__buy.ipynb",
+      "sha256": "c195ba8ce3902a951fe22d69af9544facf88025ef1fd7ec4512e25603b72a38d"
+    },
+    {
+      "factor_id": "f86_algo_return_skew_signed__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f86_algo_return_skew_signed",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f86_algo_return_skew_signed__sell.ipynb",
+      "sha256": "ab450828d6597ee843c9f5e68be98e5ab30a712402b8b07e762644f1e3fa0af1"
+    },
+    {
+      "factor_id": "f86_algo_return_skew_signed__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f86_algo_return_skew_signed",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f86_algo_return_skew_signed__net.ipynb",
+      "sha256": "01482d212196fd86fe61f21fe579ba17f836ed70303c731bf97fe8a584eb32c3"
+    },
+    {
+      "factor_id": "f86_algo_return_skew_signed__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f86_algo_return_skew_signed",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f86_algo_return_skew_signed__absnet.ipynb",
+      "sha256": "aa51b8ce48c7bba0ee9987cc7f3b34712791e154926d154821f8cabe6399e9cc"
+    },
+    {
+      "factor_id": "f87_algo_return_excess_kurtosis__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f87_algo_return_excess_kurtosis",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f87_algo_return_excess_kurtosis.ipynb",
+      "sha256": "c7e4aec4cc93c587dae0daf5ce95b3699481c9b350a49c22d6bebd11dbe2b819"
+    },
+    {
+      "factor_id": "f87_algo_return_excess_kurtosis__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f87_algo_return_excess_kurtosis",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f87_algo_return_excess_kurtosis__buy.ipynb",
+      "sha256": "afe9c7c92b084b790009e81483d36baeb0e44e527b7703db46599a6f64da1972"
+    },
+    {
+      "factor_id": "f87_algo_return_excess_kurtosis__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f87_algo_return_excess_kurtosis",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f87_algo_return_excess_kurtosis__sell.ipynb",
+      "sha256": "5d2750db80cc036d5af474375ff252b0b5b6287fb376f17a022ed2c257a3fb11"
+    },
+    {
+      "factor_id": "f87_algo_return_excess_kurtosis__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f87_algo_return_excess_kurtosis",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f87_algo_return_excess_kurtosis__net.ipynb",
+      "sha256": "0884d03110c1f9f3e801713ff4a85363d19132e82072d281a3830b24471490c4"
+    },
+    {
+      "factor_id": "f87_algo_return_excess_kurtosis__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f87_algo_return_excess_kurtosis",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f87_algo_return_excess_kurtosis__absnet.ipynb",
+      "sha256": "a2aa3142b0bb62cb899e2890ffa1d8d07a9154c59a2faf39f68c18db57355165"
+    },
+    {
+      "factor_id": "f88_algo_semivariance_asymmetry__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f88_algo_semivariance_asymmetry",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f88_algo_semivariance_asymmetry.ipynb",
+      "sha256": "87ae7aaf8ffbe382bb7a5769e29336f67bb4f37c32dfae920e03cd21a773470f"
+    },
+    {
+      "factor_id": "f88_algo_semivariance_asymmetry__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f88_algo_semivariance_asymmetry",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f88_algo_semivariance_asymmetry__buy.ipynb",
+      "sha256": "083540d8cc7bb75877834e57a4b89bec279fa81c7c1931f530b0e4cc1df37a88"
+    },
+    {
+      "factor_id": "f88_algo_semivariance_asymmetry__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f88_algo_semivariance_asymmetry",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f88_algo_semivariance_asymmetry__sell.ipynb",
+      "sha256": "12b15a699086a45d43aa5db1f1404ca0e58a00777c648f3bb8cc6b69e87db32c"
+    },
+    {
+      "factor_id": "f88_algo_semivariance_asymmetry__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f88_algo_semivariance_asymmetry",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f88_algo_semivariance_asymmetry__net.ipynb",
+      "sha256": "31c6eea2bea8913729e877cdc1d937ba9a73e697caf622aa3e8e38597088f14d"
+    },
+    {
+      "factor_id": "f88_algo_semivariance_asymmetry__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f88_algo_semivariance_asymmetry",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f88_algo_semivariance_asymmetry__absnet.ipynb",
+      "sha256": "9642b2dbb5d8343c4457166ec139973ff4e097e789f3c014fef52e9693810de9"
+    },
+    {
+      "factor_id": "f89_algo_path_efficiency__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f89_algo_path_efficiency",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f89_algo_path_efficiency.ipynb",
+      "sha256": "2665e2410c7c952998c6b5d82d9e928063915f9906b526959a413ae687da0ea0"
+    },
+    {
+      "factor_id": "f89_algo_path_efficiency__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f89_algo_path_efficiency",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f89_algo_path_efficiency__buy.ipynb",
+      "sha256": "63d0e3a232efe39101ebbb6a59b348acba05baf10ab71d3219b87a4c2d9a9318"
+    },
+    {
+      "factor_id": "f89_algo_path_efficiency__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f89_algo_path_efficiency",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f89_algo_path_efficiency__sell.ipynb",
+      "sha256": "75374f82b3bcba0d72e116d8b38619c765fdd8c050a5f2f9f1bac48917b3e93f"
+    },
+    {
+      "factor_id": "f89_algo_path_efficiency__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f89_algo_path_efficiency",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f89_algo_path_efficiency__net.ipynb",
+      "sha256": "a409ff6e657f674eb2aad48562ad8f6ccb65d5782309422d8ff0d8efbf719044"
+    },
+    {
+      "factor_id": "f89_algo_path_efficiency__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f89_algo_path_efficiency",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f89_algo_path_efficiency__absnet.ipynb",
+      "sha256": "1cde9c20f3b389c960288891e60f8b2054d6ba20b4e1a5b1b80edd283ce2cfe9"
+    },
+    {
+      "factor_id": "f90_algo_max_drawdown_strength__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f90_algo_max_drawdown_strength",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f90_algo_max_drawdown_strength.ipynb",
+      "sha256": "7a6ee10bb51fd1686cd244f87f1984bb99741faff26469013dc82bdf3c7c5353"
+    },
+    {
+      "factor_id": "f90_algo_max_drawdown_strength__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f90_algo_max_drawdown_strength",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f90_algo_max_drawdown_strength__buy.ipynb",
+      "sha256": "85ea430d6f013d207c69796c04fa728200f58485b970860a86ff8920997f40ae"
+    },
+    {
+      "factor_id": "f90_algo_max_drawdown_strength__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f90_algo_max_drawdown_strength",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f90_algo_max_drawdown_strength__sell.ipynb",
+      "sha256": "b60abbc89e1c80e71042aa4b6e99af9ea61975df77b491bada833323be78a848"
+    },
+    {
+      "factor_id": "f90_algo_max_drawdown_strength__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f90_algo_max_drawdown_strength",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f90_algo_max_drawdown_strength__net.ipynb",
+      "sha256": "da94e93701e326ea5cfb5607302ba89fe7f6672ac800e4669893266ad58a3ff3"
+    },
+    {
+      "factor_id": "f90_algo_max_drawdown_strength__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f90_algo_max_drawdown_strength",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f90_algo_max_drawdown_strength__absnet.ipynb",
+      "sha256": "40f248639cb1563725ef82688553363a79e636657670a89d0bdb87d8caca7437"
+    },
+    {
+      "factor_id": "f91_algo_trade_price_concentration__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f91_algo_trade_price_concentration",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f91_algo_trade_price_concentration.ipynb",
+      "sha256": "6cddaef27554937b13dfb98ca03608c17cee5a2efd3eb16e959f069fb9c374bb"
+    },
+    {
+      "factor_id": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f91_algo_trade_price_concentration",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f91_algo_trade_price_concentration__buy.ipynb",
+      "sha256": "5da449164b13b3c377c2f9e4ad90d8406741eaf1ff186fcf7303d4d6664e8082"
+    },
+    {
+      "factor_id": "f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f91_algo_trade_price_concentration",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f91_algo_trade_price_concentration__sell.ipynb",
+      "sha256": "c30ce401f9756a6dd5725eaf9b76045434226f39011f8dd16d57b0966fc8f30c"
+    },
+    {
+      "factor_id": "f91_algo_trade_price_concentration__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f91_algo_trade_price_concentration",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f91_algo_trade_price_concentration__net.ipynb",
+      "sha256": "2c2a65d23ed3fdea31379f03e3000e665f3e3d43efaed7d7a6a2be761010ad53"
+    },
+    {
+      "factor_id": "f91_algo_trade_price_concentration__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f91_algo_trade_price_concentration",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f91_algo_trade_price_concentration__absnet.ipynb",
+      "sha256": "643239291bba9f32150e72901ce14ecd8bd2056f0eecc72a94518b4ed2b1c8d7"
+    },
+    {
+      "factor_id": "f92_algo_price_trade_resonance_signed__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f92_algo_price_trade_resonance_signed",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f92_algo_price_trade_resonance_signed.ipynb",
+      "sha256": "2474b06988c05fde175a0edf42e9013a5ba9303546aec2a3b0dea22b43424039"
+    },
+    {
+      "factor_id": "f92_algo_price_trade_resonance_signed__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f92_algo_price_trade_resonance_signed",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f92_algo_price_trade_resonance_signed__buy.ipynb",
+      "sha256": "0683a96a3327b2d3aaf6e7a68ce43b2ee7dfede417211299a982b179c7031dd2"
+    },
+    {
+      "factor_id": "f92_algo_price_trade_resonance_signed__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f92_algo_price_trade_resonance_signed",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f92_algo_price_trade_resonance_signed__sell.ipynb",
+      "sha256": "71d4a2badecdb54d1b9ac0f7b23da0b33720b188c1ee7575b54462e1779ce55c"
+    },
+    {
+      "factor_id": "f92_algo_price_trade_resonance_signed__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f92_algo_price_trade_resonance_signed",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f92_algo_price_trade_resonance_signed__net.ipynb",
+      "sha256": "943fb396be6caf29e0c5563200e2581c383c7f6f3a9cb8977d11b4fb4b5d0519"
+    },
+    {
+      "factor_id": "f92_algo_price_trade_resonance_signed__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f92_algo_price_trade_resonance_signed",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f92_algo_price_trade_resonance_signed__absnet.ipynb",
+      "sha256": "b1bfbbd28e8bfe4b694ab6e18e46a59d2a9e0968d9e1e3a11bf60be1d195a162"
+    },
+    {
+      "factor_id": "f93_algo_realized_volatility__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f93_algo_realized_volatility",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f93_algo_realized_volatility.ipynb",
+      "sha256": "d6f426f524e48c5157ec1c2a0bd4e1f9e6b35f80b6f4f77edf23f7b6c3510e08"
+    },
+    {
+      "factor_id": "f93_algo_realized_volatility__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f93_algo_realized_volatility",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f93_algo_realized_volatility__buy.ipynb",
+      "sha256": "1fecf231f792611542d201aa39b2a1fbb27072fc93f0b193b2b493246b908dd4"
+    },
+    {
+      "factor_id": "f93_algo_realized_volatility__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f93_algo_realized_volatility",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f93_algo_realized_volatility__sell.ipynb",
+      "sha256": "f27d1ae12b7a035df159f606d8761111856f6c7e681b34dbac06572a7c2bd98f"
+    },
+    {
+      "factor_id": "f93_algo_realized_volatility__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f93_algo_realized_volatility",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f93_algo_realized_volatility__net.ipynb",
+      "sha256": "a7520e0371b14fb50c931b72b135dfe9312188cc4438f3fef4dc8482cc8de342"
+    },
+    {
+      "factor_id": "f93_algo_realized_volatility__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f93_algo_realized_volatility",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f93_algo_realized_volatility__absnet.ipynb",
+      "sha256": "60a19f9fb5d75576dff33fc2778a060ea5291d7a1bce75c8b58e295458a83374"
+    },
+    {
+      "factor_id": "f94_algo_jump_variation_share__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f94_algo_jump_variation_share",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f94_algo_jump_variation_share.ipynb",
+      "sha256": "576870567feeffbe111f8343d2d1c2fc7e5631e3cb7c9e5d5076cead650f0cd3"
+    },
+    {
+      "factor_id": "f94_algo_jump_variation_share__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f94_algo_jump_variation_share",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f94_algo_jump_variation_share__buy.ipynb",
+      "sha256": "532df9f379385495edd6025602e8b62fb00bef871cb68eb14b4b8b751f42fafd"
+    },
+    {
+      "factor_id": "f94_algo_jump_variation_share__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f94_algo_jump_variation_share",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f94_algo_jump_variation_share__sell.ipynb",
+      "sha256": "ac0edf2f00d11b72269d18ad2f11b692505cd4391cd58bea0702174fff9b39ab"
+    },
+    {
+      "factor_id": "f94_algo_jump_variation_share__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f94_algo_jump_variation_share",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f94_algo_jump_variation_share__net.ipynb",
+      "sha256": "f9a89cd08fb620cb6ffa8c7084786740b5fb3ba931e3dfc6f5956ecd918840f4"
+    },
+    {
+      "factor_id": "f94_algo_jump_variation_share__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f94_algo_jump_variation_share",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f94_algo_jump_variation_share__absnet.ipynb",
+      "sha256": "34069aa837a982219c73bd067d6622850124578d68adb740754a96a291e28f54"
+    },
+    {
+      "factor_id": "f95_algo_local_count_illiquidity__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f95_algo_local_count_illiquidity",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f95_algo_local_count_illiquidity.ipynb",
+      "sha256": "fd59a33b4a2a96b291f37c5e95e4b39ca3553399571133caf366072e08ebc8e7"
+    },
+    {
+      "factor_id": "f95_algo_local_count_illiquidity__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f95_algo_local_count_illiquidity",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f95_algo_local_count_illiquidity__buy.ipynb",
+      "sha256": "a9a2d1c66bc929a2876329a82e02cbff77072a85d66f0589fdb0a45b5ca0b537"
+    },
+    {
+      "factor_id": "f95_algo_local_count_illiquidity__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f95_algo_local_count_illiquidity",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f95_algo_local_count_illiquidity__sell.ipynb",
+      "sha256": "28af0e48ec23d153dc9cc42b6cba064df9437571d84869499903fda51ce840ad"
+    },
+    {
+      "factor_id": "f95_algo_local_count_illiquidity__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f95_algo_local_count_illiquidity",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f95_algo_local_count_illiquidity__net.ipynb",
+      "sha256": "7bf875010e7c370bbea80905dcb26d1542a13a73ad99c3ea28cd235a6bbcd557"
+    },
+    {
+      "factor_id": "f95_algo_local_count_illiquidity__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f95_algo_local_count_illiquidity",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f95_algo_local_count_illiquidity__absnet.ipynb",
+      "sha256": "000a9cdebe4b9ab3a7491921999f41ae22129964d08b6239febf6e689980dae5"
+    },
+    {
+      "factor_id": "f96_algo_average_spread_wide__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f96_algo_average_spread_wide",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f96_algo_average_spread_wide.ipynb",
+      "sha256": "6545b41bed71edd9307c79d459aa81baa613656b9f922a338a480e55efbff9d6"
+    },
+    {
+      "factor_id": "f96_algo_average_spread_wide__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f96_algo_average_spread_wide",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f96_algo_average_spread_wide__buy.ipynb",
+      "sha256": "8b03ad9be3bbe2274d7d4e987a30612d4e4cc30313ca7fbfa59e491e0344a067"
+    },
+    {
+      "factor_id": "f96_algo_average_spread_wide__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f96_algo_average_spread_wide",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f96_algo_average_spread_wide__sell.ipynb",
+      "sha256": "6face9210ceb692ee1b0ceaedc616a68fbdd60d07e65622a18a1acb4262cb2a9"
+    },
+    {
+      "factor_id": "f96_algo_average_spread_wide__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f96_algo_average_spread_wide",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f96_algo_average_spread_wide__net.ipynb",
+      "sha256": "bd9def73eb30b26eb659ae6a01c4287d5fbeb50eba16dec293c8c3b3522d064c"
+    },
+    {
+      "factor_id": "f96_algo_average_spread_wide__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f96_algo_average_spread_wide",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f96_algo_average_spread_wide__absnet.ipynb",
+      "sha256": "c34275ec065f349b071d75511bea4f02f547e5f37ea51b4dbf53a603c54dd0f1"
+    },
+    {
+      "factor_id": "f97_algo_average_opponent_thin__side_total__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f97_algo_average_opponent_thin",
+      "projection": "total",
+      "relative_path": "第四层_L4_股票日窗口状态/f97_algo_average_opponent_thin.ipynb",
+      "sha256": "737f5b8d6bebb4fe8169ff904be3db733fb65b5379b85e5abff62ac9b9b310eb"
+    },
+    {
+      "factor_id": "f97_algo_average_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f97_algo_average_opponent_thin",
+      "projection": "buy",
+      "relative_path": "第四层_L4_股票日窗口状态/f97_algo_average_opponent_thin__buy.ipynb",
+      "sha256": "cef3a6e562c05155c5d2cbba893d35b61c4050a828e1647bee0daaf5e3d969ea"
+    },
+    {
+      "factor_id": "f97_algo_average_opponent_thin__side_sell__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f97_algo_average_opponent_thin",
+      "projection": "sell",
+      "relative_path": "第四层_L4_股票日窗口状态/f97_algo_average_opponent_thin__sell.ipynb",
+      "sha256": "a118f096e8789bcf665e4f43d9d99a1ff967f78146fa99ba9aec712d2bf5bedb"
+    },
+    {
+      "factor_id": "f97_algo_average_opponent_thin__side_net__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f97_algo_average_opponent_thin",
+      "projection": "net",
+      "relative_path": "第四层_L4_股票日窗口状态/f97_algo_average_opponent_thin__net.ipynb",
+      "sha256": "3ea2608edbb16d129e71b87fc00d134ab693e6fdcfd94061ec98f8201409e5dc"
+    },
+    {
+      "factor_id": "f97_algo_average_opponent_thin__side_absnet__den_all_orders__win_0930_0935",
+      "kind": "window_state_interaction",
+      "layer": "L4",
+      "logical_factor_id": "f97_algo_average_opponent_thin",
+      "projection": "absnet",
+      "relative_path": "第四层_L4_股票日窗口状态/f97_algo_average_opponent_thin__absnet.ipynb",
+      "sha256": "18e91f9728c79929eb9c0e2db8f8de0026dfc95e313806dc46c79c1a01906bcb"
+    },
+    {
+      "factor_id": "f98_maker_wide_spread__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f98_maker_wide_spread",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f98_maker_wide_spread.ipynb",
+      "sha256": "34882ab1d0f4f0baad1af09cb3cce1c85181c94c6e3e5da172ee0d36ca3d72c7"
+    },
+    {
+      "factor_id": "f99_maker_refresh__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f99_maker_refresh",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f99_maker_refresh.ipynb",
+      "sha256": "9d5310efb1422465d0e7efc140ed07d6bda3bf2b4dd1d5bb8b3e77323d8067a4"
+    },
+    {
+      "factor_id": "f100_maker_depletion_refill__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f100_maker_depletion_refill",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f100_maker_depletion_refill.ipynb",
+      "sha256": "1992e51af7dc230469f82caed182986eb97d5f49093950807549ae908941dc60"
+    },
+    {
+      "factor_id": "f101_maker_against_book__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f101_maker_against_book",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f101_maker_against_book.ipynb",
+      "sha256": "39b135129dd1dc860fc15d589d7a42ebae0f1b1b70a2b880082bd8c07aa80ea8"
+    },
+    {
+      "factor_id": "f102_maker_against_ofi__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f102_maker_against_ofi",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f102_maker_against_ofi.ipynb",
+      "sha256": "6e95605a008f713679c23a6ee0cecba6ea005888f00e56dd801195bb85dd20e8"
+    },
+    {
+      "factor_id": "f103_maker_balanced_sides__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f103_maker_balanced_sides",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f103_maker_balanced_sides.ipynb",
+      "sha256": "cc41a4a4bec4989d1e0d6a8155cef0a4b19ad832028c9d798fa58c9f2a4d9589"
+    },
+    {
+      "factor_id": "f104_stale_quote_refresh__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f104_stale_quote_refresh",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f104_stale_quote_refresh.ipynb",
+      "sha256": "c2676f8072a17dd0b3fdfa39044dd0bcd46a5f2d7e3f1f99c88b6fc717084259"
+    },
+    {
+      "factor_id": "f105_queue_competition__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f105_queue_competition",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f105_queue_competition.ipynb",
+      "sha256": "f17833da5a134dbf5b1da741cd551b48517a08aeb033c62ea4813adeb1fdfba5"
+    },
+    {
+      "factor_id": "f106_taker_aggressive__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f106_taker_aggressive",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f106_taker_aggressive.ipynb",
+      "sha256": "a46c0f2fdec2b15d67064e28b37819b9006ff97c6c2fe152b7fbafa1efd73f85"
+    },
+    {
+      "factor_id": "f107_taker_depth_consuming__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f107_taker_depth_consuming",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f107_taker_depth_consuming.ipynb",
+      "sha256": "feb8ad2b52a590a0340672e4b8de1224a6bf111995ae8352b5e761c846240a14"
+    },
+    {
+      "factor_id": "f108_taker_multilevel_sweep__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f108_taker_multilevel_sweep",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f108_taker_multilevel_sweep.ipynb",
+      "sha256": "2fa3664a5d73c19aaa61bcd2b320f90e0ccd8852f757ef723b6fa2a495453719"
+    },
+    {
+      "factor_id": "f109_taker_child_execution__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f109_taker_child_execution",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f109_taker_child_execution.ipynb",
+      "sha256": "fdfde5db00d6140e0ad15266269639ad1d5f2782012553c7333877122179d755"
+    },
+    {
+      "factor_id": "f110_taker_buy_pressure__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f110_taker_buy_pressure",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f110_taker_buy_pressure.ipynb",
+      "sha256": "5b28244e62dee1e06adcf437d9c8bb9d70d8501295c0a04718c52f109be6d2f6"
+    },
+    {
+      "factor_id": "f111_taker_sell_pressure__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f111_taker_sell_pressure",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f111_taker_sell_pressure.ipynb",
+      "sha256": "70299bff888c45e0f3803032f571d4ce78b28d731dd451c3df5d656d53251fbf"
+    },
+    {
+      "factor_id": "f112_trend_execution_buy__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f112_trend_execution_buy",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f112_trend_execution_buy.ipynb",
+      "sha256": "f94074d89fdaa78631209c7fc934c14747408133f9a273ba9e0df7d9608af492"
+    },
+    {
+      "factor_id": "f113_trend_execution_sell__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f113_trend_execution_sell",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f113_trend_execution_sell.ipynb",
+      "sha256": "86af0a3ea72d689e7f279d2ed08ef916c37852b448ba68c482456fa59f26fa4a"
+    },
+    {
+      "factor_id": "f114_counterflow_buy_liquidity__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f114_counterflow_buy_liquidity",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f114_counterflow_buy_liquidity.ipynb",
+      "sha256": "384167e4abc6d6f796ce75c5ef8d94ab7daac50af6df5fe5b7cd34de4894d3be"
+    },
+    {
+      "factor_id": "f115_counterflow_sell_liquidity__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f115_counterflow_sell_liquidity",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f115_counterflow_sell_liquidity.ipynb",
+      "sha256": "66230998c2b857db478ccea77d03341c2a37cc42e085a928fcc7ca4dd4980751"
+    },
+    {
+      "factor_id": "f116_flow_amplification__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f116_flow_amplification",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f116_flow_amplification.ipynb",
+      "sha256": "84ff782f708fd68b18ce54931ac9f91946f72cdbce671c211452c1ac9064aa2a"
+    },
+    {
+      "factor_id": "f117_flow_absorption__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f117_flow_absorption",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f117_flow_absorption.ipynb",
+      "sha256": "00c6ac6230aea9bf41528e894b096b36d9f9fe8b43a245b1d74c6f440c2d4a37"
+    },
+    {
+      "factor_id": "f118_withdraw_spread_widening__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f118_withdraw_spread_widening",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f118_withdraw_spread_widening.ipynb",
+      "sha256": "3fbf983f316d4d25a7eeb62ad7cc8d639becae77a046f4d7648f05c898ab1342"
+    },
+    {
+      "factor_id": "f119_withdraw_volatility_jump__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f119_withdraw_volatility_jump",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f119_withdraw_volatility_jump.ipynb",
+      "sha256": "a665e97527f063bfb636dc97f8435f3ca34853f4eadc0a7d80f8921d1545e90a"
+    },
+    {
+      "factor_id": "f120_withdraw_imbalance_flip__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f120_withdraw_imbalance_flip",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f120_withdraw_imbalance_flip.ipynb",
+      "sha256": "ff43eded327755345544a65142e5c42c6e4f49b9ef030ad3fa09f4cbbd770105"
+    },
+    {
+      "factor_id": "f121_cancel_impact_signed_250ms__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f121_cancel_impact_signed_250ms",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f121_cancel_impact_signed_250ms.ipynb",
+      "sha256": "1178995d04e65f5032596255a0447b3369bbe6be0230973c4625d52426f632f6"
+    },
+    {
+      "factor_id": "f122_cancel_impact_abs_250ms__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f122_cancel_impact_abs_250ms",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f122_cancel_impact_abs_250ms.ipynb",
+      "sha256": "48fd68bb1bba0cd1952d9fd923f5546037af6c8f6791af123568eee2324db7fc"
+    },
+    {
+      "factor_id": "f123_algo_refill_100ms__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f123_algo_refill_100ms",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f123_algo_refill_100ms.ipynb",
+      "sha256": "c06c23de5ac9e669ca0976c42bd94bf92d625da63d12912efdb89b8bd864c3d1"
+    },
+    {
+      "factor_id": "f124_algo_refill_500ms__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f124_algo_refill_500ms",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f124_algo_refill_500ms.ipynb",
+      "sha256": "7bdc8ecbb095e5bbb1a8af95e882f596bf9115a4613d61a0dffc3bba8a6bc513"
+    },
+    {
+      "factor_id": "f125_algo_refill_1000ms__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f125_algo_refill_1000ms",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f125_algo_refill_1000ms.ipynb",
+      "sha256": "00ea38f1ac587a722052cfb48a9ad36c3773968b2baeb5c60f379e38d4a795bc"
+    },
+    {
+      "factor_id": "f126_algo_shock_withdrawal__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f126_algo_shock_withdrawal",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f126_algo_shock_withdrawal.ipynb",
+      "sha256": "541d9183acfb30cbdbc35642e3bccbdacd2b33ce38c202b6c53d57c25cb3c808"
+    },
+    {
+      "factor_id": "f127_algo_herding_follow__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f127_algo_herding_follow",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f127_algo_herding_follow.ipynb",
+      "sha256": "1a618e90b5f668a8efb7045b8fc61a5bdd0a6b0f65fdb4efb7c3efb6f3d7fac7"
+    },
+    {
+      "factor_id": "f128_algo_herding_contrarian__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f128_algo_herding_contrarian",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f128_algo_herding_contrarian.ipynb",
+      "sha256": "688f4cfeaec8df14093d0c8e3d00d20795a981d799322e797d4a84cd837295bb"
+    },
+    {
+      "factor_id": "f129_high_algo_illiquid__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f129_high_algo_illiquid",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f129_high_algo_illiquid.ipynb",
+      "sha256": "a7c5199ccbce75078f215cac3b53ed0d95f12f07beaeaf2f3ccc1891cb76763f"
+    },
+    {
+      "factor_id": "f130_low_algo_illiquid__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f130_low_algo_illiquid",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f130_low_algo_illiquid.ipynb",
+      "sha256": "2ddffe9077447c214e1b6949b81cc4c04a6113db63f7a4237d0170625d08a79d"
+    },
+    {
+      "factor_id": "f131_maker_minus_taker__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f131_maker_minus_taker",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f131_maker_minus_taker.ipynb",
+      "sha256": "6428c4b77687bd9cedfa24214588cf4fffde5ff5f33de53626033d800de5dd89"
+    },
+    {
+      "factor_id": "f132_refill_minus_withdrawal__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f132_refill_minus_withdrawal",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f132_refill_minus_withdrawal.ipynb",
+      "sha256": "3729db26750bc6d7fbef7bef9415516b02d4163396baca5b3321e6a35e9cd44d"
+    },
+    {
+      "factor_id": "f133_directional_taker_net__den_all_orders__win_0930_0935",
+      "kind": "algorithm_purpose",
+      "layer": "L5",
+      "logical_factor_id": "f133_directional_taker_net",
+      "projection": "purpose_specific",
+      "relative_path": "第五层_L5_算法目的与流动性机制/f133_directional_taker_net.ipynb",
+      "sha256": "6bdc406db0d4eb0ed97490ac656b484460422717759f06b2a0d5d723f7b2f67f"
+    },
+    {
+      "factor_id": "f22_mktfill_c__status_diagnostic__den_all_orders__win_0930_0935",
+      "kind": "market_behavior_diagnostic",
+      "layer": "L1_diagnostic",
+      "logical_factor_id": "f22",
+      "projection": "total",
+      "relative_path": "诊断层_L1_市场行为状态/f22_mktfill_c__diagnostic.ipynb",
+      "sha256": "2ea2c22064314ccd54d64b4a9baabab830ce8a6be7c1e40b7206922b50361642"
+    },
+    {
+      "factor_id": "f23_instfill_c__status_diagnostic__den_all_orders__win_0930_0935",
+      "kind": "market_behavior_diagnostic",
+      "layer": "L1_diagnostic",
+      "logical_factor_id": "f23",
+      "projection": "total",
+      "relative_path": "诊断层_L1_市场行为状态/f23_instfill_c__diagnostic.ipynb",
+      "sha256": "e789c8398dd0a95b02ad816140680fe79a05bee19e52c7c6eab3e750fffe097b"
+    },
+    {
+      "factor_id": "f24_depth_c__status_diagnostic__den_all_orders__win_0930_0935",
+      "kind": "market_behavior_diagnostic",
+      "layer": "L1_diagnostic",
+      "logical_factor_id": "f24",
+      "projection": "total",
+      "relative_path": "诊断层_L1_市场行为状态/f24_depth_c__diagnostic.ipynb",
+      "sha256": "6f254c82cb6fc76793635220c8c9c680f0d5ae19893cdf744df177a13730b059"
+    },
+    {
+      "factor_id": "f25_sweep_c__status_diagnostic__den_all_orders__win_0930_0935",
+      "kind": "market_behavior_diagnostic",
+      "layer": "L1_diagnostic",
+      "logical_factor_id": "f25",
+      "projection": "total",
+      "relative_path": "诊断层_L1_市场行为状态/f25_sweep_c__diagnostic.ipynb",
+      "sha256": "6e9e8eee5d9142fbf3c6298fda71190de0db5f7fed7b1ac4e9a991665ef592b3"
+    },
+    {
+      "factor_id": "ctrl04_oneshot_c__status_diagnostic__den_all_orders__win_0930_0935",
+      "kind": "market_behavior_diagnostic",
+      "layer": "L1_diagnostic",
+      "logical_factor_id": "ctrl04",
+      "projection": "total",
+      "relative_path": "诊断层_L1_市场行为状态/c04_oneshot_c__diagnostic.ipynb",
+      "sha256": "d3e9a13403cc540d604fe5c7da7dfd303ebd43c2c0cbeea5bceaeee531b0e013"
+    }
+  ],
+  "registry": "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml",
+  "registry_hash": "8e801248ca9fc013e2afa2c0902051bc1c038356f549e51a7a06c6e6dd2e0f01",
+  "schema_version": "open5m-count-proxy-notebook-index-v1",
+  "status": "complete"
+}
