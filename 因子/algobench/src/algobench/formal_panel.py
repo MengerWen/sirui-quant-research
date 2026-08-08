@@ -17,6 +17,7 @@ import inspect
 import json
 import os
 from pathlib import Path
+import tempfile
 import threading
 import time
 import traceback
@@ -176,6 +177,31 @@ def _run_scheduler(
             }
         )
     return scheduler.run(plans, **kwargs)
+
+
+def _resolve_progress_hot_root(
+    *,
+    derived_scratch_root: str | Path,
+    output_root: str | Path,
+    run_id: str,
+) -> Path:
+    """Resolve an isolated local root for high-frequency worker progress."""
+
+    configured = os.environ.get("SIRUI_PROGRESS_HOT_ROOT", "").strip()
+    base = (
+        Path(configured)
+        if configured
+        else Path(tempfile.gettempdir()) / "sirui-formal-progress"
+    )
+    base = validate_derived_scratch_root(base, output_root=output_root)
+    scratch = Path(derived_scratch_root).expanduser().resolve()
+    if base == scratch or base in scratch.parents or scratch in base.parents:
+        raise ValueError(
+            "progress hot root must be disjoint from derived scratch root"
+        )
+    return base / str(run_id)
+
+
 L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
 # Compatibility fallback for the legacy single-window audit helper.  Formal
 # single- and multi-window runners derive their query cutoff from window specs.
@@ -2292,6 +2318,11 @@ def run_formal_panel(
         output_root=root,
     )
     derived_run_id = f"formal-{uuid4().hex}"
+    progress_hot_root = _resolve_progress_hot_root(
+        derived_scratch_root=scratch_root,
+        output_root=root,
+        run_id=derived_run_id,
+    )
 
     if date_loader is None:
         from .formal_reference import load_formal_dates as date_loader
@@ -2579,7 +2610,7 @@ def run_formal_panel(
             scheduler,
             plans,
             manifest_path=scheduler_manifest,
-            progress_hot_root=scratch_root,
+            progress_hot_root=progress_hot_root,
             on_day_complete=finalize_completed_day,
         )
 
@@ -3856,6 +3887,11 @@ def run_formal_windows(
         window.window_id: f"formal-{window.output_token}-{uuid4().hex}"
         for window in windows
     }
+    progress_hot_root = _resolve_progress_hot_root(
+        derived_scratch_root=scratch_root,
+        output_root=root,
+        run_id=f"formal-multi-{uuid4().hex}",
+    )
     plan_days = tuple(
         day
         for day in requested_dates
@@ -4188,7 +4224,7 @@ def run_formal_windows(
             scheduler,
             plans,
             manifest_path=scheduler_manifest,
-            progress_hot_root=scratch_root,
+            progress_hot_root=progress_hot_root,
             on_day_complete=finalize_completed_day,
         )
 

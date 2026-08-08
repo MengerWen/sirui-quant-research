@@ -32,6 +32,7 @@ done
 [[ "$SCRATCH_ROOT" = /* && "$SCRATCH_ROOT" != / ]]
 [[ "$FROZEN_PARAMETERS" = /* ]]
 [[ "$FROZEN_PARAMETERS_SHA256" =~ ^[0-9a-f]{64}$ ]]
+
 [[ "$STUDY_CONFIG" == "因子/algobench/configs/formal_logic_intraday_open5m_count_proxy_v2.yaml" ]]
 [[ "$OUTPUT_ROOT" != "$SCRATCH_ROOT" ]]
 case "$RUN_KIND:$START_DATE:$END_DATE" in
@@ -45,6 +46,23 @@ test -d "$OUTPUT_ROOT/run/guards"
 test -d "$SCRATCH_ROOT"
 test -f "$STUDY_CONFIG"
 test "$(sha256sum "$FROZEN_PARAMETERS" | awk '{print $1}')" = "$FROZEN_PARAMETERS_SHA256"
+
+command -v findmnt >/dev/null
+RUN_TOKEN="$(printf '%s' "$SCRATCH_ROOT" | sha256sum | cut -c1-16)"
+PROGRESS_HOT_ROOT="/tmp/sirui-open5m-progress-$RUN_TOKEN"
+test ! -e "$PROGRESS_HOT_ROOT"
+mkdir -p "$PROGRESS_HOT_ROOT"
+PROGRESS_HOT_FSTYPE="$(findmnt -n -o FSTYPE -T "$PROGRESS_HOT_ROOT" | tr -d '[:space:]')"
+case "$PROGRESS_HOT_FSTYPE" in
+  fuse*|nfs*|cifs|smb3)
+    printf 'progress hot root must use a local filesystem, got %s\n' \
+      "$PROGRESS_HOT_FSTYPE" >&2
+    exit 64
+    ;;
+esac
+export SIRUI_PROGRESS_HOT_ROOT="$PROGRESS_HOT_ROOT"
+export NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-/tmp/sirui-numba-$EXPECTED_REVISION}"
+mkdir -p "$NUMBA_CACHE_DIR"
 
 FORMAL_LOG="$OUTPUT_ROOT/run/logs/formal_panel.log"
 FORMAL_GUARD_POINTER="$OUTPUT_ROOT/run/guards/formal_panel.manifest_path"

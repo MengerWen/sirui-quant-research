@@ -20,6 +20,7 @@ from algobench.formal_panel import (
     _formal_stream_priority_codes,
     _frozen_activity_priority_rows,
     _pair_candidate_payload_for_day,
+    _resolve_progress_hot_root,
     _universe_identity,
     assert_szse_codes,
     assert_szse_extracted_frame,
@@ -52,6 +53,40 @@ DAY1 = "2024-01-02"
 DAY2 = "2024-01-03"
 FORMAL_COLUMNS = ("formal_a__score_v1__count", "formal_a__score_v1__qty")
 SETTINGS_CALLS: list[dict[str, object]] = []
+
+
+def test_progress_hot_root_defaults_local_and_isolated(
+    tmp_path, monkeypatch
+) -> None:
+    local_tmp = tmp_path / "local-tmp"
+    scratch = tmp_path / "durable-scratch"
+    output = tmp_path / "output"
+    monkeypatch.delenv("SIRUI_PROGRESS_HOT_ROOT", raising=False)
+    monkeypatch.setattr(
+        "algobench.formal_panel.tempfile.gettempdir", lambda: str(local_tmp)
+    )
+
+    resolved = _resolve_progress_hot_root(
+        derived_scratch_root=scratch,
+        output_root=output,
+        run_id="formal-test",
+    )
+
+    assert resolved == (local_tmp / "sirui-formal-progress/formal-test").resolve()
+
+
+def test_progress_hot_root_rejects_derived_scratch_overlap(
+    tmp_path, monkeypatch
+) -> None:
+    scratch = tmp_path / "durable-scratch"
+    monkeypatch.setenv("SIRUI_PROGRESS_HOT_ROOT", str(scratch / "progress"))
+
+    with pytest.raises(ValueError, match="disjoint"):
+        _resolve_progress_hot_root(
+            derived_scratch_root=scratch,
+            output_root=tmp_path / "output",
+            run_id="formal-test",
+        )
 
 
 def test_formal_stream_priority_uses_only_strict_prior_stock_baselines(

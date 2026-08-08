@@ -125,6 +125,10 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert text.count("--phase evaluation") == 1
     assert "--resume is forbidden" in text
     assert '--study-config "$STUDY_CONFIG"' in text
+    assert 'PROGRESS_HOT_ROOT="/tmp/sirui-open5m-progress-$RUN_TOKEN"' in text
+    assert 'export SIRUI_PROGRESS_HOT_ROOT="$PROGRESS_HOT_ROOT"' in text
+    assert 'findmnt -n -o FSTYPE -T "$PROGRESS_HOT_ROOT"' in text
+    assert "fuse*|nfs*|cifs|smb3" in text
     assert "--no-build-labels" in text
     assert "--study-date-subset" in text
     assert 'if [[ "$RUN_KIND" == canary ]]' in text
