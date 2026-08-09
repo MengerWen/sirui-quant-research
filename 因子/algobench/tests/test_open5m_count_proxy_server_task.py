@@ -17,6 +17,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 RENDERER_PATH = REPO_ROOT / "scripts/render_open5m_count_proxy_bank_launcher.py"
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_count_proxy_bank_result.py"
 RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_count_proxy_bank_server_task.sh"
+RESUME_RUNNER_PATH = (
+    REPO_ROOT / "scripts/run_open5m_count_proxy_bank_resume_server_task.sh"
+)
 PREPARER_PATH = (
     REPO_ROOT / "scripts/prepare_open5m_count_proxy_history_contract.py"
 )
@@ -150,6 +153,36 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
         text.rindex("sha256sum"),
     ]
     assert positions == sorted(positions)
+
+
+def test_resume_server_runner_reuses_exact_completed_shards() -> None:
+    bash = shutil.which("bash") or "bash"
+    if os.name == "nt":
+        git = shutil.which("git")
+        git_bash = Path(git).parent.parent / "bin/bash.exe" if git else None
+        if git_bash is not None and git_bash.is_file():
+            bash = str(git_bash)
+    completed = subprocess.run(
+        [bash, "-n", str(RESUME_RUNNER_PATH)],
+        cwd=REPO_ROOT,
+        text=True,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    text = RESUME_RUNNER_PATH.read_text(encoding="utf-8")
+    assert "--no-resume is forbidden" in text
+    assert "--resume \\" in text
+    assert "prepare_open5m_count_proxy_history_contract.py" not in text
+    assert "complete_2025-01-02_2026-03-20.json" in text
+    assert 'mv -- "$FORMAL_GUARD_POINTER" "$FORMAL_GUARD_BACKUP"' in text
+    assert text.count("--memory-max 100G") == 2
+    assert text.count("--lock-name heavy_task") == 2
+    assert text.index("run_formal_panel.py") < text.index(
+        "evaluate_open5m_count_proxy_bank.py"
+    ) < text.index("build_open5m_count_proxy_bank_result.py")
 
 
 def test_full_history_preparer_freezes_all_noncalibration_dates(
