@@ -56,6 +56,12 @@ entries:
     source_title: 关于长江医药控股股份有限公司股票终止上市的公告
     source_notice_date: "2026-03-12"
     source_url: https://investor.szse.cn/disclosure/notice/company/t20260312_619374.html
+  - date: "2026-03-31"
+    code: "300344"
+    reason: delisting_consolidation_first_day
+    source_title: 关于立方数科股份有限公司股票终止上市的公告
+    source_notice_date: "2026-03-23"
+    source_url: https://www.szse.cn/www/disclosure/notice/t20260323_619573.html
   - date: "2026-06-18"
     code: "300029"
     reason: delisting_consolidation_first_day

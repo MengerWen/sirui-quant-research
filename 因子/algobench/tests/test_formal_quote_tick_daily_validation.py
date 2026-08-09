@@ -610,6 +610,7 @@ def test_rule_3315_catalog_binds_audited_delisting_first_days() -> None:
         ("2025-09-15", "300280"): "delisting_consolidation_first_day",
         ("2025-12-30", "300379"): "delisting_consolidation_first_day",
         ("2026-03-20", "300391"): "delisting_consolidation_first_day",
+        ("2026-03-31", "300344"): "delisting_consolidation_first_day",
         ("2026-06-18", "300029"): "delisting_consolidation_first_day",
         ("2026-06-23", "000004"): "delisting_consolidation_first_day",
         ("2026-06-23", "002808"): "delisting_consolidation_first_day",
