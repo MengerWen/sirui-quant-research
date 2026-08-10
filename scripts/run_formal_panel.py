@@ -526,7 +526,6 @@ def main(argv: list[str] | None = None) -> int:
             and args.phase == "evaluation"
             and args.start == interval["actual_start"]
             and args.end == interval["actual_end"]
-            and args.build_labels
             and not args.study_date_subset
             and not args.frozen_calibration_replay
         )
