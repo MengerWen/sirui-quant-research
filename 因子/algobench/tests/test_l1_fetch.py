@@ -365,6 +365,13 @@ def test_sql_builders_validate_literals():
     assert "prev_close" in statement
     assert "limit_up" in statement
     assert "limit_down" in statement
+    minimal = l1_io.sql_daily_bar_price_reference(
+        start="2020-01-01", end="2020-01-31"
+    )
+    assert "prev_close" in minimal
+    assert "volume" in minimal
+    assert "total_turnover" not in minimal
+    assert "limit_up" not in minimal
 
 
 def test_l1_turnover_rate_uses_same_day_circulation_a_not_amount_or_free_float():

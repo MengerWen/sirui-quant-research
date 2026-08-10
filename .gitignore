@@ -31,3 +31,8 @@ outputs/
 *.log
 *.err
 *.out
+
+# Local Codex launchers, isolated test roots, and one-off diagnostics
+/.codex-launchers/
+**/.codex-pytest*/
+/scripts/.codex_*.py

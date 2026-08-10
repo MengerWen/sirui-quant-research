@@ -26,6 +26,7 @@ __all__ = [
     "run_l1_query",
     "sql_adjustment_factor",
     "sql_daily_bar",
+    "sql_daily_bar_price_reference",
     "sql_instruments_latest",
     "sql_st_status",
     "sql_trading_days",
@@ -130,6 +131,17 @@ def sql_daily_bar(*, start: str, end: str) -> str:
     return (
         "SELECT order_book_id, `date`, prev_close, `open`, `close`, `high`, `low`, "
         "limit_up, limit_down, total_turnover, volume, num_trades "
+        "FROM daily_bar "
+        f"WHERE exchange = 'XSHE' AND `date` BETWEEN '{_date(start)}' AND '{_date(end)}' "
+        "ORDER BY order_book_id, `date`"
+    )
+
+
+def sql_daily_bar_price_reference(*, start: str, end: str) -> str:
+    """Minimal daily fields needed to adjust reconstructed intraday prices."""
+
+    return (
+        "SELECT order_book_id, `date`, prev_close, `open`, `close`, volume "
         "FROM daily_bar "
         f"WHERE exchange = 'XSHE' AND `date` BETWEEN '{_date(start)}' AND '{_date(end)}' "
         "ORDER BY order_book_id, `date`"

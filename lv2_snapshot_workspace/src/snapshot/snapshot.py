@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .auction import indicative_auction
@@ -90,6 +91,77 @@ def build_snapshots(
             idx += 1
         rows.append(_snapshot_row(book, stats, code=code, t=t, top_n=top_n))
     return pd.DataFrame(rows)
+
+
+def build_trade_stat_boundary_snapshots(
+    trades: pd.DataFrame,
+    *,
+    code: str,
+    date: str,
+    start: str = "09:30:00",
+    end: str = "09:33:00",
+    prev_close_i: int = 0,
+    price_scale: int = 10000,
+) -> pd.DataFrame:
+    """Build the two L1 trade-stat states needed by a half-open VWAP window.
+
+    This is the minimal projection of :func:`build_snapshots`: order-book
+    depth is deliberately omitted because ``last/open/cum_vol/cum_amt`` only
+    depend on trades.  Both cuts are *pre-boundary* states, so their difference
+    represents exactly ``[start, end)`` and an event timestamped at ``end`` is
+    never included.
+    """
+
+    start_ts = pd.Timestamp(f"{date} {start}")
+    end_ts = pd.Timestamp(f"{date} {end}")
+    if start_ts >= end_ts:
+        raise ValueError("boundary snapshot start must precede end")
+    required = {"seq", "channel_no", "code", "qty", "price", "data_time"}
+    missing = sorted(required.difference(trades.columns))
+    if missing:
+        raise ValueError(f"trade frame missing columns: {missing}")
+    events = trades.loc[:, sorted(required)].copy().sort_values(
+        ["channel_no", "seq"], kind="mergesort"
+    ).reset_index(drop=True)
+    timestamps = pd.to_datetime(events["data_time"], errors="coerce")
+    if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
+        timestamps = timestamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    if timestamps.isna().any():
+        raise ValueError("trade frame contains invalid data_time values")
+    if len(events) and not timestamps.is_monotonic_increasing:
+        raise ValueError("trade events are not monotonic after channel_no/seq ordering")
+    price_i = (
+        pd.to_numeric(events["price"], errors="coerce").fillna(0).mul(price_scale).round()
+        .to_numpy(dtype="int64")
+    )
+    qty = pd.to_numeric(events["qty"], errors="coerce").fillna(0).to_numpy(dtype="int64")
+    valid = (price_i > 0) & (qty >= 0)
+
+    def state_at(cut: pd.Timestamp, boundary: str) -> dict[str, object]:
+        selected = valid & timestamps.lt(cut).to_numpy()
+        positions = selected.nonzero()[0]
+        selected_price = price_i[selected]
+        selected_qty = qty[selected]
+        return {
+            "code": str(code),
+            "date": str(date),
+            "boundary": boundary,
+            "dt": cut,
+            "last_px": int(selected_price[-1]) if len(selected_price) else int(prev_close_i),
+            "open_px": int(selected_price[0]) if len(selected_price) else 0,
+            "high_px": int(selected_price.max()) if len(selected_price) else 0,
+            "low_px": int(selected_price.min()) if len(selected_price) else 0,
+            "cum_vol": int(selected_qty.sum(dtype="int64")),
+            "cum_amt": float(
+                np.dot(selected_qty.astype("float64"), selected_price.astype("float64"))
+                / price_scale
+            ),
+            "n_trades": int(len(positions)),
+        }
+
+    return pd.DataFrame(
+        [state_at(start_ts, "start_pre"), state_at(end_ts, "end_pre")]
+    )
 
 
 def build_day_snapshots(

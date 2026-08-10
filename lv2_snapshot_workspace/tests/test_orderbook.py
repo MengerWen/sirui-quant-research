@@ -1,10 +1,11 @@
 import pandas as pd
+import pytest
 
 from snapshot.auction import indicative_auction
 from snapshot.events import build_event_stream
 from snapshot.orderbook import OrderBook
 from snapshot.sessions import iter_time_grid
-from snapshot.snapshot import build_snapshots
+from snapshot.snapshot import build_snapshots, build_trade_stat_boundary_snapshots
 from snapshot.validate import compare_three_way, compare_to_ref, validate_against_ref_eventwise
 
 
@@ -397,3 +398,29 @@ def test_event_stream_keeps_naive_beijing_timestamps_and_converts_aware() -> Non
     expected = pd.Timestamp("2026-06-30 09:25:00.050")
     assert naive_events["ts"].iloc[0] == expected
     assert list(naive_events["ts"]) == list(aware_events["ts"])
+
+
+def test_trade_stat_boundary_snapshots_are_half_open_and_use_two_states() -> None:
+    trades = pd.DataFrame(
+        [
+            {"seq": 1, "channel_no": 1, "code": "000001", "qty": 100, "price": 10.0,
+             "data_time": pd.Timestamp("2026-04-01 09:25:00"), "bid_id": 1, "ask_id": 2},
+            {"seq": 2, "channel_no": 1, "code": "000001", "qty": 200, "price": 10.1,
+             "data_time": pd.Timestamp("2026-04-01 09:30:00"), "bid_id": 3, "ask_id": 4},
+            {"seq": 3, "channel_no": 1, "code": "000001", "qty": 300, "price": 10.2,
+             "data_time": pd.Timestamp("2026-04-01 09:32:59.999"), "bid_id": 5, "ask_id": 6},
+            {"seq": 4, "channel_no": 1, "code": "000001", "qty": 400, "price": 99.0,
+             "data_time": pd.Timestamp("2026-04-01 09:33:00"), "bid_id": 7, "ask_id": 8},
+        ]
+    )
+
+    result = build_trade_stat_boundary_snapshots(
+        trades, code="000001", date="2026-04-01", prev_close_i=99000
+    ).set_index("boundary")
+
+    assert list(result.index) == ["start_pre", "end_pre"]
+    assert result.at["start_pre", "cum_vol"] == 100
+    assert result.at["end_pre", "cum_vol"] == 600
+    assert result.at["end_pre", "last_px"] == 102000
+    assert result.at["end_pre", "open_px"] == 100000
+    assert result.at["end_pre", "cum_amt"] - result.at["start_pre", "cum_amt"] == pytest.approx(5080.0)
