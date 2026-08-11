@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import inspect
+from datetime import date, timedelta
+
+import numpy as np
+import pytest
+
+from algobench.ml.contracts import ContractError
+from algobench.ml.bootstrap import paired_one_se
+from algobench.ml.linear_models import (
+    ELASTIC_FRACTIONS,
+    LASSO_FRACTIONS,
+    elastic_complexity_key,
+    fit_coordinate_descent_path,
+    fit_weighted_ridge,
+    weighted_lambda_max,
+)
+from algobench.ml.splits import inner_walk_forward, outer_walk_forward
+
+
+def fixture(seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=(300, 7))
+    beta = np.array([1.2, -0.8, 0.0, 0.3, 0.0, 0.0, 0.1])
+    weight = np.exp(np.linspace(-1, 1, x.shape[0]))
+    weight /= weight.mean()
+    y = 2.5 + x @ beta + rng.normal(scale=0.05, size=x.shape[0])
+    return x, y, weight
+
+
+def test_weighted_ridge_matches_augmented_reference_and_unpenalized_intercept() -> None:
+    x, y, weight = fixture()
+    lam = 0.1
+    fit = fit_weighted_ridge(x, y, weight, normalized_lambda=lam)
+    design = np.column_stack([np.ones(x.shape[0]), x])
+    penalty = np.diag([0.0] + [weight.sum() * lam] * x.shape[1])
+    reference = np.linalg.solve(design.T @ (weight[:, None] * design) + penalty, design.T @ (weight * y))
+    np.testing.assert_allclose(np.r_[fit.intercept, fit.coefficient], reference, atol=1e-10, rtol=1e-9)
+    assert fit.raw_alpha == pytest.approx(weight.sum() * lam)
+    assert fit.residual is not None and fit.residual <= 1e-9
+
+
+def test_lambda_max_is_fold_local_and_lasso_fraction_one_is_null_diagnostic() -> None:
+    x, y, weight = fixture()
+    lambda_max = weighted_lambda_max(x, y, weight)
+    path = fit_coordinate_descent_path(x, y, weight, family="raw_lasso", fractions=LASSO_FRACTIONS)
+    assert path[0].normalized_lambda == pytest.approx(lambda_max)
+    assert path[0].diagnostic_only
+    assert path[0].nonzero_count == 0
+    assert not any(item.diagnostic_only for item in path[1:])
+    shifted_y = y.copy()
+    shifted_y[:100] *= -1
+    assert weighted_lambda_max(x[:100], shifted_y[:100], weight[:100]) != pytest.approx(lambda_max)
+
+
+@pytest.mark.parametrize("rho", [0.1, 0.5, 0.9])
+def test_elastic_net_path_converges_and_complexity_does_not_order_by_ratio_first(rho: float) -> None:
+    x, y, weight = fixture()
+    path = fit_coordinate_descent_path(x, y, weight, family="raw_elastic_net", fractions=ELASTIC_FRACTIONS, l1_ratio=rho)
+    assert len(path) == 6
+    assert all(item.converged and not item.diagnostic_only for item in path)
+    key = elastic_complexity_key(path[-1], l1_ratio=rho, candidate_order=4)
+    assert key[0] == path[-1].nonzero_count
+    assert key[1] == -path[-1].normalized_lambda
+
+
+def test_fit_api_has_no_validation_or_final_label_channel() -> None:
+    signature = inspect.signature(fit_weighted_ridge)
+    assert set(signature.parameters) == {"x", "y", "sample_weight", "normalized_lambda"}
+    assert all("validation" not in name and "final" not in name for name in signature.parameters)
+
+
+def test_coordinate_path_rejects_unfrozen_order_or_ratio() -> None:
+    x, y, weight = fixture()
+    with pytest.raises(ContractError, match="strong-to-weak"):
+        fit_coordinate_descent_path(x, y, weight, family="raw_lasso", fractions=[0.1, 0.3])
+    with pytest.raises(ContractError, match="one of"):
+        fit_coordinate_descent_path(x, y, weight, family="raw_elastic_net", fractions=[0.3], l1_ratio=0.2)
+
+
+def test_miniature_inner_select_outer_refit_oof_flow() -> None:
+    rng = np.random.default_rng(19)
+    dates = [date(2025, 1, 2) + timedelta(days=i) for i in range(220)]
+    outer = outer_walk_forward(dates)
+    folds = inner_walk_forward(outer[0].train_dates)
+    rows = 8
+    x_by_day = [rng.normal(size=(rows, 4)) for _ in dates]
+    y_by_day = [block @ np.array([0.8, -0.3, 0.0, 0.1]) + rng.normal(scale=0.2, size=rows) for block in x_by_day]
+    daily = {"ridge_strong": [], "ridge_weak": []}
+    lambdas = {"ridge_strong": 10.0, "ridge_weak": 0.01}
+    for fold in folds:
+        train_index = [dates.index(day) for day in fold.train_dates]
+        x_train = np.vstack([x_by_day[i] for i in train_index])
+        y_train = np.concatenate([y_by_day[i] for i in train_index])
+        for candidate, lam in lambdas.items():
+            fit = fit_weighted_ridge(x_train, y_train, np.ones(y_train.size), normalized_lambda=lam)
+            for day in fold.validation_dates:
+                i = dates.index(day)
+                daily[candidate].append(float(np.corrcoef(fit.predict(x_by_day[i]), y_by_day[i])[0, 1]))
+    selected = paired_one_se(daily, ["ridge_strong", "ridge_weak"], replicates=200)["observed_best"]
+    train_indices = [dates.index(day) for day in outer[0].train_dates]
+    validation_indices = [dates.index(day) for day in outer[0].validation_dates]
+    final = fit_weighted_ridge(np.vstack([x_by_day[i] for i in train_indices]), np.concatenate([y_by_day[i] for i in train_indices]), np.ones(rows * len(train_indices)), normalized_lambda=lambdas[selected])
+    outer_oof = final.predict(np.vstack([x_by_day[i] for i in validation_indices]))
+    assert outer_oof.shape == (rows * 20,)
+    assert np.isfinite(outer_oof).all()

@@ -1,0 +1,25 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_7",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_6_review", "path": "PLAN/evidence/open5m_ml_implementation/task_6/STEP_REVIEW.json", "sha256_or_logical_hash": "180ad544dfff86ff4e23af4f9e63d0431b057e4f46e447d12fbf4c8697dd4376"},
+    {"role": "tree_models", "path": "因子/algobench/src/algobench/ml/tree_models.py", "sha256_or_logical_hash": "2cc4a9a062c9388333ecb985081a3f71e1772da441329001c87f64c164a53d5f"},
+    {"role": "gam", "path": "因子/algobench/src/algobench/ml/gam.py", "sha256_or_logical_hash": "900b8cc0e9bbbe58a1d1d84e49230bab80c2e57a849c7a5423d6ede642e2a780"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_nonlinear.py", "sha256_or_logical_hash": "9fe5d07ea0e90cc32dcd1d516746fc167ea2041bbcd1a6a9e6e54e7ddf65f838"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_nonlinear.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_7/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_7/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "weighted_tree_families", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "staged_checkpoints", "status": "pass", "evidence": "Ada and HistGBRT fixtures"},
+    {"check_id": "proper_pspline", "status": "pass", "evidence": "second-difference rank and EDF"},
+    {"check_id": "booster_exact_tables", "status": "pass", "evidence": "16 LightGBM and 16 XGBoost rows"},
+    {"check_id": "cpu_determinism_preflight", "status": "pass", "evidence": "rendered configs and dependency gate"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:08:20Z"
+}

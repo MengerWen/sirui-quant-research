@@ -1,0 +1,66 @@
+schema_version: intraday_ml_open5m_total127_v1
+validator_policy:
+  extra_fields: forbid
+  missing_required_field: fail
+  unknown_enum: fail
+  nonfinite_number: fail
+source:
+  source_run_root: /home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443
+  source_schema_version: open5m_factor_blocks_v2
+  source_formal_count: 490
+  source_diagnostic_count: 5
+  source_total_count: 495
+  registry_path: PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml
+  registry_sha256: 8e801248ca9fc013e2afa2c0902051bc1c038356f549e51a7a06c6e6dd2e0f01
+  registry_file_sha256: 56a87e4a6db5b9e05d565f05e8ecf88a28783c67bcdedd4c154aa00549aade3b
+  expected_factor_window_id: open5m_v1
+  expected_window_token: win_0930_0935
+  expected_label_family_id: intraday_vwap_0944_0945_from_0935_v1
+features:
+  selected_count: 127
+  expected_layer_counts: {L1: 47, L2: 4, L3: 28, L4: 12, L5: 36}
+  feature_roles: [alpha]
+  allowed_projections: [total, purpose_specific]
+  control_source_scorers: [c01_periodic_c, c02_fixed_c, c03_volpart_c]
+  control_logical_factor_ids: [ctrl01, ctrl02, ctrl03]
+  forbidden_roles: [control, market_behavior_diagnostic]
+  forbidden_projections: [buy, sell, net, absnet]
+  preprocessing_mode: same_day_robust_z_clip10
+  sensitivity_modes: [no_clipping_development_only]
+dates:
+  request_start: "2025-01-02"
+  development_end: "2026-03-20"
+  blackout: {start: "2026-03-23", end: "2026-03-27"}
+  bridge: ["2026-03-30", "2026-03-31"]
+  final: {start: "2026-04-01", end: "2026-06-30"}
+  request_end: "2026-06-30"
+  accepted_date_count: 354
+split:
+  whole_date_atomic: true
+  purge_days: 0
+  embargo_days: 0
+  gap_days: 0
+  outer: {initial_train_dates: 180, validation_dates: 20, step_dates: 20, keep_final_short_block: true}
+  inner: {validation_blocks: 3, validation_dates_per_block: 20, expanding_history: true}
+weights:
+  half_life_order: [120, 60, 40, 20]
+  age_formula: T_minus_j
+  date_balance_denominator: eligible_target_finite_N_t
+  normalize_all_fit_rows_mean_one: true
+source_review_path: SOURCE_REVIEW.json
+source_review_sha256_path: SOURCE_REVIEW.sha256
+source_identity_policy: exact_allowlist_fail_closed
+target:
+  label_family: intraday_vwap_0944_0945_from_0935_v1
+  raw_return_column: ret_intraday_vwap_0944_0945_from_d1_0935_last
+  transform: mad_then_iqr_then_std_clip10
+  min_count: max_1000_or_ceil_half_source_x_rows
+feature:
+  transform: mad_then_iqr_then_std_clip10
+  min_count: max_1000_or_ceil_half_source_x_rows
+  any_insufficient_factor_invalidates_date: true
+  all_constant_factors_invalidate_date: true
+data_validity:
+  prediction_universe: x_valid_unique_key_at_least_one_raw_finite_factor
+  evaluation_min_count: max_1000_or_ceil_half_prediction_rows
+  candidate_failure_on_missing_nonfinite_or_constant_score: true

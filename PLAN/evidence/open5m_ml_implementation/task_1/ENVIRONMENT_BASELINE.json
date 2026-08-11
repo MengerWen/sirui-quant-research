@@ -1,0 +1,38 @@
+{
+  "schema_version": "intraday_ml_environment_baseline_v1",
+  "observed_at_utc": "2026-08-11T13:49:53Z",
+  "active_python_invocation": "/home/wenjie/hdd-store/.venvs/sirui/bin/python",
+  "active_python_realpath": "/usr/bin/python3.14",
+  "python_version": "3.14.4",
+  "pip_version": "26.1.2",
+  "core_versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0",
+    "scipy": "1.18.0",
+    "scikit-learn": "1.9.0",
+    "PyYAML": "6.0.3",
+    "threadpoolctl": "3.6.0",
+    "matplotlib": "3.11.0"
+  },
+  "os_kernel": "Linux_7.0.0-27-generic_x86_64",
+  "glibc": "2.43",
+  "cpu_model": "AMD EPYC 9335 32-Core Processor",
+  "login_effective_nproc": 16,
+  "user_slice_memory_high_bytes": 128849018880,
+  "user_slice_memory_max_bytes": 137438953472,
+  "bubblewrap": "/usr/bin/bwrap",
+  "shared_venv_policy": "read_only",
+  "resolver": {
+    "status": "pass",
+    "binary_only": true,
+    "resolved_count": 39,
+    "direct_versions": {
+      "lightgbm": "4.7.0",
+      "xgboost-cpu": "3.4.0",
+      "torch": "2.13.0+cpu",
+      "shap": "0.52.0"
+    },
+    "forbidden_cuda_nvidia_packages": []
+  }
+}

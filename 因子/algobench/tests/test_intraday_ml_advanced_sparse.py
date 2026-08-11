@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import inspect
+
+import numpy as np
+import pytest
+
+from algobench.ml.contracts import ContractError
+from algobench.ml.linear_models import fit_adaptive_lasso, fit_sparse_group_lasso, spike_and_slab_status
+
+
+def data() -> tuple[np.ndarray, np.ndarray, np.ndarray, list[list[int]]]:
+    rng = np.random.default_rng(13)
+    x = rng.normal(size=(500, 10))
+    y = x[:, 0] - 0.7 * x[:, 4] + rng.normal(scale=0.1, size=500)
+    weight = np.linspace(0.5, 1.5, 500)
+    groups = [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]]
+    return x, y, weight, groups
+
+
+def test_adaptive_lasso_uses_fixed_preliminary_ridge_and_no_validation_label() -> None:
+    x, y, weight, _ = data()
+    fit, telemetry = fit_adaptive_lasso(x, y, weight, gamma=1.0, lambda_max_fraction=0.03)
+    assert telemetry["preliminary_ridge_lambda"] == 1.0
+    assert telemetry["penalty_weight_max"] >= telemetry["penalty_weight_min"] > 0
+    assert np.corrcoef(fit.predict(x), y)[0, 1] > 0.9
+    assert not any("validation" in key for key in inspect.signature(fit_adaptive_lasso).parameters)
+
+
+def test_sparse_group_fista_converges_and_respects_five_groups() -> None:
+    x, y, weight, groups = data()
+    fit = fit_sparse_group_lasso(x, y, weight, groups=groups, normalized_lambda=0.01, l1_mix=0.5)
+    assert fit.converged and fit.kkt_residual <= 1e-7
+    assert np.corrcoef(fit.predict(x), y)[0, 1] > 0.95
+    with pytest.raises(ContractError, match="five"):
+        fit_sparse_group_lasso(x, y, weight, groups=groups[:4], normalized_lambda=0.01, l1_mix=0.5)
+
+
+@pytest.mark.parametrize("mix", [0.1, 0.5, 0.9])
+def test_sparse_group_frozen_mix_and_sqrt_group_penalty(mix: float) -> None:
+    x, y, weight, groups = data()
+    fit = fit_sparse_group_lasso(x, y, weight, groups=groups, normalized_lambda=0.03, l1_mix=mix)
+    assert fit.l1_mix == mix and np.isfinite(fit.objective)
+
+
+def test_spike_and_slab_is_explicitly_deferred_not_substituted() -> None:
+    status = spike_and_slab_status()
+    assert status == {"model_id": "spike_and_slab", "status": "deferred", "reason": "independent_methodological_subproject"}
+    assert "estimator" not in status

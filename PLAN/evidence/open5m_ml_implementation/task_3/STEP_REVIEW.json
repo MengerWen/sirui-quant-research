@@ -1,0 +1,26 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_3",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_2_review", "path": "PLAN/evidence/open5m_ml_implementation/task_2/STEP_REVIEW.json", "sha256_or_logical_hash": "ad8384cdf6a84e39a05a7bb616488e7daa6934c51894079cfa9f9a077505c2a9"},
+    {"role": "preprocessing", "path": "因子/algobench/src/algobench/ml/preprocessing.py", "sha256_or_logical_hash": "489802da4a9d56b3107b86c6b958e524b5f4c8722981f7892d49e3931c4aaf19"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_preprocessing.py", "sha256_or_logical_hash": "85a5796515ab02ca3d9bf3f6636e3d2be2899ca758bbecf94fe560958a1aa3f7"}
+  ],
+  "commands": [
+    {"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_preprocessing.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_3/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_3/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id": "robust_fallback_and_clip", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "feature_target_validity", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "same_day_only", "status": "pass", "evidence": "test_each_day_is_independent_of_other_days"},
+    {"check_id": "tail_diagnostics", "status": "pass", "evidence": "fractional ties and degenerate denominator tests"},
+    {"check_id": "sensitivity_scope", "status": "pass", "evidence": "only explicit no_clipping_development_only mode accepted"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T13:55:45Z"
+}

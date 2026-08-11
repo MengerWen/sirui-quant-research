@@ -1,0 +1,29 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_4",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_3_review", "path": "PLAN/evidence/open5m_ml_implementation/task_3/STEP_REVIEW.json", "sha256_or_logical_hash": "1cb6398b3efa2ad888daabff44949901474fbfdad7c4744989318ef032ccf562"},
+    {"role": "splits", "path": "因子/algobench/src/algobench/ml/splits.py", "sha256_or_logical_hash": "93736f75b255c283037699c30e8c5bda5a40f86d51c837d6c8cba96b2a6cd3c5"},
+    {"role": "weights", "path": "因子/algobench/src/algobench/ml/weights.py", "sha256_or_logical_hash": "3629e4cd1e992b50cd7945b0c162d67482719ce17bad3795e1ace62aa93dcab3"},
+    {"role": "metrics", "path": "因子/algobench/src/algobench/ml/metrics.py", "sha256_or_logical_hash": "d1238192f1b598635b91cae1b307472cfca6b74292603bd7f46c6e44d34a3485"},
+    {"role": "bootstrap", "path": "因子/algobench/src/algobench/ml/bootstrap.py", "sha256_or_logical_hash": "c0c50edc7dae2ec2a4bf8f631c23ca4d683a9655fe03cb20831e33339f389753"},
+    {"role": "registry", "path": "因子/algobench/src/algobench/ml/registry.py", "sha256_or_logical_hash": "aa7c93923a696549c1ab303daecce6fbe980c0837f31c95be9bc86932ce86b67"},
+    {"role": "freeze", "path": "因子/algobench/src/algobench/ml/freeze.py", "sha256_or_logical_hash": "e96776e8973a7128bfc8aaf558b8fd1194454f140034c7b4f2f94f92c16e0cc8"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_protocol_core.py", "sha256_or_logical_hash": "48d70cb920509581b9c4127b775ac941c7940e650beb5b3fc03dcbb5fc54a34f"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_protocol_core.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_4/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_4/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "nested_forward_splits", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "date_balanced_weights", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "rankic_validity", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "paired_one_se_seed_promotion", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "registry_and_access_gates", "status": "pass", "evidence": "tests.md"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T13:59:24Z"
+}

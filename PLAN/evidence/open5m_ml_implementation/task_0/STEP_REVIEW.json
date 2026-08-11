@@ -1,0 +1,30 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_0",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_-1_review", "path": "PLAN/evidence/open5m_ml_implementation/task_-1/STEP_REVIEW.json", "sha256_or_logical_hash": "56ea6f8916647b9320b61c1f1d35ccb69618b5f068b4145299e6d5a8b5f93579"},
+    {"role": "main_contract", "path": "因子/algobench/configs/intraday_ml_open5m_total127_v1.yaml", "sha256_or_logical_hash": "11db316bb77807cd79e01fcba5ac09d37db45acacbb61ded145b2c28f2393969"},
+    {"role": "candidate_contract", "path": "因子/algobench/configs/intraday_ml_candidate_tables_v1.yaml", "sha256_or_logical_hash": "8d1bdd9ff4340c9042e8ec7dad3a381f05ed8d8a6a0af5043a246b912e25bdf6"},
+    {"role": "numerical_contract", "path": "因子/algobench/configs/intraday_ml_numerical_algorithms_v1.yaml", "sha256_or_logical_hash": "51a3b4a212b2b1d299a4030634fe71f8f6b7fbd214c50b3a62f94a66fadb8f3b"},
+    {"role": "stage_contract", "path": "因子/algobench/configs/intraday_ml_stage_contracts_v1.yaml", "sha256_or_logical_hash": "338d4885ffdf319601a77c8136c65990a6237b6e33a06648d6219bfe6202585c"}
+  ],
+  "commands": [
+    {"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_contract.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_0/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_0/tests.md"},
+    {"argv": ["git", "diff", "--check"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_0/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_0/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id": "typed_root_extra_forbid", "status": "pass", "evidence": "test_unknown_root_field_and_nonfinite_fail"},
+    {"check_id": "total127_loader_derived", "status": "pass", "evidence": "test_loader_derives_only_total127"},
+    {"check_id": "candidate_tables_frozen", "status": "pass", "evidence": "typed row counts and LGBM/XGB exact table validators"},
+    {"check_id": "review_gate_fail_closed", "status": "pass", "evidence": "test_step_review_advance_and_overwrite_gate"},
+    {"check_id": "source_review_sidecar", "status": "pass", "evidence": "test_source_review_sidecar_and_no_self_hash"},
+    {"check_id": "representation_and_date_leakage", "status": "pass", "evidence": "test_dates_and_representation_fail_closed"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T13:17:57Z"
+}

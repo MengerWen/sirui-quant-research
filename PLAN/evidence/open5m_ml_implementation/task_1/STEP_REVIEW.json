@@ -1,0 +1,31 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_1",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_0_review", "path": "PLAN/evidence/open5m_ml_implementation/task_0/STEP_REVIEW.json", "sha256_or_logical_hash": "ebc2d05d4ef335e8f3b5f1340809107cd460e9d93a7724bf478c505b06bee5d5"},
+    {"role": "formal_source_result", "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/FORMAL_STUDY_RESULT.json", "sha256_or_logical_hash": "cd8b909eb074cbd83ba22fcffacee2b53419e3d9ec90377a0f093392e6fa9285"},
+    {"role": "interval_contract", "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/run/history_contract/INTERVAL_CONTRACT.json", "sha256_or_logical_hash": "8d9896c298984342be8df3a4116fab0e9cb142b8addd929d300f5e757f743a2f"},
+    {"role": "preflight_proposal", "path": "PLAN/evidence/open5m_ml_implementation/task_1/PREFLIGHT_PROPOSAL.json", "sha256_or_logical_hash": "4db82fc9b6e1573fdadd54e305d31a2942a2abe41fdf76a2eccf121e0af62a4b"},
+    {"role": "environment_baseline", "path": "PLAN/evidence/open5m_ml_implementation/task_1/ENVIRONMENT_BASELINE.json", "sha256_or_logical_hash": "0d5ac97fd9e9301e6a289cebc692c790d01bb1d20650015888eee6d8708d2d2c"}
+  ],
+  "commands": [
+    {"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_data.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_1/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_1/tests.md"},
+    {"argv": ["python", "-m", "pip", "install", "--dry-run", "--ignore-installed", "--only-binary=:all:", "-r", "requirements/intraday-ml-py314.in"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_1/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_1/tests.md"},
+    {"argv": ["ssh", "sirui-server", "full_354_date_read_only_source_probe"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_1/PREFLIGHT_PROPOSAL.json", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_1/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id": "source_complete_354_dates", "status": "pass", "evidence": "PREFLIGHT_PROPOSAL.json"},
+    {"check_id": "factor_495_order_and_total127", "status": "pass", "evidence": "PREFLIGHT_PROPOSAL.json"},
+    {"check_id": "development_labels_complete", "status": "pass", "evidence": "292 shards / 837908 rows"},
+    {"check_id": "bridge_final_values_restricted", "status": "pass", "evidence": "bridge_final_label_values_opened=false"},
+    {"check_id": "server_baseline_exact", "status": "pass", "evidence": "ENVIRONMENT_BASELINE.json"},
+    {"check_id": "binary_cpu_only_resolution", "status": "pass", "evidence": "39 resolved packages; no CUDA/NVIDIA package"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T13:49:53Z"
+}

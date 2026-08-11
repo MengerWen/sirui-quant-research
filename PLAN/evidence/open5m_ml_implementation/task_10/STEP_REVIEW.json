@@ -1,0 +1,25 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_10",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_9_review", "path": "PLAN/evidence/open5m_ml_implementation/task_9/STEP_REVIEW.json", "sha256_or_logical_hash": "3581b65446057a5b34de1671ad963ea78f82bbba31d0bc7753abde657ee9d569"},
+    {"role": "structural", "path": "因子/algobench/src/algobench/ml/structural.py", "sha256_or_logical_hash": "9cb451f2cafafe3f821abe423f1d70b739160478515c688170745c5c1e25190a"},
+    {"role": "ipca", "path": "因子/algobench/src/algobench/ml/ipca.py", "sha256_or_logical_hash": "e07749de26ef845612cc3867a9b5caaf0e8de77640a072b2bd0909544226e270"},
+    {"role": "autoencoders", "path": "因子/algobench/src/algobench/ml/autoencoders.py", "sha256_or_logical_hash": "76b81e1eb65f1a796acc436a6b1aa75935d440bb2949c7ee40d7bf18b9de8888"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_diagnosis.py", "sha256_or_logical_hash": "fda657bf8942a5d0a7584ccb9778c6f68e2306b5c5413df22bdde350b4d1f74b"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_diagnosis.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_10/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_10/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "ica_structural_only", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "ipca_historical_reconstruction", "status": "pass", "evidence": "synthetic reconstruction fixture"},
+    {"check_id": "cae_historical_reconstruction", "status": "pass", "evidence": "contract fixture"},
+    {"check_id": "no_prediction_portfolio", "status": "pass", "evidence": "three parameterized fail-closed tests"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:14:26Z"
+}

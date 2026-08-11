@@ -1,0 +1,25 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_11",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_10_review", "path": "PLAN/evidence/open5m_ml_implementation/task_10/STEP_REVIEW.json", "sha256_or_logical_hash": "ad42eec2e44567861e4dacc831514d3b3cb2dd7f77781ed228d01d247bdb9d42"},
+    {"role": "portfolio", "path": "因子/algobench/src/algobench/ml/portfolio.py", "sha256_or_logical_hash": "24149d36e4eff07bbef3b10bfc140c309447cdcabfd042d7c558aa079681776d"},
+    {"role": "attribution", "path": "因子/algobench/src/algobench/ml/attribution.py", "sha256_or_logical_hash": "bd1ce32436480a9e5c30e55e7685cb411de70f68612085dfcd3c494a8c0496c8"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_portfolio_attribution.py", "sha256_or_logical_hash": "463cd6ace5df34e54986cca03e1aeacaf304d3e39a0e1c5046224d41d7597235"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_portfolio_attribution.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_11/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_11/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "combination_allowlist", "status": "pass", "evidence": "tests.md"},
+    {"check_id": "fractional_deciles", "status": "pass", "evidence": "ties/exact mass fixture"},
+    {"check_id": "continuous_rank_portfolio", "status": "pass", "evidence": "net0/gross1 and no-renormalization"},
+    {"check_id": "turnover_separation", "status": "pass", "evidence": "churn and round-trip fixtures"},
+    {"check_id": "mandatory_attribution_and_by", "status": "pass", "evidence": "127-key coverage and BY fixture"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:16:13Z"
+}

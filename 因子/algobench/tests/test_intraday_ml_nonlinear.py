@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from algobench.ml.contracts import ContractError, logical_hash
+from algobench.ml.gam import fit_pspline_gam, second_difference_penalty
+from algobench.ml.tree_models import (
+    fit_adaboost,
+    fit_hist_gbrt_checkpoints,
+    fit_random_forest,
+    fit_regression_tree,
+    load_frozen_family_table,
+    render_lightgbm_config,
+    render_xgboost_config,
+    staged_predictions,
+)
+
+
+CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v1.yaml"
+
+
+def data() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(4)
+    x = rng.normal(size=(300, 4))
+    y = np.sin(x[:, 0]) + x[:, 1] ** 2 + rng.normal(scale=0.1, size=300)
+    weight = np.linspace(0.5, 1.5, 300)
+    return x, y, weight
+
+
+def test_tree_and_rf_consume_weighted_leaf_contract() -> None:
+    x, y, weight = data()
+    tree = fit_regression_tree(x, y, weight, max_depth=3, min_weight_fraction_leaf=0.01, seed32=7)
+    assert tree.max_features == 1.0 and tree.min_weight_fraction_leaf == 0.01
+    rf = fit_random_forest(x, y, weight, max_depth=6, min_weight_fraction_leaf=0.003, max_features="sqrt", seed32=7, n_estimators=20)
+    assert rf.min_weight_fraction_leaf == 0.003 and rf.oob_score
+
+
+def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
+    x, y, weight = data()
+    model = fit_adaboost(x, y, weight, base_depth=1, learning_rate=0.1, seed32=8, n_estimators=20)
+    prediction = staged_predictions(model, x, checkpoints=(5, 10, 20))
+    assert list(prediction) == [5, 10, 20]
+    assert model.estimator.min_weight_fraction_leaf == 0.001
+
+
+def test_hist_gbrt_warm_staged_no_early_stopping_and_count_leaf_exception() -> None:
+    x, y, weight = data()
+    config = {"max_depth": 2, "max_leaf_nodes": None, "min_samples_leaf": 20, "learning_rate": 0.1, "l2_regularization": 0}
+    model, prediction = fit_hist_gbrt_checkpoints(x, y, weight, config=config, seed32=9, checkpoints=(10, 20))
+    assert model.early_stopping is False and model.warm_start is True
+    assert model.min_samples_leaf == 20
+    assert set(prediction) == {10, 20}
+
+
+def test_pspline_has_second_difference_penalty_and_edf() -> None:
+    x, y, weight = data()
+    penalty = second_difference_penalty(6)
+    assert np.linalg.matrix_rank(penalty) == 4
+    model = fit_pspline_gam(x[:, :2], y, weight, interior_knots=4, smoothness_lambda=0.1)
+    assert 0 < model.effective_degrees_of_freedom < 2 * 7
+    assert np.corrcoef(model.predict(x[:, :2]), y)[0, 1] > 0.8
+
+
+def test_frozen_booster_tables_have_exact_16_rows_and_deterministic_render() -> None:
+    lightgbm = load_frozen_family_table(CONFIG, "lightgbm")
+    xgboost = load_frozen_family_table(CONFIG, "xgboost")
+    assert len(lightgbm["base_configs"]) == len(xgboost["base_configs"]) == 16
+    assert lightgbm["checkpoints"] == xgboost["checkpoints"] == [200, 500, 1000]
+    lconfig = render_lightgbm_config(lightgbm["base_configs"][1], seed=20260804)
+    assert lconfig["bagging_freq"] == 1 and lconfig["deterministic"] is True and lconfig["num_threads"] == 1
+    assert len({lconfig[key] for key in ("seed", "data_random_seed", "feature_fraction_seed", "bagging_seed", "drop_seed")}) == 5
+    xconfig = render_xgboost_config(xgboost["base_configs"][0], seed=20260804, base_score=0.25)
+    assert xconfig["device"] == "cpu" and xconfig["tree_method"] == "hist" and xconfig["base_score"] == 0.25
+    assert logical_hash(lightgbm["base_configs"]) == logical_hash(load_frozen_family_table(CONFIG, "lightgbm")["base_configs"])
+
+
+def test_booster_schema_drift_fails_closed() -> None:
+    table = load_frozen_family_table(CONFIG, "lightgbm")["base_configs"][0]
+    with pytest.raises(ContractError, match="schema drift"):
+        render_lightgbm_config({**table, "unfrozen": 1}, seed=1)

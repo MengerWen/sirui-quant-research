@@ -1,0 +1,27 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_2",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_1_review", "path": "PLAN/evidence/open5m_ml_implementation/task_1/STEP_REVIEW.json", "sha256_or_logical_hash": "34fb0c804fd7bb85b4428e7ffe694309a976c34bfe2efc2271e4ce7e72a3cb4d"},
+    {"role": "data_builder", "path": "因子/algobench/src/algobench/ml/data.py", "sha256_or_logical_hash": "39b0d574e0431fdb14294ed18083a1f097f8c0fafc3203e7775cec178fe0d765"},
+    {"role": "builder_cli", "path": "scripts/build_intraday_ml_dataset.py", "sha256_or_logical_hash": "656ffd47b796f9502d504ca17c32886ed8d1ccba9d6b65152c371f82665578d2"},
+    {"role": "fixture_tests", "path": "因子/algobench/tests/test_intraday_ml_data.py", "sha256_or_logical_hash": "a0969e89c5afba63019fdc5fe3396f4b06296ed38029a2ed4e903c317ac28c1a"}
+  ],
+  "commands": [
+    {"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_contract.py", "因子/algobench/tests/test_intraday_ml_data.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_2/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_2/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id": "project_total127_only", "status": "pass", "evidence": "fixture projected X columns and inventory"},
+    {"check_id": "development_stream_join_audited", "status": "pass", "evidence": "duplicate/right-only/left-only fixtures"},
+    {"check_id": "restricted_labels_sealed", "status": "pass", "evidence": "restricted reader raises CapabilityError before path access"},
+    {"check_id": "atomic_shards_and_manifest", "status": "pass", "evidence": "fixture build and hash manifest"},
+    {"check_id": "formal_materialization_stage_gated", "status": "pass", "evidence": "formal build delegated to Task 15 exact-revision run"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T13:53:10Z"
+}

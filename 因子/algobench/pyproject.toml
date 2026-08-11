@@ -18,6 +18,14 @@ dependencies = [
   "threadpoolctl",
 ]
 
+[project.optional-dependencies]
+ml = [
+  "lightgbm",
+  "xgboost-cpu",
+  "torch",
+  "shap",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

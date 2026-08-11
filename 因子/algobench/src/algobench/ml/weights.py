@@ -1,0 +1,61 @@
+"""Date-balanced exponential training weights and objective mappings."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from typing import Iterable, Sequence
+
+import numpy as np
+
+from .contracts import ContractError
+
+
+HALF_LIVES = (120, 60, 40, 20)
+
+
+@dataclass(frozen=True)
+class WeightResult:
+    values: np.ndarray
+    raw_values: np.ndarray
+    ages: np.ndarray
+    row_dates: tuple[date, ...]
+    half_life: int
+    normalization_mean: float
+
+
+def date_balanced_decay_weights(row_dates: Sequence[date], eligible: Iterable[bool], *, half_life: int) -> WeightResult:
+    if half_life not in HALF_LIVES:
+        raise ContractError(f"half-life must be one of {HALF_LIVES}")
+    dates = tuple(row_dates)
+    mask = np.asarray(tuple(eligible), dtype=bool)
+    if len(dates) != mask.size or not mask.any():
+        raise ContractError("row dates and nonempty eligible mask must align")
+    eligible_dates = tuple(sorted(set(day for day, ok in zip(dates, mask, strict=True) if ok)))
+    age_by_date = {day: len(eligible_dates) - 1 - i for i, day in enumerate(eligible_dates)}
+    count_by_date = {day: sum(ok and current == day for current, ok in zip(dates, mask, strict=True)) for day in eligible_dates}
+    raw = np.zeros(mask.size, dtype=np.float64)
+    ages = np.full(mask.size, -1, dtype=np.int64)
+    for i, (day, ok) in enumerate(zip(dates, mask, strict=True)):
+        if ok:
+            ages[i] = age_by_date[day]
+            raw[i] = 2.0 ** (-ages[i] / half_life) / count_by_date[day]
+    normalization_mean = float(raw[mask].mean())
+    values = np.zeros_like(raw)
+    values[mask] = raw[mask] / normalization_mean
+    return WeightResult(values, raw, ages, dates, half_life, normalization_mean)
+
+
+def normalized_weighted_loss(losses: Iterable[float], weights: Iterable[float]) -> float:
+    loss = np.asarray(tuple(losses), dtype=np.float64)
+    weight = np.asarray(tuple(weights), dtype=np.float64)
+    if loss.shape != weight.shape or not np.isfinite(loss).all() or not np.isfinite(weight).all() or weight.sum() <= 0:
+        raise ContractError("losses and nonnegative weights must be finite and aligned")
+    return float(np.dot(loss, weight) / weight.sum())
+
+
+def sklearn_ridge_raw_alpha(normalized_lambda: float, sum_weights: float) -> float:
+    if normalized_lambda < 0 or sum_weights <= 0:
+        raise ContractError("invalid normalized lambda or weight sum")
+    # sklearn minimizes sum(w * squared_error) + alpha * ||beta||^2.
+    return float(sum_weights * normalized_lambda)

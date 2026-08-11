@@ -1,0 +1,55 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_-1",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {
+      "role": "implementation_plan",
+      "path": "PLAN/2026-08-04-51个count因子机器学习与结构诊断实施计划.md",
+      "sha256_or_logical_hash": "a872996feaf33cddbb5f3bccdaca632c0b97afd5b96f76ba9684d420605a329e"
+    },
+    {
+      "role": "formal_registry_file",
+      "path": "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml",
+      "sha256_or_logical_hash": "56a87e4a6db5b9e05d565f05e8ecf88a28783c67bcdedd4c154aa00549aade3b"
+    },
+    {
+      "role": "formal_registry_logical",
+      "path": "algobench.formal_preregister_loader.CountProxyRegistry",
+      "sha256_or_logical_hash": "8e801248ca9fc013e2afa2c0902051bc1c038356f549e51a7a06c6e6dd2e0f01"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["git", "status", "--short", "--branch"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md",
+      "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md"
+    },
+    {
+      "argv": ["python", "registry_read_only_probe"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md",
+      "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md"
+    },
+    {
+      "argv": ["ssh", "sirui-server", "source_and_environment_read_only_probe"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md",
+      "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md"
+    }
+  ],
+  "acceptance_checks": [
+    {"check_id": "repository_inventory_complete", "status": "pass", "evidence": "PLAN/2026-08-11-Open5m-ML实现前仓库审计.md"},
+    {"check_id": "allowlist_derivation_identified", "status": "pass", "evidence": "loader probe proves 130 projection rows minus 3 metadata-derived controls equals 127"},
+    {"check_id": "source_complete_and_interval_accepted", "status": "pass", "evidence": "formal result complete; interval accepted with 354 dates"},
+    {"check_id": "real_cli_audited", "status": "pass", "evidence": "PLAN/evidence/open5m_ml_implementation/task_-1/probes.md"},
+    {"check_id": "methodological_conflict_absent", "status": "pass", "evidence": "all identified conflicts are implementation/runtime issues repairable inside PLAN"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T13:08:55Z"
+}

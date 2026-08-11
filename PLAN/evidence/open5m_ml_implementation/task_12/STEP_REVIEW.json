@@ -1,0 +1,23 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_12",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_11_review", "path": "PLAN/evidence/open5m_ml_implementation/task_11/STEP_REVIEW.json", "sha256_or_logical_hash": "bcd34d91bf2d325018a04e00a0c524f8f0f96173dc5886343e2d5e06087c6381"},
+    {"role": "pbo", "path": "因子/algobench/src/algobench/ml/pbo.py", "sha256_or_logical_hash": "4106d075e0c03b6094e48388c83d8540af87a1f893fab0048c8c44d4137da216"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_pbo.py", "sha256_or_logical_hash": "7e81af53b049cf917a39e5a77ec15e650ff26ad9f5839a0d7d10d862a1e3d91b"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_pbo.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_12/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_12/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "aligned_oof_matrix", "status": "pass", "evidence": "finite complete matrix gate"},
+    {"check_id": "pbo_n8k4", "status": "pass", "evidence": "70-split fixture"},
+    {"check_id": "not_estimable_gates", "status": "pass", "evidence": "S/T/missing fixtures"},
+    {"check_id": "cpcv_deferred", "status": "pass", "evidence": "28/7 formula and runner_enabled=false"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:20:44Z"
+}

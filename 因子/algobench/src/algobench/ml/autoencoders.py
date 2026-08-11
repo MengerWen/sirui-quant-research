@@ -1,0 +1,232 @@
+"""Frozen X-only autoencoder contracts and lazy CPU/PyTorch implementation."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import importlib.util
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from .contracts import ContractError
+from .bootstrap import derive_seed
+
+
+AE_DIMENSIONS = (5, 10, 20, 40)
+AE_SEEDS = (20260804, 20260817, 20260831)
+
+
+@dataclass(frozen=True)
+class AEContract:
+    input_dimension: int = 127
+    hidden_dimension: int = 64
+    latent_dimensions: tuple[int, ...] = AE_DIMENSIONS
+    activation: str = "SiLU"
+    optimizer: str = "AdamW"
+    learning_rate: float = 0.001
+    weight_decay: float = 0.0001
+    betas: tuple[float, float] = (0.9, 0.999)
+    epsilon: float = 1e-8
+    batch_size: int = 8192
+    max_epochs: int = 100
+    patience: int = 10
+    relative_min_delta: float = 1e-5
+    gradient_clip_l2: float = 5.0
+    dtype: str = "float32"
+    device: str = "cpu"
+    workers: int = 0
+    drop_last: bool = False
+
+
+def require_torch() -> None:
+    if importlib.util.find_spec("torch") is None:
+        raise ContractError("Autoencoder batch dependency preflight failed: torch is unavailable")
+
+
+def ae_architecture(latent_dimension: int) -> dict[str, Any]:
+    if latent_dimension not in AE_DIMENSIONS:
+        raise ContractError(f"AE latent dimension must be one of {AE_DIMENSIONS}")
+    return {
+        "layers": [127, 64, latent_dimension, 64, 127],
+        "hidden_activation": "SiLU", "latent_activation": "linear", "output_activation": "linear",
+        "bias": True, "dropout": 0.0, "batchnorm": False,
+    }
+
+
+def build_autoencoder(latent_dimension: int, *, seed: int):
+    require_torch()
+    import torch
+    from torch import nn
+
+    if seed not in AE_SEEDS:
+        raise ContractError(f"AE seed must be one of {AE_SEEDS}")
+    ae_architecture(latent_dimension)
+    torch.manual_seed(seed)
+
+    class XOnlyAutoencoder(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.encoder = nn.Sequential(nn.Linear(127, 64), nn.SiLU(), nn.Linear(64, latent_dimension))
+            self.decoder = nn.Sequential(nn.Linear(latent_dimension, 64), nn.SiLU(), nn.Linear(64, 127))
+            for module in self.modules():
+                if isinstance(module, nn.Linear):
+                    nn.init.xavier_uniform_(module.weight, gain=1.0)
+                    nn.init.zeros_(module.bias)
+
+        def forward(self, values):
+            return self.decoder(self.encoder(values))
+
+    return XOnlyAutoencoder().cpu().float()
+
+
+def monitor_date_split(ordered_dates: Sequence[object]) -> tuple[tuple[object, ...], tuple[object, ...]]:
+    dates = tuple(ordered_dates)
+    if len(dates) <= 20 or dates != tuple(sorted(dates)) or len(set(dates)) != len(dates):
+        raise ContractError("AE train dates must be unique, ordered, and leave history before last-20 monitor")
+    return dates[:-20], dates[-20:]
+
+
+def earliest_best_epoch(monitor_losses: Sequence[float], *, relative_min_delta: float = 1e-5, patience: int = 10) -> int:
+    losses = np.asarray(monitor_losses, dtype=np.float64)
+    if losses.ndim != 1 or not losses.size or not np.isfinite(losses).all():
+        raise ContractError("monitor losses must be a finite sequence")
+    best = float("inf")
+    best_epoch = 0
+    stale = 0
+    for epoch, loss in enumerate(losses, start=1):
+        improvement = best - float(loss)
+        required = relative_min_delta * max(1.0, abs(best)) if np.isfinite(best) else 0.0
+        if improvement > required:
+            best = float(loss)
+            best_epoch = epoch
+            stale = 0
+        else:
+            stale += 1
+        if stale >= patience:
+            break
+    return best_epoch
+
+
+def weighted_reconstruction_loss(raw_x: np.ndarray, reconstructed_x: np.ndarray, sample_weight: np.ndarray) -> float:
+    raw = np.asarray(raw_x, dtype=np.float64)
+    reconstructed = np.asarray(reconstructed_x, dtype=np.float64)
+    weight = np.asarray(sample_weight, dtype=np.float64)
+    if raw.shape != reconstructed.shape or raw.ndim != 2 or weight.shape != (raw.shape[0],) or not np.isfinite(raw).all() or not np.isfinite(reconstructed).all() or not np.isfinite(weight).all() or weight.sum() <= 0:
+        raise ContractError("AE reconstruction arrays and weights must be finite and aligned")
+    row_loss = np.mean((raw - reconstructed) ** 2, axis=1)
+    return float(np.dot(weight, row_loss) / weight.sum())
+
+
+def select_downstream_dimension(inner_daily_rankic: Mapping[int, Sequence[float]]) -> int:
+    if set(inner_daily_rankic) - set(AE_DIMENSIONS) or not inner_daily_rankic:
+        raise ContractError("AE downstream selector received an unfrozen K")
+    means = {dimension: float(np.mean(values)) for dimension, values in inner_daily_rankic.items()}
+    if not all(np.isfinite(value) for value in means.values()):
+        raise ContractError("AE downstream RankIC is nonfinite")
+    maximum = max(means.values())
+    return min(dimension for dimension, value in means.items() if maximum - value <= 1e-12)
+
+
+def ensemble_stock_predictions(predictions: Mapping[int, np.ndarray]) -> np.ndarray:
+    if tuple(sorted(predictions)) != AE_SEEDS:
+        raise ContractError("AE ensemble requires all three frozen seeds")
+    arrays = [np.asarray(predictions[seed], dtype=np.float64) for seed in AE_SEEDS]
+    if len({array.shape for array in arrays}) != 1 or not all(np.isfinite(array).all() for array in arrays):
+        raise ContractError("AE seed predictions must be finite and aligned")
+    return np.mean(arrays, axis=0)
+
+
+def ae_artifact(*, role: str, latent: np.ndarray, reconstruction: np.ndarray, jacobian: np.ndarray, alignment: Mapping[str, Any]) -> dict[str, Any]:
+    if role not in {"structural_diagnosis", "predictive_x_only"}:
+        raise ContractError("AE artifact role must separate structural and predictive outputs")
+    return {"role": role, "latent": latent, "reconstruction": reconstruction, "jacobian": jacobian, "alignment": dict(alignment)}
+
+
+def fit_autoencoder(
+    x: np.ndarray,
+    row_dates: Sequence[object],
+    sample_weight: np.ndarray,
+    *,
+    latent_dimension: int,
+    seed: int,
+) -> tuple[Any, dict[str, Any]]:
+    """Select an epoch on the train-tail monitor, then refit all train rows from scratch."""
+    require_torch()
+    import torch
+    from torch.utils.data import DataLoader, TensorDataset
+
+    features = np.asarray(x, dtype=np.float32)
+    weights = np.asarray(sample_weight, dtype=np.float32)
+    dates = np.asarray(tuple(row_dates), dtype=object)
+    if features.ndim != 2 or features.shape[1] != 127 or weights.shape != (features.shape[0],) or dates.shape != weights.shape or not np.isfinite(features).all() or not np.isfinite(weights).all() or weights.sum() <= 0:
+        raise ContractError("AE fit arrays must be finite, aligned, and exactly 127-dimensional")
+    ordered_dates = tuple(sorted(set(dates.tolist())))
+    fit_dates, monitor_dates = monitor_date_split(ordered_dates)
+    fit_mask = np.isin(dates, fit_dates)
+    monitor_mask = np.isin(dates, monitor_dates)
+
+    def train_epochs(model, mask: np.ndarray, epochs: int, *, phase: str) -> list[float]:
+        optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
+        dataset = TensorDataset(torch.from_numpy(features[mask]), torch.from_numpy(weights[mask]))
+        monitor_x = torch.from_numpy(features[monitor_mask])
+        monitor_dates_array = dates[monitor_mask]
+        losses: list[float] = []
+        for epoch in range(1, epochs + 1):
+            identity = derive_seed("ae_dataloader", fold=phase, candidate=f"K{latent_dimension}", replicate=epoch, master_seed=seed)
+            generator = torch.Generator(device="cpu")
+            generator.manual_seed(identity.seed64)
+            loader = DataLoader(dataset, batch_size=8192, shuffle=True, generator=generator, num_workers=0, drop_last=False)
+            model.train()
+            for batch_x, batch_weight in loader:
+                optimizer.zero_grad(set_to_none=True)
+                reconstruction = model(batch_x)
+                row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
+                loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0)
+                optimizer.step()
+            if monitor_mask.any():
+                model.eval()
+                with torch.no_grad():
+                    row_loss = torch.mean((model(monitor_x) - monitor_x) ** 2, dim=1).cpu().numpy()
+                losses.append(float(np.mean([row_loss[monitor_dates_array == day].mean() for day in monitor_dates])))
+        return losses
+
+    screening = build_autoencoder(latent_dimension, seed=seed)
+    monitor_losses = train_epochs(screening, fit_mask, AEContract.max_epochs, phase="monitor")
+    best_epoch = earliest_best_epoch(monitor_losses, relative_min_delta=AEContract.relative_min_delta, patience=AEContract.patience)
+    full = build_autoencoder(latent_dimension, seed=seed)
+    # During fixed-epoch refit, monitor rows are part of training; disable monitoring by reusing all rows
+    # and a temporary empty monitor path through an explicit local loop.
+    optimizer = torch.optim.AdamW(full.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
+    dataset = TensorDataset(torch.from_numpy(features), torch.from_numpy(weights))
+    for epoch in range(1, best_epoch + 1):
+        identity = derive_seed("ae_dataloader", fold="full_refit", candidate=f"K{latent_dimension}", replicate=epoch, master_seed=seed)
+        generator = torch.Generator(device="cpu"); generator.manual_seed(identity.seed64)
+        loader = DataLoader(dataset, batch_size=8192, shuffle=True, generator=generator, num_workers=0, drop_last=False)
+        full.train()
+        for batch_x, batch_weight in loader:
+            optimizer.zero_grad(set_to_none=True)
+            reconstruction = full(batch_x)
+            row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
+            loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
+            loss.backward(); torch.nn.utils.clip_grad_norm_(full.parameters(), 5.0); optimizer.step()
+    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True}
+
+
+def conditional_ae_architecture(latent_dimension: int) -> dict[str, Any]:
+    if latent_dimension not in {1, 2, 3, 5, 8, 10}:
+        raise ContractError("Conditional AE latent dimension is outside the frozen table")
+    return {
+        "beta_encoder": [127, 64, latent_dimension], "factor_encoder": [127, 64, latent_dimension],
+        "activation": "SiLU", "bias": True, "dropout": 0.0, "batchnorm": False,
+        "role": "historical_structure_reconstruction", "prediction_eligible": False,
+        "batch_dates": 8, "max_epochs": 200, "patience": 20,
+    }
+
+
+def conditional_ae_artifact(*, beta: np.ndarray, factors: np.ndarray, reconstruction: np.ndarray) -> dict[str, Any]:
+    return {
+        "representation": "conditional_autoencoder", "role": "historical_structure_reconstruction",
+        "prediction_eligible": False, "beta": beta, "factors": factors, "reconstruction": reconstruction,
+    }

@@ -1,0 +1,25 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_6",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_5_review", "path": "PLAN/evidence/open5m_ml_implementation/task_5/STEP_REVIEW.json", "sha256_or_logical_hash": "38d79766da7717df3ce3ab6d89687e5054d1155b9f8f8a7d677209c98cb9c9bb"},
+    {"role": "structural", "path": "因子/algobench/src/algobench/ml/structural.py", "sha256_or_logical_hash": "9cb451f2cafafe3f821abe423f1d70b739160478515c688170745c5c1e25190a"},
+    {"role": "representations", "path": "因子/algobench/src/algobench/ml/representations.py", "sha256_or_logical_hash": "0bf9f14149befedce7448befd293bd2b2a9de19df58ab68b0ad361cd0e97533c"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_structural.py", "sha256_or_logical_hash": "041b98453c0130a37042d4421ea30fef170d4afbf6454f052c2ec757d68aa704"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_structural.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_6/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_6/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "structural_weighted_pca", "status": "pass", "evidence": "known covariance reference"},
+    {"check_id": "component_alignment", "status": "pass", "evidence": "permutation/sign fixture"},
+    {"check_id": "predictive_pcr", "status": "pass", "evidence": "PCR-Ridge fixture"},
+    {"check_id": "weighted_pls", "status": "pass", "evidence": "integer replication fixture"},
+    {"check_id": "representation_gate", "status": "pass", "evidence": "diagnosis-only artifacts reject predictions"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:04:34Z"
+}

@@ -1,0 +1,75 @@
+"""Atomic, hash-addressed artifact and study-manifest operations."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+from typing import Any, Callable, Mapping
+
+from .contracts import ContractError, canonical_json_bytes
+from .registry import _exclusive_lock
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def atomic_write_bytes(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(content); handle.flush(); os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        if os.name != "nt":
+            directory = os.open(path.parent, os.O_RDONLY)
+            try: os.fsync(directory)
+            finally: os.close(directory)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def atomic_write_json(path: Path, payload: Mapping[str, Any]) -> str:
+    content = canonical_json_bytes(payload) + b"\n"
+    atomic_write_bytes(path, content)
+    return hashlib.sha256(content).hexdigest()
+
+
+def create_study_manifest(study_root: Path, *, study_id: str, identities: Mapping[str, str]) -> str:
+    if study_root.exists():
+        raise ContractError("STUDY_ROOT must not exist before the unique study is created")
+    study_root.mkdir(parents=True)
+    (study_root / "runs").mkdir()
+    manifest = {
+        "schema_version": "intraday_ml_study_manifest_v1", "study_id": study_id,
+        "study_root": str(study_root.resolve()), "identities": dict(identities), "runs": [], "active_artifacts": {},
+    }
+    return atomic_write_json(study_root / "STUDY_MANIFEST.json", manifest)
+
+
+def update_study_manifest(study_root: Path, *, expected_sha256: str, mutate: Callable[[dict[str, Any]], None]) -> str:
+    manifest_path = study_root / "STUDY_MANIFEST.json"
+    with _exclusive_lock(study_root / ".study.lock"):
+        if sha256_file(manifest_path) != expected_sha256:
+            raise ContractError("study manifest compare-and-swap hash mismatch")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        mutate(manifest)
+        return atomic_write_json(manifest_path, manifest)
+
+
+def verify_declared_artifact(item: Mapping[str, Any]) -> None:
+    required = {"role", "producer_run_id", "path", "sha256"}
+    if required - set(item):
+        raise ContractError("declared artifact identity is incomplete")
+    path = Path(str(item["path"]))
+    if not path.is_file() or sha256_file(path) != item["sha256"]:
+        raise ContractError(f"declared artifact is missing or changed: {path}")

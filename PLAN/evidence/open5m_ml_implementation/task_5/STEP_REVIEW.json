@@ -1,0 +1,24 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_5",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_4_review", "path": "PLAN/evidence/open5m_ml_implementation/task_4/STEP_REVIEW.json", "sha256_or_logical_hash": "d99c9efc0e17bd64d9154d99ceae1ad745f25758d454a1dd105e59c73dcb1da7"},
+    {"role": "linear_models", "path": "因子/algobench/src/algobench/ml/linear_models.py", "sha256_or_logical_hash": "63d887f82a0aaec9e3ab609f0c473a49a56a28cfcf912e36d2424d8bd01466b5"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_linear.py", "sha256_or_logical_hash": "1e49ea48f9b2abc37cafe68a2ae74b5ece0ba9b359405384da245c08734b371c"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_linear.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_5/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_5/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "ridge_normalized_objective", "status": "pass", "evidence": "augmented normal-equation reference"},
+    {"check_id": "lasso_null_diagnostic", "status": "pass", "evidence": "fraction=1 zero coefficient and diagnostic_only"},
+    {"check_id": "elastic_complexity", "status": "pass", "evidence": "nonzero/lambda before l1_ratio"},
+    {"check_id": "inner_outer_fixture", "status": "pass", "evidence": "3x20 select/refit/predict"},
+    {"check_id": "fit_capability", "status": "pass", "evidence": "no validation/final label input"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:02:02Z"
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_13",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_12_review", "path": "PLAN/evidence/open5m_ml_implementation/task_12/STEP_REVIEW.json", "sha256_or_logical_hash": "ab70798314aadbc81dc34c597cf3a1d671fb12a4f5e254305a9dfb8e6c3d48ee"},
+    {"role": "artifacts", "path": "因子/algobench/src/algobench/ml/artifacts.py", "sha256_or_logical_hash": "b96d4411f383c4865041ae1c1bc25edeab92ee5d0a9e808352292fd97ab1e391"},
+    {"role": "runner", "path": "因子/algobench/src/algobench/ml/runner.py", "sha256_or_logical_hash": "794f3b44a3a12213fee6ad875334fbd242c5e1bdc39e36d88ce99dff243694cf"},
+    {"role": "registry", "path": "因子/algobench/src/algobench/ml/registry.py", "sha256_or_logical_hash": "aa7c93923a696549c1ab303daecce6fbe980c0837f31c95be9bc86932ce86b67"},
+    {"role": "freeze", "path": "因子/algobench/src/algobench/ml/freeze.py", "sha256_or_logical_hash": "e96776e8973a7128bfc8aaf558b8fd1194454f140034c7b4f2f94f92c16e0cc8"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_orchestration.py", "sha256_or_logical_hash": "ccbd1dd5c7984f2e62c3ed8dbe279ec70ab99b16724e9cd07a82daf8240fcb7b"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_orchestration.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_13/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_13/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "four_stage_capabilities", "status": "pass", "evidence": "freeze/predict/evaluate separation"},
+    {"check_id": "study_manifest_topology", "status": "pass", "evidence": "unique root and CAS fixture"},
+    {"check_id": "prediction_seal_access_ledger", "status": "pass", "evidence": "first-access fixture"},
+    {"check_id": "final_primary_mbb", "status": "pass", "evidence": "deterministic centered/basic CI fixture"},
+    {"check_id": "guarded_launcher", "status": "pass", "evidence": "allowlist/100G/heavy_task/watchdog fixture"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:21:15Z"
+}

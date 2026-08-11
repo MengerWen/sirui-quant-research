@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import numpy as np
+import pytest
+
+from algobench.ml.autoencoders import (
+    AEContract,
+    AE_SEEDS,
+    ae_architecture,
+    earliest_best_epoch,
+    ensemble_stock_predictions,
+    monitor_date_split,
+    select_downstream_dimension,
+    weighted_reconstruction_loss,
+)
+from algobench.ml.contracts import ContractError
+
+
+def test_frozen_127_64_k_64_127_contract() -> None:
+    contract = AEContract()
+    assert contract.batch_size == 8192 and contract.max_epochs == 100 and contract.patience == 10
+    assert contract.device == "cpu" and contract.dtype == "float32" and contract.workers == 0
+    for dimension in (5, 10, 20, 40):
+        spec = ae_architecture(dimension)
+        assert spec["layers"] == [127, 64, dimension, 64, 127]
+        assert spec["dropout"] == 0 and spec["batchnorm"] is False
+    with pytest.raises(ContractError, match="one of"):
+        ae_architecture(8)
+
+
+def test_monitor_is_only_last_20_current_train_dates() -> None:
+    dates = [date(2025, 1, 2) + timedelta(days=i) for i in range(100)]
+    fit, monitor = monitor_date_split(dates)
+    assert fit == tuple(dates[:80]) and monitor == tuple(dates[80:])
+    assert max(fit) < min(monitor)
+
+
+def test_earliest_best_epoch_and_patience() -> None:
+    losses = [1.0, 0.8, 0.7, 0.7, 0.700001, 0.700002, 0.700003, 0.700004, 0.700005, 0.700006, 0.700007, 0.700008, 0.700009, 0.1]
+    assert earliest_best_epoch(losses, patience=10) == 3
+
+
+def test_weighted_reconstruction_objective() -> None:
+    raw = np.array([[0.0, 0.0], [2.0, 2.0]])
+    reconstructed = np.zeros_like(raw)
+    assert weighted_reconstruction_loss(raw, reconstructed, np.array([3.0, 1.0])) == pytest.approx(1.0)
+
+
+def test_k_selected_only_by_downstream_rankic_and_seed_predictions_averaged() -> None:
+    selected = select_downstream_dimension({5: [0.01, 0.02], 10: [0.03, 0.04], 20: [0.03, 0.04], 40: [0.0, 0.0]})
+    assert selected == 10
+    predictions = {seed: np.array([index, index + 1.0]) for index, seed in enumerate(AE_SEEDS)}
+    np.testing.assert_allclose(ensemble_stock_predictions(predictions), [1.0, 2.0])
+    with pytest.raises(ContractError, match="all three"):
+        ensemble_stock_predictions({AE_SEEDS[0]: np.zeros(2)})

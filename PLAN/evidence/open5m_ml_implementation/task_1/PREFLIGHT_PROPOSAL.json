@@ -1,0 +1,23 @@
+{
+  "accepted_date_count": 354,
+  "bridge_date_count": 2,
+  "bridge_final_label_values_opened": false,
+  "development_date_count": 292,
+  "development_rows": 837908,
+  "factor_manifest_logical_hash": "1c887a87009ed8205b18a577a46cacaecad165ba1849296d9d138a851243a3c6",
+  "final_date_count": 60,
+  "formal_study_result_sha256": "cd8b909eb074cbd83ba22fcffacee2b53419e3d9ec90377a0f093392e6fa9285",
+  "interval_contract_sha256": "8d9896c298984342be8df3a4116fab0e9cb142b8addd929d300f5e757f743a2f",
+  "label_manifest_logical_hashes": {
+    "bridge": "6148060a1bf0eb0eeaeb44adddd5880d494383d54140fdd58a069dbb3e945d35",
+    "development": "268fe10f11ce7d9e8e3c47e2e80159d3b174e83933ed2dd54e669fedcb1c2010",
+    "final": "316f31a551b04efc537303e3ff1ee193bf2a3f47e7956198262367608de90990"
+  },
+  "registry_logical_hash": "8e801248ca9fc013e2afa2c0902051bc1c038356f549e51a7a06c6e6dd2e0f01",
+  "schema_version": "intraday_ml_preflight_proposal_v1",
+  "selected_factor_count": 127,
+  "selected_factor_inventory_logical_hash": "d97ae90d7f8bf0cac9bc5f508be77612a5cdb2c69e132f91cc9bee066c9dcfdd",
+  "source_business_revision": "f2bd015f7b72fb6162d4c113b6163c25827061f2",
+  "source_run_root": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443",
+  "status": "pass"
+}

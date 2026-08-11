@@ -1,0 +1,24 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_9",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135",
+  "input_artifacts": [
+    {"role": "task_8_review", "path": "PLAN/evidence/open5m_ml_implementation/task_8/STEP_REVIEW.json", "sha256_or_logical_hash": "7bc7031b205afc361c81df44c97dc6f139519977296effca013ee0ab0cb4034c"},
+    {"role": "autoencoders", "path": "因子/algobench/src/algobench/ml/autoencoders.py", "sha256_or_logical_hash": "76b81e1eb65f1a796acc436a6b1aa75935d440bb2949c7ee40d7bf18b9de8888"},
+    {"role": "tests", "path": "因子/algobench/tests/test_intraday_ml_autoencoders.py", "sha256_or_logical_hash": "b3bd25e6829b335d176d670167d2fffe17709218dd545d4a6ea86ddd1c41f0b7"}
+  ],
+  "commands": [{"argv": ["python", "-m", "pytest", "因子/algobench/tests/test_intraday_ml_autoencoders.py", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_9/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_9/tests.md"}],
+  "acceptance_checks": [
+    {"check_id": "ae_architecture_optimizer", "status": "pass", "evidence": "tests.md and lazy builder"},
+    {"check_id": "monitor_full_refit", "status": "pass", "evidence": "last-20 split/earliest epoch and full-refit implementation"},
+    {"check_id": "downstream_k_selection", "status": "pass", "evidence": "RankIC-only selector"},
+    {"check_id": "three_seed_ensemble", "status": "pass", "evidence": "stock-level mean fixture"},
+    {"check_id": "isolated_runtime_stage_gate", "status": "pass", "evidence": "Task 1 binary resolution; execution deferred to Task 15"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:12:16Z"
+}

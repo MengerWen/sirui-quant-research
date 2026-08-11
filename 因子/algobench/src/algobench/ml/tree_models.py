@@ -1,0 +1,127 @@
+"""Sample-weight consuming nonlinear model adapters and frozen booster tables."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import importlib.util
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+from sklearn.ensemble import AdaBoostRegressor, HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.tree import DecisionTreeRegressor
+import yaml
+
+from .bootstrap import derive_seed
+from .contracts import ContractError, canonical_json_bytes
+
+
+def _finite_inputs(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    features = np.asarray(x, dtype=np.float64)
+    target = np.asarray(y, dtype=np.float64)
+    weight = np.asarray(sample_weight, dtype=np.float64)
+    if features.ndim != 2 or target.shape != (features.shape[0],) or weight.shape != target.shape or not np.isfinite(features).all() or not np.isfinite(target).all() or not np.isfinite(weight).all() or weight.sum() <= 0:
+        raise ContractError("nonlinear fit inputs must be finite, aligned, and positively weighted")
+    return features, target, weight
+
+
+def fit_regression_tree(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, max_depth: int, min_weight_fraction_leaf: float, seed32: int) -> DecisionTreeRegressor:
+    features, target, weight = _finite_inputs(x, y, sample_weight)
+    model = DecisionTreeRegressor(
+        criterion="squared_error", splitter="best", max_features=1.0,
+        min_samples_split=2, min_samples_leaf=1, min_weight_fraction_leaf=min_weight_fraction_leaf,
+        min_impurity_decrease=0.0, ccp_alpha=0.0, max_depth=max_depth, random_state=seed32,
+    )
+    model.fit(features, target, sample_weight=weight)
+    return model
+
+
+def fit_random_forest(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, max_depth: int | None, min_weight_fraction_leaf: float, max_features: str | float, seed32: int, n_estimators: int = 500) -> RandomForestRegressor:
+    features, target, weight = _finite_inputs(x, y, sample_weight)
+    model = RandomForestRegressor(
+        n_estimators=n_estimators, criterion="squared_error", bootstrap=True, max_samples=1.0,
+        oob_score=True, n_jobs=1, min_samples_split=2, min_samples_leaf=1,
+        min_weight_fraction_leaf=min_weight_fraction_leaf, min_impurity_decrease=0.0, ccp_alpha=0.0,
+        warm_start=False, max_depth=max_depth, max_features=max_features, random_state=seed32,
+    )
+    model.fit(features, target, sample_weight=weight)
+    return model
+
+
+def fit_adaboost(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, base_depth: int, learning_rate: float, seed32: int, n_estimators: int = 600) -> AdaBoostRegressor:
+    features, target, weight = _finite_inputs(x, y, sample_weight)
+    base = DecisionTreeRegressor(max_depth=base_depth, min_weight_fraction_leaf=0.001, max_features=1.0, random_state=seed32)
+    model = AdaBoostRegressor(estimator=base, n_estimators=n_estimators, learning_rate=learning_rate, loss="linear", random_state=seed32)
+    model.fit(features, target, sample_weight=weight)
+    return model
+
+
+def staged_predictions(model: AdaBoostRegressor, x: np.ndarray, checkpoints: Sequence[int] = (100, 300, 600)) -> dict[int, np.ndarray]:
+    wanted = set(checkpoints)
+    output: dict[int, np.ndarray] = {}
+    for iteration, prediction in enumerate(model.staged_predict(x), start=1):
+        if iteration in wanted:
+            output[iteration] = np.asarray(prediction, dtype=np.float64).copy()
+    if set(output) != wanted:
+        raise ContractError("AdaBoost fit did not reach all frozen checkpoints")
+    return output
+
+
+def fit_hist_gbrt_checkpoints(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, config: Mapping[str, Any], seed32: int, checkpoints: Sequence[int] = (100, 300, 600, 1000)) -> tuple[HistGradientBoostingRegressor, dict[int, np.ndarray]]:
+    features, target, weight = _finite_inputs(x, y, sample_weight)
+    model = HistGradientBoostingRegressor(
+        loss="squared_error", max_features=1.0, max_bins=255, early_stopping=False, warm_start=True,
+        max_depth=config["max_depth"], max_leaf_nodes=config["max_leaf_nodes"], min_samples_leaf=config["min_samples_leaf"],
+        learning_rate=config["learning_rate"], l2_regularization=config["l2_regularization"], random_state=seed32,
+    )
+    predictions: dict[int, np.ndarray] = {}
+    for checkpoint in checkpoints:
+        model.set_params(max_iter=checkpoint)
+        model.fit(features, target, sample_weight=weight)
+        predictions[checkpoint] = model.predict(features).copy()
+    return model, predictions
+
+
+def load_frozen_family_table(config_path: Path, family_slug: str) -> dict[str, Any]:
+    payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    matches = [item for item in payload["families"] if item["family_slug"] == family_slug]
+    if len(matches) != 1:
+        raise ContractError(f"frozen family table missing or duplicated: {family_slug}")
+    return matches[0]
+
+
+def render_lightgbm_config(base: Mapping[str, Any], *, seed: int) -> dict[str, Any]:
+    required = {"id", "num_leaves", "max_depth", "min_data_in_leaf", "feature_fraction", "bagging_fraction", "learning_rate", "lambda_l1", "lambda_l2"}
+    if set(base) != required:
+        raise ContractError("LightGBM base row schema drift")
+    output = {key: base[key] for key in required - {"id"}}
+    output.update({
+        "boosting_type": "gbdt", "objective": "regression_l2", "metric": "None", "device_type": "cpu",
+        "deterministic": True, "force_col_wise": True, "force_row_wise": False, "num_threads": 1,
+        "max_bin": 255, "bagging_freq": 1 if base["bagging_fraction"] < 1 else 0,
+        "feature_pre_filter": False, "boost_from_average": True, "verbosity": -1,
+    })
+    for namespace, field in (("model", "seed"), ("data", "data_random_seed"), ("feature", "feature_fraction_seed"), ("bagging", "bagging_seed"), ("drop", "drop_seed")):
+        output[field] = derive_seed(f"lightgbm_{namespace}", fold="runtime", candidate=str(base["id"]), replicate=seed, master_seed=seed).seed32
+    return output
+
+
+def render_xgboost_config(base: Mapping[str, Any], *, seed: int, base_score: float) -> dict[str, Any]:
+    required = {"id", "max_depth", "min_child_weight", "subsample", "colsample_bytree", "eta", "reg_lambda"}
+    if set(base) != required or not np.isfinite(base_score):
+        raise ContractError("XGBoost base row schema drift or invalid base score")
+    output = {key: base[key] for key in required - {"id"}}
+    output.update({
+        "booster": "gbtree", "objective": "reg:squarederror", "eval_metric": "rmse", "tree_method": "hist",
+        "device": "cpu", "max_bin": 256, "nthread": 1, "grow_policy": "depthwise", "sampling_method": "uniform",
+        "gamma": 0.0, "max_delta_step": 0.0, "reg_alpha": 0.0, "seed_per_iteration": False,
+        "verbosity": 0, "base_score": float(base_score),
+        "seed": derive_seed("xgboost_model", fold="runtime", candidate=str(base["id"]), replicate=seed, master_seed=seed).seed32,
+    })
+    return output
+
+
+def require_booster_dependencies() -> None:
+    missing = [name for name in ("lightgbm", "xgboost") if importlib.util.find_spec(name) is None]
+    if missing:
+        raise ContractError(f"nonlinear batch dependency preflight failed: missing {missing}")

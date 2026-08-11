@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from algobench.ml.attribution import benjamini_yekutieli, development_sign, require_attribution_coverage, shared_hash_sample
+from algobench.ml.contracts import ContractError
+from algobench.ml.portfolio import (
+    continuous_rank_weights,
+    cross_day_weight_churn,
+    decile_returns,
+    fractional_decile_weights,
+    gross_signal_return,
+    intraday_round_trip_gross_turnover,
+    require_approved_combination,
+)
+
+
+def test_only_four_frozen_combinations_are_allowed() -> None:
+    for value in ("pcr_ridge", "weighted_pls", "ae_ridge", "raw_plus_ae_ridge"):
+        require_approved_combination(value)
+    with pytest.raises(ContractError, match="unapproved"):
+        require_approved_combination("pca_x_xgboost")
+
+
+def test_fractional_deciles_preserve_ties_and_exact_mass() -> None:
+    scores = np.repeat(np.arange(5.0), 4)
+    weights = fractional_decile_weights(scores)
+    np.testing.assert_allclose(weights.sum(axis=0), np.ones(10))
+    for score in np.unique(scores):
+        block = weights[scores == score]
+        np.testing.assert_allclose(block, np.tile(block[0], (block.shape[0], 1)))
+    result = decile_returns(scores, np.linspace(-0.1, 0.1, 20))
+    assert result["gross1_q10_minus_q1"] == pytest.approx(0.5 * result["raw_q10_minus_q1"])
+    assert result["raw_spread_round_trip_turnover"] == 4.0
+
+
+def test_continuous_ex_ante_weights_and_missing_labels_do_not_renormalize() -> None:
+    weights = continuous_rank_weights([0, 0, 1, 2, 3])
+    assert weights[0] == weights[1]
+    assert weights.sum() == pytest.approx(0.0)
+    assert np.abs(weights).sum() == pytest.approx(1.0)
+    result = gross_signal_return(weights, [0.1, np.nan, 0.2, 0.0, -0.1])
+    assert result["unobserved_absolute_weight"] == abs(weights[1])
+    assert result["cost_status"] == "not_evaluated_costs_deferred"
+    assert intraday_round_trip_gross_turnover(weights) == pytest.approx(2.0)
+
+
+def test_cross_day_churn_uses_union() -> None:
+    assert cross_day_weight_churn({"a": 0.5, "b": -0.5}, {"b": -0.2, "c": 0.2}) == pytest.approx(0.5)
+
+
+def test_shared_hash_sample_and_all_attribution_keys() -> None:
+    keys = [("2025-01-02", f"c{i:03d}") for i in range(100)]
+    first = shared_hash_sample(keys, salt="attribution-v1", sample_size=32)
+    second = shared_hash_sample(keys, salt="attribution-v1", sample_size=32)
+    np.testing.assert_array_equal(first, second)
+    features = [f"f{i}" for i in range(127)]
+    payload = {feature: float(i) for i, feature in enumerate(features)}
+    require_attribution_coverage(features, native=payload, permutation=payload, shap=payload, lofo=payload)
+    with pytest.raises(ContractError, match="LOFO|lofo"):
+        require_attribution_coverage(features, native=payload, permutation=payload, shap=payload, lofo={})
+
+
+def test_formal_by_127_and_frozen_development_sign() -> None:
+    p_values = {f"f{i:03d}": (i + 1) / 1000 for i in range(127)}
+    result = benjamini_yekutieli(p_values)
+    assert result["method"] == "Benjamini-Yekutieli" and result["bh_sensitivity_only"] is True
+    assert development_sign(0.0) == 1 and development_sign(-0.01) == -1
+    with pytest.raises(ContractError, match="127"):
+        benjamini_yekutieli({"f": 0.01})

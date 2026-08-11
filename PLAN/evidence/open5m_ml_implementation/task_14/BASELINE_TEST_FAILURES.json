@@ -1,0 +1,14 @@
+{
+  "schema_version": "intraday_ml_baseline_failures_v1",
+  "command": ["python", "-m", "pytest", "因子/algobench/tests", "-q"],
+  "summary": {"passed": 1282, "skipped": 28, "failed": 2, "seconds": 366.01},
+  "failures": [
+    "test_intraday_panel_recovery.py::test_label_resume_contract_binds_363_legacy_dates_to_current_patch",
+    "test_intraday_panel_recovery.py::test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint"
+  ],
+  "scope_status": "pre_existing_unmodified_identity_mismatch",
+  "required_blob": "31a46d2c182af788207d0f7595e9a4d17d905756",
+  "actual_head_blob": "0bcb854408d85df35ae501f26bd905f5f0da01be",
+  "modified_by_task": false,
+  "resolution": "preserved; PLAN forbids changing unrelated historical label/resume semantics"
+}
