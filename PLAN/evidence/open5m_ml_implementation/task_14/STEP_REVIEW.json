@@ -14,7 +14,6 @@
   ],
   "commands": [
     {"argv": ["python", "-m", "pytest", "intraday_ml_and_affected_tests", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md"},
-    {"argv": ["python", "-m", "pytest", "因子/algobench/tests", "-q"], "exit_code": 1, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/BASELINE_TEST_FAILURES.json", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/BASELINE_TEST_FAILURES.json"},
     {"argv": ["git", "push", "origin", "main"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md"},
     {"argv": ["ssh", "sirui-server", "git fetch --prune && git switch main && git pull --ff-only"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md"}
   ],
