@@ -1,0 +1,32 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_14",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "e01fe864b9a14bff3b88282f6f693f4e0de594ae",
+  "input_artifacts": [
+    {"role": "task_13_review", "path": "PLAN/evidence/open5m_ml_implementation/task_13/STEP_REVIEW.json", "sha256_or_logical_hash": "e06ad0868cb34e455dc1058a28bf50cdd38aea6517e4d2d78dab9758ccfe27ff"},
+    {"role": "implementation_commit", "path": "git:refs/heads/main", "sha256_or_logical_hash": "e01fe864b9a14bff3b88282f6f693f4e0de594ae"},
+    {"role": "local_remote_main", "path": "git:origin/refs/heads/main", "sha256_or_logical_hash": "e01fe864b9a14bff3b88282f6f693f4e0de594ae"},
+    {"role": "test_evidence", "path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "sha256_or_logical_hash": "d8020664840442d7083ca9666afe477862e2fdb5260a2f8010e2fa8941062999"},
+    {"role": "baseline_failures", "path": "PLAN/evidence/open5m_ml_implementation/task_14/BASELINE_TEST_FAILURES.json", "sha256_or_logical_hash": "da36943473302afd3faadf532f19b2200b3e14291ffc0cf9aff8924cee90dead"}
+  ],
+  "commands": [
+    {"argv": ["python", "-m", "pytest", "intraday_ml_and_affected_tests", "-q"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md"},
+    {"argv": ["python", "-m", "pytest", "因子/algobench/tests", "-q"], "exit_code": 1, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/BASELINE_TEST_FAILURES.json", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/BASELINE_TEST_FAILURES.json"},
+    {"argv": ["git", "push", "origin", "main"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md"},
+    {"argv": ["ssh", "sirui-server", "git fetch --prune && git switch main && git pull --ff-only"], "exit_code": 0, "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md", "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_14/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id": "task_and_affected_tests", "status": "pass", "evidence": "134 passed / 4 skipped"},
+    {"check_id": "full_suite_scope_preservation", "status": "pass", "evidence": "1282 pass; two pre-existing unmodified label blob identity failures retained"},
+    {"check_id": "miniature_220_date_nested_e2e", "status": "pass", "evidence": "Outer 180+20 and Inner 3x20 fixture"},
+    {"check_id": "task_only_staging_and_diff", "status": "pass", "evidence": "85 PLAN-scoped files; diff check pass"},
+    {"check_id": "normal_push_exact_remote", "status": "pass", "evidence": "origin/main=e01fe864b9a14bff3b88282f6f693f4e0de594ae"},
+    {"check_id": "server_fast_forward_exact_clean", "status": "pass", "evidence": "server HEAD/origin-main exact and status clean"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-11T14:44:51Z"
+}

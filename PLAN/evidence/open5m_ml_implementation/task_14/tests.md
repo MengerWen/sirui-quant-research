@@ -23,3 +23,12 @@
 - Initial local HEAD and `origin/main`: `5c3e41ab5e2b2694fdadab01c6a1c8f09b73a135`
 - Initial worktree: clean
 - No worktree/reset/clean/stash was used.
+
+## Commit, push, and exact deployment
+
+- Implementation commit: `e01fe864b9a14bff3b88282f6f693f4e0de594ae`.
+- Normal non-force push to `origin/main`: success.
+- Local `git ls-remote origin refs/heads/main`: exact implementation commit.
+- Server HTTPS origin lacked credentials. Existing dedicated `~/.ssh/id_ed25519_git` authenticated to GitHub when explicitly selected; the server checkout's origin/core.sshCommand was changed to that normal Git transport (no file copy, bundle, reset, or force).
+- Server `fetch --prune`, `switch main`, `pull --ff-only origin main`: success.
+- Server HEAD/origin-main: `e01fe864b9a14bff3b88282f6f693f4e0de594ae`; checkout clean.
