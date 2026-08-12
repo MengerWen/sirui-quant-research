@@ -82,9 +82,9 @@ def _basis_means_exact(
     offset = 0
     for width in design.block_widths:
         block_slice = slice(offset, offset + width)
-        # The frozen implementation averaged each standalone C-contiguous
-        # block.  Preserve that layout so reuse does not change a sum bit.
-        block = np.array(design.raw_design[:, block_slice], copy=True, order="C")
+        # SplineTransformer returns each standalone basis Fortran-contiguous.
+        # Preserve that layout so NumPy takes the same weighted-reduction path.
+        block = np.array(design.raw_design[:, block_slice], copy=True, order="F")
         means.append(np.average(block, axis=0, weights=weight))
         slices.append(block_slice)
         offset += width
@@ -98,7 +98,7 @@ def _centered_design_exact(
 ) -> np.ndarray:
     centered = np.empty_like(design.raw_design)
     for basis_mean, block_slice in zip(basis_means, block_slices, strict=True):
-        block = np.array(design.raw_design[:, block_slice], copy=True, order="C")
+        block = np.array(design.raw_design[:, block_slice], copy=True, order="F")
         block -= basis_mean
         centered[:, block_slice] = block
     return centered
