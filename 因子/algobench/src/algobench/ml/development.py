@@ -1377,20 +1377,23 @@ def run_predictive_batch(
         item["fold_id"]: index
         for index, item in enumerate(fold_document["outer_folds"])
     }
-    predictions = pd.concat([item["predictions"] for item in shards], ignore_index=True)
+    prediction_shards = [item["predictions"] for item in shards if not item["predictions"].empty]
+    predictions = pd.concat(prediction_shards, ignore_index=True)
     predictions["__fold_order"] = predictions["fold_id"].map(fold_order)
     predictions["__family_order"] = predictions["pipeline_id"].map(family_order)
     predictions = predictions.sort_values(
         ["__fold_order", "__family_order", "date", "code"], kind="stable",
     ).drop(columns=["__fold_order", "__family_order"]).reset_index(drop=True)
-    daily = pd.concat([item["daily"] for item in shards], ignore_index=True)
+    daily_shards = [item["daily"] for item in shards if not item["daily"].empty]
+    daily = pd.concat(daily_shards, ignore_index=True) if daily_shards else pd.DataFrame()
     if not daily.empty:
         daily["__fold_order"] = daily["fold_id"].map(fold_order)
         daily["__family_order"] = daily["family"].map(family_order)
         daily = daily.sort_values(
             ["__fold_order", "__family_order", "date"], kind="stable",
         ).drop(columns=["__fold_order", "__family_order"]).reset_index(drop=True)
-    seed = pd.concat([item["seed"] for item in shards], ignore_index=True)
+    seed_shards = [item["seed"] for item in shards if not item["seed"].empty]
+    seed = pd.concat(seed_shards, ignore_index=True) if seed_shards else pd.DataFrame()
     if not seed.empty:
         seed["__fold_order"] = seed["fold_id"].map(fold_order)
         seed["__family_order"] = seed["family"].map(family_order)

@@ -58,7 +58,10 @@ def _execute(
     function: Callable[..., Any], args: tuple[Any, ...], kwargs: Mapping[str, Any],
     pid_marker: str,
 ) -> tuple[int, Any]:
-    Path(pid_marker).write_text(str(os.getpid()), encoding="ascii")
+    marker = Path(pid_marker)
+    temporary = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
+    temporary.write_text(str(os.getpid()), encoding="ascii")
+    os.replace(temporary, marker)
     return os.getpid(), function(*args, **kwargs)
 
 
