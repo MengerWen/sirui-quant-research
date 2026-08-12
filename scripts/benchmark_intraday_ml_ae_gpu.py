@@ -125,8 +125,9 @@ def worker(args: argparse.Namespace) -> int:
         row_dates = np.array(archive["row_dates"], copy=True)
         weight = np.array(archive["weight"], dtype=np.float32, copy=True)
     if args.device == "cuda:0":
+        torch.cuda.set_device(torch.device(args.device))
         torch.cuda.empty_cache()
-        torch.cuda.reset_peak_memory_stats(0)
+        torch.cuda.reset_peak_memory_stats()
     samples: list[tuple[int, int]] = []
     stop = threading.Event()
     sampler = None
@@ -165,7 +166,7 @@ def worker(args: argparse.Namespace) -> int:
         "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
         "torch_version": torch.__version__, "compiled_cuda": torch.version.cuda,
         "driver_version": torch.cuda.driver_version() if hasattr(torch.cuda, "driver_version") else None,
-        "peak_cuda_allocated_bytes": torch.cuda.max_memory_allocated(0) if args.device == "cuda:0" else 0,
+        "peak_cuda_allocated_bytes": torch.cuda.max_memory_allocated() if args.device == "cuda:0" else 0,
         "gpu_utilization_samples": len(samples),
         "gpu_utilization_mean_percent": (
             sum(item[0] for item in samples) / len(samples) if samples else None
