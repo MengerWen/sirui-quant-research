@@ -57,13 +57,18 @@ def _materialize_tasks(subset_root: Path, output_root: Path) -> Path:
     return manifest_path
 
 
-def _task_paths(manifest_path: Path, families: set[str], minimum_tasks: int) -> list[Path]:
+def _task_paths(
+    manifest_path: Path, families: set[str], minimum_tasks: int,
+    context_contains: str | None,
+) -> list[Path]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     selected: list[Path] = []
     for item in manifest["tasks"]:
         path = Path(item["path"])
         task = json.loads(path.read_text(encoding="utf-8"))
-        if task["family"] in families:
+        if task["family"] in families and (
+            context_contains is None or context_contains in str(task["context_id"])
+        ):
             selected.append(path)
     if not selected:
         raise RuntimeError("scheduler canary family selection is empty")
@@ -112,6 +117,7 @@ def main() -> int:
     parser.add_argument("--workers", nargs="+", type=int, required=True)
     parser.add_argument("--minimum-tasks", type=int, default=24)
     parser.add_argument("--task-memory-gib", type=float, default=2.0)
+    parser.add_argument("--context-contains")
     parser.add_argument("--inject-one-recoverable-failure", action="store_true")
     args = parser.parse_args()
     if any(value not in {1, 2, 4, 8, 12} for value in args.workers):
@@ -120,7 +126,9 @@ def main() -> int:
         args.task_manifest if args.task_manifest is not None
         else _materialize_tasks(args.subset_root, args.output_root)
     )
-    task_paths = _task_paths(manifest_path, set(args.families), args.minimum_tasks)
+    task_paths = _task_paths(
+        manifest_path, set(args.families), args.minimum_tasks, args.context_contains,
+    )
     from algobench.ml.contracts import load_contract_bundle
     from algobench.ml.resource_scheduler import ResourceRequest, ResourceScheduler, ScheduledTask
 
@@ -170,6 +178,7 @@ def main() -> int:
         "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "task_manifest_path": str(manifest_path.resolve()),
         "task_manifest_sha256": _sha256(manifest_path), "families": args.families,
+        "context_contains": args.context_contains,
         "deliberate_replication_for_saturation": len(task_paths), "grid": grids,
         "all_parallel_results_match_serial": all(bool(item["matches_serial"]) for item in grids),
         "selected_workers_fastest_within_5_percent_lowest_resources": int(selected["workers"]),
