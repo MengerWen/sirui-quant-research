@@ -825,7 +825,7 @@ def _generic_inner_selection(
     ae_device: str,
     task_callback: TaskCallback | None = None,
     fit_context_prefix: str | None = None,
-) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
+) -> tuple[PredictiveCandidate | None, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     context_prefix = fit_context_prefix or outer_fold_id
     failures: list[dict[str, Any]] = []
@@ -862,6 +862,17 @@ def _generic_inner_selection(
                         "error_type": type(exc).__name__, "error": str(exc),
                     })
     aligned = {key: value for key, value in broad.items() if key not in failed and value}
+    if not aligned:
+        return None, {
+            "family": family,
+            "status": "unavailable_all_candidates_failed",
+            "broad_observed_best": None,
+            "promoted_candidate_ids": [],
+            "selected_candidate_id": None,
+            "final_observed_best": None,
+            "final_acceptance_set": [],
+            "selection_indices_sha256": None,
+        }, failures
     if len({len(value) for value in aligned.values()}) != 1:
         raise ContractError(f"{family} broad candidate RankIC is not aligned")
     order = [item.candidate_id for item in family_candidates if item.candidate_id in aligned]
@@ -915,11 +926,23 @@ def _generic_inner_selection(
     else:
         final_daily = {item.candidate_id: aligned[item.candidate_id] for item in promoted}
     final_order = [item.candidate_id for item in promoted if item.candidate_id in final_daily]
+    if not final_order:
+        return None, {
+            "family": family,
+            "status": "unavailable_all_promoted_candidates_failed",
+            "broad_observed_best": broad_selector["observed_best"],
+            "promoted_candidate_ids": [item.candidate_id for item in promoted],
+            "selected_candidate_id": None,
+            "final_observed_best": None,
+            "final_acceptance_set": [],
+            "selection_indices_sha256": None,
+        }, failures
     selector = paired_one_se(final_daily, final_order)
     chosen_id = selector["acceptance_set"][0]
     chosen = next(item for item in promoted if item.candidate_id == chosen_id)
     record = {
-        "family": family, "broad_observed_best": broad_selector["observed_best"],
+        "family": family, "status": "selected",
+        "broad_observed_best": broad_selector["observed_best"],
         "promoted_candidate_ids": [item.candidate_id for item in promoted],
         "selected_candidate_id": chosen_id, "final_observed_best": selector["observed_best"],
         "final_acceptance_set": list(selector["acceptance_set"]),
@@ -1017,26 +1040,35 @@ def _run_predictive_batch_serial(
                 ae_device=ae_device, task_callback=task_callback,
                 fit_context_prefix=f"outer_selection:{outer['fold_id']}",
             )
-            selected[family] = chosen
             selections.append({"outer_fold_id": outer["fold_id"], **record})
             failures.extend(selection_failures)
+            if chosen is not None:
+                selected[family] = chosen
         for family, candidate in selected.items():
             seeds = MODEL_SEEDS if family in STOCHASTIC_FAMILIES else MODEL_SEEDS[:1]
             score_maps = []
-            for seed in seeds:
-                predictor = _fit_generic(
-                    dataset, outer["train_dates"], candidate, candidate_table, seed,
-                    fit_context_id=f"outer_refit:{outer['fold_id']}",
-                    ae_representation_cache=ae_representation_cache,
-                    pca_representation_cache=pca_representation_cache,
-                    pspline_design_cache=pspline_design_cache,
-                    sparse_precompute_cache=sparse_precompute_cache,
-                    pspline_gram_row_block_size=pspline_gram_row_block_size,
-                    ae_device=ae_device,
-                    task_callback=task_callback,
-                )
-                _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
-                score_maps.append(score_map)
+            try:
+                for seed in seeds:
+                    predictor = _fit_generic(
+                        dataset, outer["train_dates"], candidate, candidate_table, seed,
+                        fit_context_id=f"outer_refit:{outer['fold_id']}",
+                        ae_representation_cache=ae_representation_cache,
+                        pca_representation_cache=pca_representation_cache,
+                        pspline_design_cache=pspline_design_cache,
+                        sparse_precompute_cache=sparse_precompute_cache,
+                        pspline_gram_row_block_size=pspline_gram_row_block_size,
+                        ae_device=ae_device,
+                        task_callback=task_callback,
+                    )
+                    _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
+                    score_maps.append(score_map)
+            except Exception as exc:
+                failures.append({
+                    "stage": "outer_refit", "outer_fold_id": outer["fold_id"],
+                    "candidate_id": candidate.candidate_id,
+                    "error_type": type(exc).__name__, "error": str(exc),
+                })
+                continue
             ensemble = _ensemble_seed_scores(score_maps)
             for value, score in ensemble.items():
                 day = dataset.day(value)
@@ -1126,6 +1158,9 @@ def _run_predictive_batch_serial(
                 task_callback=task_callback,
             )
             failures.extend(exact_failures)
+            if chosen is None:
+                exact_records.append(record)
+                continue
             exact_records.append({
                 **record,
                 "candidate": {
@@ -1301,7 +1336,12 @@ def run_predictive_batch(
         for index, item in enumerate(fold_document["outer_folds"])
     }
     prediction_shards = [item["predictions"] for item in shards if not item["predictions"].empty]
-    predictions = pd.concat(prediction_shards, ignore_index=True)
+    predictions = pd.concat(prediction_shards, ignore_index=True) if prediction_shards else pd.DataFrame(columns=[
+        "date", "code", "fold_id", "pipeline_id", "model_id", "representation_id",
+        "preprocessing_mode", "candidate_id", "seed_ensemble_id", "continuous_score",
+        "alpha_feature_valid_count", "prediction_valid", "business_revision",
+        "data_manifest_hash", "design_freeze_hash_nullable",
+    ])
     predictions["__fold_order"] = predictions["fold_id"].map(fold_order)
     predictions["__family_order"] = predictions["pipeline_id"].map(family_order)
     predictions = predictions.sort_values(

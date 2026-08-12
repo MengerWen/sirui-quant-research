@@ -10,7 +10,7 @@ import pandas as pd
 from algobench.ml import development
 from algobench.ml.development import DevelopmentDay, RawLinearCandidate, run_raw_linear
 from algobench.ml.linear_models import LinearFit
-from algobench.ml.contracts import load_contract_bundle
+from algobench.ml.contracts import ContractError, load_contract_bundle
 from algobench.ml.model_adapters import PredictiveCandidate, render_predictive_candidates
 
 
@@ -177,3 +177,34 @@ def test_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monke
     old_ensemble = development._ensemble_seed_scores(old_maps)
     cached_ensemble = development._ensemble_seed_scores(cached_maps)
     assert all(np.array_equal(old_ensemble[key], cached_ensemble[key]) for key in validation_dates)
+
+
+def test_all_failed_family_is_retained_without_crashing_selection(monkeypatch) -> None:
+    candidates = [
+        PredictiveCandidate(
+            candidate_id="ada_failed", family="adaboost", base_id="A01", half_life=120,
+            hyperparameters={}, checkpoint=600, order=0,
+        )
+    ]
+
+    def failed_fit(*_args, **_kwargs):
+        raise ContractError("AdaBoost model did not reach the requested frozen checkpoint")
+
+    monkeypatch.setattr(development, "_fit_generic_groups", failed_fit)
+    chosen, record, failures = development._generic_inner_selection(
+        object(), ({"fold_id": "inner_01", "train_dates": (), "validation_dates": ()},),
+        candidates, {}, outer_fold_id="outer_01", ae_representation_cache={},
+        pca_representation_cache={}, pspline_design_cache={}, sparse_precompute_cache={},
+        pspline_gram_row_block_size=50_000, ae_device="cpu",
+    )
+
+    assert chosen is None
+    assert record == {
+        "family": "adaboost", "status": "unavailable_all_candidates_failed",
+        "broad_observed_best": None, "promoted_candidate_ids": [],
+        "selected_candidate_id": None, "final_observed_best": None,
+        "final_acceptance_set": [], "selection_indices_sha256": None,
+    }
+    assert len(failures) == 1
+    assert failures[0]["candidate_id"] == "ada_failed"
+    assert failures[0]["error_type"] == "ContractError"
