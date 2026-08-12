@@ -137,7 +137,7 @@ def worker(args: argparse.Namespace) -> int:
     wall_start, cpu_start = time.perf_counter(), time.process_time()
     model, metadata = fit_autoencoder(
         x, row_dates.tolist(), weight, latent_dimension=args.latent_dimension,
-        seed=args.seed, device=args.device,
+        seed=args.seed, device=args.device, batch_size=args.batch_size,
     )
     wall_seconds = time.perf_counter() - wall_start
     cpu_seconds = time.process_time() - cpu_start
@@ -158,6 +158,7 @@ def worker(args: argparse.Namespace) -> int:
     payload = {
         "schema_version": "intraday_ml_ae_backend_worker_v1", "device": args.device,
         "rows": int(x.shape[0]), "latent_dimension": args.latent_dimension, "seed": args.seed,
+        "batch_size": args.batch_size,
         "wall_seconds": wall_seconds, "cpu_seconds": cpu_seconds,
         "peak_rss_kib": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),
         "state_sha256": state.hexdigest(),
@@ -189,6 +190,7 @@ def run_comparison(args: argparse.Namespace) -> int:
             sys.executable, str(Path(__file__).resolve()), "worker", "--input", str(args.input),
             "--output", str(output), "--device", device,
             "--latent-dimension", str(args.latent_dimension), "--seed", str(args.seed),
+            "--batch-size", str(args.batch_size),
         ]
         result = subprocess.run(command, check=False)
         if result.returncode != 0:
@@ -239,11 +241,13 @@ def main() -> int:
     work.add_argument("--device", choices=("cpu", "cuda:0"), required=True)
     work.add_argument("--latent-dimension", type=int, default=20)
     work.add_argument("--seed", type=int, default=20260804)
+    work.add_argument("--batch-size", type=int, default=8192)
     run = subparsers.add_parser("run")
     run.add_argument("--input", type=Path, required=True)
     run.add_argument("--output-root", type=Path, required=True)
     run.add_argument("--latent-dimension", type=int, default=20)
     run.add_argument("--seed", type=int, default=20260804)
+    run.add_argument("--batch-size", type=int, default=8192)
     args = parser.parse_args()
     if args.command == "build":
         return build_subset(args)

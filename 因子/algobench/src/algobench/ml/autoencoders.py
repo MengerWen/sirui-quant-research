@@ -177,11 +177,12 @@ def fit_autoencoder(
     latent_dimension: int,
     seed: int,
     device: str = "cpu",
+    batch_size: int = AEContract.batch_size,
 ) -> tuple[Any, dict[str, Any]]:
     """Select an epoch on the train-tail monitor, then refit all train rows from scratch."""
     return _fit_autoencoder_impl(
         x, row_dates, sample_weight, latent_dimension=latent_dimension, seed=seed,
-        monitor_early_stopping=True, device=device,
+        monitor_early_stopping=True, device=device, batch_size=batch_size,
     )
 
 
@@ -194,12 +195,15 @@ def _fit_autoencoder_impl(
     seed: int,
     monitor_early_stopping: bool,
     device: str = "cpu",
+    batch_size: int = AEContract.batch_size,
 ) -> tuple[Any, dict[str, Any]]:
     """Implementation seam retaining the full-monitor reference for equivalence tests."""
     require_torch()
     import torch
     from torch.utils.data import DataLoader, TensorDataset
     target_device = _configure_torch_backend(device, seed=seed)
+    if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size <= 0:
+        raise ContractError("AE batch size must be a positive integer")
 
     features = np.asarray(x, dtype=np.float32)
     weights = np.asarray(sample_weight, dtype=np.float32)
@@ -230,7 +234,7 @@ def _fit_autoencoder_impl(
             model.train()
             if cuda_dataset is None:
                 batches = DataLoader(
-                    dataset, batch_size=8192, shuffle=True, generator=generator,
+                    dataset, batch_size=batch_size, shuffle=True, generator=generator,
                     num_workers=0, drop_last=False,
                 )
             else:
@@ -240,7 +244,7 @@ def _fit_autoencoder_impl(
                         cuda_dataset[0].index_select(0, indices.to(target_device)),
                         cuda_dataset[1].index_select(0, indices.to(target_device)),
                     )
-                    for indices in order.split(8192)
+                    for indices in order.split(batch_size)
                 )
             for batch_x, batch_weight in batches:
                 if cuda_dataset is None:
@@ -293,7 +297,7 @@ def _fit_autoencoder_impl(
         full.train()
         if cuda_dataset is None:
             batches = DataLoader(
-                dataset, batch_size=8192, shuffle=True, generator=generator,
+                dataset, batch_size=batch_size, shuffle=True, generator=generator,
                 num_workers=0, drop_last=False,
             )
         else:
@@ -303,7 +307,7 @@ def _fit_autoencoder_impl(
                     cuda_dataset[0].index_select(0, indices.to(target_device)),
                     cuda_dataset[1].index_select(0, indices.to(target_device)),
                 )
-                for indices in order.split(8192)
+                for indices in order.split(batch_size)
             )
         for batch_x, batch_weight in batches:
             if cuda_dataset is None:
@@ -314,7 +318,7 @@ def _fit_autoencoder_impl(
             row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
             loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
             loss.backward(); torch.nn.utils.clip_grad_norm_(full.parameters(), 5.0); optimizer.step()
-    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
+    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
 
 
 def conditional_ae_architecture(latent_dimension: int) -> dict[str, Any]:
