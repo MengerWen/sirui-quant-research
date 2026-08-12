@@ -40,6 +40,7 @@ def _compute_worker(task_path: str, output_path: str) -> dict[str, Any]:
     import benchmark_intraday_ml_compute as compute
 
     output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
     code = compute.worker(argparse.Namespace(task=Path(task_path), output=output))
     if code != 0:
         raise RuntimeError(f"compute canary worker returned {code}")
@@ -54,6 +55,7 @@ def _gpu_worker(input_path: str, output_path: str) -> dict[str, Any]:
     import benchmark_intraday_ml_ae_gpu as ae
 
     output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
     code = ae.worker(argparse.Namespace(
         input=Path(input_path), output=output, device="cuda:0",
         latent_dimension=20, seed=20260804, batch_size=8192,
