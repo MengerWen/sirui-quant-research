@@ -124,7 +124,11 @@ def _chunked_gram_rhs(
     rhs = np.zeros(width, dtype=np.float64)
     for start in range(0, design.raw_design.shape[0], row_block_size):
         stop = min(start + row_block_size, design.raw_design.shape[0])
-        chunk = np.array(design.raw_design[start:stop], copy=True, order="C")
+        # Preserve the frozen full-design column-major layout inside every
+        # row block.  For the weakly penalized systems, switching the block to
+        # row-major selects a materially different BLAS accumulation kernel
+        # and amplifies rounding through an ill-conditioned solve.
+        chunk = np.array(design.raw_design[start:stop], copy=True, order="F")
         for basis_mean, block_slice in zip(basis_means, block_slices, strict=True):
             chunk[:, block_slice] -= basis_mean
         chunk_weight = weight[start:stop]
