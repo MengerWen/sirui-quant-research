@@ -176,6 +176,8 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     assert "--clearenv" in text
     for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
         assert variable in text
+    for variable, value in (("PYTHONHASHSEED", "0"), ("TZ", "UTC"), ("LC_ALL", "C.UTF-8")):
+        assert variable in text and value in text
     assert "--ro-bind \\\n    /srv/sirui-venv \\\n    /app/runtime/venv" in text
     assert "RUNTIME_VENV=/srv/sirui-venv" in text
     assert 'SHARED_ENV_LOCK="$RUNTIME_VENV/.project-environment-install.lock"' in text
