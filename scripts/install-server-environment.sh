@@ -49,10 +49,12 @@ unset PIP_EXTRA_INDEX_URL
 export PIP_INDEX_URL="${INDEX_URL}"
 export PIP_CONFIG_FILE="${SIRUI_VENV}/pip.conf"
 export PIP_DISABLE_PIP_VERSION_CHECK=1
+export PIP_NO_CACHE_DIR=1
 "${PYTHON}" -m pip config --site set global.index-url "${INDEX_URL}"
 
 "${PYTHON}" -m pip install \
   --index-url "${INDEX_URL}" \
+  --no-cache-dir \
   --only-binary=:all: \
   --timeout 120 \
   --retries 3 \
