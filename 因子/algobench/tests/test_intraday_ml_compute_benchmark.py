@@ -67,6 +67,14 @@ def test_fixed_task_inventory_covers_two_contexts_and_every_family() -> None:
                 if task["context_id"] == context and task["family"] == family
             ]
             assert [task["representative_number"] for task in tasks] == [1, 2, 3]
+    assert all(
+        task["frozen_base_row"]["min_data_in_leaf"] == 500
+        for task in first if task["family"] == "lightgbm"
+    )
+    assert all(
+        task["frozen_base_row"]["base_depth"] == 2
+        for task in first if task["family"] == "adaboost"
+    )
 
 
 def test_immutable_json_writer_refuses_overwrite(tmp_path: Path) -> None:

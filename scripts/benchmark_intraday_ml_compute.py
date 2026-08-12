@@ -247,7 +247,26 @@ def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping
     for context in subset_manifest["contexts"]:
         for family in PREDICTIVE_FAMILIES:
             groups = grouped[family]
-            for representative_number, group_index in enumerate(_representative_indices(len(groups)), start=1):
+            eligible_group_indices = list(range(len(groups)))
+            if family == "lightgbm":
+                eligible_group_indices = [
+                    index for index, group in enumerate(groups)
+                    if next(
+                        item for item in table_by_family[family]["base_configs"]
+                        if item["id"] == group[0].base_id
+                    )["min_data_in_leaf"] == 500
+                ]
+            elif family == "adaboost":
+                eligible_group_indices = [
+                    index for index, group in enumerate(groups)
+                    if next(
+                        item for item in table_by_family[family]["base_configs"]
+                        if item["id"] == group[0].base_id
+                    )["base_depth"] == 2
+                ]
+            selected_positions = _representative_indices(len(eligible_group_indices))
+            for representative_number, position in enumerate(selected_positions, start=1):
+                group_index = eligible_group_indices[position]
                 group = groups[group_index]
                 base_id = group[0].base_id
                 base_row = next(item for item in table_by_family[family]["base_configs"] if item["id"] == base_id)
@@ -444,6 +463,11 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "subset_manifest_path": str(subset_manifest_path.resolve()),
         "subset_manifest_sha256": _sha256(subset_manifest_path),
         "representative_policy": "ordered_computation_group_quantiles_20_40_60_percent",
+        "representative_eligibility_policy": {
+            "lightgbm": "min_data_in_leaf_500_for_fixed_quick_subset",
+            "adaboost": "base_depth_2_to_avoid_weak_learner_early_termination_on_quick_subset",
+            "other_families": "all_frozen_computation_groups",
+        },
         "contexts": 2,
         "representatives_per_family": 3,
         "families": list(PREDICTIVE_FAMILIES),
