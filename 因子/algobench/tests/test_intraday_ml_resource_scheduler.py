@@ -2,10 +2,19 @@ from __future__ import annotations
 
 from pathlib import Path
 import os
+import json
+
+import pandas as pd
 
 from algobench.ml.contracts import load_contract_bundle
-from algobench.ml.resource_scheduler import ResourceRequest, ResourceScheduler, ScheduledTask
-from algobench.ml.development import _predictive_family_cohorts, _predictive_resource_request
+from algobench.ml.resource_scheduler import (
+    ResourceRequest, ResourceScheduler, ScheduledResult, ScheduledTask,
+)
+from algobench.ml.development import (
+    PREDICTIVE_BATCH_FAMILIES, _predictive_family_cohorts, _predictive_resource_request,
+    run_predictive_batch,
+)
+from algobench.ml.model_adapters import PredictiveCandidate
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -32,6 +41,92 @@ def test_production_cohorts_preserve_ae_reuse_and_resource_classes() -> None:
     assert _predictive_resource_request(("ae_ridge", "raw_plus_ae_ridge")) == (1, 8 * 1024**3, 1)
     assert _predictive_resource_request(("pspline_gam",)) == (1, 16 * 1024**3, 0)
     assert len(_predictive_family_cohorts("nonlinear")) == 7
+
+
+def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    import algobench.ml.development as development
+    import algobench.ml.resource_scheduler as scheduler_module
+
+    folds = {"outer_folds": [{"fold_id": "outer_02"}, {"fold_id": "outer_01"}]}
+    fold_path = tmp_path / "folds.json"
+    fold_path.write_text(json.dumps(folds), encoding="utf-8")
+    manifest = {
+        "feature_inventory_logical_hash": "f" * 64,
+        "development_dates": [f"2025-01-{day:02d}" for day in range(1, 21)],
+    }
+    manifest_path = tmp_path / "dataset.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    families = PREDICTIVE_BATCH_FAMILIES["nonlinear"]
+    rendered = tuple(
+        PredictiveCandidate(f"candidate-{family}", family, "base", 40, {}, None, index)
+        for index, family in enumerate(families)
+    )
+    monkeypatch.setattr(development, "render_predictive_candidates", lambda *args, **kwargs: rendered)
+
+    def fake_cohort(*args):
+        batch, output_root, cohort = args[0], Path(args[6]), args[10]
+        family = cohort[0]
+        prefix = batch.upper()
+        prediction_path = output_root / f"predictions/{prefix}_OUTER_OOF.parquet"
+        daily_path = output_root / f"evaluation/{prefix}_DAILY_RANKIC.parquet"
+        seed_path = output_root / f"evaluation/{prefix}_SEED_DIAGNOSTICS.parquet"
+        prediction_path.parent.mkdir(parents=True, exist_ok=True)
+        daily_path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [{
+            "date": "2025-01-01", "code": "000001", "fold_id": fold["fold_id"],
+            "pipeline_id": family, "model_id": family, "continuous_score": float(index),
+        } for index, fold in enumerate(folds["outer_folds"])]
+        pd.DataFrame(rows).to_parquet(prediction_path, index=False)
+        pd.DataFrame([{**row, "family": family, "daily_rankic": 0.1} for row in rows]).to_parquet(daily_path, index=False)
+        pd.DataFrame([{**row, "family": family, "seed_count": 1} for row in rows]).to_parquet(seed_path, index=False)
+        selections = [{"outer_fold_id": fold["fold_id"], "family": family} for fold in folds["outer_folds"]]
+        (output_root / f"{prefix}_INNER_SELECTIONS.json").write_text(
+            json.dumps({"selections": selections}), encoding="utf-8",
+        )
+        (output_root / f"{prefix}_FINAL_CONFIG_SELECTIONS.json").write_text(
+            json.dumps({"selections": [{"family": family}]}), encoding="utf-8",
+        )
+        (output_root / f"{prefix}_FAILURES.json").write_text(
+            json.dumps({"failures": []}), encoding="utf-8",
+        )
+        return {"predictions_path": str(prediction_path.resolve())}
+
+    monkeypatch.setattr(development, "_run_predictive_cohort", fake_cohort)
+
+    class FakeScheduler:
+        def __init__(self, contract):
+            self.events = []
+
+        def run(self, tasks, *, event_callback=None):
+            output = []
+            for task in tasks:
+                if event_callback:
+                    event_callback("start", task, {"pid": os.getpid()})
+                value = task.function(*task.args, **dict(task.kwargs or {}))
+                output.append(ScheduledResult(task.task_id, task.family, value, 1, 0.0))
+                if event_callback:
+                    event_callback("complete", task, {"pid": os.getpid(), "attempts": 1})
+            return tuple(output)
+
+        def contract_record(self):
+            return {"backend": "process", "tested": True}
+
+    monkeypatch.setattr(scheduler_module, "ResourceScheduler", FakeScheduler)
+    progress = []
+    result = run_predictive_batch(
+        "nonlinear", manifest_path, fold_path, {}, feature_root=tmp_path,
+        label_root=tmp_path, output_root=tmp_path / "output", business_revision="revision",
+        numerical_contract={}, runtime_compute=_contract()["runtime_compute"],
+        task_callback=lambda event, unit: progress.append((event, dict(unit))),
+    )
+    merged = pd.read_parquet(result["predictions_path"])
+    expected = [(fold["fold_id"], family) for fold in folds["outer_folds"] for family in families]
+    assert list(zip(merged["fold_id"], merged["pipeline_id"], strict=True)) == expected
+    assert [event for event, _ in progress].count("start") == len(families)
+    assert [event for event, _ in progress].count("finish") == len(families)
+    assert result["resource_scheduler"] == {"backend": "process", "tested": True}
 
 
 def test_three_token_scheduler_preserves_input_order_and_exact_task_identity() -> None:
