@@ -1,0 +1,74 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_reuse_ae_early_stop_2_2",
+  "run_id": "server_ae_early_stop_v1",
+  "reviewer": "codex",
+  "revision": "199a8037e62ad5307608ec1b73bc56d7eb44a10e",
+  "input_artifacts": [
+    {
+      "role": "ae_implementation",
+      "path": "因子/algobench/src/algobench/ml/autoencoders.py",
+      "sha256_or_logical_hash": "10a9adc882d066d297a614983c087e5a3060a43c8a5dfea953b451dfffaaf17f"
+    },
+    {
+      "role": "exact_equivalence_tests",
+      "path": "因子/algobench/tests/test_intraday_ml_ae_compute_reuse.py",
+      "sha256_or_logical_hash": "572b0a2524236f6ac0504eafa72fcb94d0cde1868f20050ad2c3457397184078"
+    },
+    {
+      "role": "server_performance_record",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/ae_early_stop_2_2/PERFORMANCE.json",
+      "sha256_or_logical_hash": "b3ff525b3a1ae7e5fdde35f73a4d51ca55ba2f3efe8eb8cff823f069b5e2200c"
+    },
+    {
+      "role": "server_test_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/ae_early_stop_2_2/tests.md",
+      "sha256_or_logical_hash": "8be6437ec1c0212c40e1d3ef3d0dca3111cf23f2ca7a62d19a625af08537cdf3"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-m", "pytest", "-q", "因子/algobench/tests/test_intraday_ml_ae_compute_reuse.py", "因子/algobench/tests/test_intraday_ml_protocol_core.py"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_early_stop_2_2/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_early_stop_2_2/tests.md"
+    },
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-", "ae_monitor_early_stop_performance_v1"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_early_stop_2_2/PERFORMANCE.json",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_early_stop_2_2/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "monitor_state_machine_exact",
+      "status": "pass",
+      "evidence": "optimized losses equal the first selected_epoch+patience entries of the prior full monitor bit for bit"
+    },
+    {
+      "check_id": "selected_epoch_exact",
+      "status": "pass",
+      "evidence": "both paths select epoch 1 in the deterministic plateau case"
+    },
+    {
+      "check_id": "final_model_logical_hash_exact",
+      "status": "pass",
+      "evidence": "both final state dictionaries hash to b310cc230895444ef7cd6618c737372b5927b5d3d8615fc0abf6400a4c1657c1 and every tensor is torch.equal"
+    },
+    {
+      "check_id": "monitor_work_eliminated",
+      "status": "pass",
+      "evidence": "monitor training stops at 11 rather than 100 epochs; measured plateau-case speedup is 27.78914291900643x"
+    },
+    {
+      "check_id": "frozen_refit_and_research_boundary",
+      "status": "pass",
+      "evidence": "full refit remains rebuilt from the frozen seed for the unchanged selected epoch count; no study or formal research run was created"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T11:25:35Z"
+}
