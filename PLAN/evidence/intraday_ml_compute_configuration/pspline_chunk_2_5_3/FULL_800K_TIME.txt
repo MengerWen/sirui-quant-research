@@ -1,0 +1,23 @@
+	Command being timed: "/home/wenjie/hdd-store/.venvs/sirui/bin/python scripts/benchmark_intraday_ml_pspline_chunk.py --source-root /home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443 --output /home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/pspline_2_5_3/FULL_800K.json --rows 800000 --row-block-size 50000"
+	User time (seconds): 79.47
+	System time (seconds): 5.98
+	Percent of CPU this job got: 14%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 9:41.35
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 10913476
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 995
+	Minor (reclaiming a frame) page faults: 1051295
+	Voluntary context switches: 167449
+	Involuntary context switches: 357
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 13
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
