@@ -60,6 +60,24 @@ def test_rf_oob_diagnostic_deferral_is_bitwise_prediction_equivalent() -> None:
     )
 
 
+def test_rf_tree_parallelism_preserves_tree_identity_and_prediction_tolerance() -> None:
+    x, y, weight = data()
+    kwargs = {
+        "max_depth": 6, "min_weight_fraction_leaf": 0.003,
+        "max_features": "sqrt", "seed32": 7, "n_estimators": 20,
+        "compute_oob_diagnostic": False,
+    }
+    serial = fit_random_forest(x, y, weight, n_jobs=1, **kwargs)
+    parallel = fit_random_forest(x, y, weight, n_jobs=4, **kwargs)
+    assert all(
+        np.array_equal(left.tree_.feature, right.tree_.feature)
+        and np.array_equal(left.tree_.threshold, right.tree_.threshold)
+        and np.array_equal(left.tree_.value, right.tree_.value)
+        for left, right in zip(serial.estimators_, parallel.estimators_, strict=True)
+    )
+    assert np.allclose(serial.predict(x), parallel.predict(x), atol=1.0e-15, rtol=0.0)
+
+
 def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
     x, y, weight = data()
     model = fit_adaboost(x, y, weight, base_depth=1, learning_rate=0.1, seed32=8, n_estimators=20)
