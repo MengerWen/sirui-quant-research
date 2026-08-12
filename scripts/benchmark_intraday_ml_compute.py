@@ -366,6 +366,214 @@ def worker(args: argparse.Namespace) -> int:
     return 0
 
 
+def optimized_context_worker(args: argparse.Namespace) -> int:
+    """Run one fixed context with the production reuse caches kept resident."""
+
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    import numpy as np
+    from algobench.ml.contracts import ContractError, logical_hash
+    from algobench.ml.model_adapters import PredictiveCandidate, fit_checkpoint_group
+    from algobench.ml.weights import date_balanced_decay_weights
+
+    payload = json.loads(args.tasks.read_text(encoding="utf-8"))
+    tasks = payload["tasks"]
+    if not tasks or len({item["context_id"] for item in tasks}) != 1:
+        raise RuntimeError("optimized worker requires exactly one nonempty context")
+    context_path = Path(tasks[0]["context_npz_path"])
+    if _sha256(context_path) != tasks[0]["context_npz_sha256"]:
+        raise RuntimeError("benchmark context NPZ hash differs")
+    with np.load(context_path, allow_pickle=False) as arrays:
+        x = np.asarray(arrays["x"], dtype=np.float64)
+        y = np.asarray(arrays["y"], dtype=np.float64)
+        row_dates_text = np.asarray(arrays["row_dates"], dtype="U10")
+    row_dates = tuple(date.fromisoformat(item) for item in row_dates_text.tolist())
+    prediction_x = x[: min(256, len(x))]
+    mask = np.ones(len(row_dates), dtype=bool)
+    weight_cache: dict[int, np.ndarray] = {}
+    ae_cache: dict[Any, Any] = {}
+    pca_cache: dict[Any, Any] = {}
+    pspline_cache: dict[Any, Any] = {}
+    sparse_cache: dict[Any, Any] = {}
+    results: list[dict[str, Any]] = []
+    profile_path = args.output.with_suffix(".prof")
+    profiler = cProfile.Profile()
+    profiler.enable()
+    context_wall_start = time.perf_counter()
+    context_cpu_start = time.process_time()
+    for task in tasks:
+        candidates = tuple(PredictiveCandidate(
+            item["candidate_id"], item["family"], item["base_id"], int(item["half_life"]),
+            item["hyperparameters"], item["checkpoint"], int(item["order"]),
+        ) for item in task["candidates"])
+        half_life = int(candidates[0].half_life)
+        if half_life not in weight_cache:
+            weight_cache[half_life] = date_balanced_decay_weights(
+                row_dates, mask, half_life=half_life,
+            ).values
+        wall_start = time.perf_counter()
+        cpu_start = time.process_time()
+        contract_failure = None
+        prediction_hashes: dict[str, str] = {}
+        try:
+            fitted = fit_checkpoint_group(
+                candidates, x, y, weight_cache[half_life], row_dates=row_dates,
+                seed=int(task["seed"]), frozen_base_row=task["frozen_base_row"],
+                fit_context_id=str(task["context_id"]),
+                ae_representation_cache=ae_cache,
+                pca_representation_cache=pca_cache,
+                pspline_design_cache=pspline_cache,
+                sparse_precompute_cache=sparse_cache,
+                pspline_gram_row_block_size=50_000,
+            )
+            prediction_hashes = {
+                candidate.candidate_id: _array_sha256(
+                    fitted[candidate.candidate_id].predict(prediction_x)
+                ) for candidate in candidates
+            }
+        except ContractError as exc:
+            contract_failure = {"error_type": type(exc).__name__, "error": str(exc)}
+        result_hash = logical_hash(
+            contract_failure if contract_failure is not None else prediction_hashes
+        )
+        results.append({
+            "task_id": task["task_id"],
+            "input_logical_sha256": task["input_logical_sha256"],
+            "family": task["family"],
+            "context_id": task["context_id"],
+            "representative_number": task["representative_number"],
+            "candidate_ids": [item.candidate_id for item in candidates],
+            "status": "contract_failure" if contract_failure is not None else "complete",
+            "contract_failure": contract_failure,
+            "wall_seconds": time.perf_counter() - wall_start,
+            "cpu_seconds": time.process_time() - cpu_start,
+            "prediction_hashes": prediction_hashes,
+            "result_logical_sha256": result_hash,
+        })
+    context_cpu_seconds = time.process_time() - context_cpu_start
+    context_wall_seconds = time.perf_counter() - context_wall_start
+    profiler.disable()
+    profiler.dump_stats(profile_path)
+    _write_new_json(args.output, {
+        "schema_version": "intraday_ml_optimized_context_result_v1",
+        "study_id": None,
+        "context_id": tasks[0]["context_id"],
+        "context_wall_seconds": context_wall_seconds,
+        "context_cpu_seconds": context_cpu_seconds,
+        "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
+        "cache_cardinality": {
+            "weights": len(weight_cache), "autoencoder": len(ae_cache),
+            "pca": len(pca_cache), "pspline": len(pspline_cache),
+            "sparse": len(sparse_cache),
+        },
+        "thread_environment": {name: os.environ.get(name) for name in THREAD_ENVIRONMENT},
+        "profile_path": str(profile_path),
+        "profile_sha256": _sha256(profile_path),
+        "results": results,
+    })
+    return 0
+
+
+def _run_optimized_context(task_path: Path, output_path: Path, timeout: int) -> dict[str, Any]:
+    completed = subprocess.run(
+        [
+            sys.executable, str(Path(__file__).resolve()), "optimized-context-worker",
+            "--tasks", str(task_path), "--output", str(output_path),
+        ],
+        cwd=ROOT, text=True, capture_output=True, timeout=timeout,
+        env={**os.environ, "PYTHONPATH": str(PACKAGE_SRC)},
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"optimized context failed: {task_path} exit={completed.returncode}\n"
+            f"stdout={completed.stdout}\nstderr={completed.stderr}"
+        )
+    return json.loads(output_path.read_text(encoding="utf-8"))
+
+
+def run_optimized_benchmark(args: argparse.Namespace) -> int:
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    from algobench.ml.contracts import load_contract_bundle, logical_hash
+
+    output_root = args.output_root.resolve()
+    if output_root.exists() and any(output_root.iterdir()):
+        raise RuntimeError(f"immutable optimized benchmark root is not empty: {output_root}")
+    output_root.mkdir(parents=True, exist_ok=True)
+    subset_manifest_path = args.subset_root / "BENCHMARK_SUBSET_MANIFEST.json"
+    subset_manifest = json.loads(subset_manifest_path.read_text(encoding="utf-8"))
+    bundle = load_contract_bundle(CONFIG_ROOT)
+    tasks, group_counts = _task_inventory(subset_manifest, bundle.candidates)
+    by_context: dict[str, list[dict[str, Any]]] = {}
+    for task in tasks:
+        by_context.setdefault(str(task["context_id"]), []).append(task)
+    work: list[tuple[Path, Path]] = []
+    for index, (context_id, context_tasks) in enumerate(by_context.items(), start=1):
+        task_path = output_root / f"context_{index:02d}_tasks.json"
+        result_path = output_root / f"context_{index:02d}_result.json"
+        _write_new_json(task_path, {
+            "context_id": context_id, "tasks": context_tasks,
+            "logical_sha256": logical_hash(context_tasks),
+        })
+        work.append((task_path, result_path))
+    started = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=len(work)) as executor:
+        context_results = list(executor.map(
+            lambda item: _run_optimized_context(item[0], item[1], args.context_timeout),
+            work,
+        ))
+    wall_seconds = time.perf_counter() - started
+    results = [item for context in context_results for item in context["results"]]
+    baseline = json.loads(args.baseline_results.read_text(encoding="utf-8"))["results"]
+    baseline_by_task = {item["task_id"]: item for item in baseline}
+    comparisons = []
+    for result in results:
+        prior = baseline_by_task[result["task_id"]]
+        comparisons.append({
+            "task_id": result["task_id"],
+            "family": result["family"],
+            "same_input_logical_sha256": (
+                result["input_logical_sha256"] == prior["input_logical_sha256"]
+            ),
+            "same_result_logical_sha256": (
+                result["result_logical_sha256"] == prior["result_logical_sha256"]
+            ),
+            "expected_numerical_revision": result["family"] == "pspline_gam",
+        })
+    payload = {
+        "schema_version": "intraday_ml_optimized_benchmark_v1",
+        "study_id": None,
+        "revision": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+        ).strip(),
+        "subset_manifest_sha256": _sha256(subset_manifest_path),
+        "baseline_results_path": str(args.baseline_results.resolve()),
+        "baseline_results_sha256": _sha256(args.baseline_results),
+        "benchmark_wall_seconds": wall_seconds,
+        "context_workers": len(work),
+        "task_count": len(results),
+        "predictive_checkpoint_group_counts": group_counts,
+        "context_results": context_results,
+        "result_comparisons": comparisons,
+        "all_inputs_equal": all(item["same_input_logical_sha256"] for item in comparisons),
+        "all_non_pspline_results_equal": all(
+            item["same_result_logical_sha256"]
+            for item in comparisons if not item["expected_numerical_revision"]
+        ),
+        "restricted_label_roles_opened": [],
+        "formal_dataset_builder_invoked": False,
+    }
+    payload["logical_sha256"] = logical_hash(payload)
+    _write_new_json(output_root / "OPTIMIZED_BENCHMARK.json", payload)
+    print(json.dumps({
+        "output_root": str(output_root), "benchmark_wall_seconds": wall_seconds,
+        "task_count": len(results),
+        "all_inputs_equal": payload["all_inputs_equal"],
+        "all_non_pspline_results_equal": payload["all_non_pspline_results_equal"],
+    }, sort_keys=True))
+    return 0
+
+
 def _hardware_baseline() -> dict[str, Any]:
     import numpy as np
 
@@ -589,6 +797,14 @@ def parse_args() -> argparse.Namespace:
     worker_parser = subparsers.add_parser("worker")
     worker_parser.add_argument("--task", type=Path, required=True)
     worker_parser.add_argument("--output", type=Path, required=True)
+    optimized = subparsers.add_parser("run-optimized")
+    optimized.add_argument("--subset-root", type=Path, required=True)
+    optimized.add_argument("--output-root", type=Path, required=True)
+    optimized.add_argument("--baseline-results", type=Path, required=True)
+    optimized.add_argument("--context-timeout", type=int, default=600)
+    optimized_worker = subparsers.add_parser("optimized-context-worker")
+    optimized_worker.add_argument("--tasks", type=Path, required=True)
+    optimized_worker.add_argument("--output", type=Path, required=True)
     return parser.parse_args()
 
 
@@ -598,6 +814,10 @@ def main() -> int:
         return build_subset(args)
     if args.command == "run":
         return run_benchmark(args)
+    if args.command == "run-optimized":
+        return run_optimized_benchmark(args)
+    if args.command == "optimized-context-worker":
+        return optimized_context_worker(args)
     return worker(args)
 
 
