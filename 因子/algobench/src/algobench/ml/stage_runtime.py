@@ -158,6 +158,8 @@ def configure_runtime_compute(
         torch.use_deterministic_algorithms(True)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
+        torch.backends.mkldnn.enabled = True
+        torch.set_float32_matmul_precision("highest")
         if torch.get_num_threads() != int(normalized["torch_num_threads"]):
             torch.set_num_threads(int(normalized["torch_num_threads"]))
         if torch.get_num_interop_threads() != int(normalized["torch_num_interop_threads"]):
@@ -179,6 +181,8 @@ def configure_runtime_compute(
                 torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
             ),
             "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
+            "mkldnn_enabled": torch.backends.mkldnn.enabled,
+            "float32_matmul_precision": torch.get_float32_matmul_precision(),
         }
         if stage in {"autoencoder", "final_prediction"}:
             if not torch.cuda.is_available():

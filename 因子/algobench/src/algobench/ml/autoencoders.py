@@ -63,6 +63,8 @@ def _configure_torch_backend(device: str, *, seed: int) -> Any:
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
+    torch.backends.mkldnn.enabled = True
+    torch.set_float32_matmul_precision("highest")
     torch.manual_seed(seed)
     if device.startswith("cuda"):
         torch.cuda.manual_seed_all(seed)

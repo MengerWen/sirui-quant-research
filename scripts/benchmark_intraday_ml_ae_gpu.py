@@ -139,6 +139,8 @@ def worker(args: argparse.Namespace) -> int:
         x, row_dates.tolist(), weight, latent_dimension=args.latent_dimension,
         seed=args.seed, device=args.device, batch_size=args.batch_size,
     )
+    if args.device == "cuda:0":
+        torch.cuda.synchronize()
     wall_seconds = time.perf_counter() - wall_start
     cpu_seconds = time.process_time() - cpu_start
     stop.set()
