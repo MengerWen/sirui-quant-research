@@ -51,7 +51,7 @@ def main() -> int:
         for half_life in (120, 60, 40, 20)
     }
     cases = [
-        {"case": f"floor_H{half_life}", "half_life": half_life, "n_jobs": 1, "oob": False}
+        {"case": f"floor_H{half_life}", "half_life": half_life, "n_jobs": 12, "oob": False}
         for half_life in (120, 60, 40, 20)
     ] + [
         {"case": "oob_reference_H120", "half_life": 120, "n_jobs": 1, "oob": True},
@@ -80,7 +80,7 @@ def main() -> int:
             "cpu_seconds": time.process_time() - cpu_start,
             "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
             "prediction_sha256": _array_hash(prediction),
-            "max_abs_prediction_delta_from_H120_single_thread": delta,
+            "max_abs_prediction_delta_from_H120_reference": delta,
             "tree_structure_sha256": hashlib.sha256(b"".join(
                 tree.tree_.feature.astype("<i8", copy=False).tobytes()
                 + tree.tree_.threshold.astype("<f8", copy=False).tobytes()
