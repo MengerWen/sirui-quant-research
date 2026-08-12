@@ -126,6 +126,35 @@ def test_process_shared_weight_cache_computes_each_fold_half_life_once(
     assert len(list((tmp_path / "weights").glob("*.npy"))) == 1
 
 
+def test_process_shared_fit_array_cache_assembles_once_and_loads_exact_memmaps(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    dates = ("2025-01-02", "2025-01-03")
+    arrays = (
+        np.arange(24, dtype=np.float64).reshape(6, 4),
+        np.linspace(-1.0, 1.0, 6),
+        np.asarray([date(2025, 1, 2)] * 3 + [date(2025, 1, 3)] * 3, dtype=object),
+    )
+    calls = 0
+
+    def assemble(self, values):
+        nonlocal calls
+        calls += 1
+        return arrays
+
+    monkeypatch.setattr(DevelopmentDataset, "_assemble_fit_arrays", assemble)
+    outputs = []
+    for _ in range(2):
+        dataset = DevelopmentDataset(
+            {"feature_ids": [f"f{i}" for i in range(4)]}, tmp_path, tmp_path,
+            shared_fit_cache_root=tmp_path / "fit_arrays",
+        )
+        outputs.append(dataset.fit_data(dates, 40)[:3])
+    assert calls == 1
+    for left, right in zip(outputs[0], outputs[1], strict=True):
+        assert np.array_equal(left, right)
+
+
 def _cached_dataset() -> tuple[DevelopmentDataset, tuple[str, ...]]:
     values = tuple((date(2025, 1, 2) + timedelta(days=index)).isoformat() for index in range(4))
     dataset = DevelopmentDataset(

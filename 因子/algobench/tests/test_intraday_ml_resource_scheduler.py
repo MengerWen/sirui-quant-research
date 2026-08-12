@@ -67,6 +67,7 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
 
     def fake_cohort(*args):
         batch, output_root, cohort = args[0], Path(args[6]), args[10]
+        outer_ids, include_final = args[13], args[14]
         family = cohort[0]
         prefix = batch.upper()
         prediction_path = output_root / f"predictions/{prefix}_OUTER_OOF.parquet"
@@ -74,19 +75,24 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
         seed_path = output_root / f"evaluation/{prefix}_SEED_DIAGNOSTICS.parquet"
         prediction_path.parent.mkdir(parents=True, exist_ok=True)
         daily_path.parent.mkdir(parents=True, exist_ok=True)
+        selected_folds = [fold for fold in folds["outer_folds"] if fold["fold_id"] in outer_ids]
         rows = [{
             "date": "2025-01-01", "code": "000001", "fold_id": fold["fold_id"],
             "pipeline_id": family, "model_id": family, "continuous_score": float(index),
-        } for index, fold in enumerate(folds["outer_folds"])]
-        pd.DataFrame(rows).to_parquet(prediction_path, index=False)
-        pd.DataFrame([{**row, "family": family, "daily_rankic": 0.1} for row in rows]).to_parquet(daily_path, index=False)
-        pd.DataFrame([{**row, "family": family, "seed_count": 1} for row in rows]).to_parquet(seed_path, index=False)
-        selections = [{"outer_fold_id": fold["fold_id"], "family": family} for fold in folds["outer_folds"]]
+        } for index, fold in enumerate(selected_folds)]
+        if not rows:
+            rows = pd.DataFrame(columns=["date", "code", "fold_id", "pipeline_id", "model_id", "continuous_score"])
+        else:
+            rows = pd.DataFrame(rows)
+        rows.to_parquet(prediction_path, index=False)
+        rows.assign(family=family, daily_rankic=0.1).to_parquet(daily_path, index=False)
+        rows.assign(family=family, seed_count=1).to_parquet(seed_path, index=False)
+        selections = [{"outer_fold_id": fold["fold_id"], "family": family} for fold in selected_folds]
         (output_root / f"{prefix}_INNER_SELECTIONS.json").write_text(
             json.dumps({"selections": selections}), encoding="utf-8",
         )
         (output_root / f"{prefix}_FINAL_CONFIG_SELECTIONS.json").write_text(
-            json.dumps({"selections": [{"family": family}]}), encoding="utf-8",
+            json.dumps({"selections": ([{"family": family}] if include_final else [])}), encoding="utf-8",
         )
         (output_root / f"{prefix}_FAILURES.json").write_text(
             json.dumps({"failures": []}), encoding="utf-8",
@@ -124,8 +130,8 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
     merged = pd.read_parquet(result["predictions_path"])
     expected = [(fold["fold_id"], family) for fold in folds["outer_folds"] for family in families]
     assert list(zip(merged["fold_id"], merged["pipeline_id"], strict=True)) == expected
-    assert [event for event, _ in progress].count("start") == len(families)
-    assert [event for event, _ in progress].count("finish") == len(families)
+    assert [event for event, _ in progress].count("start") == len(families) * 3
+    assert [event for event, _ in progress].count("finish") == len(families) * 3
     assert result["resource_scheduler"] == {"backend": "process", "tested": True}
 
 
