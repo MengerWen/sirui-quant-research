@@ -21,7 +21,7 @@ from algobench.ml.contracts import (
 
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIGS = REPO / "鍥犲瓙/algobench/configs"
+CONFIGS = REPO / "因子/algobench/configs"
 REGISTRY = REPO / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
 
 
@@ -34,7 +34,7 @@ def test_bundle_is_typed_and_stable() -> None:
     assert first.numerical["numerical_contract"]["pspline_chunked_gram"] == {
         "activation": "required",
         "row_block_size": 50_000,
-        "linear_system_relative_jitter": 1.0e-8,
+        "linear_system_relative_jitter": 1.0e-10,
         "prediction_compare": {"atol": 1.0e-10, "rtol": 1.0e-8},
         "coefficient_compare": {"atol": 1.0e-8, "rtol": 1.0e-7},
         "edf_compare": {"atol": 1.0e-8, "rtol": 1.0e-8},

@@ -10,7 +10,7 @@ from sklearn.preprocessing import SplineTransformer
 from .contracts import ContractError
 
 
-PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER = 1.0e-8
+PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER = 1.0e-10
 
 
 @dataclass(frozen=True)
