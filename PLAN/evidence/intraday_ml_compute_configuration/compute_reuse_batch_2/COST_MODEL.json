@@ -1,0 +1,82 @@
+{
+  "baseline_cost_model_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/COST_MODEL.json",
+  "baseline_cost_model_sha256": "4a7034b48e6361190c150f5764ecfb45ec8ef8d0e35e9247bae41368e0a93f43",
+  "computation_inventory": {
+    "candidate_group_dispatch_note": "Each distinct candidate group still requires its estimator/head result; the reuse work removes repeated upstream kernels and must not be reported as eliminating candidate identities.",
+    "candidate_group_dispatches_after": 20748,
+    "candidate_group_dispatches_before": 20748,
+    "reusable_kernel_executions_after": {
+      "autoencoder_trainings": 336,
+      "fit_array_assemblies": 21,
+      "pca_decompositions": 84,
+      "pspline_design_constructions": 63,
+      "sparse_shared_precomputations": 588,
+      "weight_vector_constructions": 84
+    },
+    "reusable_kernel_executions_before": {
+      "autoencoder_trainings": 6048,
+      "fit_array_assemblies": 20748,
+      "pca_decompositions": 3780,
+      "pspline_design_constructions": 1008,
+      "sparse_shared_precomputations": 3024,
+      "weight_vector_constructions": 20748
+    },
+    "reusable_kernel_reduction_fraction": 0.9787556904400607,
+    "reusable_kernel_total_after": 1176,
+    "reusable_kernel_total_before": 55356
+  },
+  "fixed_smoke": {
+    "all_inputs_equal": true,
+    "all_non_pspline_results_equal": true,
+    "baseline_wall_seconds": 285.1904470999725,
+    "context_peak_rss_bytes": [
+      999415808,
+      983703552
+    ],
+    "expected_pspline_numerical_revision_tasks": 6,
+    "optimized_wall_seconds": 210.80672074155882,
+    "task_count": 78,
+    "wall_improvement_fraction": 0.2608212410857462,
+    "wall_ratio": 0.7391787589142538
+  },
+  "formal_research_run_started": false,
+  "logical_sha256": "a963e25b948e30a5023b0c410f5df225ed23f4b3cc864af88a763d52703811d9",
+  "measurement_host": "sirui-server",
+  "measurement_venv": "/usr/bin/python3.14",
+  "metrics": {
+    "A_redundancy_ratio": {
+      "scope": "the six input-hashed reusable kernels after cache activation",
+      "status": "pass",
+      "threshold": 1.05,
+      "value": 1.0
+    },
+    "B_overhead_share": {
+      "reason": "context profiles exist; model-math versus orchestration frames are classified in the next optimization round",
+      "status": "pending_profile_classification",
+      "threshold": 0.15,
+      "value": null
+    },
+    "C_hardware_efficiency": {
+      "gpu_ae_status": "pending_gpu_canary",
+      "pspline_gram_gflops": 64.42001738335384,
+      "pspline_ratio": 0.6000228600712446,
+      "pspline_status": "pass",
+      "pspline_threshold": 0.4,
+      "single_core_dgemm_gflops": 107.36260511091999
+    },
+    "D_parallel_efficiency": {
+      "status": "pending_scheduler_canary",
+      "threshold_speedup_12_vs_1": 8.0,
+      "value": null
+    }
+  },
+  "optimization_decision": "continue because B, GPU-C, and D are not yet measured",
+  "optimized_benchmark_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/optimized_reuse_v1/OPTIMIZED_BENCHMARK.json",
+  "optimized_benchmark_sha256": "54115328fb05026b90f17f65d9facca39394d824e1cfd38b0f5ebd0fb87c5ad5",
+  "provisional_T_rerun_hours": 26.359930030746934,
+  "provisional_T_rerun_scope": "quick-subset relative projection for initial broad search only; full-row canary and scheduler measurements must replace it before RESOURCE_PLAN freeze",
+  "restricted_label_roles_opened": [],
+  "revision": "8b4fc3f649d8f80ed7451f6fbd3837a6c872e05e",
+  "schema_version": "intraday_ml_cost_model_v2",
+  "study_id": null
+}
