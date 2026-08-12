@@ -6,6 +6,7 @@ from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wai
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import tempfile
 import time
 from typing import Any, Callable, Mapping, Sequence
 
@@ -53,8 +54,12 @@ class ScheduledResult:
     wall_seconds: float
 
 
-def _execute(function: Callable[..., Any], args: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
-    return function(*args, **kwargs)
+def _execute(
+    function: Callable[..., Any], args: tuple[Any, ...], kwargs: Mapping[str, Any],
+    pid_marker: str,
+) -> tuple[int, Any]:
+    Path(pid_marker).write_text(str(os.getpid()), encoding="ascii")
+    return os.getpid(), function(*args, **kwargs)
 
 
 def current_cgroup_memory_bytes() -> int:
@@ -95,7 +100,10 @@ class ResourceScheduler:
             raise ContractError("only the frozen process scheduler backend is implemented")
         self.events: list[dict[str, Any]] = []
 
-    def run(self, tasks: Sequence[ScheduledTask]) -> tuple[ScheduledResult, ...]:
+    def run(
+        self, tasks: Sequence[ScheduledTask],
+        *, event_callback: Callable[[str, ScheduledTask, Mapping[str, Any]], None] | None = None,
+    ) -> tuple[ScheduledResult, ...]:
         ordered = tuple(tasks)
         if not ordered or len({item.task_id for item in ordered}) != len(ordered):
             raise ContractError("scheduler tasks must be nonempty with unique IDs")
@@ -106,11 +114,12 @@ class ResourceScheduler:
             if task.request.gpu_tokens > self.gpu_limit:
                 raise ContractError(f"task GPU request exceeds frozen plan: {task.task_id}")
         pending = list(ordered)
-        active: dict[Future[Any], tuple[ScheduledTask, int, float]] = {}
+        active: dict[Future[Any], tuple[ScheduledTask, int, float, Path]] = {}
         completed: dict[str, ScheduledResult] = {}
         cpu_used = memory_used = gpu_used = 0
         throttled = False
-        with ProcessPoolExecutor(max_workers=self.cpu_limit) as executor:
+        announced: set[str] = set()
+        with tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root, ProcessPoolExecutor(max_workers=self.cpu_limit) as executor:
             while pending or active:
                 observed_memory = self.memory_reader()
                 if observed_memory >= self.terminate_bytes:
@@ -129,7 +138,7 @@ class ResourceScheduler:
                     while index < len(pending):
                         task = pending[index]
                         request = task.request
-                        pspline_active = sum(item.family == "pspline_gam" for item, _, _ in active.values())
+                        pspline_active = sum(item.family == "pspline_gam" for item, _, _, _ in active.values())
                         pspline_allowed = task.family != "pspline_gam" or pspline_active < 2
                         if (
                             cpu_used + request.cpu_tokens <= self.cpu_limit
@@ -139,10 +148,12 @@ class ResourceScheduler:
                         ):
                             pending.pop(index)
                             attempts = 1
+                            marker = Path(marker_root) / f"{task.task_id}.pid"
                             future = executor.submit(
                                 _execute, task.function, task.args, dict(task.kwargs or {}),
+                                str(marker),
                             )
-                            active[future] = (task, attempts, time.monotonic())
+                            active[future] = (task, attempts, time.monotonic(), marker)
                             cpu_used += request.cpu_tokens
                             memory_used += request.memory_bytes
                             gpu_used += request.gpu_tokens
@@ -159,25 +170,35 @@ class ResourceScheduler:
                     if pending and not dispatched:
                         time.sleep(self.poll_seconds)
                     continue
+                if event_callback is not None:
+                    for task, _, _, marker in active.values():
+                        if task.task_id not in announced and marker.is_file():
+                            event_callback("start", task, {"pid": int(marker.read_text(encoding="ascii"))})
+                            announced.add(task.task_id)
                 done, _ = wait(active, timeout=self.poll_seconds, return_when=FIRST_COMPLETED)
                 for future in done:
-                    task, attempts, started = active.pop(future)
+                    task, attempts, started, marker = active.pop(future)
                     request = task.request
                     cpu_used -= request.cpu_tokens
                     memory_used -= request.memory_bytes
                     gpu_used -= request.gpu_tokens
                     try:
-                        value = future.result()
+                        worker_pid, value = future.result()
                     except Exception:
                         if attempts <= self.retry_limit:
+                            marker.unlink(missing_ok=True)
+                            announced.discard(task.task_id)
                             retry = executor.submit(
                                 _execute, task.function, task.args, dict(task.kwargs or {}),
+                                str(marker),
                             )
-                            active[retry] = (task, attempts + 1, time.monotonic())
+                            active[retry] = (task, attempts + 1, time.monotonic(), marker)
                             cpu_used += request.cpu_tokens
                             memory_used += request.memory_bytes
                             gpu_used += request.gpu_tokens
                             self.events.append({"event": "retry", "task_id": task.task_id, "attempt": attempts + 1})
+                            if event_callback is not None:
+                                event_callback("retry", task, {"pid": None, "attempt": attempts + 1})
                             continue
                         raise
                     completed[task.task_id] = ScheduledResult(
@@ -185,6 +206,11 @@ class ResourceScheduler:
                         time.monotonic() - started,
                     )
                     self.events.append({"event": "complete", "task_id": task.task_id, "attempts": attempts})
+                    if event_callback is not None:
+                        if task.task_id not in announced:
+                            event_callback("start", task, {"pid": worker_pid})
+                            announced.add(task.task_id)
+                        event_callback("complete", task, {"pid": worker_pid, "attempts": attempts})
         if set(completed) != {item.task_id for item in ordered}:
             raise ContractError("scheduler lost a completed task")
         return tuple(completed[item.task_id] for item in ordered)

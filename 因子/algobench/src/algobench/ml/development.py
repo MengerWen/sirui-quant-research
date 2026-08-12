@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from contextlib import contextmanager
 from datetime import date
 import json
+import os
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
@@ -218,12 +220,45 @@ class DevelopmentDay:
     alpha_feature_valid_count: np.ndarray
 
 
+@contextmanager
+def _portable_file_lock(path: Path):
+    """Serialize one immutable cache fill on both server and contract-test hosts."""
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            if path.stat().st_size == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        if os.name == "nt":
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
 class DevelopmentDataset:
-    def __init__(self, manifest: Mapping[str, Any], feature_root: Path, label_root: Path) -> None:
+    def __init__(
+        self, manifest: Mapping[str, Any], feature_root: Path, label_root: Path,
+        *, shared_weight_cache_root: Path | None = None,
+    ) -> None:
         self.manifest = manifest
         self.feature_ids = tuple(manifest["feature_ids"])
         self.feature_root = feature_root
         self.label_root = label_root
+        self.shared_weight_cache_root = shared_weight_cache_root
         self._cache: dict[str, DevelopmentDay] = {}
         self._weight_cache: dict[tuple[str, int], np.ndarray] = {}
         self._fit_array_cache: OrderedDict[
@@ -302,9 +337,27 @@ class DevelopmentDataset:
         weight_key = (fold_dates_hash, int(half_life))
         weight = self._weight_cache.get(weight_key)
         if weight is None:
-            weight = date_balanced_decay_weights(
-                row_dates, np.ones(len(row_dates), dtype=bool), half_life=half_life,
-            ).values
+            shared_path = None
+            if self.shared_weight_cache_root is not None:
+                shared_path = self.shared_weight_cache_root / f"{fold_dates_hash}_H{int(half_life)}.npy"
+            if shared_path is None:
+                weight = date_balanced_decay_weights(
+                    row_dates, np.ones(len(row_dates), dtype=bool), half_life=half_life,
+                ).values
+            else:
+                shared_path.parent.mkdir(parents=True, exist_ok=True)
+                with _portable_file_lock(shared_path.with_suffix(".lock")):
+                    if not shared_path.is_file():
+                        computed = date_balanced_decay_weights(
+                            row_dates, np.ones(len(row_dates), dtype=bool), half_life=half_life,
+                        ).values
+                        temporary = shared_path.with_name(f".{shared_path.name}.tmp-{os.getpid()}")
+                        with temporary.open("wb") as handle:
+                            np.save(handle, computed, allow_pickle=False)
+                            handle.flush()
+                            os.fsync(handle.fileno())
+                        os.replace(temporary, shared_path)
+                weight = np.load(shared_path, allow_pickle=False, mmap_mode="r")
             weight.setflags(write=False)
             self._weight_cache[weight_key] = weight
         return features, target, weight, row_dates
@@ -850,7 +903,7 @@ def _pspline_gram_row_block_size(numerical_contract: Mapping[str, Any]) -> int:
     return value
 
 
-def run_predictive_batch(
+def _run_predictive_batch_serial(
     batch: str,
     dataset_manifest_path: Path,
     fold_manifest_path: Path,
@@ -863,6 +916,8 @@ def run_predictive_batch(
     numerical_contract: Mapping[str, Any],
     runtime_compute: Mapping[str, Any],
     task_callback: TaskCallback | None = None,
+    family_subset: Sequence[str] | None = None,
+    shared_weight_cache_root: Path | None = None,
 ) -> dict[str, Any]:
     if batch not in PREDICTIVE_BATCH_FAMILIES:
         raise ContractError(f"unknown predictive batch: {batch}")
@@ -876,14 +931,21 @@ def run_predictive_batch(
         raise ContractError("autoencoder batch and GPU family allowlist differ")
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
+    batch_families = PREDICTIVE_BATCH_FAMILIES[batch]
+    selected_families = tuple(family_subset or batch_families)
+    if not selected_families or any(item not in batch_families for item in selected_families):
+        raise ContractError("predictive family subset is empty or outside its batch")
     candidates = render_predictive_candidates(
-        candidate_table, PREDICTIVE_BATCH_FAMILIES[batch],
+        candidate_table, selected_families,
         feature_hash=manifest["feature_inventory_logical_hash"],
     )
-    dataset = DevelopmentDataset(manifest, feature_root, label_root)
+    dataset = DevelopmentDataset(
+        manifest, feature_root, label_root,
+        shared_weight_cache_root=shared_weight_cache_root,
+    )
     by_family = {
         family: [item for item in candidates if item.family == family]
-        for family in PREDICTIVE_BATCH_FAMILIES[batch]
+        for family in selected_families
     }
     predictions: list[pd.DataFrame] = []
     daily_records: list[dict[str, Any]] = []
@@ -1124,6 +1186,209 @@ def run_predictive_batch(
         "final_config_selections_path": str(exact_path.resolve()), "final_config_selections_sha256": sha256_file(exact_path),
         "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
         "candidate_table_logical_hash": logical_hash(candidate_table), "restricted_label_roles_opened": [],
+    }
+    atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
+    return result
+
+
+def _predictive_resource_request(families: Sequence[str]) -> tuple[int, int, int]:
+    """Return frozen CPU, host-memory and GPU tokens for one family cohort."""
+
+    family_set = set(families)
+    if "pspline_gam" in family_set:
+        return 1, 16 * 1024**3, 0
+    if family_set & {"ae_ridge", "raw_plus_ae_ridge"}:
+        return 1, 8 * 1024**3, 1
+    if family_set & {"random_forest", "lightgbm", "xgboost"}:
+        return 1, 6 * 1024**3, 0
+    return 1, 4 * 1024**3, 0
+
+
+def _predictive_family_cohorts(batch: str) -> tuple[tuple[str, ...], ...]:
+    """Keep only representations with a real cross-family cache in one worker."""
+
+    families = PREDICTIVE_BATCH_FAMILIES[batch]
+    if batch == "autoencoder":
+        # The two ridge heads must share the same (fold, H, K, seed) AE fit.
+        return (families,)
+    return tuple((family,) for family in families)
+
+
+def _run_predictive_cohort(
+    batch: str,
+    dataset_manifest_path: Path,
+    fold_manifest_path: Path,
+    candidate_table: Mapping[str, Any],
+    feature_root: Path,
+    label_root: Path,
+    output_root: Path,
+    business_revision: str,
+    numerical_contract: Mapping[str, Any],
+    runtime_compute: Mapping[str, Any],
+    families: tuple[str, ...],
+    shared_weight_cache_root: Path,
+) -> dict[str, Any]:
+    return _run_predictive_batch_serial(
+        batch, dataset_manifest_path, fold_manifest_path, candidate_table,
+        feature_root=feature_root, label_root=label_root, output_root=output_root,
+        business_revision=business_revision, numerical_contract=numerical_contract,
+        runtime_compute=runtime_compute, family_subset=families,
+        shared_weight_cache_root=shared_weight_cache_root,
+    )
+
+
+def _read_predictive_shard(path: Path, batch: str) -> dict[str, Any]:
+    prefix = batch.upper()
+    return {
+        "predictions": pd.read_parquet(path / f"predictions/{prefix}_OUTER_OOF.parquet"),
+        "daily": pd.read_parquet(path / f"evaluation/{prefix}_DAILY_RANKIC.parquet"),
+        "seed": pd.read_parquet(path / f"evaluation/{prefix}_SEED_DIAGNOSTICS.parquet"),
+        "selections": json.loads((path / f"{prefix}_INNER_SELECTIONS.json").read_text(encoding="utf-8"))["selections"],
+        "final": json.loads((path / f"{prefix}_FINAL_CONFIG_SELECTIONS.json").read_text(encoding="utf-8"))["selections"],
+        "failures": json.loads((path / f"{prefix}_FAILURES.json").read_text(encoding="utf-8"))["failures"],
+    }
+
+
+def run_predictive_batch(
+    batch: str,
+    dataset_manifest_path: Path,
+    fold_manifest_path: Path,
+    candidate_table: Mapping[str, Any],
+    *,
+    feature_root: Path,
+    label_root: Path,
+    output_root: Path,
+    business_revision: str,
+    numerical_contract: Mapping[str, Any],
+    runtime_compute: Mapping[str, Any],
+    task_callback: TaskCallback | None = None,
+) -> dict[str, Any]:
+    """Execute independent family cohorts under the frozen three-token scheduler."""
+
+    if batch not in PREDICTIVE_BATCH_FAMILIES:
+        raise ContractError(f"unknown predictive batch: {batch}")
+    from .resource_scheduler import ResourceRequest, ResourceScheduler, ScheduledTask
+
+    cohorts = _predictive_family_cohorts(batch)
+    shard_root = output_root / ".predictive_scheduler"
+    tasks = []
+    for index, families in enumerate(cohorts):
+        task_id = logical_hash([batch, "family_cohort", list(families)])
+        cpu, memory, gpu = _predictive_resource_request(families)
+        cohort_root = shard_root / f"{index:02d}_{'_'.join(families)}"
+        tasks.append(ScheduledTask(
+            task_id, families[0], ResourceRequest(cpu, memory, gpu),
+            _run_predictive_cohort,
+            (
+                batch, dataset_manifest_path, fold_manifest_path, candidate_table,
+                feature_root, label_root, cohort_root, business_revision,
+                numerical_contract, runtime_compute, families, shard_root / "shared_weights",
+            ),
+        ))
+    scheduler = ResourceScheduler({"runtime_compute": runtime_compute})
+    task_families = {task.task_id: cohorts[index] for index, task in enumerate(tasks)}
+    progress_active: set[str] = set()
+
+    def scheduler_progress(
+        event: str, task: ScheduledTask, detail: Mapping[str, Any],
+    ) -> None:
+        if task_callback is None:
+            return
+        if event == "start":
+            task_callback("start", {
+                "task_id": task.task_id, "family": "+".join(task_families[task.task_id]),
+                "fold": "all_development_folds", "candidate": "family_cohort", "seed": 0,
+                "pid": int(detail["pid"]),
+            })
+            progress_active.add(task.task_id)
+        elif event == "complete":
+            if task.task_id in progress_active:
+                task_callback("finish", {"task_id": task.task_id})
+                progress_active.remove(task.task_id)
+        elif event == "retry":
+            if task.task_id in progress_active:
+                task_callback("finish", {"task_id": task.task_id})
+                progress_active.remove(task.task_id)
+
+    scheduled = scheduler.run(tuple(tasks), event_callback=scheduler_progress)
+
+    shards = [_read_predictive_shard(Path(item.value["predictions_path"]).parents[1], batch) for item in scheduled]
+    family_order = {family: index for index, family in enumerate(PREDICTIVE_BATCH_FAMILIES[batch])}
+    fold_order = {
+        item["fold_id"]: index
+        for index, item in enumerate(json.loads(fold_manifest_path.read_text(encoding="utf-8"))["outer_folds"])
+    }
+    predictions = pd.concat([item["predictions"] for item in shards], ignore_index=True)
+    predictions["__fold_order"] = predictions["fold_id"].map(fold_order)
+    predictions["__family_order"] = predictions["pipeline_id"].map(family_order)
+    predictions = predictions.sort_values(
+        ["__fold_order", "__family_order", "date", "code"], kind="stable",
+    ).drop(columns=["__fold_order", "__family_order"]).reset_index(drop=True)
+    daily = pd.concat([item["daily"] for item in shards], ignore_index=True)
+    if not daily.empty:
+        daily["__fold_order"] = daily["fold_id"].map(fold_order)
+        daily["__family_order"] = daily["family"].map(family_order)
+        daily = daily.sort_values(
+            ["__fold_order", "__family_order", "date"], kind="stable",
+        ).drop(columns=["__fold_order", "__family_order"]).reset_index(drop=True)
+    seed = pd.concat([item["seed"] for item in shards], ignore_index=True)
+    if not seed.empty:
+        seed["__fold_order"] = seed["fold_id"].map(fold_order)
+        seed["__family_order"] = seed["family"].map(family_order)
+        seed = seed.sort_values(
+            ["__fold_order", "__family_order", "date"], kind="stable",
+        ).drop(columns=["__fold_order", "__family_order"]).reset_index(drop=True)
+    selections = [record for item in shards for record in item["selections"]]
+    selections.sort(key=lambda item: (fold_order[item["outer_fold_id"]], family_order[item["family"]]))
+    exact_records = [record for item in shards for record in item["final"]]
+    exact_records.sort(key=lambda item: family_order[item["family"]])
+    failures = [record for item in shards for record in item["failures"]]
+    failures.sort(key=lambda item: (
+        fold_order.get(item["outer_fold_id"], len(fold_order)),
+        family_order.get(next((c.family for c in render_predictive_candidates(
+            candidate_table, PREDICTIVE_BATCH_FAMILIES[batch],
+            feature_hash=json.loads(dataset_manifest_path.read_text(encoding="utf-8"))["feature_inventory_logical_hash"],
+        ) if c.candidate_id == item["candidate_id"]), ""), len(family_order)),
+        item["stage"], item.get("inner_fold_id", ""), item["candidate_id"],
+    ))
+
+    prefix = batch.upper()
+    prediction_path = output_root / f"predictions/{prefix}_OUTER_OOF.parquet"
+    daily_path = output_root / f"evaluation/{prefix}_DAILY_RANKIC.parquet"
+    seed_path = output_root / f"evaluation/{prefix}_SEED_DIAGNOSTICS.parquet"
+    for path in (prediction_path, daily_path, seed_path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    predictions.to_parquet(prediction_path, index=False)
+    daily.to_parquet(daily_path, index=False)
+    seed.to_parquet(seed_path, index=False)
+    selections_path = output_root / f"{prefix}_INNER_SELECTIONS.json"
+    exact_path = output_root / f"{prefix}_FINAL_CONFIG_SELECTIONS.json"
+    failures_path = output_root / f"{prefix}_FAILURES.json"
+    manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+    atomic_write_json(selections_path, {"schema_version": "intraday_ml_inner_selections_v1", "batch": batch, "selections": selections})
+    atomic_write_json(exact_path, {
+        "schema_version": "intraday_ml_full_development_final_config_v1", "batch": batch,
+        "selection_universe_end": "2026-03-20", "validation_dates": manifest["development_dates"][-60:],
+        "selections": exact_records,
+    })
+    atomic_write_json(failures_path, {"schema_version": "intraday_ml_candidate_failures_v1", "batch": batch, "failures": failures})
+    candidates = render_predictive_candidates(
+        candidate_table, PREDICTIVE_BATCH_FAMILIES[batch],
+        feature_hash=manifest["feature_inventory_logical_hash"],
+    )
+    result = {
+        "schema_version": "intraday_ml_development_result_v1", "status": "complete", "batch": batch,
+        "candidate_count": len(candidates), "prediction_row_count": len(predictions),
+        "daily_rankic_row_count": len(daily),
+        "candidate_failure_count": len({item["candidate_id"] for item in failures}),
+        "predictions_path": str(prediction_path.resolve()), "predictions_sha256": sha256_file(prediction_path),
+        "daily_rankic_path": str(daily_path.resolve()), "daily_rankic_sha256": sha256_file(daily_path),
+        "seed_diagnostics_path": str(seed_path.resolve()), "seed_diagnostics_sha256": sha256_file(seed_path),
+        "inner_selections_path": str(selections_path.resolve()), "inner_selections_sha256": sha256_file(selections_path),
+        "final_config_selections_path": str(exact_path.resolve()), "final_config_selections_sha256": sha256_file(exact_path),
+        "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
+        "candidate_table_logical_hash": logical_hash(candidate_table), "restricted_label_roles_opened": [],
+        "resource_scheduler": scheduler.contract_record(),
     }
     atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
     return result

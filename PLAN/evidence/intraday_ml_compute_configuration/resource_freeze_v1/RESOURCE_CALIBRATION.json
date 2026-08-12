@@ -1,0 +1,1737 @@
+{
+  "acceptance_checks": {
+    "ae_determinism": true,
+    "ae_gpu_utilization_at_least_50_percent": true,
+    "ae_speedup_at_least_4x": true,
+    "all_guard_limits": true,
+    "environment_identity": true,
+    "mixed_hashes": true,
+    "pspline_full_peak_below_16_gib": true,
+    "pspline_parallel_hashes": true,
+    "pspline_selected_concurrency_two": true,
+    "xgboost_12_worker_effective_cores_at_least_9": true,
+    "xgboost_12_worker_speedup_at_least_8x": true,
+    "xgboost_parallel_hashes": true
+  },
+  "ae": {
+    "cpu_gpu_cross_backend_equal": false,
+    "cpu_wall_seconds": 649.8986359797418,
+    "determinism_pass": true,
+    "gpu_peak_cuda_allocated_bytes": 492629504,
+    "gpu_repeat_prediction_exact": true,
+    "gpu_repeat_state_exact": true,
+    "gpu_selected_epoch_exact": true,
+    "gpu_speedup": 29.227615974073082,
+    "gpu_utilization_mean_percent": 50.489583333333336,
+    "gpu_utilization_peak_percent": 76,
+    "gpu_wall_seconds": 22.235773063264787,
+    "input_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/ae_gpu_representative_800k_v1/input_800k.npz",
+    "input_sha256": "cb8f733777708f1ac101760bba672773415c822eda4a198eb9332bbe09868110",
+    "nvidia_smi_peak_memory_mib": 1243,
+    "schema_version": "intraday_ml_ae_gpu_comparison_v1",
+    "speedup_gate_at_least_4x": true
+  },
+  "environment_manifest": {
+    "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/environment_manifest_v2/ENVIRONMENT_MANIFEST.json",
+    "sha256": "c396a645b04791c4386a2f383b4f3110e4e2d6b4f50ba53b51a0ac1d9475e43d"
+  },
+  "formal_research_run_started": false,
+  "guards": {
+    "ae": {
+      "average_effective_cores": 0.9667422684512589,
+      "exit_code": 0,
+      "memory_peak_bytes": 2762469376,
+      "parent_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "pass": true,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/ae_gpu_800k_v1_20260812T153853Z_cd1e7ac25d574632bfdc5dc4d3990106.json",
+      "scope_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "sha256": "e8de0a4925a6033a85863ef48300bb2091553e3cafc1ce20d5de5a2bdbd3f3f6",
+      "swap_peak_bytes": 0
+    },
+    "mixed": {
+      "average_effective_cores": 1.469593869545227,
+      "exit_code": 0,
+      "memory_peak_bytes": 15405547520,
+      "parent_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "pass": true,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/mixed_sched_v2_20260812T160256Z_46c7fe0bd3f44ad9adb54147eb9f23ab.json",
+      "scope_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "sha256": "515770d3d724c78d95265a7b30a922acc6403e878aee707662085aec67785927",
+      "swap_peak_bytes": 0
+    },
+    "pspline": {
+      "average_effective_cores": 1.42806779027941,
+      "exit_code": 0,
+      "memory_peak_bytes": 21954949120,
+      "parent_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "pass": true,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sched_pspline336k_v1_20260812T155459Z_362c44a8433142749b60675cda7ed331.json",
+      "scope_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "sha256": "748080795c45a3cafc4f8f0b07379bc6344daa09fa4f3ef281b5fe6b9dc229b1",
+      "swap_peak_bytes": 0
+    },
+    "xgboost": {
+      "average_effective_cores": 2.6340953115184704,
+      "exit_code": 0,
+      "memory_peak_bytes": 24741523456,
+      "parent_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "pass": true,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sched_xgb728k_v1_20260812T161045Z_dc2de7e019af48f4be9c1e4e9a0bea38.json",
+      "scope_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "sha256": "f374d41f0078118de794f357f2674982855850680f9c8a0b2c44bd3a051e1f0a",
+      "swap_peak_bytes": 0
+    }
+  },
+  "measurement_host": "dataserver-1",
+  "mixed": {
+    "ae_input_sha256": "cb8f733777708f1ac101760bba672773415c822eda4a198eb9332bbe09868110",
+    "formal_research_run_started": false,
+    "parallel": {
+      "dispatch_slots": 12,
+      "label": "parallel",
+      "result_hashes": {
+        "mixed-ae-gpu": "88c21cb085639c1ad133d2a1b50823363eb2e14308af97bd56ba9fd31b8f3bc5:ffc9f0a52b3aa09e2fc075e8f42440d9983642cd064240cdb2fc726152a3d8d7",
+        "mixed-pspline": "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+        "mixed-xgboost-0": "0c269cc4c91346b34a7a5408ab1c79d96d4ce71d4c43925bd8fa160ff0528a83",
+        "mixed-xgboost-1": "23713e78ac03f3ba6af32c9d1171e0f688532f252072e8770029f7cda33ccbe7",
+        "mixed-xgboost-2": "41937362bf5ac67be4ece29e9d614fceef5d7cae9991dd5833189fab7d5abe1d",
+        "mixed-xgboost-3": "dfd2565ae109b6592207564882a004d05accd739513a4c8008a97fc5483e336e"
+      },
+      "results": {
+        "mixed-ae-gpu": {
+          "family": "ae_ridge",
+          "gpu_utilization_mean_percent": 47.524752475247524,
+          "peak_cuda_allocated_bytes": 492629504,
+          "peak_rss_bytes": 2132226048,
+          "result_hash": "88c21cb085639c1ad133d2a1b50823363eb2e14308af97bd56ba9fd31b8f3bc5:ffc9f0a52b3aa09e2fc075e8f42440d9983642cd064240cdb2fc726152a3d8d7"
+        },
+        "mixed-pspline": {
+          "family": "pspline_gam",
+          "peak_rss_bytes": 7750991872,
+          "result_hash": "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce"
+        },
+        "mixed-xgboost-0": {
+          "family": "xgboost",
+          "peak_rss_bytes": 1020538880,
+          "result_hash": "0c269cc4c91346b34a7a5408ab1c79d96d4ce71d4c43925bd8fa160ff0528a83"
+        },
+        "mixed-xgboost-1": {
+          "family": "xgboost",
+          "peak_rss_bytes": 1057615872,
+          "result_hash": "23713e78ac03f3ba6af32c9d1171e0f688532f252072e8770029f7cda33ccbe7"
+        },
+        "mixed-xgboost-2": {
+          "family": "xgboost",
+          "peak_rss_bytes": 1051074560,
+          "result_hash": "41937362bf5ac67be4ece29e9d614fceef5d7cae9991dd5833189fab7d5abe1d"
+        },
+        "mixed-xgboost-3": {
+          "family": "xgboost",
+          "peak_rss_bytes": 1073897472,
+          "result_hash": "dfd2565ae109b6592207564882a004d05accd739513a4c8008a97fc5483e336e"
+        }
+      },
+      "scheduler_contract": {
+        "backend": "process",
+        "cpu_token_limit": 12,
+        "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+        "events": [
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 17179869184,
+            "task_id": "mixed-pspline"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-0"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-1"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-2"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-3"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 1,
+            "memory_bytes": 3221225472,
+            "task_id": "mixed-ae-gpu"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-pspline"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-ae-gpu"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-0"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-3"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-2"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-1"
+          }
+        ],
+        "gpu_token_limit": 1,
+        "hard_terminate_bytes": 103079215104,
+        "memory_token_limit_bytes": 77309411328,
+        "pause_dispatch_bytes": 85899345920,
+        "resume_dispatch_bytes": 77309411328,
+        "safety_down_throttle": "allowed_and_logged",
+        "upward_adaptation": "forbidden_after_freeze"
+      },
+      "wall_seconds": 61.47540679993108
+    },
+    "restricted_label_roles_opened": [],
+    "schema_version": "intraday_ml_mixed_scheduler_canary_v1",
+    "serial": {
+      "dispatch_slots": 1,
+      "label": "serial",
+      "result_hashes": {
+        "mixed-ae-gpu": "88c21cb085639c1ad133d2a1b50823363eb2e14308af97bd56ba9fd31b8f3bc5:ffc9f0a52b3aa09e2fc075e8f42440d9983642cd064240cdb2fc726152a3d8d7",
+        "mixed-pspline": "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+        "mixed-xgboost-0": "0c269cc4c91346b34a7a5408ab1c79d96d4ce71d4c43925bd8fa160ff0528a83",
+        "mixed-xgboost-1": "23713e78ac03f3ba6af32c9d1171e0f688532f252072e8770029f7cda33ccbe7",
+        "mixed-xgboost-2": "41937362bf5ac67be4ece29e9d614fceef5d7cae9991dd5833189fab7d5abe1d",
+        "mixed-xgboost-3": "dfd2565ae109b6592207564882a004d05accd739513a4c8008a97fc5483e336e"
+      },
+      "results": {
+        "mixed-ae-gpu": {
+          "family": "ae_ridge",
+          "gpu_utilization_mean_percent": 44.78181818181818,
+          "peak_cuda_allocated_bytes": 492629504,
+          "peak_rss_bytes": 7778955264,
+          "result_hash": "88c21cb085639c1ad133d2a1b50823363eb2e14308af97bd56ba9fd31b8f3bc5:ffc9f0a52b3aa09e2fc075e8f42440d9983642cd064240cdb2fc726152a3d8d7"
+        },
+        "mixed-pspline": {
+          "family": "pspline_gam",
+          "peak_rss_bytes": 7778955264,
+          "result_hash": "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce"
+        },
+        "mixed-xgboost-0": {
+          "family": "xgboost",
+          "peak_rss_bytes": 7778955264,
+          "result_hash": "0c269cc4c91346b34a7a5408ab1c79d96d4ce71d4c43925bd8fa160ff0528a83"
+        },
+        "mixed-xgboost-1": {
+          "family": "xgboost",
+          "peak_rss_bytes": 7778955264,
+          "result_hash": "23713e78ac03f3ba6af32c9d1171e0f688532f252072e8770029f7cda33ccbe7"
+        },
+        "mixed-xgboost-2": {
+          "family": "xgboost",
+          "peak_rss_bytes": 7778955264,
+          "result_hash": "41937362bf5ac67be4ece29e9d614fceef5d7cae9991dd5833189fab7d5abe1d"
+        },
+        "mixed-xgboost-3": {
+          "family": "xgboost",
+          "peak_rss_bytes": 7778955264,
+          "result_hash": "dfd2565ae109b6592207564882a004d05accd739513a4c8008a97fc5483e336e"
+        }
+      },
+      "scheduler_contract": {
+        "backend": "process",
+        "cpu_token_limit": 1,
+        "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+        "events": [
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 17179869184,
+            "task_id": "mixed-pspline"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-pspline"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-0"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-0"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-1"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-1"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-2"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-2"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 0,
+            "memory_bytes": 2147483648,
+            "task_id": "mixed-xgboost-3"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-xgboost-3"
+          },
+          {
+            "cpu_tokens": 1,
+            "event": "dispatch",
+            "gpu_tokens": 1,
+            "memory_bytes": 3221225472,
+            "task_id": "mixed-ae-gpu"
+          },
+          {
+            "attempts": 1,
+            "event": "complete",
+            "task_id": "mixed-ae-gpu"
+          }
+        ],
+        "gpu_token_limit": 1,
+        "hard_terminate_bytes": 103079215104,
+        "memory_token_limit_bytes": 77309411328,
+        "pause_dispatch_bytes": 85899345920,
+        "resume_dispatch_bytes": 77309411328,
+        "safety_down_throttle": "allowed_and_logged",
+        "upward_adaptation": "forbidden_after_freeze"
+      },
+      "wall_seconds": 227.60986066423357
+    },
+    "serial_parallel_hashes_equal": true,
+    "speedup": 3.7024539163275407,
+    "study_id": null,
+    "task_manifest_sha256": "762eaff20242c54d4689d3c547ee817c763d45544ebb5f7a32fa662b39185d50"
+  },
+  "pspline": {
+    "all_parallel_results_match_serial": true,
+    "deliberate_replication_for_saturation": 6,
+    "families": [
+      "pspline_gam"
+    ],
+    "formal_research_run_started": false,
+    "grid": [
+      {
+        "average_effective_cores": 0.8767528160339058,
+        "cpu_seconds_sum": 84.59852768900001,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 10505650176,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+          "a38f3c3265d969a00f296c7d36a4af414aff6a9a14ac4f482f04b174a82fdf24",
+          "f27170f98d5715fc224337807ddc3775f7467a1a7c0b1cfc64cf2c4a05bb58d1",
+          "7efb9e15499a343d881523f33ebfb5a2e125fe66899a84afa11d767da57d217a",
+          "46c8da407bab8b494858c0181a500826ee8ad584eee6c3c12713e29fcca0395c",
+          "68378cadd90276e9793dd7dd5d0b86bce7b4a2f3f886a66580fb478cc398f9ff"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 1,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-000"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 6,
+        "wall_seconds": 96.49073962680995,
+        "workers": 1
+      },
+      {
+        "average_effective_cores": 1.6574111154342681,
+        "cpu_seconds_sum": 84.406349041,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 10491527168,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+          "a38f3c3265d969a00f296c7d36a4af414aff6a9a14ac4f482f04b174a82fdf24",
+          "f27170f98d5715fc224337807ddc3775f7467a1a7c0b1cfc64cf2c4a05bb58d1",
+          "7efb9e15499a343d881523f33ebfb5a2e125fe66899a84afa11d767da57d217a",
+          "46c8da407bab8b494858c0181a500826ee8ad584eee6c3c12713e29fcca0395c",
+          "68378cadd90276e9793dd7dd5d0b86bce7b4a2f3f886a66580fb478cc398f9ff"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 2,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 6,
+        "wall_seconds": 50.926621798891574,
+        "workers": 2
+      },
+      {
+        "average_effective_cores": 1.647692232869399,
+        "cpu_seconds_sum": 85.493549051,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 10492862464,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+          "a38f3c3265d969a00f296c7d36a4af414aff6a9a14ac4f482f04b174a82fdf24",
+          "f27170f98d5715fc224337807ddc3775f7467a1a7c0b1cfc64cf2c4a05bb58d1",
+          "7efb9e15499a343d881523f33ebfb5a2e125fe66899a84afa11d767da57d217a",
+          "46c8da407bab8b494858c0181a500826ee8ad584eee6c3c12713e29fcca0395c",
+          "68378cadd90276e9793dd7dd5d0b86bce7b4a2f3f886a66580fb478cc398f9ff"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 4,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 6,
+        "wall_seconds": 51.886843516957015,
+        "workers": 4
+      },
+      {
+        "average_effective_cores": 1.6411189728824358,
+        "cpu_seconds_sum": 84.803957631,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 10488741888,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+          "a38f3c3265d969a00f296c7d36a4af414aff6a9a14ac4f482f04b174a82fdf24",
+          "f27170f98d5715fc224337807ddc3775f7467a1a7c0b1cfc64cf2c4a05bb58d1",
+          "7efb9e15499a343d881523f33ebfb5a2e125fe66899a84afa11d767da57d217a",
+          "46c8da407bab8b494858c0181a500826ee8ad584eee6c3c12713e29fcca0395c",
+          "68378cadd90276e9793dd7dd5d0b86bce7b4a2f3f886a66580fb478cc398f9ff"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 8,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 6,
+        "wall_seconds": 51.67447274224833,
+        "workers": 8
+      },
+      {
+        "average_effective_cores": 1.6253247105861048,
+        "cpu_seconds_sum": 85.08299126700001,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 10495926272,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "0010bd91e3b35661d3063a4e81dce4de6653e254bdbf18e409e631329a3d62ce",
+          "a38f3c3265d969a00f296c7d36a4af414aff6a9a14ac4f482f04b174a82fdf24",
+          "f27170f98d5715fc224337807ddc3775f7467a1a7c0b1cfc64cf2c4a05bb58d1",
+          "7efb9e15499a343d881523f33ebfb5a2e125fe66899a84afa11d767da57d217a",
+          "46c8da407bab8b494858c0181a500826ee8ad584eee6c3c12713e29fcca0395c",
+          "68378cadd90276e9793dd7dd5d0b86bce7b4a2f3f886a66580fb478cc398f9ff"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 12,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 17179869184,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 6,
+        "wall_seconds": 52.34830351918936,
+        "workers": 12
+      }
+    ],
+    "restricted_label_roles_opened": [],
+    "revision": "754ae82e271c84c749138b37f57be9ea43686853",
+    "schema_version": "intraday_ml_scheduler_canary_v1",
+    "selected_wall_seconds": 50.926621798891574,
+    "selected_workers_fastest_within_5_percent_lowest_resources": 2,
+    "study_id": null,
+    "task_manifest_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/scheduler_canary_pspline_336k_v1/results/MATERIALIZED_TASKS.json",
+    "task_manifest_sha256": "762eaff20242c54d4689d3c547ee817c763d45544ebb5f7a32fa662b39185d50"
+  },
+  "restricted_label_roles_opened": [],
+  "schema_version": "intraday_ml_resource_calibration_v1",
+  "source_artifacts": {
+    "ae_comparison": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/ae_gpu_representative_800k_v1/results/AE_GPU_COMPARISON.json",
+      "sha256": "d07f6d20fc4a02a253e36854a4e037cc8ea7366374e5166d0ccee2252d522bc2"
+    },
+    "mixed_canary": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/mixed_scheduler_canary_v2/results/MIXED_CANARY.json",
+      "sha256": "e7ed9a6e505a5541fd3be683f3e6f8945b73cba859a889aa4897360fe7e9ce3c"
+    },
+    "pspline_canary": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/scheduler_canary_pspline_336k_v1/results/SCHEDULER_CANARY.json",
+      "sha256": "f9944438ded9c8a4b7b8c960d99bd5e7e8cc647ef8770d277a1a482189296cc4"
+    },
+    "pspline_full": {
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/pspline_chunk_2_5_3/FULL_800K.json",
+      "sha256": "4719c7cba9f794e59eaaba37e8ae5a0d500c460ac10896f5a10a0e9b322472a7"
+    },
+    "xgboost_canary": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/scheduler_canary_xgboost_728k_v1/results/SCHEDULER_CANARY.json",
+      "sha256": "c4be6425173202b20a16ff1c333f278b31abe14ee051d561d936758d4d6cd7fc"
+    }
+  },
+  "status": "pass",
+  "study_id": null,
+  "xgboost": {
+    "all_parallel_results_match_serial": true,
+    "context_contains": "outer_06",
+    "deliberate_replication_for_saturation": 12,
+    "families": [
+      "xgboost"
+    ],
+    "formal_research_run_started": false,
+    "grid": [
+      {
+        "average_effective_cores": 0.9745939128448275,
+        "cpu_seconds_sum": 1131.2012710919998,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 2069004288,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 1,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-000"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-006"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-006"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-007"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-007"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-008"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-008"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-009"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-009"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-010"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-010"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-011"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-011"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 12,
+        "wall_seconds": 1160.6898588049226,
+        "workers": 1
+      },
+      {
+        "average_effective_cores": 3.608939212931382,
+        "cpu_seconds_sum": 1194.0009724450001,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 2034925568,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 4,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-006"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-007"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-006"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-008"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-009"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-010"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-007"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-011"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-009"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-008"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-010"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-011"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 12,
+        "wall_seconds": 330.84540968900546,
+        "workers": 4
+      },
+      {
+        "average_effective_cores": 5.595656950703991,
+        "cpu_seconds_sum": 1199.8099642270001,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 2041503744,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 8,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-004"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-005"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-006"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-007"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-006"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-008"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-009"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-010"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-011"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-007"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-009"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-010"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-008"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-011"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 12,
+        "wall_seconds": 214.41807008488104,
+        "workers": 8
+      },
+      {
+        "average_effective_cores": 9.752558161988526,
+        "cpu_seconds_sum": 1238.365126582,
+        "matches_serial": true,
+        "per_task_peak_rss_bytes_max": 2010071040,
+        "recovered_task_count": 1,
+        "result_hashes": [
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c",
+          "554ecadc997e32b4a866131e499f4707fddea2987cc07c6b1b657d0fd63ec38f",
+          "19f3aeb36251eb10cb0078b83365e42ea2d571697c6bdca35ffa2997c247c2ec",
+          "58ea3d856b51d5c7c7b35588cfea2d0790a991b4be751cc9ef625e6ff682da3c"
+        ],
+        "scheduler_contract": {
+          "backend": "process",
+          "cpu_token_limit": 12,
+          "down_throttle_numeric_invariance": "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes",
+          "events": [
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-000"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-001"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-002"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-003"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-004"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-005"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-006"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-007"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-008"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-009"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-010"
+            },
+            {
+              "cpu_tokens": 1,
+              "event": "dispatch",
+              "gpu_tokens": 0,
+              "memory_bytes": 4294967296,
+              "task_id": "canary-011"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-009"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-000"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-006"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-003"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-002"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-011"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-001"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-010"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-004"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-007"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-005"
+            },
+            {
+              "attempts": 1,
+              "event": "complete",
+              "task_id": "canary-008"
+            }
+          ],
+          "gpu_token_limit": 1,
+          "hard_terminate_bytes": 103079215104,
+          "memory_token_limit_bytes": 77309411328,
+          "pause_dispatch_bytes": 85899345920,
+          "resume_dispatch_bytes": 77309411328,
+          "safety_down_throttle": "allowed_and_logged",
+          "upward_adaptation": "forbidden_after_freeze"
+        },
+        "task_count": 12,
+        "wall_seconds": 126.97849179804325,
+        "workers": 12
+      }
+    ],
+    "restricted_label_roles_opened": [],
+    "revision": "3bed5e4e4168f087856a43380f9768a5765874c4",
+    "schema_version": "intraday_ml_scheduler_canary_v1",
+    "selected_wall_seconds": 126.97849179804325,
+    "selected_workers_fastest_within_5_percent_lowest_resources": 12,
+    "study_id": null,
+    "task_manifest_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/scheduler_canary_xgboost_728k_v1/results/MATERIALIZED_TASKS.json",
+    "task_manifest_sha256": "a176855b5a3d531079eaf16b3a24d212161efc35ef45a34510d21ff0dee4a8a7"
+  }
+}

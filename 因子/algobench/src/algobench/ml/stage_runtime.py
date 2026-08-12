@@ -212,6 +212,23 @@ def configure_stage_runtime(args: argparse.Namespace, *, stage: str) -> Mapping[
     )
 
 
+def _process_usage(pid: int) -> tuple[int | None, float | None]:
+    """Read current RSS and CPU time for an active scheduler worker."""
+
+    status = Path(f"/proc/{pid}/status")
+    stat = Path(f"/proc/{pid}/stat")
+    if not status.is_file() or not stat.is_file():
+        return None, None
+    try:
+        rss_line = next(line for line in status.read_text(encoding="ascii").splitlines() if line.startswith("VmRSS:"))
+        rss_bytes = int(rss_line.split()[1]) * 1024
+        fields = stat.read_text(encoding="ascii").split()
+        cpu_seconds = (int(fields[13]) + int(fields[14])) / float(os.sysconf("SC_CLK_TCK"))
+        return rss_bytes, cpu_seconds
+    except (OSError, StopIteration, ValueError, IndexError):
+        return None, None
+
+
 class Progress:
     """Monotone, atomic progress writer matching PLAN section 16.6."""
 
@@ -248,11 +265,17 @@ class Progress:
             item = dict(raw)
             started_monotonic = item.pop("started_monotonic", None)
             started_cpu = item.pop("started_cpu", None)
+            worker_started_cpu = item.pop("worker_started_cpu", None)
             if started_monotonic is not None:
                 item["wall_seconds"] = max(0.0, time.monotonic() - float(started_monotonic))
-            if started_cpu is not None:
+            worker_rss, worker_cpu = _process_usage(int(item["pid"]))
+            if worker_started_cpu is not None and worker_cpu is not None:
+                item["cpu_seconds"] = max(0.0, worker_cpu - float(worker_started_cpu))
+            elif started_cpu is not None:
                 item["cpu_seconds"] = max(0.0, time.process_time() - float(started_cpu))
-            if usage is not None:
+            if worker_rss is not None:
+                item["rss_bytes"] = worker_rss
+            elif usage is not None:
                 item["rss_bytes"] = int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1)
             rendered_active.append(item)
         output_root = Path("/work/output")
@@ -277,11 +300,16 @@ class Progress:
         if self.completed_units + len(self.active) >= self.total_units:
             self.total_units += 1
         usage = resource.getrusage(resource.RUSAGE_SELF) if resource is not None else None
+        pid = int(unit.get("pid", os.getpid()))
+        worker_rss, worker_cpu = _process_usage(pid)
         self.active[task_id] = {
-            **unit, "pid": os.getpid(),
-            "rss_bytes": 0 if usage is None else int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1),
+            **unit, "pid": pid,
+            "rss_bytes": worker_rss if worker_rss is not None else (
+                0 if usage is None else int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1)
+            ),
             "wall_seconds": 0.0, "cpu_seconds": 0.0,
             "started_monotonic": time.monotonic(), "started_cpu": time.process_time(),
+            "worker_started_cpu": worker_cpu,
         }
         self.update(status="running", completed_units=self.completed_units, active_units=list(self.active.values()))
 

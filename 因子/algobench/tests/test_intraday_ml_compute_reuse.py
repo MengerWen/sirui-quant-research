@@ -8,6 +8,7 @@ import numpy as np
 
 from algobench.ml.contracts import logical_hash
 from algobench.ml.development import DevelopmentDataset, DevelopmentDay
+from algobench.ml import development as development_module
 from algobench.ml.linear_models import fit_weighted_ridge
 from algobench.ml.weights import HALF_LIVES, WeightResult, date_balanced_decay_weights
 
@@ -78,6 +79,38 @@ def test_vectorized_weights_are_bitwise_identical_to_frozen_reference() -> None:
         old = _old_date_balanced_decay_weights(dates, eligible, half_life=half_life)
         new = date_balanced_decay_weights(dates, eligible, half_life=half_life)
         assert _weight_logical_hash(new) == _weight_logical_hash(old)
+
+
+def test_process_shared_weight_cache_computes_each_fold_half_life_once(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    dates = ("2025-01-02", "2025-01-03")
+    key = logical_hash(list(dates))
+    arrays = (
+        np.arange(24, dtype=np.float64).reshape(6, 4),
+        np.linspace(-1.0, 1.0, 6),
+        np.asarray([date(2025, 1, 2)] * 3 + [date(2025, 1, 3)] * 3, dtype=object),
+    )
+    calls = 0
+    original = development_module.date_balanced_decay_weights
+
+    def counted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(development_module, "date_balanced_decay_weights", counted)
+    outputs = []
+    for _ in range(2):
+        dataset = DevelopmentDataset(
+            {"feature_ids": [f"f{i}" for i in range(4)]}, tmp_path, tmp_path,
+            shared_weight_cache_root=tmp_path / "weights",
+        )
+        dataset._fit_array_cache[key] = arrays
+        outputs.append(np.asarray(dataset.fit_data(dates, 40)[2]))
+    assert calls == 1
+    assert np.array_equal(outputs[0], outputs[1])
+    assert len(list((tmp_path / "weights").glob("*.npy"))) == 1
         assert np.array_equal(new.ages, old.ages)
         assert np.array_equal(new.raw_values, old.raw_values)
         assert new.normalization_mean == old.normalization_mean
