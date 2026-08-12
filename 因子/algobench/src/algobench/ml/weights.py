@@ -31,11 +31,17 @@ def date_balanced_decay_weights(row_dates: Sequence[date], eligible: Iterable[bo
     mask = np.asarray(tuple(eligible), dtype=bool)
     if len(dates) != mask.size or not mask.any():
         raise ContractError("row dates and nonempty eligible mask must align")
-    date_array = np.asarray(dates, dtype=object)
-    eligible_dates, inverse, counts = np.unique(
-        date_array[mask], return_inverse=True, return_counts=True,
+    date_ordinals = np.fromiter(
+        (day.toordinal() for day in dates), dtype=np.int32, count=len(dates),
     )
-    ages_by_date = eligible_dates.size - 1 - np.arange(eligible_dates.size, dtype=np.int64)
+    eligible_date_ordinals, inverse, counts = np.unique(
+        date_ordinals[mask], return_inverse=True, return_counts=True,
+    )
+    ages_by_date = (
+        eligible_date_ordinals.size
+        - 1
+        - np.arange(eligible_date_ordinals.size, dtype=np.int64)
+    )
     # Python's scalar ``**`` and NumPy's vectorized power differ by an ulp for
     # some frozen H/age pairs.  Evaluate the exact old scalar expression only
     # once per date, then gather it by the np.unique inverse map.
@@ -45,7 +51,7 @@ def date_balanced_decay_weights(row_dates: Sequence[date], eligible: Iterable[bo
             for age, count in zip(ages_by_date, counts, strict=True)
         ),
         dtype=np.float64,
-        count=eligible_dates.size,
+        count=eligible_date_ordinals.size,
     )
     raw = np.zeros(mask.size, dtype=np.float64)
     ages = np.full(mask.size, -1, dtype=np.int64)

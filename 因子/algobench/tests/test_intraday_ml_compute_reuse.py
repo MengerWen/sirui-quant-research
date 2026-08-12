@@ -129,4 +129,3 @@ def test_development_weight_cache_is_fold_and_half_life_scoped() -> None:
     assert other_fold[2] is not first[2]
     assert not first[2].flags.writeable
     assert np.array_equal(repeated[2], first[2])
-
