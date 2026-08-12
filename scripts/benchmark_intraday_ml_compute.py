@@ -543,7 +543,7 @@ def parse_args() -> argparse.Namespace:
     build.add_argument("--source-root", type=Path, default=DEFAULT_SOURCE_ROOT)
     build.add_argument(
         "--registry", type=Path,
-        default=ROOT / "因子/algobench/configs/formal_count_proxy_registry_v1.yaml",
+        default=ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml",
     )
     build.add_argument("--output-root", type=Path, required=True)
     build.add_argument("--dates-per-context", type=int, default=32)
