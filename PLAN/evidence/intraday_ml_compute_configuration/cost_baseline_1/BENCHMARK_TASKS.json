@@ -1,0 +1,522 @@
+{
+  "contexts": 2,
+  "excluded_already_path_optimized_families": [
+    "raw_ridge",
+    "raw_lasso",
+    "raw_elastic_net"
+  ],
+  "families": [
+    "pcr_ridge",
+    "weighted_pls",
+    "regression_tree",
+    "random_forest",
+    "adaboost",
+    "hist_gbrt",
+    "pspline_gam",
+    "lightgbm",
+    "xgboost",
+    "adaptive_lasso",
+    "sparse_group_lasso",
+    "ae_ridge",
+    "raw_plus_ae_ridge"
+  ],
+  "logical_sha256": "0f7976b0e8a1ccff2c8402479dd405a8579332685b5fa40ec7b32e5727dd2eb2",
+  "predictive_checkpoint_group_counts": {
+    "adaboost": 16,
+    "adaptive_lasso": 72,
+    "ae_ridge": 144,
+    "hist_gbrt": 32,
+    "lightgbm": 64,
+    "pcr_ridge": 180,
+    "pspline_gam": 48,
+    "random_forest": 72,
+    "raw_plus_ae_ridge": 144,
+    "regression_tree": 48,
+    "sparse_group_lasso": 72,
+    "weighted_pls": 32,
+    "xgboost": 64
+  },
+  "predictive_checkpoint_group_total": 988,
+  "representative_eligibility_policy": {
+    "adaboost": "base_depth_2_to_avoid_weak_learner_early_termination_on_quick_subset",
+    "lightgbm": "min_data_in_leaf_500_for_fixed_quick_subset",
+    "other_families": "all_frozen_computation_groups"
+  },
+  "representative_policy": "ordered_computation_group_quantiles_20_40_60_percent",
+  "representatives_per_family": 3,
+  "schema_version": "intraday_ml_compute_benchmark_tasks_v1",
+  "study_id": null,
+  "subset_manifest_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/subset_v3/BENCHMARK_SUBSET_MANIFEST.json",
+  "subset_manifest_sha256": "ec77381d22b935341a73bcba1b3ac8ee07150914993a96431ba34f1ed225124e",
+  "task_count": 78,
+  "tasks": [
+    {
+      "input_logical_sha256": "2fcf5a87083d6edd6e46169aa036e2faa3b4287742fccff8297aabaf66dbd0b7",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__pcr_ridge__rep1__2fcf5a87083d.json",
+      "sha256": "c92abfe5a8394a504b428cc1fc340d6d827fbbb2acbb0182ea87ed00920aa2fb",
+      "task_id": "benchmark_01__outer_01__inner_01__pcr_ridge__rep1__2fcf5a87083d"
+    },
+    {
+      "input_logical_sha256": "9af85cd0d3f19debb0c52ac7a9672ad189eda5b06067b6e34e9fc193833779f5",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__pcr_ridge__rep2__9af85cd0d3f1.json",
+      "sha256": "d76c32e32234450e8f60def1f12a51de0a1aa453c294775baa67b0794d4abb2f",
+      "task_id": "benchmark_01__outer_01__inner_01__pcr_ridge__rep2__9af85cd0d3f1"
+    },
+    {
+      "input_logical_sha256": "917c7ce5f03ac5608a97e7eb04a2dec315f48be13dcba2575e7a502c388ee0c7",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__pcr_ridge__rep3__917c7ce5f03a.json",
+      "sha256": "68682ca21e761266463bfafbb0a5ed7bccd7b275b2e3f2886f18d16a2ec63f0a",
+      "task_id": "benchmark_01__outer_01__inner_01__pcr_ridge__rep3__917c7ce5f03a"
+    },
+    {
+      "input_logical_sha256": "5ba1123057af0a12d624c2269aefe72c346f5c3caebcbe688351bef9852c7e7e",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__weighted_pls__rep1__5ba1123057af.json",
+      "sha256": "bc0433293ae25ca5f63697058e96317074f61090f8aaa1a76283b19d75a8eb11",
+      "task_id": "benchmark_01__outer_01__inner_01__weighted_pls__rep1__5ba1123057af"
+    },
+    {
+      "input_logical_sha256": "843f7ec399661224b50fa57ebb61e69b4e839d9b58283e9861872f7ce649d389",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__weighted_pls__rep2__843f7ec39966.json",
+      "sha256": "acfc0bc768920ba1531cf50d3b9cc4fe0287db3dc3f0c583021c14e60365f1b2",
+      "task_id": "benchmark_01__outer_01__inner_01__weighted_pls__rep2__843f7ec39966"
+    },
+    {
+      "input_logical_sha256": "087014c5ea384c92075a1d8902d912cd28f8036fdd6894ac2e4371f8d7381190",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__weighted_pls__rep3__087014c5ea38.json",
+      "sha256": "df8f31d4cea19315690bb4c749c4b65e8e85cd833ecc45684ca50b40a10b99da",
+      "task_id": "benchmark_01__outer_01__inner_01__weighted_pls__rep3__087014c5ea38"
+    },
+    {
+      "input_logical_sha256": "4d8a948faea58c246aebdfb4c46a3d0ff6310559689ef090402de0f83e803bbd",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__regression_tree__rep1__4d8a948faea5.json",
+      "sha256": "4a8eea7c45dec7003aefe44afd084e333c4a63f20c32e4fe66fe7a1832ba8ba6",
+      "task_id": "benchmark_01__outer_01__inner_01__regression_tree__rep1__4d8a948faea5"
+    },
+    {
+      "input_logical_sha256": "aad6a6880a8f60e531850faf279129e9581d3f07cf63bc031cf58427c41ae09e",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__regression_tree__rep2__aad6a6880a8f.json",
+      "sha256": "6901576c0ef57b2c30a099bc9d30ff9c7557248af5ff2577485ab9c861016c25",
+      "task_id": "benchmark_01__outer_01__inner_01__regression_tree__rep2__aad6a6880a8f"
+    },
+    {
+      "input_logical_sha256": "dc5b80a78bc96e5e5ca986305fbb6873aae14d3f48fcbc9f5504dfcbabc239f7",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__regression_tree__rep3__dc5b80a78bc9.json",
+      "sha256": "8045e7f141fc1f97267f4a9ebe47979704a2960273483b750a21cf0ae3f3823c",
+      "task_id": "benchmark_01__outer_01__inner_01__regression_tree__rep3__dc5b80a78bc9"
+    },
+    {
+      "input_logical_sha256": "6142b2fb6b4a1bb181e64a27e498934c3f8183487da359eecd8f2fd3b7e6a547",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__random_forest__rep1__6142b2fb6b4a.json",
+      "sha256": "3a6b8ef6f11d05e67a393f1755a504b2a2a0135c8fa959749dfd80918d3387c2",
+      "task_id": "benchmark_01__outer_01__inner_01__random_forest__rep1__6142b2fb6b4a"
+    },
+    {
+      "input_logical_sha256": "c52c4a7a74ebefa4a1ce7e2e7b8bf045476272072de43233d7be37ff6059978d",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__random_forest__rep2__c52c4a7a74eb.json",
+      "sha256": "3dfec3927b45ba4ef69415da1b61f7368a9f303840b881d85dd20fd2ed7b8008",
+      "task_id": "benchmark_01__outer_01__inner_01__random_forest__rep2__c52c4a7a74eb"
+    },
+    {
+      "input_logical_sha256": "e5da8657e1563094c939df9880619aed36b1a9895cebb775803769d9a1471218",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__random_forest__rep3__e5da8657e156.json",
+      "sha256": "66e490b5a8a0323188a8b7ece4d945c86cdf95686d68a1db1d092b0c3348d3a6",
+      "task_id": "benchmark_01__outer_01__inner_01__random_forest__rep3__e5da8657e156"
+    },
+    {
+      "input_logical_sha256": "47c42c482fdf0746c4add7634a824fc0d1cee7f46b6575a8f96645c05ed1eee1",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__adaboost__rep1__47c42c482fdf.json",
+      "sha256": "8a1f37faaae6aad5e76aedc2296be09b6cf3b2649e524e93b4f27d3a3b835ecd",
+      "task_id": "benchmark_01__outer_01__inner_01__adaboost__rep1__47c42c482fdf"
+    },
+    {
+      "input_logical_sha256": "82d922676df70ef26c0e16c4e3e06ae00ad5ff4a47e964b001bb090add2f1584",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__adaboost__rep2__82d922676df7.json",
+      "sha256": "e7cc9574e7285e892b2841f893516eda66630862ef59075d807d98fedeb356e7",
+      "task_id": "benchmark_01__outer_01__inner_01__adaboost__rep2__82d922676df7"
+    },
+    {
+      "input_logical_sha256": "5392d3dff7824440a531d0ad538b532c5757cca5242ec16942ad2643ce1a47e8",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__adaboost__rep3__5392d3dff782.json",
+      "sha256": "5b5daf0918edeb3b5594bc0b131d057a473bd11e29a3170c203408de87eeab11",
+      "task_id": "benchmark_01__outer_01__inner_01__adaboost__rep3__5392d3dff782"
+    },
+    {
+      "input_logical_sha256": "74975119889cc921f48719cfe8003681f124ced63661dcf18af1b5e5965c34bb",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__hist_gbrt__rep1__74975119889c.json",
+      "sha256": "c224bac8bff9271b4922d9e2e3a136d35d659ac3f97aa5a6eb15b96202f1fab7",
+      "task_id": "benchmark_01__outer_01__inner_01__hist_gbrt__rep1__74975119889c"
+    },
+    {
+      "input_logical_sha256": "40c1161b387c556cc11fc91453d187634b785b74fe785c640a27779beb922482",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__hist_gbrt__rep2__40c1161b387c.json",
+      "sha256": "19b8ca913e41097953038f84c23f78df7b2db2c254148b90bc94ee7ff171f644",
+      "task_id": "benchmark_01__outer_01__inner_01__hist_gbrt__rep2__40c1161b387c"
+    },
+    {
+      "input_logical_sha256": "5bdca208c48e40d1d72469f559fdde3c3c54495009e76abe2e38e0814f1d67b4",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__hist_gbrt__rep3__5bdca208c48e.json",
+      "sha256": "4c9e9740f1a4a8986dbc5f09c74ab6e0e2f32fffaf17d02d566b1ee0ae6af20a",
+      "task_id": "benchmark_01__outer_01__inner_01__hist_gbrt__rep3__5bdca208c48e"
+    },
+    {
+      "input_logical_sha256": "d661a582750a2e1e7987aa1ce686f2c11cbabafd10a5e1040fa6645580843f3e",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__pspline_gam__rep1__d661a582750a.json",
+      "sha256": "8260abed4ef623f4ad54e325f47529e00d3e3763674b2196ff96bd70aa4b1bf6",
+      "task_id": "benchmark_01__outer_01__inner_01__pspline_gam__rep1__d661a582750a"
+    },
+    {
+      "input_logical_sha256": "85fae4742f19abd892f6de23f542e854403e0e377ec53a6095aeee0adea94660",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__pspline_gam__rep2__85fae4742f19.json",
+      "sha256": "195ba3837a8edf5c772f3310fe13fa7872de3b0e72592c89cf8e3a116692a9a6",
+      "task_id": "benchmark_01__outer_01__inner_01__pspline_gam__rep2__85fae4742f19"
+    },
+    {
+      "input_logical_sha256": "ae4fcb695eceb892207d03f57cd337741dcfd5a2987f1d0872778a43b823e761",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__pspline_gam__rep3__ae4fcb695ece.json",
+      "sha256": "bff82d80cc8b4641485155b6731f741e20907662d08863d9f8a9a420a7664820",
+      "task_id": "benchmark_01__outer_01__inner_01__pspline_gam__rep3__ae4fcb695ece"
+    },
+    {
+      "input_logical_sha256": "ecc9fc06ecefc0e4b2b28e31b04d702a89f20d7d83e3deeab8acf57c8b5de48e",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__lightgbm__rep1__ecc9fc06ecef.json",
+      "sha256": "29a0332473f92a3fd7b2dbc2cf3f4d286032493e83b577352744c3a3b47938b6",
+      "task_id": "benchmark_01__outer_01__inner_01__lightgbm__rep1__ecc9fc06ecef"
+    },
+    {
+      "input_logical_sha256": "efeca6e0ca4f394e4e1fd049abb9d8a6f1ce1456a018b608a9aadb67b49d01b5",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__lightgbm__rep2__efeca6e0ca4f.json",
+      "sha256": "8be51efce221c1ac8e24fdafe056f8fdda93511ac8b702e1af6ff4710be2b194",
+      "task_id": "benchmark_01__outer_01__inner_01__lightgbm__rep2__efeca6e0ca4f"
+    },
+    {
+      "input_logical_sha256": "5430f29e436e4a2f4b3899c2883fe8b26ca6ac5c65170b98860a245a54facd11",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__lightgbm__rep3__5430f29e436e.json",
+      "sha256": "f48a50488e77bfc40b521224adb1a35cab890ce4b06f676078b391c40c83bced",
+      "task_id": "benchmark_01__outer_01__inner_01__lightgbm__rep3__5430f29e436e"
+    },
+    {
+      "input_logical_sha256": "d31dc7efd3146efe221709dbc63d69b0a2eec61e8c79b4c8754d874e5f7fbe10",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__xgboost__rep1__d31dc7efd314.json",
+      "sha256": "21e0ba6c846cf35e7fb42259f23402eb23eaef7344fb2b8acaa57bf710203e26",
+      "task_id": "benchmark_01__outer_01__inner_01__xgboost__rep1__d31dc7efd314"
+    },
+    {
+      "input_logical_sha256": "23f5b9e6c07cb721747687736428fb6883f83dcdecde17826e37d7d62284dce5",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__xgboost__rep2__23f5b9e6c07c.json",
+      "sha256": "6865b1ee3db1dab473c7386de2e518be369c35498178592c2a3ebfad70d4a6d9",
+      "task_id": "benchmark_01__outer_01__inner_01__xgboost__rep2__23f5b9e6c07c"
+    },
+    {
+      "input_logical_sha256": "44c8c39c708506f98d3287a03a93f8eec1990e2d3fb36ebbe515e4da5f9ee9cd",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__xgboost__rep3__44c8c39c7085.json",
+      "sha256": "90e64c8a6b2ad537daf2e515a9d1ccff7733ee02a7cf562666f0c596222cc65b",
+      "task_id": "benchmark_01__outer_01__inner_01__xgboost__rep3__44c8c39c7085"
+    },
+    {
+      "input_logical_sha256": "77bcce3afdc11f5b74204b609cb40c7653a2857a4922167da8ab112a5fca2d34",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__adaptive_lasso__rep1__77bcce3afdc1.json",
+      "sha256": "1b2d8997d9834329ce442ea285128bf01d47348d99247383a4016abf56180835",
+      "task_id": "benchmark_01__outer_01__inner_01__adaptive_lasso__rep1__77bcce3afdc1"
+    },
+    {
+      "input_logical_sha256": "acaa0d6999c852e5f1ae1fbf857d74f7f691adc33d886d2b1c4cbce0ddb2b4d5",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__adaptive_lasso__rep2__acaa0d6999c8.json",
+      "sha256": "68468672337ca52d608604ef00b1a917a6f71cc1b5c909c3efc50418f9e5830f",
+      "task_id": "benchmark_01__outer_01__inner_01__adaptive_lasso__rep2__acaa0d6999c8"
+    },
+    {
+      "input_logical_sha256": "5619e543a00d9b69e69c1a9da1ce6340481f7e2d32155fdef2796c9ac653f841",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__adaptive_lasso__rep3__5619e543a00d.json",
+      "sha256": "87fd0b6f147aaa179070e06ae510857764a5c8aaacc9e40292ae66e7c1f5c5c9",
+      "task_id": "benchmark_01__outer_01__inner_01__adaptive_lasso__rep3__5619e543a00d"
+    },
+    {
+      "input_logical_sha256": "3612d2271b237fc7920fde25afd228911bc56a345d0ed9badef1b1c656c7a78a",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__sparse_group_lasso__rep1__3612d2271b23.json",
+      "sha256": "8f61882f17654f47f1c94f08e4c251b8b8111550d5c7413a1f05eea8c7bd445e",
+      "task_id": "benchmark_01__outer_01__inner_01__sparse_group_lasso__rep1__3612d2271b23"
+    },
+    {
+      "input_logical_sha256": "54d6046ccef32497f211b35d70f3fb132c807815710b528b182c5401bd7e2522",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__sparse_group_lasso__rep2__54d6046ccef3.json",
+      "sha256": "e9865db98a25dc22eedfed1db3188d5b2cc603827bdb6ca67f37f76ef06b8948",
+      "task_id": "benchmark_01__outer_01__inner_01__sparse_group_lasso__rep2__54d6046ccef3"
+    },
+    {
+      "input_logical_sha256": "af3aa4dce4ba3e47e93b1b6c264abbce9af2d2b3fd24735f9e36b54aef3927c6",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__sparse_group_lasso__rep3__af3aa4dce4ba.json",
+      "sha256": "b08f3fae9e4f39c75147cad78f4c9d4e45ce92fc836531e55c392f56a7fdaaf1",
+      "task_id": "benchmark_01__outer_01__inner_01__sparse_group_lasso__rep3__af3aa4dce4ba"
+    },
+    {
+      "input_logical_sha256": "24e7fad896f0a962ca85bb9038940217ce030c1a5d15cc432aca1ea60bffa265",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__ae_ridge__rep1__24e7fad896f0.json",
+      "sha256": "e4276b13f6d08821c707e7b684a45552b35dcb91c15d55c6071c8d88f478ae05",
+      "task_id": "benchmark_01__outer_01__inner_01__ae_ridge__rep1__24e7fad896f0"
+    },
+    {
+      "input_logical_sha256": "23a66f169a02c0173cfff066e46c48de76f2ab6f2b1103b482bc5cb54b7065db",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__ae_ridge__rep2__23a66f169a02.json",
+      "sha256": "8505330ceec7842727b8dffcbf1f445f9f03b2e1112bd4e3b53913d37f3ab291",
+      "task_id": "benchmark_01__outer_01__inner_01__ae_ridge__rep2__23a66f169a02"
+    },
+    {
+      "input_logical_sha256": "2429fcd3f18f44e9c0186c26c1b6dd5e1e60653419f2aa1265f7ca26aa1ca437",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__ae_ridge__rep3__2429fcd3f18f.json",
+      "sha256": "125d42d394baba444602f7b5c9520fcd598106a6accdd8e41958f4decbd39257",
+      "task_id": "benchmark_01__outer_01__inner_01__ae_ridge__rep3__2429fcd3f18f"
+    },
+    {
+      "input_logical_sha256": "b4b3513cc36bc6665f18bef14e9b5d8fed1764cd8631e1ca445ef5d937724765",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__raw_plus_ae_ridge__rep1__b4b3513cc36b.json",
+      "sha256": "33bbe61171b7826daf2042e09cb3ec560b9e8530b0832a5966432f794f261791",
+      "task_id": "benchmark_01__outer_01__inner_01__raw_plus_ae_ridge__rep1__b4b3513cc36b"
+    },
+    {
+      "input_logical_sha256": "66c873a9e0368892018e26246a84b3ccbb30f85b92738263340062c314a03ee1",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__raw_plus_ae_ridge__rep2__66c873a9e036.json",
+      "sha256": "ca094bf91d6426cc303d8ed187125abfa88a63d46e9d284708823db53149000a",
+      "task_id": "benchmark_01__outer_01__inner_01__raw_plus_ae_ridge__rep2__66c873a9e036"
+    },
+    {
+      "input_logical_sha256": "1d0978b83d1fe2b68445270bf686c47b122dbaf422ea8166be869e603e94f8da",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_01__outer_01__inner_01__raw_plus_ae_ridge__rep3__1d0978b83d1f.json",
+      "sha256": "17281d58c9a7737396191a3f05f8839c085c0cb9549ab1338fb2c3c783e1c1bf",
+      "task_id": "benchmark_01__outer_01__inner_01__raw_plus_ae_ridge__rep3__1d0978b83d1f"
+    },
+    {
+      "input_logical_sha256": "8411c669a0562344ed769d0e55176cbf17d9d6f9f0b713f5e69f1ed060e1c363",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__pcr_ridge__rep1__8411c669a056.json",
+      "sha256": "3c1bd231f39913d0542b20e3076e8d0b0f745ea844cd7849c13ebb21ed31e390",
+      "task_id": "benchmark_02__outer_06__inner_03__pcr_ridge__rep1__8411c669a056"
+    },
+    {
+      "input_logical_sha256": "20af5ec9352042928ad0fe6b2492793f0b54054aadec85cb705eff3dc5e9ca46",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__pcr_ridge__rep2__20af5ec93520.json",
+      "sha256": "50ae226df8bd5b993f7c47aaca69c3c86b65ffbd8a80037791fa2adc7662c18b",
+      "task_id": "benchmark_02__outer_06__inner_03__pcr_ridge__rep2__20af5ec93520"
+    },
+    {
+      "input_logical_sha256": "4fa4b0b3f0c7d683c92443423179c02985c025ba48c42aea4e2f62d4dcb6aeb7",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__pcr_ridge__rep3__4fa4b0b3f0c7.json",
+      "sha256": "ac13c628875a247e795b12cb1113786682a8f14661de74b621413e0a6e14b220",
+      "task_id": "benchmark_02__outer_06__inner_03__pcr_ridge__rep3__4fa4b0b3f0c7"
+    },
+    {
+      "input_logical_sha256": "b52449570f4aa03fb5959c2c122a147015932036b81ce015e9a4cb79a7c63990",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__weighted_pls__rep1__b52449570f4a.json",
+      "sha256": "6bfc4ce907d2c3fe05d2f64d83d0268395c566106531aac23350fc64fca19f6b",
+      "task_id": "benchmark_02__outer_06__inner_03__weighted_pls__rep1__b52449570f4a"
+    },
+    {
+      "input_logical_sha256": "036607391fb0646f6f5f9bb407474da8e2fdf5b87d0fea85f8242a3aaf18276c",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__weighted_pls__rep2__036607391fb0.json",
+      "sha256": "445c9ea9f8017beed82853d166105056fc9c3849b63b3049bd855fdcc5cc2b59",
+      "task_id": "benchmark_02__outer_06__inner_03__weighted_pls__rep2__036607391fb0"
+    },
+    {
+      "input_logical_sha256": "65f4ddda35717e796138e7a85d8e635a9363dbaba0e6fcece0b7cb695ca07cb7",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__weighted_pls__rep3__65f4ddda3571.json",
+      "sha256": "b2570bbd9f9682af831ab87f09327cc88d12a389bd50cf5a8874b23f09ce1854",
+      "task_id": "benchmark_02__outer_06__inner_03__weighted_pls__rep3__65f4ddda3571"
+    },
+    {
+      "input_logical_sha256": "b9d70d47f8eab8f0075880a41b87f3577e7048b25de77e84ed44e47aae7200a4",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__regression_tree__rep1__b9d70d47f8ea.json",
+      "sha256": "5117af2aeaade19950dd05beb694f31b2d8f814ee74307d2f8540426e8488484",
+      "task_id": "benchmark_02__outer_06__inner_03__regression_tree__rep1__b9d70d47f8ea"
+    },
+    {
+      "input_logical_sha256": "2b606a33e95578c9d6fa1914814504464c7426f0bc95f915ea96488a8b8466be",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__regression_tree__rep2__2b606a33e955.json",
+      "sha256": "e01558b8169285759fb59f9ca9adddcb03dfbb4fae352df85f322851ee174023",
+      "task_id": "benchmark_02__outer_06__inner_03__regression_tree__rep2__2b606a33e955"
+    },
+    {
+      "input_logical_sha256": "d35d1b517714ebf842477f7e5f4dbe66ad6c3e580c336f45320dd1fffb17ed96",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__regression_tree__rep3__d35d1b517714.json",
+      "sha256": "a61e2786c08f589901620acabdc66e08fc3aa27a9762ec4640c66bdb7a9f8976",
+      "task_id": "benchmark_02__outer_06__inner_03__regression_tree__rep3__d35d1b517714"
+    },
+    {
+      "input_logical_sha256": "29f4e2f1e52a0b043e8bca1dfef58dc7b4a34b62cf62cc18cea027b29e5248db",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__random_forest__rep1__29f4e2f1e52a.json",
+      "sha256": "eff2a49db95e38f0644a3ce4084996a12744d964bab2d69fc93963900e2bcc54",
+      "task_id": "benchmark_02__outer_06__inner_03__random_forest__rep1__29f4e2f1e52a"
+    },
+    {
+      "input_logical_sha256": "49d612466c32565cb8c39c4554a9530cc93b49b022c92908bfcf7c6666a3100b",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__random_forest__rep2__49d612466c32.json",
+      "sha256": "8e28c823347d798a1c0ba6b12592826b9483aef09058dbb0d3a823ae2cc17872",
+      "task_id": "benchmark_02__outer_06__inner_03__random_forest__rep2__49d612466c32"
+    },
+    {
+      "input_logical_sha256": "6b7ad1bfd7042ab386c6987744b283b0280c919a540f026a1ca2f89acbc45cc2",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__random_forest__rep3__6b7ad1bfd704.json",
+      "sha256": "ea0fafa203d963e42ae3690dc738f2def2e52ecc6db7fc5e027067eaeb1cf143",
+      "task_id": "benchmark_02__outer_06__inner_03__random_forest__rep3__6b7ad1bfd704"
+    },
+    {
+      "input_logical_sha256": "572ba0732c9b88ac36e62d061cc59b09e24f60fa3b3975d386fb5188f8558245",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__adaboost__rep1__572ba0732c9b.json",
+      "sha256": "2845ae860ef139cd531113df3181ff330f55db41cdcc74cc011dcba7e6e991e8",
+      "task_id": "benchmark_02__outer_06__inner_03__adaboost__rep1__572ba0732c9b"
+    },
+    {
+      "input_logical_sha256": "fec12c1a97e9445ebf8f5a2bf91dcd4172b3e1305cb511f9488c127c444d8600",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__adaboost__rep2__fec12c1a97e9.json",
+      "sha256": "2e4b33d44da7ec1608449f8c4c5bd21951c02b1ca6c0b174a1d33434b3f025e4",
+      "task_id": "benchmark_02__outer_06__inner_03__adaboost__rep2__fec12c1a97e9"
+    },
+    {
+      "input_logical_sha256": "6cc781eba3311d2c34ff02a3e53f9500fb149eddaf2c1eb2601d61ae24057851",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__adaboost__rep3__6cc781eba331.json",
+      "sha256": "dd467caf6c1a97ee500d691936ef372d0152fa74a5494dcc5fa9361fed278b6d",
+      "task_id": "benchmark_02__outer_06__inner_03__adaboost__rep3__6cc781eba331"
+    },
+    {
+      "input_logical_sha256": "1dfa02b8aa7a0d6f43b36b5367cfea1632be72614a8ebf61c712d96d7335852b",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__hist_gbrt__rep1__1dfa02b8aa7a.json",
+      "sha256": "6368ea75f833678b5d0e33e18af955a6e3caa46aeb37803522d39fd880c3536d",
+      "task_id": "benchmark_02__outer_06__inner_03__hist_gbrt__rep1__1dfa02b8aa7a"
+    },
+    {
+      "input_logical_sha256": "9dcf985882ae47267e3776492ae830e2a1fd19a7b4f6c2cd30ebf7b261add781",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__hist_gbrt__rep2__9dcf985882ae.json",
+      "sha256": "3d53abeff4cceeb312f80033d45f10a5f864e04f7bf9c26f4aded9dca3cb444f",
+      "task_id": "benchmark_02__outer_06__inner_03__hist_gbrt__rep2__9dcf985882ae"
+    },
+    {
+      "input_logical_sha256": "1808e2f9b91bc7515d4e704f1def8de3ce280d4e2c1c82cf2a21b5a7a836f4d9",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__hist_gbrt__rep3__1808e2f9b91b.json",
+      "sha256": "b13300e0b9d692bfc7404f19c531f9c36261cecf70fea8b45337c6663a45ba0c",
+      "task_id": "benchmark_02__outer_06__inner_03__hist_gbrt__rep3__1808e2f9b91b"
+    },
+    {
+      "input_logical_sha256": "4c33f24441ed636d12dc8a0a1ee677c0fc024f054647d5b6eff15bbb46fbc20f",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__pspline_gam__rep1__4c33f24441ed.json",
+      "sha256": "d03441b8084a5473d1686ae680bcf9f695cf5d3ad20e0db5f2545b3000ac16be",
+      "task_id": "benchmark_02__outer_06__inner_03__pspline_gam__rep1__4c33f24441ed"
+    },
+    {
+      "input_logical_sha256": "17f64817db04cc38ace828a292b3740d7de9aac27d54fd00dc63f8d2699aacf6",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__pspline_gam__rep2__17f64817db04.json",
+      "sha256": "2f60b554ee126fdc8bdc5d4d1b7930924c2dcb8ff6c410cad35693ae1d2e3bea",
+      "task_id": "benchmark_02__outer_06__inner_03__pspline_gam__rep2__17f64817db04"
+    },
+    {
+      "input_logical_sha256": "82b077aacfa196a0a84027bfb64cb5fb9cdca947f6c74387da322d2643cfda7b",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__pspline_gam__rep3__82b077aacfa1.json",
+      "sha256": "e21f26c609e7a163a3b43a4ac9626646fdb7a3de5860805c92a9aa67901962b5",
+      "task_id": "benchmark_02__outer_06__inner_03__pspline_gam__rep3__82b077aacfa1"
+    },
+    {
+      "input_logical_sha256": "56ec7cfab9e4b519224b9dd339cdda3b7a66c0cf31333955ff56055e5ed98121",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__lightgbm__rep1__56ec7cfab9e4.json",
+      "sha256": "3f56cd8dca60330618e736c068d725df549277158cc1734d2ce72aea8275cad7",
+      "task_id": "benchmark_02__outer_06__inner_03__lightgbm__rep1__56ec7cfab9e4"
+    },
+    {
+      "input_logical_sha256": "38e378132c35014945f2df1555189acb87cac0fe59339e2e286d84be8e961b77",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__lightgbm__rep2__38e378132c35.json",
+      "sha256": "3d111b15f359da17af350c442cb9adbd95d1905ef8e89503aa089b1808606d74",
+      "task_id": "benchmark_02__outer_06__inner_03__lightgbm__rep2__38e378132c35"
+    },
+    {
+      "input_logical_sha256": "5520589548743a2301d25c9b4cee13e937aaf9f40d48ef39c1fb67b9bce8fb6f",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__lightgbm__rep3__552058954874.json",
+      "sha256": "ec7b2ed7a2836ca9e014f40eb3215245699fe685271320b4754ae1d7e9ef642e",
+      "task_id": "benchmark_02__outer_06__inner_03__lightgbm__rep3__552058954874"
+    },
+    {
+      "input_logical_sha256": "c3856e17485038d1d1abe0624a239a91e9b139a36a0a7f8aaf45ae3d20d4cb12",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__xgboost__rep1__c3856e174850.json",
+      "sha256": "8143ee2d42d3ca138e7bcad44ee5b2a0b5dccdc2af6b2bdcb98a28b2eb023f00",
+      "task_id": "benchmark_02__outer_06__inner_03__xgboost__rep1__c3856e174850"
+    },
+    {
+      "input_logical_sha256": "5ab1c7fb54dc5c8ca8c8f0a8b19002532a7395e007229939421f9015840df0ba",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__xgboost__rep2__5ab1c7fb54dc.json",
+      "sha256": "2b800f7ecbaeaaae88c4a5ddf67eba287670e0b48ad52c45917e62bf3c066feb",
+      "task_id": "benchmark_02__outer_06__inner_03__xgboost__rep2__5ab1c7fb54dc"
+    },
+    {
+      "input_logical_sha256": "5185af7d32e69fb333624bd204eca3dc700c5d21f8650f9927490a0c0a93bcbe",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__xgboost__rep3__5185af7d32e6.json",
+      "sha256": "4df1c8a6d149b6be7058e8090d29067034a1fe945a66813a59871492e90de002",
+      "task_id": "benchmark_02__outer_06__inner_03__xgboost__rep3__5185af7d32e6"
+    },
+    {
+      "input_logical_sha256": "fe5c896add5ca9a682b22a1a201f2366093104c604d7a9a05aec74caba07edce",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__adaptive_lasso__rep1__fe5c896add5c.json",
+      "sha256": "441e88e205459d67f9def761f6e4c330bd2f6d4db6cb7a26036ce5b3d6e14e83",
+      "task_id": "benchmark_02__outer_06__inner_03__adaptive_lasso__rep1__fe5c896add5c"
+    },
+    {
+      "input_logical_sha256": "87aa647afba76cf13a242f9afa3045709ac2a975317ac86bbb802d0da1796315",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__adaptive_lasso__rep2__87aa647afba7.json",
+      "sha256": "96c29179b077a6c87f5f71346b6c3981f75bcbd11aa9612f055f66cfac9f5551",
+      "task_id": "benchmark_02__outer_06__inner_03__adaptive_lasso__rep2__87aa647afba7"
+    },
+    {
+      "input_logical_sha256": "bf44d41d7a9b0fc2717477ae2cb637c09acbf734607ac26829392b879e56cefa",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__adaptive_lasso__rep3__bf44d41d7a9b.json",
+      "sha256": "2519fbe9acdc589b20c70b10e71a843a85170ca7a6e389e4a58e1853abcedd93",
+      "task_id": "benchmark_02__outer_06__inner_03__adaptive_lasso__rep3__bf44d41d7a9b"
+    },
+    {
+      "input_logical_sha256": "5482f1619e272d49e9cd96c1d2436a2cbb16de06bb8d9c5275b3fa6e53a5d5a0",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__sparse_group_lasso__rep1__5482f1619e27.json",
+      "sha256": "9eeb7a02425c23ab48f527a9458bcd01a310b9f53a145b3af3f05eaaf65de0f2",
+      "task_id": "benchmark_02__outer_06__inner_03__sparse_group_lasso__rep1__5482f1619e27"
+    },
+    {
+      "input_logical_sha256": "8b6292c9aa82ad092eb0fcbd1ed6002004dfbfe2ca5ebeb01a057393edda5419",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__sparse_group_lasso__rep2__8b6292c9aa82.json",
+      "sha256": "de88909a6e3b80bacf4baedbd06acd02ab45168f9ac7e1be980da8880edc1e20",
+      "task_id": "benchmark_02__outer_06__inner_03__sparse_group_lasso__rep2__8b6292c9aa82"
+    },
+    {
+      "input_logical_sha256": "8d7da1c06de15db29c2babdb6936585aeee709a7ae2b3925e9650e0c845988a2",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__sparse_group_lasso__rep3__8d7da1c06de1.json",
+      "sha256": "eb8e3c8d0eb8d89ba018360880a1956da9121dd9661348657bfbd6e922939c0a",
+      "task_id": "benchmark_02__outer_06__inner_03__sparse_group_lasso__rep3__8d7da1c06de1"
+    },
+    {
+      "input_logical_sha256": "193bc047e1356accc93a5e91f8601e35647f1c9941c8e0865ed6a9695d8c9af4",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__ae_ridge__rep1__193bc047e135.json",
+      "sha256": "6ea5ccabcf0f2a5f5a7ec05e8bf6d5d112b93accfc840601867ec7ab120270f1",
+      "task_id": "benchmark_02__outer_06__inner_03__ae_ridge__rep1__193bc047e135"
+    },
+    {
+      "input_logical_sha256": "aa1bef7b2ec31a05a4422a7721700a952b59b03b8b63a1f3783f0acc55202c50",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__ae_ridge__rep2__aa1bef7b2ec3.json",
+      "sha256": "10a6847953a1e8e8bb4efc9277fc437c1d256e145c88d8b8ffc6e0968b97184d",
+      "task_id": "benchmark_02__outer_06__inner_03__ae_ridge__rep2__aa1bef7b2ec3"
+    },
+    {
+      "input_logical_sha256": "df19d636b9e172c7f1cf09449ca7755f9b7918299231900d77749310e87b056b",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__ae_ridge__rep3__df19d636b9e1.json",
+      "sha256": "6c91bbde4bea45e6e2ca397752e19e82260ad6cf9a73c01d852fbd2e52dba59c",
+      "task_id": "benchmark_02__outer_06__inner_03__ae_ridge__rep3__df19d636b9e1"
+    },
+    {
+      "input_logical_sha256": "4d39cc6a56eb1a37393084c197bc773549f3cdbc1d23c7b52ff7ddb7b9d25941",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__raw_plus_ae_ridge__rep1__4d39cc6a56eb.json",
+      "sha256": "7421a4a1a293ca1fb73b75bdd0a628dc18ad4ce5abe4fbd92124b3358363a80a",
+      "task_id": "benchmark_02__outer_06__inner_03__raw_plus_ae_ridge__rep1__4d39cc6a56eb"
+    },
+    {
+      "input_logical_sha256": "e7fd8db57decf9e2d36b1bc62dce12507299e8778e53e755ce7b36602f8f7706",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__raw_plus_ae_ridge__rep2__e7fd8db57dec.json",
+      "sha256": "0a042eceb9be8ee6c221cdddda18346f42c2e6d82df30d39163b07f7447ba2e6",
+      "task_id": "benchmark_02__outer_06__inner_03__raw_plus_ae_ridge__rep2__e7fd8db57dec"
+    },
+    {
+      "input_logical_sha256": "78fe2ca27958c5d3c20a44da89f945e7e165808addd35c2814de5553479b2dca",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt8/tasks/benchmark_02__outer_06__inner_03__raw_plus_ae_ridge__rep3__78fe2ca27958.json",
+      "sha256": "874feb8411aa328f4330c320e1571fabdd279633d9cdbd301d1cd8a60e2670af",
+      "task_id": "benchmark_02__outer_06__inner_03__raw_plus_ae_ridge__rep3__78fe2ca27958"
+    }
+  ]
+}

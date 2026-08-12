@@ -1,0 +1,95 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_config_cost_baseline_1",
+  "run_id": "baseline_v1_attempt8",
+  "reviewer": "codex",
+  "revision": "b22c80d46225dfd4cf67be39adfc8c67e03ef10f",
+  "input_artifacts": [
+    {
+      "role": "superseded_attempt7_review",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/ATTEMPT7_STEP_REVIEW.json",
+      "sha256_or_logical_hash": "4b0af86884c18367c7ce9b92054b80c13b80309025defa55e43d6e4f75c7a372"
+    },
+    {
+      "role": "fixed_subset_manifest",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/BENCHMARK_SUBSET_MANIFEST.json",
+      "sha256_or_logical_hash": "ec77381d22b935341a73bcba1b3ac8ee07150914993a96431ba34f1ed225124e"
+    },
+    {
+      "role": "fixed_task_manifest",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/BENCHMARK_TASKS.json",
+      "sha256_or_logical_hash": "3ff32d8faa63b28cbb02c3c5a504cb78eaefc92b4f5c3f2d0caf95506238ce7e"
+    },
+    {
+      "role": "server_benchmark_results",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/BENCHMARK_RESULTS.json",
+      "sha256_or_logical_hash": "53a8ae66a728752c3dbc623e181ba71974fe45d3ab7339b642b22be749219a42"
+    },
+    {
+      "role": "server_cost_model",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/COST_MODEL.json",
+      "sha256_or_logical_hash": "4a7034b48e6361190c150f5764ecfb45ec8ef8d0e35e9247bae41368e0a93f43"
+    },
+    {
+      "role": "server_test_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/tests.md",
+      "sha256_or_logical_hash": "17ddc382d14399e277b5736f3e282f92cc99a07577eea62df05c813f8b8b54d0"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "scripts/benchmark_intraday_ml_compute.py", "run", "--subset-root", "subset_v3", "--output-root", "baseline_v1_attempt8", "--workers", "4"],
+      "exit_code": 0,
+      "stdout_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/logs/baseline_v1_attempt8.log",
+      "stderr_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/logs/baseline_v1_attempt8.log"
+    },
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-", "cost_baseline_acceptance_validator_v1"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "server_only_fixed_subset",
+      "status": "pass",
+      "evidence": "two real Development inner contexts, 2048 rows x 127 features each; no download or formal dataset rebuild"
+    },
+    {
+      "check_id": "fixed_task_and_group_inventory",
+      "status": "pass",
+      "evidence": "78 immutable tasks and 988 predictive checkpoint-groups"
+    },
+    {
+      "check_id": "ten_minute_quick_benchmark",
+      "status": "pass",
+      "evidence": "285.1904470999725 seconds with four bounded subprocesses"
+    },
+    {
+      "check_id": "successful_unit_cost_per_family",
+      "status": "pass",
+      "evidence": "75/78 complete; every family has at least three complete unit-cost observations; AdaBoost candidate failures retained"
+    },
+    {
+      "check_id": "server_hardware_baselines",
+      "status": "pass",
+      "evidence": "107.36260511091999 DGEMM GFLOP/s and 22.369772950683334 STREAM-like GiB/s, all thread env values 1"
+    },
+    {
+      "check_id": "resource_and_label_boundary",
+      "status": "pass",
+      "evidence": "peak task RSS 914411520 bytes, swap 0, no new study, no Bridge/Final capability"
+    },
+    {
+      "check_id": "profile_and_cost_model_complete",
+      "status": "pass",
+      "evidence": "per-task wall/CPU/RSS/profile/result hash, top-5 profile, units and 35.66110323498181-hour broad-search prediction present"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T11:10:51Z",
+  "supersedes_review_sha256": "4b0af86884c18367c7ce9b92054b80c13b80309025defa55e43d6e4f75c7a372"
+}

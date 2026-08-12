@@ -1,0 +1,55 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_config_cost_baseline_1",
+  "run_id": "baseline_v1_attempt7",
+  "reviewer": "codex",
+  "revision": "a7e57c2bd4cd5b3e013f1fc1b1823cdbd68de736",
+  "input_artifacts": [
+    {
+      "role": "attempt7_cost_model",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/baseline_v1_attempt7/COST_MODEL.json",
+      "sha256_or_logical_hash": "09c3e818c0209c9065605dd85548fcbdd3d9598257e1e9c89dfaa36dd38c4ba2"
+    },
+    {
+      "role": "repair_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/tests.md",
+      "sha256_or_logical_hash": "17ddc382d14399e277b5736f3e282f92cc99a07577eea62df05c813f8b8b54d0"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "scripts/benchmark_intraday_ml_compute.py", "run", "--subset-root", "subset_v2", "--output-root", "baseline_v1_attempt7", "--workers", "4"],
+      "exit_code": 0,
+      "stdout_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/logs/baseline_v1_attempt7.log",
+      "stderr_path": "/home/wenjie/hdd-store/scratch/sirui/intraday-ml-compute-benchmark/e901db3/logs/baseline_v1_attempt7.log"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "fixed_task_inventory",
+      "status": "pass",
+      "evidence": "78 tasks, 13 predictive families, two contexts, three representatives, 988 checkpoint-groups"
+    },
+    {
+      "check_id": "ten_minute_quick_benchmark",
+      "status": "pass",
+      "evidence": "233.5108486423269 seconds"
+    },
+    {
+      "check_id": "successful_unit_cost_per_family",
+      "status": "fail",
+      "evidence": "LightGBM 0/6 complete and AdaBoost 1/6 complete on the 512-row context; failed-task wall times invalidate their cost estimates"
+    }
+  ],
+  "unresolved_findings": [
+    {
+      "finding_id": "quick_subset_below_tree_leaf_support",
+      "severity": "blocking",
+      "evidence": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/tests.md",
+      "repair_boundary": "increase fixed rows and select viable frozen representatives without changing any model contract"
+    }
+  ],
+  "verdict": "repair_and_recheck",
+  "reviewed_at_utc": "2026-08-12T11:10:14Z"
+}
