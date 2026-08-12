@@ -8,9 +8,12 @@ version = "0.1.0"
 description = "Unified six-paper algorithmic footprint detection benchmark for A-share L2 order flow."
 requires-python = ">=3.10"
 dependencies = [
+  "joblib",
   "matplotlib",
+  "numba",
   "numpy",
   "pandas",
+  "psutil",
   "pyarrow",
   "pyyaml",
   "scipy",
@@ -24,6 +27,15 @@ ml = [
   "xgboost-cpu",
   "torch",
   "shap",
+]
+data = [
+  "akshare",
+  "rqdatac",
+]
+notebook = [
+  "ipython",
+  "nbclient",
+  "nbformat",
 ]
 
 [tool.setuptools.packages.find]

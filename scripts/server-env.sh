@@ -31,11 +31,15 @@ export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-120}"
 export PATH="${HOME}/.local/bin:${PATH}"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-${HOME}/.cache/uv}"
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
+export SIRUI_PIP_INDEX_URL="${SIRUI_PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
 
-SIRUI_VENV="${SIRUI_VENV:-${HOME}/.venvs/sirui}"
-if [[ ! -f "${SIRUI_VENV}/bin/activate" && -f "${HOME}/hdd-store/.venvs/sirui/bin/activate" ]]; then
-  SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"
+if [[ -z "${SIRUI_VENV+x}" ]]; then
+  SIRUI_VENV="${HOME}/.venvs/sirui"
+  if [[ ! -f "${SIRUI_VENV}/bin/activate" && -f "${HOME}/hdd-store/.venvs/sirui/bin/activate" ]]; then
+    SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"
+  fi
 fi
+export SIRUI_VENV
 if [[ -f "${SIRUI_VENV}/bin/activate" ]]; then
   # shellcheck disable=SC1090
   source "${SIRUI_VENV}/bin/activate"

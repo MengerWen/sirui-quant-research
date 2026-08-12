@@ -1,5 +1,3 @@
---extra-index-url https://download.pytorch.org/whl/cpu
-
 numpy==2.4.6
 pandas==2.3.3
 pyarrow==25.0.0
@@ -8,7 +6,7 @@ scikit-learn==1.9.0
 PyYAML==6.0.3
 threadpoolctl==3.6.0
 matplotlib==3.11.0
-lightgbm
-xgboost-cpu
-torch
-shap
+lightgbm==4.7.0
+xgboost-cpu==3.4.0
+torch==2.13.0
+shap==0.52.0

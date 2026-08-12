@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+notebook = ["ipython"]
 
 [project.scripts]
 factor-lab = "factor_lab.cli:main"

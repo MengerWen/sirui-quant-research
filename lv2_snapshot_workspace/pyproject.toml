@@ -8,12 +8,15 @@ version = "0.1.0"
 description = "Rebuild 100ms full-depth snapshots from raw LV2 event parquet files."
 requires-python = ">=3.11"
 dependencies = [
+  "matplotlib",
+  "numpy",
   "pandas",
   "pyarrow",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest", "nbformat"]
+data = ["rqdatac"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

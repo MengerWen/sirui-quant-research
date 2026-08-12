@@ -96,7 +96,7 @@ def main() -> int:
             interface="import akshare",
             source="local Python environment",
             errors=[_short_error(exc)],
-            notes="Install with: python -m pip install akshare -U",
+            notes="Install through: bash scripts/install-server-environment.sh",
         )
         _write_manifest([result], start=start, end=end)
         return 1

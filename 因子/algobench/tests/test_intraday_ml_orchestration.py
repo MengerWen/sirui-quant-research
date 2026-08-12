@@ -149,7 +149,8 @@ def stage_context(stage: str = "protocol_core") -> dict[str, object]:
         "schema_version": "intraday_ml_stage_context_v1", "stage": stage,
         "study_id": "study", "study_root": "/study", "run_id": f"{stage}_run",
         "run_root": f"/study/runs/{stage}_run", "output_root": f"/study/runs/{stage}_run/output",
-        "scratch_root": f"/scratch/{stage}_run", "expected_revision": "a" * 40,
+        "scratch_root": f"/scratch/{stage}_run", "runtime_venv": "/srv/sirui-venv",
+        "expected_revision": "a" * 40,
         "study_manifest": {"path": "/study/STUDY_MANIFEST.json", "sha256": digest},
         "environment_manifest": {"path": "/study/runtime/ENVIRONMENT_MANIFEST.json", "sha256": digest},
         "config_dir": "/repo/config",
@@ -170,6 +171,11 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     assert "--watchdog-check-interval 30" in text
     assert "\n    --batch \\\n" in text and "\n    protocol_core \\\n" in text
     assert "/usr/bin/bwrap" in text and "--unshare-all" in text and "--die-with-parent" in text
+    assert "--ro-bind \\\n    /srv/sirui-venv \\\n    /app/runtime/venv" in text
+    assert "RUNTIME_VENV=/srv/sirui-venv" in text
+    assert 'SHARED_ENV_LOCK="$RUNTIME_VENV/.project-environment-install.lock"' in text
+    assert "flock -s 8" in text
+    assert "/app/repo/因子/algobench/src" in text
     for name in ("STUDY_MANIFEST_SHA256", "ENVIRONMENT_MANIFEST_SHA256", "SOURCE_REVIEW_SHA256", "PREVIOUS_STEP_REVIEW_SHA256"):
         assert name in text
     assert "validate_intraday_ml_stage_context.py" in text
@@ -209,3 +215,10 @@ def test_source_preflight_is_the_only_stage_that_can_start_without_source_review
             context["source_review"] = None
             with pytest.raises(ContractError, match="source review"):
                 validate_stage_context(context)
+
+
+def test_stage_context_rejects_relative_shared_runtime() -> None:
+    context = stage_context()
+    context["runtime_venv"] = "runtime/venv"
+    with pytest.raises(ContractError, match="runtime_venv"):
+        validate_stage_context(context)

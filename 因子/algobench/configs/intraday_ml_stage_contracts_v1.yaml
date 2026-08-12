@@ -15,16 +15,18 @@ server_environment_baseline:
   memory_high: 120GiB
   bubblewrap: /usr/bin/bwrap
 environment_provisioning:
-  shared_base_venv_policy: read_only
+  shared_base_venv_policy: project_unified_install_then_stage_read_only
   resolver: python_m_pip_26_1_2
   binary_wheels_only: true
   source_build_forbidden: true
-  cuda_packages_forbidden: true
-  runtime_venv: <STUDY_ROOT>/runtime/venv
-  wheelhouse: <STUDY_ROOT>/runtime/wheelhouse
-  direct_requirements: requirements/intraday-ml-py314.in
-  exact_hashed_lock: <STUDY_ROOT>/runtime/intraday-ml-py314.lock
-  install_mode: no_index_find_links_require_hashes
+  approved_index: https://pypi.tuna.tsinghua.edu.cn/simple
+  extra_indexes_forbidden: true
+  cuda_capable_torch_environment_allowed: true
+  runtime_compute_device_remains: cpu
+  runtime_venv: ${SIRUI_VENV}
+  direct_requirements: requirements/server-py314.in
+  environment_audit: <STUDY_ROOT>/runtime/ENVIRONMENT_AUDIT.json
+  install_mode: deployment_only_shared_environment
 required_runtime_identities:
   study_id: required_at_study_start_then_constant
   study_root: required_at_study_start_then_constant
@@ -32,7 +34,7 @@ required_runtime_identities:
   parent_artifact_sha256s: required_at_stage_start
   expected_revision: required_at_stage_start
   source_review_sha256: required_at_stage_start
-  exact_lock_sha256: required_at_stage_start
+  shared_environment_audit_sha256: required_at_stage_start
   environment_manifest_sha256: required_at_stage_start
   step_review_sha256: required_from_previous_step
   rendered_candidate_table_logical_hash: required_at_batch_start

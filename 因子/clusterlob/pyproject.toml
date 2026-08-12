@@ -13,7 +13,9 @@ dependencies = [
   "pandas",
   "pyarrow",
   "pyyaml",
+  "scikit-learn",
   "seaborn",
+  "umap-learn",
 ]
 
 [project.optional-dependencies]

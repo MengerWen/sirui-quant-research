@@ -9,7 +9,8 @@
   python3 bench_parse_backends.py                      # 依次跑三个后端，各用一个冷日期
   python3 bench_parse_backends.py pandas 2024-01-23    # 单独跑某个后端
 
-依赖: pandas；pyarrow（缺则 `pip install pyarrow`）。
+依赖: pandas、pyarrow；服务器缺失时运行统一环境安装器
+`bash scripts/install-server-environment.sh`，禁止脚本内临时安装。
 
 红线合规: 只读 Doris、单日精确 `date =` 查询、原始行只驻留内存、不落盘任何原始数据，
 输出仅为统计指标。cancel 表为三表中最小者，总负载约等于 3 次整日查询。
@@ -221,7 +222,7 @@ def main(argv):
     try:
         import pyarrow  # noqa: F401
     except ImportError:
-        sys.exit("缺少 pyarrow：请先在 sirui 环境里 `pip install pyarrow` 再运行")
+        sys.exit("缺少 pyarrow：请在服务器运行 bash scripts/install-server-environment.sh")
     # 每个后端在独立子进程中运行，RSS 互不污染；顺序执行，不并发占用数据库
     for backend, date in DEFAULT_RUNS:
         subprocess.run([sys.executable, __file__, backend, date], check=True)

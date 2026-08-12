@@ -48,7 +48,7 @@ STAGE_SPECS: Mapping[str, StageSpec] = {
 
 CONTEXT_FIELDS = {
     "schema_version", "stage", "study_id", "study_root", "study_manifest", "run_id", "run_root",
-    "output_root", "scratch_root", "expected_revision", "environment_manifest", "config_dir", "config",
+    "output_root", "scratch_root", "runtime_venv", "expected_revision", "environment_manifest", "config_dir", "config",
     "previous_step_review", "source_review", "parents", "capability_mounts", "stage_parameters",
 }
 
@@ -123,6 +123,10 @@ def validate_stage_context(raw: Mapping[str, Any]) -> dict[str, Any]:
     config_dir = str(raw["config_dir"])
     if not PurePosixPath(config_dir).is_absolute() or PurePosixPath(result["config"]["path"]).parent != PurePosixPath(config_dir):
         raise ContractError("config path must be inside config_dir")
+    runtime_venv = PurePosixPath(str(raw["runtime_venv"]))
+    if not runtime_venv.is_absolute() or runtime_venv == PurePosixPath("/"):
+        raise ContractError("runtime_venv must be an absolute shared environment path")
+    result["runtime_venv"] = str(runtime_venv)
     source = raw["source_review"]
     if source is None:
         if STAGE_SPECS[stage].source_review_required:
@@ -257,10 +261,17 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
         "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/context",
-        "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",
+        "--dir", "/app/runtime", "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",
         "--dir", "/work/scratch", "--dir", "/work/progress",
         "--ro-bind", repo_root, "/app/repo", "--ro-bind", ctx["config_dir"], "/app/config",
-        "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "runtime"), "/app/runtime",
+        "--ro-bind", ctx["runtime_venv"], "/app/runtime/venv",
+        "--setenv", "PYTHONPATH", ":".join((
+            "/app/repo/lv2_snapshot_workspace/src",
+            "/app/repo/因子/lowlat/src",
+            "/app/repo/因子/clusterlob/src",
+            "/app/repo/因子/factor_lab/src",
+            "/app/repo/因子/algobench/src",
+        )),
         "--ro-bind", ctx["study_manifest"]["path"], "/app/study/STUDY_MANIFEST.json",
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
@@ -306,7 +317,9 @@ RUN_ID={q(ctx['run_id'])}
 RUN_ROOT={q(ctx['run_root'])}
 OUTPUT_ROOT={q(ctx['output_root'])}
 RUN_SCRATCH_ROOT={q(ctx['scratch_root'])}
-ML_PYTHON="$STUDY_ROOT/runtime/venv/bin/python"
+RUNTIME_VENV={q(ctx['runtime_venv'])}
+ML_PYTHON="$RUNTIME_VENV/bin/python"
+SHARED_ENV_LOCK="$RUNTIME_VENV/.project-environment-install.lock"
 ENVIRONMENT_MANIFEST_SHA256={q(ctx['environment_manifest']['sha256'])}
 EXPECTED_REVISION={q(ctx['expected_revision'])}
 SOURCE_REVIEW_SHA256={q(source_sha)}
@@ -317,6 +330,8 @@ printf '%s\\n' "$STUDY_ID" "$STUDY_ROOT" "$STUDY_MANIFEST_SHA256" "$RUN_ID" "$RU
 test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
 test -z "$(git status --porcelain=v1)"
 test -x "$ML_PYTHON"
+exec 8>"$SHARED_ENV_LOCK"
+flock -s 8
 test -x /usr/bin/bwrap
 test -d "$RUN_ROOT" && test -d "$OUTPUT_ROOT" && test -d "$RUN_SCRATCH_ROOT" && test -d "$RUN_ROOT/progress"
 test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEXT_SHA256"

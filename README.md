@@ -25,6 +25,16 @@
 source scripts/server-env.sh
 ```
 
+项目在服务器上统一使用本地 SSD 的 `/home/wenjie/.venvs/sirui` Python 3.14 环境；`SIRUI_VENV` 可显式覆盖，本地开发机不要求安装完整 ML 依赖。首次部署或 requirements/pyproject 变化后，在服务器当前 checkout 执行：
+
+```bash
+bash scripts/install-server-environment.sh
+```
+
+安装器只允许 `https://pypi.tuna.tsinghua.edu.cn/simple`，以进程锁串行修改统一环境，安装 `requirements/server-py314.in` 后重新 editable 安装五个仓库子项目，并输出 `pip check`、精确环境 lock、`pip list`、`pip inspect`、import/CPU smoke 和文件 hashes。禁止在 smoke、stage launcher 或模型代码中临时 `pip install`。
+
+Python 3.14 的清华 PyPI `torch` Linux wheel 是 CUDA 13 build，并声明 CUDA 用户态依赖；统一环境可以具备 CUDA 能力，但当前 Open5m ML 方法合同仍固定 CPU、单模型单线程。是否启用 GPU 必须在计算资源配置阶段单独决定，不得因 `torch.cuda.is_available()` 为真而自动切换。
+
 关键设置为：
 
 - `SIRUI_REPO_ROOT`：自动解析为当前仓库根目录。
