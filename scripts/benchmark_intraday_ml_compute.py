@@ -1,0 +1,571 @@
+#!/usr/bin/env python3
+"""Build and run the immutable, study-free intraday-ML compute benchmark."""
+
+from __future__ import annotations
+
+import argparse
+import cProfile
+from datetime import date
+import hashlib
+import json
+import os
+from pathlib import Path
+import pstats
+import resource
+import subprocess
+import sys
+import time
+from typing import Any, Mapping, Sequence
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE_SRC = ROOT / "因子/algobench/src"
+CONFIG_ROOT = ROOT / "因子/algobench/configs"
+DEFAULT_SOURCE_ROOT = Path(
+    "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/"
+    "open5m_full_history_20250102_20260630_20260808T205904CST_f80a443"
+)
+PREDICTIVE_FAMILIES = (
+    "pcr_ridge", "weighted_pls", "regression_tree", "random_forest", "adaboost",
+    "hist_gbrt", "pspline_gam", "lightgbm", "xgboost", "adaptive_lasso",
+    "sparse_group_lasso", "ae_ridge", "raw_plus_ae_ridge",
+)
+RAW_LINEAR_FAMILIES = ("raw_ridge", "raw_lasso", "raw_elastic_net")
+THREAD_ENVIRONMENT = (
+    "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS",
+)
+
+
+def _configure_single_thread() -> None:
+    for name in THREAD_ENVIRONMENT:
+        os.environ[name] = "1"
+    os.environ.setdefault("PYTHONHASHSEED", "0")
+
+
+def _write_new_json(path: Path, payload: Mapping[str, Any]) -> None:
+    if path.exists():
+        raise RuntimeError(f"immutable benchmark artifact already exists: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    with temporary.open("r+b") as handle:
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _array_sha256(values: Any) -> str:
+    import numpy as np
+
+    array = np.ascontiguousarray(values)
+    digest = hashlib.sha256()
+    digest.update(array.dtype.str.encode("ascii"))
+    digest.update(json.dumps(array.shape).encode("ascii"))
+    digest.update(array.view(np.uint8))
+    return digest.hexdigest()
+
+
+def _representative_indices(length: int) -> tuple[int, int, int]:
+    if length < 3:
+        raise RuntimeError("a benchmark family must expose at least three computation groups")
+    result = (0, length // 2, length - 1)
+    if len(set(result)) != 3:
+        raise RuntimeError("representative indices are not unique")
+    return result
+
+
+def _source_component_paths(source_root: Path, value: str) -> tuple[Path, ...]:
+    base = source_root / f"output/panel_win0930_0935/factor_blocks/date={value}"
+    manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    generation = str(manifest["generation_id"])
+    return tuple(
+        base / "generations" / generation / str(item["relative_path"])
+        for item in manifest["components"]
+    )
+
+
+def build_subset(args: argparse.Namespace) -> int:
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    import numpy as np
+    from algobench.ml.contracts import derive_total127_inventory, logical_hash, sha256_file
+    from algobench.ml.data import (
+        LABEL_FAMILY, join_development_day, read_development_label_day, read_factor_day,
+    )
+    from algobench.ml.development import build_nested_fold_manifest
+    from algobench.ml.preprocessing import transform_feature_day, transform_target_day
+
+    output_root = args.output_root.resolve()
+    if output_root.exists() and any(output_root.iterdir()):
+        raise RuntimeError(f"immutable subset root is not empty: {output_root}")
+    output_root.mkdir(parents=True, exist_ok=True)
+    source_root = args.source_root.resolve()
+    interval_path = source_root / "run/history_contract/INTERVAL_CONTRACT.json"
+    interval = json.loads(interval_path.read_text(encoding="utf-8"))
+    accepted_dates = tuple(str(item) for item in interval["trading_dates"])
+    folds = build_nested_fold_manifest(accepted_dates)
+    context_rows = (folds["inner_folds"][0], folds["inner_folds"][-1])
+    inventory = derive_total127_inventory(args.registry)
+    factor_ids = tuple(str(item["factor_id"]) for item in inventory)
+    if len(factor_ids) != 127:
+        raise RuntimeError("benchmark feature inventory is not total127")
+
+    contexts: list[dict[str, Any]] = []
+    for context_index, fold in enumerate(context_rows, start=1):
+        selected_dates = tuple(str(item) for item in fold["train_dates"][-args.dates_per_context:])
+        if len(selected_dates) <= 20:
+            raise RuntimeError("AE benchmark context must retain more than 20 dates")
+        x_parts: list[np.ndarray] = []
+        y_parts: list[np.ndarray] = []
+        date_parts: list[np.ndarray] = []
+        source_files: list[dict[str, Any]] = []
+        selected_keys: list[str] = []
+        for value in selected_dates:
+            features = read_factor_day(source_root, value, factor_ids)
+            labels = read_development_label_day(source_root, value)
+            joined, audit = join_development_day(features, labels, value=value)
+            if audit["left_only"] or audit["right_only"]:
+                raise RuntimeError(f"benchmark source join differs on {value}")
+            raw_x = joined.loc[:, list(factor_ids)].to_numpy(dtype=np.float64, copy=True)
+            raw_y = joined["raw_return"].to_numpy(dtype=np.float64, copy=True)
+            x_day = transform_feature_day(raw_x).values
+            target = transform_target_day(raw_y, n_source_x_rows=len(joined))
+            eligible = np.isfinite(raw_y) & np.isfinite(target.values)
+            codes = joined["code"].astype(str).to_numpy()
+            eligible_indices = np.flatnonzero(eligible)
+            ranked = sorted(
+                eligible_indices.tolist(),
+                key=lambda index: hashlib.sha256(
+                    f"intraday_ml_compute_benchmark_v1\0{value}\0{codes[index]}".encode("utf-8")
+                ).digest(),
+            )
+            take = np.asarray(ranked[:args.rows_per_date], dtype=np.int64)
+            if take.size != args.rows_per_date:
+                raise RuntimeError(f"insufficient eligible benchmark rows on {value}")
+            x_parts.append(np.asarray(x_day[take], dtype=np.float64))
+            y_parts.append(np.asarray(target.values[take], dtype=np.float64))
+            date_parts.append(np.full(take.size, value, dtype="U10"))
+            selected_keys.extend(f"{value}\0{codes[index]}" for index in take)
+            factor_manifest = source_root / f"output/panel_win0930_0935/factor_blocks/date={value}/manifest.json"
+            label_path = source_root / f"output/intraday_labels/{LABEL_FAMILY}/shards/date={value}.parquet"
+            source_files.extend([
+                {"role": "factor_manifest", "path": str(factor_manifest), "sha256": sha256_file(factor_manifest)},
+                {"role": "development_label", "path": str(label_path), "sha256": sha256_file(label_path)},
+                *(
+                    {"role": "factor_component", "path": str(path), "sha256": sha256_file(path)}
+                    for path in _source_component_paths(source_root, value)
+                ),
+            ])
+        x = np.vstack(x_parts)
+        y = np.concatenate(y_parts)
+        row_dates = np.concatenate(date_parts)
+        target_path = output_root / f"context_{context_index:02d}.npz"
+        np.savez(target_path, x=x, y=y, row_dates=row_dates)
+        contexts.append({
+            "context_id": f"benchmark_{context_index:02d}__{fold['outer_fold_id']}__{fold['fold_id']}",
+            "source_outer_fold_id": fold["outer_fold_id"],
+            "source_inner_fold_id": fold["fold_id"],
+            "source_train_dates": list(fold["train_dates"]),
+            "selected_dates": list(selected_dates),
+            "rows_per_date": args.rows_per_date,
+            "rows": int(x.shape[0]),
+            "columns": int(x.shape[1]),
+            "selected_key_logical_hash": logical_hash(selected_keys),
+            "x_sha256": _array_sha256(x),
+            "y_sha256": _array_sha256(y),
+            "row_dates_sha256": _array_sha256(row_dates),
+            "npz_path": str(target_path),
+            "npz_sha256": sha256_file(target_path),
+            "source_files": source_files,
+        })
+    manifest = {
+        "schema_version": "intraday_ml_compute_benchmark_subset_v1",
+        "study_id": None,
+        "source_root": str(source_root),
+        "source_interval_contract_path": str(interval_path),
+        "source_interval_contract_sha256": sha256_file(interval_path),
+        "registry_path": str(args.registry.resolve()),
+        "registry_sha256": sha256_file(args.registry),
+        "feature_ids": list(factor_ids),
+        "feature_inventory_logical_hash": logical_hash(list(factor_ids)),
+        "selection_namespace": "intraday_ml_compute_benchmark_v1",
+        "dates_per_context": args.dates_per_context,
+        "rows_per_date": args.rows_per_date,
+        "contexts": contexts,
+        "restricted_label_roles_opened": [],
+        "formal_dataset_builder_invoked": False,
+    }
+    manifest["logical_sha256"] = logical_hash(manifest)
+    _write_new_json(output_root / "BENCHMARK_SUBSET_MANIFEST.json", manifest)
+    print(json.dumps({"output_root": str(output_root), "logical_sha256": manifest["logical_sha256"]}))
+    return 0
+
+
+def _candidate_payload(candidate: Any) -> dict[str, Any]:
+    return {
+        "candidate_id": candidate.candidate_id,
+        "family": candidate.family,
+        "base_id": candidate.base_id,
+        "half_life": candidate.half_life,
+        "hyperparameters": dict(candidate.hyperparameters),
+        "checkpoint": candidate.checkpoint,
+        "order": candidate.order,
+    }
+
+
+def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    from algobench.ml.contracts import logical_hash
+    from algobench.ml.development import render_raw_linear_candidates
+    from algobench.ml.model_adapters import (
+        PredictiveCandidate, checkpoint_group_key, render_predictive_candidates,
+    )
+
+    feature_hash = str(subset_manifest["feature_inventory_logical_hash"])
+    rendered = render_predictive_candidates(candidate_table, PREDICTIVE_FAMILIES, feature_hash=feature_hash)
+    grouped: dict[str, list[list[Any]]] = {family: [] for family in PREDICTIVE_FAMILIES}
+    for family in PREDICTIVE_FAMILIES:
+        family_groups: dict[tuple[object, ...], list[Any]] = {}
+        for candidate in rendered:
+            if candidate.family == family:
+                family_groups.setdefault(checkpoint_group_key(candidate), []).append(candidate)
+        grouped[family] = list(family_groups.values())
+    group_counts = {family: len(groups) for family, groups in grouped.items()}
+    if sum(group_counts.values()) != 988:
+        raise RuntimeError(f"predictive checkpoint-group count differs: {sum(group_counts.values())}")
+
+    raw_rendered = render_raw_linear_candidates(candidate_table, feature_hash)
+    for family in RAW_LINEAR_FAMILIES:
+        grouped[family] = [
+            [PredictiveCandidate(
+                item.candidate_id, item.family, item.base_id, item.half_life,
+                item.hyperparameters, None, item.order,
+            )]
+            for item in raw_rendered if item.family == family
+        ]
+
+    table_by_family = {item["family_slug"]: item for item in candidate_table["families"]}
+    tasks: list[dict[str, Any]] = []
+    for context in subset_manifest["contexts"]:
+        for family in (*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES):
+            groups = grouped[family]
+            for representative_number, group_index in enumerate(_representative_indices(len(groups)), start=1):
+                group = groups[group_index]
+                base_id = group[0].base_id
+                base_row = next(item for item in table_by_family[family]["base_configs"] if item["id"] == base_id)
+                task = {
+                    "schema_version": "intraday_ml_compute_benchmark_task_v1",
+                    "context_id": context["context_id"],
+                    "context_npz_path": context["npz_path"],
+                    "context_npz_sha256": context["npz_sha256"],
+                    "family": family,
+                    "representative_number": representative_number,
+                    "group_index": group_index,
+                    "group_count": len(groups),
+                    "candidates": [_candidate_payload(item) for item in group],
+                    "frozen_base_row": dict(base_row),
+                    "seed": 20260804,
+                }
+                task["input_logical_sha256"] = logical_hash(task)
+                task["task_id"] = (
+                    f"{context['context_id']}__{family}__rep{representative_number}__"
+                    f"{task['input_logical_sha256'][:12]}"
+                )
+                tasks.append(task)
+    if len(tasks) != 2 * 16 * 3:
+        raise RuntimeError(f"fixed benchmark task count differs: {len(tasks)}")
+    return tasks, group_counts
+
+
+def worker(args: argparse.Namespace) -> int:
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    import numpy as np
+    from algobench.ml.contracts import logical_hash
+    from algobench.ml.model_adapters import PredictiveCandidate, fit_checkpoint_group
+    from algobench.ml.weights import date_balanced_decay_weights
+
+    task = json.loads(args.task.read_text(encoding="utf-8"))
+    context_path = Path(task["context_npz_path"])
+    if _sha256(context_path) != task["context_npz_sha256"]:
+        raise RuntimeError("benchmark context NPZ hash differs")
+    with np.load(context_path, allow_pickle=False) as arrays:
+        x = np.asarray(arrays["x"], dtype=np.float64)
+        y = np.asarray(arrays["y"], dtype=np.float64)
+        row_dates_text = np.asarray(arrays["row_dates"], dtype="U10")
+    row_dates = tuple(date.fromisoformat(item) for item in row_dates_text.tolist())
+    candidates = tuple(PredictiveCandidate(
+        item["candidate_id"], item["family"], item["base_id"], int(item["half_life"]),
+        item["hyperparameters"], item["checkpoint"], int(item["order"]),
+    ) for item in task["candidates"])
+    weight = date_balanced_decay_weights(
+        row_dates, np.ones(len(row_dates), dtype=bool), half_life=int(candidates[0].half_life),
+    ).values
+    prediction_x = x[: min(256, len(x))]
+    profile_path = args.output.with_suffix(".prof")
+    profiler = cProfile.Profile()
+    wall_start = time.perf_counter()
+    cpu_start = time.process_time()
+    profiler.enable()
+    fitted = fit_checkpoint_group(
+        candidates, x, y, weight, row_dates=row_dates, seed=int(task["seed"]),
+        frozen_base_row=task["frozen_base_row"],
+    )
+    prediction_hashes = {
+        candidate.candidate_id: _array_sha256(fitted[candidate.candidate_id].predict(prediction_x))
+        for candidate in candidates
+    }
+    profiler.disable()
+    cpu_seconds = time.process_time() - cpu_start
+    wall_seconds = time.perf_counter() - wall_start
+    profiler.dump_stats(profile_path)
+    result = {
+        "schema_version": "intraday_ml_compute_benchmark_task_result_v1",
+        "task_id": task["task_id"],
+        "input_logical_sha256": task["input_logical_sha256"],
+        "family": task["family"],
+        "context_id": task["context_id"],
+        "representative_number": task["representative_number"],
+        "candidate_ids": [item.candidate_id for item in candidates],
+        "wall_seconds": wall_seconds,
+        "cpu_seconds": cpu_seconds,
+        "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
+        "prediction_hashes": prediction_hashes,
+        "result_logical_sha256": logical_hash(prediction_hashes),
+        "profile_path": str(profile_path),
+        "profile_sha256": _sha256(profile_path),
+        "thread_environment": {name: os.environ.get(name) for name in THREAD_ENVIRONMENT},
+    }
+    _write_new_json(args.output, result)
+    return 0
+
+
+def _hardware_baseline() -> dict[str, Any]:
+    import numpy as np
+
+    rng = np.random.default_rng(20260812)
+    dimension = 2048
+    left = rng.standard_normal((dimension, dimension), dtype=np.float64)
+    right = rng.standard_normal((dimension, dimension), dtype=np.float64)
+    gemm_times: list[float] = []
+    for _ in range(3):
+        start = time.perf_counter()
+        product = left @ right
+        gemm_times.append(time.perf_counter() - start)
+        if not np.isfinite(product[0, 0]):
+            raise RuntimeError("DGEMM baseline produced a nonfinite value")
+    best_gemm = min(gemm_times)
+    stream_size = 16 * 1024 * 1024
+    a = np.ones(stream_size, dtype=np.float64)
+    b = np.full(stream_size, 2.0, dtype=np.float64)
+    c = np.empty(stream_size, dtype=np.float64)
+    stream_times: list[float] = []
+    for _ in range(5):
+        start = time.perf_counter()
+        np.add(a, 3.0 * b, out=c)
+        stream_times.append(time.perf_counter() - start)
+    best_stream = min(stream_times)
+    return {
+        "dgemm_dimension": dimension,
+        "dgemm_seconds": best_gemm,
+        "dgemm_gflops": 2.0 * dimension ** 3 / best_gemm / 1e9,
+        "stream_elements": stream_size,
+        "stream_seconds": best_stream,
+        "stream_gib_per_second": 3.0 * stream_size * 8 / best_stream / 2 ** 30,
+        "dgemm_trials": gemm_times,
+        "stream_trials": stream_times,
+        "thread_environment": {name: os.environ.get(name) for name in THREAD_ENVIRONMENT},
+    }
+
+
+def _profile_top_five(results: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    stats = pstats.Stats(*[str(item["profile_path"]) for item in results])
+    rows = []
+    for (filename, line, function), values in stats.stats.items():
+        primitive_calls, total_calls, self_time, cumulative_time, _callers = values
+        rows.append({
+            "function": f"{filename}:{line}({function})",
+            "primitive_calls": primitive_calls,
+            "total_calls": total_calls,
+            "self_seconds": self_time,
+            "cumulative_seconds": cumulative_time,
+        })
+    return sorted(rows, key=lambda item: (-item["cumulative_seconds"], item["function"]))[:5]
+
+
+def run_benchmark(args: argparse.Namespace) -> int:
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    import numpy as np
+    from algobench.ml.contracts import load_contract_bundle, logical_hash
+
+    output_root = args.output_root.resolve()
+    if output_root.exists() and any(output_root.iterdir()):
+        raise RuntimeError(f"immutable benchmark run root is not empty: {output_root}")
+    tasks_root = output_root / "tasks"
+    results_root = output_root / "results"
+    tasks_root.mkdir(parents=True, exist_ok=True)
+    results_root.mkdir(parents=True, exist_ok=True)
+    subset_manifest_path = args.subset_root / "BENCHMARK_SUBSET_MANIFEST.json"
+    subset_manifest = json.loads(subset_manifest_path.read_text(encoding="utf-8"))
+    bundle = load_contract_bundle(CONFIG_ROOT)
+    tasks, group_counts = _task_inventory(subset_manifest, bundle.candidates)
+    task_manifest = {
+        "schema_version": "intraday_ml_compute_benchmark_tasks_v1",
+        "study_id": None,
+        "subset_manifest_path": str(subset_manifest_path.resolve()),
+        "subset_manifest_sha256": _sha256(subset_manifest_path),
+        "representative_policy": "first_middle_last_computation_group",
+        "contexts": 2,
+        "representatives_per_family": 3,
+        "families": list((*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES)),
+        "predictive_checkpoint_group_counts": group_counts,
+        "predictive_checkpoint_group_total": sum(group_counts.values()),
+        "task_count": len(tasks),
+        "tasks": [],
+    }
+    for task in tasks:
+        task_path = tasks_root / f"{task['task_id']}.json"
+        _write_new_json(task_path, task)
+        task_manifest["tasks"].append({
+            "task_id": task["task_id"], "path": str(task_path), "sha256": _sha256(task_path),
+            "input_logical_sha256": task["input_logical_sha256"],
+        })
+    task_manifest["logical_sha256"] = logical_hash(task_manifest)
+    _write_new_json(output_root / "BENCHMARK_TASKS.json", task_manifest)
+
+    hardware = _hardware_baseline()
+    benchmark_start = time.perf_counter()
+    results: list[dict[str, Any]] = []
+    for task_record in task_manifest["tasks"]:
+        task_path = Path(task_record["path"])
+        result_path = results_root / f"{task_record['task_id']}.json"
+        command = [
+            sys.executable, str(Path(__file__).resolve()), "worker", "--task", str(task_path),
+            "--output", str(result_path),
+        ]
+        completed = subprocess.run(
+            command, cwd=ROOT, text=True, capture_output=True, timeout=args.per_task_timeout,
+            env={**os.environ, "PYTHONPATH": str(PACKAGE_SRC)},
+        )
+        if completed.returncode != 0:
+            raise RuntimeError(
+                f"benchmark task failed: {task_record['task_id']} exit={completed.returncode}\n"
+                f"stdout={completed.stdout}\nstderr={completed.stderr}"
+            )
+        result = json.loads(result_path.read_text(encoding="utf-8"))
+        results.append(result)
+    benchmark_wall_seconds = time.perf_counter() - benchmark_start
+
+    by_family: dict[str, dict[str, Any]] = {}
+    for family in (*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES):
+        family_results = [item for item in results if item["family"] == family]
+        walls = np.asarray([item["wall_seconds"] for item in family_results], dtype=np.float64)
+        cpus = np.asarray([item["cpu_seconds"] for item in family_results], dtype=np.float64)
+        rss = np.asarray([item["peak_rss_bytes"] for item in family_results], dtype=np.int64)
+        by_family[family] = {
+            "tasks": len(family_results),
+            "wall_seconds_median": float(np.median(walls)),
+            "wall_seconds_mean": float(np.mean(walls)),
+            "wall_seconds_max": float(np.max(walls)),
+            "cpu_seconds_median": float(np.median(cpus)),
+            "peak_rss_bytes_max": int(np.max(rss)),
+        }
+
+    current_broad_seconds = 21.0 * sum(
+        group_counts[family] * by_family[family]["wall_seconds_median"]
+        for family in PREDICTIVE_FAMILIES
+    )
+    cost_model = {
+        "schema_version": "intraday_ml_cost_model_v1",
+        "study_id": None,
+        "measurement_host": "sirui-server",
+        "measurement_python": sys.version.split()[0],
+        "measurement_venv": str(Path(sys.executable).resolve().parents[1]),
+        "subset_manifest_sha256": _sha256(subset_manifest_path),
+        "task_manifest_sha256": _sha256(output_root / "BENCHMARK_TASKS.json"),
+        "benchmark_wall_seconds": benchmark_wall_seconds,
+        "ten_minute_requirement_met": benchmark_wall_seconds <= 600.0,
+        "hardware_baseline": hardware,
+        "per_family": by_family,
+        "unit_inventory": {
+            "inner_contexts": 21,
+            "predictive_checkpoint_groups": 988,
+            "current_broad_group_executions": 20748,
+            "deduplicated_autoencoder_representations": 336,
+            "deduplicated_pca_decompositions": 84,
+            "deduplicated_pspline_designs": 63,
+            "deduplicated_weight_vectors": 84,
+        },
+        "predictive_checkpoint_group_counts": group_counts,
+        "baseline_current_broad_prediction_seconds": current_broad_seconds,
+        "baseline_current_broad_prediction_hours": current_broad_seconds / 3600.0,
+        "prediction_scope": "initial broad single-seed inner search; seed promotion and Outer refits excluded",
+        "prediction_caveat": (
+            "Fixed 4096-row contexts support optimization-round comparisons. Full-row canaries replace "
+            "row-scaling assumptions before RESOURCE_PLAN freeze."
+        ),
+        "profile_top_five_by_cumulative_seconds": _profile_top_five(results),
+        "task_result_hashes": {item["task_id"]: item["result_logical_sha256"] for item in results},
+    }
+    cost_model["logical_sha256"] = logical_hash(cost_model)
+    _write_new_json(output_root / "COST_MODEL.json", cost_model)
+    _write_new_json(output_root / "BENCHMARK_RESULTS.json", {
+        "schema_version": "intraday_ml_compute_benchmark_results_v1",
+        "study_id": None,
+        "results": results,
+        "logical_sha256": logical_hash(results),
+    })
+    print(json.dumps({
+        "output_root": str(output_root),
+        "task_count": len(results),
+        "benchmark_wall_seconds": benchmark_wall_seconds,
+        "ten_minute_requirement_met": benchmark_wall_seconds <= 600.0,
+        "cost_model_logical_sha256": cost_model["logical_sha256"],
+    }, sort_keys=True))
+    return 0
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    build = subparsers.add_parser("build-subset")
+    build.add_argument("--source-root", type=Path, default=DEFAULT_SOURCE_ROOT)
+    build.add_argument(
+        "--registry", type=Path,
+        default=ROOT / "因子/algobench/configs/formal_count_proxy_registry_v1.yaml",
+    )
+    build.add_argument("--output-root", type=Path, required=True)
+    build.add_argument("--dates-per-context", type=int, default=32)
+    build.add_argument("--rows-per-date", type=int, default=128)
+    run = subparsers.add_parser("run")
+    run.add_argument("--subset-root", type=Path, required=True)
+    run.add_argument("--output-root", type=Path, required=True)
+    run.add_argument("--per-task-timeout", type=int, default=300)
+    worker_parser = subparsers.add_parser("worker")
+    worker_parser.add_argument("--task", type=Path, required=True)
+    worker_parser.add_argument("--output", type=Path, required=True)
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.command == "build-subset":
+        return build_subset(args)
+    if args.command == "run":
+        return run_benchmark(args)
+    return worker(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
