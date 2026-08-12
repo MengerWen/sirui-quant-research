@@ -18,7 +18,6 @@ from urllib.parse import unquote, urlparse
 
 REQUIRED_IMPORTS = {
     "IPython": "ipython",
-    "akshare": "akshare",
     "ipykernel": "ipykernel",
     "joblib": "joblib",
     "lightgbm": "lightgbm",

@@ -6,7 +6,6 @@
 
 # Runtime facilities imported by repository scripts or subprojects but not
 # owned by the intraday-ML stack above.
-akshare==1.18.64
 ipykernel==7.3.0
 ipython==9.15.0
 joblib==1.5.3
