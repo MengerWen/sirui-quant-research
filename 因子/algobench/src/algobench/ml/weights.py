@@ -31,15 +31,26 @@ def date_balanced_decay_weights(row_dates: Sequence[date], eligible: Iterable[bo
     mask = np.asarray(tuple(eligible), dtype=bool)
     if len(dates) != mask.size or not mask.any():
         raise ContractError("row dates and nonempty eligible mask must align")
-    eligible_dates = tuple(sorted(set(day for day, ok in zip(dates, mask, strict=True) if ok)))
-    age_by_date = {day: len(eligible_dates) - 1 - i for i, day in enumerate(eligible_dates)}
-    count_by_date = {day: sum(ok and current == day for current, ok in zip(dates, mask, strict=True)) for day in eligible_dates}
+    date_array = np.asarray(dates, dtype=object)
+    eligible_dates, inverse, counts = np.unique(
+        date_array[mask], return_inverse=True, return_counts=True,
+    )
+    ages_by_date = eligible_dates.size - 1 - np.arange(eligible_dates.size, dtype=np.int64)
+    # Python's scalar ``**`` and NumPy's vectorized power differ by an ulp for
+    # some frozen H/age pairs.  Evaluate the exact old scalar expression only
+    # once per date, then gather it by the np.unique inverse map.
+    raw_by_date = np.fromiter(
+        (
+            2.0 ** (-int(age) / half_life) / int(count)
+            for age, count in zip(ages_by_date, counts, strict=True)
+        ),
+        dtype=np.float64,
+        count=eligible_dates.size,
+    )
     raw = np.zeros(mask.size, dtype=np.float64)
     ages = np.full(mask.size, -1, dtype=np.int64)
-    for i, (day, ok) in enumerate(zip(dates, mask, strict=True)):
-        if ok:
-            ages[i] = age_by_date[day]
-            raw[i] = 2.0 ** (-ages[i] / half_life) / count_by_date[day]
+    ages[mask] = ages_by_date[inverse]
+    raw[mask] = raw_by_date[inverse]
     normalization_mean = float(raw[mask].mean())
     values = np.zeros_like(raw)
     values[mask] = raw[mask] / normalization_mean

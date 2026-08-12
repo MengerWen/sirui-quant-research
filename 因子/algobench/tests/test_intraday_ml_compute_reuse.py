@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+from datetime import date, timedelta
+import hashlib
+from pathlib import Path
+
+import numpy as np
+
+from algobench.ml.contracts import logical_hash
+from algobench.ml.development import DevelopmentDataset, DevelopmentDay
+from algobench.ml.linear_models import fit_weighted_ridge
+from algobench.ml.weights import HALF_LIVES, WeightResult, date_balanced_decay_weights
+
+
+def _old_date_balanced_decay_weights(
+    row_dates: tuple[date, ...], eligible: np.ndarray, *, half_life: int,
+) -> WeightResult:
+    dates = tuple(row_dates)
+    mask = np.asarray(tuple(eligible), dtype=bool)
+    eligible_dates = tuple(sorted(set(
+        day for day, ok in zip(dates, mask, strict=True) if ok
+    )))
+    age_by_date = {
+        day: len(eligible_dates) - 1 - index
+        for index, day in enumerate(eligible_dates)
+    }
+    count_by_date = {
+        day: sum(
+            ok and current == day
+            for current, ok in zip(dates, mask, strict=True)
+        )
+        for day in eligible_dates
+    }
+    raw = np.zeros(mask.size, dtype=np.float64)
+    ages = np.full(mask.size, -1, dtype=np.int64)
+    for index, (day, ok) in enumerate(zip(dates, mask, strict=True)):
+        if ok:
+            ages[index] = age_by_date[day]
+            raw[index] = 2.0 ** (-ages[index] / half_life) / count_by_date[day]
+    normalization_mean = float(raw[mask].mean())
+    values = np.zeros_like(raw)
+    values[mask] = raw[mask] / normalization_mean
+    return WeightResult(values, raw, ages, dates, half_life, normalization_mean)
+
+
+def _array_hash(values: np.ndarray) -> str:
+    array = np.ascontiguousarray(values)
+    digest = hashlib.sha256()
+    digest.update(array.dtype.str.encode("ascii"))
+    digest.update(str(array.shape).encode("ascii"))
+    digest.update(array.view(np.uint8))
+    return digest.hexdigest()
+
+
+def _weight_logical_hash(result: WeightResult) -> str:
+    return logical_hash({
+        "values": _array_hash(result.values),
+        "raw_values": _array_hash(result.raw_values),
+        "ages": _array_hash(result.ages),
+        "row_dates": [item.isoformat() for item in result.row_dates],
+        "half_life": result.half_life,
+        "normalization_mean_hex": result.normalization_mean.hex(),
+    })
+
+
+def test_vectorized_weights_are_bitwise_identical_to_frozen_reference() -> None:
+    days = tuple(date(2025, 1, 2) + timedelta(days=index) for index in range(37))
+    dates = tuple(day for index, day in enumerate(days) for _ in range(1 + index % 11))
+    eligible = np.asarray([
+        (index % 7 != 0) and (day != days[5])
+        for index, day in enumerate(dates)
+    ], dtype=bool)
+    rng = np.random.default_rng(20260812)
+    x = rng.standard_normal((len(dates), 7))
+    y = rng.standard_normal(len(dates))
+    prediction_x = rng.standard_normal((31, 7))
+    for half_life in HALF_LIVES:
+        old = _old_date_balanced_decay_weights(dates, eligible, half_life=half_life)
+        new = date_balanced_decay_weights(dates, eligible, half_life=half_life)
+        assert _weight_logical_hash(new) == _weight_logical_hash(old)
+        assert np.array_equal(new.ages, old.ages)
+        assert np.array_equal(new.raw_values, old.raw_values)
+        assert new.normalization_mean == old.normalization_mean
+        assert np.array_equal(new.values, old.values)
+        old_fit = fit_weighted_ridge(
+            x[eligible], y[eligible], old.values[eligible], normalized_lambda=1.0,
+        )
+        new_fit = fit_weighted_ridge(
+            x[eligible], y[eligible], new.values[eligible], normalized_lambda=1.0,
+        )
+        assert np.array_equal(new_fit.coefficient, old_fit.coefficient)
+        assert new_fit.intercept == old_fit.intercept
+        assert np.array_equal(new_fit.predict(prediction_x), old_fit.predict(prediction_x))
+
+
+def _cached_dataset() -> tuple[DevelopmentDataset, tuple[str, ...]]:
+    values = tuple((date(2025, 1, 2) + timedelta(days=index)).isoformat() for index in range(4))
+    dataset = DevelopmentDataset(
+        {"feature_ids": [f"f{index}" for index in range(127)]}, Path("unused-x"), Path("unused-y"),
+    )
+    for day_index, value in enumerate(values):
+        rows = 3 + day_index
+        features = np.arange(rows * 127, dtype=np.float64).reshape(rows, 127) + day_index
+        target = np.linspace(-1.0, 1.0, rows) + day_index
+        mask = np.ones(rows, dtype=bool)
+        dataset._cache[value] = DevelopmentDay(
+            value=value,
+            codes=np.asarray([f"c{index}" for index in range(rows)]),
+            features=features,
+            target=target,
+            raw_return=target.copy(),
+            prediction_mask=mask.copy(),
+            evaluation_mask=mask.copy(),
+            data_valid=True,
+            alpha_feature_valid_count=np.full(rows, 127, dtype=np.int16),
+        )
+    return dataset, values
+
+
+def test_development_weight_cache_is_fold_and_half_life_scoped() -> None:
+    dataset, values = _cached_dataset()
+    first = dataset.fit_data(values, 120)
+    repeated = dataset.fit_data(values, 120)
+    other_half_life = dataset.fit_data(values, 60)
+    other_fold = dataset.fit_data(values[:-1], 120)
+    assert len(dataset._weight_cache) == 3
+    assert repeated[2] is first[2]
+    assert other_half_life[2] is not first[2]
+    assert other_fold[2] is not first[2]
+    assert not first[2].flags.writeable
+    assert np.array_equal(repeated[2], first[2])
+

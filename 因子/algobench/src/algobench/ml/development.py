@@ -222,6 +222,7 @@ class DevelopmentDataset:
         self.feature_root = feature_root
         self.label_root = label_root
         self._cache: dict[str, DevelopmentDay] = {}
+        self._weight_cache: dict[tuple[str, int], np.ndarray] = {}
 
     def day(self, value: str) -> DevelopmentDay:
         if value in self._cache:
@@ -266,6 +267,7 @@ class DevelopmentDataset:
         return day
 
     def fit_data(self, dates: Sequence[str], half_life: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        fold_dates_hash = logical_hash(list(dates))
         x_parts, y_parts, date_parts = [], [], []
         for value in dates:
             day = self.day(value)
@@ -278,7 +280,14 @@ class DevelopmentDataset:
         if not x_parts:
             raise ContractError("fit contains no data-valid Development rows")
         features, target = np.vstack(x_parts), np.concatenate(y_parts)
-        weight = date_balanced_decay_weights(date_parts, np.ones(len(date_parts), dtype=bool), half_life=half_life).values
+        weight_key = (fold_dates_hash, int(half_life))
+        weight = self._weight_cache.get(weight_key)
+        if weight is None:
+            weight = date_balanced_decay_weights(
+                date_parts, np.ones(len(date_parts), dtype=bool), half_life=half_life,
+            ).values
+            weight.setflags(write=False)
+            self._weight_cache[weight_key] = weight
         return features, target, weight, np.asarray(date_parts, dtype=object)
 
     def fit_arrays(self, dates: Sequence[str], half_life: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
