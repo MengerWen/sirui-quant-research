@@ -225,6 +225,22 @@ def _validate_numerical(doc: Mapping[str, Any]) -> None:
         raise ContractError("ddof contract differs")
     if numerical.get("quantile_method") != "linear":
         raise ContractError("quantile method must be linear")
+    pspline = _mapping(numerical, "pspline_chunked_gram")
+    if set(pspline) != {
+        "activation", "row_block_size", "prediction_compare",
+        "coefficient_compare", "edf_compare",
+    }:
+        raise ContractError("P-spline chunked Gram contract fields differ")
+    if pspline.get("activation") != "required" or pspline.get("row_block_size") != 50000:
+        raise ContractError("P-spline chunked Gram activation/block size differs")
+    expected = {
+        "prediction_compare": {"atol": 1.0e-10, "rtol": 1.0e-8},
+        "coefficient_compare": {"atol": 1.0e-8, "rtol": 1.0e-7},
+        "edf_compare": {"atol": 1.0e-8, "rtol": 1.0e-8},
+    }
+    for key, value in expected.items():
+        if pspline.get(key) != value:
+            raise ContractError(f"P-spline {key} tolerance differs")
     random_stream = _mapping(doc, "random_stream")
     if random_stream.get("numpy_bit_generator") != "PCG64DXSM" or random_stream.get("master_seed") != 20260804:
         raise ContractError("random stream contract differs")

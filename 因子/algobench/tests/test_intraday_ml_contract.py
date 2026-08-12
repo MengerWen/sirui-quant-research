@@ -31,6 +31,13 @@ def test_bundle_is_typed_and_stable() -> None:
     assert first.logical_hashes == second.logical_hashes
     assert len(first.logical_hashes) == 4
     assert all(len(value) == 64 for value in first.logical_hashes.values())
+    assert first.numerical["numerical_contract"]["pspline_chunked_gram"] == {
+        "activation": "required",
+        "row_block_size": 50_000,
+        "prediction_compare": {"atol": 1.0e-10, "rtol": 1.0e-8},
+        "coefficient_compare": {"atol": 1.0e-8, "rtol": 1.0e-7},
+        "edf_compare": {"atol": 1.0e-8, "rtol": 1.0e-8},
+    }
 
 
 def test_unknown_root_field_and_nonfinite_fail(tmp_path: Path) -> None:

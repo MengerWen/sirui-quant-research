@@ -2,15 +2,20 @@ from __future__ import annotations
 
 from dataclasses import replace
 import hashlib
+from pathlib import Path
 
 import numpy as np
 from sklearn.preprocessing import SplineTransformer
 
-from algobench.ml.contracts import logical_hash
+from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
+from algobench.ml.development import _pspline_gram_row_block_size
 from algobench.ml.gam import (
     PSplineFit, build_pspline_design, fit_pspline_gam, second_difference_penalty,
 )
 from algobench.ml.model_adapters import PredictiveCandidate
+
+
+CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 
 
 def _old_fit_pspline_gam(
@@ -109,6 +114,61 @@ def test_preallocated_cached_pspline_design_is_bitwise_equivalent() -> None:
         reused_prediction = reused.predict(prediction_x)
         assert np.array_equal(reused_prediction, reference_prediction)
         assert _array_hash(reused_prediction) == _array_hash(reference_prediction)
+
+
+def test_chunked_gram_matches_approved_pspline_only_tolerances() -> None:
+    numerical = load_contract_bundle(CONFIGS).numerical["numerical_contract"]
+    contract = numerical["pspline_chunked_gram"]
+    row_block_size = _pspline_gram_row_block_size(numerical)
+    rng = np.random.default_rng(20260812)
+    x = rng.standard_normal((5_000, 20))
+    y = (
+        np.sin(x[:, 0]) + 0.25 * x[:, 1] ** 2
+        + rng.normal(scale=0.05, size=x.shape[0])
+    )
+    weight = np.linspace(0.5, 1.5, x.shape[0])
+    prediction_x = rng.standard_normal((257, x.shape[1]))
+    reference = _old_fit_pspline_gam(
+        x, y, weight, interior_knots=8, smoothness_lambda=0.1,
+    )
+    chunked = fit_pspline_gam(
+        x, y, weight, interior_knots=8, smoothness_lambda=0.1,
+        gram_row_block_size=min(row_block_size, 1_000),
+    )
+    prediction_tolerance = contract["prediction_compare"]
+    coefficient_tolerance = contract["coefficient_compare"]
+    edf_tolerance = contract["edf_compare"]
+    np.testing.assert_allclose(
+        chunked.predict(prediction_x), reference.predict(prediction_x),
+        **prediction_tolerance,
+    )
+    np.testing.assert_allclose(
+        np.concatenate(chunked.coefficients), np.concatenate(reference.coefficients),
+        **coefficient_tolerance,
+    )
+    np.testing.assert_allclose(
+        chunked.effective_degrees_of_freedom,
+        reference.effective_degrees_of_freedom,
+        **edf_tolerance,
+    )
+
+
+def test_chunked_gram_contract_is_mandatory_and_fail_closed() -> None:
+    assert _pspline_gram_row_block_size({
+        "pspline_chunked_gram": {"activation": "required", "row_block_size": 50_000},
+    }) == 50_000
+    for malformed in (
+        {},
+        {"pspline_chunked_gram": {"activation": "disabled", "row_block_size": 50_000}},
+        {"pspline_chunked_gram": {"activation": "required", "row_block_size": 0}},
+        {"pspline_chunked_gram": {"activation": "required", "row_block_size": True}},
+    ):
+        try:
+            _pspline_gram_row_block_size(malformed)
+        except ContractError:
+            pass
+        else:
+            raise AssertionError(f"malformed contract did not fail: {malformed!r}")
 
 
 def test_pspline_design_cache_ignores_h_and_lambda_but_not_context_or_knots(monkeypatch) -> None:

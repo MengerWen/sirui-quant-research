@@ -610,6 +610,7 @@ def _fit_generic(
     pca_representation_cache: PCARepresentationCache,
     pspline_design_cache: PSplineDesignCache,
     sparse_precompute_cache: SparsePrecomputeCache,
+    pspline_gram_row_block_size: int,
 ):
     x, y, weight, row_dates = dataset.fit_data(dates, candidate.half_life)
     return fit_predictive_candidate(
@@ -620,6 +621,7 @@ def _fit_generic(
         pca_representation_cache=pca_representation_cache,
         pspline_design_cache=pspline_design_cache,
         sparse_precompute_cache=sparse_precompute_cache,
+        pspline_gram_row_block_size=pspline_gram_row_block_size,
     )
 
 
@@ -635,6 +637,7 @@ def _fit_generic_groups(
     pca_representation_cache: PCARepresentationCache,
     pspline_design_cache: PSplineDesignCache,
     sparse_precompute_cache: SparsePrecomputeCache,
+    pspline_gram_row_block_size: int,
 ) -> Mapping[str, Any]:
     """Fit aligned checkpoint candidates without restarting the estimator."""
     grouped: dict[tuple[object, ...], list[PredictiveCandidate]] = {}
@@ -652,6 +655,7 @@ def _fit_generic_groups(
             pca_representation_cache=pca_representation_cache,
             pspline_design_cache=pspline_design_cache,
             sparse_precompute_cache=sparse_precompute_cache,
+            pspline_gram_row_block_size=pspline_gram_row_block_size,
         ))
     return output
 
@@ -711,6 +715,7 @@ def _generic_inner_selection(
     pca_representation_cache: PCARepresentationCache,
     pspline_design_cache: PSplineDesignCache,
     sparse_precompute_cache: SparsePrecomputeCache,
+    pspline_gram_row_block_size: int,
 ) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     failures: list[dict[str, Any]] = []
@@ -727,6 +732,7 @@ def _generic_inner_selection(
                     pca_representation_cache=pca_representation_cache,
                     pspline_design_cache=pspline_design_cache,
                     sparse_precompute_cache=sparse_precompute_cache,
+                    pspline_gram_row_block_size=pspline_gram_row_block_size,
                 )
                 for candidate in group:
                     values, _ = _daily_prediction_values(
@@ -767,6 +773,7 @@ def _generic_inner_selection(
                             pca_representation_cache=pca_representation_cache,
                             pspline_design_cache=pspline_design_cache,
                             sparse_precompute_cache=sparse_precompute_cache,
+                            pspline_gram_row_block_size=pspline_gram_row_block_size,
                         )
                         for candidate in group:
                             _, scores = _daily_prediction_values(
@@ -802,6 +809,20 @@ def _generic_inner_selection(
     return chosen, record, failures
 
 
+def _pspline_gram_row_block_size(numerical_contract: Mapping[str, Any]) -> int:
+    """Resolve the mandatory, frozen P-spline accumulation block size."""
+
+    pspline_contract = numerical_contract.get("pspline_chunked_gram")
+    if not isinstance(pspline_contract, Mapping):
+        raise ContractError("P-spline chunked Gram numerical contract is absent")
+    if pspline_contract.get("activation") != "required":
+        raise ContractError("P-spline chunked Gram must be active")
+    value = pspline_contract.get("row_block_size")
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        raise ContractError("P-spline Gram row block size must be a positive integer")
+    return value
+
+
 def run_predictive_batch(
     batch: str,
     dataset_manifest_path: Path,
@@ -812,9 +833,11 @@ def run_predictive_batch(
     label_root: Path,
     output_root: Path,
     business_revision: str,
+    numerical_contract: Mapping[str, Any],
 ) -> dict[str, Any]:
     if batch not in PREDICTIVE_BATCH_FAMILIES:
         raise ContractError(f"unknown predictive batch: {batch}")
+    pspline_gram_row_block_size = _pspline_gram_row_block_size(numerical_contract)
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     candidates = render_predictive_candidates(
@@ -852,6 +875,7 @@ def run_predictive_batch(
                             pca_representation_cache=pca_representation_cache,
                             pspline_design_cache=pspline_design_cache,
                             sparse_precompute_cache=sparse_precompute_cache,
+                            pspline_gram_row_block_size=pspline_gram_row_block_size,
                         )
                         for candidate in group:
                             predictor = fitted[candidate.candidate_id]
@@ -895,6 +919,7 @@ def run_predictive_batch(
                                     pca_representation_cache=pca_representation_cache,
                                     pspline_design_cache=pspline_design_cache,
                                     sparse_precompute_cache=sparse_precompute_cache,
+                                    pspline_gram_row_block_size=pspline_gram_row_block_size,
                                 )
                                 for candidate in group:
                                     _, score_map = _daily_prediction_values(
@@ -943,6 +968,7 @@ def run_predictive_batch(
                     pca_representation_cache=pca_representation_cache,
                     pspline_design_cache=pspline_design_cache,
                     sparse_precompute_cache=sparse_precompute_cache,
+                    pspline_gram_row_block_size=pspline_gram_row_block_size,
                 )
                 _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
                 score_maps.append(score_map)
@@ -1022,6 +1048,7 @@ def run_predictive_batch(
             pca_representation_cache=pca_representation_cache,
             pspline_design_cache=pspline_design_cache,
             sparse_precompute_cache=sparse_precompute_cache,
+            pspline_gram_row_block_size=pspline_gram_row_block_size,
         )
         failures.extend(exact_failures)
         exact_records.append({

@@ -60,6 +60,7 @@ def main() -> int:
                 label_root=capability_path(context, "development_labels"),
                 output_root=args.output_root,
                 business_revision=context["expected_revision"],
+                numerical_contract=bundle.numerical["numerical_contract"],
             )
             progress.update(
                 status="complete", completed_units=1,
