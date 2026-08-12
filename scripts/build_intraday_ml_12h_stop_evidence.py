@@ -57,13 +57,20 @@ def main() -> int:
         raise RuntimeError("tree profile is not the complete 12-worker run")
     results_root = args.tree_canary.parent / "workers_12/results"
     results = [_load(path) for path in sorted(results_root.glob("task_*.json"))]
-    if len(results) != 30 or any(item["status"] != "complete" for item in results):
+    allowed_statuses = {"complete", "contract_failure"}
+    if len(results) != 30 or any(item["status"] not in allowed_statuses for item in results):
         raise RuntimeError("tree family profile is incomplete")
     by_family = {}
     for family in sorted({str(item["family"]) for item in results}):
         selected = [item for item in results if item["family"] == family]
         by_family[family] = {
             "tasks": len(selected),
+            "complete_tasks": sum(item["status"] == "complete" for item in selected),
+            "contract_failure_tasks": sum(item["status"] == "contract_failure" for item in selected),
+            "contract_failures": [
+                item["contract_failure"] for item in selected
+                if item["contract_failure"] is not None
+            ],
             "wall_seconds_min": min(item["wall_seconds"] for item in selected),
             "wall_seconds_median": statistics.median(item["wall_seconds"] for item in selected),
             "wall_seconds_max": max(item["wall_seconds"] for item in selected),
