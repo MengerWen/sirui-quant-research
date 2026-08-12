@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import cProfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hashlib
 import json
@@ -399,6 +400,27 @@ def _profile_top_five(results: Sequence[Mapping[str, Any]]) -> list[dict[str, An
     return sorted(rows, key=lambda item: (-item["cumulative_seconds"], item["function"]))[:5]
 
 
+def _run_task_process(
+    task_record: Mapping[str, Any], results_root: Path, per_task_timeout: int,
+) -> dict[str, Any]:
+    task_path = Path(str(task_record["path"]))
+    result_path = results_root / f"{task_record['task_id']}.json"
+    command = [
+        sys.executable, str(Path(__file__).resolve()), "worker", "--task", str(task_path),
+        "--output", str(result_path),
+    ]
+    completed = subprocess.run(
+        command, cwd=ROOT, text=True, capture_output=True, timeout=per_task_timeout,
+        env={**os.environ, "PYTHONPATH": str(PACKAGE_SRC)},
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"benchmark task failed: {task_record['task_id']} exit={completed.returncode}\n"
+            f"stdout={completed.stdout}\nstderr={completed.stderr}"
+        )
+    return json.loads(result_path.read_text(encoding="utf-8"))
+
+
 def run_benchmark(args: argparse.Namespace) -> int:
     _configure_single_thread()
     sys.path.insert(0, str(PACKAGE_SRC))
@@ -443,25 +465,11 @@ def run_benchmark(args: argparse.Namespace) -> int:
 
     hardware = _hardware_baseline()
     benchmark_start = time.perf_counter()
-    results: list[dict[str, Any]] = []
-    for task_record in task_manifest["tasks"]:
-        task_path = Path(task_record["path"])
-        result_path = results_root / f"{task_record['task_id']}.json"
-        command = [
-            sys.executable, str(Path(__file__).resolve()), "worker", "--task", str(task_path),
-            "--output", str(result_path),
-        ]
-        completed = subprocess.run(
-            command, cwd=ROOT, text=True, capture_output=True, timeout=args.per_task_timeout,
-            env={**os.environ, "PYTHONPATH": str(PACKAGE_SRC)},
-        )
-        if completed.returncode != 0:
-            raise RuntimeError(
-                f"benchmark task failed: {task_record['task_id']} exit={completed.returncode}\n"
-                f"stdout={completed.stdout}\nstderr={completed.stderr}"
-            )
-        result = json.loads(result_path.read_text(encoding="utf-8"))
-        results.append(result)
+    with ThreadPoolExecutor(max_workers=args.workers) as executor:
+        results = list(executor.map(
+            lambda task: _run_task_process(task, results_root, args.per_task_timeout),
+            task_manifest["tasks"],
+        ))
     benchmark_wall_seconds = time.perf_counter() - benchmark_start
 
     by_family: dict[str, dict[str, Any]] = {}
@@ -494,6 +502,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "subset_manifest_sha256": _sha256(subset_manifest_path),
         "task_manifest_sha256": _sha256(output_root / "BENCHMARK_TASKS.json"),
         "benchmark_wall_seconds": benchmark_wall_seconds,
+        "benchmark_process_workers": args.workers,
         "ten_minute_requirement_met": benchmark_wall_seconds <= 600.0,
         "hardware_baseline": hardware,
         "per_family": by_family,
@@ -552,6 +561,7 @@ def parse_args() -> argparse.Namespace:
     run.add_argument("--subset-root", type=Path, required=True)
     run.add_argument("--output-root", type=Path, required=True)
     run.add_argument("--per-task-timeout", type=int, default=300)
+    run.add_argument("--workers", type=int, choices=range(1, 13), default=4)
     worker_parser = subparsers.add_parser("worker")
     worker_parser.add_argument("--task", type=Path, required=True)
     worker_parser.add_argument("--output", type=Path, required=True)

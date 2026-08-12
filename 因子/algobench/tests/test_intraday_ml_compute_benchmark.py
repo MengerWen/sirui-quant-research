@@ -82,3 +82,9 @@ def test_worker_imports_the_contract_error_that_it_handles() -> None:
     source = inspect.getsource(_module().worker)
     assert "from algobench.ml.contracts import ContractError, logical_hash" in source
     assert "except ContractError as exc:" in source
+
+
+def test_quick_benchmark_uses_bounded_parallel_subprocesses() -> None:
+    source = inspect.getsource(_module().run_benchmark)
+    assert "ThreadPoolExecutor(max_workers=args.workers)" in source
+    assert "executor.map" in source
