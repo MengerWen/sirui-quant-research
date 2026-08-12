@@ -1,0 +1,74 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_config_gpu_plan_revision_1",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "76b873bbc05e0557156d8815bbe77d24cdb38b0a",
+  "input_artifacts": [
+    {
+      "role": "revised_main_plan",
+      "path": "PLAN/2026-08-04-51个count因子机器学习与结构诊断实施计划.md",
+      "sha256_or_logical_hash": "6f0e1ea15ef16028d47f26dc32f392f66629d70ceb68e343b8b30d41bd710093"
+    },
+    {
+      "role": "revised_environment_audit",
+      "path": "PLAN/2026-08-12-项目统一Python运行环境与依赖闭包审计.md",
+      "sha256_or_logical_hash": "f23c5e0a4d1f21d9e2eb8211dff99ca21281a00414d609b7160387fa01024348"
+    },
+    {
+      "role": "server_test_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/gpu_plan_revision_1/tests.md",
+      "sha256_or_logical_hash": "5664951399c6fd2232ece47c516b626852f0bd8043208889dea64fb5d66c01a8"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-", "gpu_plan_contract_assertions_v3"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/gpu_plan_revision_1/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/gpu_plan_revision_1/tests.md"
+    },
+    {
+      "argv": ["sha256sum", "PLAN/2026-08-04-51个count因子机器学习与结构诊断实施计划.md", "PLAN/2026-08-12-项目统一Python运行环境与依赖闭包审计.md"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/gpu_plan_revision_1/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/gpu_plan_revision_1/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "cpu_only_torch_clause_replaced",
+      "status": "pass",
+      "evidence": "CUDA-capable torch with deterministic CPU and cuda:0 repeat smokes is normative; old CPU-only sentence is absent"
+    },
+    {
+      "check_id": "cuda_dependency_allowlist_frozen",
+      "status": "pass",
+      "evidence": "16 observed PyTorch CUDA/NVIDIA/Triton distributions are allowlisted and environment-hash bound"
+    },
+    {
+      "check_id": "family_backend_assignment_complete",
+      "status": "pass",
+      "evidence": "ae_ridge/raw_plus_ae_ridge map to cuda:0; all other predictive families remain CPU; CAE is structural CPU pending separate review"
+    },
+    {
+      "check_id": "ae_train_predict_device_contract_complete",
+      "status": "pass",
+      "evidence": "PLAN explicitly requires injected device, builder/input movement, inference-device validation, and CPU NumPy output"
+    },
+    {
+      "check_id": "shared_environment_contract_consistent",
+      "status": "pass",
+      "evidence": "study-local venv and pip installation clauses are replaced by the single SIRUI_VENV/uv/Tsinghua contract"
+    },
+    {
+      "check_id": "study_and_label_boundary_preserved",
+      "status": "pass",
+      "evidence": "no study created, no Development/Bridge/Final run, no restricted-label capability opened"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T10:09:52Z"
+}
