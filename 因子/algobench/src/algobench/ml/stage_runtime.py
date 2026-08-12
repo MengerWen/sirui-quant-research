@@ -78,6 +78,9 @@ def configure_runtime_compute(
     if stage in {"autoencoder", "structural_diagnosis", "final_prediction"}:
         import torch
 
+        torch.use_deterministic_algorithms(True)
+        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = True
         if torch.get_num_threads() != int(cpu["torch_num_threads"]):
             torch.set_num_threads(int(cpu["torch_num_threads"]))
         if torch.get_num_interop_threads() != int(cpu["torch_num_interop_threads"]):
@@ -131,6 +134,8 @@ class Progress:
         self.path = Path("/work/progress") / f"{context['stage']}.json"
         self.total_units = total_units
         self.sequence = 0
+        self.completed_units = 0
+        self.active: dict[str, Mapping[str, Any]] = {}
         self.started = datetime.now(timezone.utc).isoformat()
         self.started_cpu = time.process_time()
         self.update(status="running", completed_units=0)
@@ -150,6 +155,18 @@ class Progress:
             raise ContractError("invalid completed_units")
         self.sequence += 1
         usage = resource.getrusage(resource.RUSAGE_SELF) if resource is not None else None
+        rendered_active = []
+        for raw in active_units or []:
+            item = dict(raw)
+            started_monotonic = item.pop("started_monotonic", None)
+            started_cpu = item.pop("started_cpu", None)
+            if started_monotonic is not None:
+                item["wall_seconds"] = max(0.0, time.monotonic() - float(started_monotonic))
+            if started_cpu is not None:
+                item["cpu_seconds"] = max(0.0, time.process_time() - float(started_cpu))
+            if usage is not None:
+                item["rss_bytes"] = int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1)
+            rendered_active.append(item)
         output_root = Path("/work/output")
         output_bytes = sum(item.stat().st_size for item in output_root.rglob("*") if item.is_file()) if output_root.exists() else 0
         payload = {
@@ -157,9 +174,32 @@ class Progress:
             "progress_seq": self.sequence, "started_at_utc": self.started,
             "updated_at_utc": datetime.now(timezone.utc).isoformat(),
             "completed_units": completed_units, "total_units": self.total_units,
-            "active_units": list(active_units or []), "last_completed_artifact": last_completed_artifact,
+            "active_units": rendered_active, "last_completed_artifact": last_completed_artifact,
             "cpu_seconds": max(0.0, time.process_time() - self.started_cpu),
             "rss_bytes": 0 if usage is None else int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1),
             "output_bytes": output_bytes, "error_code": error_code,
         }
         atomic_write_json(self.path, payload)
+
+    def start_unit(self, unit: Mapping[str, Any]) -> None:
+        task_id = str(unit.get("task_id", ""))
+        required = {"task_id", "family", "fold", "candidate", "seed"}
+        if not task_id or not required.issubset(unit) or task_id in self.active:
+            raise ContractError("active task identity is invalid")
+        if self.completed_units + len(self.active) >= self.total_units:
+            self.total_units += 1
+        usage = resource.getrusage(resource.RUSAGE_SELF) if resource is not None else None
+        self.active[task_id] = {
+            **unit, "pid": os.getpid(),
+            "rss_bytes": 0 if usage is None else int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1),
+            "wall_seconds": 0.0, "cpu_seconds": 0.0,
+            "started_monotonic": time.monotonic(), "started_cpu": time.process_time(),
+        }
+        self.update(status="running", completed_units=self.completed_units, active_units=list(self.active.values()))
+
+    def finish_unit(self, task_id: str) -> None:
+        if task_id not in self.active:
+            raise ContractError("completed task was not active")
+        self.active.pop(task_id)
+        self.completed_units += 1
+        self.update(status="running", completed_units=self.completed_units, active_units=list(self.active.values()))

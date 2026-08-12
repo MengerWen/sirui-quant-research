@@ -7,7 +7,7 @@ from datetime import date
 import json
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -591,6 +591,7 @@ PREDICTIVE_BATCH_FAMILIES: Mapping[str, tuple[str, ...]] = {
 }
 STOCHASTIC_FAMILIES = {"random_forest", "adaboost", "lightgbm", "xgboost", "ae_ridge", "raw_plus_ae_ridge"}
 MODEL_SEEDS = (20260804, 20260817, 20260831)
+TaskCallback = Callable[[str, Mapping[str, Any]], None]
 
 
 def _base_row(candidate_table: Mapping[str, Any], candidate: PredictiveCandidate) -> Mapping[str, Any]:
@@ -612,19 +613,27 @@ def _fit_generic(
     sparse_precompute_cache: SparsePrecomputeCache,
     pspline_gram_row_block_size: int,
     ae_device: str,
+    task_callback: TaskCallback | None = None,
 ):
     x, y, weight, row_dates = dataset.fit_data(dates, candidate.half_life)
-    return fit_predictive_candidate(
-        candidate, x, y, weight, row_dates=row_dates, seed=seed,
-        frozen_base_row=_base_row(candidate_table, candidate),
-        fit_context_id=fit_context_id,
-        ae_representation_cache=ae_representation_cache,
-        pca_representation_cache=pca_representation_cache,
-        pspline_design_cache=pspline_design_cache,
-        sparse_precompute_cache=sparse_precompute_cache,
-        pspline_gram_row_block_size=pspline_gram_row_block_size,
-        ae_device=ae_device,
-    )
+    unit = {"task_id": logical_hash([fit_context_id, candidate.candidate_id, seed]), "family": candidate.family, "fold": fit_context_id, "candidate": candidate.candidate_id, "seed": seed}
+    if task_callback is not None:
+        task_callback("start", unit)
+    try:
+        return fit_predictive_candidate(
+            candidate, x, y, weight, row_dates=row_dates, seed=seed,
+            frozen_base_row=_base_row(candidate_table, candidate),
+            fit_context_id=fit_context_id,
+            ae_representation_cache=ae_representation_cache,
+            pca_representation_cache=pca_representation_cache,
+            pspline_design_cache=pspline_design_cache,
+            sparse_precompute_cache=sparse_precompute_cache,
+            pspline_gram_row_block_size=pspline_gram_row_block_size,
+            ae_device=ae_device,
+        )
+    finally:
+        if task_callback is not None:
+            task_callback("finish", unit)
 
 
 def _fit_generic_groups(
@@ -641,6 +650,7 @@ def _fit_generic_groups(
     sparse_precompute_cache: SparsePrecomputeCache,
     pspline_gram_row_block_size: int,
     ae_device: str,
+    task_callback: TaskCallback | None = None,
 ) -> Mapping[str, Any]:
     """Fit aligned checkpoint candidates without restarting the estimator."""
     grouped: dict[tuple[object, ...], list[PredictiveCandidate]] = {}
@@ -650,17 +660,24 @@ def _fit_generic_groups(
     for group in grouped.values():
         representative = group[0]
         x, y, weight, row_dates = dataset.fit_data(dates, representative.half_life)
-        output.update(fit_checkpoint_group(
-            group, x, y, weight, row_dates=row_dates, seed=seed,
-            frozen_base_row=_base_row(candidate_table, representative),
-            fit_context_id=fit_context_id,
-            ae_representation_cache=ae_representation_cache,
-            pca_representation_cache=pca_representation_cache,
-            pspline_design_cache=pspline_design_cache,
-            sparse_precompute_cache=sparse_precompute_cache,
-            pspline_gram_row_block_size=pspline_gram_row_block_size,
-            ae_device=ae_device,
-        ))
+        unit = {"task_id": logical_hash([fit_context_id, [item.candidate_id for item in group], seed]), "family": representative.family, "fold": fit_context_id, "candidate": representative.candidate_id, "seed": seed}
+        if task_callback is not None:
+            task_callback("start", unit)
+        try:
+            output.update(fit_checkpoint_group(
+                group, x, y, weight, row_dates=row_dates, seed=seed,
+                frozen_base_row=_base_row(candidate_table, representative),
+                fit_context_id=fit_context_id,
+                ae_representation_cache=ae_representation_cache,
+                pca_representation_cache=pca_representation_cache,
+                pspline_design_cache=pspline_design_cache,
+                sparse_precompute_cache=sparse_precompute_cache,
+                pspline_gram_row_block_size=pspline_gram_row_block_size,
+                ae_device=ae_device,
+            ))
+        finally:
+            if task_callback is not None:
+                task_callback("finish", unit)
     return output
 
 
@@ -721,6 +738,7 @@ def _generic_inner_selection(
     sparse_precompute_cache: SparsePrecomputeCache,
     pspline_gram_row_block_size: int,
     ae_device: str,
+    task_callback: TaskCallback | None = None,
 ) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     failures: list[dict[str, Any]] = []
@@ -739,6 +757,7 @@ def _generic_inner_selection(
                     sparse_precompute_cache=sparse_precompute_cache,
                     pspline_gram_row_block_size=pspline_gram_row_block_size,
                     ae_device=ae_device,
+                    task_callback=task_callback,
                 )
                 for candidate in group:
                     values, _ = _daily_prediction_values(
@@ -781,6 +800,7 @@ def _generic_inner_selection(
                             sparse_precompute_cache=sparse_precompute_cache,
                             pspline_gram_row_block_size=pspline_gram_row_block_size,
                             ae_device=ae_device,
+                            task_callback=task_callback,
                         )
                         for candidate in group:
                             _, scores = _daily_prediction_values(
@@ -842,6 +862,7 @@ def run_predictive_batch(
     business_revision: str,
     numerical_contract: Mapping[str, Any],
     runtime_compute: Mapping[str, Any],
+    task_callback: TaskCallback | None = None,
 ) -> dict[str, Any]:
     if batch not in PREDICTIVE_BATCH_FAMILIES:
         raise ContractError(f"unknown predictive batch: {batch}")
@@ -892,6 +913,7 @@ def run_predictive_batch(
                             sparse_precompute_cache=sparse_precompute_cache,
                             pspline_gram_row_block_size=pspline_gram_row_block_size,
                             ae_device=ae_device,
+                            task_callback=task_callback,
                         )
                         for candidate in group:
                             predictor = fitted[candidate.candidate_id]
@@ -937,6 +959,7 @@ def run_predictive_batch(
                                     sparse_precompute_cache=sparse_precompute_cache,
                                     pspline_gram_row_block_size=pspline_gram_row_block_size,
                                     ae_device=ae_device,
+                                    task_callback=task_callback,
                                 )
                                 for candidate in group:
                                     _, score_map = _daily_prediction_values(
@@ -987,6 +1010,7 @@ def run_predictive_batch(
                     sparse_precompute_cache=sparse_precompute_cache,
                     pspline_gram_row_block_size=pspline_gram_row_block_size,
                     ae_device=ae_device,
+                    task_callback=task_callback,
                 )
                 _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
                 score_maps.append(score_map)
@@ -1068,6 +1092,7 @@ def run_predictive_batch(
             sparse_precompute_cache=sparse_precompute_cache,
             pspline_gram_row_block_size=pspline_gram_row_block_size,
             ae_device=ae_device,
+            task_callback=task_callback,
         )
         failures.extend(exact_failures)
         exact_records.append({

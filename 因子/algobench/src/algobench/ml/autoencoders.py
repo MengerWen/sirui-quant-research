@@ -33,7 +33,7 @@ class AEContract:
     relative_min_delta: float = 1e-5
     gradient_clip_l2: float = 5.0
     dtype: str = "float32"
-    device: str = "cpu"
+    device: str = "injected_from_runtime_compute"
     workers: int = 0
     drop_last: bool = False
 

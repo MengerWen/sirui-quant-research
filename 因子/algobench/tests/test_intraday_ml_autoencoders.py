@@ -21,7 +21,8 @@ from algobench.ml.contracts import ContractError
 def test_frozen_127_64_k_64_127_contract() -> None:
     contract = AEContract()
     assert contract.batch_size == 8192 and contract.max_epochs == 100 and contract.patience == 10
-    assert contract.device == "cpu" and contract.dtype == "float32" and contract.workers == 0
+    assert contract.device == "injected_from_runtime_compute"
+    assert contract.dtype == "float32" and contract.workers == 0
     for dimension in (5, 10, 20, 40):
         spec = ae_architecture(dimension)
         assert spec["layers"] == [127, 64, dimension, 64, 127]

@@ -34,7 +34,8 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage=args.batch)
-        progress = Progress(context, total_units=1)
+        predictive_batch = args.batch in PREDICTIVE_BATCH_FAMILIES
+        progress = Progress(context, total_units=0 if predictive_batch else 1)
         bundle = load_contract_bundle(args.config.parent)
         configure_runtime_compute(
             bundle.stages, stage=args.batch, output_root=args.output_root,
@@ -73,6 +74,14 @@ def main() -> int:
             )
             return 0
         if args.batch in PREDICTIVE_BATCH_FAMILIES:
+            def task_progress(event: str, unit: dict[str, object]) -> None:
+                if event == "start":
+                    progress.start_unit(unit)
+                elif event == "finish":
+                    progress.finish_unit(str(unit["task_id"]))
+                else:
+                    raise ContractError(f"unknown task progress event: {event}")
+
             run_predictive_batch(
                 args.batch,
                 dataset_manifest_path,
@@ -82,9 +91,12 @@ def main() -> int:
                 label_root=capability_path(context, "development_labels"),
                 output_root=args.output_root,
                 business_revision=context["expected_revision"],
+                numerical_contract=bundle.numerical["numerical_contract"],
+                runtime_compute=bundle.stages["runtime_compute"],
+                task_callback=task_progress,
             )
             progress.update(
-                status="complete", completed_units=1,
+                status="complete", completed_units=progress.completed_units,
                 last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
             )
             return 0
@@ -141,7 +153,10 @@ def main() -> int:
         )
     except (ContractError, OSError, ValueError) as exc:
         if progress is not None:
-            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+            progress.update(
+                status="failed", completed_units=progress.completed_units,
+                active_units=list(progress.active.values()), error_code=type(exc).__name__,
+            )
         print(str(exc), file=sys.stderr)
         return 2
 
