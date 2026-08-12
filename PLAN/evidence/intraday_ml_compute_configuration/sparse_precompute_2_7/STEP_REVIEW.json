@@ -1,0 +1,22 @@
+{
+  "schema_version":"intraday_ml_step_review_v1","study_id":null,"step_id":"compute_reuse_sparse_precompute_2_7","run_id":"server_sparse_full_table_v1","reviewer":"codex","revision":"23f15ba5c95e236bfe2cca82d6fd9811fc5fcfe1",
+  "input_artifacts":[
+    {"role":"linear_implementation","path":"因子/algobench/src/algobench/ml/linear_models.py","sha256_or_logical_hash":"aa9fd2a9a5ae26801444d7889e0063342373258416de5d4b93b7cd4df9f72c28"},
+    {"role":"adapter_implementation","path":"因子/algobench/src/algobench/ml/model_adapters.py","sha256_or_logical_hash":"21f21783fc0dbeb00f4f5cd061fd02f5510ba76e6585b985798bfb5799cc9139"},
+    {"role":"development_integration","path":"因子/algobench/src/algobench/ml/development.py","sha256_or_logical_hash":"2c85ac35af521d912e5d85d5f1656462f8ff5b5041e0fefc76d3a8f89a0f20b1"},
+    {"role":"exact_tests","path":"因子/algobench/tests/test_intraday_ml_advanced_sparse.py","sha256_or_logical_hash":"d7094b31820008752893ea782e44f87cfd3469f4873554e381f8c917a7be4ae0"},
+    {"role":"server_full_table","path":"PLAN/evidence/intraday_ml_compute_configuration/sparse_precompute_2_7/PERFORMANCE.json","sha256_or_logical_hash":"747880a56c52167cf04510914a47203c85b0a2b1b97166b16361196946c7d309"},
+    {"role":"test_evidence","path":"PLAN/evidence/intraday_ml_compute_configuration/sparse_precompute_2_7/tests.md","sha256_or_logical_hash":"28f34dcb051de0f9342c0ffc4c2b3e96d7618772a5d83ee95d4e5efa2f322f98"}
+  ],
+  "commands":[
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-m","pytest","-q","advanced sparse and reuse integration suites"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/sparse_precompute_2_7/tests.md","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/sparse_precompute_2_7/tests.md"},
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-","advanced_sparse_full_table_v1"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/sparse_precompute_2_7/PERFORMANCE.json","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/sparse_precompute_2_7/tests.md"}
+  ],
+  "acceptance_checks":[
+    {"check_id":"adaptive_shared_frontend","status":"pass","evidence":"preliminary Ridge is four per context; penalty, lambda_max and standardization states are 12 per context"},
+    {"check_id":"sgl_shared_frontend","status":"pass","evidence":"lambda_max, centering, Gram and Lipschitz states are 12 per context"},
+    {"check_id":"full_table_exact","status":"pass","evidence":"all 144 prediction/outcome entries exactly equal with map hash 6942b25957a7d37bab5f8027ee2f816bf7bbd665f9be8c6ca38fd9a637485c53"},
+    {"check_id":"research_boundary","status":"pass","evidence":"shared server venv only; no study or formal run"}
+  ],
+  "unresolved_findings":[],"verdict":"advance","reviewed_at_utc":"2026-08-12T11:57:26Z"
+}

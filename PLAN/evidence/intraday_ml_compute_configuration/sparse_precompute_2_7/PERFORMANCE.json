@@ -1,0 +1,29 @@
+{
+  "all_outcomes_and_prediction_hashes_equal": true,
+  "cache_entries": 28,
+  "cache_entry_counts": {
+    "adaptive": 12,
+    "adaptive_preliminary": 4,
+    "sparse_group": 12
+  },
+  "candidate_count": 144,
+  "candidate_identity_logical_hash": "16aa8ce38320c4cc6fcde0c6fdc48594d0bf1b456bb4c29e2545debaee9168bc",
+  "commit": "23f15ba5c95e236bfe2cca82d6fd9811fc5fcfe1",
+  "expected_entries": 28,
+  "host": "dataserver-1",
+  "optimized_outcome_map_hash": "6942b25957a7d37bab5f8027ee2f816bf7bbd665f9be8c6ca38fd9a637485c53",
+  "optimized_wall_seconds": 0.49211614904925227,
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "xgboost-cpu": "3.4.0"
+  },
+  "python": "3.14.4",
+  "reference_outcome_map_hash": "6942b25957a7d37bab5f8027ee2f816bf7bbd665f9be8c6ca38fd9a637485c53",
+  "reference_wall_seconds": 0.700326475314796,
+  "successful_candidates": 144,
+  "wall_speedup": 1.4230918385177915
+}
