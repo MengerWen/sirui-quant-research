@@ -246,7 +246,7 @@ def _runtime_compute(config_dir: str | Path) -> Mapping[str, Any]:
         # Offline launcher-render tests use virtual POSIX mount paths.  The
         # formal launcher later hash-checks and mounts the declared config;
         # only rendering falls back to the repository's same frozen document.
-        path = Path(__file__).resolve().parents[2] / "configs/intraday_ml_stage_contracts_v1.yaml"
+        path = Path(__file__).resolve().parents[3] / "configs/intraday_ml_stage_contracts_v1.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     runtime = raw.get("runtime_compute") if isinstance(raw, Mapping) else None
     if not isinstance(runtime, Mapping):
