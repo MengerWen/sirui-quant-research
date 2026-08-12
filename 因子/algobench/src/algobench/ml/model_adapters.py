@@ -13,7 +13,8 @@ from .contracts import ContractError, logical_hash
 from .gam import PSplineDesign, build_pspline_design, fit_pspline_gam
 from .linear_models import (
     RIDGE_LAMBDAS, fit_adaptive_lasso, fit_coordinate_descent_path,
-    fit_sparse_group_lasso, fit_weighted_ridge,
+    fit_sparse_group_lasso, fit_weighted_ridge, prepare_adaptive_lasso,
+    prepare_sparse_group_lasso,
 )
 from .representations import fit_pcr_ridge, fit_weighted_pls
 from .structural import PCAResult
@@ -85,6 +86,7 @@ PCARepresentationKey = tuple[str, int]
 PCARepresentationCache = MutableMapping[PCARepresentationKey, PCAResult]
 PSplineDesignKey = tuple[str, int]
 PSplineDesignCache = MutableMapping[PSplineDesignKey, PSplineDesign]
+SparsePrecomputeCache = MutableMapping[tuple[object, ...], Any]
 
 
 def render_predictive_candidates(
@@ -145,6 +147,7 @@ def fit_predictive_candidate(
     pca_representation_cache: PCARepresentationCache | None = None,
     pspline_design_cache: PSplineDesignCache | None = None,
     pspline_gram_row_block_size: int | None = None,
+    sparse_precompute_cache: SparsePrecomputeCache | None = None,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -164,15 +167,52 @@ def fit_predictive_candidate(
             l1_ratio=float(hp["l1_ratio"]),
         )[0]
     if family == "adaptive_lasso":
+        prepared = None
+        if sparse_precompute_cache is not None:
+            if not fit_context_id:
+                raise ContractError("sparse precompute cache requires a fit context id")
+            preliminary_key = ("adaptive_preliminary", fit_context_id, candidate.half_life)
+            preliminary = sparse_precompute_cache.get(preliminary_key)
+            if preliminary is None:
+                preliminary = fit_weighted_ridge(
+                    x, y, sample_weight, normalized_lambda=1.0,
+                )
+                sparse_precompute_cache[preliminary_key] = preliminary
+            prepared_key = (
+                "adaptive", fit_context_id, candidate.half_life, float(hp["gamma"]),
+            )
+            prepared = sparse_precompute_cache.get(prepared_key)
+            if prepared is None:
+                prepared = prepare_adaptive_lasso(
+                    x, y, sample_weight, gamma=float(hp["gamma"]),
+                    preliminary=preliminary,
+                )
+                sparse_precompute_cache[prepared_key] = prepared
         return fit_adaptive_lasso(
             x, y, sample_weight, gamma=float(hp["gamma"]),
             lambda_max_fraction=float(hp["lambda_max_fraction"]),
+            precomputed=prepared,
         )[0]
     if family == "sparse_group_lasso":
         groups = tuple(np.asarray(item, dtype=int) for item in np.array_split(np.arange(127), [47, 51, 79, 91]))
+        prepared = None
+        if sparse_precompute_cache is not None:
+            if not fit_context_id:
+                raise ContractError("sparse precompute cache requires a fit context id")
+            prepared_key = (
+                "sparse_group", fit_context_id, candidate.half_life,
+                float(hp["l1_mix"]),
+            )
+            prepared = sparse_precompute_cache.get(prepared_key)
+            if prepared is None:
+                prepared = prepare_sparse_group_lasso(
+                    x, y, sample_weight, groups=groups, l1_mix=float(hp["l1_mix"]),
+                )
+                sparse_precompute_cache[prepared_key] = prepared
         return fit_sparse_group_lasso(
             x, y, sample_weight, groups=groups,
             lambda_max_fraction=float(hp["lambda_max_fraction"]), l1_mix=float(hp["l1_mix"]),
+            precomputed=prepared,
         )
     if family == "pcr_ridge":
         cache_key: PCARepresentationKey | None = None
@@ -306,6 +346,7 @@ def fit_checkpoint_group(
     pca_representation_cache: PCARepresentationCache | None = None,
     pspline_design_cache: PSplineDesignCache | None = None,
     pspline_gram_row_block_size: int | None = None,
+    sparse_precompute_cache: SparsePrecomputeCache | None = None,
 ) -> Mapping[str, Predictor]:
     """Fit one maximum-round model and expose every preregistered checkpoint."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -324,6 +365,7 @@ def fit_checkpoint_group(
             pca_representation_cache=pca_representation_cache,
             pspline_design_cache=pspline_design_cache,
             pspline_gram_row_block_size=pspline_gram_row_block_size,
+            sparse_precompute_cache=sparse_precompute_cache,
         )}
     maximum = int(checkpoints[-1])
     if family == "adaboost":

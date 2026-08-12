@@ -138,6 +138,28 @@ def _weighted_sklearn_design(x: np.ndarray, y: np.ndarray, weight: np.ndarray) -
     return np.asfortranarray(centered_x * factor[:, None]), centered_y * factor, x_mean, y_mean
 
 
+@dataclass(frozen=True)
+class CoordinateDescentPrecompute:
+    lambda_max: float
+    transformed_x: np.ndarray
+    transformed_y: np.ndarray
+    x_mean: np.ndarray
+    y_mean: float
+
+
+def prepare_coordinate_descent(
+    x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, l1_ratio: float,
+) -> CoordinateDescentPrecompute:
+    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    lambda_max = weighted_lambda_max(features, target, weight, l1_ratio=l1_ratio)
+    transformed_x, transformed_y, x_mean, y_mean = _weighted_sklearn_design(
+        features, target, weight,
+    )
+    return CoordinateDescentPrecompute(
+        lambda_max, transformed_x, transformed_y, x_mean, y_mean,
+    )
+
+
 def fit_coordinate_descent_path(
     x: np.ndarray,
     y: np.ndarray,
@@ -146,6 +168,7 @@ def fit_coordinate_descent_path(
     family: Literal["raw_lasso", "raw_elastic_net"],
     fractions: Sequence[float],
     l1_ratio: float = 1.0,
+    precomputed: CoordinateDescentPrecompute | None = None,
 ) -> tuple[LinearFit, ...]:
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
     if family == "raw_lasso" and l1_ratio != 1.0:
@@ -154,8 +177,13 @@ def fit_coordinate_descent_path(
         raise ContractError(f"Elastic Net l1_ratio must be one of {ELASTIC_L1_RATIOS}")
     if tuple(fractions) != tuple(sorted(fractions, reverse=True)):
         raise ContractError("coordinate-descent path must run strong-to-weak")
-    lambda_max = weighted_lambda_max(features, target, weight, l1_ratio=l1_ratio)
-    transformed_x, transformed_y, x_mean, y_mean = _weighted_sklearn_design(features, target, weight)
+    prepared = (
+        prepare_coordinate_descent(features, target, weight, l1_ratio=l1_ratio)
+        if precomputed is None else precomputed
+    )
+    lambda_max = prepared.lambda_max
+    transformed_x, transformed_y = prepared.transformed_x, prepared.transformed_y
+    x_mean, y_mean = prepared.x_mean, prepared.y_mean
     estimator: Lasso | ElasticNet
     if family == "raw_lasso":
         estimator = Lasso(alpha=1.0, fit_intercept=False, selection="cyclic", tol=1e-8, max_iter=50000, warm_start=True)
@@ -198,17 +226,19 @@ def fit_adaptive_lasso(
     *,
     gamma: float,
     lambda_max_fraction: float,
+    precomputed: "AdaptiveLassoPrecompute | None" = None,
 ) -> tuple[LinearFit, dict[str, float]]:
     if gamma not in {0.5, 1.0, 2.0} or lambda_max_fraction not in {0.3, 0.1, 0.03, 0.01, 0.003, 0.001}:
         raise ContractError("Adaptive Lasso hyperparameters are outside the frozen table")
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
-    preliminary = fit_weighted_ridge(features, target, weight, normalized_lambda=1.0)
-    penalty_weight = (np.abs(preliminary.coefficient) + 1.0e-4) ** (-gamma)
-    if not np.isfinite(penalty_weight).all():
-        raise ContractError("Adaptive Lasso penalty weights overflowed")
-    transformed = features / penalty_weight
+    prepared = (
+        prepare_adaptive_lasso(features, target, weight, gamma=gamma)
+        if precomputed is None else precomputed
+    )
+    penalty_weight = prepared.penalty_weight
     theta_fit = fit_coordinate_descent_path(
-        transformed, target, weight, family="raw_lasso", fractions=[lambda_max_fraction]
+        prepared.transformed_x, target, weight, family="raw_lasso",
+        fractions=[lambda_max_fraction], precomputed=prepared.coordinate_descent,
     )[0]
     coefficient = theta_fit.coefficient / penalty_weight
     x_mean = np.average(features, axis=0, weights=weight)
@@ -220,6 +250,31 @@ def fit_adaptive_lasso(
         residual=None, nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
     )
     return fit, {"penalty_weight_min": float(penalty_weight.min()), "penalty_weight_max": float(penalty_weight.max()), "preliminary_ridge_lambda": 1.0}
+
+
+@dataclass(frozen=True)
+class AdaptiveLassoPrecompute:
+    penalty_weight: np.ndarray
+    transformed_x: np.ndarray
+    coordinate_descent: CoordinateDescentPrecompute
+
+
+def prepare_adaptive_lasso(
+    x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, gamma: float,
+    preliminary: LinearFit | None = None,
+) -> AdaptiveLassoPrecompute:
+    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    ridge = preliminary or fit_weighted_ridge(
+        features, target, weight, normalized_lambda=1.0,
+    )
+    penalty_weight = (np.abs(ridge.coefficient) + 1.0e-4) ** (-gamma)
+    if not np.isfinite(penalty_weight).all():
+        raise ContractError("Adaptive Lasso penalty weights overflowed")
+    transformed = features / penalty_weight
+    coordinate = prepare_coordinate_descent(
+        transformed, target, weight, l1_ratio=1.0,
+    )
+    return AdaptiveLassoPrecompute(penalty_weight, transformed, coordinate)
 
 
 @dataclass(frozen=True)
@@ -304,6 +359,45 @@ def weighted_sparse_group_lambda_max(
     return result
 
 
+@dataclass(frozen=True)
+class SparseGroupPrecompute:
+    group_arrays: tuple[np.ndarray, ...]
+    lambda_max: float
+    centered_x: np.ndarray
+    centered_y: np.ndarray
+    x_mean: np.ndarray
+    y_mean: float
+    total_weight: float
+    lipschitz: float
+
+
+def prepare_sparse_group_lasso(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    groups: Sequence[Sequence[int]],
+    l1_mix: float,
+) -> SparseGroupPrecompute:
+    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
+    lambda_max = weighted_sparse_group_lambda_max(
+        features, target, weight, groups=group_arrays, l1_mix=l1_mix,
+    )
+    centered_x, centered_y, x_mean, y_mean = weighted_center(
+        features, target, weight,
+    )
+    total = float(weight.sum())
+    gram = centered_x.T @ (weight[:, None] * centered_x) / total
+    lipschitz = float(np.linalg.eigvalsh(gram)[-1])
+    if lipschitz <= 1e-12:
+        raise ContractError("Sparse Group Lasso weighted Gram is degenerate")
+    return SparseGroupPrecompute(
+        group_arrays, lambda_max, centered_x, centered_y, x_mean, y_mean,
+        total, lipschitz,
+    )
+
+
 def fit_sparse_group_lasso(
     x: np.ndarray,
     y: np.ndarray,
@@ -314,6 +408,7 @@ def fit_sparse_group_lasso(
     lambda_max_fraction: float | None = None,
     l1_mix: float,
     max_iter: int = 20000,
+    precomputed: SparseGroupPrecompute | None = None,
 ) -> SparseGroupFit:
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
     group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
@@ -326,19 +421,36 @@ def fit_sparse_group_lasso(
         raise ContractError("Sparse Group Lasso lambda_max fraction is outside the frozen table")
     lambda_max = None
     if lambda_max_fraction is not None:
-        lambda_max = weighted_sparse_group_lambda_max(
-            features, target, weight, groups=group_arrays, l1_mix=l1_mix,
+        lambda_max = (
+            precomputed.lambda_max if precomputed is not None
+            else weighted_sparse_group_lambda_max(
+                features, target, weight, groups=group_arrays, l1_mix=l1_mix,
+            )
         )
         normalized_lambda = lambda_max * lambda_max_fraction
     assert normalized_lambda is not None
     if normalized_lambda <= 0 or l1_mix not in {0.1, 0.5, 0.9}:
         raise ContractError("Sparse Group Lasso hyperparameters are outside the frozen table")
-    centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
-    total = float(weight.sum())
-    gram = centered_x.T @ (weight[:, None] * centered_x) / total
-    lipschitz = float(np.linalg.eigvalsh(gram)[-1])
-    if lipschitz <= 1e-12:
-        raise ContractError("Sparse Group Lasso weighted Gram is degenerate")
+    if precomputed is None:
+        centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
+        total = float(weight.sum())
+        gram = centered_x.T @ (weight[:, None] * centered_x) / total
+        lipschitz = float(np.linalg.eigvalsh(gram)[-1])
+        if lipschitz <= 1e-12:
+            raise ContractError("Sparse Group Lasso weighted Gram is degenerate")
+    else:
+        if (
+            l1_mix not in {0.1, 0.5, 0.9}
+            or len(precomputed.group_arrays) != len(group_arrays)
+            or any(
+                not np.array_equal(left, right)
+                for left, right in zip(precomputed.group_arrays, group_arrays, strict=True)
+            )
+        ):
+            raise ContractError("Sparse Group Lasso precompute does not align")
+        centered_x, centered_y = precomputed.centered_x, precomputed.centered_y
+        x_mean, y_mean = precomputed.x_mean, precomputed.y_mean
+        total, lipschitz = precomputed.total_weight, precomputed.lipschitz
     beta = np.zeros(features.shape[1])
     momentum = beta.copy()
     acceleration = 1.0

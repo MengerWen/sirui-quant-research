@@ -22,6 +22,7 @@ from .linear_models import (
 from .metrics import daily_rankic
 from .model_adapters import (
     AutoencoderRepresentationCache, PCARepresentationCache, PSplineDesignCache,
+    SparsePrecomputeCache,
     PredictiveCandidate, checkpoint_group_key, fit_checkpoint_group,
     fit_predictive_candidate, render_predictive_candidates,
 )
@@ -608,6 +609,7 @@ def _fit_generic(
     ae_representation_cache: AutoencoderRepresentationCache,
     pca_representation_cache: PCARepresentationCache,
     pspline_design_cache: PSplineDesignCache,
+    sparse_precompute_cache: SparsePrecomputeCache,
 ):
     x, y, weight, row_dates = dataset.fit_data(dates, candidate.half_life)
     return fit_predictive_candidate(
@@ -617,6 +619,7 @@ def _fit_generic(
         ae_representation_cache=ae_representation_cache,
         pca_representation_cache=pca_representation_cache,
         pspline_design_cache=pspline_design_cache,
+        sparse_precompute_cache=sparse_precompute_cache,
     )
 
 
@@ -631,6 +634,7 @@ def _fit_generic_groups(
     ae_representation_cache: AutoencoderRepresentationCache,
     pca_representation_cache: PCARepresentationCache,
     pspline_design_cache: PSplineDesignCache,
+    sparse_precompute_cache: SparsePrecomputeCache,
 ) -> Mapping[str, Any]:
     """Fit aligned checkpoint candidates without restarting the estimator."""
     grouped: dict[tuple[object, ...], list[PredictiveCandidate]] = {}
@@ -647,6 +651,7 @@ def _fit_generic_groups(
             ae_representation_cache=ae_representation_cache,
             pca_representation_cache=pca_representation_cache,
             pspline_design_cache=pspline_design_cache,
+            sparse_precompute_cache=sparse_precompute_cache,
         ))
     return output
 
@@ -705,6 +710,7 @@ def _generic_inner_selection(
     ae_representation_cache: AutoencoderRepresentationCache,
     pca_representation_cache: PCARepresentationCache,
     pspline_design_cache: PSplineDesignCache,
+    sparse_precompute_cache: SparsePrecomputeCache,
 ) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     failures: list[dict[str, Any]] = []
@@ -720,6 +726,7 @@ def _generic_inner_selection(
                     ae_representation_cache=ae_representation_cache,
                     pca_representation_cache=pca_representation_cache,
                     pspline_design_cache=pspline_design_cache,
+                    sparse_precompute_cache=sparse_precompute_cache,
                 )
                 for candidate in group:
                     values, _ = _daily_prediction_values(
@@ -759,6 +766,7 @@ def _generic_inner_selection(
                             ae_representation_cache=ae_representation_cache,
                             pca_representation_cache=pca_representation_cache,
                             pspline_design_cache=pspline_design_cache,
+                            sparse_precompute_cache=sparse_precompute_cache,
                         )
                         for candidate in group:
                             _, scores = _daily_prediction_values(
@@ -826,6 +834,7 @@ def run_predictive_batch(
     ae_representation_cache: AutoencoderRepresentationCache = {}
     pca_representation_cache: PCARepresentationCache = {}
     pspline_design_cache: PSplineDesignCache = {}
+    sparse_precompute_cache: SparsePrecomputeCache = {}
     for outer in folds["outer_folds"]:
         inner_folds = [item for item in folds["inner_folds"] if item["outer_fold_id"] == outer["fold_id"]]
         selected: dict[str, PredictiveCandidate] = {}
@@ -842,6 +851,7 @@ def run_predictive_batch(
                             ae_representation_cache=ae_representation_cache,
                             pca_representation_cache=pca_representation_cache,
                             pspline_design_cache=pspline_design_cache,
+                            sparse_precompute_cache=sparse_precompute_cache,
                         )
                         for candidate in group:
                             predictor = fitted[candidate.candidate_id]
@@ -884,6 +894,7 @@ def run_predictive_batch(
                                     ae_representation_cache=ae_representation_cache,
                                     pca_representation_cache=pca_representation_cache,
                                     pspline_design_cache=pspline_design_cache,
+                                    sparse_precompute_cache=sparse_precompute_cache,
                                 )
                                 for candidate in group:
                                     _, score_map = _daily_prediction_values(
@@ -931,6 +942,7 @@ def run_predictive_batch(
                     ae_representation_cache=ae_representation_cache,
                     pca_representation_cache=pca_representation_cache,
                     pspline_design_cache=pspline_design_cache,
+                    sparse_precompute_cache=sparse_precompute_cache,
                 )
                 _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
                 score_maps.append(score_map)
@@ -1009,6 +1021,7 @@ def run_predictive_batch(
             ae_representation_cache=ae_representation_cache,
             pca_representation_cache=pca_representation_cache,
             pspline_design_cache=pspline_design_cache,
+            sparse_precompute_cache=sparse_precompute_cache,
         )
         failures.extend(exact_failures)
         exact_records.append({

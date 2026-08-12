@@ -7,9 +7,41 @@ import pytest
 
 from algobench.ml.contracts import ContractError
 from algobench.ml.linear_models import (
-    fit_adaptive_lasso, fit_sparse_group_lasso, spike_and_slab_status,
+    fit_adaptive_lasso, fit_sparse_group_lasso, prepare_adaptive_lasso,
+    prepare_sparse_group_lasso, spike_and_slab_status,
     weighted_sparse_group_lambda_max,
 )
+
+
+def test_advanced_sparse_precomputes_are_bitwise_equivalent() -> None:
+    x, y, weight, groups = data()
+    adaptive_precomputed = prepare_adaptive_lasso(
+        x, y, weight, gamma=1.0,
+    )
+    adaptive_reference, _ = fit_adaptive_lasso(
+        x, y, weight, gamma=1.0, lambda_max_fraction=0.03,
+    )
+    adaptive_reused, _ = fit_adaptive_lasso(
+        x, y, weight, gamma=1.0, lambda_max_fraction=0.03,
+        precomputed=adaptive_precomputed,
+    )
+    assert np.array_equal(adaptive_reused.coefficient, adaptive_reference.coefficient)
+    assert adaptive_reused.intercept == adaptive_reference.intercept
+    sparse_precomputed = prepare_sparse_group_lasso(
+        x, y, weight, groups=groups, l1_mix=0.5,
+    )
+    sparse_reference = fit_sparse_group_lasso(
+        x, y, weight, groups=groups, lambda_max_fraction=0.3, l1_mix=0.5,
+    )
+    sparse_reused = fit_sparse_group_lasso(
+        x, y, weight, groups=groups, lambda_max_fraction=0.3, l1_mix=0.5,
+        precomputed=sparse_precomputed,
+    )
+    assert np.array_equal(sparse_reused.coefficient, sparse_reference.coefficient)
+    assert sparse_reused.intercept == sparse_reference.intercept
+    assert sparse_reused.lambda_max == sparse_reference.lambda_max
+    assert sparse_reused.objective == sparse_reference.objective
+    assert sparse_reused.kkt_residual == sparse_reference.kkt_residual
 
 
 def data() -> tuple[np.ndarray, np.ndarray, np.ndarray, list[list[int]]]:
