@@ -1,0 +1,79 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_reuse_decay_weights_2_1",
+  "run_id": "server_weights_800k_v2",
+  "reviewer": "codex",
+  "revision": "ecb1c04e51f5952551b75a7949be364575780667",
+  "input_artifacts": [
+    {
+      "role": "weight_implementation",
+      "path": "因子/algobench/src/algobench/ml/weights.py",
+      "sha256_or_logical_hash": "178824da689990432f69b5638ea9911c6ad094d97a15e9b142031f127639dbd6"
+    },
+    {
+      "role": "development_cache_implementation",
+      "path": "因子/algobench/src/algobench/ml/development.py",
+      "sha256_or_logical_hash": "1b9eca7e7714945a925e244c1b7f6ba803cd54522a7b14a0cc15c0f9da84d990"
+    },
+    {
+      "role": "exact_equivalence_tests",
+      "path": "因子/algobench/tests/test_intraday_ml_compute_reuse.py",
+      "sha256_or_logical_hash": "6d7a5a2a3a57dfe5f552326919d7cb7a86908990e6c58b2252bbffb29d41ede7"
+    },
+    {
+      "role": "server_performance_record",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/decay_weights_2_1/PERFORMANCE.json",
+      "sha256_or_logical_hash": "86677639a48cd059bcc9786a952b20a4c6607b09c8faf7ff884b9606f5e1c603"
+    },
+    {
+      "role": "server_test_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/decay_weights_2_1/tests.md",
+      "sha256_or_logical_hash": "3f03cb8d46061e61f63f97d6364b4d6075b02555d840707aeb5a43a87075a7e1"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-m", "pytest", "-q", "因子/algobench/tests/test_intraday_ml_compute_reuse.py", "因子/algobench/tests/test_intraday_ml_protocol_core.py"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/decay_weights_2_1/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/decay_weights_2_1/tests.md"
+    },
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-", "decay_weights_800k_performance_v2"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/decay_weights_2_1/PERFORMANCE.json",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/decay_weights_2_1/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "old_new_weight_logical_hash_exact",
+      "status": "pass",
+      "evidence": "all frozen H values pass exact unit tests; the 800k server case has identical hash 06fa08e3937b6af5cb45eea0fec3ec4a2d345ee926a0f2a40a1f8bdb65a8bf0b"
+    },
+    {
+      "check_id": "downstream_model_output_exact",
+      "status": "pass",
+      "evidence": "weighted-ridge coefficient, intercept, and prediction arrays are exactly equal for old and new weights"
+    },
+    {
+      "check_id": "weight_cache_scope_and_immutability",
+      "status": "pass",
+      "evidence": "cache key is fold-date logical hash plus H; different folds/H do not alias and cached arrays are read-only"
+    },
+    {
+      "check_id": "server_performance_target",
+      "status": "pass",
+      "evidence": "800k rows: 7.11939166393131 s to 0.042173488065600395 s, 168.81201888867184x, under 100 ms"
+    },
+    {
+      "check_id": "environment_and_research_boundary",
+      "status": "pass",
+      "evidence": "all evidence came from dataserver-1 shared SIRUI_VENV; no study or formal research run was created"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T11:22:07Z"
+}

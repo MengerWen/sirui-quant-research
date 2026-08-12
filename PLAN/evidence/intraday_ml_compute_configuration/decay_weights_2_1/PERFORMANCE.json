@@ -1,0 +1,23 @@
+{
+  "bitwise_equal": true,
+  "commit": "ecb1c04e51f5952551b75a7949be364575780667",
+  "dates": 272,
+  "half_life": 120,
+  "host": "dataserver-1",
+  "new_hash": "06fa08e3937b6af5cb45eea0fec3ec4a2d345ee926a0f2a40a1f8bdb65a8bf0b",
+  "new_wall_seconds": 0.042173488065600395,
+  "old_hash": "06fa08e3937b6af5cb45eea0fec3ec4a2d345ee926a0f2a40a1f8bdb65a8bf0b",
+  "old_wall_seconds": 7.11939166393131,
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "xgboost-cpu": "3.4.0"
+  },
+  "python": "3.14.4",
+  "rows": 800000,
+  "speedup": 168.81201888867184,
+  "target_under_100ms": true
+}
