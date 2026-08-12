@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+import copy
 import hashlib
 import json
 import os
@@ -111,6 +111,7 @@ def main() -> int:
     parser.add_argument("--families", nargs="+", required=True)
     parser.add_argument("--workers", nargs="+", type=int, required=True)
     parser.add_argument("--minimum-tasks", type=int, default=24)
+    parser.add_argument("--task-memory-gib", type=float, default=2.0)
     parser.add_argument("--inject-one-recoverable-failure", action="store_true")
     args = parser.parse_args()
     if any(value not in {1, 2, 4, 8, 12} for value in args.workers):
@@ -120,6 +121,10 @@ def main() -> int:
         else _materialize_tasks(args.subset_root, args.output_root)
     )
     task_paths = _task_paths(manifest_path, set(args.families), args.minimum_tasks)
+    from algobench.ml.contracts import load_contract_bundle
+    from algobench.ml.resource_scheduler import ResourceRequest, ResourceScheduler, ScheduledTask
+
+    base_runtime = load_contract_bundle(ROOT / "因子/algobench/configs").stages["runtime_compute"]
     grids: list[dict[str, Any]] = []
     serial_hashes: list[str] | None = None
     for workers in args.workers:
@@ -131,8 +136,19 @@ def main() -> int:
             (task, results_root / f"task_{index:03d}.json", index == 0 and args.inject_one_recoverable_failure)
             for index, task in enumerate(task_paths)
         ]
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(_run_task, work))
+        runtime = copy.deepcopy(base_runtime)
+        runtime["cpu"]["dispatch_slots"] = workers
+        scheduler = ResourceScheduler({"runtime_compute": runtime})
+        scheduled = tuple(
+            ScheduledTask(
+                f"canary-{index:03d}", args.families[0],
+                ResourceRequest(1, int(args.task_memory_gib * 1024**3)),
+                _run_task, (item,),
+            )
+            for index, item in enumerate(work)
+        )
+        scheduled_results = scheduler.run(scheduled)
+        results = [item.value for item in scheduled_results]
         wall = time.perf_counter() - started
         hashes = [str(item["result_logical_sha256"]) for item in results]
         if serial_hashes is None:
@@ -144,6 +160,7 @@ def main() -> int:
             "per_task_peak_rss_bytes_max": max(int(item["peak_rss_bytes"]) for item in results),
             "result_hashes": hashes, "matches_serial": hashes == serial_hashes,
             "recovered_task_count": sum(bool(item["injected_failure_recovered"]) for item in results),
+            "scheduler_contract": scheduler.contract_record(),
         })
     fastest = min(float(item["wall_seconds"]) for item in grids)
     eligible = [item for item in grids if float(item["wall_seconds"]) <= 1.05 * fastest]
