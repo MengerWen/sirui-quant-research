@@ -60,12 +60,9 @@ def _configure_torch_backend(device: str, *, seed: int) -> Any:
         raise ContractError("AE device must be cpu or cuda:0")
     if device.startswith("cuda") and not torch.cuda.is_available():
         raise ContractError("configured AE CUDA device is unavailable")
-    if not torch.are_deterministic_algorithms_enabled():
-        torch.use_deterministic_algorithms(True)
-    if torch.backends.cudnn.benchmark:
-        torch.backends.cudnn.benchmark = False
-    if not torch.backends.cudnn.deterministic:
-        torch.backends.cudnn.deterministic = True
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
     torch.manual_seed(seed)
     if device.startswith("cuda"):
         torch.cuda.manual_seed_all(seed)
