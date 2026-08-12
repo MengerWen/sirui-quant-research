@@ -92,3 +92,11 @@
 - attribution 每日固定最多 128 stocks，不能沿用正式 OOF `minimum_count=1000`；现仅在 attribution sample metric 内使用 sample-specific minimum，正式 OOF/Final gate 保持不变。
 - weighted correlation distance 理论对称但浮点运算非逐位对称；现显式对称化后再交给 strict `squareform`。
 - `B=10000`、有限样本修正 `(1+count)/(B+1)`、127 项 BY 的最小可能 q 约为 0.0686，因此 frozen `q=0.05` 合同在数学上不会产生 discovery；实现保留该预注册事实，不篡改 B 或 p-value 公式。
+
+## 七、服务器全模型 smoke 补充诊断（2026-08-12）
+
+- 初次服务器依赖下载的本地 SSH 等待被终止后，两个远端 pip 子进程仍在运行。根因是终止等待 cell 不会自动向 SSH 远端子进程转发退出。已按 PID 先 `TERM`、后检查并兜底 `KILL`，确认无残留进程；默认源产生的目录不用于最终验证。
+- 后续 LightGBM/XGBoost 仅从清华镜像安装到新的隔离目录 `boosters-tsinghua`，并使用 `--no-deps` 防止覆盖基准环境的 NumPy/SciPy。
+- 全模型 smoke 原固定选择 LightGBM `L01`；其 `min_data_in_leaf=2000` 大于微型数据每个合法二叉划分所能提供的样本数，必然无法达到 200 轮。
+- 首次修正候选 `L02` 仍失败，因为 `bagging_fraction=0.7` 后每轮约 941 行，小于两个 500 行叶节点所需的 1000 行。最终改用冻结表中的 `L04`（`min_data_in_leaf=500, bagging_fraction=1.0`）；XGBoost smoke 使用 `X02`（`min_child_weight=100`）。正式候选表、适配器和研究协议均未改变。
+- 服务器真实 fit/predict 结果：LightGBM 4.7.0 与 XGBoost 3.4.0 均在 127 特征、1344 行、200 轮、单线程条件下通过，证据写入独立 smoke root 的 `SERVER_BOOSTER_SMOKE.json`。

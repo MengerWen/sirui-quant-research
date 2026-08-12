@@ -118,12 +118,15 @@ def main() -> int:
         check("pspline_gam", lambda: fit_pspline_gam(
             x[:, :3], y, weight, interior_knots=4, smoothness_lambda=10.0,
         ).predict(validation[:, :3]))
-        lightgbm_config = _family(bundle, "lightgbm")["base_configs"][0]
+        # Use frozen small-sample rows for smoke data.  L01 requires 2,000
+        # observations per leaf, while L02's 0.7 bagging fraction leaves fewer
+        # than 2 * 500 rows per round.  L04 retains all rows with 500 per leaf.
+        lightgbm_config = _family(bundle, "lightgbm")["base_configs"][3]
         check("lightgbm", lambda: predict_lightgbm(
             fit_lightgbm(x, y, weight, base_config=lightgbm_config, seed=20260804, rounds=200),
             validation, checkpoint=200,
         ))
-        xgboost_config = _family(bundle, "xgboost")["base_configs"][0]
+        xgboost_config = _family(bundle, "xgboost")["base_configs"][1]
         check("xgboost", lambda: predict_xgboost(
             fit_xgboost(x, y, weight, base_config=xgboost_config, seed=20260804, rounds=200),
             validation, checkpoint=200,
