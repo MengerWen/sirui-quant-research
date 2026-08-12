@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import hashlib
 
 import numpy as np
@@ -188,3 +189,14 @@ def test_pspline_design_cache_ignores_h_and_lambda_but_not_context_or_knots(monk
     )
     assert build_calls == 2
     assert tuple(cache) == (("outer_1:inner_2", 6),)
+    knots_8 = replace(
+        candidates[0], base_id="spline_k8",
+        hyperparameters={"interior_knots": 8, "smoothness_lambda": 100.0},
+    )
+    adapters.fit_predictive_candidate(
+        knots_8, x, y, weights[120], row_dates=(), seed=20260804,
+        frozen_base_row={}, fit_context_id="outer_1:inner_2",
+        pspline_design_cache=cache,
+    )
+    assert build_calls == 3
+    assert tuple(cache) == (("outer_1:inner_2", 8),)

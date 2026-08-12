@@ -224,9 +224,9 @@ def fit_predictive_candidate(
         if pspline_design_cache is not None:
             if not fit_context_id:
                 raise ContractError("P-spline design cache requires a nonempty fit context id")
-            if any(key[0] != fit_context_id for key in pspline_design_cache):
-                pspline_design_cache.clear()
             cache_key = (fit_context_id, int(hp["interior_knots"]))
+            if cache_key not in pspline_design_cache:
+                pspline_design_cache.clear()
             design = pspline_design_cache.get(cache_key)
         if design is None:
             design = build_pspline_design(
