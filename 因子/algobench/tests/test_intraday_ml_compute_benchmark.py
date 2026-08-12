@@ -55,9 +55,9 @@ def test_fixed_task_inventory_covers_two_contexts_and_every_family() -> None:
     assert first == second
     assert group_counts == repeated_counts
     assert sum(group_counts.values()) == 988
-    assert len(first) == 96
-    assert len({task["task_id"] for task in first}) == 96
-    expected_families = set(module.RAW_LINEAR_FAMILIES) | set(module.PREDICTIVE_FAMILIES)
+    assert len(first) == 78
+    assert len({task["task_id"] for task in first}) == 78
+    expected_families = set(module.PREDICTIVE_FAMILIES)
     assert {task["family"] for task in first} == expected_families
     for context in ("context_1", "context_2"):
         for family in expected_families:

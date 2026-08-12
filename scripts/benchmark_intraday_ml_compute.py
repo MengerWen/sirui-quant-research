@@ -226,10 +226,7 @@ def _candidate_payload(candidate: Any) -> dict[str, Any]:
 
 def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, int]]:
     from algobench.ml.contracts import logical_hash
-    from algobench.ml.development import render_raw_linear_candidates
-    from algobench.ml.model_adapters import (
-        PredictiveCandidate, checkpoint_group_key, render_predictive_candidates,
-    )
+    from algobench.ml.model_adapters import checkpoint_group_key, render_predictive_candidates
 
     feature_hash = str(subset_manifest["feature_inventory_logical_hash"])
     rendered = render_predictive_candidates(candidate_table, PREDICTIVE_FAMILIES, feature_hash=feature_hash)
@@ -244,20 +241,10 @@ def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping
     if sum(group_counts.values()) != 988:
         raise RuntimeError(f"predictive checkpoint-group count differs: {sum(group_counts.values())}")
 
-    raw_rendered = render_raw_linear_candidates(candidate_table, feature_hash)
-    for family in RAW_LINEAR_FAMILIES:
-        grouped[family] = [
-            [PredictiveCandidate(
-                item.candidate_id, item.family, item.base_id, item.half_life,
-                item.hyperparameters, None, item.order,
-            )]
-            for item in raw_rendered if item.family == family
-        ]
-
     table_by_family = {item["family_slug"]: item for item in candidate_table["families"]}
     tasks: list[dict[str, Any]] = []
     for context in subset_manifest["contexts"]:
-        for family in (*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES):
+        for family in PREDICTIVE_FAMILIES:
             groups = grouped[family]
             for representative_number, group_index in enumerate(_representative_indices(len(groups)), start=1):
                 group = groups[group_index]
@@ -282,7 +269,7 @@ def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping
                     f"{task['input_logical_sha256'][:12]}"
                 )
                 tasks.append(task)
-    if len(tasks) != 2 * 16 * 3:
+    if len(tasks) != 2 * 13 * 3:
         raise RuntimeError(f"fixed benchmark task count differs: {len(tasks)}")
     return tasks, group_counts
 
@@ -428,7 +415,8 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "representative_policy": "ordered_computation_group_quantiles_20_50_80_percent",
         "contexts": 2,
         "representatives_per_family": 3,
-        "families": list((*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES)),
+        "families": list(PREDICTIVE_FAMILIES),
+        "excluded_already_path_optimized_families": list(RAW_LINEAR_FAMILIES),
         "predictive_checkpoint_group_counts": group_counts,
         "predictive_checkpoint_group_total": sum(group_counts.values()),
         "task_count": len(tasks),
@@ -468,7 +456,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
     benchmark_wall_seconds = time.perf_counter() - benchmark_start
 
     by_family: dict[str, dict[str, Any]] = {}
-    for family in (*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES):
+    for family in PREDICTIVE_FAMILIES:
         family_results = [item for item in results if item["family"] == family]
         walls = np.asarray([item["wall_seconds"] for item in family_results], dtype=np.float64)
         cpus = np.asarray([item["cpu_seconds"] for item in family_results], dtype=np.float64)
