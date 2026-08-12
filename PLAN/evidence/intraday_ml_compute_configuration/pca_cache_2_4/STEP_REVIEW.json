@@ -1,0 +1,84 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_reuse_pca_cache_2_4",
+  "run_id": "server_pca_cache_full_table_v1",
+  "reviewer": "codex",
+  "revision": "9db61f7e4a2de8b728c7153fc4c05c95792743bb",
+  "input_artifacts": [
+    {
+      "role": "pcr_implementation",
+      "path": "因子/algobench/src/algobench/ml/representations.py",
+      "sha256_or_logical_hash": "7c7acbebfce9f9a2028c96e3436bd2947b2b40ab1891c65cfd86d0d0a8fc030c"
+    },
+    {
+      "role": "model_adapter_cache_implementation",
+      "path": "因子/algobench/src/algobench/ml/model_adapters.py",
+      "sha256_or_logical_hash": "9ccef71bedc0096516bc1e5ae8ead1e460bf3e84a75790613ff378e12e8348d9"
+    },
+    {
+      "role": "fold_context_integration",
+      "path": "因子/algobench/src/algobench/ml/development.py",
+      "sha256_or_logical_hash": "bba69d3703787475d66a64969c4216376316ab8fd3cb0571139d9eeaa1ccf5a8"
+    },
+    {
+      "role": "exact_equivalence_tests",
+      "path": "因子/algobench/tests/test_intraday_ml_pca_representation_cache.py",
+      "sha256_or_logical_hash": "ba924e5d27664c0d049e1b13c634badaaa1fe9a148ccf3a3ad67049ff952b7c3"
+    },
+    {
+      "role": "server_full_candidate_measurement",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/pca_cache_2_4/PERFORMANCE.json",
+      "sha256_or_logical_hash": "aa3c3f2ceae986461289eba0c759b116694c3a29b133181e9f65196762a591da"
+    },
+    {
+      "role": "server_test_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/pca_cache_2_4/tests.md",
+      "sha256_or_logical_hash": "498caf5ac33e887bc7b3ca354ec869a26ce2cd4c424a66d8a51c8884d887442c"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-m", "pytest", "-q", "因子/algobench/tests/test_intraday_ml_pca_representation_cache.py", "因子/algobench/tests/test_intraday_ml_structural.py", "因子/algobench/tests/test_intraday_ml_ae_representation_cache.py", "因子/algobench/tests/test_intraday_ml_development_runner.py", "因子/algobench/tests/test_intraday_ml_final_pipeline.py"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/pca_cache_2_4/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/pca_cache_2_4/tests.md"
+    },
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-", "pca_cache_full_frozen_table_v1"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/pca_cache_2_4/PERFORMANCE.json",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/pca_cache_2_4/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "cache_key_contract",
+      "status": "pass",
+      "evidence": "full decomposition cache key is exactly fit context plus H; dimensions and ridge lambdas reuse the same result"
+    },
+    {
+      "check_id": "full_table_decomposition_deduplication",
+      "status": "pass",
+      "evidence": "180 frozen PCR groups require exactly four decompositions per inner context, a 45x reduction and 84 decompositions across 21 contexts"
+    },
+    {
+      "check_id": "decomposition_and_prediction_exact",
+      "status": "pass",
+      "evidence": "PCA arrays and downstream ridge outputs are bitwise equal; all 180 prediction hashes match with map hash 514c790bfd57c1ea5f8eb9e2f12e2e54e21ad97ebaf7831c04a250d2a0066562"
+    },
+    {
+      "check_id": "half_life_isolation",
+      "status": "pass",
+      "evidence": "the full-table measurement supplied distinct exact date-decay weights for H=120,60,40,20 and produced four cache entries"
+    },
+    {
+      "check_id": "environment_and_research_boundary",
+      "status": "pass",
+      "evidence": "tests and measurement ran on dataserver-1 shared SIRUI_VENV; no study or formal research run was created"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T11:36:55Z"
+}
