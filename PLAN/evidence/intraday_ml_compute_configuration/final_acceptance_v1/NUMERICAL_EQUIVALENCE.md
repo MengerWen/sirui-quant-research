@@ -2,7 +2,7 @@
 
 Bitwise-equivalent (`np.array_equal`/exact hash on server):
 
-- Date-balanced decay vectorization and local/process-shared `(date-set hash, H)` cache.
+- Date-balanced decay vectorization, process-shared `(date-set hash, H)` cache, and process-shared read-only fold-array mmap. Two independent dataset instances load arrays/weights with `np.array_equal`, while their assembly counters remain one.
 - AE monitor early stop and `(fold, H, K, seed)` representation reuse across both ridge heads and lambda values.
 - PCA `(fold, H)` decomposition reuse; fold-array LRU; P-spline raw design reuse; adaptive/sparse shared precomputations.
 - Serial versus process-parallel XGBoost/P-spline/mixed task outputs; scheduler retry, downward throttling, ordered result merge and task identity.
@@ -14,4 +14,3 @@ Approved numerical change:
 - CPU and CUDA AE are intentionally different frozen backends and are not asserted bitwise-equal across backend. Each backend is deterministic within itself; the study backend is frozen to CUDA for `ae_ridge` and `raw_plus_ae_ridge`, with CPU fallback retained.
 
 No other seed, H/lambda grid, checkpoint, selection rule, ddof, quantile method, random stream or model-output numerical contract changed.
-

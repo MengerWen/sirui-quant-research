@@ -10,8 +10,9 @@ All decision-bearing commands ran on `dataserver-1` in `/home/wenjie/hdd-store/.
 
 ## Server tests
 
-- Compute reuse/runtime/resource scheduler: `11 passed in 23.34s`.
-- Complete intraday ML test selection: `125 passed in 55.46s`.
+- Compute reuse/runtime/resource scheduler: `12 passed in 24.05s`.
+- Complete intraday ML test selection: `126 passed in 58.89s`.
+- Production granularity: nonlinear has 49 real tasks (7 family cohorts times 6 outer folds plus final selection), so a nonempty queue can consume all 12 CPU slots. Fold arrays and weight vectors are each materialized once through process-locked immutable mmap caches, then removed with scheduler shards after successful merge.
 - Full algobench repository diagnostic: `1353 passed, 2 skipped, 4 failed`. The four failures are pre-existing and outside this ML task: two server-libm ULP mismatches in the separately frozen formal-response vector kernel, and two already documented historical label-resume blob mismatches (`31a46d...` frozen versus current `0bcb85...`). No task file participates in those failures.
 
 ## Server canaries
@@ -29,4 +30,3 @@ All decision-bearing commands ran on `dataserver-1` in `/home/wenjie/hdd-store/.
 - COST_MODEL SHA256: `a6d485dbb1f70824af153dbcba4eca23c61e43ccc96960c3570abd6e20bba12d`.
 - PROFILE_REPORT SHA256: `27219227bbcf2df9407f460ffedeacc592f36baa30fb63affb719da4f19de5d3`.
 - A/B/C/D all pass; conservative full Development projection is 22.2815301 hours, below T*=24 hours.
-
