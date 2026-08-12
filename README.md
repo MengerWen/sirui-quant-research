@@ -25,7 +25,7 @@
 source scripts/server-env.sh
 ```
 
-项目在服务器上统一使用本地 SSD 的 `/home/wenjie/.venvs/sirui` Python 3.14 环境；`SIRUI_VENV` 可显式覆盖，本地开发机不要求安装完整 ML 依赖。首次部署或 requirements/pyproject 变化后，在服务器当前 checkout 执行：
+项目在服务器上只使用 `/home/wenjie/hdd-store/.venvs/sirui` 这一套 Python 3.14 环境；`SIRUI_VENV` 可显式覆盖，本地开发机不要求安装完整 ML 依赖。首次部署或 requirements/pyproject 变化后，在服务器当前 checkout 执行：
 
 ```bash
 bash scripts/install-server-environment.sh

@@ -64,7 +64,7 @@ def test_subproject_metadata_declares_direct_runtime_imports() -> None:
 def test_server_installer_is_shared_locked_tsinghua_only_and_audited() -> None:
     installer = (ROOT / "scripts/install-server-environment.sh").read_text(encoding="utf-8")
     assert ".project-environment-install.lock" in installer
-    assert 'SIRUI_VENV:-${HOME}/.venvs/sirui' in installer
+    assert 'SIRUI_VENV:-${HOME}/hdd-store/.venvs/sirui' in installer
     assert "venv --seed" in installer and "--default-index" in installer
     assert '"${UV_BIN}" pip install' in installer
     assert "UV_CONCURRENT_DOWNLOADS" in installer
@@ -87,5 +87,7 @@ def test_server_installer_is_shared_locked_tsinghua_only_and_audited() -> None:
 def test_server_env_exports_shared_venv_and_tsinghua_index() -> None:
     text = (ROOT / "scripts/server-env.sh").read_text(encoding="utf-8")
     assert "export SIRUI_VENV" in text
+    assert 'SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"' in text
+    assert 'SIRUI_VENV="${HOME}/.venvs/sirui"' not in text
     assert "https://pypi.tuna.tsinghua.edu.cn/simple" in text
     assert "export SIRUI_PIP_INDEX_URL" in text

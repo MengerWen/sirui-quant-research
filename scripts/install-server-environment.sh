@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
-export SIRUI_VENV="${SIRUI_VENV:-${HOME}/.venvs/sirui}"
+export SIRUI_VENV="${SIRUI_VENV:-${HOME}/hdd-store/.venvs/sirui}"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/server-env.sh"
 
