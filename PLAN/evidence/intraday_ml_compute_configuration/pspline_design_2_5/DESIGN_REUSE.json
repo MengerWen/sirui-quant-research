@@ -1,0 +1,28 @@
+{
+  "all_prediction_hashes_equal": true,
+  "candidate_count": 48,
+  "candidate_identity_logical_hash": "4149479781585eddf2def94c5d4f2d71c97e5851fb5324b37662156ad8e7b9d0",
+  "commit": "2ac1ee1f9927c02e39b4473fb73f4fccfacf4de1",
+  "design_reduction_factor": 16.0,
+  "expected_unique_designs": 3,
+  "final_cache_entries": 1,
+  "gram_row_blocking_activated": false,
+  "host": "dataserver-1",
+  "optimized_design_build_calls": 3,
+  "optimized_prediction_map_logical_hash": "9414e3becb8b8cf8b32d5b40ebaeb062eafc170ecfce23ce82508aa21d917c55",
+  "optimized_wall_seconds": 0.021049490198493004,
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "xgboost-cpu": "3.4.0"
+  },
+  "peak_cache_entries": 1,
+  "python": "3.14.4",
+  "reference_design_build_calls": 48,
+  "reference_prediction_map_logical_hash": "9414e3becb8b8cf8b32d5b40ebaeb062eafc170ecfce23ce82508aa21d917c55",
+  "reference_wall_seconds": 0.15530962031334639,
+  "wall_speedup": 7.378307923318042
+}

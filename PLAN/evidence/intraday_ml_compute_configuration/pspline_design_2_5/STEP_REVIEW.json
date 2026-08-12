@@ -1,0 +1,31 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_reuse_pspline_exact_design_2_5",
+  "run_id": "server_pspline_exact_design_v1",
+  "reviewer": "codex",
+  "revision": "2ac1ee1f9927c02e39b4473fb73f4fccfacf4de1",
+  "input_artifacts": [
+    {"role":"gam_implementation","path":"因子/algobench/src/algobench/ml/gam.py","sha256_or_logical_hash":"8b61a911710fdd58ba066eabbe8d6de034a098b78d95b5ae04863336d2fc9d8e"},
+    {"role":"adapter_implementation","path":"因子/algobench/src/algobench/ml/model_adapters.py","sha256_or_logical_hash":"9fd1e1780721b8938a3120ed10dc61cbdfefc079ae7c4367bc2378bc97dcbdaf"},
+    {"role":"development_integration","path":"因子/algobench/src/algobench/ml/development.py","sha256_or_logical_hash":"15763ce893d188053612e820bcc9484f6604ed5d8952a1a8fc8ad0747b7c1980"},
+    {"role":"exact_tests","path":"因子/algobench/tests/test_intraday_ml_pspline_reuse.py","sha256_or_logical_hash":"bd561574d4b946f177a0c85f3bb6d03d62967d34d1720c86f4e9f56320c65dbe"},
+    {"role":"server_design_reuse","path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/DESIGN_REUSE.json","sha256_or_logical_hash":"2a3582f7cbec9bb3d0bff6078edcb66e2b55714bc562d33cbe05b0fd9f81e05a"},
+    {"role":"separate_nonexact_chunk_review","path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/CHUNK_STEP_REVIEW.json","sha256_or_logical_hash":"31d1a56a01d2ee1696f946251199c8b5779b5cf6171249a8efb4ddf261e3349d"},
+    {"role":"test_evidence","path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/tests.md","sha256_or_logical_hash":"f819ecb4fdca6304b8f4a81a53811c1dcdb4d4ec1acfe5a319a861b5a97ad882"}
+  ],
+  "commands": [
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-m","pytest","-q","pspline and integration suites"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/tests.md","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/tests.md"},
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-","pspline_full_frozen_table_design_reuse_v1"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/DESIGN_REUSE.json","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/pspline_design_2_5/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id":"old_new_exact_outputs","status":"pass","evidence":"old-reference basis means, coefficients, EDF and predictions are bitwise equal after preserving F-layout reduction and BLAS paths"},
+    {"check_id":"full_table_design_deduplication","status":"pass","evidence":"48 frozen groups build exactly three designs, a 16x reduction; all prediction hashes retain map hash 9414e3becb8b8cf8b32d5b40ebaeb062eafc170ecfce23ce82508aa21d917c55"},
+    {"check_id":"bounded_cache_residency","status":"pass","evidence":"only the current context/knots design remains resident; cache peak is one design"},
+    {"check_id":"nonexact_chunk_isolation","status":"pass","evidence":"row-blocked Gram is explicitly separate, disabled at all execution call sites, and has repair_and_recheck review"},
+    {"check_id":"research_boundary","status":"pass","evidence":"server shared environment only; no study or formal research run"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T11:48:47Z"
+}

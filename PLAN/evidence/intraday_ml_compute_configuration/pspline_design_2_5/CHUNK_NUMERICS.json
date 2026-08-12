@@ -1,0 +1,35 @@
+{
+  "chunked_prediction_hash": "f44a88df6a640bdee0c2b243d0e4ae3170e6244470106e75f303902d02f08fb2",
+  "chunked_wall_seconds": 0.010315199848264456,
+  "coefficient": {
+    "array_equal": false,
+    "max_abs": 4.534399522526655e-09,
+    "max_rel": 8.495840962657938e-09,
+    "mean_abs": 3.314226281514202e-10
+  },
+  "commit": "2ac1ee1f9927c02e39b4473fb73f4fccfacf4de1",
+  "design_columns": 220,
+  "edf_abs_difference": 2.142428456863854e-10,
+  "features": 20,
+  "full_prediction_hash": "1bf8619f98f6c6b6a00ef571984985c7551e474fd586702b8d1cef4a4f457bbd",
+  "full_wall_seconds": 0.012690645176917315,
+  "host": "dataserver-1",
+  "numerical_contract_changed": true,
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "xgboost-cpu": "3.4.0"
+  },
+  "prediction": {
+    "array_equal": false,
+    "max_abs": 3.870415099527236e-11,
+    "max_rel": 3.722011536523853e-09,
+    "mean_abs": 2.3018566055350283e-12
+  },
+  "python": "3.14.4",
+  "row_block_size": 1000,
+  "rows": 5000
+}
