@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Study-free process-concurrency grid over fixed representative ML tasks."""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKER = ROOT / "scripts/benchmark_intraday_ml_compute.py"
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_new(path: Path, payload: dict[str, Any]) -> None:
+    if path.exists():
+        raise RuntimeError(f"immutable scheduler canary artifact exists: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _task_paths(manifest_path: Path, families: set[str], minimum_tasks: int) -> list[Path]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    selected: list[Path] = []
+    for item in manifest["tasks"]:
+        path = Path(item["path"])
+        task = json.loads(path.read_text(encoding="utf-8"))
+        if task["family"] in families:
+            selected.append(path)
+    if not selected:
+        raise RuntimeError("scheduler canary family selection is empty")
+    return [selected[index % len(selected)] for index in range(max(minimum_tasks, len(selected)))]
+
+
+def _run_task(task: Path, output: Path, *, inject_failure: bool) -> dict[str, Any]:
+    attempts = 0
+    injected = False
+    while attempts < 2:
+        attempts += 1
+        if inject_failure and not injected:
+            injected = True
+            continue
+        result = subprocess.run(
+            [sys.executable, str(WORKER), "worker", "--task", str(task), "--output", str(output)],
+            cwd=ROOT, capture_output=True, text=True, check=False,
+            env={**os.environ, "PYTHONPATH": str(ROOT / "因子/algobench/src")},
+        )
+        if result.returncode == 0:
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            payload["canary_attempts"] = attempts
+            payload["injected_failure_recovered"] = injected
+            return payload
+        if attempts == 2:
+            raise RuntimeError(
+                f"scheduler task failed twice: {task}: {result.returncode}: {result.stderr}"
+            )
+    raise AssertionError("unreachable retry state")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task-manifest", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--families", nargs="+", required=True)
+    parser.add_argument("--workers", nargs="+", type=int, required=True)
+    parser.add_argument("--minimum-tasks", type=int, default=24)
+    parser.add_argument("--inject-one-recoverable-failure", action="store_true")
+    args = parser.parse_args()
+    if any(value not in {1, 2, 4, 8, 12} for value in args.workers):
+        parser.error("workers must use the frozen canary grid 1/2/4/8/12")
+    task_paths = _task_paths(args.task_manifest, set(args.families), args.minimum_tasks)
+    grids: list[dict[str, Any]] = []
+    serial_hashes: list[str] | None = None
+    for workers in args.workers:
+        run_root = args.output_root / f"workers_{workers}"
+        results_root = run_root / "results"
+        results_root.mkdir(parents=True, exist_ok=False)
+        started = time.perf_counter()
+        work = [
+            (task, results_root / f"task_{index:03d}.json", index == 0 and args.inject_one_recoverable_failure)
+            for index, task in enumerate(task_paths)
+        ]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda item: _run_task(item[0], item[1], inject_failure=item[2]), work))
+        wall = time.perf_counter() - started
+        hashes = [str(item["result_logical_sha256"]) for item in results]
+        if serial_hashes is None:
+            serial_hashes = hashes
+        grids.append({
+            "workers": workers, "task_count": len(results), "wall_seconds": wall,
+            "cpu_seconds_sum": sum(float(item["cpu_seconds"]) for item in results),
+            "average_effective_cores": sum(float(item["cpu_seconds"]) for item in results) / wall,
+            "per_task_peak_rss_bytes_max": max(int(item["peak_rss_bytes"]) for item in results),
+            "result_hashes": hashes, "matches_serial": hashes == serial_hashes,
+            "recovered_task_count": sum(bool(item["injected_failure_recovered"]) for item in results),
+        })
+    fastest = min(float(item["wall_seconds"]) for item in grids)
+    eligible = [item for item in grids if float(item["wall_seconds"]) <= 1.05 * fastest]
+    selected = min(eligible, key=lambda item: (int(item["workers"]), float(item["wall_seconds"])))
+    payload = {
+        "schema_version": "intraday_ml_scheduler_canary_v1", "study_id": None,
+        "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "task_manifest_path": str(args.task_manifest.resolve()),
+        "task_manifest_sha256": _sha256(args.task_manifest), "families": args.families,
+        "deliberate_replication_for_saturation": len(task_paths), "grid": grids,
+        "all_parallel_results_match_serial": all(bool(item["matches_serial"]) for item in grids),
+        "selected_workers_fastest_within_5_percent_lowest_resources": int(selected["workers"]),
+        "selected_wall_seconds": float(selected["wall_seconds"]),
+        "restricted_label_roles_opened": [], "formal_research_run_started": False,
+    }
+    _write_new(args.output_root / "SCHEDULER_CANARY.json", payload)
+    print(json.dumps({
+        "families": args.families, "selected_workers": payload["selected_workers_fastest_within_5_percent_lowest_resources"],
+        "all_hashes_match": payload["all_parallel_results_match_serial"],
+        "grid": [{"workers": item["workers"], "wall": item["wall_seconds"], "cores": item["average_effective_cores"]} for item in grids],
+    }, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
