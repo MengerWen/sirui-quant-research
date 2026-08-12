@@ -225,7 +225,7 @@ def _candidate_payload(candidate: Any) -> dict[str, Any]:
 
 
 def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    from algobench.ml.contracts import ContractError, logical_hash
+    from algobench.ml.contracts import logical_hash
     from algobench.ml.model_adapters import checkpoint_group_key, render_predictive_candidates
 
     feature_hash = str(subset_manifest["feature_inventory_logical_hash"])
@@ -278,7 +278,7 @@ def worker(args: argparse.Namespace) -> int:
     _configure_single_thread()
     sys.path.insert(0, str(PACKAGE_SRC))
     import numpy as np
-    from algobench.ml.contracts import logical_hash
+    from algobench.ml.contracts import ContractError, logical_hash
     from algobench.ml.model_adapters import PredictiveCandidate, fit_checkpoint_group
     from algobench.ml.weights import date_balanced_decay_weights
 

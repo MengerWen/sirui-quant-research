@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import inspect
 from pathlib import Path
 
 import pytest
@@ -75,3 +76,9 @@ def test_immutable_json_writer_refuses_overwrite(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="already exists"):
         module._write_new_json(target, {"value": 2})
     assert target.read_text(encoding="utf-8").endswith("\n")
+
+
+def test_worker_imports_the_contract_error_that_it_handles() -> None:
+    source = inspect.getsource(_module().worker)
+    assert "from algobench.ml.contracts import ContractError, logical_hash" in source
+    assert "except ContractError as exc:" in source
