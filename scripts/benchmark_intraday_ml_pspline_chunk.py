@@ -46,6 +46,66 @@ def _arrays(source_path: Path, rows: int) -> tuple[np.ndarray, np.ndarray, np.nd
     return x, y, weight
 
 
+def _development_arrays(
+    source_root: Path,
+    registry_path: Path,
+    rows: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, object]]:
+    from algobench.ml.contracts import derive_total127_inventory
+    from algobench.ml.data import join_development_day, read_development_label_day, read_factor_day
+    from algobench.ml.preprocessing import transform_feature_day, transform_target_day
+
+    interval_path = source_root / "run/history_contract/INTERVAL_CONTRACT.json"
+    interval = json.loads(interval_path.read_text(encoding="utf-8"))
+    dates = [
+        str(value) for value in interval["trading_dates"]
+        if str(value) <= "2026-03-20"
+    ]
+    factor_ids = tuple(
+        str(item["factor_id"]) for item in derive_total127_inventory(registry_path)
+    )
+    if len(factor_ids) != 127:
+        raise RuntimeError("full-scale benchmark inventory is not total127")
+    x = np.empty((rows, len(factor_ids)), dtype=np.float64)
+    y = np.empty(rows, dtype=np.float64)
+    selected_dates: list[str] = []
+    offset = 0
+    for value in dates:
+        features = read_factor_day(source_root, value, factor_ids)
+        labels = read_development_label_day(source_root, value)
+        joined, audit = join_development_day(features, labels, value=value)
+        if audit["left_only"] or audit["right_only"]:
+            raise RuntimeError(f"full-scale benchmark source join differs on {value}")
+        raw_x = joined.loc[:, list(factor_ids)].to_numpy(dtype=np.float64, copy=True)
+        raw_y = joined["raw_return"].to_numpy(dtype=np.float64, copy=True)
+        transformed_x = transform_feature_day(raw_x).values
+        transformed_y = transform_target_day(raw_y, n_source_x_rows=len(joined)).values
+        eligible = np.isfinite(raw_y) & np.isfinite(transformed_y)
+        day_x = np.asarray(transformed_x[eligible], dtype=np.float64)
+        day_y = np.asarray(transformed_y[eligible], dtype=np.float64)
+        take = min(day_x.shape[0], rows - offset)
+        if take:
+            x[offset:offset + take] = day_x[:take]
+            y[offset:offset + take] = day_y[:take]
+            offset += take
+            selected_dates.append(value)
+        if offset == rows:
+            break
+    if offset != rows:
+        raise RuntimeError(f"only {offset} eligible Development rows available; requested {rows}")
+    weight = np.linspace(0.5, 1.5, rows, dtype=np.float64)
+    identity = {
+        "source_root": str(source_root.resolve()),
+        "interval_contract_path": str(interval_path.resolve()),
+        "interval_contract_sha256": _sha256(interval_path),
+        "registry_path": str(registry_path.resolve()),
+        "registry_sha256": _sha256(registry_path),
+        "selected_dates": selected_dates,
+        "development_cutoff": "2026-03-20",
+    }
+    return x, y, weight, identity
+
+
 def _fit(
     x: np.ndarray,
     y: np.ndarray,
@@ -68,7 +128,14 @@ def _fit(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--source", type=Path)
+    source.add_argument("--source-root", type=Path)
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        default=ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rows", type=int, required=True)
     parser.add_argument("--row-block-size", type=int, default=50_000)
@@ -76,7 +143,17 @@ def main() -> int:
     args = parser.parse_args()
     if args.rows <= 0 or args.row_block_size <= 0:
         parser.error("rows and row-block-size must be positive")
-    x, y, weight = _arrays(args.source, args.rows)
+    if args.source is not None:
+        x, y, weight = _arrays(args.source, args.rows)
+        source_identity: dict[str, object] = {
+            "source_path": str(args.source.resolve()),
+            "source_sha256": _sha256(args.source),
+            "assembly": "exact_npz_tiling",
+        }
+    else:
+        x, y, weight, source_identity = _development_arrays(
+            args.source_root, args.registry, args.rows,
+        )
     prediction_x = np.array(x[: min(2_048, args.rows)], copy=True)
     chunked, chunked_wall, chunked_cpu = _fit(
         x, y, weight, row_block_size=args.row_block_size,
@@ -84,8 +161,7 @@ def main() -> int:
     chunked_prediction = chunked.predict(prediction_x)
     result: dict[str, object] = {
         "schema_version": "intraday_ml_pspline_chunk_benchmark_v1",
-        "source_path": str(args.source.resolve()),
-        "source_sha256": _sha256(args.source),
+        "source_identity": source_identity,
         "rows": args.rows,
         "features": int(x.shape[1]),
         "interior_knots": 8,
@@ -93,9 +169,11 @@ def main() -> int:
         "smoothness_lambda": 0.1,
         "row_block_size": args.row_block_size,
         "input_logical_hash": logical_hash({
-            "source_sha256": _sha256(args.source),
+            "source_identity": source_identity,
             "rows": args.rows,
             "weight": "linspace_0.5_1.5_float64",
+            "x_sha256": hashlib.sha256(np.ascontiguousarray(x).view(np.uint8)).hexdigest(),
+            "y_sha256": hashlib.sha256(np.ascontiguousarray(y).view(np.uint8)).hexdigest(),
         }),
         "chunked_wall_seconds": chunked_wall,
         "chunked_cpu_seconds": chunked_cpu,
