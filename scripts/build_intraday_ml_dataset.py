@@ -15,35 +15,45 @@ if str(PACKAGE_SRC) not in sys.path:
 
 from algobench.ml.contracts import ContractError, load_contract_bundle
 from algobench.ml.data import build_raw_development_dataset, preflight_source
+from algobench.ml.stage_runtime import (
+    Progress,
+    add_common_stage_arguments,
+    capability_path,
+    load_virtual_stage_context,
+    parent_path,
+)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("preflight", "build"), required=True)
-    parser.add_argument("--config", type=Path, default=REPO_ROOT / "因子/algobench/configs/intraday_ml_open5m_total127_v1.yaml")
-    parser.add_argument("--config-dir", type=Path, default=REPO_ROOT / "因子/algobench/configs")
-    parser.add_argument("--source-root", type=Path)
-    parser.add_argument("--output-root", type=Path, required=True)
-    parser.add_argument("--scratch-root", type=Path, required=True)
-    parser.add_argument("--preflight-proposal", type=Path)
+    add_common_stage_arguments(parser)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    stage = "source_preflight" if args.mode == "preflight" else "dataset_build"
+    progress = None
     try:
-        bundle = load_contract_bundle(args.config_dir)
-        source_root = args.source_root or Path(bundle.main["source"]["source_run_root"])
+        context = load_virtual_stage_context(args.stage_context, stage=stage)
+        progress = Progress(context, total_units=1)
+        bundle = load_contract_bundle(args.config.parent)
+        source_root = capability_path(context, "source_root")
         registry_path = REPO_ROOT / bundle.main["source"]["registry_path"]
         evidence = preflight_source(source_root, registry_path)
-        proposal_path = args.preflight_proposal or args.output_root / "PREFLIGHT_PROPOSAL.json"
+        proposal_path = args.output_root / "PREFLIGHT_PROPOSAL.json"
         proposal_path.parent.mkdir(parents=True, exist_ok=True)
         proposal_path.write_text(json.dumps(evidence.proposal(), sort_keys=True, indent=2) + "\n", encoding="utf-8")
         if args.mode == "build":
-            if args.preflight_proposal is None or not args.preflight_proposal.is_file():
-                raise ContractError("dataset build requires an explicit preflight proposal parent")
+            declared_proposal = parent_path(context, "source_preflight_proposal")
+            if json.loads(declared_proposal.read_text(encoding="utf-8")) != evidence.proposal():
+                raise ContractError("declared preflight proposal differs from fresh source evidence")
             build_raw_development_dataset(evidence, args.output_root)
+        progress.update(status="complete", completed_units=1, last_completed_artifact=str(proposal_path))
     except (ContractError, OSError, ValueError) as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
         print(f"intraday ML dataset {args.mode} failed: {exc}", file=sys.stderr)
         return 2
     return 0

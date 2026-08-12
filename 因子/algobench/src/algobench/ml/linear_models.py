@@ -84,6 +84,46 @@ def fit_weighted_ridge(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, 
     )
 
 
+def fit_weighted_ridge_path(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    normalized_lambdas: Sequence[float] = RIDGE_LAMBDAS,
+) -> tuple[LinearFit, ...]:
+    """Fit the frozen Ridge grid from one weighted sufficient-statistic pass."""
+    lambdas = tuple(float(value) for value in normalized_lambdas)
+    if not lambdas or any(value < 0 for value in lambdas) or lambdas != tuple(sorted(lambdas, reverse=True)):
+        raise ContractError("Ridge path must be nonempty and strong-to-weak")
+    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
+    total = float(weight.sum())
+    gram = centered_x.T @ (weight[:, None] * centered_x)
+    rhs = centered_x.T @ (weight * centered_y)
+    eigenvalues, eigenvectors = np.linalg.eigh(gram)
+    if float(eigenvalues.min()) < -1e-8 * max(1.0, float(eigenvalues.max())):
+        raise ContractError("weighted Ridge Gram matrix is not positive semidefinite")
+    projected = eigenvectors.T @ rhs
+    fits: list[LinearFit] = []
+    for normalized_lambda in lambdas:
+        denominator = np.maximum(eigenvalues, 0.0) + total * normalized_lambda
+        if np.any(denominator <= 0):
+            raise ContractError("unregularized singular Ridge candidate is invalid")
+        coefficient = eigenvectors @ (projected / denominator)
+        system = gram + total * normalized_lambda * np.eye(features.shape[1])
+        residual = float(np.linalg.norm(system @ coefficient - rhs) / max(1.0, np.linalg.norm(rhs)))
+        if not np.isfinite(coefficient).all() or residual > 1.0e-8:
+            raise ContractError(f"weighted Ridge path residual failed: {residual}")
+        fits.append(LinearFit(
+            family="raw_ridge", coefficient=coefficient,
+            intercept=float(y_mean - x_mean @ coefficient),
+            normalized_lambda=normalized_lambda, raw_alpha=total * normalized_lambda,
+            converged=True, iterations=None, dual_gap=None, residual=residual,
+            nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
+        ))
+    return tuple(fits)
+
+
 def weighted_lambda_max(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, l1_ratio: float = 1.0) -> float:
     if not 0 < l1_ratio <= 1:
         raise ContractError("l1_ratio must be in (0,1]")
@@ -187,6 +227,8 @@ class SparseGroupFit:
     coefficient: np.ndarray
     intercept: float
     normalized_lambda: float
+    lambda_max: float | None
+    lambda_max_fraction: float | None
     l1_mix: float
     iterations: int
     objective: float
@@ -215,13 +257,61 @@ def _sparse_group_objective(x: np.ndarray, y: np.ndarray, weight: np.ndarray, be
     return float(0.5 * np.dot(weight, error**2) / weight.sum() + normalized_lambda * penalty)
 
 
+def weighted_sparse_group_lambda_max(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    groups: Sequence[Sequence[int]],
+    l1_mix: float,
+) -> float:
+    """Return the fold-local zero-solution threshold for the SGL objective.
+
+    For each group this solves
+    ``||soft_threshold(g_g, lambda*rho)||_2 <= lambda*(1-rho)*sqrt(p_g)``
+    for the smallest positive lambda, where ``g=X'Wy/sum(w)``.  The maximum
+    group threshold is the lambda at which beta=0 satisfies the KKT system.
+    """
+    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    if l1_mix not in {0.1, 0.5, 0.9}:
+        raise ContractError("Sparse Group Lasso l1_mix is outside the frozen table")
+    group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
+    flattened = np.concatenate(group_arrays) if group_arrays else np.array([], dtype=np.int64)
+    if len(group_arrays) != 5 or not np.array_equal(np.sort(flattened), np.arange(features.shape[1])):
+        raise ContractError("Sparse Group Lasso requires exactly five disjoint exhaustive L1-L5 groups")
+    centered_x, centered_y, _, _ = weighted_center(features, target, weight)
+    gradient = np.abs(centered_x.T @ (weight * centered_y) / float(weight.sum()))
+
+    thresholds: list[float] = []
+    for group in group_arrays:
+        values = gradient[group]
+        # Pure lasso is not in the frozen SGL grid, but this upper bound is
+        # valid for every approved rho and gives a deterministic bracket.
+        high = float(values.max() / l1_mix) if values.size else 0.0
+        low = 0.0
+        scale = (1.0 - l1_mix) * np.sqrt(group.size)
+        for _ in range(80):
+            middle = 0.5 * (low + high)
+            residual = float(np.linalg.norm(np.maximum(values - middle * l1_mix, 0.0)))
+            if residual <= middle * scale:
+                high = middle
+            else:
+                low = middle
+        thresholds.append(high)
+    result = max(thresholds, default=0.0)
+    if not np.isfinite(result) or result <= 0:
+        raise ContractError("Sparse Group Lasso fold-local lambda_max is degenerate")
+    return result
+
+
 def fit_sparse_group_lasso(
     x: np.ndarray,
     y: np.ndarray,
     sample_weight: np.ndarray,
     *,
     groups: Sequence[Sequence[int]],
-    normalized_lambda: float,
+    normalized_lambda: float | None = None,
+    lambda_max_fraction: float | None = None,
     l1_mix: float,
     max_iter: int = 20000,
 ) -> SparseGroupFit:
@@ -230,6 +320,17 @@ def fit_sparse_group_lasso(
     flattened = np.concatenate(group_arrays) if group_arrays else np.array([], dtype=np.int64)
     if len(group_arrays) != 5 or not np.array_equal(np.sort(flattened), np.arange(features.shape[1])):
         raise ContractError("Sparse Group Lasso requires exactly five disjoint exhaustive L1-L5 groups")
+    if (normalized_lambda is None) == (lambda_max_fraction is None):
+        raise ContractError("provide exactly one of normalized_lambda or lambda_max_fraction")
+    if lambda_max_fraction is not None and lambda_max_fraction not in {0.3, 0.1, 0.03, 0.01, 0.003, 0.001}:
+        raise ContractError("Sparse Group Lasso lambda_max fraction is outside the frozen table")
+    lambda_max = None
+    if lambda_max_fraction is not None:
+        lambda_max = weighted_sparse_group_lambda_max(
+            features, target, weight, groups=group_arrays, l1_mix=l1_mix,
+        )
+        normalized_lambda = lambda_max * lambda_max_fraction
+    assert normalized_lambda is not None
     if normalized_lambda <= 0 or l1_mix not in {0.1, 0.5, 0.9}:
         raise ContractError("Sparse Group Lasso hyperparameters are outside the frozen table")
     centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
@@ -268,7 +369,10 @@ def fit_sparse_group_lasso(
             break
     if not converged:
         raise ContractError(f"Sparse Group Lasso failed convergence/KKT contract: iter={iteration}, kkt={kkt}")
-    return SparseGroupFit(beta, float(y_mean - x_mean @ beta), normalized_lambda, l1_mix, iteration, previous_objective, kkt, True)
+    return SparseGroupFit(
+        beta, float(y_mean - x_mean @ beta), normalized_lambda, lambda_max,
+        lambda_max_fraction, l1_mix, iteration, previous_objective, kkt, True,
+    )
 
 
 def spike_and_slab_status() -> dict[str, str]:

@@ -121,7 +121,59 @@ def render_xgboost_config(base: Mapping[str, Any], *, seed: int, base_score: flo
     return output
 
 
-def require_booster_dependencies() -> None:
-    missing = [name for name in ("lightgbm", "xgboost") if importlib.util.find_spec(name) is None]
+def require_booster_dependencies(*names: str) -> None:
+    requested = names or ("lightgbm", "xgboost")
+    missing = [name for name in requested if importlib.util.find_spec(name) is None]
     if missing:
         raise ContractError(f"nonlinear batch dependency preflight failed: missing {missing}")
+
+
+def fit_lightgbm(
+    x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *,
+    base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
+):
+    require_booster_dependencies("lightgbm")
+    import lightgbm as lgb
+
+    features, target, weight = _finite_inputs(x, y, sample_weight)
+    if rounds not in {200, 500, 1000}:
+        raise ContractError("LightGBM rounds are outside the frozen checkpoints")
+    parameters = render_lightgbm_config(base_config, seed=seed)
+    dataset = lgb.Dataset(features, label=target, weight=weight, free_raw_data=False)
+    model = lgb.train(parameters, dataset, num_boost_round=rounds)
+    if model.current_iteration() != rounds:
+        raise ContractError("LightGBM did not reach the frozen checkpoint")
+    return model
+
+
+def predict_lightgbm(model: Any, x: np.ndarray, *, checkpoint: int) -> np.ndarray:
+    prediction = np.asarray(model.predict(np.asarray(x, dtype=np.float64), num_iteration=checkpoint), dtype=np.float64)
+    if not np.isfinite(prediction).all():
+        raise ContractError("LightGBM prediction is nonfinite")
+    return prediction
+
+
+def fit_xgboost(
+    x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *,
+    base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
+):
+    require_booster_dependencies("xgboost")
+    import xgboost as xgb
+
+    features, target, weight = _finite_inputs(x, y, sample_weight)
+    if rounds not in {200, 500, 1000}:
+        raise ContractError("XGBoost rounds are outside the frozen checkpoints")
+    base_score = float(np.average(target, weights=weight))
+    parameters = render_xgboost_config(base_config, seed=seed, base_score=base_score)
+    matrix = xgb.DMatrix(features, label=target, weight=weight, nthread=1)
+    return xgb.train(parameters, matrix, num_boost_round=rounds, verbose_eval=False)
+
+
+def predict_xgboost(model: Any, x: np.ndarray, *, checkpoint: int) -> np.ndarray:
+    import xgboost as xgb
+
+    matrix = xgb.DMatrix(np.asarray(x, dtype=np.float64), nthread=1)
+    prediction = np.asarray(model.predict(matrix, iteration_range=(0, checkpoint)), dtype=np.float64)
+    if not np.isfinite(prediction).all():
+        raise ContractError("XGBoost prediction is nonfinite")
+    return prediction

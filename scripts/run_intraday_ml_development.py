@@ -1,19 +1,144 @@
 #!/usr/bin/env python3
 """Run one frozen Development batch without restricted-label capability."""
+
 from __future__ import annotations
-import argparse, json, sys
+
+import argparse
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'因子/algobench/src'))
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
 from algobench.ml.artifacts import atomic_write_json
 from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
+from algobench.ml.development import (
+    PREDICTIVE_BATCH_FAMILIES, run_predictive_batch, run_protocol_core, run_raw_linear,
+    run_structural_diagnosis,
+    run_combinations_portfolios,
+)
 from algobench.ml.runner import DEVELOPMENT_BATCHES
+from algobench.ml.attribution import build_attribution_work_manifest, run_attribution_work_manifest
+from algobench.ml.stage_runtime import (
+    Progress, add_common_stage_arguments, capability_path, load_virtual_stage_context, parent_path,
+)
 
-def main()->int:
- p=argparse.ArgumentParser(); p.add_argument('--batch',choices=DEVELOPMENT_BATCHES,required=True); p.add_argument('--config',type=Path,required=True); p.add_argument('--output-root',type=Path,required=True); p.add_argument('--scratch-root',type=Path,required=True); p.add_argument('--fixture-result',type=Path); a=p.parse_args()
- try:
-  bundle=load_contract_bundle(a.config.parent); a.output_root.mkdir(parents=True,exist_ok=False); a.scratch_root.mkdir(parents=True,exist_ok=True)
-  payload=json.loads(a.fixture_result.read_text(encoding='utf8')) if a.fixture_result else {'status':'implementation_canary','candidates':[],'development_oof':[]}
-  result={'schema_version':'intraday_ml_development_result_v1','stage':'development','batch':a.batch,'config_hash':logical_hash(bundle[a.config.stem]),'restricted_label_roles_opened':[],'payload':payload}
-  atomic_write_json(a.output_root/'DEVELOPMENT_RESULT.json',result); return 0
- except (ContractError,OSError,ValueError) as e: print(str(e),file=sys.stderr); return 2
-if __name__=='__main__': raise SystemExit(main())
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--batch", choices=DEVELOPMENT_BATCHES, required=True)
+    add_common_stage_arguments(parser)
+    args = parser.parse_args()
+    progress = None
+    try:
+        context = load_virtual_stage_context(args.stage_context, stage=args.batch)
+        progress = Progress(context, total_units=1)
+        bundle = load_contract_bundle(args.config.parent)
+        dataset_manifest_path = parent_path(context, "dataset_manifest")
+        dataset_manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+        if dataset_manifest.get("feature_count") != 127 or len(dataset_manifest.get("development_dates", [])) < 200:
+            raise ContractError("Development dataset manifest coverage is invalid")
+        if args.batch == "protocol_core":
+            result = run_protocol_core(
+                dataset_manifest_path,
+                feature_root=capability_path(context, "development_features"),
+                label_root=capability_path(context, "development_labels"),
+                output_root=args.output_root,
+            )
+            progress.update(
+                status="complete", completed_units=1,
+                last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
+            )
+            return 0
+        if args.batch == "raw_linear":
+            run_raw_linear(
+                dataset_manifest_path,
+                parent_path(context, "nested_fold_manifest"),
+                bundle.candidates,
+                feature_root=capability_path(context, "development_features"),
+                label_root=capability_path(context, "development_labels"),
+                output_root=args.output_root,
+                business_revision=context["expected_revision"],
+            )
+            progress.update(
+                status="complete", completed_units=1,
+                last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
+            )
+            return 0
+        if args.batch in PREDICTIVE_BATCH_FAMILIES:
+            run_predictive_batch(
+                args.batch,
+                dataset_manifest_path,
+                parent_path(context, "nested_fold_manifest"),
+                bundle.candidates,
+                feature_root=capability_path(context, "development_features"),
+                label_root=capability_path(context, "development_labels"),
+                output_root=args.output_root,
+                business_revision=context["expected_revision"],
+            )
+            progress.update(
+                status="complete", completed_units=1,
+                last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
+            )
+            return 0
+        if args.batch == "structural_diagnosis":
+            run_structural_diagnosis(
+                dataset_manifest_path,
+                parent_path(context, "nested_fold_manifest"),
+                feature_root=capability_path(context, "development_features"),
+                label_root=capability_path(context, "development_labels"),
+                output_root=args.output_root,
+            )
+            progress.update(
+                status="complete", completed_units=1,
+                last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
+            )
+            return 0
+        if args.batch == "combinations_portfolios":
+            roles = (
+                "raw_linear_oof_predictions", "structural_predictive_oof_predictions",
+                "nonlinear_oof_predictions", "advanced_sparse_oof_predictions",
+                "autoencoder_oof_predictions",
+            )
+            run_combinations_portfolios(
+                [parent_path(context, role) for role in roles],
+                dataset_manifest_path,
+                feature_root=capability_path(context, "development_features"),
+                label_root=capability_path(context, "development_labels"),
+                output_root=args.output_root,
+            )
+            progress.update(
+                status="complete", completed_units=1,
+                last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
+            )
+            return 0
+        if args.batch == "attribution":
+            work_manifest = build_attribution_work_manifest(
+                parent_path(context, "attribution_unit_specs"), dataset_manifest_path,
+                feature_root=capability_path(context, "development_features"),
+                label_root=capability_path(context, "development_labels"),
+                output_root=args.output_root,
+            )
+            run_attribution_work_manifest(
+                work_manifest, args.output_root,
+            )
+            progress.update(
+                status="complete", completed_units=1,
+                last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
+            )
+            return 0
+        if args.batch == "pbo":
+            raise ContractError("PBO must use the isolated build_intraday_ml_pbo.py entrypoint")
+        raise ContractError(
+            f"batch is not executable through the Development entrypoint: {args.batch}"
+        )
+    except (ContractError, OSError, ValueError) as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

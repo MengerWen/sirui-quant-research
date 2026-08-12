@@ -1,13 +1,53 @@
 #!/usr/bin/env python3
-"""Seal all frozen pipeline predictions without opening Final labels."""
+"""Generate all frozen Final predictions without Final-label capability."""
+
 from __future__ import annotations
-import argparse,json,sys
+
+import argparse
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'因子/algobench/src'))
-from algobench.ml.runner import seal_prediction_files
-def main()->int:
- p=argparse.ArgumentParser(); p.add_argument('--freeze',type=Path,required=True); p.add_argument('--prediction',action='append',default=[],help='pipeline_id=path'); p.add_argument('--output-root',type=Path,required=True); a=p.parse_args()
- try:
-  a.output_root.mkdir(parents=True,exist_ok=False); files={k:Path(v) for k,v in (item.split('=',1) for item in a.prediction)}; seal_prediction_files(json.loads(a.freeze.read_text(encoding='utf8')),files,a.output_root/'SEALED_PREDICTION_MANIFEST.json'); return 0
- except Exception as e: print(str(e),file=sys.stderr); return 2
-if __name__=='__main__': raise SystemExit(main())
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.final_pipeline import fit_bridge_and_generate_final_predictions
+from algobench.ml.stage_runtime import (
+    Progress, add_common_stage_arguments, capability_path,
+    load_virtual_stage_context, parent_path,
+)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_common_stage_arguments(parser)
+    args = parser.parse_args()
+    progress = None
+    try:
+        context = load_virtual_stage_context(args.stage_context, stage="final_prediction")
+        progress = Progress(context, total_units=1)
+        freeze = json.loads(parent_path(context, "design_freeze").read_text(encoding="utf-8"))
+        bridge_review = json.loads(parent_path(context, "bridge_access_review").read_text(encoding="utf-8"))
+        result = fit_bridge_and_generate_final_predictions(
+            freeze, bridge_review, parent_path(context, "dataset_manifest"),
+            development_feature_root=capability_path(context, "development_features"),
+            development_label_root=capability_path(context, "development_labels"),
+            bridge_feature_root=capability_path(context, "bridge_features"),
+            bridge_label_root=capability_path(context, "bridge_labels"),
+            final_feature_root=capability_path(context, "final_features"),
+            output_root=args.output_root,
+        )
+        progress.update(
+            status="complete", completed_units=1,
+            last_completed_artifact=result["sealed_prediction_manifest_path"],
+        )
+        return 0
+    except Exception as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

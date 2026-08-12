@@ -212,6 +212,11 @@ def _validate_candidates(doc: Mapping[str, Any]) -> None:
         raise ContractError("LightGBM exact table must contain 16 rows")
     if len(next(f for f in families if f["family_slug"] == "xgboost")["base_configs"]) != 16:
         raise ContractError("XGBoost exact table must contain 16 rows")
+    ridge_grid = [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]
+    for slug in ("pcr_ridge", "ae_ridge", "raw_plus_ae_ridge"):
+        family = next(item for item in families if item["family_slug"] == slug)
+        if family["fixed_parameters"].get("ridge_normalized_lambdas") != ridge_grid:
+            raise ContractError(f"{slug} must materialize the frozen Ridge lambda axis")
 
 
 def _validate_numerical(doc: Mapping[str, Any]) -> None:

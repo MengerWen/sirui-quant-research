@@ -3,7 +3,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from algobench.ml.attribution import benjamini_yekutieli, development_sign, require_attribution_coverage, shared_hash_sample
+from algobench.ml.attribution import (
+    benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
+    require_attribution_coverage, shared_hash_sample, within_date_permutation,
+)
 from algobench.ml.contracts import ContractError
 from algobench.ml.portfolio import (
     continuous_rank_weights,
@@ -60,6 +63,26 @@ def test_shared_hash_sample_and_all_attribution_keys() -> None:
     require_attribution_coverage(features, native=payload, permutation=payload, shap=payload, lofo=payload)
     with pytest.raises(ContractError, match="LOFO|lofo"):
         require_attribution_coverage(features, native=payload, permutation=payload, shap=payload, lofo={})
+
+
+def test_date_balanced_sample_and_joint_within_date_permutation() -> None:
+    keys = [(f"2026-01-{day:02d}", f"{index:06d}") for day in range(1, 4) for index in range(200)]
+    selected = date_balanced_attribution_sample(keys)
+    assert len(selected) == 3 * 128
+    counts = {}
+    for index in selected:
+        counts[keys[index][0]] = counts.get(keys[index][0], 0) + 1
+    assert set(counts.values()) == {128}
+    rng = np.random.default_rng(9)
+    x = rng.normal(size=(300, 2))
+    dates = np.repeat(["d1", "d2", "d3"], 100)
+    y = x[:, 0] + rng.normal(scale=0.05, size=300)
+    result = within_date_permutation(
+        lambda values: values[:, 0], x, y, dates, {"signal": [0], "noise": [1]},
+        repeats=10,
+    ).set_index("group_id")
+    assert result.loc["signal", "delta_mean_daily_rankic"] > 0.5
+    assert abs(result.loc["noise", "delta_mean_daily_rankic"]) < 0.05
 
 
 def test_formal_by_127_and_frozen_development_sign() -> None:

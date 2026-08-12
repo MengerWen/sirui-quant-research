@@ -1,14 +1,44 @@
 #!/usr/bin/env python3
-"""Build PBO from an aligned Development Outer-OOF matrix."""
+"""Build PBO from manifest-declared aligned Development Outer-OOF artifacts."""
+
 from __future__ import annotations
-import argparse,json,sys
+
+import argparse
+import json
 from pathlib import Path
+import sys
+
 import numpy as np
-ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'因子/algobench/src'))
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
 from algobench.ml.artifacts import atomic_write_json
-from algobench.ml.pbo import compute_pbo,cpcv_status
-def main()->int:
- p=argparse.ArgumentParser(); p.add_argument('--matrix',type=Path,required=True); p.add_argument('--pipeline-order',type=Path,required=True); p.add_argument('--output-root',type=Path,required=True); a=p.parse_args()
- try: a.output_root.mkdir(parents=True,exist_ok=False); result={'pbo':compute_pbo(np.load(a.matrix),json.loads(a.pipeline_order.read_text(encoding='utf8'))),'cpcv':cpcv_status()}; atomic_write_json(a.output_root/'PBO_RESULT.json',result); return 0
- except Exception as e: print(str(e),file=sys.stderr); return 2
-if __name__=='__main__': raise SystemExit(main())
+from algobench.ml.pbo import compute_pbo, cpcv_status
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context, parent_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_common_stage_arguments(parser)
+    args = parser.parse_args()
+    progress = None
+    try:
+        context = load_virtual_stage_context(args.stage_context, stage="pbo")
+        progress = Progress(context, total_units=1)
+        matrix = np.load(parent_path(context, "pbo_daily_rankic_matrix"))
+        order = json.loads(parent_path(context, "pbo_pipeline_order").read_text(encoding="utf-8"))
+        result = {"pbo": compute_pbo(matrix, order), "cpcv": cpcv_status()}
+        path = args.output_root / "PBO_RESULT.json"
+        atomic_write_json(path, result)
+        progress.update(status="complete", completed_units=1, last_completed_artifact=str(path))
+        return 0
+    except Exception as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

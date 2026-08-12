@@ -2,21 +2,28 @@ from __future__ import annotations
 
 import inspect
 from datetime import date, timedelta
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from algobench.ml.contracts import ContractError
+from algobench.ml.contracts import load_contract_bundle
 from algobench.ml.bootstrap import paired_one_se
+from algobench.ml.development import render_raw_linear_candidates
 from algobench.ml.linear_models import (
     ELASTIC_FRACTIONS,
     LASSO_FRACTIONS,
     elastic_complexity_key,
     fit_coordinate_descent_path,
     fit_weighted_ridge,
+    fit_weighted_ridge_path,
     weighted_lambda_max,
 )
 from algobench.ml.splits import inner_walk_forward, outer_walk_forward
+
+
+CONFIG_DIR = Path(__file__).parents[1] / "configs"
 
 
 def fixture(seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -29,6 +36,16 @@ def fixture(seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return x, y, weight
 
 
+def test_raw_linear_candidate_renderer_is_exact_and_deterministic() -> None:
+    table = load_contract_bundle(CONFIG_DIR).candidates
+    first = render_raw_linear_candidates(table, "feature-hash")
+    second = render_raw_linear_candidates(table, "feature-hash")
+    assert first == second
+    assert len(first) == 132
+    assert {item.family for item in first} == {"raw_ridge", "raw_lasso", "raw_elastic_net"}
+    assert [sum(item.family == family for item in first) for family in ("raw_ridge", "raw_lasso", "raw_elastic_net")] == [36, 24, 72]
+
+
 def test_weighted_ridge_matches_augmented_reference_and_unpenalized_intercept() -> None:
     x, y, weight = fixture()
     lam = 0.1
@@ -39,6 +56,16 @@ def test_weighted_ridge_matches_augmented_reference_and_unpenalized_intercept() 
     np.testing.assert_allclose(np.r_[fit.intercept, fit.coefficient], reference, atol=1e-10, rtol=1e-9)
     assert fit.raw_alpha == pytest.approx(weight.sum() * lam)
     assert fit.residual is not None and fit.residual <= 1e-9
+
+
+def test_weighted_ridge_path_matches_independent_fits() -> None:
+    x, y, weight = fixture()
+    lambdas = (10.0, 1.0, 0.1)
+    path = fit_weighted_ridge_path(x, y, weight, normalized_lambdas=lambdas)
+    separate = [fit_weighted_ridge(x, y, weight, normalized_lambda=value) for value in lambdas]
+    for observed, expected in zip(path, separate, strict=True):
+        np.testing.assert_allclose(observed.coefficient, expected.coefficient, rtol=1e-9, atol=1e-10)
+        assert observed.intercept == pytest.approx(expected.intercept)
 
 
 def test_lambda_max_is_fold_local_and_lasso_fraction_one_is_null_diagnostic() -> None:

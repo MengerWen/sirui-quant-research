@@ -8,6 +8,7 @@ import pytest
 
 from algobench.ml.bootstrap import derive_seed, mbb_indices, paired_one_se, promotion_set
 from algobench.ml.contracts import ContractError
+from algobench.ml.development import build_nested_fold_manifest, build_weight_audit
 from algobench.ml.freeze import CapabilityError, authorize_label_role, build_design_freeze
 from algobench.ml.metrics import average_rank, daily_rankic, data_validity, equal_date_losses
 from algobench.ml.registry import append_registry_event, validate_registry
@@ -34,6 +35,24 @@ def test_outer_180_20_short_tail_and_inner_3x20() -> None:
     assert [len(fold.train_dates) for fold in inner] == [120, 140, 160]
     assert [len(fold.validation_dates) for fold in inner] == [20, 20, 20]
     assert all(max(fold.train_dates) < min(fold.validation_dates) for fold in (*outer, *inner))
+
+
+def test_formal_nested_manifest_and_weight_audit_cover_all_folds() -> None:
+    accepted = business_dates(date(2025, 1, 2), 354)
+    # Replace calendar-business approximation with the exact frozen phase counts:
+    development = business_dates(date(2025, 1, 2), 292)
+    final = business_dates(date(2026, 4, 1), 60)
+    values = [item.isoformat() for item in (*development, date(2026, 3, 30), date(2026, 3, 31), *final)]
+    manifest = build_nested_fold_manifest(values)
+    assert manifest["development_date_count"] == 292
+    assert len(manifest["outer_folds"]) == 6
+    assert len(manifest["inner_folds"]) == 18
+    assert len(manifest["outer_oof_dates"]) == 112
+    eligible = {value: 1000 + index for index, value in enumerate(values[:292])}
+    audit = build_weight_audit(manifest, eligible)
+    assert len(audit["records"]) == (6 + 18) * 4
+    assert all(item["normalized_weight_mean"] == pytest.approx(1.0) for item in audit["records"])
+    assert all(item["date_mass_monotone"] for item in audit["records"])
 
 
 def test_split_rejects_nonforward_and_label_horizon_drift() -> None:

@@ -1,12 +1,40 @@
 #!/usr/bin/env python3
-"""Freeze the automatically selected design before Bridge/Final label access."""
+"""Freeze the automatically selected manifest-declared design."""
+
 from __future__ import annotations
-import argparse,json,sys
+
+import argparse
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'因子/algobench/src'))
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
 from algobench.ml.runner import freeze_design
-def main()->int:
- p=argparse.ArgumentParser(); p.add_argument('--freeze-payload',type=Path,required=True); p.add_argument('--review',type=Path,required=True); p.add_argument('--output-root',type=Path,required=True); a=p.parse_args()
- try: a.output_root.mkdir(parents=True,exist_ok=False); freeze_design(json.loads(a.freeze_payload.read_text(encoding='utf8')),json.loads(a.review.read_text(encoding='utf8')),a.output_root/'DESIGN_FREEZE.json'); return 0
- except Exception as e: print(str(e),file=sys.stderr); return 2
-if __name__=='__main__': raise SystemExit(main())
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context, parent_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_common_stage_arguments(parser)
+    args = parser.parse_args()
+    progress = None
+    try:
+        context = load_virtual_stage_context(args.stage_context, stage="freeze")
+        progress = Progress(context, total_units=1)
+        payload = json.loads(parent_path(context, "design_freeze_payload").read_text(encoding="utf-8"))
+        review = json.loads(Path("/app/study/PREVIOUS_STEP_REVIEW.json").read_text(encoding="utf-8"))
+        path = args.output_root / "DESIGN_FREEZE.json"
+        freeze_design(payload, review, path)
+        progress.update(status="complete", completed_units=1, last_completed_artifact=str(path))
+        return 0
+    except Exception as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -44,6 +44,24 @@ def atomic_write_json(path: Path, payload: Mapping[str, Any]) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def atomic_write_npz(path: Path, **arrays: Any) -> str:
+    import numpy as np
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".npz", dir=path.parent)
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        np.savez_compressed(temporary, **arrays)
+        with temporary.open("r+b") as handle:
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        return sha256_file(path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
 def create_study_manifest(study_root: Path, *, study_id: str, identities: Mapping[str, str]) -> str:
     if study_root.exists():
         raise ContractError("STUDY_ROOT must not exist before the unique study is created")
@@ -53,7 +71,12 @@ def create_study_manifest(study_root: Path, *, study_id: str, identities: Mappin
         "schema_version": "intraday_ml_study_manifest_v1", "study_id": study_id,
         "study_root": str(study_root.resolve()), "identities": dict(identities), "runs": [], "active_artifacts": {},
     }
-    return atomic_write_json(study_root / "STUDY_MANIFEST.json", manifest)
+    digest = atomic_write_json(study_root / "STUDY_MANIFEST.json", manifest)
+    registry = study_root / "registry.jsonl"
+    with registry.open("xb") as handle:
+        handle.flush()
+        os.fsync(handle.fileno())
+    return digest
 
 
 def update_study_manifest(study_root: Path, *, expected_sha256: str, mutate: Callable[[dict[str, Any]], None]) -> str:

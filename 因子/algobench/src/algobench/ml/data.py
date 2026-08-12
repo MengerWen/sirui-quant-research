@@ -15,6 +15,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .contracts import ContractError, derive_total127_inventory, logical_hash, sha256_file
+from .preprocessing import telemetry_record, transform_feature_day, transform_target_day
 from algobench.formal_preregister_loader import load_count_proxy_registry
 
 
@@ -59,6 +60,7 @@ class SourcePreflight:
     factor_rows_by_date: Mapping[str, int]
     label_rows_by_development_date: Mapping[str, int]
     selected_factor_ids: tuple[str, ...]
+    selected_factor_metadata: tuple[Mapping[str, Any], ...]
 
     def proposal(self) -> dict[str, Any]:
         return {
@@ -212,6 +214,7 @@ def preflight_source(
         label_manifest_logical_hashes={key: logical_hash(value) for key, value in label_identities.items()},
         factor_rows_by_date=factor_rows, label_rows_by_development_date=label_rows,
         selected_factor_ids=tuple(str(row["factor_id"]) for row in inventory),
+        selected_factor_metadata=tuple(dict(row) for row in inventory),
     )
 
 
@@ -287,19 +290,55 @@ def build_raw_development_dataset(
 ) -> dict[str, Any]:
     root = Path(output_root)
     joins: list[dict[str, Any]] = []
+    feature_shards: list[dict[str, Any]] = []
+    transformed_feature_shards: list[dict[str, Any]] = []
+    development_label_shards: list[dict[str, Any]] = []
+    feature_telemetry: list[dict[str, Any]] = []
+    target_telemetry: list[dict[str, Any]] = []
     for value in preflight.accepted_dates:
         features = read_factor_day(preflight.source_run_root, value, preflight.selected_factor_ids)
         phase = phase_for_date(value)
         x_path = root / f"dataset/features_raw/date={value}.parquet"
         atomic_write_parquet(features, x_path)
+        feature_shards.append({"date": value, "path": str(x_path.resolve()), "sha256": sha256_file(x_path), "rows": len(features)})
+        raw_x = features.loc[:, list(preflight.selected_factor_ids)].to_numpy(dtype=np.float64, copy=True)
+        transformed = transform_feature_day(raw_x)
+        transformed_frame = pd.concat(
+            [
+                features.loc[:, ["date", "code"]].reset_index(drop=True),
+                pd.DataFrame(transformed.values, columns=list(preflight.selected_factor_ids)),
+                pd.DataFrame({
+                    "alpha_feature_valid_count": np.isfinite(raw_x).sum(axis=1).astype(np.int16),
+                    "all_alpha_features_missing": ~np.isfinite(raw_x).any(axis=1),
+                    "feature_cross_section_valid": not transformed.invalid_feature_cross_section,
+                    "source_date_status": "accepted",
+                    "history_phase": phase,
+                }),
+            ],
+            axis=1,
+        )
+        transformed_path = root / f"dataset/features_same_day_robust_z_clip10/date={value}.parquet"
+        atomic_write_parquet(transformed_frame, transformed_path)
+        transformed_feature_shards.append({
+            "date": value, "path": str(transformed_path.resolve()), "sha256": sha256_file(transformed_path),
+            "rows": len(transformed_frame), "invalid_feature_cross_section": transformed.invalid_feature_cross_section,
+        })
+        for factor_id, item in zip(preflight.selected_factor_ids, transformed.factor_telemetry, strict=True):
+            feature_telemetry.append({"date": value, "factor_id": factor_id, **telemetry_record(item)})
         if phase == "precalibration_backcast":
             labels = read_development_label_day(preflight.source_run_root, value)
             joined, audit = join_development_day(features, labels, value=value)
+            target = transform_target_day(labels["raw_return"].to_numpy(dtype=np.float64), n_source_x_rows=len(features))
             labels = labels.assign(
+                target_mad_z=target.values,
                 label_valid=np.isfinite(pd.to_numeric(labels["raw_return"], errors="coerce")),
+                target_cross_section_valid=not target.telemetry.insufficient_flag,
                 history_phase=phase,
             )
-            atomic_write_parquet(labels, root / f"dataset/labels_development/date={value}.parquet")
+            label_path = root / f"dataset/labels_development/date={value}.parquet"
+            atomic_write_parquet(labels, label_path)
+            development_label_shards.append({"date": value, "path": str(label_path.resolve()), "sha256": sha256_file(label_path), "rows": len(labels)})
+            target_telemetry.append({"date": value, **telemetry_record(target.telemetry)})
             joins.append({"date": value, **audit})
     pointer = {
         "schema_version": "sealed_final_label_pointer_manifest_v1",
@@ -313,17 +352,37 @@ def build_raw_development_dataset(
     pointer_path = root / "dataset/sealed_final_label_pointer_manifest.json"
     pointer_path.parent.mkdir(parents=True, exist_ok=True)
     pointer_path.write_text(json.dumps(pointer, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    telemetry_root = root / "dataset/telemetry"
+    telemetry_root.mkdir(parents=True, exist_ok=True)
+    atomic_write_parquet(pd.DataFrame(feature_telemetry), telemetry_root / "feature_transform.parquet")
+    atomic_write_parquet(pd.DataFrame(target_telemetry), telemetry_root / "target_transform.parquet")
     manifest = {
         "schema_version": "intraday_ml_dataset_manifest_v1",
         "source_run_root": preflight.source_run_root,
         "source_business_revision": preflight.source_business_revision,
         "accepted_date_count": len(preflight.accepted_dates),
+        "accepted_dates": list(preflight.accepted_dates),
+        "development_dates": [item["date"] for item in development_label_shards],
         "feature_count": len(preflight.selected_factor_ids),
         "feature_ids": list(preflight.selected_factor_ids),
+        "feature_metadata": [dict(row) for row in preflight.selected_factor_metadata],
         "feature_inventory_logical_hash": logical_hash(list(preflight.selected_factor_ids)),
         "factor_manifest_logical_hash": preflight.factor_manifest_logical_hash,
         "label_manifest_logical_hashes": dict(preflight.label_manifest_logical_hashes),
         "development_join_audit": joins,
+        "feature_shards": feature_shards,
+        "transformed_feature_shards": transformed_feature_shards,
+        "development_label_shards": development_label_shards,
+        "feature_transform_telemetry": {
+            "path": str((telemetry_root / "feature_transform.parquet").resolve()),
+            "sha256": sha256_file(telemetry_root / "feature_transform.parquet"),
+            "rows": len(feature_telemetry),
+        },
+        "target_transform_telemetry": {
+            "path": str((telemetry_root / "target_transform.parquet").resolve()),
+            "sha256": sha256_file(telemetry_root / "target_transform.parquet"),
+            "rows": len(target_telemetry),
+        },
         "final_label_values_materialized": False,
     }
     manifest_path = root / "dataset/MANIFEST.json"

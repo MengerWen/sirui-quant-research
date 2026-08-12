@@ -7,7 +7,10 @@ import pytest
 
 from algobench.ml.contracts import ContractError
 from algobench.ml.representations import fit_pcr_ridge, fit_weighted_pls
-from algobench.ml.structural import align_components, equal_date_structural_weights, representation_artifact, weighted_pca
+from algobench.ml.structural import (
+    align_components, equal_date_structural_weights, representation_artifact,
+    weighted_correlation_clusters, weighted_pca,
+)
 
 
 def test_weighted_pca_matches_reference_covariance_and_full_spectrum() -> None:
@@ -28,6 +31,16 @@ def test_equal_date_weights_ignore_daily_row_count() -> None:
     weights = equal_date_structural_weights(np.array([1, 1, 2, 2, 2, 2]))
     assert weights[:2].sum() == pytest.approx(1.0)
     assert weights[2:].sum() == pytest.approx(1.0)
+
+
+def test_weighted_correlation_cluster_order_and_degenerate_variance() -> None:
+    rng = np.random.default_rng(31)
+    base = rng.normal(size=300)
+    x = np.column_stack([base, -base + rng.normal(scale=0.01, size=300), rng.normal(size=300), np.ones(300)])
+    clusters = weighted_correlation_clusters(x, np.linspace(0.5, 1.5, 300))
+    assert list(clusters.values())[0] == [0, 1]
+    assert sorted(sum(clusters.values(), [])) == [0, 1, 2, 3]
+    assert list(clusters) == sorted(clusters)
 
 
 def test_component_matching_and_sign_alignment() -> None:

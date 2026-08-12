@@ -17,6 +17,7 @@ from algobench.ml.tree_models import (
     render_xgboost_config,
     staged_predictions,
 )
+from algobench.ml.model_adapters import PredictiveCandidate, fit_checkpoint_group
 
 
 CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v1.yaml"
@@ -44,6 +45,30 @@ def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
     prediction = staged_predictions(model, x, checkpoints=(5, 10, 20))
     assert list(prediction) == [5, 10, 20]
     assert model.estimator.min_weight_fraction_leaf == 0.001
+
+
+def test_adaboost_checkpoint_candidates_share_one_maximum_fit(monkeypatch) -> None:
+    x, y, weight = data()
+    calls: list[int] = []
+
+    def counted(*args, n_estimators, **kwargs):
+        calls.append(n_estimators)
+        return fit_adaboost(*args, n_estimators=n_estimators, **kwargs)
+
+    monkeypatch.setattr("algobench.ml.model_adapters.fit_adaboost", counted)
+    candidates = tuple(
+        PredictiveCandidate(
+            f"ada_{checkpoint}", "adaboost", "A01", 120,
+            {"base_depth": 1, "learning_rate": 0.1}, checkpoint, order,
+        )
+        for order, checkpoint in enumerate((5, 10, 20))
+    )
+    predictors = fit_checkpoint_group(
+        candidates, x, y, weight, row_dates=np.zeros(len(y)), seed=8,
+        frozen_base_row={"id": "A01"},
+    )
+    assert calls == [20]
+    assert all(predictors[item.candidate_id].predict(x).shape == y.shape for item in candidates)
 
 
 def test_hist_gbrt_warm_staged_no_early_stopping_and_count_leaf_exception() -> None:

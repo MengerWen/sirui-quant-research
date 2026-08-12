@@ -35,24 +35,56 @@ def _exclusive_lock(path: Path) -> Iterator[None]:
         handle.close()
 
 
-def append_registry_event(path: Path, event: Mapping[str, Any], *, lock_path: Path | None = None) -> str:
+def _append_registry_event_unlocked(path: Path, event: Mapping[str, Any]) -> str:
     required = {"study_id", "run_id", "stage", "result_sha256"}
     if required - set(event):
         raise ContractError(f"registry event missing {sorted(required - set(event))}")
+    previous_hash = None
+    if path.exists() and path.stat().st_size:
+        previous = json.loads(path.read_text(encoding="utf-8").splitlines()[-1])
+        previous_hash = previous["event_sha256"]
+    payload = dict(event)
+    payload["previous_event_sha256"] = previous_hash
+    payload["event_sha256"] = hashlib.sha256(canonical_json_bytes(payload)).hexdigest()
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    return payload["event_sha256"]
+
+
+def append_registry_event(path: Path, event: Mapping[str, Any], *, lock_path: Path | None = None) -> str:
     lock = lock_path or path.with_suffix(path.suffix + ".lock")
     with _exclusive_lock(lock):
-        previous_hash = None
-        if path.exists() and path.stat().st_size:
-            previous = json.loads(path.read_text(encoding="utf-8").splitlines()[-1])
-            previous_hash = previous["event_sha256"]
-        payload = dict(event)
-        payload["previous_event_sha256"] = previous_hash
-        payload["event_sha256"] = hashlib.sha256(canonical_json_bytes(payload)).hexdigest()
-        with path.open("a", encoding="utf-8", newline="\n") as handle:
-            handle.write(json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-    return payload["event_sha256"]
+        return _append_registry_event_unlocked(path, event)
+
+
+def write_registry_snapshots(path: Path) -> tuple[Path, Path]:
+    import pandas as pd
+
+    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    frame = pd.DataFrame(records)
+    parquet = path.with_name("registry.parquet")
+    markdown = path.with_name("registry.md")
+    temp_parquet = parquet.with_name(f".{parquet.name}.{os.getpid()}.tmp")
+    frame.to_parquet(temp_parquet, index=False)
+    os.replace(temp_parquet, parquet)
+    if records:
+        columns = sorted({key for record in records for key in record})
+        rows = ["| " + " | ".join(columns) + " |", "|" + "|".join("---" for _ in columns) + "|"]
+        for record in records:
+            values = [json.dumps(record.get(key), ensure_ascii=False, sort_keys=True).replace("|", "\\|") for key in columns]
+            rows.append("| " + " | ".join(values) + " |")
+        content = "\n".join(rows) + "\n"
+    else:
+        content = "# Empty registry\n"
+    temporary = markdown.with_name(f".{markdown.name}.{os.getpid()}.tmp")
+    with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(content)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, markdown)
+    return parquet, markdown
 
 
 def validate_registry(path: Path) -> int:

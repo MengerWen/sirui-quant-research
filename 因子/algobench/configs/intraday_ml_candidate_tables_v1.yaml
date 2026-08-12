@@ -270,7 +270,7 @@ families:
   - family_slug: pcr_ridge
     status: eligible
     ordered_axes: [dimension, normalized_lambda, half_life_H]
-    fixed_parameters: {representation: fold_local_weighted_pca, dimensions: [5, 10, 20, 40, 80]}
+    fixed_parameters: {representation: fold_local_weighted_pca, dimensions: [5, 10, 20, 40, 80], ridge_normalized_lambdas: [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]}
     base_configs: [{id: PCR01, dimension: 5}, {id: PCR02, dimension: 10}, {id: PCR03, dimension: 20}, {id: PCR04, dimension: 40}, {id: PCR05, dimension: 80}]
     checkpoints: []
     half_life_H: [120, 60, 40, 20]
@@ -284,14 +284,14 @@ families:
   - family_slug: ae_ridge
     status: eligible
     ordered_axes: [dimension, normalized_lambda, half_life_H]
-    fixed_parameters: {representation: x_only_autoencoder, dimensions: [5, 10, 20, 40]}
+    fixed_parameters: {representation: x_only_autoencoder, dimensions: [5, 10, 20, 40], ridge_normalized_lambdas: [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]}
     base_configs: [{id: AE01, dimension: 5}, {id: AE02, dimension: 10}, {id: AE03, dimension: 20}, {id: AE04, dimension: 40}]
     checkpoints: []
     half_life_H: [120, 60, 40, 20]
   - family_slug: raw_plus_ae_ridge
     status: eligible
     ordered_axes: [dimension, normalized_lambda, half_life_H]
-    fixed_parameters: {representation: raw_plus_x_only_autoencoder, dimensions: [5, 10, 20, 40]}
+    fixed_parameters: {representation: raw_plus_x_only_autoencoder, dimensions: [5, 10, 20, 40], ridge_normalized_lambdas: [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]}
     base_configs: [{id: RAE01, dimension: 5}, {id: RAE02, dimension: 10}, {id: RAE03, dimension: 20}, {id: RAE04, dimension: 40}]
     checkpoints: []
     half_life_H: [120, 60, 40, 20]

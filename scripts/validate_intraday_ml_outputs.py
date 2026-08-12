@@ -1,13 +1,98 @@
 #!/usr/bin/env python3
 """Fail-closed validator for manifest-declared ML study outputs."""
+
 from __future__ import annotations
-import argparse,json,sys
+
+import argparse
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'因子/algobench/src'))
-from algobench.ml.artifacts import sha256_file,verify_declared_artifact
-def main()->int:
- p=argparse.ArgumentParser(); p.add_argument('--study-manifest',type=Path,required=True); p.add_argument('--result',type=Path,required=True); a=p.parse_args()
- try:
-  m=json.loads(a.study_manifest.read_text(encoding='utf8')); r=json.loads(a.result.read_text(encoding='utf8')); assert r['study_id']==m['study_id'] and r['study_manifest_sha256']==sha256_file(a.study_manifest); [verify_declared_artifact(x) for run in m['runs'] for x in run['artifacts']]; print(json.dumps({'status':'pass','runs':len(m['runs'])})); return 0
- except Exception as e: print(str(e),file=sys.stderr); return 2
-if __name__=='__main__': raise SystemExit(main())
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.artifacts import atomic_write_json, sha256_file, verify_declared_artifact
+from algobench.ml.contracts import ContractError
+from algobench.ml.registry import validate_registry
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context, parent_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_common_stage_arguments(parser)
+    args = parser.parse_args()
+    progress = None
+    try:
+        context = load_virtual_stage_context(args.stage_context, stage="validate")
+        progress = Progress(context, total_units=1)
+        manifest_path = Path("/app/study/STUDY_MANIFEST.json")
+        result_path = parent_path(context, "ml_study_result")
+        registry_path = parent_path(context, "study_registry")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        result = json.loads(result_path.read_text(encoding="utf-8"))
+        if result.get("status") != "complete" or result.get("study_id") != manifest.get("study_id"):
+            raise ContractError("study result identity/status differs")
+        included = list(result.get("included_run_ids", []))
+        current_ids = [run["run_id"] for run in manifest["runs"]]
+        if not included or current_ids[:len(included)] != included:
+            raise ContractError("study result is not an exact prefix of the append-only manifest")
+        trailing = manifest["runs"][len(included):]
+        if len(trailing) != 1 or trailing[0].get("stage") != "result_build":
+            raise ContractError("validator requires exactly the registered result-build run after the result prefix")
+        if trailing[0].get("result_sha256") != sha256_file(result_path):
+            raise ContractError("registered result-build hash differs from the declared study result")
+        included_runs = manifest["runs"][:len(included)]
+        required = {
+            "source_preflight", "dataset_build", "protocol_core", "raw_linear", "structural_predictive",
+            "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis", "combinations_portfolios",
+            "attribution", "pbo", "freeze", "final_prediction", "final_evaluation",
+        }
+        completed = {
+            run["stage"] for run in included_runs
+            if run.get("status") == "complete" and run.get("validator_passed") and not run.get("superseded_by_run_id")
+        }
+        if completed != required:
+            raise ContractError(f"validated terminal stage set differs: missing={sorted(required-completed)} extra={sorted(completed-required)}")
+        stage_position = {run["stage"]: index for index, run in enumerate(included_runs) if run["stage"] in required}
+        ordered_tail = ["freeze", "final_prediction", "final_evaluation"]
+        if [stage_position[item] for item in ordered_tail] != sorted(stage_position[item] for item in ordered_tail):
+            raise ContractError("freeze/prediction/evaluation temporal order differs")
+        eligible_by_id = {
+            run["run_id"]: run for run in manifest["runs"] if run.get("eligible_as_parent")
+        }
+        for run in manifest["runs"]:
+            if not Path(run["result_path"]).is_file() or sha256_file(run["result_path"]) != run["result_sha256"]:
+                raise ContractError(f"registered run result differs: {run['run_id']}")
+            for parent in run.get("parent_artifacts", []):
+                producer = eligible_by_id.get(parent.get("producer_run_id"))
+                if producer is None or producer["registered_at_utc"] >= run["registered_at_utc"]:
+                    raise ContractError(f"parent producer is absent/ineligible/non-prior: {run['run_id']}")
+                verify_declared_artifact(parent)
+            for artifact in run["artifacts"]:
+                verify_declared_artifact(artifact)
+        event_count = validate_registry(registry_path)
+        if event_count != len(manifest["runs"]):
+            raise ContractError("registry event count differs from registered terminated runs")
+        validation = {
+            "schema_version": "intraday_ml_completion_validation_v1", "status": "pass",
+            "study_id": manifest["study_id"], "study_result_sha256": sha256_file(result_path),
+            "current_manifest_sha256": sha256_file(manifest_path),
+            "included_run_count": len(included), "registered_run_count": len(manifest["runs"]),
+            "registry_events": event_count, "required_stages": sorted(required),
+            "manifest_prefix_and_parent_chain_valid": True,
+            "freeze_prediction_evaluation_order_valid": True,
+        }
+        validation_path = args.output_root / "VALIDATION_RESULT.json"
+        atomic_write_json(validation_path, validation)
+        print(json.dumps(validation, sort_keys=True))
+        progress.update(status="complete", completed_units=1, last_completed_artifact=str(validation_path))
+        return 0
+    except Exception as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,297 @@
+"""Unified frozen predictive-model adapters for formal Development execution."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import copy
+from typing import Any, Mapping, Protocol, Sequence
+
+import numpy as np
+
+from .autoencoders import fit_autoencoder
+from .contracts import ContractError, logical_hash
+from .gam import fit_pspline_gam
+from .linear_models import (
+    RIDGE_LAMBDAS, fit_adaptive_lasso, fit_coordinate_descent_path,
+    fit_sparse_group_lasso, fit_weighted_ridge,
+)
+from .representations import fit_pcr_ridge, fit_weighted_pls
+from .tree_models import (
+    fit_adaboost, fit_hist_gbrt_checkpoints, fit_lightgbm, fit_random_forest,
+    fit_regression_tree, fit_xgboost, predict_lightgbm, predict_xgboost,
+)
+
+
+class Predictor(Protocol):
+    def predict(self, x: np.ndarray) -> np.ndarray: ...
+
+
+@dataclass(frozen=True)
+class PredictiveCandidate:
+    candidate_id: str
+    family: str
+    base_id: str
+    half_life: int
+    hyperparameters: Mapping[str, Any]
+    checkpoint: int | None
+    order: int
+
+
+@dataclass
+class BoosterPredictor:
+    model: Any
+    family: str
+    checkpoint: int
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        if self.family == "lightgbm":
+            return predict_lightgbm(self.model, x, checkpoint=self.checkpoint)
+        return predict_xgboost(self.model, x, checkpoint=self.checkpoint)
+
+
+@dataclass
+class AdaCheckpointPredictor:
+    model: Any
+    checkpoint: int
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        for iteration, prediction in enumerate(self.model.staged_predict(x), start=1):
+            if iteration == self.checkpoint:
+                return np.asarray(prediction, dtype=np.float64)
+        raise ContractError("AdaBoost model did not reach the requested frozen checkpoint")
+
+
+@dataclass
+class AEPredictor:
+    autoencoder: Any
+    ridge: Any
+    raw_plus: bool
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        import torch
+
+        values = np.asarray(x, dtype=np.float32)
+        self.autoencoder.eval()
+        with torch.no_grad():
+            latent = self.autoencoder.encoder(torch.from_numpy(values)).numpy().astype(np.float64)
+        features = np.column_stack([np.asarray(x, dtype=np.float64), latent]) if self.raw_plus else latent
+        return self.ridge.predict(features)
+
+
+def render_predictive_candidates(
+    candidate_table: Mapping[str, Any],
+    families: Sequence[str],
+    *,
+    feature_hash: str,
+) -> tuple[PredictiveCandidate, ...]:
+    tables = {item["family_slug"]: item for item in candidate_table["families"]}
+    output: list[PredictiveCandidate] = []
+    for family in families:
+        if family not in tables or tables[family]["status"] != "eligible":
+            raise ContractError(f"predictive family is absent or ineligible: {family}")
+        table = tables[family]
+        checkpoints = table["checkpoints"] or [None]
+        ridge_grid = table["fixed_parameters"].get("ridge_normalized_lambdas", [None])
+        for base in table["base_configs"]:
+            for normalized_lambda in ridge_grid:
+                for checkpoint in checkpoints:
+                    for half_life in table["half_life_H"]:
+                        hyperparameters = {key: value for key, value in base.items() if key != "id"}
+                        if normalized_lambda is not None:
+                            hyperparameters["normalized_lambda"] = normalized_lambda
+                        payload = {
+                            "family": family, "preprocessing_mode": "same_day_robust_z_clip10",
+                            "feature_inventory_hash": feature_hash,
+                            "representation": {
+                                "pcr_ridge": "fold_local_weighted_pca",
+                                "weighted_pls": "fold_local_weighted_pls",
+                                "ae_ridge": "x_only_autoencoder",
+                                "raw_plus_ae_ridge": "raw_plus_x_only_autoencoder",
+                            }.get(family, "raw"),
+                            "representation_version": "intraday_ml_representation_v1",
+                            "dimension": hyperparameters.get("dimension"),
+                            "model_hyperparameters": hyperparameters,
+                            "half_life_H": int(half_life), "checkpoint": checkpoint,
+                        }
+                        output.append(PredictiveCandidate(
+                            f"{family}__{logical_hash(payload)[:12]}", family, str(base["id"]),
+                            int(half_life), hyperparameters, checkpoint, len(output),
+                        ))
+    if len({item.candidate_id for item in output}) != len(output):
+        raise ContractError("rendered predictive candidate identities are not unique")
+    return tuple(output)
+
+
+def fit_predictive_candidate(
+    candidate: PredictiveCandidate,
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    row_dates: Sequence[object],
+    seed: int,
+    frozen_base_row: Mapping[str, Any],
+) -> Predictor:
+    hp = candidate.hyperparameters
+    family = candidate.family
+    if family == "raw_ridge":
+        return fit_weighted_ridge(
+            x, y, sample_weight, normalized_lambda=float(hp["normalized_lambda"]),
+        )
+    if family == "raw_lasso":
+        return fit_coordinate_descent_path(
+            x, y, sample_weight, family="raw_lasso",
+            fractions=(float(hp["lambda_max_fraction"]),),
+        )[0]
+    if family == "raw_elastic_net":
+        return fit_coordinate_descent_path(
+            x, y, sample_weight, family="raw_elastic_net",
+            fractions=(float(hp["lambda_max_fraction"]),),
+            l1_ratio=float(hp["l1_ratio"]),
+        )[0]
+    if family == "adaptive_lasso":
+        return fit_adaptive_lasso(
+            x, y, sample_weight, gamma=float(hp["gamma"]),
+            lambda_max_fraction=float(hp["lambda_max_fraction"]),
+        )[0]
+    if family == "sparse_group_lasso":
+        groups = tuple(np.asarray(item, dtype=int) for item in np.array_split(np.arange(127), [47, 51, 79, 91]))
+        return fit_sparse_group_lasso(
+            x, y, sample_weight, groups=groups,
+            lambda_max_fraction=float(hp["lambda_max_fraction"]), l1_mix=float(hp["l1_mix"]),
+        )
+    if family == "pcr_ridge":
+        return fit_pcr_ridge(
+            x, y, sample_weight, dimension=int(hp["dimension"]),
+            normalized_lambda=float(hp["normalized_lambda"]),
+        )
+    if family == "weighted_pls":
+        return fit_weighted_pls(x, y, sample_weight, dimension=int(hp["dimension"]))
+    if family == "regression_tree":
+        return fit_regression_tree(
+            x, y, sample_weight, max_depth=int(hp["max_depth"]),
+            min_weight_fraction_leaf=float(hp["min_weight_fraction_leaf"]), seed32=seed,
+        )
+    if family == "random_forest":
+        return fit_random_forest(
+            x, y, sample_weight, max_depth=hp["max_depth"],
+            min_weight_fraction_leaf=float(hp["min_weight_fraction_leaf"]),
+            max_features=hp["max_features"], seed32=seed,
+        )
+    if family == "adaboost":
+        if candidate.checkpoint is None:
+            raise ContractError("AdaBoost candidate checkpoint is required")
+        return fit_adaboost(
+            x, y, sample_weight, base_depth=int(hp["base_depth"]),
+            learning_rate=float(hp["learning_rate"]), seed32=seed,
+            n_estimators=candidate.checkpoint,
+        )
+    if family == "hist_gbrt":
+        if candidate.checkpoint is None:
+            raise ContractError("HistGBRT candidate checkpoint is required")
+        return fit_hist_gbrt_checkpoints(
+            x, y, sample_weight, config=hp, seed32=seed, checkpoints=(candidate.checkpoint,),
+        )[0]
+    if family == "pspline_gam":
+        return fit_pspline_gam(
+            x, y, sample_weight, interior_knots=int(hp["interior_knots"]),
+            smoothness_lambda=float(hp["smoothness_lambda"]),
+        )
+    if family == "lightgbm":
+        if candidate.checkpoint is None:
+            raise ContractError("LightGBM candidate checkpoint is required")
+        model = fit_lightgbm(
+            x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=candidate.checkpoint,
+        )
+        return BoosterPredictor(model, family, candidate.checkpoint)
+    if family == "xgboost":
+        if candidate.checkpoint is None:
+            raise ContractError("XGBoost candidate checkpoint is required")
+        model = fit_xgboost(
+            x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=candidate.checkpoint,
+        )
+        return BoosterPredictor(model, family, candidate.checkpoint)
+    if family in {"ae_ridge", "raw_plus_ae_ridge"}:
+        model, _ = fit_autoencoder(
+            x, row_dates, sample_weight, latent_dimension=int(hp["dimension"]), seed=seed,
+        )
+        import torch
+        model.eval()
+        with torch.no_grad():
+            latent = model.encoder(torch.from_numpy(np.asarray(x, dtype=np.float32))).numpy().astype(np.float64)
+        train_features = np.column_stack([x, latent]) if family == "raw_plus_ae_ridge" else latent
+        ridge = fit_weighted_ridge(
+            train_features, y, sample_weight, normalized_lambda=float(hp["normalized_lambda"]),
+        )
+        return AEPredictor(model, ridge, family == "raw_plus_ae_ridge")
+    raise ContractError(f"no formal model adapter for {family}")
+
+
+def checkpoint_group_key(candidate: PredictiveCandidate) -> tuple[object, ...]:
+    """Identity of candidates that differ only by a prediction checkpoint."""
+    return (
+        candidate.family, candidate.base_id, candidate.half_life,
+        logical_hash(dict(candidate.hyperparameters)),
+    )
+
+
+def fit_checkpoint_group(
+    candidates: Sequence[PredictiveCandidate],
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    row_dates: Sequence[object],
+    seed: int,
+    frozen_base_row: Mapping[str, Any],
+) -> Mapping[str, Predictor]:
+    """Fit one maximum-round model and expose every preregistered checkpoint."""
+    if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
+        raise ContractError("checkpoint fit group is empty or not aligned")
+    family = candidates[0].family
+    checkpoints = sorted({item.checkpoint for item in candidates if item.checkpoint is not None})
+    if len(checkpoints) != len(candidates):
+        if len(candidates) != 1 or candidates[0].checkpoint is not None:
+            raise ContractError("non-checkpoint candidates cannot share a checkpoint fit group")
+        item = candidates[0]
+        return {item.candidate_id: fit_predictive_candidate(
+            item, x, y, sample_weight, row_dates=row_dates, seed=seed,
+            frozen_base_row=frozen_base_row,
+        )}
+    maximum = int(checkpoints[-1])
+    if family == "adaboost":
+        hp = candidates[0].hyperparameters
+        model = fit_adaboost(
+            x, y, sample_weight, base_depth=int(hp["base_depth"]),
+            learning_rate=float(hp["learning_rate"]), seed32=seed,
+            n_estimators=maximum,
+        )
+        return {item.candidate_id: AdaCheckpointPredictor(model, int(item.checkpoint)) for item in candidates}
+    if family == "hist_gbrt":
+        # sklearn exposes no public iteration_range at prediction time.  Warm
+        # start grows the same estimator and we snapshot it at each approved
+        # checkpoint; no checkpoint is independently refit from iteration 0.
+        hp = candidates[0].hyperparameters
+        model = None
+        snapshots: dict[int, Any] = {}
+        for checkpoint in checkpoints:
+            if model is None:
+                model, _ = fit_hist_gbrt_checkpoints(
+                    x, y, sample_weight, config=hp, seed32=seed,
+                    checkpoints=(int(checkpoint),),
+                )
+            else:
+                model.set_params(max_iter=int(checkpoint))
+                model.fit(x, y, sample_weight=sample_weight)
+            snapshots[int(checkpoint)] = copy.deepcopy(model)
+        return {item.candidate_id: snapshots[int(item.checkpoint)] for item in candidates}
+    if family in {"lightgbm", "xgboost"}:
+        fit = fit_lightgbm if family == "lightgbm" else fit_xgboost
+        model = fit(
+            x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=maximum,
+        )
+        return {
+            item.candidate_id: BoosterPredictor(model, family, int(item.checkpoint))
+            for item in candidates
+        }
+    raise ContractError(f"family does not define checkpoint snapshots: {family}")

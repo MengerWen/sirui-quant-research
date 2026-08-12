@@ -230,3 +230,85 @@ def conditional_ae_artifact(*, beta: np.ndarray, factors: np.ndarray, reconstruc
         "representation": "conditional_autoencoder", "role": "historical_structure_reconstruction",
         "prediction_eligible": False, "beta": beta, "factors": factors, "reconstruction": reconstruction,
     }
+
+
+def fit_conditional_autoencoder(
+    x: np.ndarray,
+    raw_return: np.ndarray,
+    date_codes: np.ndarray,
+    *,
+    latent_dimension: int,
+    seed: int,
+    max_epochs: int = 200,
+) -> dict[str, Any]:
+    """Fit a historical-reconstruction-only beta network and daily latent factors."""
+    require_torch()
+    import torch
+    from torch import nn
+
+    conditional_ae_architecture(latent_dimension)
+    if seed not in AE_SEEDS or max_epochs < 1 or max_epochs > 200:
+        raise ContractError("Conditional AE seed/epoch contract differs")
+    features = np.asarray(x, dtype=np.float32)
+    returns = np.asarray(raw_return, dtype=np.float32)
+    codes = np.asarray(date_codes, dtype=np.int64)
+    unique = np.unique(codes)
+    if (
+        features.ndim != 2 or features.shape[1] != 127
+        or returns.shape != (features.shape[0],) or codes.shape != returns.shape
+        or not np.isfinite(features).all() or not np.isfinite(returns).all()
+        or not np.array_equal(unique, np.arange(unique.size))
+    ):
+        raise ContractError("Conditional AE arrays/date codes are invalid")
+    torch.manual_seed(seed)
+    beta_encoder = nn.Sequential(nn.Linear(127, 64), nn.SiLU(), nn.Linear(64, latent_dimension)).cpu().float()
+    factor_embedding = nn.Embedding(unique.size, latent_dimension).cpu().float()
+    nn.init.xavier_uniform_(factor_embedding.weight)
+    optimizer = torch.optim.AdamW(
+        [*beta_encoder.parameters(), *factor_embedding.parameters()],
+        lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8,
+    )
+    x_tensor = torch.from_numpy(features)
+    y_tensor = torch.from_numpy(returns)
+    code_tensor = torch.from_numpy(codes)
+    history: list[float] = []
+    best, stale = float("inf"), 0
+    for epoch in range(1, max_epochs + 1):
+        identity = derive_seed("cae_date_batches", fold="historical", candidate=f"K{latent_dimension}", replicate=epoch, master_seed=seed)
+        order = np.random.Generator(np.random.PCG64DXSM(identity.seed64)).permutation(unique)
+        beta_encoder.train()
+        losses: list[float] = []
+        for start in range(0, unique.size, 8):
+            selected = order[start:start + 8]
+            mask_np = np.isin(codes, selected)
+            mask = torch.from_numpy(mask_np)
+            optimizer.zero_grad(set_to_none=True)
+            beta = beta_encoder(x_tensor[mask])
+            factors = factor_embedding(code_tensor[mask])
+            prediction = torch.sum(beta * factors, dim=1)
+            day_losses = [torch.mean((prediction[code_tensor[mask] == int(day)] - y_tensor[mask][code_tensor[mask] == int(day)]) ** 2) for day in selected]
+            loss = torch.stack(day_losses).mean()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_([*beta_encoder.parameters(), *factor_embedding.parameters()], 5.0)
+            optimizer.step()
+            losses.append(float(loss.detach()))
+        observed = float(np.mean(losses))
+        history.append(observed)
+        required = 1e-5 * max(1.0, abs(best)) if np.isfinite(best) else 0.0
+        if best - observed > required:
+            best, stale = observed, 0
+        else:
+            stale += 1
+        if stale >= 20:
+            break
+    beta_encoder.eval()
+    with torch.no_grad():
+        beta = beta_encoder(x_tensor).numpy().astype(np.float64)
+        factors_by_date = factor_embedding.weight.numpy().astype(np.float64)
+    reconstruction = np.sum(beta * factors_by_date[codes], axis=1)
+    if not np.isfinite(reconstruction).all():
+        raise ContractError("Conditional AE reconstruction is nonfinite")
+    return {
+        **conditional_ae_artifact(beta=beta, factors=factors_by_date, reconstruction=reconstruction),
+        "objective_history": history, "epochs": len(history), "seed": seed,
+    }

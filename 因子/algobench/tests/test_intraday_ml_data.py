@@ -145,7 +145,15 @@ def test_build_separates_x_development_and_sealed_pointer(tmp_path: Path) -> Non
     manifest = build_raw_development_dataset(evidence, output)
     assert manifest["final_label_values_materialized"] is False
     assert (output / "dataset/features_raw/date=2026-03-30.parquet").is_file()
+    assert (output / "dataset/features_same_day_robust_z_clip10/date=2026-03-30.parquet").is_file()
     assert (output / "dataset/labels_development/date=2026-03-20.parquet").is_file()
     assert not (output / "dataset/labels_development/date=2026-03-30.parquet").exists()
     pointer = json.loads((output / "dataset/sealed_final_label_pointer_manifest.json").read_text())
     assert pointer["contains_label_values"] is False
+    transformed = pd.read_parquet(output / "dataset/features_same_day_robust_z_clip10/date=2026-03-20.parquet")
+    labels = pd.read_parquet(output / "dataset/labels_development/date=2026-03-20.parquet")
+    assert list(transformed.columns[2:129]) == manifest["feature_ids"]
+    assert {"alpha_feature_valid_count", "all_alpha_features_missing", "feature_cross_section_valid"}.issubset(transformed)
+    assert {"raw_return", "target_mad_z", "label_valid", "target_cross_section_valid"}.issubset(labels)
+    assert manifest["feature_transform_telemetry"]["rows"] == 2 * 127
+    assert manifest["target_transform_telemetry"]["rows"] == 1

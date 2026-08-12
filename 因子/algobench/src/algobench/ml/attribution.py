@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Iterable, Mapping, Sequence
+import json
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 import numpy as np
+import pandas as pd
 
-from .contracts import ContractError
+from .artifacts import atomic_write_json, sha256_file
+from .contracts import ContractError, logical_hash
+from .data import atomic_write_parquet
+from .metrics import daily_rankic
+from .model_adapters import PredictiveCandidate, fit_checkpoint_group
+from .development import DevelopmentDataset
 
 
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
@@ -18,6 +26,446 @@ def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_siz
         digest = hashlib.sha256(f"{salt}|{day}|{code}".encode("utf-8")).digest()
         scored.append((digest, index))
     return np.asarray([index for _, index in sorted(scored)[: min(sample_size, len(scored))]], dtype=np.int64)
+
+
+def date_balanced_attribution_sample(
+    keys: Sequence[tuple[str, str]], *, salt: str = "oof_attribution_v1",
+    per_date_cap: int = 128, total_cap: int = 20000,
+) -> np.ndarray:
+    if per_date_cap < 1 or total_cap < 1:
+        raise ContractError("date-balanced hash sample caps must be positive")
+    by_date: dict[str, list[tuple[bytes, int]]] = {}
+    for index, (value, code) in enumerate(keys):
+        digest = hashlib.sha256(f"{salt}|{value}|{code}".encode()).digest()
+        by_date.setdefault(str(value), []).append((digest, index))
+    selected = {value: sorted(rows)[:per_date_cap] for value, rows in by_date.items()}
+    total = sum(len(rows) for rows in selected.values())
+    if total > total_cap:
+        dates = sorted(selected)
+        base, remainder = divmod(total_cap, len(dates))
+        rotated = sorted(dates, key=lambda value: hashlib.sha256(f"{salt}|date|{value}".encode()).digest())
+        allowance = {value: base + (position < remainder) for position, value in enumerate(rotated)}
+        selected = {value: rows[:allowance[value]] for value, rows in selected.items()}
+    return np.asarray(sorted(index for rows in selected.values() for _, index in rows), dtype=np.int64)
+
+
+def _mean_daily_rankic(score: np.ndarray, target: np.ndarray, dates: np.ndarray) -> float:
+    # Attribution intentionally uses at most 128 stocks/date.  Its sampling
+    # contract is distinct from the >=1000-row data-valid gate already applied
+    # before OOF candidates become eligible.
+    values = [
+        daily_rankic(score[dates == value], target[dates == value], minimum_count=2)
+        for value in np.unique(dates)
+    ]
+    return float(np.mean(values))
+
+
+def within_date_permutation(
+    predict: Callable[[np.ndarray], np.ndarray],
+    x: np.ndarray,
+    raw_return: np.ndarray,
+    dates: Sequence[str],
+    groups: Mapping[str, Sequence[int]],
+    *,
+    repeats: int,
+    seed: int = 20260804,
+) -> pd.DataFrame:
+    features = np.asarray(x, dtype=np.float64)
+    target = np.asarray(raw_return, dtype=np.float64)
+    day = np.asarray(dates, dtype=str)
+    if features.ndim != 2 or target.shape != (len(features),) or day.shape != target.shape:
+        raise ContractError("permutation attribution arrays do not align")
+    baseline = np.asarray(predict(features), dtype=np.float64)
+    if baseline.shape != target.shape or not np.isfinite(baseline).all():
+        raise ContractError("permutation baseline prediction is invalid")
+    baseline_rankic = _mean_daily_rankic(baseline, target, day)
+    rng = np.random.Generator(np.random.PCG64DXSM(seed))
+    records: list[dict[str, Any]] = []
+    for group_id, columns in groups.items():
+        indices = np.asarray(columns, dtype=np.int64)
+        if indices.size == 0 or indices.min() < 0 or indices.max() >= features.shape[1]:
+            raise ContractError(f"permutation group indices invalid: {group_id}")
+        deltas = []
+        for repeat in range(repeats):
+            permuted = features.copy()
+            for value in np.unique(day):
+                rows = np.flatnonzero(day == value)
+                order = rng.permutation(rows)
+                permuted[np.ix_(rows, indices)] = features[np.ix_(order, indices)]
+            score = np.asarray(predict(permuted), dtype=np.float64)
+            deltas.append(baseline_rankic - _mean_daily_rankic(score, target, day))
+        records.append({
+            "group_id": str(group_id), "column_count": len(indices), "repeats": repeats,
+            "delta_mean_daily_rankic": float(np.mean(deltas)),
+            "delta_p025": float(np.quantile(deltas, 0.025, method="linear")),
+            "delta_p975": float(np.quantile(deltas, 0.975, method="linear")),
+            "sign_stability": float(np.mean(np.asarray(deltas) > 0)),
+        })
+    return pd.DataFrame(records)
+
+
+def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndarray | None = None) -> Mapping[str, float]:
+    if hasattr(model, "model") and hasattr(model, "checkpoint"):
+        wrapper = model
+        if getattr(wrapper, "family", None) == "lightgbm":
+            import lightgbm as lgb
+            model = lgb.Booster(model_str=wrapper.model.model_to_string(num_iteration=wrapper.checkpoint))
+        elif getattr(wrapper, "family", None) == "xgboost":
+            model = wrapper.model[:wrapper.checkpoint]
+        else:
+            model = wrapper.model
+    if hasattr(model, "coefficient"):
+        values = np.asarray(model.coefficient, dtype=np.float64)
+    elif hasattr(model, "pca") and hasattr(model, "ridge"):
+        values = np.asarray(model.pca.components[:, :model.dimension] @ model.ridge.coefficient, dtype=np.float64)
+    elif hasattr(model, "autoencoder") and hasattr(model, "ridge"):
+        if x is None:
+            raise ContractError("AE native Jacobian importance requires an attribution sample")
+        import torch
+        sample = torch.tensor(np.asarray(x[: min(512, len(x))], dtype=np.float32), requires_grad=True)
+        latent = model.autoencoder.encoder(sample)
+        coefficient = np.asarray(model.ridge.coefficient, dtype=np.float32)
+        if model.raw_plus:
+            raw = torch.from_numpy(coefficient[:len(feature_names)])
+            latent_weight = torch.from_numpy(coefficient[len(feature_names):])
+            output = sample @ raw + latent @ latent_weight
+        else:
+            output = latent @ torch.from_numpy(coefficient)
+        gradient = torch.autograd.grad(output.sum(), sample)[0]
+        values = gradient.detach().abs().mean(dim=0).numpy().astype(np.float64)
+    elif hasattr(model, "coefficients") and len(model.coefficients) == len(feature_names):
+        values = np.asarray([np.linalg.norm(value) for value in model.coefficients], dtype=np.float64)
+    elif hasattr(model, "coef_"):
+        values = np.asarray(model.coef_, dtype=np.float64).reshape(-1)
+    elif hasattr(model, "feature_importances_"):
+        values = np.asarray(model.feature_importances_, dtype=np.float64)
+    elif hasattr(model, "feature_importance"):
+        values = np.asarray(model.feature_importance(importance_type="gain"), dtype=np.float64)
+    elif hasattr(model, "get_score"):
+        score = model.get_score(importance_type="gain")
+        values = np.asarray([score.get(f"f{index}", 0.0) for index in range(len(feature_names))])
+    else:
+        raise ContractError(f"native importance unsupported for {type(model).__name__}")
+    if values.shape != (len(feature_names),) or not np.isfinite(values).all():
+        raise ContractError("native importance coverage differs")
+    return {name: float(value) for name, value in zip(feature_names, values, strict=True)}
+
+
+def tree_shap_importance(
+    model: Any, x: np.ndarray, feature_names: Sequence[str], *,
+    keys: Sequence[tuple[str, str]], background_rows: int = 512,
+) -> Mapping[str, float]:
+    if hasattr(model, "model") and hasattr(model, "checkpoint"):
+        wrapper = model
+        if getattr(wrapper, "family", None) == "lightgbm":
+            import lightgbm as lgb
+            model = lgb.Booster(model_str=wrapper.model.model_to_string(num_iteration=wrapper.checkpoint))
+        elif getattr(wrapper, "family", None) == "xgboost":
+            model = wrapper.model[:wrapper.checkpoint]
+        else:
+            model = wrapper.model
+    try:
+        import shap
+    except ImportError as exc:  # pragma: no cover - server runtime dependency gate.
+        raise ContractError("SHAP dependency is absent") from exc
+    values = np.asarray(x, dtype=np.float64)
+    if len(keys) != len(values):
+        raise ContractError("SHAP sample keys do not align")
+    background_index = date_balanced_attribution_sample(
+        keys, salt="shap_background", per_date_cap=background_rows,
+        total_cap=min(background_rows, len(values)),
+    )
+    explainer = shap.TreeExplainer(
+        model, data=values[background_index], feature_perturbation="interventional",
+        model_output="raw",
+    )
+    explained = np.asarray(explainer.shap_values(values, check_additivity=True), dtype=np.float64)
+    if explained.shape != values.shape or not np.isfinite(explained).all():
+        raise ContractError("SHAP explanation coverage/values differ")
+    importance = np.mean(np.abs(explained), axis=0)
+    return {name: float(value) for name, value in zip(feature_names, importance, strict=True)}
+
+
+def build_attribution_work_manifest(
+    unit_specs_path: Path,
+    dataset_manifest_path: Path,
+    *,
+    feature_root: Path,
+    label_root: Path,
+    output_root: Path,
+) -> Path:
+    """Refit frozen OOF champions and materialize immutable attribution units."""
+    import joblib
+
+    specs = json.loads(unit_specs_path.read_text(encoding="utf-8"))
+    if specs.get("schema_version") != "intraday_ml_attribution_unit_specs_v1" or not specs.get("units"):
+        raise ContractError("attribution unit specs schema/units invalid")
+    manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+    feature_names = tuple(manifest.get("feature_ids", []))
+    if len(feature_names) != 127:
+        raise ContractError("attribution unit feature inventory differs")
+    dataset = DevelopmentDataset(manifest, feature_root, label_root)
+    work_root = output_root / "attribution_work"
+    work_root.mkdir(parents=True, exist_ok=True)
+    work_units: list[dict[str, Any]] = []
+    mandatory_lofo: list[str] = []
+    for raw in specs["units"]:
+        candidate_raw = raw["candidate"]
+        candidate = PredictiveCandidate(
+            str(candidate_raw["candidate_id"]), str(candidate_raw["family"]),
+            str(candidate_raw["base_id"]), int(candidate_raw["half_life_H"]),
+            dict(candidate_raw["hyperparameters"]),
+            None if candidate_raw.get("checkpoint") is None else int(candidate_raw["checkpoint"]),
+            int(candidate_raw["candidate_order"]),
+        )
+        train_dates = tuple(str(value) for value in raw["train_dates"])
+        validation_dates = tuple(str(value) for value in raw["validation_dates"])
+        x_train, y_train, weight, row_dates = dataset.fit_data(train_dates, candidate.half_life)
+        seeds = tuple(int(seed) for seed in raw["seeds"])
+        models = []
+        for seed in seeds:
+            models.append(fit_checkpoint_group(
+                (candidate,), x_train, y_train, weight, row_dates=row_dates,
+                seed=seed, frozen_base_row=raw["base_config"],
+            )[candidate.candidate_id])
+        unit_id = str(raw["unit_id"])
+        unit_root = work_root / unit_id
+        unit_root.mkdir(parents=True, exist_ok=False)
+        model_path = unit_root / "models.joblib"
+        joblib.dump(models, model_path, compress=3)
+        train_frame = pd.DataFrame(x_train, columns=feature_names)
+        train_frame.insert(0, "date", [str(value) for value in row_dates])
+        train_frame["target_mad_z"] = y_train
+        train_frame["sample_weight"] = weight
+        train_path = unit_root / "train.parquet"
+        atomic_write_parquet(train_frame, train_path)
+        feature_parts: list[pd.DataFrame] = []
+        label_parts: list[pd.DataFrame] = []
+        for value in validation_dates:
+            day = dataset.day(value)
+            mask = day.evaluation_mask
+            feature_parts.append(pd.DataFrame({
+                "date": value, "code": day.codes[mask],
+                **{name: day.features[mask, index] for index, name in enumerate(feature_names)},
+            }))
+            label_parts.append(pd.DataFrame({
+                "date": value, "code": day.codes[mask], "raw_return": day.raw_return[mask],
+            }))
+        feature_path = unit_root / "validation_features.parquet"
+        label_path = unit_root / "validation_labels.parquet"
+        atomic_write_parquet(pd.concat(feature_parts, ignore_index=True), feature_path)
+        atomic_write_parquet(pd.concat(label_parts, ignore_index=True), label_path)
+        lofo_groups = dict(raw.get("lofo_groups", {}))
+        if lofo_groups:
+            mandatory_lofo.append(unit_id)
+        work_units.append({
+            "unit_id": unit_id, "family": candidate.family,
+            "model_path": str(model_path.resolve()), "model_sha256": sha256_file(model_path),
+            "feature_path": str(feature_path.resolve()), "feature_sha256": sha256_file(feature_path),
+            "label_path": str(label_path.resolve()), "label_sha256": sha256_file(label_path),
+            "train_path": str(train_path.resolve()), "train_sha256": sha256_file(train_path),
+            "candidate": dict(candidate_raw), "base_config": dict(raw["base_config"]),
+            "seeds": list(seeds), "shap_required": bool(raw.get("shap_required")),
+            "lofo_groups": lofo_groups,
+            "permutation_groups": dict(raw.get("permutation_groups", {})),
+        })
+    if not mandatory_lofo:
+        raise ContractError("attribution unit specs contain no mandatory LOFO work")
+    factor_daily: dict[str, list[float]] = {name: [] for name in feature_names}
+    for value in manifest["development_dates"]:
+        day = dataset.day(value)
+        if not day.data_valid:
+            continue
+        for index, name in enumerate(feature_names):
+            factor_daily[name].append(daily_rankic(
+                day.features[day.evaluation_mask, index],
+                day.raw_return[day.evaluation_mask],
+            ))
+    factor_signs = {
+        name: development_sign(float(np.mean(values))) for name, values in factor_daily.items()
+    }
+    factor_sign_path = output_root / "DEVELOPMENT_FACTOR_SIGNS.json"
+    atomic_write_json(factor_sign_path, {
+        "schema_version": "intraday_ml_development_factor_signs_v1",
+        "factor_count": 127, "factor_order": list(feature_names), "signs": factor_signs,
+        "mean_development_daily_rankic": {
+            name: float(np.mean(values)) for name, values in factor_daily.items()
+        },
+        "selector_atol": 1e-12,
+        "final_multiplicity": {
+            "method": "Benjamini-Yekutieli", "q": 0.05,
+            "block_length": 5, "replicates": 10000,
+            "bh_sensitivity_only": True,
+        },
+    })
+    work = {
+        "schema_version": "intraday_ml_attribution_work_v1", "feature_names": list(feature_names),
+        "layer_groups": specs["layer_groups"], "mandatory_lofo_unit_ids": mandatory_lofo,
+        "units": work_units, "selection_eligible": False,
+        "factor_signs_path": str(factor_sign_path.resolve()),
+        "factor_signs_sha256": sha256_file(factor_sign_path),
+    }
+    path = output_root / "ATTRIBUTION_WORK_MANIFEST.json"
+    atomic_write_json(path, work)
+    return path
+
+
+def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -> dict[str, Any]:
+    """Execute a manifest of already-frozen OOF model/sample attribution units.
+
+    Each unit contains a model joblib, a label-free X/key parquet, and a separate
+    Development-label parquet.  Model selection is therefore outside this stage;
+    attribution cannot change a champion.
+    """
+    import joblib
+
+    manifest = json.loads(work_manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != "intraday_ml_attribution_work_v1" or not manifest.get("units"):
+        raise ContractError("attribution work manifest schema/units invalid")
+    feature_names = tuple(manifest.get("feature_names", []))
+    if len(feature_names) != 127:
+        raise ContractError("attribution feature inventory differs")
+    layer_groups = {name: indices for name, indices in manifest.get("layer_groups", {}).items()}
+    if sorted(sum((list(value) for value in layer_groups.values()), [])) != list(range(127)):
+        raise ContractError("attribution layer groups are not exhaustive")
+    output_root.mkdir(parents=True, exist_ok=True)
+    all_permutation: list[pd.DataFrame] = []
+    native_records: list[dict[str, Any]] = []
+    shap_records: list[dict[str, Any]] = []
+    lofo_records: list[dict[str, Any]] = []
+    coverage: list[dict[str, Any]] = []
+    mandatory_lofo = set(manifest.get("mandatory_lofo_unit_ids", []))
+    if not mandatory_lofo:
+        raise ContractError("attribution work manifest lacks mandatory LOFO units")
+    for unit in manifest["units"]:
+        for field in ("model_path", "model_sha256", "feature_path", "feature_sha256", "label_path", "label_sha256"):
+            if field not in unit:
+                raise ContractError(f"attribution unit missing {field}")
+        for path_field, hash_field in (("model_path", "model_sha256"), ("feature_path", "feature_sha256"), ("label_path", "label_sha256")):
+            path = Path(unit[path_field])
+            if not path.is_file() or sha256_file(path) != unit[hash_field]:
+                raise ContractError(f"attribution unit artifact differs: {unit.get('unit_id')}/{path_field}")
+        models = joblib.load(unit["model_path"])
+        models = models if isinstance(models, list) else [models]
+        features = pd.read_parquet(unit["feature_path"])
+        labels = pd.read_parquet(unit["label_path"], columns=["date", "code", "raw_return"])
+        joined = features.merge(labels, on=["date", "code"], how="inner", validate="one_to_one")
+        keys = list(zip(joined["date"].astype(str), joined["code"].astype(str), strict=True))
+        sample = date_balanced_attribution_sample(keys)
+        sampled = joined.iloc[sample].reset_index(drop=True)
+        x = sampled[list(feature_names)].to_numpy(dtype=np.float64)
+        y = sampled["raw_return"].to_numpy(dtype=np.float64)
+        dates = sampled["date"].astype(str).to_numpy()
+        predict = lambda values, ensemble=models: np.mean([model.predict(values) for model in ensemble], axis=0)
+        single = {name: [index] for index, name in enumerate(feature_names)}
+        permutation = within_date_permutation(predict, x, y, dates, single, repeats=30)
+        permutation["unit_id"] = unit["unit_id"]
+        permutation["group_type"] = "single_factor"
+        layers = within_date_permutation(predict, x, y, dates, layer_groups, repeats=100)
+        layers["unit_id"] = unit["unit_id"]
+        layers["group_type"] = "layer"
+        all_permutation.extend([permutation, layers])
+        additional_groups = unit.get("permutation_groups", {})
+        if not additional_groups:
+            raise ContractError(f"metadata/cluster permutation groups absent: {unit['unit_id']}")
+        grouped = within_date_permutation(predict, x, y, dates, additional_groups, repeats=100)
+        grouped["unit_id"] = unit["unit_id"]
+        grouped["group_type"] = "metadata_or_train_only_cluster"
+        all_permutation.append(grouped)
+        for seed_index, model in enumerate(models):
+            native = native_model_importance(model, feature_names, x)
+            native_records.extend({
+                "unit_id": unit["unit_id"], "seed_index": seed_index,
+                "factor_id": key, "native_importance": value,
+                "model_conditional": True,
+            } for key, value in native.items())
+        shap_status = "not_required_non_tree"
+        if unit.get("shap_required"):
+            shap_status = "complete"
+            for seed_index, model in enumerate(models):
+                sampled_keys = list(zip(sampled["date"].astype(str), sampled["code"].astype(str), strict=True))
+                shap_values = tree_shap_importance(model, x, feature_names, keys=sampled_keys)
+                shap_records.extend({
+                    "unit_id": unit["unit_id"], "seed_index": seed_index,
+                    "factor_id": key, "mean_abs_shap": value,
+                } for key, value in shap_values.items())
+        lofo_groups = unit.get("lofo_groups", {})
+        if unit["unit_id"] in mandatory_lofo:
+            required_training = {
+                "train_path", "train_sha256", "candidate", "base_config", "seeds",
+            }
+            if required_training - set(unit) or not lofo_groups:
+                raise ContractError(f"mandatory LOFO work is incomplete: {unit['unit_id']}")
+            train_path = Path(unit["train_path"])
+            if not train_path.is_file() or sha256_file(train_path) != unit["train_sha256"]:
+                raise ContractError(f"LOFO train artifact differs: {unit['unit_id']}")
+            train = pd.read_parquet(train_path)
+            required_columns = {"date", "target_mad_z", "sample_weight", *feature_names}
+            if required_columns - set(train):
+                raise ContractError(f"LOFO train columns differ: {unit['unit_id']}")
+            candidate_raw = unit["candidate"]
+            candidate = PredictiveCandidate(
+                str(candidate_raw["candidate_id"]), str(candidate_raw["family"]),
+                str(candidate_raw["base_id"]), int(candidate_raw["half_life_H"]),
+                dict(candidate_raw["hyperparameters"]),
+                None if candidate_raw.get("checkpoint") is None else int(candidate_raw["checkpoint"]),
+                int(candidate_raw["candidate_order"]),
+            )
+            full_x = train[list(feature_names)].to_numpy(dtype=np.float64)
+            train_y = train["target_mad_z"].to_numpy(dtype=np.float64)
+            train_weight = train["sample_weight"].to_numpy(dtype=np.float64)
+            train_dates = train["date"].astype(str).to_numpy()
+            baseline_mean = _mean_daily_rankic(np.asarray(predict(x)), y, dates)
+            for group_id, columns in lofo_groups.items():
+                removed = np.asarray(columns, dtype=np.int64)
+                keep = np.setdiff1d(np.arange(127), removed)
+                if not removed.size or len(keep) == 0:
+                    raise ContractError(f"LOFO group invalid: {unit['unit_id']}/{group_id}")
+                predictors = []
+                for seed in unit["seeds"]:
+                    fitted = fit_checkpoint_group(
+                        (candidate,), full_x[:, keep], train_y, train_weight,
+                        row_dates=train_dates, seed=int(seed), frozen_base_row=unit["base_config"],
+                    )
+                    predictors.append(fitted[candidate.candidate_id])
+                score = np.mean([model.predict(x[:, keep]) for model in predictors], axis=0)
+                lofo_records.append({
+                    "unit_id": unit["unit_id"], "group_id": str(group_id),
+                    "removed_column_count": len(removed),
+                    "delta_mean_daily_rankic": baseline_mean - _mean_daily_rankic(score, y, dates),
+                    "inner_selection_repeated": False,
+                })
+        coverage.append({
+            "unit_id": unit["unit_id"], "sample_rows": len(sampled),
+            "sample_key_logical_hash": logical_hash([keys[index] for index in sample]),
+            "single_factor_permutation_count": len(permutation),
+            "layer_permutation_count": len(layers), "shap_status": shap_status,
+            "metadata_cluster_permutation_count": len(grouped),
+            "lofo_group_count": len(lofo_groups),
+        })
+    permutation_path = output_root / "PERMUTATION_ATTRIBUTION.parquet"
+    native_path = output_root / "NATIVE_IMPORTANCE.parquet"
+    shap_path = output_root / "SHAP_IMPORTANCE.parquet"
+    lofo_path = output_root / "LOFO_ATTRIBUTION.parquet"
+    atomic_write_parquet(pd.concat(all_permutation, ignore_index=True), permutation_path)
+    atomic_write_parquet(pd.DataFrame(native_records), native_path)
+    atomic_write_parquet(pd.DataFrame(shap_records, columns=[
+        "unit_id", "seed_index", "factor_id", "mean_abs_shap",
+    ]), shap_path)
+    atomic_write_parquet(pd.DataFrame(lofo_records), lofo_path)
+    result = {
+        "schema_version": "intraday_ml_attribution_result_v1", "status": "complete",
+        "unit_count": len(coverage), "coverage": coverage,
+        "permutation_path": str(permutation_path.resolve()), "permutation_sha256": sha256_file(permutation_path),
+        "native_path": str(native_path.resolve()), "native_sha256": sha256_file(native_path),
+        "shap_path": str(shap_path.resolve()), "shap_sha256": sha256_file(shap_path),
+        "lofo_path": str(lofo_path.resolve()), "lofo_sha256": sha256_file(lofo_path),
+        "factor_signs_path": manifest["factor_signs_path"],
+        "factor_signs_sha256": manifest["factor_signs_sha256"],
+        "selection_eligible": False, "restricted_label_roles_opened": [],
+    }
+    atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
+    return result
 
 
 def require_attribution_coverage(feature_names: Sequence[str], *, native: Mapping[str, float], permutation: Mapping[str, float], shap: Mapping[str, float], lofo: Mapping[str, float]) -> None:

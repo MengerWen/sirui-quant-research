@@ -1,0 +1,332 @@
+"""Typed stage contexts and fail-closed capability launcher rendering."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import shlex
+from typing import Any, Mapping, Sequence
+
+from .contracts import ContractError
+
+
+HEX40 = re.compile(r"[0-9a-f]{40}")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+@dataclass(frozen=True)
+class StageSpec:
+    script: str
+    fixed_argv: tuple[str, ...]
+    timeout: int
+    source_review_required: bool = True
+
+
+STAGE_SPECS: Mapping[str, StageSpec] = {
+    "source_preflight": StageSpec("scripts/build_intraday_ml_dataset.py", ("--mode", "preflight"), 600, False),
+    "dataset_build": StageSpec("scripts/build_intraday_ml_dataset.py", ("--mode", "build"), 1800),
+    "protocol_core": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "protocol_core"), 900),
+    "raw_linear": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "raw_linear"), 3600),
+    "structural_predictive": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "structural_predictive"), 3600),
+    "nonlinear": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "nonlinear"), 7200),
+    "advanced_sparse": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "advanced_sparse"), 7200),
+    "autoencoder": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "autoencoder"), 7200),
+    "structural_diagnosis": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "structural_diagnosis"), 7200),
+    "combinations_portfolios": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "combinations_portfolios"), 3600),
+    "attribution": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "attribution"), 7200),
+    "pbo": StageSpec("scripts/build_intraday_ml_pbo.py", (), 1800),
+    "freeze": StageSpec("scripts/freeze_intraday_ml_design.py", (), 600),
+    "final_prediction": StageSpec("scripts/generate_intraday_ml_final_predictions.py", (), 7200),
+    "final_evaluation": StageSpec("scripts/evaluate_intraday_ml_final_test.py", (), 1800),
+    "result_build": StageSpec("scripts/build_intraday_ml_result.py", (), 600),
+    "validate": StageSpec("scripts/validate_intraday_ml_outputs.py", (), 600),
+}
+
+
+CONTEXT_FIELDS = {
+    "schema_version", "stage", "study_id", "study_root", "study_manifest", "run_id", "run_root",
+    "output_root", "scratch_root", "expected_revision", "environment_manifest", "config_dir", "config",
+    "previous_step_review", "source_review", "parents", "capability_mounts", "stage_parameters",
+}
+
+
+def _identity(value: object, name: str) -> dict[str, str]:
+    if not isinstance(value, Mapping) or set(value) != {"path", "sha256"}:
+        raise ContractError(f"{name} identity fields differ")
+    path, digest = str(value["path"]), str(value["sha256"])
+    if not PurePosixPath(path).is_absolute() or not HEX64.fullmatch(digest):
+        raise ContractError(f"{name} identity is invalid")
+    return {"path": path, "sha256": digest}
+
+
+def _mount(value: object, *, parent: bool) -> dict[str, str]:
+    required = {"role", "host_path", "virtual_path", "mode"}
+    if parent:
+        required |= {"producer_run_id", "sha256"}
+    else:
+        required |= {"manifest_path", "manifest_sha256"}
+    if not isinstance(value, Mapping) or set(value) != required:
+        raise ContractError("stage mount fields differ")
+    result = {key: str(value[key]) for key in required}
+    if not result["role"] or not PurePosixPath(result["host_path"]).is_absolute() or not PurePosixPath(result["virtual_path"]).is_absolute():
+        raise ContractError("stage mount path/role is invalid")
+    if result["mode"] not in {"ro", "rw"}:
+        raise ContractError("stage mount mode is invalid")
+    if parent:
+        if result["mode"] != "ro" or not result["virtual_path"].startswith("/app/parents/") or not HEX64.fullmatch(result["sha256"]):
+            raise ContractError("parent artifact mount is invalid")
+    else:
+        if result["mode"] != "ro" or not result["virtual_path"].startswith("/cap/"):
+            raise ContractError("capability mount is invalid")
+        if not PurePosixPath(result["manifest_path"]).is_absolute() or not HEX64.fullmatch(result["manifest_sha256"]):
+            raise ContractError("capability manifest identity is invalid")
+    return result
+
+
+def _forbidden_capability(stage: str, virtual_path: str) -> bool:
+    if stage in {"protocol_core", "raw_linear", "structural_predictive", "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis", "combinations_portfolios", "attribution", "pbo"}:
+        return virtual_path.startswith(("/cap/x/bridge", "/cap/y/bridge", "/cap/x/final", "/cap/y/final"))
+    if stage == "freeze":
+        return virtual_path.startswith(("/cap/x/bridge", "/cap/y/bridge", "/cap/x/final", "/cap/y/final"))
+    if stage == "final_prediction":
+        return virtual_path.startswith("/cap/y/final")
+    if stage == "final_evaluation":
+        allowed = ("/cap/y/final", "/cap/freeze", "/cap/predictions")
+        return not virtual_path.startswith(allowed)
+    return False
+
+
+def validate_stage_context(raw: Mapping[str, Any]) -> dict[str, Any]:
+    if set(raw) != CONTEXT_FIELDS or raw.get("schema_version") != "intraday_ml_stage_context_v1":
+        raise ContractError("stage context fields/schema differ")
+    stage = str(raw["stage"])
+    if stage not in STAGE_SPECS:
+        raise ContractError("unknown stage")
+    study_id, study_root = str(raw["study_id"]), str(raw["study_root"])
+    run_id, run_root = str(raw["run_id"]), str(raw["run_root"])
+    output_root, scratch_root = str(raw["output_root"]), str(raw["scratch_root"])
+    if not study_id or not run_id or not all(PurePosixPath(p).is_absolute() for p in (study_root, run_root, output_root, scratch_root)):
+        raise ContractError("stage identity/path is invalid")
+    if PurePosixPath(run_root) != PurePosixPath(study_root) / "runs" / run_id:
+        raise ContractError("RUN_ROOT must equal STUDY_ROOT/runs/RUN_ID")
+    if PurePosixPath(output_root) != PurePosixPath(run_root) / "output":
+        raise ContractError("OUTPUT_ROOT must equal RUN_ROOT/output")
+    revision = str(raw["expected_revision"])
+    if not HEX40.fullmatch(revision):
+        raise ContractError("expected revision is invalid")
+    result = dict(raw)
+    for key in ("study_manifest", "environment_manifest", "config", "previous_step_review"):
+        result[key] = _identity(raw[key], key)
+    config_dir = str(raw["config_dir"])
+    if not PurePosixPath(config_dir).is_absolute() or PurePosixPath(result["config"]["path"]).parent != PurePosixPath(config_dir):
+        raise ContractError("config path must be inside config_dir")
+    source = raw["source_review"]
+    if source is None:
+        if STAGE_SPECS[stage].source_review_required:
+            raise ContractError("source review is required for this stage")
+    else:
+        if not isinstance(source, Mapping) or set(source) != {"path", "sha256", "sidecar_path", "sidecar_sha256"}:
+            raise ContractError("source review identity fields differ")
+        result["source_review"] = _identity({"path": source["path"], "sha256": source["sha256"]}, "source_review") | {
+            "sidecar_path": str(source["sidecar_path"]), "sidecar_sha256": str(source["sidecar_sha256"]),
+        }
+        if not PurePosixPath(str(source["sidecar_path"])).is_absolute() or not HEX64.fullmatch(str(source["sidecar_sha256"])):
+            raise ContractError("source review sidecar identity is invalid")
+    if not isinstance(raw["parents"], Sequence) or isinstance(raw["parents"], (str, bytes)):
+        raise ContractError("parents must be a list")
+    result["parents"] = [_mount(item, parent=True) for item in raw["parents"]]
+    if len({item["role"] for item in result["parents"]}) != len(result["parents"]):
+        raise ContractError("parent artifact roles must be unique")
+    if not isinstance(raw["capability_mounts"], Sequence) or isinstance(raw["capability_mounts"], (str, bytes)):
+        raise ContractError("capability_mounts must be a list")
+    result["capability_mounts"] = [_mount(item, parent=False) for item in raw["capability_mounts"]]
+    if any(_forbidden_capability(stage, item["virtual_path"]) for item in result["capability_mounts"]):
+        raise ContractError(f"forbidden capability mount for {stage}")
+    virtuals = [item["virtual_path"] for item in (*result["parents"], *result["capability_mounts"])]
+    if len(set(virtuals)) != len(virtuals):
+        raise ContractError("virtual mount paths must be unique")
+    if not isinstance(raw["stage_parameters"], Mapping) or raw["stage_parameters"]:
+        raise ContractError("free-form stage parameters are forbidden")
+    return result
+
+
+def load_stage_context(path: str | Path, *, expected_stage: str | None = None) -> dict[str, Any]:
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, Mapping):
+        raise ContractError("stage context root must be a mapping")
+    result = validate_stage_context(raw)
+    if expected_stage is not None and result["stage"] != expected_stage:
+        raise ContractError("stage context does not match requested stage")
+    return result
+
+
+def stage_context_sha256(path: str | Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _observed_sha256(path: str | Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_runtime_context(path: str | Path, *, expected_stage: str | None = None) -> dict[str, Any]:
+    """Verify every stage-start identity before capability sandbox creation."""
+    from .contracts import StepReview, validate_source_review
+
+    ctx = load_stage_context(path, expected_stage=expected_stage)
+    identities = [ctx[key] for key in ("study_manifest", "environment_manifest", "config", "previous_step_review")]
+    for identity in identities:
+        if _observed_sha256(identity["path"]) != identity["sha256"]:
+            raise ContractError(f"stage identity hash differs: {identity['path']}")
+    manifest = json.loads(Path(ctx["study_manifest"]["path"]).read_text(encoding="utf-8"))
+    if manifest.get("study_id") != ctx["study_id"] or manifest.get("study_root") != ctx["study_root"]:
+        raise ContractError("study manifest identity differs from stage context")
+    revision = manifest.get("identities", {}).get("expected_revision")
+    if revision is not None and revision != ctx["expected_revision"]:
+        raise ContractError("study manifest revision differs from stage context")
+    review = StepReview.load(ctx["previous_step_review"]["path"])
+    if review.verdict != "advance" or review.study_id not in {None, ctx["study_id"]}:
+        raise ContractError("previous STEP_REVIEW does not authorize this stage")
+    source = ctx["source_review"]
+    if source is not None:
+        if _observed_sha256(source["path"]) != source["sha256"] or _observed_sha256(source["sidecar_path"]) != source["sidecar_sha256"]:
+            raise ContractError("source review identity hash differs")
+        validate_source_review(source["path"], source["sidecar_path"])
+    active = manifest.get("active_artifacts")
+    if not isinstance(active, Mapping):
+        raise ContractError("study manifest active_artifacts is invalid")
+    for parent in ctx["parents"]:
+        declared = active.get(parent["role"])
+        if not isinstance(declared, Mapping):
+            raise ContractError(f"parent role is not active in study manifest: {parent['role']}")
+        if (
+            str(declared.get("producer_run_id")) != parent["producer_run_id"]
+            or str(declared.get("path")) != parent["host_path"]
+            or str(declared.get("sha256")) != parent["sha256"]
+            or _observed_sha256(parent["host_path"]) != parent["sha256"]
+        ):
+            raise ContractError(f"parent artifact identity differs: {parent['role']}")
+    for capability in ctx["capability_mounts"]:
+        if _observed_sha256(capability["manifest_path"]) != capability["manifest_sha256"]:
+            raise ContractError(f"capability manifest identity differs: {capability['role']}")
+        if not Path(capability["host_path"]).exists():
+            raise ContractError(f"capability host path is absent: {capability['role']}")
+    return {
+        "schema_version": "intraday_ml_stage_context_validation_v1",
+        "stage": ctx["stage"],
+        "study_id": ctx["study_id"],
+        "run_id": ctx["run_id"],
+        "status": "pass",
+        "parent_count": len(ctx["parents"]),
+        "capability_mount_count": len(ctx["capability_mounts"]),
+        "stage_context_sha256": stage_context_sha256(path),
+    }
+
+
+def _hash_assert(path: str, digest: str) -> str:
+    q = shlex.quote
+    return f'test "$(sha256sum {q(path)} | awk \'{{print $1}}\')" = {q(digest)}'
+
+
+def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, repo_root: str = "/home/wenjie/src/sirui-quant-research") -> str:
+    ctx = validate_stage_context(context)
+    stage, spec, q = ctx["stage"], STAGE_SPECS[ctx["stage"]], shlex.quote
+    parents = list(ctx["parents"])
+    capabilities = list(ctx["capability_mounts"])
+    identity_asserts = [
+        _hash_assert(ctx["study_manifest"]["path"], ctx["study_manifest"]["sha256"]),
+        _hash_assert(ctx["environment_manifest"]["path"], ctx["environment_manifest"]["sha256"]),
+        _hash_assert(ctx["config"]["path"], ctx["config"]["sha256"]),
+        _hash_assert(ctx["previous_step_review"]["path"], ctx["previous_step_review"]["sha256"]),
+    ]
+    if ctx["source_review"] is not None:
+        identity_asserts.extend([
+            _hash_assert(ctx["source_review"]["path"], ctx["source_review"]["sha256"]),
+            _hash_assert(ctx["source_review"]["sidecar_path"], ctx["source_review"]["sidecar_sha256"]),
+        ])
+    identity_asserts.extend(_hash_assert(item["host_path"], item["sha256"]) for item in parents)
+    identity_asserts.extend(_hash_assert(item["manifest_path"], item["manifest_sha256"]) for item in capabilities)
+    bwrap: list[str] = [
+        "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session",
+        "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
+        "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+        "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/context",
+        "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",
+        "--dir", "/work/scratch", "--dir", "/work/progress",
+        "--ro-bind", repo_root, "/app/repo", "--ro-bind", ctx["config_dir"], "/app/config",
+        "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "runtime"), "/app/runtime",
+        "--ro-bind", ctx["study_manifest"]["path"], "/app/study/STUDY_MANIFEST.json",
+        "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
+        "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
+    ]
+    virtual_parent_dirs: set[str] = set()
+    for item in (*parents, *capabilities):
+        parent = PurePosixPath(item["virtual_path"]).parent
+        while str(parent) not in {"/", "/app", "/app/parents", "/cap"}:
+            virtual_parent_dirs.add(str(parent))
+            parent = parent.parent
+    for directory in sorted(virtual_parent_dirs, key=lambda value: (value.count("/"), value)):
+        bwrap.extend(("--dir", directory))
+    if ctx["source_review"] is not None:
+        bwrap.extend((
+            "--ro-bind", ctx["source_review"]["path"], "/app/study/SOURCE_REVIEW.json",
+            "--ro-bind", ctx["source_review"]["sidecar_path"], "/app/study/SOURCE_REVIEW.sha256",
+        ))
+    for item in (*parents, *capabilities):
+        bwrap.extend(("--ro-bind", item["host_path"], item["virtual_path"]))
+    bwrap.extend((
+        "--bind", ctx["output_root"], "/work/output", "--bind", ctx["scratch_root"], "/work/scratch",
+        "--bind", str(PurePosixPath(ctx["run_root"]) / "progress"), "/work/progress", "--chdir", "/app/repo",
+    ))
+    bwrap.extend(("/app/runtime/venv/bin/python", f"/app/repo/{spec.script}", *spec.fixed_argv,
+                  "--config", "/app/config/intraday_ml_open5m_total127_v1.yaml", "--output-root", "/work/output",
+                  "--scratch-root", "/work/scratch", "--stage-context", "/app/context/STAGE_CONTEXT.json"))
+    command = " \\\n    ".join(q(token) for token in bwrap)
+    echoed = " ".join((
+        "STUDY_ID", "STUDY_ROOT", "STUDY_MANIFEST_SHA256", "RUN_ID", "RUN_ROOT", "OUTPUT_ROOT",
+        "RUN_SCRATCH_ROOT", "ML_PYTHON", "ENVIRONMENT_MANIFEST_SHA256", "EXPECTED_REVISION",
+        "SOURCE_REVIEW_SHA256", "PREVIOUS_STEP_REVIEW_SHA256", "STAGE_CONTEXT_SHA256",
+    ))
+    source_sha = "" if ctx["source_review"] is None else ctx["source_review"]["sha256"]
+    return f"""#!/usr/bin/env bash
+set -euo pipefail
+cd {q(repo_root)}
+source scripts/server-env.sh
+STAGE={q(stage)}
+STUDY_ID={q(ctx['study_id'])}
+STUDY_ROOT={q(ctx['study_root'])}
+STUDY_MANIFEST_SHA256={q(ctx['study_manifest']['sha256'])}
+RUN_ID={q(ctx['run_id'])}
+RUN_ROOT={q(ctx['run_root'])}
+OUTPUT_ROOT={q(ctx['output_root'])}
+RUN_SCRATCH_ROOT={q(ctx['scratch_root'])}
+ML_PYTHON="$STUDY_ROOT/runtime/venv/bin/python"
+ENVIRONMENT_MANIFEST_SHA256={q(ctx['environment_manifest']['sha256'])}
+EXPECTED_REVISION={q(ctx['expected_revision'])}
+SOURCE_REVIEW_SHA256={q(source_sha)}
+PREVIOUS_STEP_REVIEW_SHA256={q(ctx['previous_step_review']['sha256'])}
+STAGE_CONTEXT_SHA256={q(stage_context_sha256(context_path))}
+printf '%s\\n' {q(echoed)}
+printf '%s\\n' "$STUDY_ID" "$STUDY_ROOT" "$STUDY_MANIFEST_SHA256" "$RUN_ID" "$RUN_ROOT" "$OUTPUT_ROOT" "$RUN_SCRATCH_ROOT" "$ML_PYTHON" "$ENVIRONMENT_MANIFEST_SHA256" "$EXPECTED_REVISION" "$SOURCE_REVIEW_SHA256" "$PREVIOUS_STEP_REVIEW_SHA256" "$STAGE_CONTEXT_SHA256"
+test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+test -z "$(git status --porcelain=v1)"
+test -x "$ML_PYTHON"
+test -x /usr/bin/bwrap
+test -d "$RUN_ROOT" && test -d "$OUTPUT_ROOT" && test -d "$RUN_SCRATCH_ROOT" && test -d "$RUN_ROOT/progress"
+test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEXT_SHA256"
+{chr(10).join(identity_asserts)}
+sha256sum --check "$STUDY_ROOT/runtime/SHA256SUMS"
+"$ML_PYTHON" scripts/validate_intraday_ml_stage_context.py --stage "$STAGE" --stage-context {q(str(context_path))}
+exec "$ML_PYTHON" scripts/run_guarded.py \\
+  --name "$RUN_ID" --memory-max 100G \\
+  --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
+  --lock-name heavy_task --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
+  --watchdog-path "$RUN_ROOT/progress/{stage}.json" --watchdog-cpu-progress -- \\
+  {command}
+"""

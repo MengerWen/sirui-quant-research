@@ -1,0 +1,83 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "task_13",
+  "run_id": null,
+  "reviewer": "codex",
+  "revision": "9789249742b8bf8fc16b1cefe6951eac7a7ea0e0",
+  "input_artifacts": [
+    {
+      "role": "superseded_task_13_review",
+      "path": "PLAN/evidence/open5m_ml_implementation/task_13/STEP_REVIEW.json",
+      "sha256_or_logical_hash": "e06ad0868cb34e455dc1058a28bf50cdd38aea6517e4d2d78dab9758ccfe27ff"
+    },
+    {
+      "role": "root_cause_audit",
+      "path": "PLAN/2026-08-12-Open5m-ML-stop_failed根因与修复审计.md",
+      "sha256_or_logical_hash": "e1b187aa4641654426e589a322681a77b40d4624cae6a3824ebf74f3c4a72ab2"
+    },
+    {
+      "role": "repair_test_evidence",
+      "path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md",
+      "sha256_or_logical_hash": "525733bc2b872b9fbda859319b6ddef5d0ef4ab5b48209aae77303082b9911bc"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["python", "-m", "pytest", "因子/algobench/tests", "-q", "-k", "intraday_ml"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md",
+      "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md"
+    },
+    {
+      "argv": ["python", "-m", "py_compile", "exact_intraday_ml_files"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md",
+      "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md"
+    },
+    {
+      "argv": ["git", "diff", "--check"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md",
+      "stderr_path": "PLAN/evidence/open5m_ml_implementation/task_13_repair_1/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "launcher_required_identities_and_bwrap",
+      "status": "pass",
+      "evidence": "typed context and renderer tests pass"
+    },
+    {
+      "check_id": "stage_specific_cli_allowlist",
+      "status": "pass",
+      "evidence": "all 17 stage help interfaces and exact argv table pass"
+    },
+    {
+      "check_id": "manifest_registry_atomic_publication",
+      "status": "pass",
+      "evidence": "same-lock manifest/registry implementation and orchestration tests"
+    },
+    {
+      "check_id": "formal_development_candidate_execution",
+      "status": "fail",
+      "evidence": "empty success was removed; real nested candidate/OOF executor remains to implement"
+    },
+    {
+      "check_id": "bridge_final_formal_execution",
+      "status": "fail",
+      "evidence": "manual-input success paths removed; formal refit/prediction/evaluation remains to implement"
+    }
+  ],
+  "unresolved_findings": [
+    {
+      "finding_id": "task13_formal_execution_engine_missing",
+      "severity": "blocking",
+      "evidence": "PLAN/2026-08-12-Open5m-ML-stop_failed根因与修复审计.md",
+      "repair_boundary": "authorized implementation work inside PLAN Task 13; continue repair and recheck"
+    }
+  ],
+  "verdict": "repair_and_recheck",
+  "reviewed_at_utc": "2026-08-12T01:43:14Z",
+  "supersedes_review_sha256": "e06ad0868cb34e455dc1058a28bf50cdd38aea6517e4d2d78dab9758ccfe27ff"
+}

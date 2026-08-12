@@ -6,7 +6,10 @@ import numpy as np
 import pytest
 
 from algobench.ml.contracts import ContractError
-from algobench.ml.linear_models import fit_adaptive_lasso, fit_sparse_group_lasso, spike_and_slab_status
+from algobench.ml.linear_models import (
+    fit_adaptive_lasso, fit_sparse_group_lasso, spike_and_slab_status,
+    weighted_sparse_group_lambda_max,
+)
 
 
 def data() -> tuple[np.ndarray, np.ndarray, np.ndarray, list[list[int]]]:
@@ -34,6 +37,22 @@ def test_sparse_group_fista_converges_and_respects_five_groups() -> None:
     assert np.corrcoef(fit.predict(x), y)[0, 1] > 0.95
     with pytest.raises(ContractError, match="five"):
         fit_sparse_group_lasso(x, y, weight, groups=groups[:4], normalized_lambda=0.01, l1_mix=0.5)
+
+
+def test_sparse_group_fraction_uses_fold_local_lambda_max() -> None:
+    x, y, weight, groups = data()
+    maximum = weighted_sparse_group_lambda_max(x, y, weight, groups=groups, l1_mix=0.5)
+    fit = fit_sparse_group_lasso(
+        x, y, weight, groups=groups, lambda_max_fraction=0.03, l1_mix=0.5,
+    )
+    assert fit.lambda_max == pytest.approx(maximum)
+    assert fit.lambda_max_fraction == 0.03
+    assert fit.normalized_lambda == pytest.approx(maximum * 0.03)
+    with pytest.raises(ContractError, match="exactly one"):
+        fit_sparse_group_lasso(
+            x, y, weight, groups=groups, normalized_lambda=0.01,
+            lambda_max_fraction=0.03, l1_mix=0.5,
+        )
 
 
 @pytest.mark.parametrize("mix", [0.1, 0.5, 0.9])

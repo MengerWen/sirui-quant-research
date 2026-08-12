@@ -1,13 +1,66 @@
 #!/usr/bin/env python3
-"""Build the final study result only from a declared study manifest."""
+"""Build the final study result only from the sandboxed study manifest."""
+
 from __future__ import annotations
-import argparse,json,sys
+
+import argparse
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'因子/algobench/src'))
-from algobench.ml.artifacts import atomic_write_json,sha256_file
-def main()->int:
- p=argparse.ArgumentParser(); p.add_argument('--study-manifest',type=Path,required=True); p.add_argument('--output-root',type=Path,required=True); a=p.parse_args()
- try:
-  manifest=json.loads(a.study_manifest.read_text(encoding='utf8')); a.output_root.mkdir(parents=True,exist_ok=False); result={'schema_version':'intraday_ml_study_result_v1','status':'complete' if manifest['runs'] and all(r['status']=='complete' for r in manifest['runs']) else 'incomplete','study_id':manifest['study_id'],'study_manifest_path':str(a.study_manifest.resolve()),'study_manifest_sha256':sha256_file(a.study_manifest),'runs':manifest['runs']}; atomic_write_json(a.output_root/'ML_STUDY_RESULT.json',result); return 0
- except Exception as e: print(str(e),file=sys.stderr); return 2
-if __name__=='__main__': raise SystemExit(main())
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.contracts import ContractError
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context
+
+REQUIRED_STAGES = {
+    "source_preflight", "dataset_build", "protocol_core", "raw_linear", "structural_predictive",
+    "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis", "combinations_portfolios",
+    "attribution", "pbo", "freeze", "final_prediction", "final_evaluation",
+}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_common_stage_arguments(parser)
+    args = parser.parse_args()
+    progress = None
+    try:
+        context = load_virtual_stage_context(args.stage_context, stage="result_build")
+        progress = Progress(context, total_units=1)
+        manifest_path = Path("/app/study/STUDY_MANIFEST.json")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        complete = {run["stage"] for run in manifest["runs"] if run.get("status") == "complete" and run.get("validator_passed")}
+        missing = sorted(REQUIRED_STAGES - complete)
+        if missing:
+            raise ContractError(f"required complete stages are absent: {missing}")
+        result = {
+            "schema_version": "intraday_ml_study_result_v1", "status": "complete",
+            "study_id": manifest["study_id"], "study_manifest_path": str(manifest_path),
+            "input_study_manifest_sha256": sha256_file(manifest_path),
+            "included_run_ids": [run["run_id"] for run in manifest["runs"]],
+            "runs": manifest["runs"],
+            "completion_definition": {
+                "required_stage_count": len(REQUIRED_STAGES),
+                "all_required_stages_complete_and_validated": True,
+                "manifest_parent_resolution_only": True,
+                "final_test_champion_rename_forbidden": True,
+                "spike_and_slab_status": "deferred",
+                "model_level_cpcv_status": "deferred",
+            },
+        }
+        path = args.output_root / "ML_STUDY_RESULT.json"
+        atomic_write_json(path, result)
+        progress.update(status="complete", completed_units=1, last_completed_artifact=str(path))
+        return 0
+    except Exception as exc:
+        if progress is not None:
+            progress.update(status="failed", completed_units=0, error_code=type(exc).__name__)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

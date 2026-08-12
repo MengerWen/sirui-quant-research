@@ -8,6 +8,8 @@ import math
 import numpy as np
 from scipy.linalg import eigh
 from scipy.optimize import linear_sum_assignment
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
 from sklearn.decomposition import FastICA
 
 from .contracts import ContractError
@@ -72,6 +74,32 @@ def equal_date_structural_weights(date_index: np.ndarray) -> np.ndarray:
         raise ContractError("date index must be a nonempty vector")
     _, inverse, counts = np.unique(dates, return_inverse=True, return_counts=True)
     return 1.0 / counts[inverse]
+
+
+def weighted_correlation_clusters(
+    x: np.ndarray, sample_weight: np.ndarray, *, cut_distance: float = 0.30,
+) -> dict[str, list[int]]:
+    features = np.asarray(x, dtype=np.float64)
+    weight = np.asarray(sample_weight, dtype=np.float64)
+    if features.ndim != 2 or weight.shape != (len(features),) or not np.isfinite(features).all() or not np.isfinite(weight).all() or weight.sum() <= 0:
+        raise ContractError("weighted correlation cluster inputs are invalid")
+    if cut_distance != 0.30:
+        raise ContractError("correlation cluster cut distance differs from the frozen contract")
+    mean = np.average(features, axis=0, weights=weight)
+    centered = features - mean
+    covariance = centered.T @ (weight[:, None] * centered) / weight.sum()
+    scale = np.sqrt(np.maximum(np.diag(covariance), 0.0))
+    denominator = np.outer(scale, scale)
+    correlation = np.divide(covariance, denominator, out=np.zeros_like(covariance), where=denominator > 1e-12)
+    np.fill_diagonal(correlation, 1.0)
+    distance = np.clip(1.0 - np.abs(correlation), 0.0, 1.0)
+    distance = 0.5 * (distance + distance.T)
+    np.fill_diagonal(distance, 0.0)
+    tree = linkage(squareform(distance, checks=True), method="average", optimal_ordering=False)
+    labels = fcluster(tree, t=cut_distance, criterion="distance")
+    members = [sorted(np.flatnonzero(labels == label).tolist()) for label in np.unique(labels)]
+    members.sort(key=lambda values: values[0])
+    return {f"C{index:03d}": values for index, values in enumerate(members, start=1)}
 
 
 def align_components(reference: np.ndarray, new: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

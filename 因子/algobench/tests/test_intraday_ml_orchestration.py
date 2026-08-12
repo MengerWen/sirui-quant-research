@@ -7,14 +7,18 @@ import subprocess
 import sys
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from algobench.ml.artifacts import atomic_write_json, create_study_manifest, sha256_file
 from algobench.ml.contracts import ContractError
 from algobench.ml.freeze import CapabilityError
+from algobench.ml.orchestration import STAGE_SPECS, validate_stage_context
 from algobench.ml.runner import (
     evaluate_final_test,
+    evaluate_sealed_prediction_parquets,
     final_primary_test,
+    final_single_factor_by,
     freeze_design,
     new_run_identity,
     register_terminated_run,
@@ -79,12 +83,129 @@ def test_centered_one_sided_final_mbb_and_basic_ci_are_deterministic() -> None:
     assert len(first["basic_95_ci"]) == 2
 
 
-def test_launcher_renderer_is_allowlisted_and_guarded(tmp_path) -> None:
+def test_signed_single_factor_final_family_uses_fixed_by() -> None:
+    rng = np.random.default_rng(44)
+    matrix = rng.normal(scale=0.01, size=(55, 127))
+    matrix[:, 0] += 0.20
+    names = [f"f{index:03d}" for index in range(127)]
+    result = final_single_factor_by(matrix, names)
+    assert result["method"] == "Benjamini-Yekutieli" and result["q"] == 0.05
+    assert len(result["raw_one_sided_p"]) == len(result["q_values"]) == 127
+    assert result["discoveries"] == [] and result["bh_sensitivity_only"] is True
+    assert min(result["q_values"].values()) > 0.05
+
+
+def test_sealed_parquet_evaluator_checks_hashes_before_first_label_access(tmp_path) -> None:
+    freeze_path = tmp_path / "DESIGN_FREEZE.json"
+    freeze = freeze_design(
+        {**freeze_payload(), "final_pipelines": ["ridge"]},
+        {"step_id": "design_freeze", "verdict": "advance"}, freeze_path,
+    )
+    prediction_root = tmp_path / "predictions"; prediction_root.mkdir()
+    label_root = tmp_path / "labels"; label_root.mkdir()
+    dates = [f"2026-04-{day:02d}" for day in range(1, 7)]
+    prediction = pd.concat([
+        pd.DataFrame({
+            "date": value, "code": [f"{index:06d}" for index in range(1000)],
+            "continuous_score": np.linspace(-1, 1, 1000), "prediction_valid": True,
+        }) for value in dates
+    ], ignore_index=True)
+    prediction_path = prediction_root / "ridge.parquet"
+    prediction.to_parquet(prediction_path, index=False)
+    for value in dates:
+        pd.DataFrame({
+            "date": value, "code": [f"{index:06d}" for index in range(1000)],
+            "raw_return": np.linspace(-0.1, 0.1, 1000),
+        }).to_parquet(label_root / f"date={value}.parquet", index=False)
+    sealed = seal_prediction_files(freeze, {"ridge": prediction_path}, tmp_path / "SEALED.json")
+    review = {
+        "step_id": "final_label_access", "verdict": "advance",
+        "sealed_prediction_manifest_sha256": sealed["logical_sha256"],
+    }
+    access_log = tmp_path / "final_access_log.jsonl"
+    bad = json.loads(json.dumps(sealed)); bad["pipelines"][0]["sha256"] = "0" * 64
+    with pytest.raises(CapabilityError, match="hash differs"):
+        evaluate_sealed_prediction_parquets(
+            freeze, bad, review, prediction_root=prediction_root,
+            final_label_root=tmp_path / "labels-do-not-touch", access_log=access_log,
+            replicates=100,
+        )
+    assert not access_log.exists()
+    result = evaluate_sealed_prediction_parquets(
+        freeze, sealed, review, prediction_root=prediction_root,
+        final_label_root=label_root, access_log=access_log, replicates=100,
+    )
+    assert result["primary_test"]["observed_mean"] == pytest.approx(1.0)
+    assert len(result["joined_frame"]) == 6000
+
+
+def stage_context(stage: str = "protocol_core") -> dict[str, object]:
+    digest = "b" * 64
+    source = None if stage == "source_preflight" else {
+        "path": "/study/reviews/SOURCE_REVIEW.json", "sha256": digest,
+        "sidecar_path": "/study/reviews/SOURCE_REVIEW.sha256", "sidecar_sha256": digest,
+    }
+    return {
+        "schema_version": "intraday_ml_stage_context_v1", "stage": stage,
+        "study_id": "study", "study_root": "/study", "run_id": f"{stage}_run",
+        "run_root": f"/study/runs/{stage}_run", "output_root": f"/study/runs/{stage}_run/output",
+        "scratch_root": f"/scratch/{stage}_run", "expected_revision": "a" * 40,
+        "study_manifest": {"path": "/study/STUDY_MANIFEST.json", "sha256": digest},
+        "environment_manifest": {"path": "/study/runtime/ENVIRONMENT_MANIFEST.json", "sha256": digest},
+        "config_dir": "/repo/config",
+        "config": {"path": "/repo/config/intraday_ml_open5m_total127_v1.yaml", "sha256": digest},
+        "previous_step_review": {"path": "/study/reviews/PREVIOUS_STEP_REVIEW.json", "sha256": digest},
+        "source_review": source, "parents": [], "capability_mounts": [], "stage_parameters": {},
+    }
+
+
+def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_path) -> None:
+    context = tmp_path / "STAGE_CONTEXT.json"
+    context.write_text(json.dumps(stage_context(), sort_keys=True) + "\n", encoding="utf-8")
     launcher = tmp_path / "launcher.sh"
-    command = [sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "protocol_core", "--expected-revision", "a" * 40, "--study-root", "/study/s", "--run-root", "/study/s/runs/r", "--config", "/app/config/frozen.yaml", "--output", str(launcher)]
+    command = [sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "protocol_core", "--stage-context", str(context), "--output", str(launcher)]
     subprocess.run(command, check=True)
     text = launcher.read_text(encoding="utf8")
     assert "--memory-max 100G" in text and "--lock-name heavy_task" in text
-    assert "--watchdog-check-interval 30" in text and "--batch protocol_core" in text
-    bad = subprocess.run([sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "free_shell", "--expected-revision", "a" * 40, "--study-root", "/s", "--run-root", "/s/r", "--config", "/c", "--output", str(tmp_path / "bad")], capture_output=True, text=True)
+    assert "--watchdog-check-interval 30" in text
+    assert "\n    --batch \\\n" in text and "\n    protocol_core \\\n" in text
+    assert "/usr/bin/bwrap" in text and "--unshare-all" in text and "--die-with-parent" in text
+    for name in ("STUDY_MANIFEST_SHA256", "ENVIRONMENT_MANIFEST_SHA256", "SOURCE_REVIEW_SHA256", "PREVIOUS_STEP_REVIEW_SHA256"):
+        assert name in text
+    assert "validate_intraday_ml_stage_context.py" in text
+    bad = subprocess.run([sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "free_shell", "--stage-context", str(context), "--output", str(tmp_path / "bad")], capture_output=True, text=True)
     assert bad.returncode != 0
+
+
+def test_all_17_stages_have_exact_non_freeform_argv() -> None:
+    assert len(STAGE_SPECS) == 17
+    assert STAGE_SPECS["freeze"].fixed_argv == ()
+    assert STAGE_SPECS["protocol_core"].fixed_argv == ("--batch", "protocol_core")
+    assert all(spec.script.startswith("scripts/") and spec.timeout > 0 for spec in STAGE_SPECS.values())
+    for script in sorted({spec.script for spec in STAGE_SPECS.values()}):
+        completed = subprocess.run([sys.executable, str(ROOT / script), "--help"], capture_output=True, text=True)
+        assert completed.returncode == 0, (script, completed.stderr)
+
+
+def test_stage_context_rejects_missing_source_identity_and_forbidden_final_label_mount() -> None:
+    missing = stage_context("raw_linear")
+    missing["source_review"] = None
+    with pytest.raises(ContractError, match="source review"):
+        validate_stage_context(missing)
+    forbidden = stage_context("raw_linear")
+    forbidden["capability_mounts"] = [{
+        "role": "final_labels", "host_path": "/secret/final", "virtual_path": "/cap/y/final",
+        "mode": "ro", "manifest_path": "/secret/final.manifest.json", "manifest_sha256": "b" * 64,
+    }]
+    with pytest.raises(ContractError, match="forbidden capability"):
+        validate_stage_context(forbidden)
+
+
+def test_source_preflight_is_the_only_stage_that_can_start_without_source_review() -> None:
+    validate_stage_context(stage_context("source_preflight"))
+    for stage in STAGE_SPECS:
+        if stage != "source_preflight":
+            context = stage_context(stage)
+            context["source_review"] = None
+            with pytest.raises(ContractError, match="source review"):
+                validate_stage_context(context)
