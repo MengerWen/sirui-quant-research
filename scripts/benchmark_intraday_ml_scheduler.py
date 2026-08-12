@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 import os
@@ -49,27 +49,34 @@ def _task_paths(manifest_path: Path, families: set[str], minimum_tasks: int) -> 
     return [selected[index % len(selected)] for index in range(max(minimum_tasks, len(selected)))]
 
 
-def _run_task(task: Path, output: Path, *, inject_failure: bool) -> dict[str, Any]:
+def _run_task(item: tuple[Path, Path, bool]) -> dict[str, Any]:
+    task, output, inject_failure = item
     attempts = 0
     injected = False
     while attempts < 2:
         attempts += 1
+        error = "worker returned nonzero"
         if inject_failure and not injected:
             injected = True
             continue
-        result = subprocess.run(
-            [sys.executable, str(WORKER), "worker", "--task", str(task), "--output", str(output)],
-            cwd=ROOT, capture_output=True, text=True, check=False,
-            env={**os.environ, "PYTHONPATH": str(ROOT / "因子/algobench/src")},
-        )
-        if result.returncode == 0:
+        try:
+            scripts_root = str(ROOT / "scripts")
+            if scripts_root not in sys.path:
+                sys.path.insert(0, scripts_root)
+            import benchmark_intraday_ml_compute as compute
+
+            returncode = compute.worker(argparse.Namespace(task=task, output=output))
+        except Exception as exc:
+            returncode = 1
+            error = f"{type(exc).__name__}: {exc}"
+        if returncode == 0:
             payload = json.loads(output.read_text(encoding="utf-8"))
             payload["canary_attempts"] = attempts
             payload["injected_failure_recovered"] = injected
             return payload
         if attempts == 2:
             raise RuntimeError(
-                f"scheduler task failed twice: {task}: {result.returncode}: {result.stderr}"
+                f"scheduler task failed twice: {task}: {returncode}: {error}"
             )
     raise AssertionError("unreachable retry state")
 
@@ -97,8 +104,8 @@ def main() -> int:
             (task, results_root / f"task_{index:03d}.json", index == 0 and args.inject_one_recoverable_failure)
             for index, task in enumerate(task_paths)
         ]
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(lambda item: _run_task(item[0], item[1], inject_failure=item[2]), work))
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(_run_task, work))
         wall = time.perf_counter() - started
         hashes = [str(item["result_logical_sha256"]) for item in results]
         if serial_hashes is None:
