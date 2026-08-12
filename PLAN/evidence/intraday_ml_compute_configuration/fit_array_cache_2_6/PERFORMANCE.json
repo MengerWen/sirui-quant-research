@@ -1,0 +1,25 @@
+{
+  "commit": "7677ffaed0c0eab96752b24ce5fa3f3bf6c5ca22",
+  "different_h_cache_hit_wall_seconds": 0.04096637200564146,
+  "different_weight_object": true,
+  "features": 127,
+  "first_fit_data_wall_seconds": 0.3936773808673024,
+  "fit_array_cache_entries": 1,
+  "host": "dataserver-1",
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "xgboost-cpu": "3.4.0"
+  },
+  "peak_rss_kib_after_first": 2723340,
+  "peak_rss_kib_after_hit": 2723340,
+  "python": "3.14.4",
+  "rows": 800000,
+  "same_feature_object": true,
+  "same_row_dates_object": true,
+  "same_target_object": true,
+  "speedup": 9.60976922274419
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version":"intraday_ml_step_review_v1","study_id":null,"step_id":"compute_reuse_fit_array_cache_2_6","run_id":"server_fit_array_800k_v1","reviewer":"codex","revision":"7677ffaed0c0eab96752b24ce5fa3f3bf6c5ca22",
+  "input_artifacts":[
+    {"role":"implementation","path":"因子/algobench/src/algobench/ml/development.py","sha256_or_logical_hash":"3fb89b2dd85ef37423e1ebc171140acaf01bdf53ec300a71aa5d168b75a85018"},
+    {"role":"exact_tests","path":"因子/algobench/tests/test_intraday_ml_compute_reuse.py","sha256_or_logical_hash":"76c69327321a63c5cc71cc81c0e7778ac310f66a495eabfafdd37c22a3b6b9f6"},
+    {"role":"server_performance","path":"PLAN/evidence/intraday_ml_compute_configuration/fit_array_cache_2_6/PERFORMANCE.json","sha256_or_logical_hash":"54acb2942de63c1f6885f6c923980260480ec205755f9aaf10bfbcdec939ef12"},
+    {"role":"test_evidence","path":"PLAN/evidence/intraday_ml_compute_configuration/fit_array_cache_2_6/tests.md","sha256_or_logical_hash":"fbfb1ef97e6e60e96359db378ceec9b4f25e5baf078bf0414885b6661152c086"}
+  ],
+  "commands":[
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-m","pytest","-q","compute reuse and integration suites"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/fit_array_cache_2_6/tests.md","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/fit_array_cache_2_6/tests.md"},
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-","fit_array_cache_800k_v1"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/fit_array_cache_2_6/PERFORMANCE.json","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/fit_array_cache_2_6/tests.md"}
+  ],
+  "acceptance_checks":[
+    {"check_id":"array_and_model_exact","status":"pass","evidence":"vstack/concatenate arrays and downstream Ridge parameters are exactly equal"},
+    {"check_id":"half_life_separation","status":"pass","evidence":"different H shares X/y/row_dates object identity while producing a distinct exact weight object"},
+    {"check_id":"lru_capacity","status":"pass","evidence":"read-only fit-array cache has true access-order capacity two and exact rebuild after eviction"},
+    {"check_id":"server_800k_measurement","status":"pass","evidence":"0.3936773808673024 s first assembly to 0.04096637200564146 s hit; no peak-RSS increase"},
+    {"check_id":"research_boundary","status":"pass","evidence":"shared server venv only; no study or formal run"}
+  ],
+  "unresolved_findings":[],"verdict":"advance","reviewed_at_utc":"2026-08-12T11:52:20Z"
+}
