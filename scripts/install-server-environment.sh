@@ -12,20 +12,37 @@ REQUIREMENTS="${REPO_ROOT}/requirements/server-py314.in"
 INDEX_URL="${SIRUI_PIP_INDEX_URL}"
 REVISION="$(git -C "${REPO_ROOT}" rev-parse HEAD)"
 EVIDENCE_ROOT="${SIRUI_ENV_EVIDENCE_ROOT:-${SIRUI_OUTPUT_ROOT}/environment/shared-py314/${REVISION}}"
+UV_BIN="${SIRUI_UV_BIN:-$(command -v uv || true)}"
+if [[ -z "${UV_BIN}" && -x "${HOME}/hdd-store/bin/uv" ]]; then
+  UV_BIN="${HOME}/hdd-store/bin/uv"
+fi
+if [[ -z "${UV_BIN}" ]]; then
+  printf 'uv is required to build the shared server environment\n' >&2
+  exit 2
+fi
+
+INSTALL_TMP="$(mktemp -d /tmp/sirui-env-install.XXXXXX)"
+INSTALL_CACHE="${INSTALL_TMP}/uv-cache"
+cleanup_install_tmp() {
+  rm -rf -- "${INSTALL_TMP}"
+}
+trap cleanup_install_tmp EXIT
+
+# uv downloads concurrently and UV_CONCURRENT_INSTALLS controls wheel unpack/install
+# concurrency.  These defaults accelerate environment creation without consuming the
+# research run's CPU/memory allocation; operators can override each value explicitly.
+export UV_CONCURRENT_DOWNLOADS="${SIRUI_UV_CONCURRENT_DOWNLOADS:-8}"
+export UV_CONCURRENT_BUILDS="${SIRUI_UV_CONCURRENT_BUILDS:-2}"
+export UV_CONCURRENT_INSTALLS="${SIRUI_UV_CONCURRENT_INSTALLS:-4}"
+export UV_HTTP_TIMEOUT="${SIRUI_UV_HTTP_TIMEOUT:-120}"
+export UV_HTTP_RETRIES="${SIRUI_UV_HTTP_RETRIES:-3}"
+export UV_LINK_MODE=copy
 
 if [[ ! -x "${PYTHON}" ]]; then
-  UV_BIN="${SIRUI_UV_BIN:-$(command -v uv || true)}"
-  if [[ -z "${UV_BIN}" && -x "${HOME}/hdd-store/bin/uv" ]]; then
-    UV_BIN="${HOME}/hdd-store/bin/uv"
-  fi
-  if [[ -z "${UV_BIN}" ]]; then
-    printf 'uv is required to bootstrap the shared server environment\n' >&2
-    exit 2
-  fi
   "${UV_BIN}" venv --seed \
     --python /usr/bin/python3.14 \
     --default-index "${INDEX_URL}" \
-    --cache-dir "${UV_CACHE_DIR}" \
+    --cache-dir "${INSTALL_CACHE}" \
     "${SIRUI_VENV}"
 fi
 if [[ "$("${PYTHON}" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" != "3.14" ]]; then
@@ -49,15 +66,13 @@ unset PIP_EXTRA_INDEX_URL
 export PIP_INDEX_URL="${INDEX_URL}"
 export PIP_CONFIG_FILE="${SIRUI_VENV}/pip.conf"
 export PIP_DISABLE_PIP_VERSION_CHECK=1
-export PIP_NO_CACHE_DIR=1
 "${PYTHON}" -m pip config --site set global.index-url "${INDEX_URL}"
 
-"${PYTHON}" -m pip install \
-  --index-url "${INDEX_URL}" \
-  --no-cache-dir \
+"${UV_BIN}" pip install \
+  --python "${PYTHON}" \
+  --default-index "${INDEX_URL}" \
+  --cache-dir "${INSTALL_CACHE}" \
   --only-binary=:all: \
-  --timeout 120 \
-  --retries 3 \
   --requirement "${REQUIREMENTS}"
 
 for project in \
@@ -67,7 +82,13 @@ for project in \
   "${REPO_ROOT}/因子/factor_lab" \
   "${REPO_ROOT}/因子/algobench"
 do
-  "${PYTHON}" -m pip install --no-build-isolation --no-deps --editable "${project}"
+  "${UV_BIN}" pip install \
+    --python "${PYTHON}" \
+    --default-index "${INDEX_URL}" \
+    --cache-dir "${INSTALL_CACHE}" \
+    --no-build-isolation \
+    --no-deps \
+    --editable "${project}"
 done
 
 "${PYTHON}" -m pip check | tee "${EVIDENCE_ROOT}/PIP_CHECK.txt"

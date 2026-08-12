@@ -66,11 +66,19 @@ def test_server_installer_is_shared_locked_tsinghua_only_and_audited() -> None:
     assert ".project-environment-install.lock" in installer
     assert 'SIRUI_VENV:-${HOME}/.venvs/sirui' in installer
     assert "venv --seed" in installer and "--default-index" in installer
+    assert '"${UV_BIN}" pip install' in installer
+    assert "UV_CONCURRENT_DOWNLOADS" in installer
+    assert "UV_CONCURRENT_INSTALLS" in installer
+    assert "mktemp -d /tmp/sirui-env-install" in installer
+    assert "trap cleanup_install_tmp EXIT" in installer
+    assert '"${PYTHON}" -m pip install' not in installer
     assert "flock -x" in installer
     assert "--only-binary=:all:" in installer
     assert "--extra-index-url" not in installer
     assert "PIP_EXTRA_INDEX_URL" in installer and "unset" in installer
-    assert "--no-build-isolation --no-deps --editable" in installer
+    assert "--no-build-isolation" in installer
+    assert "--no-deps" in installer
+    assert "--editable" in installer
     assert "audit_server_environment.py" in installer
     assert "SERVER_ENVIRONMENT.lock" in installer
     assert "PIP_INSPECT.json" in installer and "SHA256SUMS" in installer
