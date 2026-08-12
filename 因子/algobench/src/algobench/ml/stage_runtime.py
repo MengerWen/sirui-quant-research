@@ -23,7 +23,86 @@ THREAD_ENVIRONMENT_VARIABLES = (
     "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
     "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS",
 )
+RUNTIME_COMPUTE_CONSUMPTION_PATHS = frozenset({
+    "cpu.scope_quota_cores", "cpu.dispatch_slots", "cpu.per_model_library_threads",
+    "cpu.torch_num_threads", "cpu.torch_num_interop_threads", "cpu.torch_dataloader_workers",
+    "memory.dispatch_budget", "memory.memory_high", "memory.memory_max", "memory.swap_max",
+    "gpu.allowed_families", "gpu.workers", "gpu.device", "gpu.memory_budget", "gpu.exclusive_lock",
+    "scheduler.backend", "scheduler.upward_adaptation", "scheduler.safety_down_throttle",
+})
 _THREADPOOL_LIMITER: Any | None = None
+
+
+def _resource_bytes(value: object, *, field: str) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        if value < 0:
+            raise ContractError(f"{field} must be non-negative")
+        return value
+    if not isinstance(value, str) or not value.endswith("G") or not value[:-1].isdigit():
+        raise ContractError(f"{field} must be a non-negative integer or integer GiB string")
+    return int(value[:-1]) * 1024**3
+
+
+def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Read every runtime leaf and return the normalized executable contract."""
+
+    runtime = stage_contract.get("runtime_compute")
+    if not isinstance(runtime, Mapping):
+        raise ContractError("runtime compute contract is absent")
+    try:
+        cpu, memory, gpu, scheduler = (
+            runtime["cpu"], runtime["memory"], runtime["gpu"], runtime["scheduler"],
+        )
+        scope_quota_cores = int(cpu["scope_quota_cores"])
+        dispatch_slots = int(cpu["dispatch_slots"])
+        library_threads = int(cpu["per_model_library_threads"])
+        torch_num_threads = int(cpu["torch_num_threads"])
+        torch_interop_threads = int(cpu["torch_num_interop_threads"])
+        dataloader_workers = int(cpu["torch_dataloader_workers"])
+        dispatch_budget = _resource_bytes(memory["dispatch_budget"], field="dispatch_budget")
+        memory_high = _resource_bytes(memory["memory_high"], field="memory_high")
+        memory_max = _resource_bytes(memory["memory_max"], field="memory_max")
+        swap_max = _resource_bytes(memory["swap_max"], field="swap_max")
+        allowed_families = tuple(str(item) for item in gpu["allowed_families"])
+        gpu_workers = int(gpu["workers"])
+        gpu_device = str(gpu["device"])
+        gpu_memory_budget = _resource_bytes(gpu["memory_budget"], field="gpu.memory_budget")
+        gpu_lock = str(gpu["exclusive_lock"])
+        scheduler_backend = str(scheduler["backend"])
+        upward_adaptation = str(scheduler["upward_adaptation"])
+        safety_down_throttle = str(scheduler["safety_down_throttle"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ContractError("runtime compute leaf is absent or ill-typed") from exc
+    if not 0 < dispatch_slots <= scope_quota_cores <= 16:
+        raise ContractError("runtime CPU dispatch/quota contract is inconsistent")
+    if min(library_threads, torch_num_threads, torch_interop_threads) < 1 or dataloader_workers < 0:
+        raise ContractError("runtime thread contract is invalid")
+    if not 0 < dispatch_budget <= memory_high <= memory_max or swap_max != 0:
+        raise ContractError("runtime memory contract is inconsistent")
+    if (
+        allowed_families != ("ae_ridge", "raw_plus_ae_ridge")
+        or gpu_workers != 1 or gpu_device != "cuda:0" or gpu_memory_budget <= 0 or not gpu_lock
+    ):
+        raise ContractError("runtime GPU contract is inconsistent")
+    if (
+        scheduler_backend != "process"
+        or upward_adaptation != "forbidden_after_freeze"
+        or safety_down_throttle != "allowed_and_logged"
+    ):
+        raise ContractError("runtime scheduler adaptation contract is inconsistent")
+    return {
+        "scope_quota_cores": scope_quota_cores, "dispatch_slots": dispatch_slots,
+        "per_model_library_threads": library_threads, "torch_num_threads": torch_num_threads,
+        "torch_num_interop_threads": torch_interop_threads,
+        "torch_dataloader_workers": dataloader_workers,
+        "dispatch_budget_bytes": dispatch_budget, "memory_high_bytes": memory_high,
+        "memory_max_bytes": memory_max, "swap_max_bytes": swap_max,
+        "gpu_allowed_families": allowed_families, "gpu_workers": gpu_workers,
+        "gpu_device": gpu_device, "gpu_memory_budget_bytes": gpu_memory_budget,
+        "gpu_exclusive_lock": gpu_lock, "scheduler_backend": scheduler_backend,
+        "upward_adaptation": upward_adaptation,
+        "safety_down_throttle": safety_down_throttle,
+    }
 
 
 def add_common_stage_arguments(parser: argparse.ArgumentParser) -> None:
@@ -58,10 +137,8 @@ def configure_runtime_compute(
 
     global _THREADPOOL_LIMITER
     runtime = stage_contract.get("runtime_compute")
-    if not isinstance(runtime, Mapping) or not isinstance(runtime.get("cpu"), Mapping):
-        raise ContractError("runtime compute CPU contract is absent")
-    cpu = runtime["cpu"]
-    library_threads = int(cpu["per_model_library_threads"])
+    normalized = resolve_runtime_compute(stage_contract)
+    library_threads = int(normalized["per_model_library_threads"])
     for name in THREAD_ENVIRONMENT_VARIABLES:
         os.environ[name] = str(library_threads)
     from threadpoolctl import threadpool_info, threadpool_limits
@@ -81,19 +158,19 @@ def configure_runtime_compute(
         torch.use_deterministic_algorithms(True)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
-        if torch.get_num_threads() != int(cpu["torch_num_threads"]):
-            torch.set_num_threads(int(cpu["torch_num_threads"]))
-        if torch.get_num_interop_threads() != int(cpu["torch_num_interop_threads"]):
-            torch.set_num_interop_threads(int(cpu["torch_num_interop_threads"]))
+        if torch.get_num_threads() != int(normalized["torch_num_threads"]):
+            torch.set_num_threads(int(normalized["torch_num_threads"]))
+        if torch.get_num_interop_threads() != int(normalized["torch_num_interop_threads"]):
+            torch.set_num_interop_threads(int(normalized["torch_num_interop_threads"]))
         if (
-            torch.get_num_threads() != int(cpu["torch_num_threads"])
-            or torch.get_num_interop_threads() != int(cpu["torch_num_interop_threads"])
+            torch.get_num_threads() != int(normalized["torch_num_threads"])
+            or torch.get_num_interop_threads() != int(normalized["torch_num_interop_threads"])
         ):
             raise ContractError("torch thread contract did not take effect")
         torch_record = {
             "num_threads": torch.get_num_threads(),
             "num_interop_threads": torch.get_num_interop_threads(),
-            "dataloader_workers": int(cpu["torch_dataloader_workers"]),
+            "dataloader_workers": int(normalized["torch_dataloader_workers"]),
             "torch_version": torch.__version__,
             "torch_cuda_version": torch.version.cuda,
             "cuda_available": torch.cuda.is_available(),
@@ -103,6 +180,11 @@ def configure_runtime_compute(
             ),
             "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
         }
+        if stage in {"autoencoder", "final_prediction"}:
+            if not torch.cuda.is_available():
+                raise ContractError("frozen CUDA backend is unavailable")
+            if torch.cuda.get_device_properties(0).total_memory < int(normalized["gpu_memory_budget_bytes"]):
+                raise ContractError("GPU physical memory is below the frozen task budget")
     record = {
         "schema_version": "intraday_ml_runtime_compute_record_v1",
         "stage": stage,
@@ -110,6 +192,8 @@ def configure_runtime_compute(
         "native_thread_pools": pools,
         "torch": torch_record,
         "runtime_compute": runtime,
+        "normalized_runtime_compute": normalized,
+        "consumed_leaf_paths": sorted(RUNTIME_COMPUTE_CONSUMPTION_PATHS),
     }
     atomic_write_json(output_root / "runtime/RUNTIME_COMPUTE.json", record)
     return record

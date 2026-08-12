@@ -1,0 +1,34 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "runtime_progress_3_4",
+  "run_id": "server_runtime_progress_tests_v1",
+  "reviewer": "codex",
+  "revision": "88ec84afe6ed3339dfbcc5166132c3af130f3f34",
+  "input_artifacts": [
+    {
+      "role": "server_tests",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/runtime_progress_3_4/tests.md",
+      "sha256_or_logical_hash": "0ed9da03fd7f14f4f0f3e6503a8af7c205dd039e55ed6a7e4a3c53b97f6856b4"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-m", "pytest", "-q", "seven runtime/progress/regression suites"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/runtime_progress_3_4/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/runtime_progress_3_4/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {"check_id": "real_task_total", "status": "pass", "evidence": "predictive total_units grows exactly once per discovered fit/checkpoint-group task and final completed_units equals total_units"},
+    {"check_id": "active_task_schema", "status": "pass", "evidence": "active units include deterministic task ID, family, fold, candidate, seed, PID, RSS, wall seconds and CPU seconds"},
+    {"check_id": "contract_arguments_consumed", "status": "pass", "evidence": "Development predictive entrypoint explicitly passes numerical_contract and runtime_compute; prior latent TypeError is closed"},
+    {"check_id": "gpu_backend_contract_field", "status": "pass", "evidence": "AEContract no longer freezes cpu and declares runtime injection; stage startup enables deterministic algorithms"},
+    {"check_id": "server_regression", "status": "pass", "evidence": "62 tests passed in the shared server venv"},
+    {"check_id": "research_boundary", "status": "pass", "evidence": "study_id is null; no study, label capability or formal research run"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T16:20:00Z"
+}
