@@ -20,7 +20,7 @@ from .linear_models import (
 )
 from .metrics import daily_rankic
 from .model_adapters import (
-    AutoencoderRepresentationCache,
+    AutoencoderRepresentationCache, PCARepresentationCache,
     PredictiveCandidate, checkpoint_group_key, fit_checkpoint_group,
     fit_predictive_candidate, render_predictive_candidates,
 )
@@ -589,6 +589,7 @@ def _fit_generic(
     *,
     fit_context_id: str,
     ae_representation_cache: AutoencoderRepresentationCache,
+    pca_representation_cache: PCARepresentationCache,
 ):
     x, y, weight, row_dates = dataset.fit_data(dates, candidate.half_life)
     return fit_predictive_candidate(
@@ -596,6 +597,7 @@ def _fit_generic(
         frozen_base_row=_base_row(candidate_table, candidate),
         fit_context_id=fit_context_id,
         ae_representation_cache=ae_representation_cache,
+        pca_representation_cache=pca_representation_cache,
     )
 
 
@@ -608,6 +610,7 @@ def _fit_generic_groups(
     *,
     fit_context_id: str,
     ae_representation_cache: AutoencoderRepresentationCache,
+    pca_representation_cache: PCARepresentationCache,
 ) -> Mapping[str, Any]:
     """Fit aligned checkpoint candidates without restarting the estimator."""
     grouped: dict[tuple[object, ...], list[PredictiveCandidate]] = {}
@@ -622,6 +625,7 @@ def _fit_generic_groups(
             frozen_base_row=_base_row(candidate_table, representative),
             fit_context_id=fit_context_id,
             ae_representation_cache=ae_representation_cache,
+            pca_representation_cache=pca_representation_cache,
         ))
     return output
 
@@ -678,6 +682,7 @@ def _generic_inner_selection(
     *,
     outer_fold_id: str,
     ae_representation_cache: AutoencoderRepresentationCache,
+    pca_representation_cache: PCARepresentationCache,
 ) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     failures: list[dict[str, Any]] = []
@@ -691,6 +696,7 @@ def _generic_inner_selection(
                     dataset, inner["train_dates"], group, candidate_table, MODEL_SEEDS[0],
                     fit_context_id=f"{outer_fold_id}:{inner['fold_id']}",
                     ae_representation_cache=ae_representation_cache,
+                    pca_representation_cache=pca_representation_cache,
                 )
                 for candidate in group:
                     values, _ = _daily_prediction_values(
@@ -728,6 +734,7 @@ def _generic_inner_selection(
                             dataset, inner["train_dates"], group, candidate_table, seed,
                             fit_context_id=f"{outer_fold_id}:{inner['fold_id']}",
                             ae_representation_cache=ae_representation_cache,
+                            pca_representation_cache=pca_representation_cache,
                         )
                         for candidate in group:
                             _, scores = _daily_prediction_values(
@@ -793,6 +800,7 @@ def run_predictive_batch(
     selections: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     ae_representation_cache: AutoencoderRepresentationCache = {}
+    pca_representation_cache: PCARepresentationCache = {}
     for outer in folds["outer_folds"]:
         inner_folds = [item for item in folds["inner_folds"] if item["outer_fold_id"] == outer["fold_id"]]
         selected: dict[str, PredictiveCandidate] = {}
@@ -807,6 +815,7 @@ def run_predictive_batch(
                             dataset, inner["train_dates"], group, candidate_table, MODEL_SEEDS[0],
                             fit_context_id=f"outer_selection:{outer['fold_id']}:{inner['fold_id']}",
                             ae_representation_cache=ae_representation_cache,
+                            pca_representation_cache=pca_representation_cache,
                         )
                         for candidate in group:
                             predictor = fitted[candidate.candidate_id]
@@ -847,6 +856,7 @@ def run_predictive_batch(
                                     dataset, inner["train_dates"], group, candidate_table, seed,
                                     fit_context_id=f"outer_selection:{outer['fold_id']}:{inner['fold_id']}",
                                     ae_representation_cache=ae_representation_cache,
+                                    pca_representation_cache=pca_representation_cache,
                                 )
                                 for candidate in group:
                                     _, score_map = _daily_prediction_values(
@@ -892,6 +902,7 @@ def run_predictive_batch(
                     dataset, outer["train_dates"], candidate, candidate_table, seed,
                     fit_context_id=f"outer_refit:{outer['fold_id']}",
                     ae_representation_cache=ae_representation_cache,
+                    pca_representation_cache=pca_representation_cache,
                 )
                 _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
                 score_maps.append(score_map)
@@ -968,6 +979,7 @@ def run_predictive_batch(
             dataset, full_inner, family_candidates, candidate_table,
             outer_fold_id="full_development_final_config",
             ae_representation_cache=ae_representation_cache,
+            pca_representation_cache=pca_representation_cache,
         )
         failures.extend(exact_failures)
         exact_records.append({

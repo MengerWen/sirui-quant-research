@@ -16,6 +16,7 @@ from .linear_models import (
     fit_sparse_group_lasso, fit_weighted_ridge,
 )
 from .representations import fit_pcr_ridge, fit_weighted_pls
+from .structural import PCAResult
 from .tree_models import (
     fit_adaboost, fit_hist_gbrt_checkpoints, fit_lightgbm, fit_random_forest,
     fit_regression_tree, fit_xgboost, predict_lightgbm, predict_xgboost,
@@ -80,6 +81,8 @@ class AEPredictor:
 
 AutoencoderRepresentationKey = tuple[str, int, int, int]
 AutoencoderRepresentationCache = MutableMapping[AutoencoderRepresentationKey, Any]
+PCARepresentationKey = tuple[str, int]
+PCARepresentationCache = MutableMapping[PCARepresentationKey, PCAResult]
 
 
 def render_predictive_candidates(
@@ -137,6 +140,7 @@ def fit_predictive_candidate(
     frozen_base_row: Mapping[str, Any],
     fit_context_id: str | None = None,
     ae_representation_cache: AutoencoderRepresentationCache | None = None,
+    pca_representation_cache: PCARepresentationCache | None = None,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -167,10 +171,22 @@ def fit_predictive_candidate(
             lambda_max_fraction=float(hp["lambda_max_fraction"]), l1_mix=float(hp["l1_mix"]),
         )
     if family == "pcr_ridge":
-        return fit_pcr_ridge(
+        cache_key: PCARepresentationKey | None = None
+        pca = None
+        if pca_representation_cache is not None:
+            if not fit_context_id:
+                raise ContractError("PCA representation cache requires a nonempty fit context id")
+            cache_key = (fit_context_id, candidate.half_life)
+            pca = pca_representation_cache.get(cache_key)
+        fit = fit_pcr_ridge(
             x, y, sample_weight, dimension=int(hp["dimension"]),
             normalized_lambda=float(hp["normalized_lambda"]),
+            pca=pca,
         )
+        if pca_representation_cache is not None and pca is None:
+            assert cache_key is not None
+            pca_representation_cache[cache_key] = fit.pca
+        return fit
     if family == "weighted_pls":
         return fit_weighted_pls(x, y, sample_weight, dimension=int(hp["dimension"]))
     if family == "regression_tree":
@@ -266,6 +282,7 @@ def fit_checkpoint_group(
     frozen_base_row: Mapping[str, Any],
     fit_context_id: str | None = None,
     ae_representation_cache: AutoencoderRepresentationCache | None = None,
+    pca_representation_cache: PCARepresentationCache | None = None,
 ) -> Mapping[str, Predictor]:
     """Fit one maximum-round model and expose every preregistered checkpoint."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -281,6 +298,7 @@ def fit_checkpoint_group(
             frozen_base_row=frozen_base_row,
             fit_context_id=fit_context_id,
             ae_representation_cache=ae_representation_cache,
+            pca_representation_cache=pca_representation_cache,
         )}
     maximum = int(checkpoints[-1])
     if family == "adaboost":

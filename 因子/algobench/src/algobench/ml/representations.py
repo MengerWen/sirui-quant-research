@@ -25,13 +25,21 @@ class PCRFit:
         return self.ridge.predict(self.pca.transform(x, n_components=self.dimension))
 
 
-def fit_pcr_ridge(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, dimension: int, normalized_lambda: float) -> PCRFit:
+def fit_pcr_ridge(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    dimension: int,
+    normalized_lambda: float,
+    pca: PCAResult | None = None,
+) -> PCRFit:
     if dimension not in PCR_DIMENSIONS:
         raise ContractError(f"PCR dimension must be one of {PCR_DIMENSIONS}")
-    pca = weighted_pca(x, sample_weight)
-    scores = pca.transform(x, n_components=dimension)
+    decomposition = weighted_pca(x, sample_weight) if pca is None else pca
+    scores = decomposition.transform(x, n_components=dimension)
     ridge = fit_weighted_ridge(scores, y, sample_weight, normalized_lambda=normalized_lambda)
-    return PCRFit(pca, ridge, dimension)
+    return PCRFit(decomposition, ridge, dimension)
 
 
 @dataclass(frozen=True)
