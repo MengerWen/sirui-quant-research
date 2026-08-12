@@ -1,0 +1,27 @@
+{
+  "all_prediction_hashes_equal": true,
+  "cache_entries": 16,
+  "candidate_count": 288,
+  "candidate_identity_logical_hash": "50aee65e7f16810f84deb56b1f66fc63f41dea142fbb3c361548145760cbe4cb",
+  "commit": "1a68b7275629c7ce804dbb85db82ec91377d59e2",
+  "deterministic_algorithms": true,
+  "expected_unique_keys": 16,
+  "fit_reduction_factor": 18.0,
+  "host": "dataserver-1",
+  "optimized_ae_fit_calls": 16,
+  "optimized_prediction_map_logical_hash": "6cb0eef410bb2dabd5e3d4d920606a95dd380b0d7e566061be9d9f54800786a5",
+  "optimized_wall_seconds": 0.23707082495093346,
+  "packages": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "xgboost-cpu": "3.4.0"
+  },
+  "python": "3.14.4",
+  "reference_ae_fit_calls": 288,
+  "reference_prediction_map_logical_hash": "6cb0eef410bb2dabd5e3d4d920606a95dd380b0d7e566061be9d9f54800786a5",
+  "reference_wall_seconds": 3.47773511800915,
+  "wall_speedup": 14.669603983235545
+}

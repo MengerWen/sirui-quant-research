@@ -1,0 +1,79 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "compute_reuse_ae_cache_2_3",
+  "run_id": "server_ae_cache_full_table_v1",
+  "reviewer": "codex",
+  "revision": "1a68b7275629c7ce804dbb85db82ec91377d59e2",
+  "input_artifacts": [
+    {
+      "role": "model_adapter_implementation",
+      "path": "因子/algobench/src/algobench/ml/model_adapters.py",
+      "sha256_or_logical_hash": "2bdc4015a6db69411a9ddac43ba67ac498cb0fddac89faa1760c450393834c93"
+    },
+    {
+      "role": "fold_context_integration",
+      "path": "因子/algobench/src/algobench/ml/development.py",
+      "sha256_or_logical_hash": "c846b8018d5c930693fe864dcef1de79221a7f58e63d09dfccb597ef1d54aa03"
+    },
+    {
+      "role": "exact_equivalence_tests",
+      "path": "因子/algobench/tests/test_intraday_ml_ae_representation_cache.py",
+      "sha256_or_logical_hash": "e447d7141e7a1611c860f4a0c5748a7edfe12616ebcefbb8de64e997b1194c01"
+    },
+    {
+      "role": "server_full_candidate_measurement",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/ae_cache_2_3/PERFORMANCE.json",
+      "sha256_or_logical_hash": "20878bf7005123b49b195d97707050efaf837ab1593165bef5c6582c3b37b0cd"
+    },
+    {
+      "role": "server_test_evidence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/ae_cache_2_3/tests.md",
+      "sha256_or_logical_hash": "245879d67ec45bb71a336fd11ed6a275c9696447dddc8232073f38d01ee54d11"
+    }
+  ],
+  "commands": [
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-m", "pytest", "-q", "因子/algobench/tests/test_intraday_ml_ae_representation_cache.py", "因子/algobench/tests/test_intraday_ml_ae_compute_reuse.py", "因子/algobench/tests/test_intraday_ml_development_runner.py", "因子/algobench/tests/test_intraday_ml_final_pipeline.py", "因子/algobench/tests/test_intraday_ml_protocol_core.py"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_cache_2_3/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_cache_2_3/tests.md"
+    },
+    {
+      "argv": ["/home/wenjie/hdd-store/.venvs/sirui/bin/python", "-", "ae_cache_full_frozen_table_v1"],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_cache_2_3/PERFORMANCE.json",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/ae_cache_2_3/tests.md"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "cache_key_contract",
+      "status": "pass",
+      "evidence": "key is exactly fit context, half-life, latent dimension, and seed; changing any component creates a distinct entry"
+    },
+    {
+      "check_id": "full_table_training_deduplication",
+      "status": "pass",
+      "evidence": "all 288 frozen AE groups require exactly 16 AE fits per inner context, an exact 18x reduction and 336 fits across 21 contexts"
+    },
+    {
+      "check_id": "candidate_and_prediction_hash_exact",
+      "status": "pass",
+      "evidence": "candidate identity hash is unchanged and all 288 cached prediction hashes match independent-fit predictions; map hash 6cb0eef410bb2dabd5e3d4d920606a95dd380b0d7e566061be9d9f54800786a5"
+    },
+    {
+      "check_id": "memory_safe_cache_value",
+      "status": "pass",
+      "evidence": "cache retains only trained autoencoder modules; row-sized latent arrays are recomputed and released per ridge candidate"
+    },
+    {
+      "check_id": "environment_and_research_boundary",
+      "status": "pass",
+      "evidence": "tests and measurement ran on dataserver-1 shared SIRUI_VENV with deterministic algorithms; no study or formal research run was created"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T11:32:21Z"
+}
