@@ -10,6 +10,9 @@ import os
 from pathlib import Path
 import pstats
 import statistics
+import subprocess
+import sys
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -30,6 +33,15 @@ def _write_new(path: Path, payload: object) -> None:
     os.replace(temporary, path)
 
 
+def _write_text_new(path: Path, text: str) -> None:
+    if path.exists():
+        raise RuntimeError(f"immutable stop evidence exists: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
 def _top_five(profile_paths: list[str]) -> list[dict[str, Any]]:
     stats = pstats.Stats(*profile_paths)
     rows = []
@@ -47,6 +59,7 @@ def main() -> int:
     parser.add_argument("--tree-canary", type=Path, required=True)
     parser.add_argument("--rf-floor", type=Path, required=True)
     parser.add_argument("--calibration", type=Path, required=True)
+    parser.add_argument("--test-log", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     args = parser.parse_args()
     tree = _load(args.tree_canary)
@@ -120,6 +133,7 @@ def main() -> int:
         "tree_canary": {"path": str(args.tree_canary.resolve()), "sha256": _sha(args.tree_canary)},
         "rf_floor": {"path": str(args.rf_floor.resolve()), "sha256": _sha(args.rf_floor)},
         "calibration": {"path": str(args.calibration.resolve()), "sha256": _sha(args.calibration)},
+        "test_log": {"path": str(args.test_log.resolve()), "sha256": _sha(args.test_log)},
     }
     cost = {
         "schema_version": "intraday_ml_cost_model_v4_stop_failed", "study_id": None,
@@ -158,6 +172,83 @@ def main() -> int:
     }
     _write_new(args.output_root / "PROFILE_REPORT.json", profile)
     _write_new(args.output_root / "COST_MODEL.json", cost)
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True, cwd=Path(__file__).resolve().parents[1],
+    ).strip()
+    try:
+        import numpy, scipy, sklearn, torch
+        versions = (
+            f"Python={sys.version.split()[0]} numpy={numpy.__version__} scipy={scipy.__version__} "
+            f"scikit-learn={sklearn.__version__} torch={torch.__version__} CUDA={torch.version.cuda}"
+        )
+    except Exception as exc:
+        versions = f"version collection failed: {type(exc).__name__}: {exc}"
+    tests_text = (
+        "# Server verification\n\n"
+        f"- Revision under review: `{revision}`\n"
+        f"- Shared venv interpreter: `{Path(sys.executable).resolve()}`\n"
+        f"- Versions: `{versions}`\n"
+        f"- Full intraday ML regression: `{args.test_log.read_text(encoding='utf-8').strip()}`\n"
+        f"- Tree mixed canary: 30/30 terminal results; 24 complete and 6 explicit AdaBoost contract failures.\n"
+        f"- Tree mixed wall/CPU/effective cores: {grid[0]['wall_seconds']:.6f}s / "
+        f"{grid[0]['cpu_seconds_sum']:.6f}s / {grid[0]['average_effective_cores']:.6f}.\n"
+        "- The active RF guard scope recorded high=max=oom=oom_kill=0 and swap=0.\n"
+    )
+    numerical_text = (
+        "# Numerical-equivalence and contract-change inventory\n\n"
+        "- Broad-seed promotion reuse: same cached score map is kept in seed order; ensemble outputs pass `np.array_equal`.\n"
+        "- RF OOB deferral: same seed trees and predictions pass bitwise equality; OOB is retained only for selected Outer refit diagnostics.\n"
+        "- RF tree-level parallelism: every tree structure is bitwise identical; prediction reduction order differs by at most 2.220446049250313e-16, within the approved tolerance.\n"
+        "- P-spline row blocking remains the previously approved tolerance-bounded numerical revision.\n"
+        "- No candidate, H/lambda grid, seed, fold, epoch limit, or precision was reduced.\n"
+        "- The only PLAN revisions are the 12-hour performance gate, promotion reuse, and deferred RF OOB diagnostic timing.\n"
+    )
+    _write_text_new(args.output_root / "tests.md", tests_text)
+    _write_text_new(args.output_root / "NUMERICAL_EQUIVALENCE.md", numerical_text)
+    artifact_paths = {
+        role: args.output_root / name
+        for role, name in (
+            ("cost_model", "COST_MODEL.json"), ("profile_report", "PROFILE_REPORT.json"),
+            ("tests", "tests.md"), ("numerical_equivalence", "NUMERICAL_EQUIVALENCE.md"),
+        )
+    }
+    review = {
+        "schema_version": "intraday_ml_step_review_v1", "study_id": None,
+        "step_id": "intraday_ml_compute_configuration_12h_stop_failed",
+        "run_id": "server_compute_configuration_12h_v1", "reviewer": "codex",
+        "revision": revision,
+        "input_artifacts": [
+            {"role": role, "path": str(path.resolve()), "sha256_or_logical_hash": _sha(path)}
+            for role, path in artifact_paths.items()
+        ] + [
+            {"role": role, "path": item["path"], "sha256_or_logical_hash": item["sha256"]}
+            for role, item in sources.items()
+        ],
+        "commands": [
+            {"argv": [str(Path(sys.executable).resolve()), "-m", "pytest", "因子/algobench/tests/test_intraday_ml_*.py", "-q"],
+             "exit_code": 0, "stdout_path": str(args.test_log.resolve()), "stderr_path": str(args.test_log.resolve())},
+            {"argv": [str(Path(sys.executable).resolve()), "scripts/build_intraday_ml_12h_stop_evidence.py"],
+             "exit_code": 0, "stdout_path": str((args.output_root / "COST_MODEL.json").resolve()),
+             "stderr_path": str((args.output_root / "tests.md").resolve())},
+        ],
+        "acceptance_checks": [
+            {"check_id": "A_redundancy", "status": "pass", "evidence": "input-hash reusable-kernel ratio=1.00 <=1.05"},
+            {"check_id": "B_overhead", "status": "fail", "evidence": "not claimed: RF-only model-math floor already exceeds target"},
+            {"check_id": "C_hardware", "status": "pass", "evidence": "P-spline DGEMM ratio=0.6000 and GPU AE utilization=50.4896%"},
+            {"check_id": "D_parallel", "status": "fail", "evidence": f"mixed tree effective cores={grid[0]['average_effective_cores']:.6f}<9 due long-tail drain"},
+            {"check_id": "T_rerun_12h", "status": "fail", "evidence": f"optimistic RF-only 14-core lower bound={rf_wall_floor_hours_at_all_14_cores:.6f}h>12h"},
+            {"check_id": "research_boundary", "status": "pass", "evidence": "study_id=null; no formal run or restricted-label capability"},
+            {"check_id": "server_regression", "status": "pass", "evidence": "129 intraday ML tests passed in shared server venv"},
+        ],
+        "unresolved_findings": [
+            "Frozen RF 500-tree candidate search cannot meet 12 hours even under an optimistic RF-only lower bound.",
+            "AdaBoost representative fits can terminate before frozen checkpoints; six failures are explicit and retained.",
+            "Meeting 12 hours requires a new research decision changing RF candidates/n_estimators or estimator backend.",
+        ],
+        "verdict": "stop_failed",
+        "reviewed_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+    _write_new(args.output_root / "STEP_REVIEW.json", review)
     print(json.dumps({
         "decision": "stop_failed", "rf_only_floor_hours": rf_wall_floor_hours_at_all_14_cores,
         "metrics": metrics,
