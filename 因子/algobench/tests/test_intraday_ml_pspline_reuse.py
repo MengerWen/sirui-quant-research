@@ -10,7 +10,8 @@ from sklearn.preprocessing import SplineTransformer
 from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
 from algobench.ml.development import _pspline_gram_row_block_size
 from algobench.ml.gam import (
-    PSplineFit, build_pspline_design, fit_pspline_gam, second_difference_penalty,
+    PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER, PSplineFit, build_pspline_design,
+    fit_pspline_gam, second_difference_penalty,
 )
 from algobench.ml.model_adapters import PredictiveCandidate
 
@@ -58,11 +59,13 @@ def _old_fit_pspline_gam(
     gram = design.T @ (weight[:, None] * design)
     system = gram + weight.sum() * penalty
     rhs = design.T @ (weight * (target - y_mean))
-    coefficient = np.linalg.solve(
-        system + 1e-12 * np.eye(system.shape[0]), rhs,
-    )
+    diagonal_scale = float(np.trace(system) / system.shape[0])
+    stabilized_system = system + (
+        PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER * diagonal_scale
+    ) * np.eye(system.shape[0])
+    coefficient = np.linalg.solve(stabilized_system, rhs)
     edf = float(np.trace(np.linalg.solve(
-        system + 1e-12 * np.eye(system.shape[0]), gram,
+        stabilized_system, gram,
     )))
     split = np.cumsum([block.shape[1] for block in blocks])[:-1]
     return PSplineFit(

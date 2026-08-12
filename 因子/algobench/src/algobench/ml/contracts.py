@@ -227,12 +227,14 @@ def _validate_numerical(doc: Mapping[str, Any]) -> None:
         raise ContractError("quantile method must be linear")
     pspline = _mapping(numerical, "pspline_chunked_gram")
     if set(pspline) != {
-        "activation", "row_block_size", "prediction_compare",
+        "activation", "row_block_size", "linear_system_relative_jitter", "prediction_compare",
         "coefficient_compare", "edf_compare",
     }:
         raise ContractError("P-spline chunked Gram contract fields differ")
     if pspline.get("activation") != "required" or pspline.get("row_block_size") != 50000:
         raise ContractError("P-spline chunked Gram activation/block size differs")
+    if pspline.get("linear_system_relative_jitter") != 1.0e-10:
+        raise ContractError("P-spline relative linear-system jitter differs")
     expected = {
         "prediction_compare": {"atol": 1.0e-10, "rtol": 1.0e-8},
         "coefficient_compare": {"atol": 1.0e-8, "rtol": 1.0e-7},

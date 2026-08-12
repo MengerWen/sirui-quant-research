@@ -10,6 +10,9 @@ from sklearn.preprocessing import SplineTransformer
 from .contracts import ContractError
 
 
+PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER = 1.0e-10
+
+
 @dataclass(frozen=True)
 class PSplineFit:
     transformers: tuple[SplineTransformer, ...]
@@ -187,8 +190,14 @@ def fit_pspline_gam(
             row_block_size=gram_row_block_size,
         )
     system = gram + weight.sum() * penalty
-    coefficient = np.linalg.solve(system + 1e-12 * np.eye(system.shape[0]), rhs)
-    edf = float(np.trace(np.linalg.solve(system + 1e-12 * np.eye(system.shape[0]), gram)))
+    diagonal_scale = float(np.trace(system) / system.shape[0])
+    if not np.isfinite(diagonal_scale) or diagonal_scale <= 0.0:
+        raise ContractError("P-spline linear system has invalid diagonal scale")
+    stabilized_system = system + (
+        PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER * diagonal_scale
+    ) * np.eye(system.shape[0])
+    coefficient = np.linalg.solve(stabilized_system, rhs)
+    edf = float(np.trace(np.linalg.solve(stabilized_system, gram)))
     split = np.cumsum(design_value.block_widths)[:-1]
     return PSplineFit(
         design_value.transformers, basis_means,
