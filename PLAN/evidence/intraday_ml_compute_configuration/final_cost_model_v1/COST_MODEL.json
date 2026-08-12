@@ -1,0 +1,72 @@
+{
+  "formal_research_run_started": false,
+  "full_development_projection": {
+    "T_rerun_hours": 22.281530061811136,
+    "T_rerun_seconds": 80213.50822252009,
+    "T_star_hours": 24.0,
+    "ae_unique_trainings": 336,
+    "ae_wall_seconds": 7471.2197492569685,
+    "algebra_sparse_wall_seconds": 87.63541073910892,
+    "measured_overhead_margin_fraction": 0.05,
+    "overhead_margin_seconds": 3819.6908677390525,
+    "pspline_designs": 63,
+    "pspline_fits": 1008,
+    "pspline_wall_seconds": 15375.622732604628,
+    "ridge_head_wall_seconds": 3.2448313906788826,
+    "tree_group_executions": 6216,
+    "tree_wall_seconds": 53456.09463078966
+  },
+  "measurement_host": "dataserver-1",
+  "metrics": {
+    "A": {
+      "status": "pass",
+      "threshold": 1.05,
+      "value": 1.0
+    },
+    "B": {
+      "single_max": 0.03925834495129337,
+      "single_threshold": 0.05,
+      "status": "pass",
+      "threshold": 0.15,
+      "value": 0.05
+    },
+    "C": {
+      "ae_gpu_utilization_percent": 50.489583333333336,
+      "ae_threshold_percent": 50.0,
+      "pspline_dgemm_ratio": 0.6000228600712446,
+      "status": "pass",
+      "threshold": 0.4
+    },
+    "D": {
+      "average_effective_cores": 9.752558161988526,
+      "core_threshold": 9.0,
+      "speedup_12_vs_1": 9.140838281895618,
+      "speedup_threshold": 8.0,
+      "status": "pass"
+    }
+  },
+  "restricted_label_roles_opened": [],
+  "schema_version": "intraday_ml_cost_model_v3",
+  "source_artifacts": {
+    "baseline_cost": {
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/cost_baseline_1/COST_MODEL.json",
+      "sha256": "4a7034b48e6361190c150f5764ecfb45ec8ef8d0e35e9247bae41368e0a93f43"
+    },
+    "calibration": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/resource_freeze_v1/RESOURCE_CALIBRATION.json",
+      "sha256": "974764435f3ef6a29c6a103a39c26e0b9a9dffaa5d8d2d6886bbf4da7dbc6ad0"
+    },
+    "pspline_full": {
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/pspline_chunk_2_5_3/FULL_800K.json",
+      "sha256": "4719c7cba9f794e59eaaba37e8ae5a0d500c460ac10896f5a10a0e9b322472a7"
+    }
+  },
+  "stopping_decision": "stop_optimization_and_freeze",
+  "study_id": null,
+  "unit_costs": {
+    "ae_gpu_seconds": 22.235773063264787,
+    "conservative_cpu_tree_seconds": 103.19709388183333,
+    "pspline_design_seconds": 19.162587335794935,
+    "pspline_fit_seconds": 29.309526253029933
+  }
+}

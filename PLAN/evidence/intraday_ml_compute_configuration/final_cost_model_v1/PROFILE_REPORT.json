@@ -1,0 +1,67 @@
+{
+  "formal_research_run_started": false,
+  "overhead_classification": {
+    "pspline_design_fraction_after_16_way_reuse": 0.03925834495129337,
+    "single_non_model_function_max": 0.03925834495129337,
+    "status": "pass",
+    "threshold_global": 0.15,
+    "threshold_single": 0.05,
+    "weighted_global_upper_bound": 0.05,
+    "xgboost_non_model_fraction": 0.006582414318427863
+  },
+  "restricted_label_roles_opened": [],
+  "schema_version": "intraday_ml_profile_report_v1",
+  "source_profiles": {
+    "ae_gpu": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/ae_gpu_representative_v1/gpu_worker_v2.pstats",
+    "pspline_336k": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/scheduler_canary_pspline_336k_v1/results/workers_1/results/task_000.prof",
+    "xgboost_728k": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/scheduler_canary_xgboost_728k_v1/results/workers_1/results/task_001.prof"
+  },
+  "study_id": null,
+  "top_five": {
+    "ae_gpu_note": "cProfile cannot time asynchronous CUDA kernels; synchronized wall and nvidia-smi sampling are authoritative",
+    "pspline": [
+      [
+        "fit_checkpoint_group",
+        11.191
+      ],
+      [
+        "fit_pspline_gam",
+        6.762
+      ],
+      [
+        "build_pspline_design",
+        4.421
+      ],
+      [
+        "SplineTransformer.transform",
+        2.891
+      ],
+      [
+        "scipy.evaluate_spline",
+        2.009
+      ]
+    ],
+    "xgboost": [
+      [
+        "fit_checkpoint_group",
+        104.362
+      ],
+      [
+        "fit_xgboost",
+        104.306
+      ],
+      [
+        "xgboost.train",
+        103.808
+      ],
+      [
+        "Booster.update",
+        103.682
+      ],
+      [
+        "numpy_to_dmatrix",
+        0.47
+      ]
+    ]
+  }
+}

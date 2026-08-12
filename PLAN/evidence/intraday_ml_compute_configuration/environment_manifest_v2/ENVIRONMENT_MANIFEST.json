@@ -1,0 +1,3039 @@
+{
+  "cgroup": {
+    "ancestor_chain": [
+      {
+        "cpu_max": "max 100000",
+        "memory_high": "max",
+        "memory_max": "max",
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice/session-103942.scope"
+      },
+      {
+        "cpu_max": "1600000 100000",
+        "memory_high": "128849018880",
+        "memory_max": "137438953472",
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice"
+      },
+      {
+        "cpu_max": "max 100000",
+        "memory_high": "max",
+        "memory_max": "max",
+        "path": "/sys/fs/cgroup/user.slice"
+      },
+      {
+        "path": "/sys/fs/cgroup"
+      }
+    ],
+    "effective_cpu_count": 16,
+    "effective_memory_high_bytes": 128849018880,
+    "effective_memory_max_bytes": 137438953472,
+    "relative_path": "/user.slice/user-1005.slice/session-103942.scope"
+  },
+  "cpu": {
+    "effective_cpu_count": 16,
+    "proc_cpuinfo_model": "AMD EPYC 9335 32-Core Processor",
+    "processor": ""
+  },
+  "cuda_transitive_distributions": [
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_bindings-13.3.1.dist-info/METADATA",
+          "sha256": "0bfcbe77dade61b1cba9f201c0465f2353f5b50adf4e4f554bca35a35033166f",
+          "size": 2498
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_bindings-13.3.1.dist-info/RECORD",
+          "sha256": "638afbe27074dff620f8af6a4a9cc4b98d43eb75e5eb7aeb0370a5a31e2fa6b3",
+          "size": 9300
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_bindings-13.3.1.dist-info/WHEEL",
+          "sha256": "95890762e2004f018a76c0c6eadb755f7aba0daec001c6f5653128ef4ab51f29",
+          "size": 152
+        }
+      },
+      "name": "cuda-bindings",
+      "normalized_name": "cuda-bindings",
+      "version": "13.3.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_pathfinder-1.6.0.dist-info/METADATA",
+          "sha256": "0b224d8df48997cd2d336dbf9debc7a7afa000cc242e1555c5c90ac654cccb7f",
+          "size": 1906
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_pathfinder-1.6.0.dist-info/RECORD",
+          "sha256": "c85bfd1226261ba6af05cf2f2a59aeb296e37ec79c4a5be5c4847ee66db7a0d1",
+          "size": 4002
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_pathfinder-1.6.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "cuda-pathfinder",
+      "normalized_name": "cuda-pathfinder",
+      "version": "1.6.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_toolkit-13.0.3.0.dist-info/METADATA",
+          "sha256": "3e28bf0013ae8db8cf863ae392897248f4a1ff6c946fe966547fd4b6c44c0057",
+          "size": 17687
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_toolkit-13.0.3.0.dist-info/RECORD",
+          "sha256": "6aedbcc0e92f9c8fbc3b4c49d4d093ff25f3afe55c04b1131934e3552fcc852a",
+          "size": 422
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_toolkit-13.0.3.0.dist-info/WHEEL",
+          "sha256": "7b6d882158f10f2b74940062e16a64b45206b263bf79b4835cb9cf51b3cad04d",
+          "size": 105
+        }
+      },
+      "name": "cuda-toolkit",
+      "normalized_name": "cuda-toolkit",
+      "version": "13.0.3.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cublas-13.1.1.3.dist-info/METADATA",
+          "sha256": "775b12e0b38858a03e93019f6a18104b10fce80f64f969fe9bb7ed6153ab2804",
+          "size": 1819
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cublas-13.1.1.3.dist-info/RECORD",
+          "sha256": "8fb8fffbf0fd793322e430dcab71c2e102dbf040729fc5963a1f2c66727ceb63",
+          "size": 1443
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cublas-13.1.1.3.dist-info/WHEEL",
+          "sha256": "2b2769309025a22a45d918850122b19142e957ad6e9957e81a70367b7613f522",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cublas",
+      "normalized_name": "nvidia-cublas",
+      "version": "13.1.1.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_cupti-13.0.85.dist-info/METADATA",
+          "sha256": "ae42b56aa16feaa9994af204b6c82ac546fed7d67cf584cc10d1f2b7119b5eac",
+          "size": 1749
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_cupti-13.0.85.dist-info/RECORD",
+          "sha256": "b3cdeb9a61552fed4bc24af8b022059ed48d9b04acd78f075c62337f3b396e01",
+          "size": 4728
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_cupti-13.0.85.dist-info/WHEEL",
+          "sha256": "4ed88bc7cfdbcb2ffbedcb919c05d89ca005c9c21202a5a5c5682ee7008f066d",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cuda-cupti",
+      "normalized_name": "nvidia-cuda-cupti",
+      "version": "13.0.85"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_nvrtc-13.0.88.dist-info/METADATA",
+          "sha256": "27505676fa8577b448021d935306228d06c6236b2bf5247c148425e5130ad4c8",
+          "size": 1703
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_nvrtc-13.0.88.dist-info/RECORD",
+          "sha256": "d2fa7b89e3681cffdca31f9902d018e980590f759cc315b29ddcd0f9a086efa8",
+          "size": 1137
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_nvrtc-13.0.88.dist-info/WHEEL",
+          "sha256": "361d84bf9908f802444606f434579ed73ac2882841aaaee8174e52fa9ec62ea9",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cuda-nvrtc",
+      "normalized_name": "nvidia-cuda-nvrtc",
+      "version": "13.0.88"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_runtime-13.0.96.dist-info/METADATA",
+          "sha256": "30699e3ca76f6f41f5252e7a0fce2c2d303c465b86c1b022e03a2799bd15098b",
+          "size": 1693
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_runtime-13.0.96.dist-info/RECORD",
+          "sha256": "954adee49384fa63bfda8cb4bcfa810e2576613198a259b7b9074ff10f1d5b0a",
+          "size": 9899
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_runtime-13.0.96.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cuda-runtime",
+      "normalized_name": "nvidia-cuda-runtime",
+      "version": "13.0.96"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cudnn_cu13-9.20.0.48.dist-info/METADATA",
+          "sha256": "905598a1f0fa9ec98b73133b7340bb60fb3666262eaaaf87f8fb8e3461261d38",
+          "size": 1852
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cudnn_cu13-9.20.0.48.dist-info/RECORD",
+          "sha256": "5ac0e57f917114b5f445856021a5becf875eab9fd368751d967fa6d5f25e99d0",
+          "size": 2758
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cudnn_cu13-9.20.0.48.dist-info/WHEEL",
+          "sha256": "6a987f09159dc0e730856d5b8b9b12a3018119de2cf30410f17fc76b646aa9b8",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cudnn-cu13",
+      "normalized_name": "nvidia-cudnn-cu13",
+      "version": "9.20.0.48"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufft-12.0.0.61.dist-info/METADATA",
+          "sha256": "f519e642db9f4983f5e24d131a52972210b3222800a07e099d40926d18d183d8",
+          "size": 1755
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufft-12.0.0.61.dist-info/RECORD",
+          "sha256": "b139fb320750b965deb0d94d6c6c3da127a7db4274ba031b4df85af5fe8e52f8",
+          "size": 1165
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufft-12.0.0.61.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cufft",
+      "normalized_name": "nvidia-cufft",
+      "version": "12.0.0.61"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufile-1.15.1.6.dist-info/METADATA",
+          "sha256": "35ef649dd5370d74512351b45aa9ddc81715ae8c806326c2c5ec61d80dc97aca",
+          "size": 1692
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufile-1.15.1.6.dist-info/RECORD",
+          "sha256": "4244829a1a2aecb622fd3a51d081162474bc91aea65d5acc966de282165b7b65",
+          "size": 906
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufile-1.15.1.6.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cufile",
+      "normalized_name": "nvidia-cufile",
+      "version": "1.15.1.6"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_curand-10.4.0.35.dist-info/METADATA",
+          "sha256": "0a7d6e8b87aa972f3f2bc454f12fee898e8ef5d1a09d92b418acd38e8582076d",
+          "size": 1703
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_curand-10.4.0.35.dist-info/RECORD",
+          "sha256": "3b055bec6723746d2ab8cfdd0bb52c8fb97542fc5dec2ff7530be01e0d5446f9",
+          "size": 2359
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_curand-10.4.0.35.dist-info/WHEEL",
+          "sha256": "a50918704ff33bc3b721413e3d7189daa8f4dbff5a2def80aaa3cf077367d578",
+          "size": 109
+        }
+      },
+      "name": "nvidia-curand",
+      "normalized_name": "nvidia-curand",
+      "version": "10.4.0.35"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusolver-12.0.4.66.dist-info/METADATA",
+          "sha256": "88d296b4407f82253bf358667db12776dcb521170c7ff5b8eff38eb272ff729f",
+          "size": 1830
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusolver-12.0.4.66.dist-info/RECORD",
+          "sha256": "1b580be9eec17eab2d892c1e09def3b70b78437838267ce531582ddd17ae5c8f",
+          "size": 1412
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusolver-12.0.4.66.dist-info/WHEEL",
+          "sha256": "a50918704ff33bc3b721413e3d7189daa8f4dbff5a2def80aaa3cf077367d578",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cusolver",
+      "normalized_name": "nvidia-cusolver",
+      "version": "12.0.4.66"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparse-12.6.3.3.dist-info/METADATA",
+          "sha256": "d7b8582e9cf38072a8bb9960822e89f41a64bc7f68995eec783304c828e9734e",
+          "size": 1763
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparse-12.6.3.3.dist-info/RECORD",
+          "sha256": "1724b697aef30bc09867aac4a37ba5804f1d0a3689c219e90791227add7d6eaa",
+          "size": 925
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparse-12.6.3.3.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cusparse",
+      "normalized_name": "nvidia-cusparse",
+      "version": "12.6.3.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparselt_cu13-0.8.1.dist-info/METADATA",
+          "sha256": "353669bafb80cbf22f1324121ac05049d36a6b0fb44b1fed3fab00b513231171",
+          "size": 12677
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparselt_cu13-0.8.1.dist-info/RECORD",
+          "sha256": "480e3b603f50baf809cc15509bd6e13283e6bd78836f43342c76a94da82aecf4",
+          "size": 849
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparselt_cu13-0.8.1.dist-info/WHEEL",
+          "sha256": "2972db69946c890d44dbb81ab379176f4417c6c8c69aa82debebadb7b1b94dd6",
+          "size": 108
+        }
+      },
+      "name": "nvidia-cusparselt-cu13",
+      "normalized_name": "nvidia-cusparselt-cu13",
+      "version": "0.8.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nccl_cu13-2.29.7.dist-info/METADATA",
+          "sha256": "1a0f592f961f6e5b260131f57c59f23c05bec4e78279ab64a585e483894aacb4",
+          "size": 2097
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nccl_cu13-2.29.7.dist-info/RECORD",
+          "sha256": "6e811d6b84d300ad2fa42f59f607602a138e45d2b67b7d3b4b77ccbb1600a95d",
+          "size": 6510
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nccl_cu13-2.29.7.dist-info/WHEEL",
+          "sha256": "edc26fce5151270bf1fc321de772d0776b8a2dc473538e9a036a148585e2299d",
+          "size": 109
+        }
+      },
+      "name": "nvidia-nccl-cu13",
+      "normalized_name": "nvidia-nccl-cu13",
+      "version": "2.29.7"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvjitlink-13.3.33.dist-info/METADATA",
+          "sha256": "908bff94497d21be5d218bf2905aec3f0751242e1e4cc9af07d0380bda91e6d0",
+          "size": 1775
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvjitlink-13.3.33.dist-info/RECORD",
+          "sha256": "d4724aceb9875d72f38a5de56c5ae6d2ab767fccba0c8c9530f8ae1622929824",
+          "size": 835
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvjitlink-13.3.33.dist-info/WHEEL",
+          "sha256": "8e3c40c8663a1cde69e603b05c6af1308fb0ec678d905e14683bf5802c3d6f1c",
+          "size": 144
+        }
+      },
+      "name": "nvidia-nvjitlink",
+      "normalized_name": "nvidia-nvjitlink",
+      "version": "13.3.33"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvshmem_cu13-3.4.5.dist-info/METADATA",
+          "sha256": "825ae32b105cfd50f7b375b9132e551f24dc32896c67c425349f6565d3b3fe46",
+          "size": 2094
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvshmem_cu13-3.4.5.dist-info/RECORD",
+          "sha256": "705796134389c62bd3ae5751752144d7e6d6b16fe44e23bdcc2ee5559cedf489",
+          "size": 7207
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvshmem_cu13-3.4.5.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-nvshmem-cu13",
+      "normalized_name": "nvidia-nvshmem-cu13",
+      "version": "3.4.5"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvtx-13.0.85.dist-info/METADATA",
+          "sha256": "4777c4d7b040cdead515e13febe9da861052e4690bdfc2c67664b13aaf605be5",
+          "size": 1837
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvtx-13.0.85.dist-info/RECORD",
+          "sha256": "f65e2623206c80596fdf93cd491924a325ae6e29a769d45fe8162176bf2d6039",
+          "size": 4496
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvtx-13.0.85.dist-info/WHEEL",
+          "sha256": "46295f05100265030d8f1b4822670c63a94c2c8eadbac4dc5e423e43a5326dae",
+          "size": 140
+        }
+      },
+      "name": "nvidia-nvtx",
+      "normalized_name": "nvidia-nvtx",
+      "version": "13.0.85"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/triton-3.7.1.dist-info/METADATA",
+          "sha256": "c0067ae183ac3e221330fc16dd9539a4bc7f2e56a34245cca63335e9da14a8ce",
+          "size": 1663
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/triton-3.7.1.dist-info/RECORD",
+          "sha256": "e40cadc247c8620b06e7210fb9ca602cafe23d71173a30106be07c59a05a1722",
+          "size": 37216
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/triton-3.7.1.dist-info/WHEEL",
+          "sha256": "3c538aed656af66535988c6b04428e72d5aa5ad2b41a3bd0a7e8bbf28e83abc8",
+          "size": 152
+        }
+      },
+      "name": "triton",
+      "normalized_name": "triton",
+      "version": "3.7.1"
+    }
+  ],
+  "distributions": [
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/algobench-0.1.0.dist-info/METADATA",
+          "sha256": "d4576bd5864c795a8d76fd242c4371290a6cdbb4f7c09e75e754a5ae6b9ec0d4",
+          "size": 861
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/algobench-0.1.0.dist-info/RECORD",
+          "sha256": "4de38d7b7df61785afa5c0fda7230d941c1886ea465d10f18c7474d0f545cb28",
+          "size": 855
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/algobench-0.1.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "algobench",
+      "normalized_name": "algobench",
+      "version": "0.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/asttokens-3.0.2.dist-info/METADATA",
+          "sha256": "8b3567b29654e6e9a60ab50fde2c317899152790acadaab7868a708bf931c3d3",
+          "size": 5713
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/asttokens-3.0.2.dist-info/RECORD",
+          "sha256": "7f0b4dabfd410366c48fb66b1af7671f17ab499310c80c3103855a7893694314",
+          "size": 1409
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/asttokens-3.0.2.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "asttokens",
+      "normalized_name": "asttokens",
+      "version": "3.0.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/attrs-26.1.0.dist-info/METADATA",
+          "sha256": "4cd40e690f23bf37cbcad34efd6758e062df1df07c86833f7e3ce95bf1fa38cc",
+          "size": 8754
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/attrs-26.1.0.dist-info/RECORD",
+          "sha256": "6b0b326d4b4ee0fac27909ac7cbb066fc4bdf8e93d87031e27e770db059e5a04",
+          "size": 2742
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/attrs-26.1.0.dist-info/WHEEL",
+          "sha256": "41c708c5adba6e097513ab8ccb9f1d7865a2fb469e22491a9e01dcc64da459fc",
+          "size": 87
+        }
+      },
+      "name": "attrs",
+      "normalized_name": "attrs",
+      "version": "26.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/brotli-1.2.0.dist-info/METADATA",
+          "sha256": "f9d12d5184b5090b146b2e5f0d62931521b2b1435ea466433a239bb7c41fc962",
+          "size": 6116
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/brotli-1.2.0.dist-info/RECORD",
+          "sha256": "c6c66c577a751bca6c5ea42a6657c835f0727583d9bb5752472b1f0ac74fc954",
+          "size": 728
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/brotli-1.2.0.dist-info/WHEEL",
+          "sha256": "f3d33fcf8594e0d76cad413f7f270ea996fd2011f8bb58c13963d83b33ae52c5",
+          "size": 151
+        }
+      },
+      "name": "brotli",
+      "normalized_name": "brotli",
+      "version": "1.2.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cloudpickle-3.1.2.dist-info/METADATA",
+          "sha256": "3d0263bfe9ee4f23b244bdcaff73acbe7a1957ebf82743b6ae42693adc48d721",
+          "size": 7079
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cloudpickle-3.1.2.dist-info/RECORD",
+          "sha256": "a24820e3d3ea3f0fb210f58b84abb5450a94cc649e573a9a0a69354afc6fa1de",
+          "size": 751
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cloudpickle-3.1.2.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "cloudpickle",
+      "normalized_name": "cloudpickle",
+      "version": "3.1.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/clusterlob-0.1.0.dist-info/METADATA",
+          "sha256": "2b6397f0fa1993aa0fc642b59d65d316ed2d864f2ec9277ad599a7ac9d1886f6",
+          "size": 426
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/clusterlob-0.1.0.dist-info/RECORD",
+          "sha256": "67d8fff3b75c494d007a9850df44eaa239586094fc53c9c9bcf8119744b04b37",
+          "size": 1042
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/clusterlob-0.1.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "clusterlob",
+      "normalized_name": "clusterlob",
+      "version": "0.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/comm-0.2.3.dist-info/METADATA",
+          "sha256": "e475291f8fdedbecbbfd788a2c5de9c912424d23574aba7b9fc51985d7158878",
+          "size": 3661
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/comm-0.2.3.dist-info/RECORD",
+          "sha256": "d4854a07c72d25313dfa1c7322a12a09455a57adbf66939d785aeb8f07b79ee5",
+          "size": 674
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/comm-0.2.3.dist-info/WHEEL",
+          "sha256": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
+          "size": 87
+        }
+      },
+      "name": "comm",
+      "normalized_name": "comm",
+      "version": "0.2.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/contourpy-1.3.3.dist-info/METADATA",
+          "sha256": "c43cef86baef09cff9c77975e578fa8cca0c9454df40dc176938b499a63de54a",
+          "size": 5461
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/contourpy-1.3.3.dist-info/RECORD",
+          "sha256": "b2b6f610706d8a5b265001ae0f082b0ee377760ade2b052eadfe0ebdf591614e",
+          "size": 2116
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/contourpy-1.3.3.dist-info/WHEEL",
+          "sha256": "8275f82e0b32533a2bbaa0240b869def60116df230bc2425658cc7cc9a63a4af",
+          "size": 138
+        }
+      },
+      "name": "contourpy",
+      "normalized_name": "contourpy",
+      "version": "1.3.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_bindings-13.3.1.dist-info/METADATA",
+          "sha256": "0bfcbe77dade61b1cba9f201c0465f2353f5b50adf4e4f554bca35a35033166f",
+          "size": 2498
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_bindings-13.3.1.dist-info/RECORD",
+          "sha256": "638afbe27074dff620f8af6a4a9cc4b98d43eb75e5eb7aeb0370a5a31e2fa6b3",
+          "size": 9300
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_bindings-13.3.1.dist-info/WHEEL",
+          "sha256": "95890762e2004f018a76c0c6eadb755f7aba0daec001c6f5653128ef4ab51f29",
+          "size": 152
+        }
+      },
+      "name": "cuda-bindings",
+      "normalized_name": "cuda-bindings",
+      "version": "13.3.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_pathfinder-1.6.0.dist-info/METADATA",
+          "sha256": "0b224d8df48997cd2d336dbf9debc7a7afa000cc242e1555c5c90ac654cccb7f",
+          "size": 1906
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_pathfinder-1.6.0.dist-info/RECORD",
+          "sha256": "c85bfd1226261ba6af05cf2f2a59aeb296e37ec79c4a5be5c4847ee66db7a0d1",
+          "size": 4002
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_pathfinder-1.6.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "cuda-pathfinder",
+      "normalized_name": "cuda-pathfinder",
+      "version": "1.6.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_toolkit-13.0.3.0.dist-info/METADATA",
+          "sha256": "3e28bf0013ae8db8cf863ae392897248f4a1ff6c946fe966547fd4b6c44c0057",
+          "size": 17687
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_toolkit-13.0.3.0.dist-info/RECORD",
+          "sha256": "6aedbcc0e92f9c8fbc3b4c49d4d093ff25f3afe55c04b1131934e3552fcc852a",
+          "size": 422
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cuda_toolkit-13.0.3.0.dist-info/WHEEL",
+          "sha256": "7b6d882158f10f2b74940062e16a64b45206b263bf79b4835cb9cf51b3cad04d",
+          "size": 105
+        }
+      },
+      "name": "cuda-toolkit",
+      "normalized_name": "cuda-toolkit",
+      "version": "13.0.3.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cycler-0.12.1.dist-info/METADATA",
+          "sha256": "23289e19b76f1e01394227696e6af2b6cd1ce79e89731209bf9195148b18ed36",
+          "size": 3779
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cycler-0.12.1.dist-info/RECORD",
+          "sha256": "cbcbee5f18d75bd4935199b135aa33c3ed62df14991110a35c428883798d7979",
+          "size": 704
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/cycler-0.12.1.dist-info/WHEEL",
+          "sha256": "c903798389a0e00c9b4639208bef72cb889010589b1909a5cfbf0f8a4e4eafe0",
+          "size": 92
+        }
+      },
+      "name": "cycler",
+      "normalized_name": "cycler",
+      "version": "0.12.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/debugpy-1.8.21.dist-info/METADATA",
+          "sha256": "a22dcaaa52c12089d5aada8313f7eeaeadc65e139e5c1218f905b1593f827fee",
+          "size": 1430
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/debugpy-1.8.21.dist-info/RECORD",
+          "sha256": "92294c6318408bad7729042f253f5896b9f97972b7b61cd9b51c4b794f4c5ddc",
+          "size": 34520
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/debugpy-1.8.21.dist-info/WHEEL",
+          "sha256": "7304cc7ab338942c42f9a041b1d8cfa2c1f8cd580bb270946580f8e7e80bf61a",
+          "size": 113
+        }
+      },
+      "name": "debugpy",
+      "normalized_name": "debugpy",
+      "version": "1.8.21"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/decorator-5.3.1.dist-info/METADATA",
+          "sha256": "2133792485403bbd739e1db5960228bedbcde6d00c0acc052b27f39dbae5b5c4",
+          "size": 3886
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/decorator-5.3.1.dist-info/RECORD",
+          "sha256": "7c490ad9278bafef19a0455a7ec324a1c1bf31c3c6eb946afc0d6f30423502db",
+          "size": 817
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/decorator-5.3.1.dist-info/WHEEL",
+          "sha256": "69e6228a0d35958183cc1812f07c565ce837b95eb51bd8a33acba9fa4f68d6c9",
+          "size": 91
+        }
+      },
+      "name": "decorator",
+      "normalized_name": "decorator",
+      "version": "5.3.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/executing-2.2.1.dist-info/METADATA",
+          "sha256": "d7586d1ae225bee126c4237eb0c4d7699a8580b81eb558cc500c263d29a633ff",
+          "size": 8914
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/executing-2.2.1.dist-info/RECORD",
+          "sha256": "483767c8f250006b2655250353b993e605b581fd6f5f41a5b7e2accb9bf3a414",
+          "size": 1213
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/executing-2.2.1.dist-info/WHEEL",
+          "sha256": "2e5ef68b2aadb7a45bc69f90ec549a7d80352de46ff7c5f5e71719591b051266",
+          "size": 109
+        }
+      },
+      "name": "executing",
+      "normalized_name": "executing",
+      "version": "2.2.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/factor_lab-0.1.0.dist-info/METADATA",
+          "sha256": "962cd9a57a836703498cef1b0958313798e31d3c826f47c89067e7495b3beb10",
+          "size": 460
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/factor_lab-0.1.0.dist-info/RECORD",
+          "sha256": "addcd3173b45aec3eb6e73587be3d2787f355eadb89e4504c6ea8eda001349ec",
+          "size": 1042
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/factor_lab-0.1.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "factor-lab",
+      "normalized_name": "factor-lab",
+      "version": "0.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fastjsonschema-2.22.1.dist-info/METADATA",
+          "sha256": "2f5d39e8190513f23e681618f611177a32767fe858b10008c96e56dbae004fbc",
+          "size": 2089
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fastjsonschema-2.22.1.dist-info/RECORD",
+          "sha256": "da8829ee1459fcd5fee9faa3f6698b67e223942e739e9b18dd6dfbdd8230e63d",
+          "size": 1642
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fastjsonschema-2.22.1.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "fastjsonschema",
+      "normalized_name": "fastjsonschema",
+      "version": "2.22.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/filelock-3.32.2.dist-info/METADATA",
+          "sha256": "02c1fa9abf083b9bd5792cc1f300088bde118bbb3db9c9f7c19595cb4101d0ba",
+          "size": 2028
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/filelock-3.32.2.dist-info/RECORD",
+          "sha256": "29872bd99dcbb773451d0a701b019ff5df251ebacf02be4d103b001619b8a4b1",
+          "size": 2205
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/filelock-3.32.2.dist-info/WHEEL",
+          "sha256": "942926c567d0b1273d09f20295879abd37507845f6b683eab9f87d808df91100",
+          "size": 87
+        }
+      },
+      "name": "filelock",
+      "normalized_name": "filelock",
+      "version": "3.32.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fonttools-4.63.0.dist-info/METADATA",
+          "sha256": "878374d811bfa83c045c55eabbcaa09e646f426fd4777b5e7f716e4e2198fbc1",
+          "size": 118704
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fonttools-4.63.0.dist-info/RECORD",
+          "sha256": "b1e8eb632d252f09144edfe31b3631fb498ecfc668fbef72b1b7fc8e8d8888cc",
+          "size": 31980
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fonttools-4.63.0.dist-info/WHEEL",
+          "sha256": "e9fc8208c5efe79179f549b48df870e1bb1b84650cde4fa35798f4540c03f0fb",
+          "size": 151
+        }
+      },
+      "name": "fonttools",
+      "normalized_name": "fonttools",
+      "version": "4.63.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fsspec-2026.7.0.dist-info/METADATA",
+          "sha256": "88b1657585de14e3bb82aa5278aa9595b30aa4ca74ead073d8950615c808099d",
+          "size": 10561
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fsspec-2026.7.0.dist-info/RECORD",
+          "sha256": "bf8970ef32f4fa1da4c23e55e648fbcd3980d3d67f14268a514a5973514fd2a0",
+          "size": 5230
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/fsspec-2026.7.0.dist-info/WHEEL",
+          "sha256": "942926c567d0b1273d09f20295879abd37507845f6b683eab9f87d808df91100",
+          "size": 87
+        }
+      },
+      "name": "fsspec",
+      "normalized_name": "fsspec",
+      "version": "2026.7.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/iniconfig-2.3.0.dist-info/METADATA",
+          "sha256": "40d773f84e4e112f495bbf4f1be9cbd2d456c0aeb6ef5311f75d1bf322f2165b",
+          "size": 2526
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/iniconfig-2.3.0.dist-info/RECORD",
+          "sha256": "4b560f65489a4dc0f32d8403da676d2e6338c371fe844160934b3fe469785185",
+          "size": 965
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/iniconfig-2.3.0.dist-info/WHEEL",
+          "sha256": "ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
+          "size": 91
+        }
+      },
+      "name": "iniconfig",
+      "normalized_name": "iniconfig",
+      "version": "2.3.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipykernel-7.3.0.dist-info/METADATA",
+          "sha256": "7da2974ed5ca7339b27832dbeb0fe66f68a831efad0961cd2ecca2b44550704e",
+          "size": 4476
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipykernel-7.3.0.dist-info/RECORD",
+          "sha256": "89e45c5760ecead74f86f5b7bb2d8d151d2e9b0cd5227143727a33bf1ab77d0c",
+          "size": 4991
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipykernel-7.3.0.dist-info/WHEEL",
+          "sha256": "99f7cfcbcc019d9427d959c9514e6313df4ab316927e2c8c1d5f58b7468b571b",
+          "size": 87
+        }
+      },
+      "name": "ipykernel",
+      "normalized_name": "ipykernel",
+      "version": "7.3.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipython-9.15.0.dist-info/METADATA",
+          "sha256": "efb090d3ffd6f320165601e97b106e456f279843cd3d8212bb09d3cc158fa24a",
+          "size": 4696
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipython-9.15.0.dist-info/RECORD",
+          "sha256": "f777dada98f8bfd8f70a784ff941a4ff5cb2d2d6e4653a1ad7ecd3f11d47e07f",
+          "size": 16430
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipython-9.15.0.dist-info/WHEEL",
+          "sha256": "98232ca18e4b29a420c4c048170a674f08e26e5ee80c11c1134476ef0b20ba31",
+          "size": 91
+        }
+      },
+      "name": "ipython",
+      "normalized_name": "ipython",
+      "version": "9.15.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipython_pygments_lexers-1.1.1.dist-info/METADATA",
+          "sha256": "6b38c0946bdbc4778f4e38e2298547cbd7d13aeba9979ec4e4a412eabfbdfadb",
+          "size": 1121
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipython_pygments_lexers-1.1.1.dist-info/RECORD",
+          "sha256": "a601c87e87a63f4e126ce5e320367930d30129be677cb4a4980332f61b8aff31",
+          "size": 760
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ipython_pygments_lexers-1.1.1.dist-info/WHEEL",
+          "sha256": "0a950253178741b44de54191407611268acee407fe432fdf1cc72d710f034862",
+          "size": 82
+        }
+      },
+      "name": "ipython_pygments_lexers",
+      "normalized_name": "ipython-pygments-lexers",
+      "version": "1.1.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jedi-0.20.0.dist-info/METADATA",
+          "sha256": "436bd0fb249b82dee15e85e2fb91d08d8e797481a16af48a725b8e4fb5340478",
+          "size": 23452
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jedi-0.20.0.dist-info/RECORD",
+          "sha256": "8aee5a15141dd898d3356eca862cd70ad85f382c676ced7d51041f98d32e63d9",
+          "size": 695031
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jedi-0.20.0.dist-info/WHEEL",
+          "sha256": "f86fedd281ae13b503d03ad2a55667ab584730157d0c3d97912e6fed7a664e79",
+          "size": 110
+        }
+      },
+      "name": "jedi",
+      "normalized_name": "jedi",
+      "version": "0.20.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jinja2-3.1.6.dist-info/METADATA",
+          "sha256": "68c5548fb67c4132a13898d9b31ec50c6bea2abdd915d921f214355c3a6499c8",
+          "size": 2871
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jinja2-3.1.6.dist-info/RECORD",
+          "sha256": "4551b3fb657b85a9f01e961c0f8a235da65d758149b619400211964b3ac02bdc",
+          "size": 2512
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jinja2-3.1.6.dist-info/WHEEL",
+          "sha256": "ff6a3334508b59cf776cae1628708ef9e0d410d0e5a3e76073d714deaa2460ee",
+          "size": 82
+        }
+      },
+      "name": "Jinja2",
+      "normalized_name": "jinja2",
+      "version": "3.1.6"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/joblib-1.5.3.dist-info/METADATA",
+          "sha256": "cee9c60896ae4e7a965a840fbde50d111d2f8018f61201d1ed2e9fc3dd4883e6",
+          "size": 5542
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/joblib-1.5.3.dist-info/RECORD",
+          "sha256": "de09a1190b65801ed7ada8395671b94da2278e33d15356223b2b2d3201180e76",
+          "size": 14398
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/joblib-1.5.3.dist-info/WHEEL",
+          "sha256": "ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
+          "size": 91
+        }
+      },
+      "name": "joblib",
+      "normalized_name": "joblib",
+      "version": "1.5.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jsonschema-4.26.0.dist-info/METADATA",
+          "sha256": "05b189866ca98a96da3934bf6b83687ced3ff85325273b77e16b705f6d8b26d2",
+          "size": 7592
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jsonschema-4.26.0.dist-info/RECORD",
+          "sha256": "71a80b5da7969cb204a4943a125373b158b70744c24755b6885cb7041d4a0449",
+          "size": 4088
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jsonschema-4.26.0.dist-info/WHEEL",
+          "sha256": "58b82a17209f9bf2804afe161f2632d0fde933f9bb2792fd936b2474a2e2ac2f",
+          "size": 87
+        }
+      },
+      "name": "jsonschema",
+      "normalized_name": "jsonschema",
+      "version": "4.26.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jsonschema_specifications-2025.9.1.dist-info/METADATA",
+          "sha256": "35abd41757f32b4ea24756920ded47b70173d77cbc052a5a6d3ab583b2e8d89d",
+          "size": 2907
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jsonschema_specifications-2025.9.1.dist-info/RECORD",
+          "sha256": "0b1047ee6c7d5d7c242b642d689820f4572860ecf7886b2074f821ed85cbe7b6",
+          "size": 3440
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jsonschema_specifications-2025.9.1.dist-info/WHEEL",
+          "sha256": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
+          "size": 87
+        }
+      },
+      "name": "jsonschema-specifications",
+      "normalized_name": "jsonschema-specifications",
+      "version": "2025.9.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jupyter_client-8.9.1.dist-info/METADATA",
+          "sha256": "d4166c60bdabbdb174aaee17506ce99ee113b2ab4689a36eea82bd3a73a1dc9d",
+          "size": 8463
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jupyter_client-8.9.1.dist-info/RECORD",
+          "sha256": "144cc824992248547b7c3e9001636157bbe33b961a5be80dac9595735d62e7df",
+          "size": 4273
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jupyter_client-8.9.1.dist-info/WHEEL",
+          "sha256": "99f7cfcbcc019d9427d959c9514e6313df4ab316927e2c8c1d5f58b7468b571b",
+          "size": 87
+        }
+      },
+      "name": "jupyter_client",
+      "normalized_name": "jupyter-client",
+      "version": "8.9.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jupyter_core-5.9.1.dist-info/METADATA",
+          "sha256": "68a656d7e2ebe45d40becf6032998192790d8a7536942f72167d79b8559e5ded",
+          "size": 1520
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jupyter_core-5.9.1.dist-info/RECORD",
+          "sha256": "a5e5e6a7585c9c0bb1e67db13a39987ec57045e1d023f0555b1700d36126a767",
+          "size": 1733
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/jupyter_core-5.9.1.dist-info/WHEEL",
+          "sha256": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
+          "size": 87
+        }
+      },
+      "name": "jupyter_core",
+      "normalized_name": "jupyter-core",
+      "version": "5.9.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/kiwisolver-1.5.0.dist-info/METADATA",
+          "sha256": "bb843307a98b7bd2a7055f831cbfa2fe7c864716dea9d04c7a5c03e51f648b79",
+          "size": 5101
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/kiwisolver-1.5.0.dist-info/RECORD",
+          "sha256": "a04cf2006eefab55f0c2b4b2a85074622a147975520e94b1eb34af94534be70c",
+          "size": 1009
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/kiwisolver-1.5.0.dist-info/WHEEL",
+          "sha256": "239d6dc0c058ed70a3eca54c4e4cc29012974e6a739a03638c54a6364924d8bf",
+          "size": 151
+        }
+      },
+      "name": "kiwisolver",
+      "normalized_name": "kiwisolver",
+      "version": "1.5.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lightgbm-4.7.0.dist-info/METADATA",
+          "sha256": "5d4c523f458fa8998bff7dfccc81d5a163bac9c626281c2816c8bc446681a0c9",
+          "size": 18171
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lightgbm-4.7.0.dist-info/RECORD",
+          "sha256": "61d2e39d9d4609527069318ec05f96b853ef090fdefd52515cfde7831d85cc9f",
+          "size": 1405
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lightgbm-4.7.0.dist-info/WHEEL",
+          "sha256": "9f86703ef01c4437a0410c1589a8377b16b072265a58e241ca96b3fe2641ff9c",
+          "size": 150
+        }
+      },
+      "name": "lightgbm",
+      "normalized_name": "lightgbm",
+      "version": "4.7.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/llvmlite-0.48.0.dist-info/METADATA",
+          "sha256": "b04b2f3e2ddba06494af132077c24e2663feba17721766b23b3fbbaca638daa2",
+          "size": 5004
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/llvmlite-0.48.0.dist-info/RECORD",
+          "sha256": "ee7f536f872f6bded911aaba8766db979a3a4715ae9c3eb3e9bfa0d6c4a460ce",
+          "size": 3942
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/llvmlite-0.48.0.dist-info/WHEEL",
+          "sha256": "e9fc8208c5efe79179f549b48df870e1bb1b84650cde4fa35798f4540c03f0fb",
+          "size": 151
+        }
+      },
+      "name": "llvmlite",
+      "normalized_name": "llvmlite",
+      "version": "0.48.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lowlat-0.1.0.dist-info/METADATA",
+          "sha256": "4897d6af0fc3885980ed3761eab475c54206568d9c53a7edb4671f56b28e99b0",
+          "size": 340
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lowlat-0.1.0.dist-info/RECORD",
+          "sha256": "598927393dbca3b27c00d504ea51325531b29a6e3dbe6075ae3b0aa0de7b694b",
+          "size": 993
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lowlat-0.1.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "lowlat",
+      "normalized_name": "lowlat",
+      "version": "0.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lv2_snapshot_workspace-0.1.0.dist-info/METADATA",
+          "sha256": "4419c4b016030bca2d6d2d27cf90f38f1c8e6033e463d33cd71a5c14051bf46c",
+          "size": 419
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lv2_snapshot_workspace-0.1.0.dist-info/RECORD",
+          "sha256": "d4f488bf77da1840eaa66e1df6d708d1b54984b15b4279925939f1c5b83f4b38",
+          "size": 984
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lv2_snapshot_workspace-0.1.0.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "lv2-snapshot-workspace",
+      "normalized_name": "lv2-snapshot-workspace",
+      "version": "0.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/markupsafe-3.0.3.dist-info/METADATA",
+          "sha256": "12b4cc61a7fa288cf7667ee3f213786d9619db57fb33ff6f934afbcb5c12ec81",
+          "size": 2690
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/markupsafe-3.0.3.dist-info/RECORD",
+          "sha256": "f826a09f6c546af8199b76062de7bb48316fab71b42781712e27b4c9c9a58547",
+          "size": 1093
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/markupsafe-3.0.3.dist-info/WHEEL",
+          "sha256": "0cc9e2d875975c6e286adf18e9b015baefb196407e82b1d08aab13bbe94b1e5b",
+          "size": 190
+        }
+      },
+      "name": "MarkupSafe",
+      "normalized_name": "markupsafe",
+      "version": "3.0.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/matplotlib-3.11.0.dist-info/METADATA",
+          "sha256": "776f562976d418b94697f9f84649f80d06167042eb810ed9cd9d72260bb2abb4",
+          "size": 80264
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/matplotlib-3.11.0.dist-info/RECORD",
+          "sha256": "6e96c8f815c84ba4a8db1d843bc0ad202db4a724f849fa1683e491f831f61b1a",
+          "size": 56266
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/matplotlib-3.11.0.dist-info/WHEEL",
+          "sha256": "8275f82e0b32533a2bbaa0240b869def60116df230bc2425658cc7cc9a63a4af",
+          "size": 138
+        }
+      },
+      "name": "matplotlib",
+      "normalized_name": "matplotlib",
+      "version": "3.11.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/matplotlib_inline-0.2.2.dist-info/METADATA",
+          "sha256": "fedb3d587ec2d3fa4b0a81fd5353df697d2534c8ee714dbf050009afc60bcab7",
+          "size": 2394
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/matplotlib_inline-0.2.2.dist-info/RECORD",
+          "sha256": "9e3fca031d79eb520bebf44c820c831d604ddb76157308c28e9f7813f71268fe",
+          "size": 984
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/matplotlib_inline-0.2.2.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "matplotlib-inline",
+      "normalized_name": "matplotlib-inline",
+      "version": "0.2.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/mpmath-1.3.0.dist-info/METADATA",
+          "sha256": "44b66ea444b9c0d19ae94815d356bf047ae6b680c19268b5c265687cd6a81406",
+          "size": 8630
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/mpmath-1.3.0.dist-info/RECORD",
+          "sha256": "09cbd04e87d0c5ab64aab08291b31883e4ea27e8d2c640710e0beb1995e86b9b",
+          "size": 7849
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/mpmath-1.3.0.dist-info/WHEEL",
+          "sha256": "db07a93359e4e034b8785a58ad6d534ea3dca0635f1e184efe2e66e1c3a299ba",
+          "size": 92
+        }
+      },
+      "name": "mpmath",
+      "normalized_name": "mpmath",
+      "version": "1.3.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/msgpack-1.2.1.dist-info/METADATA",
+          "sha256": "16ff771ac33ecbced7a6f4cce355be538ddb27e0c686fe09bab45df071621eaf",
+          "size": 8273
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/msgpack-1.2.1.dist-info/RECORD",
+          "sha256": "b0fb0a45ef766c02680321f376b034f7f58c0d98ebf63e60e698b73ee1d4fd21",
+          "size": 979
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/msgpack-1.2.1.dist-info/WHEEL",
+          "sha256": "6ba101d12666be75318fb08fd6c629055bc1e934cdc7e573c36b327b92ab61c3",
+          "size": 190
+        }
+      },
+      "name": "msgpack",
+      "normalized_name": "msgpack",
+      "version": "1.2.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/narwhals-2.24.0.dist-info/METADATA",
+          "sha256": "c8aa441e88f6ee9e37ac5232c33552426f87a6a200c6c66038d37c17b3c1ca56",
+          "size": 15173
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/narwhals-2.24.0.dist-info/RECORD",
+          "sha256": "84b81901888fba4975b695f2ebdab261d0d9652ddb6520616022844e80f0879a",
+          "size": 14153
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/narwhals-2.24.0.dist-info/WHEEL",
+          "sha256": "0a80d2a3286d0bf78efed971458cec4eb68fbf57cf2515c5c7dd64e8849e02f0",
+          "size": 81
+        }
+      },
+      "name": "narwhals",
+      "normalized_name": "narwhals",
+      "version": "2.24.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nbclient-0.11.0.dist-info/METADATA",
+          "sha256": "97b199c27c838caf67939deb40ea5432a3cc0ce2b68deb5bb20043dd7e295191",
+          "size": 7262
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nbclient-0.11.0.dist-info/RECORD",
+          "sha256": "ecc6cb234bacfb1600f09e3c0e9183c4297c66e262dc4ff358ca4a589043d29b",
+          "size": 1351
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nbclient-0.11.0.dist-info/WHEEL",
+          "sha256": "99f7cfcbcc019d9427d959c9514e6313df4ab316927e2c8c1d5f58b7468b571b",
+          "size": 87
+        }
+      },
+      "name": "nbclient",
+      "normalized_name": "nbclient",
+      "version": "0.11.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nbformat-5.10.4.dist-info/METADATA",
+          "sha256": "7424d680e3abe693cfca3e71256efad9173987f9f6e8d1ca1adeb03efb54f124",
+          "size": 3627
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nbformat-5.10.4.dist-info/RECORD",
+          "sha256": "88f738d8bbf84bd701c48cfd95f2754a92d23440ff92bbb184838599f46a2ddf",
+          "size": 4633
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nbformat-5.10.4.dist-info/WHEEL",
+          "sha256": "b8d75cb364c00f049de6955a3f467f91c8dcbef4d49258764bb6f164c17c523d",
+          "size": 87
+        }
+      },
+      "name": "nbformat",
+      "normalized_name": "nbformat",
+      "version": "5.10.4"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nest_asyncio2-1.7.2.dist-info/METADATA",
+          "sha256": "09dd3589c8a7c0f614695ac0847d6607ec287517a63822de02baebe96a4eb9dc",
+          "size": 6269
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nest_asyncio2-1.7.2.dist-info/RECORD",
+          "sha256": "af6b77cc381a9ad01e9dceaec38b899daa30449faf75ea7e3777a71805f7a76f",
+          "size": 685
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nest_asyncio2-1.7.2.dist-info/WHEEL",
+          "sha256": "ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
+          "size": 91
+        }
+      },
+      "name": "nest-asyncio2",
+      "normalized_name": "nest-asyncio2",
+      "version": "1.7.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/networkx-3.6.1.dist-info/METADATA",
+          "sha256": "aca5d94a97d1f70f301d033addb635f6e66be8973a00aba4127637eed2ef316a",
+          "size": 6783
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/networkx-3.6.1.dist-info/RECORD",
+          "sha256": "f6833bb525b720a7809dd6280817601af3dbd78efef02d9e55d4b887ec1f52da",
+          "size": 60311
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/networkx-3.6.1.dist-info/WHEEL",
+          "sha256": "ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
+          "size": 91
+        }
+      },
+      "name": "networkx",
+      "normalized_name": "networkx",
+      "version": "3.6.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numba-0.66.0.dist-info/METADATA",
+          "sha256": "957c78006e963392607a60d463b3e484af745ddc6bdef12f0dbb712038b2e699",
+          "size": 2733
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numba-0.66.0.dist-info/RECORD",
+          "sha256": "3d0772d5c0035dd377bdf63d3f3f7b2e351ca4545b3a5923baf4b68925dedd72",
+          "size": 72185
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numba-0.66.0.dist-info/WHEEL",
+          "sha256": "e9fc8208c5efe79179f549b48df870e1bb1b84650cde4fa35798f4540c03f0fb",
+          "size": 151
+        }
+      },
+      "name": "numba",
+      "normalized_name": "numba",
+      "version": "0.66.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy-2.4.6.dist-info/METADATA",
+          "sha256": "b082c52ccbe3b880bae177c35171b52ed6c947f3ad71e3762f2723f60a411de0",
+          "size": 6608
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy-2.4.6.dist-info/RECORD",
+          "sha256": "088e3dc07c2d36b05ce4e30560a171d5f2354055a44cd5d90c85c87cf9fc899a",
+          "size": 85068
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy-2.4.6.dist-info/WHEEL",
+          "sha256": "8275f82e0b32533a2bbaa0240b869def60116df230bc2425658cc7cc9a63a4af",
+          "size": 138
+        }
+      },
+      "name": "numpy",
+      "normalized_name": "numpy",
+      "version": "2.4.6"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cublas-13.1.1.3.dist-info/METADATA",
+          "sha256": "775b12e0b38858a03e93019f6a18104b10fce80f64f969fe9bb7ed6153ab2804",
+          "size": 1819
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cublas-13.1.1.3.dist-info/RECORD",
+          "sha256": "8fb8fffbf0fd793322e430dcab71c2e102dbf040729fc5963a1f2c66727ceb63",
+          "size": 1443
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cublas-13.1.1.3.dist-info/WHEEL",
+          "sha256": "2b2769309025a22a45d918850122b19142e957ad6e9957e81a70367b7613f522",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cublas",
+      "normalized_name": "nvidia-cublas",
+      "version": "13.1.1.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_cupti-13.0.85.dist-info/METADATA",
+          "sha256": "ae42b56aa16feaa9994af204b6c82ac546fed7d67cf584cc10d1f2b7119b5eac",
+          "size": 1749
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_cupti-13.0.85.dist-info/RECORD",
+          "sha256": "b3cdeb9a61552fed4bc24af8b022059ed48d9b04acd78f075c62337f3b396e01",
+          "size": 4728
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_cupti-13.0.85.dist-info/WHEEL",
+          "sha256": "4ed88bc7cfdbcb2ffbedcb919c05d89ca005c9c21202a5a5c5682ee7008f066d",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cuda-cupti",
+      "normalized_name": "nvidia-cuda-cupti",
+      "version": "13.0.85"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_nvrtc-13.0.88.dist-info/METADATA",
+          "sha256": "27505676fa8577b448021d935306228d06c6236b2bf5247c148425e5130ad4c8",
+          "size": 1703
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_nvrtc-13.0.88.dist-info/RECORD",
+          "sha256": "d2fa7b89e3681cffdca31f9902d018e980590f759cc315b29ddcd0f9a086efa8",
+          "size": 1137
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_nvrtc-13.0.88.dist-info/WHEEL",
+          "sha256": "361d84bf9908f802444606f434579ed73ac2882841aaaee8174e52fa9ec62ea9",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cuda-nvrtc",
+      "normalized_name": "nvidia-cuda-nvrtc",
+      "version": "13.0.88"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_runtime-13.0.96.dist-info/METADATA",
+          "sha256": "30699e3ca76f6f41f5252e7a0fce2c2d303c465b86c1b022e03a2799bd15098b",
+          "size": 1693
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_runtime-13.0.96.dist-info/RECORD",
+          "sha256": "954adee49384fa63bfda8cb4bcfa810e2576613198a259b7b9074ff10f1d5b0a",
+          "size": 9899
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cuda_runtime-13.0.96.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cuda-runtime",
+      "normalized_name": "nvidia-cuda-runtime",
+      "version": "13.0.96"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cudnn_cu13-9.20.0.48.dist-info/METADATA",
+          "sha256": "905598a1f0fa9ec98b73133b7340bb60fb3666262eaaaf87f8fb8e3461261d38",
+          "size": 1852
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cudnn_cu13-9.20.0.48.dist-info/RECORD",
+          "sha256": "5ac0e57f917114b5f445856021a5becf875eab9fd368751d967fa6d5f25e99d0",
+          "size": 2758
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cudnn_cu13-9.20.0.48.dist-info/WHEEL",
+          "sha256": "6a987f09159dc0e730856d5b8b9b12a3018119de2cf30410f17fc76b646aa9b8",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cudnn-cu13",
+      "normalized_name": "nvidia-cudnn-cu13",
+      "version": "9.20.0.48"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufft-12.0.0.61.dist-info/METADATA",
+          "sha256": "f519e642db9f4983f5e24d131a52972210b3222800a07e099d40926d18d183d8",
+          "size": 1755
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufft-12.0.0.61.dist-info/RECORD",
+          "sha256": "b139fb320750b965deb0d94d6c6c3da127a7db4274ba031b4df85af5fe8e52f8",
+          "size": 1165
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufft-12.0.0.61.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cufft",
+      "normalized_name": "nvidia-cufft",
+      "version": "12.0.0.61"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufile-1.15.1.6.dist-info/METADATA",
+          "sha256": "35ef649dd5370d74512351b45aa9ddc81715ae8c806326c2c5ec61d80dc97aca",
+          "size": 1692
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufile-1.15.1.6.dist-info/RECORD",
+          "sha256": "4244829a1a2aecb622fd3a51d081162474bc91aea65d5acc966de282165b7b65",
+          "size": 906
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cufile-1.15.1.6.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cufile",
+      "normalized_name": "nvidia-cufile",
+      "version": "1.15.1.6"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_curand-10.4.0.35.dist-info/METADATA",
+          "sha256": "0a7d6e8b87aa972f3f2bc454f12fee898e8ef5d1a09d92b418acd38e8582076d",
+          "size": 1703
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_curand-10.4.0.35.dist-info/RECORD",
+          "sha256": "3b055bec6723746d2ab8cfdd0bb52c8fb97542fc5dec2ff7530be01e0d5446f9",
+          "size": 2359
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_curand-10.4.0.35.dist-info/WHEEL",
+          "sha256": "a50918704ff33bc3b721413e3d7189daa8f4dbff5a2def80aaa3cf077367d578",
+          "size": 109
+        }
+      },
+      "name": "nvidia-curand",
+      "normalized_name": "nvidia-curand",
+      "version": "10.4.0.35"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusolver-12.0.4.66.dist-info/METADATA",
+          "sha256": "88d296b4407f82253bf358667db12776dcb521170c7ff5b8eff38eb272ff729f",
+          "size": 1830
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusolver-12.0.4.66.dist-info/RECORD",
+          "sha256": "1b580be9eec17eab2d892c1e09def3b70b78437838267ce531582ddd17ae5c8f",
+          "size": 1412
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusolver-12.0.4.66.dist-info/WHEEL",
+          "sha256": "a50918704ff33bc3b721413e3d7189daa8f4dbff5a2def80aaa3cf077367d578",
+          "size": 109
+        }
+      },
+      "name": "nvidia-cusolver",
+      "normalized_name": "nvidia-cusolver",
+      "version": "12.0.4.66"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparse-12.6.3.3.dist-info/METADATA",
+          "sha256": "d7b8582e9cf38072a8bb9960822e89f41a64bc7f68995eec783304c828e9734e",
+          "size": 1763
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparse-12.6.3.3.dist-info/RECORD",
+          "sha256": "1724b697aef30bc09867aac4a37ba5804f1d0a3689c219e90791227add7d6eaa",
+          "size": 925
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparse-12.6.3.3.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-cusparse",
+      "normalized_name": "nvidia-cusparse",
+      "version": "12.6.3.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparselt_cu13-0.8.1.dist-info/METADATA",
+          "sha256": "353669bafb80cbf22f1324121ac05049d36a6b0fb44b1fed3fab00b513231171",
+          "size": 12677
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparselt_cu13-0.8.1.dist-info/RECORD",
+          "sha256": "480e3b603f50baf809cc15509bd6e13283e6bd78836f43342c76a94da82aecf4",
+          "size": 849
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_cusparselt_cu13-0.8.1.dist-info/WHEEL",
+          "sha256": "2972db69946c890d44dbb81ab379176f4417c6c8c69aa82debebadb7b1b94dd6",
+          "size": 108
+        }
+      },
+      "name": "nvidia-cusparselt-cu13",
+      "normalized_name": "nvidia-cusparselt-cu13",
+      "version": "0.8.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nccl_cu13-2.29.7.dist-info/METADATA",
+          "sha256": "1a0f592f961f6e5b260131f57c59f23c05bec4e78279ab64a585e483894aacb4",
+          "size": 2097
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nccl_cu13-2.29.7.dist-info/RECORD",
+          "sha256": "6e811d6b84d300ad2fa42f59f607602a138e45d2b67b7d3b4b77ccbb1600a95d",
+          "size": 6510
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nccl_cu13-2.29.7.dist-info/WHEEL",
+          "sha256": "edc26fce5151270bf1fc321de772d0776b8a2dc473538e9a036a148585e2299d",
+          "size": 109
+        }
+      },
+      "name": "nvidia-nccl-cu13",
+      "normalized_name": "nvidia-nccl-cu13",
+      "version": "2.29.7"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvjitlink-13.3.33.dist-info/METADATA",
+          "sha256": "908bff94497d21be5d218bf2905aec3f0751242e1e4cc9af07d0380bda91e6d0",
+          "size": 1775
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvjitlink-13.3.33.dist-info/RECORD",
+          "sha256": "d4724aceb9875d72f38a5de56c5ae6d2ab767fccba0c8c9530f8ae1622929824",
+          "size": 835
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvjitlink-13.3.33.dist-info/WHEEL",
+          "sha256": "8e3c40c8663a1cde69e603b05c6af1308fb0ec678d905e14683bf5802c3d6f1c",
+          "size": 144
+        }
+      },
+      "name": "nvidia-nvjitlink",
+      "normalized_name": "nvidia-nvjitlink",
+      "version": "13.3.33"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvshmem_cu13-3.4.5.dist-info/METADATA",
+          "sha256": "825ae32b105cfd50f7b375b9132e551f24dc32896c67c425349f6565d3b3fe46",
+          "size": 2094
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvshmem_cu13-3.4.5.dist-info/RECORD",
+          "sha256": "705796134389c62bd3ae5751752144d7e6d6b16fe44e23bdcc2ee5559cedf489",
+          "size": 7207
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvshmem_cu13-3.4.5.dist-info/WHEEL",
+          "sha256": "832e85590829ba32bf76761cd79e46d8d2f7d8d423a62e5e6d31178e1f121994",
+          "size": 144
+        }
+      },
+      "name": "nvidia-nvshmem-cu13",
+      "normalized_name": "nvidia-nvshmem-cu13",
+      "version": "3.4.5"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvtx-13.0.85.dist-info/METADATA",
+          "sha256": "4777c4d7b040cdead515e13febe9da861052e4690bdfc2c67664b13aaf605be5",
+          "size": 1837
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvtx-13.0.85.dist-info/RECORD",
+          "sha256": "f65e2623206c80596fdf93cd491924a325ae6e29a769d45fe8162176bf2d6039",
+          "size": 4496
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/nvidia_nvtx-13.0.85.dist-info/WHEEL",
+          "sha256": "46295f05100265030d8f1b4822670c63a94c2c8eadbac4dc5e423e43a5326dae",
+          "size": 140
+        }
+      },
+      "name": "nvidia-nvtx",
+      "normalized_name": "nvidia-nvtx",
+      "version": "13.0.85"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/orjson-3.11.9.dist-info/METADATA",
+          "sha256": "288a4d616e68837ef98059bb71059b7910b72159b7b7ad2875c8bb81463c1887",
+          "size": 41968
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/orjson-3.11.9.dist-info/RECORD",
+          "sha256": "329591142999cc3b995ad5b83359d1bf832bab6723bed9a82f530579384e512f",
+          "size": 1125
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/orjson-3.11.9.dist-info/WHEEL",
+          "sha256": "65ca96c5176e5629529f62a197c3ddcb86381b7b4e3d6c73b6dce5289bcba418",
+          "size": 147
+        }
+      },
+      "name": "orjson",
+      "normalized_name": "orjson",
+      "version": "3.11.9"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/packaging-26.3.dist-info/METADATA",
+          "sha256": "70fdb89fc4d4a9a043bf7372b8972bcc883fddff34ab55e9cf80d73875384763",
+          "size": 3544
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/packaging-26.3.dist-info/RECORD",
+          "sha256": "1b8655965b0d83e9a067fd7f84b977bd1e117e0fb9f2874b2572781bdc9e2147",
+          "size": 2515
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/packaging-26.3.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "packaging",
+      "normalized_name": "packaging",
+      "version": "26.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pandas-2.3.3.dist-info/METADATA",
+          "sha256": "40ee953dc7ca155840b639a1881ff84578075187fce0ac20eeda55a7fa0d9a90",
+          "size": 91215
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pandas-2.3.3.dist-info/RECORD",
+          "sha256": "3427faecce5c8d76a9559ab6148264c825cb975ba411c553722b4ce6d583b34b",
+          "size": 145998
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pandas-2.3.3.dist-info/WHEEL",
+          "sha256": "7a958bb941008e258f172b2df5b881b49864dbd0502ed2aa668b18c0dbf48c5e",
+          "size": 138
+        }
+      },
+      "name": "pandas",
+      "normalized_name": "pandas",
+      "version": "2.3.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/parso-0.8.7.dist-info/METADATA",
+          "sha256": "2fd8c9f8209218163a6c086ba8075d177122430645fea770cc02c53cd426119d",
+          "size": 8180
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/parso-0.8.7.dist-info/RECORD",
+          "sha256": "f12d7035431df6048bd4ed5e00a3ff1b3e5821c6201e269ac0ad7f1e643cd9b7",
+          "size": 3076
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/parso-0.8.7.dist-info/WHEEL",
+          "sha256": "f86fedd281ae13b503d03ad2a55667ab584730157d0c3d97912e6fed7a664e79",
+          "size": 110
+        }
+      },
+      "name": "parso",
+      "normalized_name": "parso",
+      "version": "0.8.7"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/patsy-1.0.2.dist-info/METADATA",
+          "sha256": "c095d948f15b9bd16f13d0a52749da67031aad53bd0565295c5302f193e4cbaf",
+          "size": 3626
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/patsy-1.0.2.dist-info/RECORD",
+          "sha256": "52fe5e119973ee0ec77c4994b43a387a4af2d02e2e718a41c859a05772d35da2",
+          "size": 2854
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/patsy-1.0.2.dist-info/WHEEL",
+          "sha256": "01e3b606fa206169b77866870af87399462df226bb29f511887cceff56ad972b",
+          "size": 109
+        }
+      },
+      "name": "patsy",
+      "normalized_name": "patsy",
+      "version": "1.0.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pexpect-4.9.0.dist-info/METADATA",
+          "sha256": "2d7c5ac5fdefde4a0194ec522fbcc0ca70e99e1a2a956eea444168f8591650aa",
+          "size": 2463
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pexpect-4.9.0.dist-info/RECORD",
+          "sha256": "18d1ff314a7a49821e1907a870b096a1aa90c0e726f99858d0da77043343a3ac",
+          "size": 2008
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pexpect-4.9.0.dist-info/WHEEL",
+          "sha256": "6dbd8eb7db1c7251ca30e2c310763a076b227163a0ba08c529a26c4fbbf0310a",
+          "size": 110
+        }
+      },
+      "name": "pexpect",
+      "normalized_name": "pexpect",
+      "version": "4.9.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pillow-12.3.0.dist-info/METADATA",
+          "sha256": "8fc07146cab33ef7582361dab6eac596d340b03ec648f18217da7894f73838c8",
+          "size": 9093
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pillow-12.3.0.dist-info/RECORD",
+          "sha256": "ac521907b4cf3767a729e262c829153626cb619fec34aabe59628ba7a736d97f",
+          "size": 11523
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pillow-12.3.0.dist-info/WHEEL",
+          "sha256": "3c538aed656af66535988c6b04428e72d5aa5ad2b41a3bd0a7e8bbf28e83abc8",
+          "size": 152
+        }
+      },
+      "name": "pillow",
+      "normalized_name": "pillow",
+      "version": "12.3.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pip-26.2.1.dist-info/METADATA",
+          "sha256": "3a561005822841f2c45f442f6c7a7505172c8c376c9fe274d876c8ac912968cb",
+          "size": 4617
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pip-26.2.1.dist-info/RECORD",
+          "sha256": "46243c95b9a9bb9935db2f5611b4be9ae98b116faba04eec3f4b6d049364856b",
+          "size": 43536
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pip-26.2.1.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "pip",
+      "normalized_name": "pip",
+      "version": "26.2.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/platformdirs-4.11.2.dist-info/METADATA",
+          "sha256": "bdcdd37335fa4047608355e1b08ab96929fab1ca47f21defdea3e5e2a187ce1f",
+          "size": 5514
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/platformdirs-4.11.2.dist-info/RECORD",
+          "sha256": "7caa6a172935c3d80a93636cec52f9387b9bca67bc2b0c4b873ed41f288c33c5",
+          "size": 1302
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/platformdirs-4.11.2.dist-info/WHEEL",
+          "sha256": "942926c567d0b1273d09f20295879abd37507845f6b683eab9f87d808df91100",
+          "size": 87
+        }
+      },
+      "name": "platformdirs",
+      "normalized_name": "platformdirs",
+      "version": "4.11.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pluggy-1.6.0.dist-info/METADATA",
+          "sha256": "7438c35ee25a095eb7416f84b461c2d74425c5e734ad54c3912453c65244e01c",
+          "size": 4811
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pluggy-1.6.0.dist-info/RECORD",
+          "sha256": "a42a63bcba12ddb7e7db19158c8d05d8fc41d51f48686b411ad3a0213fbd7721",
+          "size": 1227
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pluggy-1.6.0.dist-info/WHEEL",
+          "sha256": "370dfa0e3ba1ff9543ba42b41fbf10cce5fefc5404a3a577ee6de7926f7a82d5",
+          "size": 91
+        }
+      },
+      "name": "pluggy",
+      "normalized_name": "pluggy",
+      "version": "1.6.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/prompt_toolkit-3.0.53.dist-info/METADATA",
+          "sha256": "d04994e4401b88abf884ca54fb3b85e50a8b4fb1fde1ed7eb3ece9d8bf5459a9",
+          "size": 6447
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/prompt_toolkit-3.0.53.dist-info/RECORD",
+          "sha256": "a40bdf71ed62886d4459e1462979f862f83d6fde483551fb8e547c0a6764df1d",
+          "size": 14337
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/prompt_toolkit-3.0.53.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "prompt_toolkit",
+      "normalized_name": "prompt-toolkit",
+      "version": "3.0.53"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/psutil-7.2.2.dist-info/METADATA",
+          "sha256": "525f8ba78523cf7bc3759d62a105e7c57fd679ea702402b9449fb0746aa0217f",
+          "size": 22187
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/psutil-7.2.2.dist-info/RECORD",
+          "sha256": "2af7e87b12ad6542c1eaaf20a299c109fa09b9dc5d69faf745219bd61e8cfca6",
+          "size": 1396
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/psutil-7.2.2.dist-info/WHEEL",
+          "sha256": "aca9cca3026cd7b9774535accd80fde13f5a55cf32141be943e4575a4e8835cd",
+          "size": 184
+        }
+      },
+      "name": "psutil",
+      "normalized_name": "psutil",
+      "version": "7.2.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ptyprocess-0.7.0.dist-info/METADATA",
+          "sha256": "c3c2b96b5d9a55da5958c34d08c18a0849f56609026cc46d5c95b8b77fcf3e0c",
+          "size": 1312
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ptyprocess-0.7.0.dist-info/RECORD",
+          "sha256": "c4033a1a5bbd4f0aabc0b7f57aae33d735a97680c439581546f0a952654f1947",
+          "size": 800
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/ptyprocess-0.7.0.dist-info/WHEEL",
+          "sha256": "34baa6b31f99159ea00dabd8821da81f465237e2919a971d1172190e7632f4f8",
+          "size": 99
+        }
+      },
+      "name": "ptyprocess",
+      "normalized_name": "ptyprocess",
+      "version": "0.7.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pure_eval-0.2.3.dist-info/METADATA",
+          "sha256": "97cdad3355bf3083668e8a5e98ad2a958cd68839b369a35b171e372ab48ee986",
+          "size": 6278
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pure_eval-0.2.3.dist-info/RECORD",
+          "sha256": "284435bdb66a1dc88959559e214b8ae0d1fbbf1c6c92622624f33a9327ad7c51",
+          "size": 1040
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pure_eval-0.2.3.dist-info/WHEEL",
+          "sha256": "ad6c6606da7b84452a54b3a74da0ce3e947e719a420e4ce185c05c7be6727799",
+          "size": 91
+        }
+      },
+      "name": "pure_eval",
+      "normalized_name": "pure-eval",
+      "version": "0.2.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyarrow-25.0.0.dist-info/METADATA",
+          "sha256": "ec5c33ae4ab245a331da32755edf8d2812bba1eb636c5d29f41f139d2fb90a17",
+          "size": 3031
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyarrow-25.0.0.dist-info/RECORD",
+          "sha256": "15f1d451c390a07fd986ab759dd4017842619ca7a604853dac3deaecccf461c7",
+          "size": 71499
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyarrow-25.0.0.dist-info/WHEEL",
+          "sha256": "a7b11a59443506420e368c45542aa9b849c129aabb372669f4234b75d9d6876e",
+          "size": 118
+        }
+      },
+      "name": "pyarrow",
+      "normalized_name": "pyarrow",
+      "version": "25.0.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pygments-2.20.0.dist-info/METADATA",
+          "sha256": "e0528f51b30427fae94723662ba622f8d8db2a4d8d3f1365698d67a52450a845",
+          "size": 2476
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pygments-2.20.0.dist-info/RECORD",
+          "sha256": "7d48d1e8fa761a9a73552263750a99613f1f94b0e4fcc3d2b8acb4858202ad29",
+          "size": 28834
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pygments-2.20.0.dist-info/WHEEL",
+          "sha256": "41c708c5adba6e097513ab8ccb9f1d7865a2fb469e22491a9e01dcc64da459fc",
+          "size": 87
+        }
+      },
+      "name": "Pygments",
+      "normalized_name": "pygments",
+      "version": "2.20.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pynndescent-0.6.0.dist-info/METADATA",
+          "sha256": "96dc394d13cbbe38ce637cb52fabe9ed6ebfd1be04f477d182c46abdead50aae",
+          "size": 6863
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pynndescent-0.6.0.dist-info/RECORD",
+          "sha256": "2018d3997453bc6d178e1e559c6efb01edfe92a181c02e40e32b07dcdb65c795",
+          "size": 1432
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pynndescent-0.6.0.dist-info/WHEEL",
+          "sha256": "ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
+          "size": 91
+        }
+      },
+      "name": "pynndescent",
+      "normalized_name": "pynndescent",
+      "version": "0.6.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyparsing-3.3.2.dist-info/METADATA",
+          "sha256": "3311a8b949d70f71a2b9788a9327f11d9d5a6a8012d6c046ca254ad2de877f45",
+          "size": 5783
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyparsing-3.3.2.dist-info/RECORD",
+          "sha256": "239325f438cc3542c4d936b77d4539132f7db3b83d55bf9b811db76cce83f0ee",
+          "size": 2045
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyparsing-3.3.2.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "pyparsing",
+      "normalized_name": "pyparsing",
+      "version": "3.3.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pytest-9.1.1.dist-info/METADATA",
+          "sha256": "c5d032518012789cabc870d46589aca3aeda36cf9fa4399ee88bda3d10438451",
+          "size": 7586
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pytest-9.1.1.dist-info/RECORD",
+          "sha256": "934e965d095cbf6ec2374af0b09cc20cb31846c4e7f30f1562a260533f5c4c0d",
+          "size": 7391
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pytest-9.1.1.dist-info/WHEEL",
+          "sha256": "69e6228a0d35958183cc1812f07c565ce837b95eb51bd8a33acba9fa4f68d6c9",
+          "size": 91
+        }
+      },
+      "name": "pytest",
+      "normalized_name": "pytest",
+      "version": "9.1.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/python_dateutil-2.9.0.post0.dist-info/METADATA",
+          "sha256": "a9d436da322be808332f98d88325998e87cb693a678a9969feb4cfad729a6e93",
+          "size": 8354
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/python_dateutil-2.9.0.post0.dist-info/RECORD",
+          "sha256": "e15e868a50b9c4e71df17b31369843617780146ac5adb1bbfdcced0ebe501824",
+          "size": 2282
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/python_dateutil-2.9.0.post0.dist-info/WHEEL",
+          "sha256": "f86fedd281ae13b503d03ad2a55667ab584730157d0c3d97912e6fed7a664e79",
+          "size": 110
+        }
+      },
+      "name": "python-dateutil",
+      "normalized_name": "python-dateutil",
+      "version": "2.9.0.post0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/python_rapidjson-1.23.dist-info/METADATA",
+          "sha256": "0fb793a1a6ef6f48b199e5636882eefac7d289dff7b99713f5bb2ad345b166c9",
+          "size": 24623
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/python_rapidjson-1.23.dist-info/RECORD",
+          "sha256": "60a315aa17c1014286fce937b3dccea087c1547d4421b53ac126f0b4c9e813fb",
+          "size": 813
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/python_rapidjson-1.23.dist-info/WHEEL",
+          "sha256": "5b71de90f0f52cf99a58d3697cbbc97e444ac44aca98f1aa095910ea30df092b",
+          "size": 152
+        }
+      },
+      "name": "python-rapidjson",
+      "normalized_name": "python-rapidjson",
+      "version": "1.23"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pytz-2026.3.post1.dist-info/METADATA",
+          "sha256": "25ef8a562377a28d8c6bd8c5c9e80d761d0e22ac4a7bed24e512f589644ed33d",
+          "size": 22677
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pytz-2026.3.post1.dist-info/RECORD",
+          "sha256": "1a35d5890fd5dcfc29e5d4c0f22132f98cd32e51e58d95e7908ebbfae0029667",
+          "size": 52263
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pytz-2026.3.post1.dist-info/WHEEL",
+          "sha256": "f86fedd281ae13b503d03ad2a55667ab584730157d0c3d97912e6fed7a664e79",
+          "size": 110
+        }
+      },
+      "name": "pytz",
+      "normalized_name": "pytz",
+      "version": "2026.3.post1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyyaml-6.0.3.dist-info/METADATA",
+          "sha256": "03c3b415ed38d09faedc49360e930769b40c58f68585e6de00e2e4916a858d34",
+          "size": 2351
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyyaml-6.0.3.dist-info/RECORD",
+          "sha256": "ff79cfea878c121f7303fa909541ab46881da0393d65c8f41c62f7af822d5693",
+          "size": 1971
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyyaml-6.0.3.dist-info/WHEEL",
+          "sha256": "0cc9e2d875975c6e286adf18e9b015baefb196407e82b1d08aab13bbe94b1e5b",
+          "size": 190
+        }
+      },
+      "name": "PyYAML",
+      "normalized_name": "pyyaml",
+      "version": "6.0.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyzmq-27.1.0.dist-info/METADATA",
+          "sha256": "7e05c41b7e28dddfe8617d63b5691aff02b4cf737092842df9f4b2d59d9aef55",
+          "size": 6008
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyzmq-27.1.0.dist-info/RECORD",
+          "sha256": "5d6335bd4cb60ac1bee8883bdaf7fa6217eb09eb98bf4158a685fe304c3338b4",
+          "size": 7885
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pyzmq-27.1.0.dist-info/WHEEL",
+          "sha256": "56b34da2117c718bc07e13eb67ce63d4e7b545a9a2c0d35da4d58b276334336f",
+          "size": 155
+        }
+      },
+      "name": "pyzmq",
+      "normalized_name": "pyzmq",
+      "version": "27.1.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/referencing-0.37.0.dist-info/METADATA",
+          "sha256": "c93b00e6ab1524fd60848376604c189a114374776475c25a31d57be47b29de6a",
+          "size": 2845
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/referencing-0.37.0.dist-info/RECORD",
+          "sha256": "d7ecf9906a4a4ea4837d16e324e344f9f00b328570cf695a96a8de46b8766982",
+          "size": 1766
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/referencing-0.37.0.dist-info/WHEEL",
+          "sha256": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
+          "size": 87
+        }
+      },
+      "name": "referencing",
+      "normalized_name": "referencing",
+      "version": "0.37.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/rpds_py-2026.6.3.dist-info/METADATA",
+          "sha256": "f8be7b17da3980b2c48596941411a43c70ac41b1e2d530aa531f2c15eab2eb1c",
+          "size": 4147
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/rpds_py-2026.6.3.dist-info/RECORD",
+          "sha256": "af906d2322f44734ae9373c3953862bf64cb9b9a62193f8db2d4cffe5796fafe",
+          "size": 921
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/rpds_py-2026.6.3.dist-info/WHEEL",
+          "sha256": "1b85bc509658486a6c068cc33ad9306c802d469a25096a557faeb0a55595fc6b",
+          "size": 147
+        }
+      },
+      "name": "rpds-py",
+      "normalized_name": "rpds-py",
+      "version": "2026.6.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/rqdatac-3.5.3.1.dist-info/METADATA",
+          "sha256": "5e27b3437ce2e5cec456358716467ee0ee2d5fb5344378cf927b238afd47d3f0",
+          "size": 2527
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/rqdatac-3.5.3.1.dist-info/RECORD",
+          "sha256": "e220917937117a32e5db5a7b118e34fd1a90bebea7cd5d294330439b0eb8d160",
+          "size": 4773
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/rqdatac-3.5.3.1.dist-info/WHEEL",
+          "sha256": "9b9e776fb7222489fcca2d46082d8b7723408a6766669cb8986e46dbcbcf8a48",
+          "size": 224
+        }
+      },
+      "name": "rqdatac",
+      "normalized_name": "rqdatac",
+      "version": "3.5.3.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scikit_learn-1.9.0.dist-info/METADATA",
+          "sha256": "ee61a579f42d3edabe3e483db483475e33fffec04d7f3e69c539527bd93eaca6",
+          "size": 11984
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scikit_learn-1.9.0.dist-info/RECORD",
+          "sha256": "2c52b33cdc0b6539d63111e27ca8aa11082e8de12747a75e423f107d101b5a62",
+          "size": 99113
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scikit_learn-1.9.0.dist-info/WHEEL",
+          "sha256": "8275f82e0b32533a2bbaa0240b869def60116df230bc2425658cc7cc9a63a4af",
+          "size": 138
+        }
+      },
+      "name": "scikit-learn",
+      "normalized_name": "scikit-learn",
+      "version": "1.9.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scipy-1.18.0.dist-info/METADATA",
+          "sha256": "157bd150af3af33b40ec61489be8153752b269fb10c4b45b8cea5104f3235420",
+          "size": 62302
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scipy-1.18.0.dist-info/RECORD",
+          "sha256": "3c317b93cc1706a2827d89cc134d39fbe57a35e8d637ca4666a85f14aa7f83b2",
+          "size": 137482
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scipy-1.18.0.dist-info/WHEEL",
+          "sha256": "8275f82e0b32533a2bbaa0240b869def60116df230bc2425658cc7cc9a63a4af",
+          "size": 138
+        }
+      },
+      "name": "scipy",
+      "normalized_name": "scipy",
+      "version": "1.18.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/seaborn-0.13.2.dist-info/METADATA",
+          "sha256": "98cfe2b7a5004466cdd5c7c8ccf016ebdcfa0337fc177ea7aad27f527c53fc96",
+          "size": 5381
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/seaborn-0.13.2.dist-info/RECORD",
+          "sha256": "28cc11a75b9a326c2f28947db88e83b1215702c219ca61a9470cbc7439d447cd",
+          "size": 4773
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/seaborn-0.13.2.dist-info/WHEEL",
+          "sha256": "1196c6921ec87b83e865f450f08d19b8ff5592537f4ef719e83484e546abe33e",
+          "size": 81
+        }
+      },
+      "name": "seaborn",
+      "normalized_name": "seaborn",
+      "version": "0.13.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/setuptools/_vendor/zipp-3.23.0.dist-info/METADATA",
+          "sha256": "bdd67d4d16cf0bf3b893e7d18cd3d2d774adb82f37ed985bc7770c607226b35b",
+          "size": 3563
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/setuptools/_vendor/zipp-3.23.0.dist-info/RECORD",
+          "sha256": "3bfab660a24704f84228e4bb1ce1f0e3fa9ff80e5c806352a626b2f460ead836",
+          "size": 1078
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/setuptools/_vendor/zipp-3.23.0.dist-info/WHEEL",
+          "sha256": "ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
+          "size": 91
+        }
+      },
+      "name": "setuptools",
+      "normalized_name": "setuptools",
+      "version": "83.0.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/shap-0.52.0.dist-info/METADATA",
+          "sha256": "b7b44e6e0ad5928f333cde6bfc571b2243ee0e56dfe1b42d5dc02c58e2a1eec6",
+          "size": 26229
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/shap-0.52.0.dist-info/RECORD",
+          "sha256": "cdf644daf2c3b1767d8fe70a688587dd0dc30ab8318fad8de135ad0b052e087e",
+          "size": 8922
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/shap-0.52.0.dist-info/WHEEL",
+          "sha256": "128ce4341def8daedbc6c5cafee8a6b5ba89e59e790fd0a5bd370445e8f7db5d",
+          "size": 155
+        }
+      },
+      "name": "shap",
+      "normalized_name": "shap",
+      "version": "0.52.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/six-1.17.0.dist-info/METADATA",
+          "sha256": "562042078c2752549f6d8a7c86dbc5dd708088a7be6d80672ec7b07100b72468",
+          "size": 1658
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/six-1.17.0.dist-info/RECORD",
+          "sha256": "d16e50f347969b1e1919fb0c88bac4b9c644f5305bcfcfb00f72b646dbd4065d",
+          "size": 603
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/six-1.17.0.dist-info/WHEEL",
+          "sha256": "a7178d5f925db427b9f0f51260ff6ea6673b8dd44f82f4f41a6f646f5487955c",
+          "size": 109
+        }
+      },
+      "name": "six",
+      "normalized_name": "six",
+      "version": "1.17.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/slicer-0.0.8.dist-info/METADATA",
+          "sha256": "5beb0fe355eb0eafb82c6bc0118111c35324b61a172f50bb0d232a0b3958c6d1",
+          "size": 3970
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/slicer-0.0.8.dist-info/RECORD",
+          "sha256": "8716db22880033e296f33d9dd75753be75c91cacd430f2421eec74c0e8e367a2",
+          "size": 940
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/slicer-0.0.8.dist-info/WHEEL",
+          "sha256": "c903798389a0e00c9b4639208bef72cb889010589b1909a5cfbf0f8a4e4eafe0",
+          "size": 92
+        }
+      },
+      "name": "slicer",
+      "normalized_name": "slicer",
+      "version": "0.0.8"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/stack_data-0.6.3.dist-info/METADATA",
+          "sha256": "f28a66f2adde54e7031355e09a166e437bc0d023a31c10c973ac494288ca4c6f",
+          "size": 18440
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/stack_data-0.6.3.dist-info/RECORD",
+          "sha256": "522b69b3fb8bc2aba2e176a824f62b51cda7c3c30e78abbf9ebf90ce5e3cb615",
+          "size": 1129
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/stack_data-0.6.3.dist-info/WHEEL",
+          "sha256": "c903798389a0e00c9b4639208bef72cb889010589b1909a5cfbf0f8a4e4eafe0",
+          "size": 92
+        }
+      },
+      "name": "stack-data",
+      "normalized_name": "stack-data",
+      "version": "0.6.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/statsmodels-0.14.6.dist-info/METADATA",
+          "sha256": "cbf436009e40693a0e2811aa5c55808a37baa2dbb6871e6dbf47e55c2bca1336",
+          "size": 9538
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/statsmodels-0.14.6.dist-info/RECORD",
+          "sha256": "df41d1c49253279662ee1a8aab8b86f858833ef5fc30026fc81871fb782fcd28",
+          "size": 150473
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/statsmodels-0.14.6.dist-info/WHEEL",
+          "sha256": "0cc9e2d875975c6e286adf18e9b015baefb196407e82b1d08aab13bbe94b1e5b",
+          "size": 190
+        }
+      },
+      "name": "statsmodels",
+      "normalized_name": "statsmodels",
+      "version": "0.14.6"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sympy-1.14.0.dist-info/METADATA",
+          "sha256": "b756c2fbfd5be05ac5bdb0ebca61f55618f30f633ed92d88a5687429313a7595",
+          "size": 12816
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sympy-1.14.0.dist-info/RECORD",
+          "sha256": "e32bd24bc0ea8c0bde6a046ff397849a46676b8b68c344988d2b4d26da9715b0",
+          "size": 145612
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sympy-1.14.0.dist-info/WHEEL",
+          "sha256": "4a63b1614ee9ccd281a804af409ec38d7dd719417dda5ac684c6f747afe28aa2",
+          "size": 91
+        }
+      },
+      "name": "sympy",
+      "normalized_name": "sympy",
+      "version": "1.14.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/threadpoolctl-3.6.0.dist-info/METADATA",
+          "sha256": "a45df8d07ea1883d772183a501d7d526076aa70dfcfddb276a2cbdc04def5341",
+          "size": 13843
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/threadpoolctl-3.6.0.dist-info/RECORD",
+          "sha256": "21fd60a7b59ad0785db0d87b7f45a58b9c6961097749168c577efa5b1619e95e",
+          "size": 588
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/threadpoolctl-3.6.0.dist-info/WHEEL",
+          "sha256": "ff6a3334508b59cf776cae1628708ef9e0d410d0e5a3e76073d714deaa2460ee",
+          "size": 82
+        }
+      },
+      "name": "threadpoolctl",
+      "normalized_name": "threadpoolctl",
+      "version": "3.6.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/torch-2.13.0.dist-info/METADATA",
+          "sha256": "63e791c950d477e7107e22f186e91ae81fbca5beec545c013a71edbde72f6c00",
+          "size": 38460
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/torch-2.13.0.dist-info/RECORD",
+          "sha256": "07ac0541750f0df8d22174b585cee87ed3ee68e33aa1614201b3eb35634bdc68",
+          "size": 1282569
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/torch-2.13.0.dist-info/WHEEL",
+          "sha256": "31dd866a935a959679b86804364abd496557a1837c86126738913ea64c75750d",
+          "size": 113
+        }
+      },
+      "name": "torch",
+      "normalized_name": "torch",
+      "version": "2.13.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tornado-6.5.8.dist-info/METADATA",
+          "sha256": "176a022d70bcf6c631265ecaa40548b9e0a0c1c9f21be858ac994b510b16e9da",
+          "size": 2770
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tornado-6.5.8.dist-info/RECORD",
+          "sha256": "b1c7939e8edbfc1dd57ab6c820367049d6a024b65370fc25b2faacbd25a3f71e",
+          "size": 8223
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tornado-6.5.8.dist-info/WHEEL",
+          "sha256": "3e551b29b4473328f28a39ad8adbdcf98c6161890b4feffb29e72ee8dddc161b",
+          "size": 180
+        }
+      },
+      "name": "tornado",
+      "normalized_name": "tornado",
+      "version": "6.5.8"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tqdm-4.68.4.dist-info/METADATA",
+          "sha256": "453423fa9ee6f07cac202d4b48e73020b432acd6040afa944d1eef4690f0bfdb",
+          "size": 57356
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tqdm-4.68.4.dist-info/RECORD",
+          "sha256": "6f60e94d8fc22e4a009093b213569d6286849651459cbd4b461c106f17323f09",
+          "size": 3494
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tqdm-4.68.4.dist-info/WHEEL",
+          "sha256": "2b6eb4118ce7cd7b09601406aa623c553c4476265836f0d9c16f5c061f7efcc0",
+          "size": 91
+        }
+      },
+      "name": "tqdm",
+      "normalized_name": "tqdm",
+      "version": "4.68.4"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/traitlets-5.16.1.dist-info/METADATA",
+          "sha256": "e42b503240c058625ffb30c390818d72933117840cb25060614cb24f0be9e587",
+          "size": 10832
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/traitlets-5.16.1.dist-info/RECORD",
+          "sha256": "aff43c4596f0dbd321faaca9fe02b93fb1e62b8ff070763cd77ad26a97fc084f",
+          "size": 2588
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/traitlets-5.16.1.dist-info/WHEEL",
+          "sha256": "942926c567d0b1273d09f20295879abd37507845f6b683eab9f87d808df91100",
+          "size": 87
+        }
+      },
+      "name": "traitlets",
+      "normalized_name": "traitlets",
+      "version": "5.16.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/triton-3.7.1.dist-info/METADATA",
+          "sha256": "c0067ae183ac3e221330fc16dd9539a4bc7f2e56a34245cca63335e9da14a8ce",
+          "size": 1663
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/triton-3.7.1.dist-info/RECORD",
+          "sha256": "e40cadc247c8620b06e7210fb9ca602cafe23d71173a30106be07c59a05a1722",
+          "size": 37216
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/triton-3.7.1.dist-info/WHEEL",
+          "sha256": "3c538aed656af66535988c6b04428e72d5aa5ad2b41a3bd0a7e8bbf28e83abc8",
+          "size": 152
+        }
+      },
+      "name": "triton",
+      "normalized_name": "triton",
+      "version": "3.7.1"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/typing_extensions-4.16.0.dist-info/METADATA",
+          "sha256": "b05084ca1d50879865178d9fff9fabeab61bdfb1f361bfbde95421ffc8f9be46",
+          "size": 3310
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/typing_extensions-4.16.0.dist-info/RECORD",
+          "sha256": "9e07fea845cac76293d927afa7157a14ecba39b318bc8af236b8de530b7656c1",
+          "size": 623
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/typing_extensions-4.16.0.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "typing_extensions",
+      "normalized_name": "typing-extensions",
+      "version": "4.16.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tzdata-2026.3.dist-info/METADATA",
+          "sha256": "511c019df477939fe7f4c38e32ad74a570c4ebb05b13fd2fffd0f0f2dbe6f7b1",
+          "size": 1358
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tzdata-2026.3.dist-info/RECORD",
+          "sha256": "031878bab19ea0c4ce5d227eaa31da6573fb1b3764b1b906c4a7f7e5aae085e0",
+          "size": 54876
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/tzdata-2026.3.dist-info/WHEEL",
+          "sha256": "a96107396797a1ff6424b5c05c9d61ba443f32f56d695f545007b0e8ded8f7d1",
+          "size": 109
+        }
+      },
+      "name": "tzdata",
+      "normalized_name": "tzdata",
+      "version": "2026.3"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/umap_learn-0.5.12.dist-info/METADATA",
+          "sha256": "54eb60313402be4f3d47e40098e09ba25c1b254dd314bfca44a7318621a67505",
+          "size": 24197
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/umap_learn-0.5.12.dist-info/RECORD",
+          "sha256": "62ed6871afba5e0d015ed200fc8f3b260cf142e29022cdfdae26257b1a7e90b7",
+          "size": 1414
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/umap_learn-0.5.12.dist-info/WHEEL",
+          "sha256": "69e6228a0d35958183cc1812f07c565ce837b95eb51bd8a33acba9fa4f68d6c9",
+          "size": 91
+        }
+      },
+      "name": "umap-learn",
+      "normalized_name": "umap-learn",
+      "version": "0.5.12"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/wcwidth-0.8.2.dist-info/METADATA",
+          "sha256": "9a1f2d41c9dd637fc963f641c73978c7cb9a6f1ef85515f65b93b07d820187b3",
+          "size": 43284
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/wcwidth-0.8.2.dist-info/RECORD",
+          "sha256": "c499601de55ec3c1f42503caea51cc30d5e66d88072b8da1bd120accc644cb8a",
+          "size": 4867
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/wcwidth-0.8.2.dist-info/WHEEL",
+          "sha256": "99f7cfcbcc019d9427d959c9514e6313df4ab316927e2c8c1d5f58b7468b571b",
+          "size": 87
+        }
+      },
+      "name": "wcwidth",
+      "normalized_name": "wcwidth",
+      "version": "0.8.2"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/wheel-0.47.0.dist-info/METADATA",
+          "sha256": "d6e8cbbfa21513ed46be4027e61784b131b12c5cafacbde6913ce5ad01767643",
+          "size": 2282
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/wheel-0.47.0.dist-info/RECORD",
+          "sha256": "5666db23da4c83778bc6e84bca009c40c5f911eb583ef4d91c09d8ad496bac78",
+          "size": 1823
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/wheel-0.47.0.dist-info/WHEEL",
+          "sha256": "1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
+          "size": 82
+        }
+      },
+      "name": "wheel",
+      "normalized_name": "wheel",
+      "version": "0.47.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/xgboost_cpu-3.4.0.dist-info/METADATA",
+          "sha256": "086de9d96e0ac0437d484b8e11bd29fdcab55c79322a51033e17f0572f65a500",
+          "size": 2489
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/xgboost_cpu-3.4.0.dist-info/RECORD",
+          "sha256": "e0e52343b5f5a5b82ea4d1c8d11f80081a2cdbfe63ae638e7c6a6a3e50367800",
+          "size": 5247
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/xgboost_cpu-3.4.0.dist-info/WHEEL",
+          "sha256": "03ba031d787be8031c39886512d5d2e10231b4c61f877f720c53a3627b06e411",
+          "size": 114
+        }
+      },
+      "name": "xgboost-cpu",
+      "normalized_name": "xgboost-cpu",
+      "version": "3.4.0"
+    },
+    {
+      "identity_files": {
+        "METADATA": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/zstandard-0.25.0.dist-info/METADATA",
+          "sha256": "03d37736b26b9ae48451dd17026d93dffbd252fb708c1a2a9ae1be0c0966de92",
+          "size": 3275
+        },
+        "RECORD": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/zstandard-0.25.0.dist-info/RECORD",
+          "sha256": "cc8c6bd48e352a9f4a09c07af1b115d0a0fe0a4c61abdfae0f00b5b6883e47f3",
+          "size": 1125
+        },
+        "WHEEL": {
+          "path": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/zstandard-0.25.0.dist-info/WHEEL",
+          "sha256": "0cc9e2d875975c6e286adf18e9b015baefb196407e82b1d08aab13bbe94b1e5b",
+          "size": 190
+        }
+      },
+      "name": "zstandard",
+      "normalized_name": "zstandard",
+      "version": "0.25.0"
+    }
+  ],
+  "gpu": {
+    "driver_version": "595.71.05",
+    "memory_total_mib": 46068,
+    "name": "NVIDIA RTX A6000",
+    "pci_bus_id": "00000000:61:00.0",
+    "uuid": "GPU-07c18e32-3527-7a5e-b511-2dd23dc8482a"
+  },
+  "host": {
+    "glibc": [
+      "glibc",
+      "2.43"
+    ],
+    "hostname": "dataserver-1",
+    "kernel": "7.0.0-27-generic",
+    "machine": "x86_64",
+    "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43"
+  },
+  "pip_inspect": {
+    "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/environment_manifest_v2/PIP_INSPECT.json",
+    "sha256": "909c48295cf35749fc1d218ae78c45a0fae0a4fbc2a96e570649aca5f782522f"
+  },
+  "python": {
+    "build": [
+      "main",
+      "Jun 18 2026 14:25:02"
+    ],
+    "executable": "/home/wenjie/hdd-store/.venvs/sirui/bin/python",
+    "real_executable": "/usr/bin/python3.14",
+    "version": "3.14.4"
+  },
+  "repo_revision": "67fed5161764c3b58ca8a678e5e27ea2ecf6966a",
+  "requirements": {
+    "requirements/intraday-ml-py314.in": "84b03755e97aa990c62a8fa748fa1e42a5410913b38d2f8a76b412c673410706",
+    "requirements/server-py314.in": "7bd3221947e63974c1cfc6030b21f3b266e2b68c79c20a2f019988c0dd0b8d78",
+    "requirements/server.in": "27b7394aad9b3588bcdb86fa2b79d31db2a023d55f46bc0a0207c0f5ea94b49b"
+  },
+  "retained_cuda_wheels": [],
+  "retained_wheel_absence_is_not_distribution_identity": true,
+  "schema_version": "intraday_ml_environment_manifest_v1",
+  "study_id": null,
+  "threadpoolctl": [
+    {
+      "architecture": "SkylakeX",
+      "filepath": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "threading_layer": "pthreads",
+      "user_api": "blas",
+      "version": "0.3.31.188.0"
+    },
+    {
+      "architecture": "SkylakeX",
+      "filepath": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "threading_layer": "pthreads",
+      "user_api": "blas",
+      "version": "0.3.31.dev"
+    },
+    {
+      "filepath": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/scikit_learn.libs/libgomp-e985bcbb.so.1.0.0",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "user_api": "openmp",
+      "version": null
+    },
+    {
+      "filepath": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "user_api": "openmp",
+      "version": null
+    }
+  ],
+  "torch": {
+    "compiled_cuda": "13.0",
+    "cuda_available": true,
+    "deterministic_algorithms": true
+  },
+  "uv_pip_freeze": {
+    "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/environment_manifest_v2/UV_PIP_FREEZE.txt",
+    "sha256": "161422aefbd8948cadc34f143cd479b6db6cd218ca28de1f73d58c73a8e0e146"
+  },
+  "versions": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.6",
+    "scikit_learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0+cu130",
+    "xgboost": "3.4.0"
+  }
+}

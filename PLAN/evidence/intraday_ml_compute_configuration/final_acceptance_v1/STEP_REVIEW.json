@@ -1,0 +1,36 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": null,
+  "step_id": "intraday_ml_compute_configuration_final_acceptance",
+  "run_id": "server_compute_configuration_final_v1",
+  "reviewer": "codex",
+  "revision": "191bf8cfb91633de01b6333336ea22f2b79c5828",
+  "input_artifacts": [
+    {"role":"environment_manifest","path":"PLAN/evidence/intraday_ml_compute_configuration/environment_manifest_v2/ENVIRONMENT_MANIFEST.json","sha256_or_logical_hash":"c396a645b04791c4386a2f383b4f3110e4e2d6b4f50ba53b51a0ac1d9475e43d"},
+    {"role":"resource_calibration","path":"PLAN/evidence/intraday_ml_compute_configuration/resource_freeze_v1/RESOURCE_CALIBRATION.json","sha256_or_logical_hash":"974764435f3ef6a29c6a103a39c26e0b9a9dffaa5d8d2d6886bbf4da7dbc6ad0"},
+    {"role":"resource_plan","path":"PLAN/evidence/intraday_ml_compute_configuration/resource_freeze_v1/RESOURCE_PLAN.json","sha256_or_logical_hash":"8e1d1cb63813e6b396b2500fc286387160453ffd7ef7b47a4cc8a5f7d82b3d9c"},
+    {"role":"cost_model","path":"PLAN/evidence/intraday_ml_compute_configuration/final_cost_model_v1/COST_MODEL.json","sha256_or_logical_hash":"a6d485dbb1f70824af153dbcba4eca23c61e43ccc96960c3570abd6e20bba12d"},
+    {"role":"profile_report","path":"PLAN/evidence/intraday_ml_compute_configuration/final_cost_model_v1/PROFILE_REPORT.json","sha256_or_logical_hash":"27219227bbcf2df9407f460ffedeacc592f36baa30fb63affb719da4f19de5d3"},
+    {"role":"tests","path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/tests.md","sha256_or_logical_hash":"6bd34ead2d26600b4b219fcdac9f9ade0e488abb78b3741a102e245eb27e2d75"},
+    {"role":"numerical_equivalence","path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/NUMERICAL_EQUIVALENCE.md","sha256_or_logical_hash":"6581411b7000ae154fe4d6c445fb49df20756510f95fbbe1e1e3a96b87d402cd"}
+  ],
+  "commands": [
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","-m","pytest","-q","test_intraday_ml_*.py"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/tests.md","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/tests.md"},
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","scripts/validate_intraday_ml_resource_plan.py","--expected-plan-sha256","8e1d1cb6..."],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/tests.md","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/tests.md"},
+    {"argv":["/home/wenjie/hdd-store/.venvs/sirui/bin/python","scripts/build_intraday_ml_final_cost_model.py"],"exit_code":0,"stdout_path":"PLAN/evidence/intraday_ml_compute_configuration/final_cost_model_v1/COST_MODEL.json","stderr_path":"PLAN/evidence/intraday_ml_compute_configuration/final_acceptance_v1/tests.md"}
+  ],
+  "acceptance_checks": [
+    {"check_id":"compute_reuse","status":"pass","evidence":"all six reusable kernels have input-hash redundancy ratio 1.00; candidate identities remain 20,748"},
+    {"check_id":"numerical_contract","status":"pass","evidence":"all changes bitwise exact except the separately approved P-spline row-block tolerance contract; backend-local AE/CAE determinism passes"},
+    {"check_id":"runtime_fields_executed","status":"pass","evidence":"threads, CPU/memory cgroup limits, GPU routing/lock and process scheduler are read, applied and fail-closed validated"},
+    {"check_id":"production_scheduler","status":"pass","evidence":"formal predictive entrypoint uses three independent tokens, real worker PID progress, ordered merge, process-shared weight cache and retry-stable identity"},
+    {"check_id":"resource_thresholds","status":"pass","evidence":"all guards have high/max/oom/oom_kill deltas zero and swap zero; P-spline concurrency 2, CPU slots 12 and GPU workers 1 selected by canary"},
+    {"check_id":"optimization_metrics","status":"pass","evidence":"A=1.00, B<=5%, P-spline C=60.00%, AE GPU C=50.49%, D=9.14x and 9.75 effective cores"},
+    {"check_id":"stopping_condition","status":"pass","evidence":"conservative T_rerun=22.2815301 h <= T*=24 h; optimization stops and plan freezes"},
+    {"check_id":"server_ml_regression","status":"pass","evidence":"125 intraday ML tests passed in shared server venv"},
+    {"check_id":"research_boundary","status":"pass","evidence":"study_id=null throughout; no study, restricted Final label capability or formal research run"}
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-12T17:05:00Z"
+}
