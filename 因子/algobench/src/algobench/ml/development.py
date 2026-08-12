@@ -758,6 +758,7 @@ def _fit_generic_groups(
                 sparse_precompute_cache=sparse_precompute_cache,
                 pspline_gram_row_block_size=pspline_gram_row_block_size,
                 ae_device=ae_device,
+                compute_rf_oob_diagnostic=False,
             ))
         finally:
             if task_callback is not None:

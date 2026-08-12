@@ -152,6 +152,7 @@ def fit_predictive_candidate(
     pspline_gram_row_block_size: int | None = None,
     ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
+    compute_rf_oob_diagnostic: bool = True,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -247,6 +248,7 @@ def fit_predictive_candidate(
             x, y, sample_weight, max_depth=hp["max_depth"],
             min_weight_fraction_leaf=float(hp["min_weight_fraction_leaf"]),
             max_features=hp["max_features"], seed32=seed,
+            compute_oob_diagnostic=compute_rf_oob_diagnostic,
         )
     if family == "adaboost":
         if candidate.checkpoint is None:
@@ -353,6 +355,7 @@ def fit_checkpoint_group(
     pspline_gram_row_block_size: int | None = None,
     ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
+    compute_rf_oob_diagnostic: bool = True,
 ) -> Mapping[str, Predictor]:
     """Fit one maximum-round model and expose every preregistered checkpoint."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -373,6 +376,7 @@ def fit_checkpoint_group(
             pspline_gram_row_block_size=pspline_gram_row_block_size,
             ae_device=ae_device,
             sparse_precompute_cache=sparse_precompute_cache,
+            compute_rf_oob_diagnostic=compute_rf_oob_diagnostic,
         )}
     maximum = int(checkpoints[-1])
     if family == "adaboost":

@@ -39,6 +39,27 @@ def test_tree_and_rf_consume_weighted_leaf_contract() -> None:
     assert rf.min_weight_fraction_leaf == 0.003 and rf.oob_score
 
 
+def test_rf_oob_diagnostic_deferral_is_bitwise_prediction_equivalent() -> None:
+    x, y, weight = data()
+    kwargs = {
+        "max_depth": 6, "min_weight_fraction_leaf": 0.003,
+        "max_features": "sqrt", "seed32": 7, "n_estimators": 20,
+    }
+    with_oob = fit_random_forest(x, y, weight, **kwargs)
+    without_oob = fit_random_forest(
+        x, y, weight, compute_oob_diagnostic=False, **kwargs,
+    )
+    assert hasattr(with_oob, "oob_prediction_")
+    assert not hasattr(without_oob, "oob_prediction_")
+    assert np.array_equal(with_oob.predict(x), without_oob.predict(x))
+    assert all(
+        np.array_equal(left.tree_.value, right.tree_.value)
+        and np.array_equal(left.tree_.feature, right.tree_.feature)
+        and np.array_equal(left.tree_.threshold, right.tree_.threshold)
+        for left, right in zip(with_oob.estimators_, without_oob.estimators_, strict=True)
+    )
+
+
 def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
     x, y, weight = data()
     model = fit_adaboost(x, y, weight, base_depth=1, learning_rate=0.1, seed32=8, n_estimators=20)

@@ -36,11 +36,11 @@ def fit_regression_tree(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray,
     return model
 
 
-def fit_random_forest(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, max_depth: int | None, min_weight_fraction_leaf: float, max_features: str | float, seed32: int, n_estimators: int = 500) -> RandomForestRegressor:
+def fit_random_forest(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, max_depth: int | None, min_weight_fraction_leaf: float, max_features: str | float, seed32: int, n_estimators: int = 500, compute_oob_diagnostic: bool = True) -> RandomForestRegressor:
     features, target, weight = _finite_inputs(x, y, sample_weight)
     model = RandomForestRegressor(
         n_estimators=n_estimators, criterion="squared_error", bootstrap=True, max_samples=1.0,
-        oob_score=True, n_jobs=1, min_samples_split=2, min_samples_leaf=1,
+        oob_score=compute_oob_diagnostic, n_jobs=1, min_samples_split=2, min_samples_leaf=1,
         min_weight_fraction_leaf=min_weight_fraction_leaf, min_impurity_decrease=0.0, ccp_alpha=0.0,
         warm_start=False, max_depth=max_depth, max_features=max_features, random_state=seed32,
     )
