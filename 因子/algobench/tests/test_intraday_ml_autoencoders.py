@@ -8,6 +8,7 @@ import pytest
 from algobench.ml.autoencoders import (
     AEContract,
     AE_SEEDS,
+    _dataloader_shuffle_indices,
     ae_architecture,
     earliest_best_epoch,
     ensemble_stock_predictions,
@@ -29,6 +30,21 @@ def test_frozen_127_64_k_64_127_contract() -> None:
         assert spec["dropout"] == 0 and spec["batchnorm"] is False
     with pytest.raises(ContractError, match="one of"):
         ae_architecture(8)
+
+
+def test_manual_cuda_batch_order_exactly_matches_frozen_dataloader_shuffle() -> None:
+    torch = pytest.importorskip("torch")
+    from torch.utils.data import DataLoader, TensorDataset
+
+    left = torch.Generator(device="cpu"); left.manual_seed(20260804)
+    right = torch.Generator(device="cpu"); right.manual_seed(20260804)
+    loader = DataLoader(
+        TensorDataset(torch.arange(101)), batch_size=17, shuffle=True,
+        generator=left, num_workers=0, drop_last=False,
+    )
+    expected = torch.cat([batch[0] for batch in loader]).reshape(-1)
+    observed = _dataloader_shuffle_indices(101, right)
+    assert torch.equal(observed, expected)
 
 
 def test_monitor_is_only_last_20_current_train_dates() -> None:

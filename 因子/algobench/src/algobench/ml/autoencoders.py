@@ -69,6 +69,17 @@ def _configure_torch_backend(device: str, *, seed: int) -> Any:
     return torch.device(device)
 
 
+def _dataloader_shuffle_indices(length: int, generator: Any) -> Any:
+    """Reproduce DataLoader(RandomSampler) order without per-row Python collation."""
+
+    import torch
+
+    # _BaseDataLoaderIter consumes one random int for its worker base seed even
+    # with num_workers=0, then RandomSampler draws the epoch permutation.
+    torch.empty((), dtype=torch.int64).random_(generator=generator)
+    return torch.randperm(length, generator=generator)
+
+
 def build_autoencoder(latent_dimension: int, *, seed: int, device: str = "cpu"):
     require_torch()
     import torch
@@ -203,6 +214,10 @@ def _fit_autoencoder_impl(
     def train_epochs(model, mask: np.ndarray, epochs: int, *, phase: str) -> list[float]:
         optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
         dataset = TensorDataset(torch.from_numpy(features[mask]), torch.from_numpy(weights[mask]))
+        cuda_dataset = (
+            (dataset.tensors[0].to(target_device), dataset.tensors[1].to(target_device))
+            if target_device.type == "cuda" else None
+        )
         monitor_x = torch.from_numpy(features[monitor_mask]).to(target_device)
         monitor_dates_array = dates[monitor_mask]
         losses: list[float] = []
@@ -212,11 +227,25 @@ def _fit_autoencoder_impl(
             identity = derive_seed("ae_dataloader", fold=phase, candidate=f"K{latent_dimension}", replicate=epoch, master_seed=seed)
             generator = torch.Generator(device="cpu")
             generator.manual_seed(identity.seed64)
-            loader = DataLoader(dataset, batch_size=8192, shuffle=True, generator=generator, num_workers=0, drop_last=False)
             model.train()
-            for batch_x, batch_weight in loader:
-                batch_x = batch_x.to(target_device)
-                batch_weight = batch_weight.to(target_device)
+            if cuda_dataset is None:
+                batches = DataLoader(
+                    dataset, batch_size=8192, shuffle=True, generator=generator,
+                    num_workers=0, drop_last=False,
+                )
+            else:
+                order = _dataloader_shuffle_indices(len(dataset), generator)
+                batches = (
+                    (
+                        cuda_dataset[0].index_select(0, indices.to(target_device)),
+                        cuda_dataset[1].index_select(0, indices.to(target_device)),
+                    )
+                    for indices in order.split(8192)
+                )
+            for batch_x, batch_weight in batches:
+                if cuda_dataset is None:
+                    batch_x = batch_x.to(target_device)
+                    batch_weight = batch_weight.to(target_device)
                 optimizer.zero_grad(set_to_none=True)
                 reconstruction = model(batch_x)
                 row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
@@ -254,14 +283,32 @@ def _fit_autoencoder_impl(
     # and a temporary empty monitor path through an explicit local loop.
     optimizer = torch.optim.AdamW(full.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
     dataset = TensorDataset(torch.from_numpy(features), torch.from_numpy(weights))
+    cuda_dataset = (
+        (dataset.tensors[0].to(target_device), dataset.tensors[1].to(target_device))
+        if target_device.type == "cuda" else None
+    )
     for epoch in range(1, best_epoch + 1):
         identity = derive_seed("ae_dataloader", fold="full_refit", candidate=f"K{latent_dimension}", replicate=epoch, master_seed=seed)
         generator = torch.Generator(device="cpu"); generator.manual_seed(identity.seed64)
-        loader = DataLoader(dataset, batch_size=8192, shuffle=True, generator=generator, num_workers=0, drop_last=False)
         full.train()
-        for batch_x, batch_weight in loader:
-            batch_x = batch_x.to(target_device)
-            batch_weight = batch_weight.to(target_device)
+        if cuda_dataset is None:
+            batches = DataLoader(
+                dataset, batch_size=8192, shuffle=True, generator=generator,
+                num_workers=0, drop_last=False,
+            )
+        else:
+            order = _dataloader_shuffle_indices(len(dataset), generator)
+            batches = (
+                (
+                    cuda_dataset[0].index_select(0, indices.to(target_device)),
+                    cuda_dataset[1].index_select(0, indices.to(target_device)),
+                )
+                for indices in order.split(8192)
+            )
+        for batch_x, batch_weight in batches:
+            if cuda_dataset is None:
+                batch_x = batch_x.to(target_device)
+                batch_weight = batch_weight.to(target_device)
             optimizer.zero_grad(set_to_none=True)
             reconstruction = full(batch_x)
             row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
