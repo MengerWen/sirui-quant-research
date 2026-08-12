@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from datetime import date
 import json
 from pathlib import Path
@@ -224,6 +225,9 @@ class DevelopmentDataset:
         self.label_root = label_root
         self._cache: dict[str, DevelopmentDay] = {}
         self._weight_cache: dict[tuple[str, int], np.ndarray] = {}
+        self._fit_array_cache: OrderedDict[
+            str, tuple[np.ndarray, np.ndarray, np.ndarray]
+        ] = OrderedDict()
 
     def day(self, value: str) -> DevelopmentDay:
         if value in self._cache:
@@ -269,27 +273,40 @@ class DevelopmentDataset:
 
     def fit_data(self, dates: Sequence[str], half_life: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         fold_dates_hash = logical_hash(list(dates))
-        x_parts, y_parts, date_parts = [], [], []
-        for value in dates:
-            day = self.day(value)
-            if not day.data_valid:
-                continue
-            eligible = day.evaluation_mask
-            x_parts.append(day.features[eligible])
-            y_parts.append(day.target[eligible])
-            date_parts.extend([date.fromisoformat(value)] * int(eligible.sum()))
-        if not x_parts:
-            raise ContractError("fit contains no data-valid Development rows")
-        features, target = np.vstack(x_parts), np.concatenate(y_parts)
+        fit_arrays = self._fit_array_cache.get(fold_dates_hash)
+        if fit_arrays is None:
+            x_parts, y_parts, date_parts = [], [], []
+            for value in dates:
+                day = self.day(value)
+                if not day.data_valid:
+                    continue
+                eligible = day.evaluation_mask
+                x_parts.append(day.features[eligible])
+                y_parts.append(day.target[eligible])
+                date_parts.extend([date.fromisoformat(value)] * int(eligible.sum()))
+            if not x_parts:
+                raise ContractError("fit contains no data-valid Development rows")
+            features = np.vstack(x_parts)
+            target = np.concatenate(y_parts)
+            row_dates = np.asarray(date_parts, dtype=object)
+            for values in (features, target, row_dates):
+                values.setflags(write=False)
+            fit_arrays = (features, target, row_dates)
+            self._fit_array_cache[fold_dates_hash] = fit_arrays
+            if len(self._fit_array_cache) > 2:
+                self._fit_array_cache.popitem(last=False)
+        else:
+            self._fit_array_cache.move_to_end(fold_dates_hash)
+        features, target, row_dates = fit_arrays
         weight_key = (fold_dates_hash, int(half_life))
         weight = self._weight_cache.get(weight_key)
         if weight is None:
             weight = date_balanced_decay_weights(
-                date_parts, np.ones(len(date_parts), dtype=bool), half_life=half_life,
+                row_dates, np.ones(len(row_dates), dtype=bool), half_life=half_life,
             ).values
             weight.setflags(write=False)
             self._weight_cache[weight_key] = weight
-        return features, target, weight, np.asarray(date_parts, dtype=object)
+        return features, target, weight, row_dates
 
     def fit_arrays(self, dates: Sequence[str], half_life: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         features, target, weight, _ = self.fit_data(dates, half_life)

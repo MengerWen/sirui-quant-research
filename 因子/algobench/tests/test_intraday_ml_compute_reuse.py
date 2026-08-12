@@ -129,3 +129,52 @@ def test_development_weight_cache_is_fold_and_half_life_scoped() -> None:
     assert other_fold[2] is not first[2]
     assert not first[2].flags.writeable
     assert np.array_equal(repeated[2], first[2])
+
+
+def test_development_fit_array_cache_is_exact_read_only_lru_two() -> None:
+    dataset, values = _cached_dataset()
+    first = dataset.fit_data(values, 120)
+    expected_x = np.vstack([
+        dataset.day(value).features[dataset.day(value).evaluation_mask]
+        for value in values
+    ])
+    expected_y = np.concatenate([
+        dataset.day(value).target[dataset.day(value).evaluation_mask]
+        for value in values
+    ])
+    expected_dates = np.asarray([
+        date.fromisoformat(value)
+        for value in values
+        for _ in range(int(dataset.day(value).evaluation_mask.sum()))
+    ], dtype=object)
+    assert np.array_equal(first[0], expected_x)
+    assert np.array_equal(first[1], expected_y)
+    assert np.array_equal(first[3], expected_dates)
+    expected_fit = fit_weighted_ridge(
+        expected_x, expected_y, first[2], normalized_lambda=1.0,
+    )
+    cached_fit = fit_weighted_ridge(
+        first[0], first[1], first[2], normalized_lambda=1.0,
+    )
+    assert np.array_equal(cached_fit.coefficient, expected_fit.coefficient)
+    assert cached_fit.intercept == expected_fit.intercept
+    other_h = dataset.fit_data(values, 60)
+    assert other_h[0] is first[0]
+    assert other_h[1] is first[1]
+    assert other_h[3] is first[3]
+    assert all(not item.flags.writeable for item in (first[0], first[1], first[3]))
+    second = dataset.fit_data(values[:-1], 120)
+    # Touch the first key, making the second key least-recently-used.
+    assert dataset.fit_data(values, 40)[0] is first[0]
+    third = dataset.fit_data(values[1:], 120)
+    assert len(dataset._fit_array_cache) == 2
+    first_key = logical_hash(list(values))
+    second_key = logical_hash(list(values[:-1]))
+    third_key = logical_hash(list(values[1:]))
+    assert tuple(dataset._fit_array_cache) == (first_key, third_key)
+    assert second_key not in dataset._fit_array_cache
+    rebuilt_second = dataset.fit_data(values[:-1], 120)
+    assert rebuilt_second[0] is not second[0]
+    assert np.array_equal(rebuilt_second[0], second[0])
+    assert np.array_equal(rebuilt_second[1], second[1])
+    assert np.array_equal(rebuilt_second[3], second[3])
