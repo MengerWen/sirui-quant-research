@@ -151,6 +151,22 @@ def fit_autoencoder(
     seed: int,
 ) -> tuple[Any, dict[str, Any]]:
     """Select an epoch on the train-tail monitor, then refit all train rows from scratch."""
+    return _fit_autoencoder_impl(
+        x, row_dates, sample_weight, latent_dimension=latent_dimension, seed=seed,
+        monitor_early_stopping=True,
+    )
+
+
+def _fit_autoencoder_impl(
+    x: np.ndarray,
+    row_dates: Sequence[object],
+    sample_weight: np.ndarray,
+    *,
+    latent_dimension: int,
+    seed: int,
+    monitor_early_stopping: bool,
+) -> tuple[Any, dict[str, Any]]:
+    """Implementation seam retaining the full-monitor reference for equivalence tests."""
     require_torch()
     import torch
     from torch.utils.data import DataLoader, TensorDataset
@@ -171,6 +187,8 @@ def fit_autoencoder(
         monitor_x = torch.from_numpy(features[monitor_mask])
         monitor_dates_array = dates[monitor_mask]
         losses: list[float] = []
+        best = float("inf")
+        stale = 0
         for epoch in range(1, epochs + 1):
             identity = derive_seed("ae_dataloader", fold=phase, candidate=f"K{latent_dimension}", replicate=epoch, master_seed=seed)
             generator = torch.Generator(device="cpu")
@@ -189,7 +207,22 @@ def fit_autoencoder(
                 model.eval()
                 with torch.no_grad():
                     row_loss = torch.mean((model(monitor_x) - monitor_x) ** 2, dim=1).cpu().numpy()
-                losses.append(float(np.mean([row_loss[monitor_dates_array == day].mean() for day in monitor_dates])))
+                monitor_loss = float(np.mean([
+                    row_loss[monitor_dates_array == day].mean() for day in monitor_dates
+                ]))
+                losses.append(monitor_loss)
+                improvement = best - monitor_loss
+                required = (
+                    AEContract.relative_min_delta * max(1.0, abs(best))
+                    if np.isfinite(best) else 0.0
+                )
+                if improvement > required:
+                    best = monitor_loss
+                    stale = 0
+                else:
+                    stale += 1
+                if monitor_early_stopping and stale >= AEContract.patience:
+                    break
         return losses
 
     screening = build_autoencoder(latent_dimension, seed=seed)
