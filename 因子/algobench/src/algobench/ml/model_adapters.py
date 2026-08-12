@@ -10,7 +10,7 @@ import numpy as np
 
 from .autoencoders import fit_autoencoder
 from .contracts import ContractError, logical_hash
-from .gam import fit_pspline_gam
+from .gam import PSplineDesign, build_pspline_design, fit_pspline_gam
 from .linear_models import (
     RIDGE_LAMBDAS, fit_adaptive_lasso, fit_coordinate_descent_path,
     fit_sparse_group_lasso, fit_weighted_ridge,
@@ -83,6 +83,8 @@ AutoencoderRepresentationKey = tuple[str, int, int, int]
 AutoencoderRepresentationCache = MutableMapping[AutoencoderRepresentationKey, Any]
 PCARepresentationKey = tuple[str, int]
 PCARepresentationCache = MutableMapping[PCARepresentationKey, PCAResult]
+PSplineDesignKey = tuple[str, int]
+PSplineDesignCache = MutableMapping[PSplineDesignKey, PSplineDesign]
 
 
 def render_predictive_candidates(
@@ -141,6 +143,8 @@ def fit_predictive_candidate(
     fit_context_id: str | None = None,
     ae_representation_cache: AutoencoderRepresentationCache | None = None,
     pca_representation_cache: PCARepresentationCache | None = None,
+    pspline_design_cache: PSplineDesignCache | None = None,
+    pspline_gram_row_block_size: int | None = None,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -215,9 +219,26 @@ def fit_predictive_candidate(
             x, y, sample_weight, config=hp, seed32=seed, checkpoints=(candidate.checkpoint,),
         )[0]
     if family == "pspline_gam":
+        cache_key: PSplineDesignKey | None = None
+        design = None
+        if pspline_design_cache is not None:
+            if not fit_context_id:
+                raise ContractError("P-spline design cache requires a nonempty fit context id")
+            if any(key[0] != fit_context_id for key in pspline_design_cache):
+                pspline_design_cache.clear()
+            cache_key = (fit_context_id, int(hp["interior_knots"]))
+            design = pspline_design_cache.get(cache_key)
+        if design is None:
+            design = build_pspline_design(
+                x, interior_knots=int(hp["interior_knots"]),
+            )
+            if pspline_design_cache is not None:
+                assert cache_key is not None
+                pspline_design_cache[cache_key] = design
         return fit_pspline_gam(
             x, y, sample_weight, interior_knots=int(hp["interior_knots"]),
             smoothness_lambda=float(hp["smoothness_lambda"]),
+            design=design, gram_row_block_size=pspline_gram_row_block_size,
         )
     if family == "lightgbm":
         if candidate.checkpoint is None:
@@ -283,6 +304,8 @@ def fit_checkpoint_group(
     fit_context_id: str | None = None,
     ae_representation_cache: AutoencoderRepresentationCache | None = None,
     pca_representation_cache: PCARepresentationCache | None = None,
+    pspline_design_cache: PSplineDesignCache | None = None,
+    pspline_gram_row_block_size: int | None = None,
 ) -> Mapping[str, Predictor]:
     """Fit one maximum-round model and expose every preregistered checkpoint."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -299,6 +322,8 @@ def fit_checkpoint_group(
             fit_context_id=fit_context_id,
             ae_representation_cache=ae_representation_cache,
             pca_representation_cache=pca_representation_cache,
+            pspline_design_cache=pspline_design_cache,
+            pspline_gram_row_block_size=pspline_gram_row_block_size,
         )}
     maximum = int(checkpoints[-1])
     if family == "adaboost":
