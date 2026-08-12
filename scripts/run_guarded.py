@@ -1681,7 +1681,10 @@ def _manifest_base(
         "scope_empty_after_cleanup": None,
         "cleanup_elapsed_seconds": 0.0,
         "scope_unit": None,
+        "cpu_quota": getattr(args, "cpu_quota", None),
+        "memory_high": getattr(args, "memory_high", None),
         "memory_max": args.memory_max,
+        "memory_swap_max": getattr(args, "memory_swap_max", "0"),
         "scope_memory_peak_bytes": 0,
         "peak_source": None,
         "resource_usage": _unavailable_resource_usage(),
@@ -1854,8 +1857,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("a command is required after --")
     try:
         memory_max_bytes = _parse_size(args.memory_max)
+        memory_high_bytes = (
+            None if args.memory_high is None else _parse_size(args.memory_high)
+        )
+        memory_swap_max_bytes = (
+            0 if args.memory_swap_max == "0" else _parse_size(args.memory_swap_max)
+        )
     except ValueError as exc:
         parser.error(str(exc))
+    if memory_high_bytes is not None and memory_high_bytes > memory_max_bytes:
+        parser.error("--memory-high cannot exceed --memory-max")
+    if memory_swap_max_bytes != 0:
+        parser.error("--memory-swap-max must be zero for this project")
+    if args.cpu_quota is not None and re.fullmatch(r"[1-9][0-9]*%", args.cpu_quota) is None:
+        parser.error("--cpu-quota must be a positive whole-number percentage")
     if args.manifest_out.exists():
         parser.error("--manifest-out already exists")
     if args.log is not None and args.log.exists():
