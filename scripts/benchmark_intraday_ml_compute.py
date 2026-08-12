@@ -79,7 +79,7 @@ def _array_sha256(values: Any) -> str:
 def _representative_indices(length: int) -> tuple[int, int, int]:
     if length < 3:
         raise RuntimeError("a benchmark family must expose at least three computation groups")
-    result = (length // 5, length // 2, length - 1 - length // 5)
+    result = (0, 1, 2) if length == 3 else (length // 5, 2 * length // 5, 3 * length // 5)
     if len(set(result)) != 3:
         raise RuntimeError("representative indices are not unique")
     return result
@@ -225,7 +225,7 @@ def _candidate_payload(candidate: Any) -> dict[str, Any]:
 
 
 def _task_inventory(subset_manifest: Mapping[str, Any], candidate_table: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    from algobench.ml.contracts import logical_hash
+    from algobench.ml.contracts import ContractError, logical_hash
     from algobench.ml.model_adapters import checkpoint_group_key, render_predictive_candidates
 
     feature_hash = str(subset_manifest["feature_inventory_logical_hash"])
@@ -304,14 +304,19 @@ def worker(args: argparse.Namespace) -> int:
     wall_start = time.perf_counter()
     cpu_start = time.process_time()
     profiler.enable()
-    fitted = fit_checkpoint_group(
-        candidates, x, y, weight, row_dates=row_dates, seed=int(task["seed"]),
-        frozen_base_row=task["frozen_base_row"],
-    )
-    prediction_hashes = {
-        candidate.candidate_id: _array_sha256(fitted[candidate.candidate_id].predict(prediction_x))
-        for candidate in candidates
-    }
+    contract_failure = None
+    prediction_hashes: dict[str, str] = {}
+    try:
+        fitted = fit_checkpoint_group(
+            candidates, x, y, weight, row_dates=row_dates, seed=int(task["seed"]),
+            frozen_base_row=task["frozen_base_row"],
+        )
+        prediction_hashes = {
+            candidate.candidate_id: _array_sha256(fitted[candidate.candidate_id].predict(prediction_x))
+            for candidate in candidates
+        }
+    except ContractError as exc:
+        contract_failure = {"error_type": type(exc).__name__, "error": str(exc)}
     profiler.disable()
     cpu_seconds = time.process_time() - cpu_start
     wall_seconds = time.perf_counter() - wall_start
@@ -324,11 +329,15 @@ def worker(args: argparse.Namespace) -> int:
         "context_id": task["context_id"],
         "representative_number": task["representative_number"],
         "candidate_ids": [item.candidate_id for item in candidates],
+        "status": "contract_failure" if contract_failure is not None else "complete",
+        "contract_failure": contract_failure,
         "wall_seconds": wall_seconds,
         "cpu_seconds": cpu_seconds,
         "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
         "prediction_hashes": prediction_hashes,
-        "result_logical_sha256": logical_hash(prediction_hashes),
+        "result_logical_sha256": logical_hash(
+            contract_failure if contract_failure is not None else prediction_hashes
+        ),
         "profile_path": str(profile_path),
         "profile_sha256": _sha256(profile_path),
         "thread_environment": {name: os.environ.get(name) for name in THREAD_ENVIRONMENT},
@@ -412,7 +421,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "study_id": None,
         "subset_manifest_path": str(subset_manifest_path.resolve()),
         "subset_manifest_sha256": _sha256(subset_manifest_path),
-        "representative_policy": "ordered_computation_group_quantiles_20_50_80_percent",
+        "representative_policy": "ordered_computation_group_quantiles_20_40_60_percent",
         "contexts": 2,
         "representatives_per_family": 3,
         "families": list(PREDICTIVE_FAMILIES),
@@ -463,6 +472,8 @@ def run_benchmark(args: argparse.Namespace) -> int:
         rss = np.asarray([item["peak_rss_bytes"] for item in family_results], dtype=np.int64)
         by_family[family] = {
             "tasks": len(family_results),
+            "complete_tasks": sum(item["status"] == "complete" for item in family_results),
+            "contract_failure_tasks": sum(item["status"] == "contract_failure" for item in family_results),
             "wall_seconds_median": float(np.median(walls)),
             "wall_seconds_mean": float(np.mean(walls)),
             "wall_seconds_max": float(np.max(walls)),
@@ -500,8 +511,9 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "baseline_current_broad_prediction_hours": current_broad_seconds / 3600.0,
         "prediction_scope": "initial broad single-seed inner search; seed promotion and Outer refits excluded",
         "prediction_caveat": (
-            "Fixed 4096-row contexts support optimization-round comparisons. Full-row canaries replace "
-            "row-scaling assumptions before RESOURCE_PLAN freeze."
+            "Fixed 4096-row contexts and ordered 20/40/60 percent representatives support "
+            "optimization-round comparisons. Worst-case configurations and full-row canaries replace "
+            "row/complexity-scaling assumptions before RESOURCE_PLAN freeze."
         ),
         "profile_top_five_by_cumulative_seconds": _profile_top_five(results),
         "task_result_hashes": {item["task_id"]: item["result_logical_sha256"] for item in results},
