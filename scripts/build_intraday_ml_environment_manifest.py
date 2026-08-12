@@ -66,14 +66,44 @@ def _distribution_identities() -> list[dict[str, Any]]:
     return sorted(rows, key=lambda item: item["normalized_name"])
 
 
-def _effective_cpu_count() -> int:
+def _cgroup_boundaries() -> dict[str, Any]:
     count = os.cpu_count() or 1
-    path = Path("/sys/fs/cgroup/cpu.max")
-    if path.is_file():
-        quota, period = path.read_text(encoding="ascii").split()[:2]
-        if quota != "max":
-            count = min(count, max(1, (int(quota) + int(period) - 1) // int(period)))
-    return count
+    memory_high: int | None = None
+    memory_max: int | None = None
+    relative = next(
+        line.split("::", 1)[1] for line in Path("/proc/self/cgroup").read_text(encoding="ascii").splitlines()
+        if "::" in line
+    )
+    root = Path("/sys/fs/cgroup")
+    current = root / relative.lstrip("/")
+    observed: list[dict[str, Any]] = []
+    while current == root or root in current.parents:
+        row: dict[str, Any] = {"path": str(current)}
+        cpu_path = current / "cpu.max"
+        if cpu_path.is_file():
+            quota, period = cpu_path.read_text(encoding="ascii").split()[:2]
+            row["cpu_max"] = f"{quota} {period}"
+            if quota != "max":
+                count = min(count, max(1, (int(quota) + int(period) - 1) // int(period)))
+        for name in ("memory.high", "memory.max"):
+            path = current / name
+            if path.is_file():
+                raw = path.read_text(encoding="ascii").strip()
+                row[name.replace(".", "_")] = raw
+                if raw != "max":
+                    if name == "memory.high":
+                        memory_high = int(raw) if memory_high is None else min(memory_high, int(raw))
+                    else:
+                        memory_max = int(raw) if memory_max is None else min(memory_max, int(raw))
+        observed.append(row)
+        if current == root:
+            break
+        current = current.parent
+    return {
+        "relative_path": relative, "effective_cpu_count": count,
+        "effective_memory_high_bytes": memory_high,
+        "effective_memory_max_bytes": memory_max, "ancestor_chain": observed,
+    }
 
 
 def main() -> int:
@@ -113,18 +143,20 @@ def main() -> int:
         ROOT / "requirements/server-py314.in", ROOT / "requirements/server.in",
         ROOT / "requirements/intraday-ml-py314.in",
     ]
+    cgroup = _cgroup_boundaries()
     manifest: dict[str, Any] = {
         "schema_version": "intraday_ml_environment_manifest_v1", "study_id": None,
         "repo_revision": _run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]).strip(),
-        "python": {"executable": str(Path(sys.executable).resolve()), "version": platform.python_version(), "build": platform.python_build()},
+        "python": {"executable": sys.executable, "real_executable": str(Path(sys.executable).resolve()), "version": platform.python_version(), "build": platform.python_build()},
         "host": {"hostname": platform.node(), "platform": platform.platform(), "kernel": platform.release(), "machine": platform.machine(), "glibc": platform.libc_ver()},
         "cpu": {
-            "processor": platform.processor(), "effective_cpu_count": _effective_cpu_count(),
+            "processor": platform.processor(), "effective_cpu_count": cgroup["effective_cpu_count"],
             "proc_cpuinfo_model": next((
                 line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
                 if line.lower().startswith("model name")
             ), None),
         },
+        "cgroup": cgroup,
         "versions": {"numpy": np.__version__, "scipy": scipy.__version__, "scikit_learn": sklearn.__version__, "lightgbm": lightgbm.__version__, "xgboost": xgboost.__version__, "torch": torch.__version__},
         "torch": {"compiled_cuda": torch.version.cuda, "cuda_available": torch.cuda.is_available(), "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()},
         "gpu": {"name": gpu_values[0], "driver_version": gpu_values[1], "memory_total_mib": int(gpu_values[2]), "pci_bus_id": gpu_values[3], "uuid": gpu_values[4]},
