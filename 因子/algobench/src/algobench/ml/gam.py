@@ -96,7 +96,11 @@ def _centered_design_exact(
     basis_means: tuple[np.ndarray, ...],
     block_slices: tuple[slice, ...],
 ) -> np.ndarray:
-    centered = np.empty_like(design.raw_design)
+    # np.column_stack of the frozen Fortran-contiguous basis blocks produced a
+    # Fortran-contiguous wide design.  Keep that layout because BLAS GEMV for
+    # the RHS otherwise changes its last bits even when every design value is
+    # identical.
+    centered = np.empty(design.raw_design.shape, dtype=np.float64, order="F")
     for basis_mean, block_slice in zip(basis_means, block_slices, strict=True):
         block = np.array(design.raw_design[:, block_slice], copy=True, order="F")
         block -= basis_mean
