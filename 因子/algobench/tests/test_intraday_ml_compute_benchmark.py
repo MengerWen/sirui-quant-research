@@ -23,7 +23,7 @@ def test_representative_indices_are_fixed_and_unique() -> None:
     module = _module()
     assert (module.ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml").is_file()
     assert module._representative_indices(3) == (0, 1, 2)
-    assert module._representative_indices(10) == (0, 5, 9)
+    assert module._representative_indices(10) == (2, 5, 7)
     with pytest.raises(RuntimeError, match="at least three"):
         module._representative_indices(2)
 

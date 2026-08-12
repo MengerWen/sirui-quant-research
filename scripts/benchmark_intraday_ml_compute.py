@@ -79,7 +79,7 @@ def _array_sha256(values: Any) -> str:
 def _representative_indices(length: int) -> tuple[int, int, int]:
     if length < 3:
         raise RuntimeError("a benchmark family must expose at least three computation groups")
-    result = (0, length // 2, length - 1)
+    result = (length // 5, length // 2, length - 1 - length // 5)
     if len(set(result)) != 3:
         raise RuntimeError("representative indices are not unique")
     return result
@@ -425,7 +425,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "study_id": None,
         "subset_manifest_path": str(subset_manifest_path.resolve()),
         "subset_manifest_sha256": _sha256(subset_manifest_path),
-        "representative_policy": "first_middle_last_computation_group",
+        "representative_policy": "ordered_computation_group_quantiles_20_50_80_percent",
         "contexts": 2,
         "representatives_per_family": 3,
         "families": list((*RAW_LINEAR_FAMILIES, *PREDICTIVE_FAMILIES)),
