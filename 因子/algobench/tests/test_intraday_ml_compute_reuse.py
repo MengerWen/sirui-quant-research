@@ -79,6 +79,19 @@ def test_vectorized_weights_are_bitwise_identical_to_frozen_reference() -> None:
         old = _old_date_balanced_decay_weights(dates, eligible, half_life=half_life)
         new = date_balanced_decay_weights(dates, eligible, half_life=half_life)
         assert _weight_logical_hash(new) == _weight_logical_hash(old)
+        assert np.array_equal(new.ages, old.ages)
+        assert np.array_equal(new.raw_values, old.raw_values)
+        assert new.normalization_mean == old.normalization_mean
+        assert np.array_equal(new.values, old.values)
+        old_fit = fit_weighted_ridge(
+            x[eligible], y[eligible], old.values[eligible], normalized_lambda=1.0,
+        )
+        new_fit = fit_weighted_ridge(
+            x[eligible], y[eligible], new.values[eligible], normalized_lambda=1.0,
+        )
+        assert np.array_equal(new_fit.coefficient, old_fit.coefficient)
+        assert new_fit.intercept == old_fit.intercept
+        assert np.array_equal(new_fit.predict(prediction_x), old_fit.predict(prediction_x))
 
 
 def test_process_shared_weight_cache_computes_each_fold_half_life_once(
@@ -111,19 +124,6 @@ def test_process_shared_weight_cache_computes_each_fold_half_life_once(
     assert calls == 1
     assert np.array_equal(outputs[0], outputs[1])
     assert len(list((tmp_path / "weights").glob("*.npy"))) == 1
-        assert np.array_equal(new.ages, old.ages)
-        assert np.array_equal(new.raw_values, old.raw_values)
-        assert new.normalization_mean == old.normalization_mean
-        assert np.array_equal(new.values, old.values)
-        old_fit = fit_weighted_ridge(
-            x[eligible], y[eligible], old.values[eligible], normalized_lambda=1.0,
-        )
-        new_fit = fit_weighted_ridge(
-            x[eligible], y[eligible], new.values[eligible], normalized_lambda=1.0,
-        )
-        assert np.array_equal(new_fit.coefficient, old_fit.coefficient)
-        assert new_fit.intercept == old_fit.intercept
-        assert np.array_equal(new_fit.predict(prediction_x), old_fit.predict(prediction_x))
 
 
 def _cached_dataset() -> tuple[DevelopmentDataset, tuple[str, ...]]:
