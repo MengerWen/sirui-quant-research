@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError
-from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context
 
 REQUIRED_STAGES = {
     "source_preflight", "dataset_build", "protocol_core", "raw_linear", "structural_predictive",
@@ -29,6 +29,7 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage="result_build")
+        configure_stage_runtime(args, stage="result_build")
         progress = Progress(context, total_units=1)
         manifest_path = Path("/app/study/STUDY_MANIFEST.json")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

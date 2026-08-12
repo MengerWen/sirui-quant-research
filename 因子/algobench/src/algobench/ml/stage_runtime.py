@@ -19,6 +19,13 @@ from .contracts import ContractError
 from .orchestration import load_stage_context
 
 
+THREAD_ENVIRONMENT_VARIABLES = (
+    "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS",
+)
+_THREADPOOL_LIMITER: Any | None = None
+
+
 def add_common_stage_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -42,6 +49,68 @@ def capability_path(context: Mapping[str, Any], role: str) -> Path:
     if len(matches) != 1:
         raise ContractError(f"stage requires exactly one capability role: {role}")
     return Path(matches[0]["virtual_path"])
+
+
+def configure_runtime_compute(
+    stage_contract: Mapping[str, Any], *, stage: str, output_root: Path,
+) -> Mapping[str, Any]:
+    """Apply and verify the frozen per-process thread contract."""
+
+    global _THREADPOOL_LIMITER
+    runtime = stage_contract.get("runtime_compute")
+    if not isinstance(runtime, Mapping) or not isinstance(runtime.get("cpu"), Mapping):
+        raise ContractError("runtime compute CPU contract is absent")
+    cpu = runtime["cpu"]
+    library_threads = int(cpu["per_model_library_threads"])
+    for name in THREAD_ENVIRONMENT_VARIABLES:
+        os.environ[name] = str(library_threads)
+    from threadpoolctl import threadpool_info, threadpool_limits
+
+    _THREADPOOL_LIMITER = threadpool_limits(limits=library_threads)
+    pools = threadpool_info()
+    invalid = [
+        item for item in pools
+        if int(item.get("num_threads", library_threads)) != library_threads
+    ]
+    if invalid:
+        raise ContractError(f"native thread pools differ from runtime contract: {invalid}")
+    torch_record: Mapping[str, Any] | None = None
+    if stage in {"autoencoder", "structural_diagnosis"}:
+        import torch
+
+        if torch.get_num_threads() != int(cpu["torch_num_threads"]):
+            torch.set_num_threads(int(cpu["torch_num_threads"]))
+        if torch.get_num_interop_threads() != int(cpu["torch_num_interop_threads"]):
+            torch.set_num_interop_threads(int(cpu["torch_num_interop_threads"]))
+        if (
+            torch.get_num_threads() != int(cpu["torch_num_threads"])
+            or torch.get_num_interop_threads() != int(cpu["torch_num_interop_threads"])
+        ):
+            raise ContractError("torch thread contract did not take effect")
+        torch_record = {
+            "num_threads": torch.get_num_threads(),
+            "num_interop_threads": torch.get_num_interop_threads(),
+            "dataloader_workers": int(cpu["torch_dataloader_workers"]),
+        }
+    record = {
+        "schema_version": "intraday_ml_runtime_compute_record_v1",
+        "stage": stage,
+        "thread_environment": {name: os.environ.get(name) for name in THREAD_ENVIRONMENT_VARIABLES},
+        "native_thread_pools": pools,
+        "torch": torch_record,
+        "runtime_compute": runtime,
+    }
+    atomic_write_json(output_root / "runtime/RUNTIME_COMPUTE.json", record)
+    return record
+
+
+def configure_stage_runtime(args: argparse.Namespace, *, stage: str) -> Mapping[str, Any]:
+    from .contracts import load_contract_bundle
+
+    bundle = load_contract_bundle(args.config.parent)
+    return configure_runtime_compute(
+        bundle.stages, stage=stage, output_root=args.output_root,
+    )
 
 
 class Progress:

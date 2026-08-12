@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.runner import freeze_design
-from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context, parent_path
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context, parent_path
 
 
 def main() -> int:
@@ -22,6 +22,7 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage="freeze")
+        configure_stage_runtime(args, stage="freeze")
         progress = Progress(context, total_units=1)
         payload = json.loads(parent_path(context, "design_freeze_payload").read_text(encoding="utf-8"))
         review = json.loads(Path("/app/study/PREVIOUS_STEP_REVIEW.json").read_text(encoding="utf-8"))

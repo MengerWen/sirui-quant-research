@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json
 from algobench.ml.pbo import compute_pbo, cpcv_status
-from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, load_virtual_stage_context, parent_path
+from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context, parent_path
 
 
 def main() -> int:
@@ -25,6 +25,7 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage="pbo")
+        configure_stage_runtime(args, stage="pbo")
         progress = Progress(context, total_units=1)
         matrix = np.load(parent_path(context, "pbo_daily_rankic_matrix"))
         order = json.loads(parent_path(context, "pbo_pipeline_order").read_text(encoding="utf-8"))

@@ -1,6 +1,24 @@
 schema_version: intraday_ml_stage_contracts_v1
 validator_policy: {extra_fields: forbid, missing_required_field: fail, unknown_enum: fail, nonfinite_number: fail}
-runtime_compute: {device: cpu, per_model_library_threads: 1, external_parallel_fits: 8, torch_num_threads: 1, torch_num_interop_threads: 1, torch_dataloader_workers: 0, max_memory: 100G}
+runtime_compute:
+  cpu:
+    scope_quota_cores: 14
+    dispatch_slots: 12
+    per_model_library_threads: 1
+    torch_num_threads: 1
+    torch_num_interop_threads: 1
+    torch_dataloader_workers: 0
+  memory: {dispatch_budget: 72G, memory_high: 80G, memory_max: 96G, swap_max: 0}
+  gpu:
+    allowed_families: [ae_ridge, raw_plus_ae_ridge]
+    workers: 1
+    device: "cuda:0"
+    memory_budget: 24G
+    exclusive_lock: gpu0
+  scheduler:
+    backend: process
+    upward_adaptation: forbidden_after_freeze
+    safety_down_throttle: allowed_and_logged
 server_environment_baseline:
   observed_at: "2026-08-11"
   base_python: /home/wenjie/hdd-store/.venvs/sirui/bin/python
@@ -16,13 +34,13 @@ server_environment_baseline:
   bubblewrap: /usr/bin/bwrap
 environment_provisioning:
   shared_base_venv_policy: project_unified_install_then_stage_read_only
-  resolver: python_m_pip_26_1_2
+  resolver: uv_pip_shared_environment
   binary_wheels_only: true
   source_build_forbidden: true
   approved_index: https://pypi.tuna.tsinghua.edu.cn/simple
   extra_indexes_forbidden: true
   cuda_capable_torch_environment_allowed: true
-  runtime_compute_device_remains: cpu
+  runtime_compute_device_remains: family_routed_cpu_with_frozen_gpu_allowlist
   runtime_venv: ${SIRUI_VENV}
   direct_requirements: requirements/server-py314.in
   environment_audit: <STUDY_ROOT>/runtime/ENVIRONMENT_AUDIT.json

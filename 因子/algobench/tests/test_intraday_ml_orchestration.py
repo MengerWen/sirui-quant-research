@@ -167,10 +167,15 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     command = [sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "protocol_core", "--stage-context", str(context), "--output", str(launcher)]
     subprocess.run(command, check=True)
     text = launcher.read_text(encoding="utf8")
-    assert "--memory-max 100G" in text and "--lock-name heavy_task" in text
+    assert "--cpu-quota 1400%" in text and "--memory-high 80G" in text
+    assert "--memory-max 96G" in text and "--memory-swap-max 0" in text
+    assert "--lock-name heavy_task" in text
     assert "--watchdog-check-interval 30" in text
     assert "\n    --batch \\\n" in text and "\n    protocol_core \\\n" in text
     assert "/usr/bin/bwrap" in text and "--unshare-all" in text and "--die-with-parent" in text
+    assert "--clearenv" in text
+    for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
+        assert variable in text
     assert "--ro-bind \\\n    /srv/sirui-venv \\\n    /app/runtime/venv" in text
     assert "RUNTIME_VENV=/srv/sirui-venv" in text
     assert 'SHARED_ENV_LOCK="$RUNTIME_VENV/.project-environment-install.lock"' in text

@@ -252,8 +252,50 @@ def _validate_stages(doc: Mapping[str, Any]) -> None:
     if doc.get("polling_seconds") != 40:
         raise ContractError("polling interval must be 40 seconds")
     runtime = _mapping(doc, "runtime_compute")
-    if runtime.get("max_memory") != "100G" or runtime.get("per_model_library_threads") != 1:
-        raise ContractError("runtime compute contract differs")
+    if set(runtime) != {"cpu", "memory", "gpu", "scheduler"}:
+        raise ContractError("runtime compute sections differ")
+    cpu = _mapping(runtime, "cpu")
+    if set(cpu) != {
+        "scope_quota_cores", "dispatch_slots", "per_model_library_threads",
+        "torch_num_threads", "torch_num_interop_threads", "torch_dataloader_workers",
+    }:
+        raise ContractError("runtime CPU fields differ")
+    integer_fields = (
+        "scope_quota_cores", "dispatch_slots", "per_model_library_threads",
+        "torch_num_threads", "torch_num_interop_threads", "torch_dataloader_workers",
+    )
+    if any(not isinstance(cpu[key], int) or isinstance(cpu[key], bool) for key in integer_fields):
+        raise ContractError("runtime CPU values must be integers")
+    if (
+        cpu["scope_quota_cores"] != 14 or cpu["dispatch_slots"] != 12
+        or not 0 < cpu["dispatch_slots"] <= cpu["scope_quota_cores"] <= 16
+        or cpu["per_model_library_threads"] != 1
+        or cpu["torch_num_threads"] != 1
+        or cpu["torch_num_interop_threads"] != 1
+        or cpu["torch_dataloader_workers"] != 0
+    ):
+        raise ContractError("runtime CPU contract differs")
+    memory = _mapping(runtime, "memory")
+    if memory != {
+        "dispatch_budget": "72G", "memory_high": "80G",
+        "memory_max": "96G", "swap_max": 0,
+    }:
+        raise ContractError("runtime memory contract differs")
+    gpu = _mapping(runtime, "gpu")
+    if set(gpu) != {"allowed_families", "workers", "device", "memory_budget", "exclusive_lock"}:
+        raise ContractError("runtime GPU fields differ")
+    if (
+        gpu["allowed_families"] != ["ae_ridge", "raw_plus_ae_ridge"]
+        or gpu["workers"] != 1 or gpu["device"] != "cuda:0"
+        or gpu["memory_budget"] != "24G" or gpu["exclusive_lock"] != "gpu0"
+    ):
+        raise ContractError("runtime GPU contract differs")
+    scheduler = _mapping(runtime, "scheduler")
+    if scheduler != {
+        "backend": "process", "upward_adaptation": "forbidden_after_freeze",
+        "safety_down_throttle": "allowed_and_logged",
+    }:
+        raise ContractError("runtime scheduler contract differs")
     expected = {
         "source_preflight", "dataset_build", "protocol_core", "raw_linear", "structural_predictive",
         "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis",

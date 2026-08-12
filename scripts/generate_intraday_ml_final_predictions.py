@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.ml.final_pipeline import fit_bridge_and_generate_final_predictions
 from algobench.ml.stage_runtime import (
     Progress, add_common_stage_arguments, capability_path,
-    load_virtual_stage_context, parent_path,
+    configure_stage_runtime, load_virtual_stage_context, parent_path,
 )
 
 
@@ -25,6 +25,7 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage="final_prediction")
+        configure_stage_runtime(args, stage="final_prediction")
         progress = Progress(context, total_units=1)
         freeze = json.loads(parent_path(context, "design_freeze").read_text(encoding="utf-8"))
         bridge_review = json.loads(parent_path(context, "bridge_access_review").read_text(encoding="utf-8"))

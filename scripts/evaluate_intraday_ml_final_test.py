@@ -16,7 +16,7 @@ from algobench.ml.data import atomic_write_parquet
 from algobench.ml.runner import evaluate_sealed_prediction_parquets
 from algobench.ml.stage_runtime import (
     Progress, add_common_stage_arguments, capability_path,
-    load_virtual_stage_context, parent_path,
+    configure_stage_runtime, load_virtual_stage_context, parent_path,
 )
 
 
@@ -27,6 +27,7 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage="final_evaluation")
+        configure_stage_runtime(args, stage="final_evaluation")
         progress = Progress(context, total_units=1)
         freeze = json.loads(parent_path(context, "design_freeze").read_text(encoding="utf-8"))
         sealed = json.loads(parent_path(context, "sealed_prediction_manifest").read_text(encoding="utf-8"))

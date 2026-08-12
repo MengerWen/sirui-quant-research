@@ -238,11 +238,30 @@ def _hash_assert(path: str, digest: str) -> str:
     return f'test "$(sha256sum {q(path)} | awk \'{{print $1}}\')" = {q(digest)}'
 
 
+def _runtime_compute(config_dir: str | Path) -> Mapping[str, Any]:
+    import yaml
+
+    path = Path(config_dir) / "intraday_ml_stage_contracts_v1.yaml"
+    if not path.is_file():
+        # Offline launcher-render tests use virtual POSIX mount paths.  The
+        # formal launcher later hash-checks and mounts the declared config;
+        # only rendering falls back to the repository's same frozen document.
+        path = Path(__file__).resolve().parents[2] / "configs/intraday_ml_stage_contracts_v1.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    runtime = raw.get("runtime_compute") if isinstance(raw, Mapping) else None
+    if not isinstance(runtime, Mapping):
+        raise ContractError("runtime compute launcher contract is absent")
+    return runtime
+
+
 def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, repo_root: str = "/home/wenjie/src/sirui-quant-research") -> str:
     ctx = validate_stage_context(context)
     stage, spec, q = ctx["stage"], STAGE_SPECS[ctx["stage"]], shlex.quote
     parents = list(ctx["parents"])
     capabilities = list(ctx["capability_mounts"])
+    runtime = _runtime_compute(ctx["config_dir"])
+    cpu = runtime["cpu"]
+    memory = runtime["memory"]
     identity_asserts = [
         _hash_assert(ctx["study_manifest"]["path"], ctx["study_manifest"]["sha256"]),
         _hash_assert(ctx["environment_manifest"]["path"], ctx["environment_manifest"]["sha256"]),
@@ -257,7 +276,7 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
     identity_asserts.extend(_hash_assert(item["host_path"], item["sha256"]) for item in parents)
     identity_asserts.extend(_hash_assert(item["manifest_path"], item["manifest_sha256"]) for item in capabilities)
     bwrap: list[str] = [
-        "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session",
+        "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
         "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/context",
@@ -265,6 +284,15 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
         "--dir", "/work/scratch", "--dir", "/work/progress",
         "--ro-bind", repo_root, "/app/repo", "--ro-bind", ctx["config_dir"], "/app/config",
         "--ro-bind", ctx["runtime_venv"], "/app/runtime/venv",
+        "--setenv", "HOME", "/tmp", "--setenv", "TMPDIR", "/tmp",
+        "--setenv", "PATH", "/app/runtime/venv/bin:/usr/bin:/bin",
+        "--setenv", "LANG", "C.UTF-8", "--setenv", "PYTHONHASHSEED", "0",
+        "--setenv", "OMP_NUM_THREADS", str(cpu["per_model_library_threads"]),
+        "--setenv", "OPENBLAS_NUM_THREADS", str(cpu["per_model_library_threads"]),
+        "--setenv", "MKL_NUM_THREADS", str(cpu["per_model_library_threads"]),
+        "--setenv", "NUMEXPR_NUM_THREADS", str(cpu["per_model_library_threads"]),
+        "--setenv", "VECLIB_MAXIMUM_THREADS", str(cpu["per_model_library_threads"]),
+        "--setenv", "BLIS_NUM_THREADS", str(cpu["per_model_library_threads"]),
         "--setenv", "PYTHONPATH", ":".join((
             "/app/repo/lv2_snapshot_workspace/src",
             "/app/repo/因子/lowlat/src",
@@ -339,7 +367,9 @@ test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEX
 sha256sum --check "$STUDY_ROOT/runtime/SHA256SUMS"
 "$ML_PYTHON" scripts/validate_intraday_ml_stage_context.py --stage "$STAGE" --stage-context {q(str(context_path))}
 exec "$ML_PYTHON" scripts/run_guarded.py \\
-  --name "$RUN_ID" --memory-max 100G \\
+  --name "$RUN_ID" --cpu-quota {int(cpu['scope_quota_cores']) * 100}% \\
+  --memory-high {q(str(memory['memory_high']))} --memory-max {q(str(memory['memory_max']))} \\
+  --memory-swap-max {q(str(memory['swap_max']))} \\
   --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
   --lock-name heavy_task --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
   --watchdog-path "$RUN_ROOT/progress/{stage}.json" --watchdog-cpu-progress -- \\

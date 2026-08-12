@@ -21,7 +21,8 @@ from algobench.ml.development import (
 from algobench.ml.runner import DEVELOPMENT_BATCHES
 from algobench.ml.attribution import build_attribution_work_manifest, run_attribution_work_manifest
 from algobench.ml.stage_runtime import (
-    Progress, add_common_stage_arguments, capability_path, load_virtual_stage_context, parent_path,
+    Progress, add_common_stage_arguments, capability_path, configure_runtime_compute,
+    load_virtual_stage_context, parent_path,
 )
 
 
@@ -35,6 +36,9 @@ def main() -> int:
         context = load_virtual_stage_context(args.stage_context, stage=args.batch)
         progress = Progress(context, total_units=1)
         bundle = load_contract_bundle(args.config.parent)
+        configure_runtime_compute(
+            bundle.stages, stage=args.batch, output_root=args.output_root,
+        )
         dataset_manifest_path = parent_path(context, "dataset_manifest")
         dataset_manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
         if dataset_manifest.get("feature_count") != 127 or len(dataset_manifest.get("development_dates", [])) < 200:

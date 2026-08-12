@@ -268,6 +268,9 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", type=_name, required=True)
     parser.add_argument("--memory-max", required=True)
+    parser.add_argument("--memory-high")
+    parser.add_argument("--memory-swap-max", default="0")
+    parser.add_argument("--cpu-quota")
     parser.add_argument("--manifest-out", type=Path, required=True)
     parser.add_argument("--poll-interval", type=_positive_float, default=0.5)
     parser.add_argument("--log", type=Path)
@@ -1235,10 +1238,12 @@ def _run_systemd(
             "--user",
             "--scope",
             f"--unit={unit}",
+            *([] if args.cpu_quota is None else ["-p", f"CPUQuota={args.cpu_quota}"]),
+            *([] if args.memory_high is None else ["-p", f"MemoryHigh={args.memory_high}"]),
             "-p",
             f"MemoryMax={args.memory_max}",
             "-p",
-            "MemorySwapMax=0",
+            f"MemorySwapMax={args.memory_swap_max}",
             "-p",
             "OOMPolicy=continue",
             "--",
@@ -1281,12 +1286,24 @@ def _run_systemd(
             watchdog.mark("command_started")
             watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
             termination_reason: str | None = None
+            previous_high_delta = 0
+            consecutive_high_growth = 0
             while True:
                 scope_events_current = _read_events(scope)
                 termination_reason = _scope_resource_termination_reason(
                     scope_events_start,
                     scope_events_current,
                 )
+                high_delta = _event_delta(
+                    scope_events_start, scope_events_current,
+                ).get("high", 0)
+                if high_delta > previous_high_delta:
+                    consecutive_high_growth += 1
+                else:
+                    consecutive_high_growth = 0
+                previous_high_delta = high_delta
+                if consecutive_high_growth >= 3:
+                    termination_reason = "memory_high_sustained"
                 scope_sampled_peak = max(
                     scope_sampled_peak,
                     _read_int(scope / "memory.current"),
@@ -1332,6 +1349,7 @@ def _run_systemd(
             if termination_reason in {
                 "cgroup_oom",
                 "memory_max_guard_cleanup",
+                "memory_high_sustained",
                 "no_progress_watchdog",
             }:
                 cleanup = _cleanup_scope(
@@ -1769,6 +1787,7 @@ def _resource_violation(manifest: dict[str, Any]) -> bool:
     parent = manifest["parent_slice"]["events_delta"]
     return (
         int(scope.get("oom_kill", 0)) > 0
+        or int(scope.get("high", 0)) > 0
         or int(scope.get("max", 0)) > 0
         or int(scope.get("oom", 0)) > 0
         or int(parent.get("oom_kill", 0)) > 0

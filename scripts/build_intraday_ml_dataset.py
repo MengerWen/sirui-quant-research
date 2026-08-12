@@ -19,6 +19,7 @@ from algobench.ml.stage_runtime import (
     Progress,
     add_common_stage_arguments,
     capability_path,
+    configure_runtime_compute,
     load_virtual_stage_context,
     parent_path,
 )
@@ -39,6 +40,7 @@ def main() -> int:
         context = load_virtual_stage_context(args.stage_context, stage=stage)
         progress = Progress(context, total_units=1)
         bundle = load_contract_bundle(args.config.parent)
+        configure_runtime_compute(bundle.stages, stage=stage, output_root=args.output_root)
         source_root = capability_path(context, "source_root")
         registry_path = REPO_ROOT / bundle.main["source"]["registry_path"]
         evidence = preflight_source(source_root, registry_path)
