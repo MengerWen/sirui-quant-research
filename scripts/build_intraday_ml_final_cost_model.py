@@ -121,7 +121,7 @@ def main() -> int:
             "measured_overhead_margin_fraction": 0.05,
             "overhead_margin_seconds": overhead_margin,
             "T_rerun_seconds": rerun_seconds, "T_rerun_hours": rerun_seconds / 3600.0,
-            "T_star_hours": 24.0,
+            "T_star_hours": 12.0,
         },
         "metrics": {
             "A": {"value": 1.0, "threshold": 1.05, "status": "pass"},

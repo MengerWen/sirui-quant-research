@@ -823,10 +823,13 @@ def _generic_inner_selection(
     pspline_gram_row_block_size: int,
     ae_device: str,
     task_callback: TaskCallback | None = None,
+    fit_context_prefix: str | None = None,
 ) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
+    context_prefix = fit_context_prefix or outer_fold_id
     failures: list[dict[str, Any]] = []
     broad: dict[str, list[float]] = {item.candidate_id: [] for item in family_candidates}
+    broad_seed_scores: dict[tuple[str, str], Mapping[str, np.ndarray]] = {}
     failed: set[str] = set()
     for inner in inner_folds:
         active = [item for item in family_candidates if item.candidate_id not in failed]
@@ -834,7 +837,7 @@ def _generic_inner_selection(
             try:
                 fitted = _fit_generic_groups(
                     dataset, inner["train_dates"], group, candidate_table, MODEL_SEEDS[0],
-                    fit_context_id=f"{outer_fold_id}:{inner['fold_id']}",
+                    fit_context_id=f"{context_prefix}:{inner['fold_id']}",
                     ae_representation_cache=ae_representation_cache,
                     pca_representation_cache=pca_representation_cache,
                     pspline_design_cache=pspline_design_cache,
@@ -844,10 +847,11 @@ def _generic_inner_selection(
                     task_callback=task_callback,
                 )
                 for candidate in group:
-                    values, _ = _daily_prediction_values(
+                    values, scores = _daily_prediction_values(
                         dataset, inner["validation_dates"], fitted[candidate.candidate_id],
                     )
                     broad[candidate.candidate_id].extend(values)
+                    broad_seed_scores[(inner["fold_id"], candidate.candidate_id)] = scores
             except Exception as exc:
                 for candidate in group:
                     failed.add(candidate.candidate_id)
@@ -871,13 +875,16 @@ def _generic_inner_selection(
         promotion_failed: set[str] = set()
         for inner in inner_folds:
             active = [item for item in promoted if item.candidate_id not in promotion_failed]
-            per_candidate: dict[str, list[Mapping[str, np.ndarray]]] = {item.candidate_id: [] for item in active}
+            per_candidate: dict[str, list[Mapping[str, np.ndarray]]] = {
+                item.candidate_id: [broad_seed_scores[(inner["fold_id"], item.candidate_id)]]
+                for item in active
+            }
             for group in _candidate_groups(active):
                 try:
-                    for seed in MODEL_SEEDS:
+                    for seed in MODEL_SEEDS[1:]:
                         fitted = _fit_generic_groups(
                             dataset, inner["train_dates"], group, candidate_table, seed,
-                            fit_context_id=f"{outer_fold_id}:{inner['fold_id']}",
+                            fit_context_id=f"{context_prefix}:{inner['fold_id']}",
                             ae_representation_cache=ae_representation_cache,
                             pca_representation_cache=pca_representation_cache,
                             pspline_design_cache=pspline_design_cache,
@@ -998,105 +1005,20 @@ def _run_predictive_batch_serial(
         inner_folds = [item for item in folds["inner_folds"] if item["outer_fold_id"] == outer["fold_id"]]
         selected: dict[str, PredictiveCandidate] = {}
         for family, family_candidates in by_family.items():
-            broad: dict[str, list[float]] = {item.candidate_id: [] for item in family_candidates}
-            failed: set[str] = set()
-            for inner in inner_folds:
-                active = [item for item in family_candidates if item.candidate_id not in failed]
-                for group in _candidate_groups(active):
-                    try:
-                        fitted = _fit_generic_groups(
-                            dataset, inner["train_dates"], group, candidate_table, MODEL_SEEDS[0],
-                            fit_context_id=f"outer_selection:{outer['fold_id']}:{inner['fold_id']}",
-                            ae_representation_cache=ae_representation_cache,
-                            pca_representation_cache=pca_representation_cache,
-                            pspline_design_cache=pspline_design_cache,
-                            sparse_precompute_cache=sparse_precompute_cache,
-                            pspline_gram_row_block_size=pspline_gram_row_block_size,
-                            ae_device=ae_device,
-                            task_callback=task_callback,
-                        )
-                        for candidate in group:
-                            predictor = fitted[candidate.candidate_id]
-                            values, _ = _daily_prediction_values(dataset, inner["validation_dates"], predictor)
-                            broad[candidate.candidate_id].extend(values)
-                    except Exception as exc:
-                        for candidate in group:
-                            failed.add(candidate.candidate_id)
-                            failures.append({
-                                "stage": "inner_broad", "outer_fold_id": outer["fold_id"],
-                                "inner_fold_id": inner["fold_id"], "candidate_id": candidate.candidate_id,
-                                "error_type": type(exc).__name__, "error": str(exc),
-                            })
-            aligned = {key: value for key, value in broad.items() if key not in failed and value}
-            lengths = {len(value) for value in aligned.values()}
-            if len(lengths) != 1:
-                raise ContractError(f"{family} broad candidate RankIC is not aligned")
-            order = [item.candidate_id for item in family_candidates if item.candidate_id in aligned]
-            broad_selector = paired_one_se(aligned, order, multiplier=2.0)
-            means = {key: float(np.mean(value)) for key, value in aligned.items()}
-            top_five = sorted(order, key=lambda key: (-means[key], order.index(key)))[:5]
-            promoted_ids = set(top_five) | set(broad_selector["acceptance_set"])
-            promoted = [item for item in family_candidates if item.candidate_id in promoted_ids]
-            final_daily: dict[str, list[float]] = {}
-            if family in STOCHASTIC_FAMILIES:
-                for candidate in promoted:
-                    final_daily[candidate.candidate_id] = []
-                promotion_failed: set[str] = set()
-                for inner in inner_folds:
-                    active_promoted = [item for item in promoted if item.candidate_id not in promotion_failed]
-                    per_candidate_seed_scores: dict[str, list[Mapping[str, np.ndarray]]] = {
-                        item.candidate_id: [] for item in active_promoted
-                    }
-                    for group in _candidate_groups(active_promoted):
-                        try:
-                            for seed in MODEL_SEEDS:
-                                fitted = _fit_generic_groups(
-                                    dataset, inner["train_dates"], group, candidate_table, seed,
-                                    fit_context_id=f"outer_selection:{outer['fold_id']}:{inner['fold_id']}",
-                                    ae_representation_cache=ae_representation_cache,
-                                    pca_representation_cache=pca_representation_cache,
-                                    pspline_design_cache=pspline_design_cache,
-                                    sparse_precompute_cache=sparse_precompute_cache,
-                                    pspline_gram_row_block_size=pspline_gram_row_block_size,
-                                    ae_device=ae_device,
-                                    task_callback=task_callback,
-                                )
-                                for candidate in group:
-                                    _, score_map = _daily_prediction_values(
-                                        dataset, inner["validation_dates"], fitted[candidate.candidate_id],
-                                    )
-                                    per_candidate_seed_scores[candidate.candidate_id].append(score_map)
-                            for candidate in group:
-                                final_daily[candidate.candidate_id].extend(_rankics_from_scores(
-                                    dataset, _ensemble_seed_scores(
-                                        per_candidate_seed_scores[candidate.candidate_id],
-                                    ),
-                                ))
-                        except Exception as exc:
-                            for candidate in group:
-                                promotion_failed.add(candidate.candidate_id)
-                                final_daily.pop(candidate.candidate_id, None)
-                                failures.append({
-                                    "stage": "inner_seed_promotion", "outer_fold_id": outer["fold_id"],
-                                    "inner_fold_id": inner["fold_id"], "candidate_id": candidate.candidate_id,
-                                    "error_type": type(exc).__name__, "error": str(exc),
-                                })
-            else:
-                final_daily = {item.candidate_id: aligned[item.candidate_id] for item in promoted}
-            final_order = [item.candidate_id for item in promoted if item.candidate_id in final_daily]
-            selector = paired_one_se(final_daily, final_order)
-            chosen_id = selector["acceptance_set"][0]
-            chosen = next(item for item in promoted if item.candidate_id == chosen_id)
+            chosen, record, selection_failures = _generic_inner_selection(
+                dataset, inner_folds, family_candidates, candidate_table,
+                outer_fold_id=outer["fold_id"],
+                ae_representation_cache=ae_representation_cache,
+                pca_representation_cache=pca_representation_cache,
+                pspline_design_cache=pspline_design_cache,
+                sparse_precompute_cache=sparse_precompute_cache,
+                pspline_gram_row_block_size=pspline_gram_row_block_size,
+                ae_device=ae_device, task_callback=task_callback,
+                fit_context_prefix=f"outer_selection:{outer['fold_id']}",
+            )
             selected[family] = chosen
-            selections.append({
-                "outer_fold_id": outer["fold_id"], "family": family,
-                "broad_observed_best": broad_selector["observed_best"],
-                "promoted_candidate_ids": [item.candidate_id for item in promoted],
-                "selected_candidate_id": chosen_id,
-                "final_observed_best": selector["observed_best"],
-                "final_acceptance_set": list(selector["acceptance_set"]),
-                "selection_indices_sha256": selector["indices_sha256"],
-            })
+            selections.append({"outer_fold_id": outer["fold_id"], **record})
+            failures.extend(selection_failures)
         for family, candidate in selected.items():
             seeds = MODEL_SEEDS if family in STOCHASTIC_FAMILIES else MODEL_SEEDS[:1]
             score_maps = []

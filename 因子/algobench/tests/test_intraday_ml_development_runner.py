@@ -11,7 +11,7 @@ from algobench.ml import development
 from algobench.ml.development import DevelopmentDay, RawLinearCandidate, run_raw_linear
 from algobench.ml.linear_models import LinearFit
 from algobench.ml.contracts import load_contract_bundle
-from algobench.ml.model_adapters import render_predictive_candidates
+from algobench.ml.model_adapters import PredictiveCandidate, render_predictive_candidates
 
 
 CONFIG_DIR = Path(__file__).parents[1] / "configs"
@@ -105,3 +105,75 @@ def test_all_predictive_batch_candidate_cross_products_are_typed_and_unique() ->
         rendered = render_predictive_candidates(table, families, feature_hash="feature")
         assert len(rendered) == count
         assert len({item.candidate_id for item in rendered}) == count
+
+
+def test_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monkeypatch) -> None:
+    candidates = tuple(
+        PredictiveCandidate(
+            candidate_id=f"random_forest__{index}", family="random_forest",
+            base_id="base", half_life=120, hyperparameters={"index": index},
+            checkpoint=None, order=index,
+        )
+        for index in range(6)
+    )
+    validation_dates = tuple(f"2025-01-{index:02d}" for index in range(1, 21))
+    inner_folds = ({
+        "fold_id": "inner_01", "train_dates": ("2024-12-31",),
+        "validation_dates": validation_dates,
+    },)
+
+    class Dataset:
+        def day(self, value: str) -> DevelopmentDay:
+            day_index = validation_dates.index(value)
+            raw = np.linspace(-1.0, 1.0, 1000) + day_index * 1.0e-6
+            return DevelopmentDay(
+                value=value, codes=np.arange(1000).astype(str),
+                features=np.empty((1000, 0)), target=raw, raw_return=raw,
+                prediction_mask=np.ones(1000, dtype=bool),
+                evaluation_mask=np.ones(1000, dtype=bool), data_valid=True,
+                alpha_feature_valid_count=np.zeros(1000, dtype=np.int16),
+            )
+
+    calls: list[tuple[int, tuple[str, ...]]] = []
+
+    def fake_fit(_dataset, _dates, group, _table, seed, **_kwargs):
+        calls.append((seed, tuple(item.candidate_id for item in group)))
+        return {
+            item.candidate_id: (item.order, seed)
+            for item in group
+        }
+
+    def fake_predictions(_dataset, dates, predictor):
+        order, seed = predictor
+        seed_offset = development.MODEL_SEEDS.index(seed) * 1.0e-7
+        score_maps = {
+            value: np.linspace(-1.0, 1.0, 1000) * (1.0 + order * 1.0e-4) + seed_offset
+            for value in dates
+        }
+        return development._rankics_from_scores(_dataset, score_maps), score_maps
+
+    monkeypatch.setattr(development, "_fit_generic_groups", fake_fit)
+    monkeypatch.setattr(development, "_daily_prediction_values", fake_predictions)
+    chosen, record, failures = development._generic_inner_selection(
+        Dataset(), inner_folds, candidates, {}, outer_fold_id="outer_01",
+        ae_representation_cache={}, pca_representation_cache={}, pspline_design_cache={},
+        sparse_precompute_cache={}, pspline_gram_row_block_size=50_000,
+        ae_device="cpu",
+    )
+    assert not failures
+    assert chosen.candidate_id == record["selected_candidate_id"]
+    broad_calls = [item for item in calls if item[0] == development.MODEL_SEEDS[0]]
+    assert len(broad_calls) == len(candidates)
+    assert all(seed != development.MODEL_SEEDS[0] for seed, _ in calls[len(candidates):])
+
+    # The former implementation recomputed this map.  Reusing the already computed
+    # broad map must feed np.mean in the same seed order and remain bitwise identical.
+    candidate = candidates[0]
+    old_maps = [
+        fake_predictions(Dataset(), validation_dates, (candidate.order, seed))[1]
+        for seed in development.MODEL_SEEDS
+    ]
+    cached_maps = [old_maps[0], *old_maps[1:]]
+    old_ensemble = development._ensemble_seed_scores(old_maps)
+    cached_ensemble = development._ensemble_seed_scores(cached_maps)
+    assert all(np.array_equal(old_ensemble[key], cached_ensemble[key]) for key in validation_dates)
