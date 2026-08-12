@@ -1,0 +1,440 @@
+{
+  "formal_research_run_started": false,
+  "metrics": {
+    "A": {
+      "status": "pass",
+      "threshold": 1.05,
+      "value": 1.0
+    },
+    "B": {
+      "reason": "target is already impossible under model-math-only RF floor; no pass is inferred",
+      "status": "not_finally_accepted"
+    },
+    "C": {
+      "ae_gpu_utilization_percent": 50.489583333333336,
+      "pspline_dgemm_ratio": 0.6000228600712446,
+      "status": "pass_for_previously_measured_families"
+    },
+    "D": {
+      "status": "fail_if_tree_mixed_effective_cores_below_9",
+      "tree_mixed_effective_cores": 5.277408672471906,
+      "xgboost_effective_cores": 9.752558161988526,
+      "xgboost_speedup_12_vs_1": 9.140838281895618
+    }
+  },
+  "optimization_rounds": [
+    {
+      "change": "reuse broad seed scores in promotion",
+      "numerical": "bitwise_equal",
+      "round": 1
+    },
+    {
+      "change": "defer RF OOB diagnostic until selected Outer refit",
+      "numerical": "bitwise_equal",
+      "round": 2
+    },
+    {
+      "change": "measure RF joblib tree parallelism",
+      "numerical": "tree identity exact; prediction tolerance measured",
+      "round": 3
+    }
+  ],
+  "per_family": {
+    "adaboost": {
+      "complete_tasks": 0,
+      "contract_failure_tasks": 6,
+      "contract_failures": [
+        {
+          "error": "AdaBoost model did not reach the requested frozen checkpoint",
+          "error_type": "ContractError"
+        },
+        {
+          "error": "AdaBoost model did not reach the requested frozen checkpoint",
+          "error_type": "ContractError"
+        },
+        {
+          "error": "AdaBoost model did not reach the requested frozen checkpoint",
+          "error_type": "ContractError"
+        },
+        {
+          "error": "AdaBoost model did not reach the requested frozen checkpoint",
+          "error_type": "ContractError"
+        },
+        {
+          "error": "AdaBoost model did not reach the requested frozen checkpoint",
+          "error_type": "ContractError"
+        },
+        {
+          "error": "AdaBoost model did not reach the requested frozen checkpoint",
+          "error_type": "ContractError"
+        }
+      ],
+      "cpu_seconds_sum": 18695.533450704,
+      "peak_rss_bytes_max": 2455887872,
+      "tasks": 6,
+      "top_five": [
+        {
+          "cumulative_seconds": 18624.015142186,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:340(fit_checkpoint_group)",
+          "primitive_calls": 6,
+          "self_seconds": 0.00047962199999999997,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18624.010782931,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/tree_models.py:51(fit_adaboost)",
+          "primitive_calls": 6,
+          "self_seconds": 0.0005864020000000001,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18623.862349184004,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/base.py:1381(wrapper)",
+          "primitive_calls": 6,
+          "self_seconds": 0.05228012,
+          "total_calls": 1924
+        },
+        {
+          "cumulative_seconds": 18623.857170144,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/ensemble/_weight_boosting.py:104(fit)",
+          "primitive_calls": 6,
+          "self_seconds": 3.097985092,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18619.271931308,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/ensemble/_weight_boosting.py:969(_boost)",
+          "primitive_calls": 1918,
+          "self_seconds": 196.03481729700005,
+          "total_calls": 1918
+        }
+      ],
+      "wall_seconds_max": 6524.792938157916,
+      "wall_seconds_median": 2164.876584849553,
+      "wall_seconds_min": 779.4585678060539
+    },
+    "hist_gbrt": {
+      "complete_tasks": 6,
+      "contract_failure_tasks": 0,
+      "contract_failures": [],
+      "cpu_seconds_sum": 562.973215393,
+      "peak_rss_bytes_max": 1210118144,
+      "tasks": 6,
+      "top_five": [
+        {
+          "cumulative_seconds": 563.33254544,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:340(fit_checkpoint_group)",
+          "primitive_calls": 6,
+          "self_seconds": 0.0025752890000000006,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 538.7974957000001,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/base.py:1381(wrapper)",
+          "primitive_calls": 24,
+          "self_seconds": 0.035398985,
+          "total_calls": 24
+        },
+        {
+          "cumulative_seconds": 538.7473101400001,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/ensemble/_hist_gradient_boosting/gradient_boosting.py:393(fit)",
+          "primitive_calls": 24,
+          "self_seconds": 2.5370552710000003,
+          "total_calls": 24
+        },
+        {
+          "cumulative_seconds": 298.088536356,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/ensemble/_hist_gradient_boosting/grower.py:244(__init__)",
+          "primitive_calls": 6000,
+          "self_seconds": 2.238555804,
+          "total_calls": 6000
+        },
+        {
+          "cumulative_seconds": 295.52152272899997,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/ensemble/_hist_gradient_boosting/grower.py:402(_initialize_root)",
+          "primitive_calls": 6000,
+          "self_seconds": 293.860659626,
+          "total_calls": 6000
+        }
+      ],
+      "wall_seconds_max": 133.2425391948782,
+      "wall_seconds_median": 92.08105805213563,
+      "wall_seconds_min": 55.32252891501412
+    },
+    "lightgbm": {
+      "complete_tasks": 6,
+      "contract_failure_tasks": 0,
+      "contract_failures": [],
+      "cpu_seconds_sum": 462.2601906599999,
+      "peak_rss_bytes_max": 1462194176,
+      "tasks": 6,
+      "top_five": [
+        {
+          "cumulative_seconds": 462.505027733,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:340(fit_checkpoint_group)",
+          "primitive_calls": 6,
+          "self_seconds": 0.000578746,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 462.50200980900007,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/tree_models.py:131(fit_lightgbm)",
+          "primitive_calls": 6,
+          "self_seconds": 0.0005980060000000001,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 462.006790796,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lightgbm/engine.py:108(train)",
+          "primitive_calls": 6,
+          "self_seconds": 0.023152162999999996,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 425.93797055000005,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lightgbm/basic.py:4198(update)",
+          "primitive_calls": 6000,
+          "self_seconds": 425.9263118780001,
+          "total_calls": 6000
+        },
+        {
+          "cumulative_seconds": 35.714941626,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/lightgbm/basic.py:3691(__init__)",
+          "primitive_calls": 6,
+          "self_seconds": 0.033538397000000005,
+          "total_calls": 6
+        }
+      ],
+      "wall_seconds_max": 111.76286220084876,
+      "wall_seconds_median": 75.5559940089006,
+      "wall_seconds_min": 51.261787224095315
+    },
+    "random_forest": {
+      "complete_tasks": 6,
+      "contract_failure_tasks": 0,
+      "contract_failures": [],
+      "cpu_seconds_sum": 18825.819757608002,
+      "peak_rss_bytes_max": 1740820480,
+      "tasks": 6,
+      "top_five": [
+        {
+          "cumulative_seconds": 18827.777188718002,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:340(fit_checkpoint_group)",
+          "primitive_calls": 6,
+          "self_seconds": 0.00020958600000000002,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18827.773994132,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:139(fit_predictive_candidate)",
+          "primitive_calls": 6,
+          "self_seconds": 0.000144786,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18827.773849346,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/tree_models.py:39(fit_random_forest)",
+          "primitive_calls": 6,
+          "self_seconds": 0.0004900190000000001,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18827.636385901,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/base.py:1381(wrapper)",
+          "primitive_calls": 6,
+          "self_seconds": 0.004351323,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 18827.626719331,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/ensemble/_forest.py:302(fit)",
+          "primitive_calls": 6,
+          "self_seconds": 0.002945355,
+          "total_calls": 6
+        }
+      ],
+      "wall_seconds_max": 7247.6228724909015,
+      "wall_seconds_median": 3002.2371506185737,
+      "wall_seconds_min": 648.6559116179124
+    },
+    "regression_tree": {
+      "complete_tasks": 6,
+      "contract_failure_tasks": 0,
+      "contract_failures": [],
+      "cpu_seconds_sum": 131.066823408,
+      "peak_rss_bytes_max": 1713393664,
+      "tasks": 6,
+      "top_five": [
+        {
+          "cumulative_seconds": 131.462787513,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:340(fit_checkpoint_group)",
+          "primitive_calls": 6,
+          "self_seconds": 0.000242135,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 131.45919653800001,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/model_adapters.py:139(fit_predictive_candidate)",
+          "primitive_calls": 6,
+          "self_seconds": 0.000145323,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 131.459051215,
+          "function": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/tree_models.py:28(fit_regression_tree)",
+          "primitive_calls": 6,
+          "self_seconds": 0.0004911900000000001,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 131.31332780300002,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/base.py:1381(wrapper)",
+          "primitive_calls": 6,
+          "self_seconds": 0.000467732,
+          "total_calls": 6
+        },
+        {
+          "cumulative_seconds": 131.307600965,
+          "function": "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/sklearn/tree/_classes.py:1373(fit)",
+          "primitive_calls": 6,
+          "self_seconds": 0.00556061,
+          "total_calls": 6
+        }
+      ],
+      "wall_seconds_max": 42.03003288898617,
+      "wall_seconds_median": 18.693752150749788,
+      "wall_seconds_min": 9.071067089214921
+    }
+  },
+  "restricted_label_roles_opened": [],
+  "rf_floor_records": [
+    {
+      "case": "floor_H120",
+      "cpu_seconds": 661.154674355,
+      "half_life": 120,
+      "max_abs_prediction_delta_from_H120_reference": 0.0,
+      "n_jobs": 12,
+      "oob": false,
+      "peak_rss_bytes": 921219072,
+      "prediction_sha256": "938f591be045608a8ba71be458e6f6be211a27453785328a6a4b8ab532925050",
+      "tree_structure_sha256": "4ea738cfd1d02ed9d5985d4f53186eaa01282ed1c651e3f1a37f65dd90098ef2",
+      "wall_seconds": 55.97836363129318
+    },
+    {
+      "case": "floor_H60",
+      "cpu_seconds": 649.527982824,
+      "half_life": 60,
+      "max_abs_prediction_delta_from_H120_reference": null,
+      "n_jobs": 12,
+      "oob": false,
+      "peak_rss_bytes": 961925120,
+      "prediction_sha256": "6912cc19ec73db3c458ddad7459d5b4a1f204ab514378ac2bb4b88064d335798",
+      "tree_structure_sha256": "eb8ecd178e52d5cf1294e12cae10a5576a8bdb21cb90b45d095e7f83e5d9c21e",
+      "wall_seconds": 54.88182082725689
+    },
+    {
+      "case": "floor_H40",
+      "cpu_seconds": 621.4610761000001,
+      "half_life": 40,
+      "max_abs_prediction_delta_from_H120_reference": null,
+      "n_jobs": 12,
+      "oob": false,
+      "peak_rss_bytes": 979554304,
+      "prediction_sha256": "5f1a812694dc1a256316bfc065da8e10b437c32e387178b9edf010eba5409118",
+      "tree_structure_sha256": "1a3114d10422d0423a518ebf296b0861a07289a13acfcdf3cd8d45e6da0efa03",
+      "wall_seconds": 52.43831077357754
+    },
+    {
+      "case": "floor_H20",
+      "cpu_seconds": 509.55952636300003,
+      "half_life": 20,
+      "max_abs_prediction_delta_from_H120_reference": null,
+      "n_jobs": 12,
+      "oob": false,
+      "peak_rss_bytes": 979554304,
+      "prediction_sha256": "740807bfd0a1b3d3f872d305dd204742429e50af4b39039efa5ca29ac6f2632c",
+      "tree_structure_sha256": "4453d0e102fedad5002b3d1b66d512050a6d0c1df3b013f26bcca316bc99130c",
+      "wall_seconds": 43.05486722663045
+    },
+    {
+      "case": "oob_reference_H120",
+      "cpu_seconds": 653.624335084,
+      "half_life": 120,
+      "max_abs_prediction_delta_from_H120_reference": 2.220446049250313e-16,
+      "n_jobs": 1,
+      "oob": true,
+      "peak_rss_bytes": 1060814848,
+      "prediction_sha256": "aa9d9605a0f04c5d1a026aade0395f914f268a01663b714976a3bcf89b75a201",
+      "tree_structure_sha256": "4ea738cfd1d02ed9d5985d4f53186eaa01282ed1c651e3f1a37f65dd90098ef2",
+      "wall_seconds": 653.7178015401587
+    },
+    {
+      "case": "threads_2_H120",
+      "cpu_seconds": 629.5279407080002,
+      "half_life": 120,
+      "max_abs_prediction_delta_from_H120_reference": 2.220446049250313e-16,
+      "n_jobs": 2,
+      "oob": false,
+      "peak_rss_bytes": 1060814848,
+      "prediction_sha256": "42918e3afefb20fb052acb461ab5b179b0039fd3668808284c433cd6d34a98f7",
+      "tree_structure_sha256": "4ea738cfd1d02ed9d5985d4f53186eaa01282ed1c651e3f1a37f65dd90098ef2",
+      "wall_seconds": 314.76980653591454
+    },
+    {
+      "case": "threads_4_H120",
+      "cpu_seconds": 634.460860395,
+      "half_life": 120,
+      "max_abs_prediction_delta_from_H120_reference": 2.220446049250313e-16,
+      "n_jobs": 4,
+      "oob": false,
+      "peak_rss_bytes": 1060814848,
+      "prediction_sha256": "f566edf517620640facc809c525daad99f2eccf39d4e342f5e2771b42119c095",
+      "tree_structure_sha256": "4ea738cfd1d02ed9d5985d4f53186eaa01282ed1c651e3f1a37f65dd90098ef2",
+      "wall_seconds": 158.824087719433
+    },
+    {
+      "case": "threads_8_H120",
+      "cpu_seconds": 641.2480257520001,
+      "half_life": 120,
+      "max_abs_prediction_delta_from_H120_reference": 2.220446049250313e-16,
+      "n_jobs": 8,
+      "oob": false,
+      "peak_rss_bytes": 1060814848,
+      "prediction_sha256": "781b7b108f73b730424f19627e56be0d30b7712224a6eb46af2dfa7528e6488b",
+      "tree_structure_sha256": "4ea738cfd1d02ed9d5985d4f53186eaa01282ed1c651e3f1a37f65dd90098ef2",
+      "wall_seconds": 80.51346839638427
+    },
+    {
+      "case": "threads_12_H120",
+      "cpu_seconds": 654.8744935200002,
+      "half_life": 120,
+      "max_abs_prediction_delta_from_H120_reference": 1.6653345369377348e-16,
+      "n_jobs": 12,
+      "oob": false,
+      "peak_rss_bytes": 1060814848,
+      "prediction_sha256": "faa7a666a752c9d0af7ae1bc7cc932e15d6ff5ed9c1788bb7c804b34abd42866",
+      "tree_structure_sha256": "4ea738cfd1d02ed9d5985d4f53186eaa01282ed1c651e3f1a37f65dd90098ef2",
+      "wall_seconds": 55.219536484684795
+    }
+  ],
+  "schema_version": "intraday_ml_profile_report_v2_stop_failed",
+  "source_artifacts": {
+    "calibration": {
+      "path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/resource_freeze_v1/RESOURCE_CALIBRATION.json",
+      "sha256": "974764435f3ef6a29c6a103a39c26e0b9a9dffaa5d8d2d6886bbf4da7dbc6ad0"
+    },
+    "rf_floor": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/rf_floor_round3_v1/RF_FLOOR.json",
+      "sha256": "0a771d0842eef03f68e9c319d72bb00061b3077e0582ee6f2c72afc1539663f5"
+    },
+    "test_log": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/stop_failed_12h_v1/pytest_intraday_ml.log",
+      "sha256": "5de27e5db2b13872915f9e361e0daefe10729c47076291f0305c49f1f8092040"
+    },
+    "tree_canary": {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/family_profile_728k_round1_tree/SCHEDULER_CANARY.json",
+      "sha256": "099ac382e346debecd484e28203dc5f2ba88401f377f0ee8599e9ee308324bb3"
+    }
+  },
+  "study_id": null
+}

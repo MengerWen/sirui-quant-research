@@ -1,0 +1,117 @@
+{
+  "acceptance_checks": [
+    {
+      "check_id": "A_redundancy",
+      "evidence": "input-hash reusable-kernel ratio=1.00 <=1.05",
+      "status": "pass"
+    },
+    {
+      "check_id": "B_overhead",
+      "evidence": "not claimed: RF-only model-math floor already exceeds target",
+      "status": "fail"
+    },
+    {
+      "check_id": "C_hardware",
+      "evidence": "P-spline DGEMM ratio=0.6000 and GPU AE utilization=50.4896%",
+      "status": "pass"
+    },
+    {
+      "check_id": "D_parallel",
+      "evidence": "mixed tree effective cores=5.277409<9 due long-tail drain",
+      "status": "fail"
+    },
+    {
+      "check_id": "T_rerun_12h",
+      "evidence": "optimistic RF-only 14-core lower bound=20.617925h>12h",
+      "status": "fail"
+    },
+    {
+      "check_id": "research_boundary",
+      "evidence": "study_id=null; no formal run or restricted-label capability",
+      "status": "pass"
+    },
+    {
+      "check_id": "server_regression",
+      "evidence": "129 intraday ML tests passed in shared server venv",
+      "status": "pass"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/python3.14",
+        "-m",
+        "pytest",
+        "\u56e0\u5b50/algobench/tests/test_intraday_ml_*.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stderr_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/stop_failed_12h_v1/pytest_intraday_ml.log",
+      "stdout_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/stop_failed_12h_v1/pytest_intraday_ml.log"
+    },
+    {
+      "argv": [
+        "/usr/bin/python3.14",
+        "scripts/build_intraday_ml_12h_stop_evidence.py"
+      ],
+      "exit_code": 0,
+      "stderr_path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/stop_failed_12h_v2/tests.md",
+      "stdout_path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/stop_failed_12h_v2/COST_MODEL.json"
+    }
+  ],
+  "input_artifacts": [
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/stop_failed_12h_v2/COST_MODEL.json",
+      "role": "cost_model",
+      "sha256_or_logical_hash": "f5deeaecbbf0e2c59f2b0364a64dcc0d57a59aea81d7563bd629ceaf5a3f7b7f"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/stop_failed_12h_v2/PROFILE_REPORT.json",
+      "role": "profile_report",
+      "sha256_or_logical_hash": "cfa77be4cad046f64c597b2b64847df82feb08ef81fecd716d89beaf086a8014"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/stop_failed_12h_v2/tests.md",
+      "role": "tests",
+      "sha256_or_logical_hash": "234cae5598052f76bf4cf4979c507c7bd583b62bdd18cf5f88c83b72a33e3601"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/stop_failed_12h_v2/NUMERICAL_EQUIVALENCE.md",
+      "role": "numerical_equivalence",
+      "sha256_or_logical_hash": "306d87ed247c3789e817db8d35834f6b34235390cb58663388fb2243d83b1231"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/family_profile_728k_round1_tree/SCHEDULER_CANARY.json",
+      "role": "tree_canary",
+      "sha256_or_logical_hash": "099ac382e346debecd484e28203dc5f2ba88401f377f0ee8599e9ee308324bb3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/rf_floor_round3_v1/RF_FLOOR.json",
+      "role": "rf_floor",
+      "sha256_or_logical_hash": "0a771d0842eef03f68e9c319d72bb00061b3077e0582ee6f2c72afc1539663f5"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/PLAN/evidence/intraday_ml_compute_configuration/resource_freeze_v1/RESOURCE_CALIBRATION.json",
+      "role": "calibration",
+      "sha256_or_logical_hash": "974764435f3ef6a29c6a103a39c26e0b9a9dffaa5d8d2d6886bbf4da7dbc6ad0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_compute_configuration/stop_failed_12h_v1/pytest_intraday_ml.log",
+      "role": "test_log",
+      "sha256_or_logical_hash": "5de27e5db2b13872915f9e361e0daefe10729c47076291f0305c49f1f8092040"
+    }
+  ],
+  "reviewed_at_utc": "2026-08-12T20:14:51.031336Z",
+  "reviewer": "codex",
+  "revision": "1215e2b7759936ae9171159c0839af85e948a0cf",
+  "run_id": "server_compute_configuration_12h_v1",
+  "schema_version": "intraday_ml_step_review_v1",
+  "step_id": "intraday_ml_compute_configuration_12h_stop_failed",
+  "study_id": null,
+  "unresolved_findings": [
+    "Frozen RF 500-tree candidate search cannot meet 12 hours even under an optimistic RF-only lower bound.",
+    "AdaBoost representative fits can terminate before frozen checkpoints; six failures are explicit and retained.",
+    "Meeting 12 hours requires a new research decision changing RF candidates/n_estimators or estimator backend."
+  ],
+  "verdict": "stop_failed"
+}
