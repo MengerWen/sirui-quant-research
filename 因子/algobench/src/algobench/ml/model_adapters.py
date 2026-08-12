@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import copy
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Mapping, MutableMapping, Protocol, Sequence
 
 import numpy as np
 
@@ -78,6 +78,10 @@ class AEPredictor:
         return self.ridge.predict(features)
 
 
+AutoencoderRepresentationKey = tuple[str, int, int, int]
+AutoencoderRepresentationCache = MutableMapping[AutoencoderRepresentationKey, Any]
+
+
 def render_predictive_candidates(
     candidate_table: Mapping[str, Any],
     families: Sequence[str],
@@ -131,6 +135,8 @@ def fit_predictive_candidate(
     row_dates: Sequence[object],
     seed: int,
     frozen_base_row: Mapping[str, Any],
+    fit_context_id: str | None = None,
+    ae_representation_cache: AutoencoderRepresentationCache | None = None,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -212,13 +218,27 @@ def fit_predictive_candidate(
         )
         return BoosterPredictor(model, family, candidate.checkpoint)
     if family in {"ae_ridge", "raw_plus_ae_ridge"}:
-        model, _ = fit_autoencoder(
-            x, row_dates, sample_weight, latent_dimension=int(hp["dimension"]), seed=seed,
-        )
+        dimension = int(hp["dimension"])
+        cache_key: AutoencoderRepresentationKey | None = None
+        model = None
+        if ae_representation_cache is not None:
+            if not fit_context_id:
+                raise ContractError("AE representation cache requires a nonempty fit context id")
+            cache_key = (fit_context_id, candidate.half_life, dimension, seed)
+            model = ae_representation_cache.get(cache_key)
+        if model is None:
+            model, _ = fit_autoencoder(
+                x, row_dates, sample_weight, latent_dimension=dimension, seed=seed,
+            )
+            if ae_representation_cache is not None:
+                assert cache_key is not None
+                ae_representation_cache[cache_key] = model
         import torch
         model.eval()
         with torch.no_grad():
-            latent = model.encoder(torch.from_numpy(np.asarray(x, dtype=np.float32))).numpy().astype(np.float64)
+            latent = model.encoder(
+                torch.from_numpy(np.asarray(x, dtype=np.float32)),
+            ).numpy().astype(np.float64)
         train_features = np.column_stack([x, latent]) if family == "raw_plus_ae_ridge" else latent
         ridge = fit_weighted_ridge(
             train_features, y, sample_weight, normalized_lambda=float(hp["normalized_lambda"]),
@@ -244,6 +264,8 @@ def fit_checkpoint_group(
     row_dates: Sequence[object],
     seed: int,
     frozen_base_row: Mapping[str, Any],
+    fit_context_id: str | None = None,
+    ae_representation_cache: AutoencoderRepresentationCache | None = None,
 ) -> Mapping[str, Predictor]:
     """Fit one maximum-round model and expose every preregistered checkpoint."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -257,6 +279,8 @@ def fit_checkpoint_group(
         return {item.candidate_id: fit_predictive_candidate(
             item, x, y, sample_weight, row_dates=row_dates, seed=seed,
             frozen_base_row=frozen_base_row,
+            fit_context_id=fit_context_id,
+            ae_representation_cache=ae_representation_cache,
         )}
     maximum = int(checkpoints[-1])
     if family == "adaboost":
