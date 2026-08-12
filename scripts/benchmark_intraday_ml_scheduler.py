@@ -36,6 +36,27 @@ def _write_new(path: Path, payload: dict[str, Any]) -> None:
     os.replace(temporary, path)
 
 
+def _materialize_tasks(subset_root: Path, output_root: Path) -> Path:
+    scripts_root = str(ROOT / "scripts")
+    if scripts_root not in sys.path:
+        sys.path.insert(0, scripts_root)
+    import benchmark_intraday_ml_compute as compute
+    from algobench.ml.contracts import load_contract_bundle
+
+    subset_manifest = json.loads((subset_root / "BENCHMARK_SUBSET_MANIFEST.json").read_text(encoding="utf-8"))
+    bundle = load_contract_bundle(ROOT / "因子/algobench/configs")
+    tasks, _ = compute._task_inventory(subset_manifest, bundle.candidates)
+    tasks_root = output_root / "materialized_tasks"
+    entries = []
+    for task in tasks:
+        path = tasks_root / f"{task['task_id']}.json"
+        _write_new(path, task)
+        entries.append({"path": str(path), "task_id": task["task_id"]})
+    manifest_path = output_root / "MATERIALIZED_TASKS.json"
+    _write_new(manifest_path, {"schema_version": "intraday_ml_scheduler_materialized_tasks_v1", "tasks": entries})
+    return manifest_path
+
+
 def _task_paths(manifest_path: Path, families: set[str], minimum_tasks: int) -> list[Path]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     selected: list[Path] = []
@@ -83,7 +104,9 @@ def _run_task(item: tuple[Path, Path, bool]) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task-manifest", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--task-manifest", type=Path)
+    source.add_argument("--subset-root", type=Path)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--families", nargs="+", required=True)
     parser.add_argument("--workers", nargs="+", type=int, required=True)
@@ -92,7 +115,11 @@ def main() -> int:
     args = parser.parse_args()
     if any(value not in {1, 2, 4, 8, 12} for value in args.workers):
         parser.error("workers must use the frozen canary grid 1/2/4/8/12")
-    task_paths = _task_paths(args.task_manifest, set(args.families), args.minimum_tasks)
+    manifest_path = (
+        args.task_manifest if args.task_manifest is not None
+        else _materialize_tasks(args.subset_root, args.output_root)
+    )
+    task_paths = _task_paths(manifest_path, set(args.families), args.minimum_tasks)
     grids: list[dict[str, Any]] = []
     serial_hashes: list[str] | None = None
     for workers in args.workers:
@@ -124,8 +151,8 @@ def main() -> int:
     payload = {
         "schema_version": "intraday_ml_scheduler_canary_v1", "study_id": None,
         "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "task_manifest_path": str(args.task_manifest.resolve()),
-        "task_manifest_sha256": _sha256(args.task_manifest), "families": args.families,
+        "task_manifest_path": str(manifest_path.resolve()),
+        "task_manifest_sha256": _sha256(manifest_path), "families": args.families,
         "deliberate_replication_for_saturation": len(task_paths), "grid": grids,
         "all_parallel_results_match_serial": all(bool(item["matches_serial"]) for item in grids),
         "selected_workers_fastest_within_5_percent_lowest_resources": int(selected["workers"]),
