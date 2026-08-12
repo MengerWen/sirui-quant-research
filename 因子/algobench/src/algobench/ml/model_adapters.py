@@ -68,6 +68,7 @@ class AEPredictor:
     autoencoder: Any
     ridge: Any
     raw_plus: bool
+    device: str = "cpu"
 
     def predict(self, x: np.ndarray) -> np.ndarray:
         import torch
@@ -75,7 +76,9 @@ class AEPredictor:
         values = np.asarray(x, dtype=np.float32)
         self.autoencoder.eval()
         with torch.no_grad():
-            latent = self.autoencoder.encoder(torch.from_numpy(values)).numpy().astype(np.float64)
+            latent = self.autoencoder.encoder(
+                torch.from_numpy(values).to(self.device)
+            ).cpu().numpy().astype(np.float64)
         features = np.column_stack([np.asarray(x, dtype=np.float64), latent]) if self.raw_plus else latent
         return self.ridge.predict(features)
 
@@ -147,6 +150,7 @@ def fit_predictive_candidate(
     pca_representation_cache: PCARepresentationCache | None = None,
     pspline_design_cache: PSplineDesignCache | None = None,
     pspline_gram_row_block_size: int | None = None,
+    ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
 ) -> Predictor:
     hp = candidate.hyperparameters
@@ -306,6 +310,7 @@ def fit_predictive_candidate(
         if model is None:
             model, _ = fit_autoencoder(
                 x, row_dates, sample_weight, latent_dimension=dimension, seed=seed,
+                device=ae_device,
             )
             if ae_representation_cache is not None:
                 assert cache_key is not None
@@ -314,13 +319,13 @@ def fit_predictive_candidate(
         model.eval()
         with torch.no_grad():
             latent = model.encoder(
-                torch.from_numpy(np.asarray(x, dtype=np.float32)),
-            ).numpy().astype(np.float64)
+                torch.from_numpy(np.asarray(x, dtype=np.float32)).to(ae_device),
+            ).cpu().numpy().astype(np.float64)
         train_features = np.column_stack([x, latent]) if family == "raw_plus_ae_ridge" else latent
         ridge = fit_weighted_ridge(
             train_features, y, sample_weight, normalized_lambda=float(hp["normalized_lambda"]),
         )
-        return AEPredictor(model, ridge, family == "raw_plus_ae_ridge")
+        return AEPredictor(model, ridge, family == "raw_plus_ae_ridge", ae_device)
     raise ContractError(f"no formal model adapter for {family}")
 
 
@@ -346,6 +351,7 @@ def fit_checkpoint_group(
     pca_representation_cache: PCARepresentationCache | None = None,
     pspline_design_cache: PSplineDesignCache | None = None,
     pspline_gram_row_block_size: int | None = None,
+    ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
 ) -> Mapping[str, Predictor]:
     """Fit one maximum-round model and expose every preregistered checkpoint."""
@@ -365,6 +371,7 @@ def fit_checkpoint_group(
             pca_representation_cache=pca_representation_cache,
             pspline_design_cache=pspline_design_cache,
             pspline_gram_row_block_size=pspline_gram_row_block_size,
+            ae_device=ae_device,
             sparse_precompute_cache=sparse_precompute_cache,
         )}
     maximum = int(checkpoints[-1])

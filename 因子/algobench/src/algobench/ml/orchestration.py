@@ -262,6 +262,9 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
     runtime = _runtime_compute(ctx["config_dir"])
     cpu = runtime["cpu"]
     memory = runtime["memory"]
+    gpu = runtime["gpu"]
+    gpu_stage = stage in {"autoencoder", "final_prediction"}
+    lock_name = str(gpu["exclusive_lock"]) if gpu_stage else "heavy_task"
     identity_asserts = [
         _hash_assert(ctx["study_manifest"]["path"], ctx["study_manifest"]["sha256"]),
         _hash_assert(ctx["environment_manifest"]["path"], ctx["environment_manifest"]["sha256"]),
@@ -304,6 +307,9 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
     ]
+    if gpu_stage:
+        for device_path in ("/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools"):
+            bwrap.extend(("--dev-bind-try", device_path, device_path))
     virtual_parent_dirs: set[str] = set()
     for item in (*parents, *capabilities):
         parent = PurePosixPath(item["virtual_path"]).parent
@@ -361,6 +367,8 @@ test -x "$ML_PYTHON"
 exec 8>"$SHARED_ENV_LOCK"
 flock -s 8
 test -x /usr/bin/bwrap
+{"test -x /usr/bin/nvidia-smi" if gpu_stage else ":"}
+{"test -z \"$(/usr/bin/nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)\"" if gpu_stage else ":"}
 test -d "$RUN_ROOT" && test -d "$OUTPUT_ROOT" && test -d "$RUN_SCRATCH_ROOT" && test -d "$RUN_ROOT/progress"
 test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEXT_SHA256"
 {chr(10).join(identity_asserts)}
@@ -371,7 +379,7 @@ exec "$ML_PYTHON" scripts/run_guarded.py \\
   --memory-high {q(str(memory['memory_high']))} --memory-max {q(str(memory['memory_max']))} \\
   --memory-swap-max {q(str(memory['swap_max']))} \\
   --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
-  --lock-name heavy_task --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
+  --lock-name {q(lock_name)} --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
   --watchdog-path "$RUN_ROOT/progress/{stage}.json" --watchdog-cpu-progress -- \\
   {command}
 """

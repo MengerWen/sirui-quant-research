@@ -75,7 +75,7 @@ def configure_runtime_compute(
     if invalid:
         raise ContractError(f"native thread pools differ from runtime contract: {invalid}")
     torch_record: Mapping[str, Any] | None = None
-    if stage in {"autoencoder", "structural_diagnosis"}:
+    if stage in {"autoencoder", "structural_diagnosis", "final_prediction"}:
         import torch
 
         if torch.get_num_threads() != int(cpu["torch_num_threads"]):
@@ -91,6 +91,14 @@ def configure_runtime_compute(
             "num_threads": torch.get_num_threads(),
             "num_interop_threads": torch.get_num_interop_threads(),
             "dataloader_workers": int(cpu["torch_dataloader_workers"]),
+            "torch_version": torch.__version__,
+            "torch_cuda_version": torch.version.cuda,
+            "cuda_available": torch.cuda.is_available(),
+            "device_count": torch.cuda.device_count(),
+            "device_name": (
+                torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+            ),
+            "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
         }
     record = {
         "schema_version": "intraday_ml_runtime_compute_record_v1",

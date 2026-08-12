@@ -103,6 +103,8 @@ def fit_bridge_and_generate_final_predictions(
     bridge_label_root: Path,
     final_feature_root: Path,
     output_root: Path,
+    ae_device: str = "cpu",
+    pspline_gram_row_block_size: int | None = None,
 ) -> dict[str, Any]:
     authorize_label_role("bridge", freeze=freeze, review=bridge_review)
     if bridge_review.get("freeze_sha256") not in {None, freeze.get("freeze_sha256")}:
@@ -158,6 +160,8 @@ def fit_bridge_and_generate_final_predictions(
             fitted = fit_checkpoint_group(
                 (candidate,), x_train, y_train, weights, row_dates=train_dates,
                 seed=seed, frozen_base_row=base_rows[pipeline_id],
+                ae_device=(ae_device if candidate.family in {"ae_ridge", "raw_plus_ae_ridge"} else "cpu"),
+                pspline_gram_row_block_size=pspline_gram_row_block_size,
             )
             models.append(fitted[candidate.candidate_id])
         model_path = model_root / f"{pipeline_id}.joblib"

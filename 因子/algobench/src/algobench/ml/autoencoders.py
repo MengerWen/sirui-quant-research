@@ -53,7 +53,23 @@ def ae_architecture(latent_dimension: int) -> dict[str, Any]:
     }
 
 
-def build_autoencoder(latent_dimension: int, *, seed: int):
+def _configure_torch_backend(device: str, *, seed: int) -> Any:
+    import torch
+
+    if device != "cpu" and device != "cuda:0":
+        raise ContractError("AE device must be cpu or cuda:0")
+    if device.startswith("cuda") and not torch.cuda.is_available():
+        raise ContractError("configured AE CUDA device is unavailable")
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.manual_seed(seed)
+    if device.startswith("cuda"):
+        torch.cuda.manual_seed_all(seed)
+    return torch.device(device)
+
+
+def build_autoencoder(latent_dimension: int, *, seed: int, device: str = "cpu"):
     require_torch()
     import torch
     from torch import nn
@@ -61,7 +77,7 @@ def build_autoencoder(latent_dimension: int, *, seed: int):
     if seed not in AE_SEEDS:
         raise ContractError(f"AE seed must be one of {AE_SEEDS}")
     ae_architecture(latent_dimension)
-    torch.manual_seed(seed)
+    target_device = _configure_torch_backend(device, seed=seed)
 
     class XOnlyAutoencoder(nn.Module):
         def __init__(self) -> None:
@@ -76,7 +92,7 @@ def build_autoencoder(latent_dimension: int, *, seed: int):
         def forward(self, values):
             return self.decoder(self.encoder(values))
 
-    return XOnlyAutoencoder().cpu().float()
+    return XOnlyAutoencoder().to(device=target_device, dtype=torch.float32)
 
 
 def monitor_date_split(ordered_dates: Sequence[object]) -> tuple[tuple[object, ...], tuple[object, ...]]:
@@ -149,11 +165,12 @@ def fit_autoencoder(
     *,
     latent_dimension: int,
     seed: int,
+    device: str = "cpu",
 ) -> tuple[Any, dict[str, Any]]:
     """Select an epoch on the train-tail monitor, then refit all train rows from scratch."""
     return _fit_autoencoder_impl(
         x, row_dates, sample_weight, latent_dimension=latent_dimension, seed=seed,
-        monitor_early_stopping=True,
+        monitor_early_stopping=True, device=device,
     )
 
 
@@ -165,11 +182,13 @@ def _fit_autoencoder_impl(
     latent_dimension: int,
     seed: int,
     monitor_early_stopping: bool,
+    device: str = "cpu",
 ) -> tuple[Any, dict[str, Any]]:
     """Implementation seam retaining the full-monitor reference for equivalence tests."""
     require_torch()
     import torch
     from torch.utils.data import DataLoader, TensorDataset
+    target_device = _configure_torch_backend(device, seed=seed)
 
     features = np.asarray(x, dtype=np.float32)
     weights = np.asarray(sample_weight, dtype=np.float32)
@@ -184,7 +203,7 @@ def _fit_autoencoder_impl(
     def train_epochs(model, mask: np.ndarray, epochs: int, *, phase: str) -> list[float]:
         optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
         dataset = TensorDataset(torch.from_numpy(features[mask]), torch.from_numpy(weights[mask]))
-        monitor_x = torch.from_numpy(features[monitor_mask])
+        monitor_x = torch.from_numpy(features[monitor_mask]).to(target_device)
         monitor_dates_array = dates[monitor_mask]
         losses: list[float] = []
         best = float("inf")
@@ -196,6 +215,8 @@ def _fit_autoencoder_impl(
             loader = DataLoader(dataset, batch_size=8192, shuffle=True, generator=generator, num_workers=0, drop_last=False)
             model.train()
             for batch_x, batch_weight in loader:
+                batch_x = batch_x.to(target_device)
+                batch_weight = batch_weight.to(target_device)
                 optimizer.zero_grad(set_to_none=True)
                 reconstruction = model(batch_x)
                 row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
@@ -225,10 +246,10 @@ def _fit_autoencoder_impl(
                     break
         return losses
 
-    screening = build_autoencoder(latent_dimension, seed=seed)
+    screening = build_autoencoder(latent_dimension, seed=seed, device=device)
     monitor_losses = train_epochs(screening, fit_mask, AEContract.max_epochs, phase="monitor")
     best_epoch = earliest_best_epoch(monitor_losses, relative_min_delta=AEContract.relative_min_delta, patience=AEContract.patience)
-    full = build_autoencoder(latent_dimension, seed=seed)
+    full = build_autoencoder(latent_dimension, seed=seed, device=device)
     # During fixed-epoch refit, monitor rows are part of training; disable monitoring by reusing all rows
     # and a temporary empty monitor path through an explicit local loop.
     optimizer = torch.optim.AdamW(full.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
@@ -239,12 +260,14 @@ def _fit_autoencoder_impl(
         loader = DataLoader(dataset, batch_size=8192, shuffle=True, generator=generator, num_workers=0, drop_last=False)
         full.train()
         for batch_x, batch_weight in loader:
+            batch_x = batch_x.to(target_device)
+            batch_weight = batch_weight.to(target_device)
             optimizer.zero_grad(set_to_none=True)
             reconstruction = full(batch_x)
             row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
             loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
             loss.backward(); torch.nn.utils.clip_grad_norm_(full.parameters(), 5.0); optimizer.step()
-    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True}
+    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
 
 
 def conditional_ae_architecture(latent_dimension: int) -> dict[str, Any]:

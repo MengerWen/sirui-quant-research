@@ -611,6 +611,7 @@ def _fit_generic(
     pspline_design_cache: PSplineDesignCache,
     sparse_precompute_cache: SparsePrecomputeCache,
     pspline_gram_row_block_size: int,
+    ae_device: str,
 ):
     x, y, weight, row_dates = dataset.fit_data(dates, candidate.half_life)
     return fit_predictive_candidate(
@@ -622,6 +623,7 @@ def _fit_generic(
         pspline_design_cache=pspline_design_cache,
         sparse_precompute_cache=sparse_precompute_cache,
         pspline_gram_row_block_size=pspline_gram_row_block_size,
+        ae_device=ae_device,
     )
 
 
@@ -638,6 +640,7 @@ def _fit_generic_groups(
     pspline_design_cache: PSplineDesignCache,
     sparse_precompute_cache: SparsePrecomputeCache,
     pspline_gram_row_block_size: int,
+    ae_device: str,
 ) -> Mapping[str, Any]:
     """Fit aligned checkpoint candidates without restarting the estimator."""
     grouped: dict[tuple[object, ...], list[PredictiveCandidate]] = {}
@@ -656,6 +659,7 @@ def _fit_generic_groups(
             pspline_design_cache=pspline_design_cache,
             sparse_precompute_cache=sparse_precompute_cache,
             pspline_gram_row_block_size=pspline_gram_row_block_size,
+            ae_device=ae_device,
         ))
     return output
 
@@ -716,6 +720,7 @@ def _generic_inner_selection(
     pspline_design_cache: PSplineDesignCache,
     sparse_precompute_cache: SparsePrecomputeCache,
     pspline_gram_row_block_size: int,
+    ae_device: str,
 ) -> tuple[PredictiveCandidate, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     failures: list[dict[str, Any]] = []
@@ -733,6 +738,7 @@ def _generic_inner_selection(
                     pspline_design_cache=pspline_design_cache,
                     sparse_precompute_cache=sparse_precompute_cache,
                     pspline_gram_row_block_size=pspline_gram_row_block_size,
+                    ae_device=ae_device,
                 )
                 for candidate in group:
                     values, _ = _daily_prediction_values(
@@ -774,6 +780,7 @@ def _generic_inner_selection(
                             pspline_design_cache=pspline_design_cache,
                             sparse_precompute_cache=sparse_precompute_cache,
                             pspline_gram_row_block_size=pspline_gram_row_block_size,
+                            ae_device=ae_device,
                         )
                         for candidate in group:
                             _, scores = _daily_prediction_values(
@@ -834,10 +841,18 @@ def run_predictive_batch(
     output_root: Path,
     business_revision: str,
     numerical_contract: Mapping[str, Any],
+    runtime_compute: Mapping[str, Any],
 ) -> dict[str, Any]:
     if batch not in PREDICTIVE_BATCH_FAMILIES:
         raise ContractError(f"unknown predictive batch: {batch}")
     pspline_gram_row_block_size = _pspline_gram_row_block_size(numerical_contract)
+    gpu = runtime_compute.get("gpu")
+    if not isinstance(gpu, Mapping):
+        raise ContractError("runtime GPU routing contract is absent")
+    allowed_gpu_families = tuple(gpu.get("allowed_families", ()))
+    ae_device = str(gpu.get("device")) if batch == "autoencoder" else "cpu"
+    if batch == "autoencoder" and set(PREDICTIVE_BATCH_FAMILIES[batch]) != set(allowed_gpu_families):
+        raise ContractError("autoencoder batch and GPU family allowlist differ")
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     candidates = render_predictive_candidates(
@@ -876,6 +891,7 @@ def run_predictive_batch(
                             pspline_design_cache=pspline_design_cache,
                             sparse_precompute_cache=sparse_precompute_cache,
                             pspline_gram_row_block_size=pspline_gram_row_block_size,
+                            ae_device=ae_device,
                         )
                         for candidate in group:
                             predictor = fitted[candidate.candidate_id]
@@ -920,6 +936,7 @@ def run_predictive_batch(
                                     pspline_design_cache=pspline_design_cache,
                                     sparse_precompute_cache=sparse_precompute_cache,
                                     pspline_gram_row_block_size=pspline_gram_row_block_size,
+                                    ae_device=ae_device,
                                 )
                                 for candidate in group:
                                     _, score_map = _daily_prediction_values(
@@ -969,6 +986,7 @@ def run_predictive_batch(
                     pspline_design_cache=pspline_design_cache,
                     sparse_precompute_cache=sparse_precompute_cache,
                     pspline_gram_row_block_size=pspline_gram_row_block_size,
+                    ae_device=ae_device,
                 )
                 _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
                 score_maps.append(score_map)
@@ -1049,6 +1067,7 @@ def run_predictive_batch(
             pspline_design_cache=pspline_design_cache,
             sparse_precompute_cache=sparse_precompute_cache,
             pspline_gram_row_block_size=pspline_gram_row_block_size,
+            ae_device=ae_device,
         )
         failures.extend(exact_failures)
         exact_records.append({
