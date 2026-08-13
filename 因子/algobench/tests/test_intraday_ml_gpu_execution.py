@@ -97,6 +97,64 @@ def test_ae_task_trains_and_encodes_once_for_both_families_and_all_lambdas(
         assert second.training_encode_calls == 1
 
 
+def test_shared_executor_matches_independent_frozen_cpu_heads() -> None:
+    torch = pytest.importorskip("torch")
+    from algobench.ml.gpu_execution import (
+        AEExecutionKey, AEHeadSpec, AutoencoderTaskCache, fit_ae_head_task,
+    )
+    from algobench.ml.model_adapters import PredictiveCandidate, fit_predictive_candidate
+
+    torch.set_num_threads(1)
+    try:
+        torch.set_num_interop_threads(1)
+    except RuntimeError:
+        pass
+    rng = np.random.default_rng(20260814)
+    x = rng.normal(scale=0.001, size=(25, 127))
+    y = rng.normal(size=25)
+    weight = np.linspace(0.75, 1.25, 25)
+    prediction_x = rng.normal(scale=0.001, size=(11, 127))
+    candidates = tuple(
+        PredictiveCandidate(
+            candidate_id=family,
+            family=family,
+            base_id="ae_k5",
+            half_life=120,
+            hyperparameters={"dimension": 5, "normalized_lambda": 0.1},
+            checkpoint=None,
+            order=order,
+        )
+        for order, family in enumerate(("ae_ridge", "raw_plus_ae_ridge"))
+    )
+    reference = {
+        candidate.candidate_id: fit_predictive_candidate(
+            candidate, x, y, weight, row_dates=_dates(), seed=20260804,
+            frozen_base_row={}, ae_device="cpu",
+        ).predict(prediction_x)
+        for candidate in candidates
+    }
+    heads = tuple(
+        AEHeadSpec(
+            candidate.candidate_id, candidate.family,
+            candidate.hyperparameters["normalized_lambda"], candidate.order,
+        )
+        for candidate in candidates
+    )
+    with AutoencoderTaskCache() as cache:
+        optimized = fit_ae_head_task(
+            AEExecutionKey("cpu-reference", 120, 5, 20260804),
+            heads, x, y, weight, _dates(), device="cpu", cache=cache,
+            encoding_chunk_rows=7,
+        )
+        predictions = optimized.bundle.predict_all(prediction_x)
+    assert optimized.fit_record["selected_epoch"] == 1
+    for candidate_id in reference:
+        np.testing.assert_allclose(
+            predictions[candidate_id], reference[candidate_id],
+            atol=1e-7, rtol=1e-6,
+        )
+
+
 def test_gpu_resource_metadata_is_exclusive_cuda0_and_cpu_overlap_safe() -> None:
     from algobench.ml.gpu_execution import ae_gpu_resource_metadata
 
