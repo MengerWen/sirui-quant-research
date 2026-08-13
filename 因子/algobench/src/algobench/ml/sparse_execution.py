@@ -1,0 +1,290 @@
+"""Exact-precompute batch execution for the two approved sparse families."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Mapping, Sequence
+
+import numpy as np
+
+from .candidate_execution import (
+    CandidateExecutionOutcome, CandidateExecutionResult, candidate_inventory,
+    reduce_candidate_outcomes,
+)
+from .contracts import ContractError
+from .linear_models import (
+    COEFFICIENT_ZERO_ATOL, AdaptiveLassoPrecompute, LinearFit,
+    fit_adaptive_lasso, fit_coordinate_descent_path_candidates,
+    fit_sparse_group_lasso, fit_weighted_ridge, prepare_adaptive_lasso,
+    prepare_sparse_group_lasso,
+)
+from .model_adapters import PredictiveCandidate
+
+
+SPARSE_FAMILIES = frozenset({"adaptive_lasso", "sparse_group_lasso"})
+
+
+@dataclass(frozen=True)
+class WarmStartDecision:
+    attempted: bool
+    adopted: bool
+    result_and_failures_exact: bool
+    reason: str
+
+
+@dataclass(frozen=True)
+class SparseExecutionResult(CandidateExecutionResult):
+    warm_start_decisions: Mapping[str, WarmStartDecision]
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        object.__setattr__(
+            self, "warm_start_decisions",
+            MappingProxyType(dict(self.warm_start_decisions)),
+        )
+
+
+def _same_linear_fit(left: LinearFit, right: LinearFit) -> bool:
+    return (
+        left.family == right.family
+        and np.array_equal(left.coefficient, right.coefficient)
+        and left.intercept == right.intercept
+        and left.normalized_lambda == right.normalized_lambda
+        and left.raw_alpha == right.raw_alpha
+        and left.converged == right.converged
+        and left.iterations == right.iterations
+        and left.dual_gap == right.dual_gap
+        and left.residual == right.residual
+        and left.nonzero_count == right.nonzero_count
+        and left.diagnostic_only == right.diagnostic_only
+    )
+
+
+def _same_outcomes(
+    left: Sequence[CandidateExecutionOutcome],
+    right: Sequence[CandidateExecutionOutcome],
+) -> bool:
+    if len(left) != len(right):
+        return False
+    for first, second in zip(left, right, strict=True):
+        if (
+            first.candidate_id != second.candidate_id
+            or first.family != second.family
+            or first.order != second.order
+            or first.error_type != second.error_type
+            or first.error != second.error
+        ):
+            return False
+        if first.succeeded != second.succeeded:
+            return False
+        if first.succeeded and not _same_linear_fit(first.predictor, second.predictor):
+            return False
+    return True
+
+
+def _adaptive_warm_outcomes(
+    inventory: Sequence[PredictiveCandidate],
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weights_by_h: Mapping[int, np.ndarray],
+    prepared_by_key: Mapping[tuple[int, float], AdaptiveLassoPrecompute],
+) -> tuple[CandidateExecutionOutcome, ...]:
+    completed: list[CandidateExecutionOutcome] = []
+    for half_life, gamma in sorted(prepared_by_key, key=lambda item: (-item[0], item[1])):
+        group = [
+            item for item in inventory
+            if item.family == "adaptive_lasso"
+            and item.half_life == half_life
+            and float(item.hyperparameters["gamma"]) == gamma
+        ]
+        if not group:
+            continue
+        prepared = prepared_by_key[(half_life, gamma)]
+        fractions = tuple(sorted(
+            {float(item.hyperparameters["lambda_max_fraction"]) for item in group},
+            reverse=True,
+        ))
+        try:
+            path = fit_coordinate_descent_path_candidates(
+                prepared.transformed_x,
+                y,
+                sample_weights_by_h[half_life],
+                family="raw_lasso",
+                fractions=fractions,
+                precomputed=prepared.coordinate_descent,
+            )
+        except Exception as exc:
+            completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group)
+            continue
+        path_fits = dict(path.fits)
+        path_failures = {item.fraction: item for item in path.failures}
+        features = np.asfortranarray(x, dtype=np.float64)
+        weight = np.asarray(sample_weights_by_h[half_life], dtype=np.float64)
+        x_mean = np.average(features, axis=0, weights=weight)
+        y_mean = float(np.average(np.asarray(y, dtype=np.float64), weights=weight))
+        for item in group:
+            fraction = float(item.hyperparameters["lambda_max_fraction"])
+            if fraction in path_failures:
+                completed.append(CandidateExecutionOutcome.failure(
+                    item, ContractError(path_failures[fraction].error),
+                ))
+                continue
+            theta = path_fits[fraction]
+            coefficient = theta.coefficient / prepared.penalty_weight
+            fit = LinearFit(
+                family="adaptive_lasso",
+                coefficient=coefficient,
+                intercept=float(y_mean - x_mean @ coefficient),
+                normalized_lambda=theta.normalized_lambda,
+                raw_alpha=theta.raw_alpha,
+                converged=theta.converged,
+                iterations=theta.iterations,
+                dual_gap=theta.dual_gap,
+                residual=None,
+                nonzero_count=int(np.count_nonzero(
+                    np.abs(coefficient) > COEFFICIENT_ZERO_ATOL
+                )),
+            )
+            completed.append(CandidateExecutionOutcome.success(item, predictor=fit))
+    adaptive = [item for item in inventory if item.family == "adaptive_lasso"]
+    return reduce_candidate_outcomes(adaptive, completed)
+
+
+def execute_sparse_candidates(
+    context_id: str,
+    candidates: Sequence[PredictiveCandidate],
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weights_by_h: Mapping[int, np.ndarray],
+    *,
+    groups: Sequence[Sequence[int]],
+    attempt_lambda_warm_start: bool = True,
+) -> SparseExecutionResult:
+    """Fit sparse candidates with shared frontends and guarded warm paths."""
+
+    if not context_id:
+        raise ContractError("sparse execution context id is empty")
+    inventory = candidate_inventory(candidates)
+    if any(item.family not in SPARSE_FAMILIES for item in inventory):
+        raise ContractError("sparse execution inventory contains another family")
+    missing_h = sorted({item.half_life for item in inventory} - set(sample_weights_by_h))
+    if missing_h:
+        raise ContractError(f"sparse execution weights are absent for H={missing_h}")
+    counts = {
+        "adaptive_preliminary_ridges": 0,
+        "adaptive_prepared_designs": 0,
+        "sparse_group_precomputes": 0,
+        "lambda_warm_paths_attempted": 0,
+        "lambda_warm_paths_adopted": 0,
+    }
+    completed: list[CandidateExecutionOutcome] = []
+    prepared_adaptive: dict[tuple[int, float], AdaptiveLassoPrecompute] = {}
+    adaptive = [item for item in inventory if item.family == "adaptive_lasso"]
+    for half_life in sorted({item.half_life for item in adaptive}, reverse=True):
+        group_h = [item for item in adaptive if item.half_life == half_life]
+        weight = sample_weights_by_h[half_life]
+        try:
+            preliminary = fit_weighted_ridge(
+                x, y, weight, normalized_lambda=1.0,
+            )
+            counts["adaptive_preliminary_ridges"] += 1
+        except Exception as exc:
+            completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group_h)
+            continue
+        for gamma in sorted({float(item.hyperparameters["gamma"]) for item in group_h}):
+            group = [
+                item for item in group_h
+                if float(item.hyperparameters["gamma"]) == gamma
+            ]
+            try:
+                prepared = prepare_adaptive_lasso(
+                    x, y, weight, gamma=gamma, preliminary=preliminary,
+                )
+                prepared_adaptive[(half_life, gamma)] = prepared
+                counts["adaptive_prepared_designs"] += 1
+            except Exception as exc:
+                completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group)
+                continue
+            for item in group:
+                try:
+                    fit, _ = fit_adaptive_lasso(
+                        x, y, weight, gamma=gamma,
+                        lambda_max_fraction=float(
+                            item.hyperparameters["lambda_max_fraction"]
+                        ),
+                        precomputed=prepared,
+                    )
+                    completed.append(CandidateExecutionOutcome.success(item, predictor=fit))
+                except Exception as exc:
+                    completed.append(CandidateExecutionOutcome.failure(item, exc))
+    sparse_group = [
+        item for item in inventory if item.family == "sparse_group_lasso"
+    ]
+    group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
+    for half_life in sorted({item.half_life for item in sparse_group}, reverse=True):
+        group_h = [item for item in sparse_group if item.half_life == half_life]
+        weight = sample_weights_by_h[half_life]
+        for l1_mix in sorted({float(item.hyperparameters["l1_mix"]) for item in group_h}):
+            group = [
+                item for item in group_h
+                if float(item.hyperparameters["l1_mix"]) == l1_mix
+            ]
+            try:
+                prepared = prepare_sparse_group_lasso(
+                    x, y, weight, groups=group_arrays, l1_mix=l1_mix,
+                )
+                counts["sparse_group_precomputes"] += 1
+            except Exception as exc:
+                completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group)
+                continue
+            for item in group:
+                try:
+                    fit = fit_sparse_group_lasso(
+                        x, y, weight, groups=group_arrays,
+                        l1_mix=l1_mix,
+                        lambda_max_fraction=float(
+                            item.hyperparameters["lambda_max_fraction"]
+                        ),
+                        precomputed=prepared,
+                    )
+                    completed.append(CandidateExecutionOutcome.success(item, predictor=fit))
+                except Exception as exc:
+                    completed.append(CandidateExecutionOutcome.failure(item, exc))
+    cold = reduce_candidate_outcomes(inventory, completed)
+    decisions = {
+        "adaptive_lasso": WarmStartDecision(
+            attempted=False, adopted=False, result_and_failures_exact=False,
+            reason="not_requested" if not attempt_lambda_warm_start else "no_candidates",
+        ),
+        "sparse_group_lasso": WarmStartDecision(
+            attempted=False, adopted=False, result_and_failures_exact=False,
+            reason="no_exact_warm_solver_available",
+        ),
+    }
+    if attempt_lambda_warm_start and adaptive and len(completed) >= len(adaptive):
+        counts["lambda_warm_paths_attempted"] = len(prepared_adaptive)
+        try:
+            warm_adaptive = _adaptive_warm_outcomes(
+                adaptive, x, y, sample_weights_by_h, prepared_adaptive,
+            )
+            cold_adaptive = tuple(
+                item for item in cold if item.family == "adaptive_lasso"
+            )
+            exact = _same_outcomes(cold_adaptive, warm_adaptive)
+        except Exception:
+            warm_adaptive = ()
+            exact = False
+        decisions["adaptive_lasso"] = WarmStartDecision(
+            attempted=True,
+            adopted=exact,
+            result_and_failures_exact=exact,
+            reason="exact" if exact else "cold_reference_retained",
+        )
+        if exact:
+            counts["lambda_warm_paths_adopted"] = len(prepared_adaptive)
+            warm_by_id = {item.candidate_id: item for item in warm_adaptive}
+            cold = tuple(
+                warm_by_id.get(item.candidate_id, item) for item in cold
+            )
+    return SparseExecutionResult(cold, counts, decisions)
