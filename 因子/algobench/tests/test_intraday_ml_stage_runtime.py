@@ -93,3 +93,21 @@ def test_progress_cost_weighting_heartbeat_and_total_never_change(monkeypatch) -
             "candidate": "c3", "seed": 20260804,
         })
     assert progress.total_units == 2
+
+
+def test_progress_supports_persistent_canary_paths(tmp_path: Path) -> None:
+    path = tmp_path / "run/progress/scheduler.json"
+    output_root = tmp_path / "output"
+    output_root.mkdir()
+    (output_root / "artifact.bin").write_bytes(b"canary")
+    progress = stage_runtime.Progress(
+        {"run_id": "persistent", "stage": "scheduler_core_canary"},
+        total_units=0, path=path, output_root=output_root,
+    )
+    progress.update(status="complete", completed_units=0)
+    assert path.is_file()
+    import json
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["status"] == "complete"
+    assert payload["output_bytes"] == len(b"canary")

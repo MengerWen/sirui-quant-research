@@ -238,6 +238,8 @@ class Progress:
         *,
         total_units: int,
         unit_costs: Mapping[str, float] | None = None,
+        path: Path | None = None,
+        output_root: Path | None = None,
     ) -> None:
         if total_units < 0:
             raise ContractError("total_units must be non-negative")
@@ -245,7 +247,10 @@ class Progress:
         if costs and (len(costs) != total_units or any(value <= 0 for value in costs.values())):
             raise ContractError("progress cost inventory differs from static task total")
         self.context = context
-        self.path = Path("/work/progress") / f"{context['stage']}.json"
+        self.path = Path(path) if path is not None else (
+            Path("/work/progress") / f"{context['stage']}.json"
+        )
+        self.output_root = Path(output_root) if output_root is not None else Path("/work/output")
         self.total_units = total_units
         self.unit_costs = costs
         self.total_cost = float(sum(costs.values()) if costs else total_units)
@@ -294,7 +299,7 @@ class Progress:
             elif usage is not None:
                 item["rss_bytes"] = int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1)
             rendered_active.append(item)
-        output_root = Path("/work/output")
+        output_root = self.output_root
         output_bytes = sum(item.stat().st_size for item in output_root.rglob("*") if item.is_file()) if output_root.exists() else 0
         if self.unit_costs:
             completed_cost = float(sum(self.unit_costs[item] for item in self.completed_task_ids))
