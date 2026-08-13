@@ -63,3 +63,17 @@ def test_comparison_is_observational_and_fail_closed() -> None:
         revision="a" * 40, cgroup={"cgroup": "/canary"}, graphs=graphs,
     )
     assert failed["status"] == "fail"
+
+
+def test_heartbeat_is_required_only_after_one_full_cadence() -> None:
+    module = _module()
+    assert module._heartbeat_audit(11.9, 30.0, []) == {
+        "due": False, "observed_count": 0, "verified": True,
+        "disposition": "not_due",
+    }
+    missing = module._heartbeat_audit(30.0, 30.0, [])
+    assert missing["due"] is True and missing["verified"] is False
+    observed = module._heartbeat_audit(
+        70.0, 30.0, [{"pid": 123, "task_id": "serial:task"}],
+    )
+    assert observed["verified"] is True and observed["disposition"] == "observed"

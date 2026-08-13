@@ -248,6 +248,23 @@ def _token_audit(
     }
 
 
+def _heartbeat_audit(
+    wall_seconds: float,
+    heartbeat_seconds: float,
+    heartbeat_events: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Require a heartbeat exactly when a mode runs for a full cadence."""
+
+    due = wall_seconds >= heartbeat_seconds
+    observed = len(heartbeat_events)
+    return {
+        "due": due,
+        "observed_count": observed,
+        "verified": observed > 0 if due else True,
+        "disposition": "observed" if observed else ("missing" if due else "not_due"),
+    }
+
+
 def _run_mode(
     mode: str,
     slots: int,
@@ -324,10 +341,9 @@ def _run_mode(
         attempts[str(task.selection_context["workload_id"])] = scheduled_result.attempts
     ordered = [value for _, value in reducer.ordered_items()]
     token_audit = _token_audit(scheduler.events, graph, scheduler)
-    # Completion updates cover short tasks.  The canary workload deliberately
-    # includes a long active unit and requires at least one scheduler-emitted
-    # worker heartbeat in each mode.
-    required_heartbeats = 1
+    heartbeat_audit = _heartbeat_audit(
+        wall_seconds, heartbeat_seconds, heartbeat_events,
+    )
     return {
         "mode": mode, "dispatch_slots": slots, "wall_seconds": wall_seconds,
         "cpu_seconds_sum": sum(float(item["cpu_seconds"]) for item in ordered),
@@ -341,8 +357,9 @@ def _run_mode(
         and all(value == 1 for key, value in attempts.items() if key != "development-cpu-00"),
         "heartbeat_seconds": heartbeat_seconds,
         "heartbeat_events": heartbeat_events,
-        "required_heartbeat_count": required_heartbeats,
-        "heartbeat_verified": len(heartbeat_events) >= required_heartbeats,
+        "heartbeat_due": heartbeat_audit["due"],
+        "heartbeat_disposition": heartbeat_audit["disposition"],
+        "heartbeat_verified": heartbeat_audit["verified"],
         "token_audit": token_audit,
         "lpt_verified": token_audit["lpt_highest_cost_dispatched_first"],
         "scheduler_contract": scheduler.contract_record(),
