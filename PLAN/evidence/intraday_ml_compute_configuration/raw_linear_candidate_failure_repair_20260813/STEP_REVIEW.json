@@ -1,0 +1,102 @@
+{
+  "schema_version": "intraday_ml_step_review_v1",
+  "study_id": "open5m_total127_v1_20260813T002847Z_69397789",
+  "step_id": "raw_linear_candidate_failure_repair",
+  "run_id": "server_raw_linear_candidate_failure_repair_20260813",
+  "reviewer": "codex",
+  "revision": "f1b772c4958105b235490945a888d31547eda87b",
+  "input_artifacts": [
+    {
+      "role": "failed_guard_manifest",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/raw_linear_20260813T004043Z_77ead652_20260813T004045Z_bcb7fa8a8ee843b8910e7ada8742f62c.json",
+      "sha256_or_logical_hash": "8f709b52808fbe8de688013648236a88961e8c2bc0b0e4fd5bd8bad06aeb59d2"
+    },
+    {
+      "role": "failed_step_review",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/open5m-ml/open5m_total127_v1_20260813T002847Z_69397789/reviews/RAW_LINEAR_CONVERGENCE_FAILED_REVIEW.json",
+      "sha256_or_logical_hash": "fcd74087dfc87fd0640839159b34c2b3335991fedc528cd959c895d705e012c9"
+    },
+    {
+      "role": "error_analysis",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/raw_linear_candidate_failure_repair_20260813/ERROR_ANALYSIS.md",
+      "sha256_or_logical_hash": "44caf04c5cbb8f46763406f0cba52bc9f1ce70f7182efe0505504c439a80bb1f"
+    },
+    {
+      "role": "numerical_equivalence",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/raw_linear_candidate_failure_repair_20260813/NUMERICAL_EQUIVALENCE.md",
+      "sha256_or_logical_hash": "85e913c9e57104694708cd381f31d28f295c1a1ba1c512f8e187c3cb05bddc02"
+    },
+    {
+      "role": "server_ml_tests",
+      "path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_formal_launch_20260813/RAW_LINEAR_REPAIR_SERVER_ML_TESTS.log",
+      "sha256_or_logical_hash": "fe43aeaab9a04fafade0baa13af61e7edbe8fab9bdc9b0792f3626049f3a3a7d"
+    },
+    {
+      "role": "test_report",
+      "path": "PLAN/evidence/intraday_ml_compute_configuration/raw_linear_candidate_failure_repair_20260813/tests.md",
+      "sha256_or_logical_hash": "31b9e4f3763d2e8ed6b13cda5322139b9c3d11620315b086064ff90887034f77"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "/home/wenjie/hdd-store/.venvs/sirui/bin/python",
+        "-m",
+        "pytest",
+        "test_intraday_ml_linear.py",
+        "test_intraday_ml_development_runner.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stdout_path": "PLAN/evidence/intraday_ml_compute_configuration/raw_linear_candidate_failure_repair_20260813/tests.md",
+      "stderr_path": "PLAN/evidence/intraday_ml_compute_configuration/raw_linear_candidate_failure_repair_20260813/tests.md"
+    },
+    {
+      "argv": [
+        "/home/wenjie/hdd-store/.venvs/sirui/bin/python",
+        "-m",
+        "pytest",
+        "test_intraday_ml_*.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stdout_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_formal_launch_20260813/RAW_LINEAR_REPAIR_SERVER_ML_TESTS.log",
+      "stderr_path": "/home/wenjie/hdd-store/scratch/sirui/intraday_ml_formal_launch_20260813/RAW_LINEAR_REPAIR_SERVER_ML_TESTS.log"
+    }
+  ],
+  "acceptance_checks": [
+    {
+      "check_id": "root_cause_closed",
+      "status": "pass",
+      "evidence": "path-level exception previously discarded converged lambda candidates; the repaired path exposes per-candidate failures and preserves successful fits"
+    },
+    {
+      "check_id": "strict_convergence_contract",
+      "status": "pass",
+      "evidence": "tol=1e-8, max_iter=50000, n_iter<50000 and dual_gap<=1e-7 remain unchanged; nonconverged candidates stay ineligible"
+    },
+    {
+      "check_id": "numerical_equivalence",
+      "status": "pass",
+      "evidence": "all-converged strict and candidate-aware paths have np.array_equal coefficients and exactly equal intercepts; full warm-start checkpoint order persists after failures"
+    },
+    {
+      "check_id": "candidate_failure_scope",
+      "status": "pass",
+      "evidence": "only the actual failed candidate is excluded and recorded; other candidates keep aligned complete OOF evaluation"
+    },
+    {
+      "check_id": "server_regression",
+      "status": "pass",
+      "evidence": "17 targeted and 133 complete intraday-ML tests passed in the shared server venv"
+    },
+    {
+      "check_id": "resource_and_capability_boundary",
+      "status": "pass",
+      "evidence": "failed formal guard recorded swap=0 and high/max/oom/oom_kill=0; no Bridge or Final capability was opened"
+    }
+  ],
+  "unresolved_findings": [],
+  "verdict": "advance",
+  "reviewed_at_utc": "2026-08-13T07:03:00Z"
+}
