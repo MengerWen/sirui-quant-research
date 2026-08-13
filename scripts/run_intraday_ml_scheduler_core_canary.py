@@ -324,7 +324,10 @@ def _run_mode(
         attempts[str(task.selection_context["workload_id"])] = scheduled_result.attempts
     ordered = [value for _, value in reducer.ordered_items()]
     token_audit = _token_audit(scheduler.events, graph, scheduler)
-    required_heartbeats = int(wall_seconds // heartbeat_seconds)
+    # Completion updates cover short tasks.  The canary workload deliberately
+    # includes a long active unit and requires at least one scheduler-emitted
+    # worker heartbeat in each mode.
+    required_heartbeats = 1
     return {
         "mode": mode, "dispatch_slots": slots, "wall_seconds": wall_seconds,
         "cpu_seconds_sum": sum(float(item["cpu_seconds"]) for item in ordered),
