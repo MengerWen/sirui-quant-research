@@ -11,23 +11,8 @@ import time
 from typing import Any, Callable, Mapping, Sequence
 
 from .contracts import ContractError
+from .execution_contracts import ResourceRequest, TaskSpec, family_resource_policy
 from .stage_runtime import resolve_runtime_compute
-
-
-@dataclass(frozen=True)
-class ResourceRequest:
-    cpu_tokens: int
-    memory_bytes: int
-    gpu_tokens: int = 0
-
-    def validate(self) -> None:
-        if (
-            not isinstance(self.cpu_tokens, int) or isinstance(self.cpu_tokens, bool)
-            or not isinstance(self.memory_bytes, int) or isinstance(self.memory_bytes, bool)
-            or not isinstance(self.gpu_tokens, int) or isinstance(self.gpu_tokens, bool)
-            or self.cpu_tokens <= 0 or self.memory_bytes <= 0 or self.gpu_tokens not in {0, 1}
-        ):
-            raise ContractError("scheduler resource request is invalid")
 
 
 @dataclass(frozen=True)
@@ -38,11 +23,36 @@ class ScheduledTask:
     function: Callable[..., Any]
     args: tuple[Any, ...] = ()
     kwargs: Mapping[str, Any] | None = None
+    estimated_cost: float = 1.0
+    dependencies: tuple[str, ...] = ()
+    max_concurrency: int | None = None
+    task_spec: TaskSpec | None = None
 
     def validate(self) -> None:
         if not self.task_id or not self.family or not callable(self.function):
             raise ContractError("scheduled task identity/function is invalid")
         self.request.validate()
+        if self.estimated_cost <= 0 or self.task_id in self.dependencies:
+            raise ContractError("scheduled task cost/dependencies are invalid")
+        if self.max_concurrency is not None and self.max_concurrency <= 0:
+            raise ContractError("scheduled task family concurrency is invalid")
+        if self.task_spec is not None:
+            if (
+                self.task_spec.task_id != self.task_id
+                or self.task_spec.family != self.family
+                or self.task_spec.resource_request != self.request
+                or self.task_spec.dependencies != tuple(self.dependencies)
+                or self.task_spec.estimated_cost != self.estimated_cost
+            ):
+                raise ContractError("scheduled task differs from immutable TaskSpec")
+
+    @property
+    def family_concurrency(self) -> int:
+        if self.max_concurrency is not None:
+            return self.max_concurrency
+        if self.task_spec is not None and self.task_spec.max_concurrency is not None:
+            return self.task_spec.max_concurrency
+        return family_resource_policy(self.family).max_concurrency
 
 
 @dataclass(frozen=True)
@@ -66,6 +76,10 @@ def _execute(
 
 
 def current_cgroup_memory_bytes() -> int:
+    if os.name == "nt":  # pragma: no cover - production is Linux; keeps local tooling usable.
+        import psutil
+
+        return int(psutil.Process().memory_info().rss)
     relative = next(
         line.split("::", 1)[1]
         for line in Path("/proc/self/cgroup").read_text(encoding="ascii").splitlines()
@@ -85,6 +99,7 @@ class ResourceScheduler:
         memory_reader: Callable[[], int] = current_cgroup_memory_bytes,
         retry_limit: int = 1,
         poll_seconds: float = 0.1,
+        heartbeat_seconds: float = 30.0,
     ) -> None:
         plan = resolve_runtime_compute(stage_contract)
         self.cpu_limit = int(plan["dispatch_slots"])
@@ -99,8 +114,11 @@ class ResourceScheduler:
         self.memory_reader = memory_reader
         self.retry_limit = retry_limit
         self.poll_seconds = poll_seconds
+        self.heartbeat_seconds = heartbeat_seconds
         if self.backend != "process":
             raise ContractError("only the frozen process scheduler backend is implemented")
+        if retry_limit < 0 or poll_seconds <= 0 or heartbeat_seconds <= 0:
+            raise ContractError("scheduler retry/poll/heartbeat contract is invalid")
         self.events: list[dict[str, Any]] = []
 
     def run(
@@ -116,12 +134,29 @@ class ResourceScheduler:
                 raise ContractError(f"task resource request exceeds frozen plan: {task.task_id}")
             if task.request.gpu_tokens > self.gpu_limit:
                 raise ContractError(f"task GPU request exceeds frozen plan: {task.task_id}")
+        known_ids = {item.task_id for item in ordered}
+        if any(set(task.dependencies) - known_ids for task in ordered):
+            raise ContractError("scheduled task dependency is absent")
+        # Fail before launching any worker if the declared dependency graph cycles.
+        reachable: set[str] = set()
+        while True:
+            newly_reachable = {
+                task.task_id for task in ordered
+                if task.task_id not in reachable and set(task.dependencies).issubset(reachable)
+            }
+            if not newly_reachable:
+                break
+            reachable.update(newly_reachable)
+        if reachable != known_ids:
+            raise ContractError("scheduled task dependency graph contains a cycle")
         pending = list(ordered)
+        inventory_order = {task.task_id: index for index, task in enumerate(ordered)}
         active: dict[Future[Any], tuple[ScheduledTask, int, float, Path]] = {}
         completed: dict[str, ScheduledResult] = {}
         cpu_used = memory_used = gpu_used = 0
         throttled = False
         announced: set[str] = set()
+        last_heartbeat = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root, ProcessPoolExecutor(max_workers=self.cpu_limit) as executor:
             while pending or active:
                 observed_memory = self.memory_reader()
@@ -137,19 +172,27 @@ class ResourceScheduler:
                     self.events.append({"event": "resume", "memory_bytes": observed_memory})
                 dispatched = False
                 if not throttled:
-                    index = 0
-                    while index < len(pending):
-                        task = pending[index]
+                    ready = sorted(
+                        (
+                            task for task in pending
+                            if set(task.dependencies).issubset(completed)
+                        ),
+                        key=lambda task: (
+                            -task.estimated_cost, inventory_order[task.task_id], task.task_id,
+                        ),
+                    )
+                    for task in ready:
                         request = task.request
-                        pspline_active = sum(item.family == "pspline_gam" for item, _, _, _ in active.values())
-                        pspline_allowed = task.family != "pspline_gam" or pspline_active < 2
+                        family_active = sum(
+                            item.family == task.family for item, _, _, _ in active.values()
+                        )
                         if (
                             cpu_used + request.cpu_tokens <= self.cpu_limit
                             and memory_used + request.memory_bytes <= self.memory_limit
                             and gpu_used + request.gpu_tokens <= self.gpu_limit
-                            and pspline_allowed
+                            and family_active < task.family_concurrency
                         ):
-                            pending.pop(index)
+                            pending.remove(task)
                             attempts = 1
                             marker = Path(marker_root) / f"{task.task_id}.pid"
                             future = executor.submit(
@@ -162,15 +205,16 @@ class ResourceScheduler:
                             gpu_used += request.gpu_tokens
                             self.events.append({
                                 "event": "dispatch", "task_id": task.task_id,
+                                "family": task.family,
                                 "cpu_tokens": request.cpu_tokens,
                                 "memory_bytes": request.memory_bytes,
                                 "gpu_tokens": request.gpu_tokens,
                             })
                             dispatched = True
-                        else:
-                            index += 1
                 if not active:
                     if pending and not dispatched:
+                        if not any(set(task.dependencies).issubset(completed) for task in pending):
+                            raise ContractError("scheduler dependency state cannot make progress")
                         time.sleep(self.poll_seconds)
                     continue
                 if event_callback is not None:
@@ -178,6 +222,21 @@ class ResourceScheduler:
                         if task.task_id not in announced and marker.is_file():
                             event_callback("start", task, {"pid": int(marker.read_text(encoding="ascii"))})
                             announced.add(task.task_id)
+                now = time.monotonic()
+                if event_callback is not None and now - last_heartbeat >= self.heartbeat_seconds:
+                    for task, attempts, started, marker in active.values():
+                        if marker.is_file():
+                            pid = int(marker.read_text(encoding="ascii"))
+                            detail = {
+                                "pid": pid, "attempt": attempts,
+                                "wall_seconds": max(0.0, now - started),
+                            }
+                            event_callback("heartbeat", task, detail)
+                            self.events.append({
+                                "event": "heartbeat", "task_id": task.task_id,
+                                "pid": pid, "attempt": attempts,
+                            })
+                    last_heartbeat = now
                 done, _ = wait(active, timeout=self.poll_seconds, return_when=FIRST_COMPLETED)
                 for future in done:
                     task, attempts, started, marker = active.pop(future)
@@ -226,6 +285,18 @@ class ResourceScheduler:
             "hard_terminate_bytes": self.terminate_bytes,
             "upward_adaptation": self.upward_adaptation,
             "safety_down_throttle": self.safety_down_throttle,
+            "dispatch_priority": "LPT_estimated_cost_desc_then_inventory_order",
+            "heartbeat_seconds": self.heartbeat_seconds,
+            "family_resource_policies": {
+                family: {
+                    **family_resource_policy(family).request.to_dict(),
+                    "max_concurrency": family_resource_policy(family).max_concurrency,
+                    "estimated_cost": family_resource_policy(family).estimated_cost,
+                }
+                for family in sorted({
+                    item["family"] for item in self.events if "family" in item
+                })
+            },
             "down_throttle_numeric_invariance": (
                 "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes"
             ),

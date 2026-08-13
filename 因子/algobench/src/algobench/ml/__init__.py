@@ -7,6 +7,15 @@ from .contracts import (
     logical_hash,
     load_contract_bundle,
 )
+from .deterministic_reducer import DeterministicReducer, TaskShard
+from .execution_contracts import (
+    ExecutionContext,
+    FamilyAdapter,
+    FamilyResourcePolicy,
+    ResourceRequest,
+    TaskSpec,
+)
+from .task_graph import TaskGraph
 
 __all__ = [
     "ContractError",
@@ -14,4 +23,12 @@ __all__ = [
     "canonical_json_bytes",
     "logical_hash",
     "load_contract_bundle",
+    "DeterministicReducer",
+    "ExecutionContext",
+    "FamilyAdapter",
+    "FamilyResourcePolicy",
+    "ResourceRequest",
+    "TaskGraph",
+    "TaskShard",
+    "TaskSpec",
 ]

@@ -12,11 +12,15 @@ import json
 import os
 from pathlib import Path
 import pstats
-import resource
 import subprocess
 import sys
 import time
 from typing import Any, Mapping, Sequence
+
+try:
+    import resource
+except ImportError:  # pragma: no cover - Windows benchmark import compatibility.
+    resource = None  # type: ignore[assignment]
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +40,15 @@ THREAD_ENVIRONMENT = (
     "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
     "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS",
 )
+
+
+def _peak_rss_bytes() -> int:
+    if resource is not None:
+        multiplier = 1 if sys.platform == "darwin" else 1024
+        return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * multiplier)
+    import psutil
+
+    return int(psutil.Process().memory_info().rss)
 
 
 def _configure_single_thread() -> None:
@@ -353,7 +366,7 @@ def worker(args: argparse.Namespace) -> int:
         "contract_failure": contract_failure,
         "wall_seconds": wall_seconds,
         "cpu_seconds": cpu_seconds,
-        "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
+        "peak_rss_bytes": _peak_rss_bytes(),
         "prediction_hashes": prediction_hashes,
         "result_logical_sha256": logical_hash(
             contract_failure if contract_failure is not None else prediction_hashes
@@ -460,7 +473,7 @@ def optimized_context_worker(args: argparse.Namespace) -> int:
         "context_id": tasks[0]["context_id"],
         "context_wall_seconds": context_wall_seconds,
         "context_cpu_seconds": context_cpu_seconds,
-        "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
+        "peak_rss_bytes": _peak_rss_bytes(),
         "cache_cardinality": {
             "weights": len(weight_cache), "autoencoder": len(ae_cache),
             "pca": len(pca_cache), "pspline": len(pspline_cache),

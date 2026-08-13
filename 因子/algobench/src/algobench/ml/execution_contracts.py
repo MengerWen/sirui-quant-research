@@ -1,0 +1,287 @@
+"""Immutable contracts shared by every intraday ML execution stage.
+
+The objects in this module describe work; they never execute a model.  Keeping
+the description separate from dispatch is what makes retries, scheduling and
+reduction unable to change the scientific identity of a task.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Callable, ClassVar, Mapping, Protocol, Sequence, runtime_checkable
+
+from .contracts import ContractError, logical_hash
+
+
+class FrozenMapping(Mapping[str, Any]):
+    """Small immutable mapping that remains safe to send to process workers."""
+
+    def __init__(self, values: Mapping[str, Any]) -> None:
+        self._values = dict(values)
+
+    def __getitem__(self, key: str) -> Any:
+        return self._values[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __reduce__(self):
+        return (type(self), (self._values,))
+
+
+def _freeze(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return FrozenMapping({str(key): _freeze(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, set):
+        return tuple(sorted((_freeze(item) for item in value), key=repr))
+    return value
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_plain(item) for item in value]
+    if isinstance(value, Path):
+        return str(value)
+    return value
+
+
+@dataclass(frozen=True)
+class ResourceRequest:
+    """Three independent token requests consumed by exactly one scheduler."""
+
+    cpu_tokens: int
+    memory_bytes: int
+    gpu_tokens: int = 0
+
+    def validate(self) -> None:
+        if (
+            not isinstance(self.cpu_tokens, int) or isinstance(self.cpu_tokens, bool)
+            or not isinstance(self.memory_bytes, int) or isinstance(self.memory_bytes, bool)
+            or not isinstance(self.gpu_tokens, int) or isinstance(self.gpu_tokens, bool)
+            or self.cpu_tokens <= 0 or self.memory_bytes <= 0 or self.gpu_tokens not in {0, 1}
+        ):
+            raise ContractError("scheduler resource request is invalid")
+
+    def to_dict(self) -> dict[str, int]:
+        return {
+            "cpu_tokens": self.cpu_tokens,
+            "memory_bytes": self.memory_bytes,
+            "gpu_tokens": self.gpu_tokens,
+        }
+
+
+@dataclass(frozen=True)
+class FamilyResourcePolicy:
+    """Frozen per-family dispatch class, including its concurrency ceiling."""
+
+    request: ResourceRequest
+    max_concurrency: int
+    estimated_cost: float
+
+    def validate(self) -> None:
+        self.request.validate()
+        if (
+            not isinstance(self.max_concurrency, int)
+            or isinstance(self.max_concurrency, bool)
+            or self.max_concurrency <= 0
+            or not math.isfinite(self.estimated_cost)
+            or self.estimated_cost <= 0
+        ):
+            raise ContractError("family resource policy is invalid")
+
+
+_DEFAULT_POLICY = FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 12, 4.0)
+FAMILY_RESOURCE_POLICIES: Mapping[str, FamilyResourcePolicy] = MappingProxyType({
+    "pspline_gam": FamilyResourcePolicy(ResourceRequest(1, 16 * 1024**3), 2, 16.0),
+    "ae_ridge": FamilyResourcePolicy(ResourceRequest(1, 8 * 1024**3, 1), 1, 14.0),
+    "raw_plus_ae_ridge": FamilyResourcePolicy(ResourceRequest(1, 8 * 1024**3, 1), 1, 14.0),
+    "random_forest": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 10.0),
+    "lightgbm": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 9.0),
+    "xgboost": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 9.0),
+})
+
+
+def family_resource_policy(family: str) -> FamilyResourcePolicy:
+    policy = FAMILY_RESOURCE_POLICIES.get(family, _DEFAULT_POLICY)
+    policy.validate()
+    return policy
+
+
+def cohort_resource_policy(families: Sequence[str]) -> FamilyResourcePolicy:
+    """Return the strictest immutable policy for a cache-sharing family cohort."""
+
+    if not families:
+        raise ContractError("family cohort is empty")
+    policies = tuple(family_resource_policy(str(family)) for family in families)
+    request = ResourceRequest(
+        max(item.request.cpu_tokens for item in policies),
+        max(item.request.memory_bytes for item in policies),
+        max(item.request.gpu_tokens for item in policies),
+    )
+    return FamilyResourcePolicy(
+        request=request,
+        max_concurrency=min(item.max_concurrency for item in policies),
+        estimated_cost=max(item.estimated_cost for item in policies),
+    )
+
+
+@dataclass(frozen=True)
+class TaskSpec:
+    """Complete immutable identity and resource description of one task.
+
+    ``task_id`` and ``order`` are assigned while building the inventory.  A
+    retry receives the same instance, so it cannot alter identity, seed or
+    reduction order.
+    """
+
+    task_id: str
+    stage: str
+    family: str
+    selection_context: Any
+    outer_fold: str | None
+    inner_fold: str | None
+    H: int | None
+    base_config: Any
+    base_config_path: str | None
+    seed: int
+    checkpoint_group: str | None
+    input_hashes: Mapping[str, str]
+    dependencies: tuple[str, ...]
+    resource_request: ResourceRequest
+    estimated_cost: float
+    producer_revision: str
+    candidate: str = ""
+    order: int = 0
+    max_concurrency: int | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "selection_context", _freeze(self.selection_context))
+        object.__setattr__(self, "base_config", _freeze(self.base_config))
+        object.__setattr__(
+            self, "input_hashes",
+            FrozenMapping({str(key): str(value) for key, value in self.input_hashes.items()}),
+        )
+        object.__setattr__(self, "dependencies", tuple(str(item) for item in self.dependencies))
+        self.validate()
+
+    @property
+    def candidate_id(self) -> str:
+        return self.candidate
+
+    @property
+    def half_life_H(self) -> int | None:
+        return self.H
+
+    def validate(self) -> None:
+        if not self.task_id or not self.stage or not self.family or not self.producer_revision:
+            raise ContractError("task identity is incomplete")
+        if not isinstance(self.seed, int) or isinstance(self.seed, bool):
+            raise ContractError("task seed is invalid")
+        if self.H is not None and (
+            not isinstance(self.H, int) or isinstance(self.H, bool) or self.H <= 0
+        ):
+            raise ContractError("task H is invalid")
+        if self.task_id in self.dependencies or len(set(self.dependencies)) != len(self.dependencies):
+            raise ContractError("task dependencies are invalid")
+        if not self.input_hashes or any(not key or not value for key, value in self.input_hashes.items()):
+            raise ContractError("task input hashes are incomplete")
+        if not math.isfinite(self.estimated_cost) or self.estimated_cost <= 0:
+            raise ContractError("task estimated cost is invalid")
+        if not isinstance(self.order, int) or isinstance(self.order, bool) or self.order < 0:
+            raise ContractError("task inventory order is invalid")
+        if self.max_concurrency is not None and (
+            not isinstance(self.max_concurrency, int)
+            or isinstance(self.max_concurrency, bool)
+            or self.max_concurrency <= 0
+        ):
+            raise ContractError("task family max concurrency is invalid")
+        self.resource_request.validate()
+
+    def identity_payload(self) -> dict[str, Any]:
+        """Return all scientific identity fields, excluding dispatch metadata."""
+
+        return {
+            "stage": self.stage,
+            "family": self.family,
+            "selection_context": _plain(self.selection_context),
+            "outer_fold": self.outer_fold,
+            "inner_fold": self.inner_fold,
+            "H": self.H,
+            "base_config": _plain(self.base_config),
+            "base_config_path": self.base_config_path,
+            "seed": self.seed,
+            "checkpoint_group": self.checkpoint_group,
+            "input_hashes": dict(self.input_hashes),
+            "dependencies": list(self.dependencies),
+            "producer_revision": self.producer_revision,
+            "candidate": self.candidate,
+        }
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "task_id": self.task_id,
+            **self.identity_payload(),
+            "resource_request": self.resource_request.to_dict(),
+            "estimated_cost": self.estimated_cost,
+            "order": self.order,
+            "max_concurrency": self.max_concurrency,
+        }
+
+
+def make_task_spec(*, order: int, **fields: Any) -> TaskSpec:
+    """Build a TaskSpec whose ID is a hash of its immutable scientific fields."""
+
+    identity = {
+        key: _plain(value)
+        for key, value in fields.items()
+        if key not in {"resource_request", "estimated_cost", "max_concurrency"}
+    }
+    task_id = logical_hash(identity)
+    return TaskSpec(task_id=task_id, order=order, **fields)
+
+
+@dataclass(frozen=True)
+class ExecutionContext:
+    """Stable, adapter-facing paths and read-only stage metadata."""
+
+    output_root: Path
+    scratch_root: Path
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "metadata", _freeze(self.metadata))
+
+
+@runtime_checkable
+class FamilyAdapter(Protocol):
+    """Versioned API implemented by family-specific execution adapters."""
+
+    API_VERSION: ClassVar[str]
+    family: str
+
+    def execute(self, task: TaskSpec, context: ExecutionContext) -> Any:
+        ...
+
+
+@dataclass(frozen=True)
+class FunctionFamilyAdapter:
+    """Small stable adapter for existing top-level worker callables."""
+
+    family: str
+    function: Callable[[TaskSpec, ExecutionContext], Any]
+    API_VERSION: ClassVar[str] = "intraday_ml_family_adapter_v1"
+
+    def execute(self, task: TaskSpec, context: ExecutionContext) -> Any:
+        if task.family != self.family:
+            raise ContractError("family adapter/task identity differs")
+        return self.function(task, context)

@@ -10,11 +10,28 @@ import re
 import shlex
 from typing import Any, Mapping, Sequence
 
+from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError
+from .task_graph import TaskGraph
 
 
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+def materialize_task_inventory(graph: TaskGraph, output_root: Path) -> dict[str, Any]:
+    """Persist the complete immutable inventory before any task is launched."""
+
+    path = Path(output_root) / "execution/TASK_INVENTORY.json"
+    record = graph.inventory_record()
+    atomic_write_json(path, record)
+    return {
+        "path": str(path.resolve()),
+        "sha256": sha256_file(path),
+        "total_units": graph.total_units,
+        "total_estimated_cost": graph.total_estimated_cost,
+        "inventory_logical_hash": record["inventory_logical_hash"],
+    }
 
 
 @dataclass(frozen=True)

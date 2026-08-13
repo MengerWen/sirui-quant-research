@@ -15,10 +15,12 @@ import pandas as pd
 from .artifacts import atomic_write_json, sha256_file, verify_declared_artifact
 from .bootstrap import derive_seed, mbb_indices
 from .contracts import ContractError
+from .deterministic_reducer import load_task_shard
 from .freeze import CapabilityError, authorize_label_role, build_design_freeze, require_advance_review
 from .registry import _append_registry_event_unlocked, _exclusive_lock, write_registry_snapshots
 from .metrics import daily_rankic
 from .preprocessing import minimum_cross_section_count
+from .task_graph import TaskGraph
 
 
 DEVELOPMENT_BATCHES = (
@@ -26,6 +28,28 @@ DEVELOPMENT_BATCHES = (
     "autoencoder", "structural_diagnosis", "combinations_portfolios", "attribution", "pbo",
 )
 STAGES = ("development", "freeze", "final_prediction", "final_evaluation")
+
+
+def verified_task_shard_parents(
+    graph: TaskGraph,
+    shard_roots: Mapping[str, Path],
+    *,
+    producer_run_id: str,
+) -> tuple[dict[str, Any], ...]:
+    """Promote only fully committed, hash-verified task shards to parent records."""
+
+    if set(shard_roots) != set(graph.task_ids):
+        raise ContractError("task shard parent inventory is incomplete")
+    parents = []
+    for task_id in graph.task_ids:
+        shard = load_task_shard(Path(shard_roots[task_id]), graph.task(task_id))
+        parents.append({
+            "role": f"task_shard:{task_id}",
+            "producer_run_id": producer_run_id,
+            "path": str(shard.manifest_path.resolve()),
+            "sha256": shard.manifest_sha256,
+        })
+    return tuple(parents)
 
 
 def new_run_identity(study_root: Path, *, stage: str, revision: str, now: datetime | None = None) -> tuple[str, Path]:

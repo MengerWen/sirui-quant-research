@@ -97,7 +97,9 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
         (output_root / f"{prefix}_FAILURES.json").write_text(
             json.dumps({"failures": []}), encoding="utf-8",
         )
-        return {"predictions_path": str(prediction_path.resolve())}
+        result = {"predictions_path": str(prediction_path.resolve())}
+        development.commit_task_shard(output_root, args[15], result=result)
+        return result
 
     monkeypatch.setattr(development, "_run_predictive_cohort", fake_cohort)
 
@@ -133,6 +135,9 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
     assert [event for event, _ in progress].count("start") == len(families) * 3
     assert [event for event, _ in progress].count("finish") == len(families) * 3
     assert result["resource_scheduler"] == {"backend": "process", "tested": True}
+    assert result["task_inventory"]["total_units"] == len(families) * 3
+    assert len(result["deterministic_reduction"]["ordered_shards"]) == len(families) * 3
+    assert (tmp_path / "output/execution/TASK_INVENTORY.json").is_file()
 
 
 def test_three_token_scheduler_preserves_input_order_and_exact_task_identity() -> None:

@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.ml.artifacts import atomic_write_json
 from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
 from algobench.ml.development import (
-    PREDICTIVE_BATCH_FAMILIES, run_predictive_batch, run_protocol_core, run_raw_linear,
+    PREDICTIVE_BATCH_FAMILIES, build_predictive_task_graph, run_predictive_batch,
+    run_protocol_core, run_raw_linear,
     run_structural_diagnosis,
     run_combinations_portfolios,
 )
@@ -35,7 +36,6 @@ def main() -> int:
     try:
         context = load_virtual_stage_context(args.stage_context, stage=args.batch)
         predictive_batch = args.batch in PREDICTIVE_BATCH_FAMILIES
-        progress = Progress(context, total_units=0 if predictive_batch else 1)
         bundle = load_contract_bundle(args.config.parent)
         configure_runtime_compute(
             bundle.stages, stage=args.batch, output_root=args.output_root,
@@ -44,6 +44,24 @@ def main() -> int:
         dataset_manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
         if dataset_manifest.get("feature_count") != 127 or len(dataset_manifest.get("development_dates", [])) < 200:
             raise ContractError("Development dataset manifest coverage is invalid")
+        predictive_graph = None
+        if predictive_batch:
+            fold_manifest_path = parent_path(context, "nested_fold_manifest")
+            predictive_graph = build_predictive_task_graph(
+                args.batch, dataset_manifest_path, fold_manifest_path, bundle.candidates,
+                numerical_contract=bundle.numerical["numerical_contract"],
+                runtime_compute=bundle.stages["runtime_compute"],
+                producer_revision=context["expected_revision"],
+            )
+            progress = Progress(
+                context,
+                total_units=predictive_graph.total_units,
+                unit_costs={
+                    task.task_id: task.estimated_cost for task in predictive_graph.tasks
+                },
+            )
+        else:
+            progress = Progress(context, total_units=1)
         if args.batch == "protocol_core":
             result = run_protocol_core(
                 dataset_manifest_path,
@@ -77,13 +95,17 @@ def main() -> int:
                     progress.start_unit(unit)
                 elif event == "finish":
                     progress.finish_unit(str(unit["task_id"]))
+                elif event == "retry":
+                    progress.retry_unit(str(unit["task_id"]))
+                elif event == "heartbeat":
+                    progress.heartbeat()
                 else:
                     raise ContractError(f"unknown task progress event: {event}")
 
             run_predictive_batch(
                 args.batch,
                 dataset_manifest_path,
-                parent_path(context, "nested_fold_manifest"),
+                fold_manifest_path,
                 bundle.candidates,
                 feature_root=capability_path(context, "development_features"),
                 label_root=capability_path(context, "development_labels"),
@@ -92,6 +114,7 @@ def main() -> int:
                 numerical_contract=bundle.numerical["numerical_contract"],
                 runtime_compute=bundle.stages["runtime_compute"],
                 task_callback=task_progress,
+                task_graph=predictive_graph,
             )
             progress.update(
                 status="complete", completed_units=progress.completed_units,

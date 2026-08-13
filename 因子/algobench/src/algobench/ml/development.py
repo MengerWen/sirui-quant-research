@@ -7,7 +7,6 @@ from contextlib import contextmanager
 from datetime import date
 import json
 import os
-import shutil
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
@@ -17,6 +16,9 @@ import pandas as pd
 
 from .artifacts import atomic_write_json, atomic_write_npz, sha256_file
 from .contracts import ContractError, logical_hash
+from .deterministic_reducer import DeterministicReducer, commit_task_shard, load_task_shard
+from .execution_contracts import TaskSpec, cohort_resource_policy
+from .task_graph import TaskGraph
 from .bootstrap import paired_one_se
 from .linear_models import (
     ELASTIC_FRACTIONS, ELASTIC_L1_RATIOS, LASSO_FRACTIONS, RIDGE_LAMBDAS, LinearFit,
@@ -30,6 +32,7 @@ from .model_adapters import (
     PredictiveCandidate, checkpoint_group_key, fit_checkpoint_group,
     fit_predictive_candidate, render_predictive_candidates,
 )
+from .orchestration import materialize_task_inventory
 from .splits import Fold, inner_walk_forward, outer_walk_forward, validate_accepted_dates
 from .weights import date_balanced_decay_weights
 from .autoencoders import fit_conditional_autoencoder
@@ -1251,14 +1254,8 @@ def _run_predictive_batch_serial(
 def _predictive_resource_request(families: Sequence[str]) -> tuple[int, int, int]:
     """Return frozen CPU, host-memory and GPU tokens for one family cohort."""
 
-    family_set = set(families)
-    if "pspline_gam" in family_set:
-        return 1, 16 * 1024**3, 0
-    if family_set & {"ae_ridge", "raw_plus_ae_ridge"}:
-        return 1, 8 * 1024**3, 1
-    if family_set & {"random_forest", "lightgbm", "xgboost"}:
-        return 1, 6 * 1024**3, 0
-    return 1, 4 * 1024**3, 0
+    request = cohort_resource_policy(families).request
+    return request.cpu_tokens, request.memory_bytes, request.gpu_tokens
 
 
 def _predictive_family_cohorts(batch: str) -> tuple[tuple[str, ...], ...]:
@@ -1287,8 +1284,9 @@ def _run_predictive_cohort(
     shared_fit_cache_root: Path,
     outer_fold_ids: tuple[str, ...],
     include_final_selection: bool,
+    task_spec: TaskSpec,
 ) -> dict[str, Any]:
-    return _run_predictive_batch_serial(
+    result = _run_predictive_batch_serial(
         batch, dataset_manifest_path, fold_manifest_path, candidate_table,
         feature_root=feature_root, label_root=label_root, output_root=output_root,
         business_revision=business_revision, numerical_contract=numerical_contract,
@@ -1298,9 +1296,12 @@ def _run_predictive_cohort(
         outer_fold_ids=outer_fold_ids,
         include_final_selection=include_final_selection,
     )
+    shard = commit_task_shard(output_root, task_spec, result=result)
+    return {**result, "task_shard_sha256": shard.manifest_sha256}
 
 
-def _read_predictive_shard(path: Path, batch: str) -> dict[str, Any]:
+def _read_predictive_shard(path: Path, batch: str, task_spec: TaskSpec) -> dict[str, Any]:
+    load_task_shard(path, task_spec)
     prefix = batch.upper()
     return {
         "predictions": pd.read_parquet(path / f"predictions/{prefix}_OUTER_OOF.parquet"),
@@ -1310,6 +1311,63 @@ def _read_predictive_shard(path: Path, batch: str) -> dict[str, Any]:
         "final": json.loads((path / f"{prefix}_FINAL_CONFIG_SELECTIONS.json").read_text(encoding="utf-8"))["selections"],
         "failures": json.loads((path / f"{prefix}_FAILURES.json").read_text(encoding="utf-8"))["failures"],
     }
+
+
+def build_predictive_task_graph(
+    batch: str,
+    dataset_manifest_path: Path,
+    fold_manifest_path: Path,
+    candidate_table: Mapping[str, Any],
+    *,
+    numerical_contract: Mapping[str, Any],
+    runtime_compute: Mapping[str, Any],
+    producer_revision: str,
+) -> TaskGraph:
+    """Build the complete immutable predictive inventory before dispatch."""
+
+    if batch not in PREDICTIVE_BATCH_FAMILIES:
+        raise ContractError(f"unknown predictive batch: {batch}")
+    folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
+    outer_ids = tuple(str(item["fold_id"]) for item in folds["outer_folds"])
+    input_hashes = {
+        "dataset_manifest": sha256_file(dataset_manifest_path),
+        "fold_manifest": sha256_file(fold_manifest_path),
+        "candidate_table": logical_hash(candidate_table),
+        "numerical_contract": logical_hash(numerical_contract),
+        "runtime_compute": logical_hash(runtime_compute),
+    }
+    tasks: list[TaskSpec] = []
+    for cohort_index, families in enumerate(_predictive_family_cohorts(batch)):
+        policy = cohort_resource_policy(families)
+        for fold_id in (*outer_ids, "full_development_final_config"):
+            is_final = fold_id == "full_development_final_config"
+            task_id = logical_hash([batch, fold_id, "family_cohort", list(families)])
+            tasks.append(TaskSpec(
+                task_id=task_id,
+                stage=batch,
+                family=families[0],
+                selection_context={
+                    "kind": "full_development_final_config" if is_final else "outer_oof",
+                    "batch": batch,
+                    "family_cohort": list(families),
+                },
+                outer_fold=None if is_final else fold_id,
+                inner_fold=None,
+                H=None,
+                base_config={"family_cohort": list(families)},
+                base_config_path=None,
+                seed=0,
+                checkpoint_group="family_cohort",
+                input_hashes=input_hashes,
+                dependencies=(),
+                resource_request=policy.request,
+                estimated_cost=policy.estimated_cost,
+                producer_revision=producer_revision,
+                candidate="family_cohort",
+                order=len(tasks),
+                max_concurrency=policy.max_concurrency,
+            ))
+    return TaskGraph(tuple(tasks))
 
 
 def run_predictive_batch(
@@ -1325,6 +1383,7 @@ def run_predictive_batch(
     numerical_contract: Mapping[str, Any],
     runtime_compute: Mapping[str, Any],
     task_callback: TaskCallback | None = None,
+    task_graph: TaskGraph | None = None,
 ) -> dict[str, Any]:
     """Execute independent family cohorts under the frozen three-token scheduler."""
 
@@ -1336,23 +1395,40 @@ def run_predictive_batch(
     shard_root = output_root / ".predictive_scheduler"
     fold_document = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     outer_ids = tuple(item["fold_id"] for item in fold_document["outer_folds"])
+    graph = task_graph or build_predictive_task_graph(
+        batch, dataset_manifest_path, fold_manifest_path, candidate_table,
+        numerical_contract=numerical_contract, runtime_compute=runtime_compute,
+        producer_revision=business_revision,
+    )
+    expected_count = len(cohorts) * (len(outer_ids) + 1)
+    if graph.total_units != expected_count:
+        raise ContractError("predictive static task inventory count differs")
+    inventory_artifact = materialize_task_inventory(graph, output_root)
     tasks = []
     task_context: dict[str, tuple[tuple[str, ...], str]] = {}
+    graph_by_id = {item.task_id: item for item in graph.tasks}
     for index, families in enumerate(cohorts):
         for fold_id in (*outer_ids, "full_development_final_config"):
             is_final = fold_id == "full_development_final_config"
             task_id = logical_hash([batch, fold_id, "family_cohort", list(families)])
-            cpu, memory, gpu = _predictive_resource_request(families)
+            spec = graph_by_id.get(task_id)
+            if spec is None:
+                raise ContractError("predictive task is absent from static inventory")
             cohort_root = shard_root / f"{index:02d}_{'_'.join(families)}_{fold_id}"
             tasks.append(ScheduledTask(
-                task_id, families[0], ResourceRequest(cpu, memory, gpu),
+                task_id, families[0], spec.resource_request,
                 _run_predictive_cohort,
                 (
                     batch, dataset_manifest_path, fold_manifest_path, candidate_table,
                     feature_root, label_root, cohort_root, business_revision,
                     numerical_contract, runtime_compute, families, shard_root / "shared_weights",
                     shard_root / "shared_fit_arrays", () if is_final else (fold_id,), is_final,
+                    spec,
                 ),
+                estimated_cost=spec.estimated_cost,
+                dependencies=spec.dependencies,
+                max_concurrency=spec.max_concurrency,
+                task_spec=spec,
             ))
             task_context[task_id] = (families, fold_id)
     scheduler = ResourceScheduler({"runtime_compute": runtime_compute})
@@ -1377,12 +1453,24 @@ def run_predictive_batch(
                 progress_active.remove(task.task_id)
         elif event == "retry":
             if task.task_id in progress_active:
-                task_callback("finish", {"task_id": task.task_id})
+                task_callback("retry", {"task_id": task.task_id})
                 progress_active.remove(task.task_id)
+        elif event == "heartbeat":
+            if task.task_id in progress_active:
+                task_callback("heartbeat", {"task_id": task.task_id})
 
     scheduled = scheduler.run(tuple(tasks), event_callback=scheduler_progress)
 
-    shards = [_read_predictive_shard(Path(item.value["predictions_path"]).parents[1], batch) for item in scheduled]
+    reducer: DeterministicReducer[dict[str, Any]] = DeterministicReducer(graph)
+    for item in scheduled:
+        spec = graph.task(item.task_id)
+        root = Path(item.value["predictions_path"]).parents[1]
+        shard = load_task_shard(root, spec)
+        reducer.add(
+            item.task_id, _read_predictive_shard(root, batch, spec),
+            shard_sha256=shard.manifest_sha256,
+        )
+    shards = [value for _, value in reducer.ordered_items()]
     family_order = {family: index for index, family in enumerate(PREDICTIVE_BATCH_FAMILIES[batch])}
     fold_order = {
         item["fold_id"]: index
@@ -1467,9 +1555,11 @@ def run_predictive_batch(
         "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
         "candidate_table_logical_hash": logical_hash(candidate_table), "restricted_label_roles_opened": [],
         "resource_scheduler": scheduler.contract_record(),
+        "task_inventory": graph.inventory_record(),
+        "task_inventory_artifact": inventory_artifact,
+        "deterministic_reduction": reducer.provenance_record(),
     }
     atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
-    shutil.rmtree(shard_root)
     return result
 
 

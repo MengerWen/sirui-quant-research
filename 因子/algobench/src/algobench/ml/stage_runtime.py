@@ -230,18 +230,31 @@ def _process_usage(pid: int) -> tuple[int | None, float | None]:
 
 
 class Progress:
-    """Monotone, atomic progress writer matching PLAN section 16.6."""
+    """Monotone progress with a launch-time total and cost-weighted ETA."""
 
-    def __init__(self, context: Mapping[str, Any], *, total_units: int) -> None:
+    def __init__(
+        self,
+        context: Mapping[str, Any],
+        *,
+        total_units: int,
+        unit_costs: Mapping[str, float] | None = None,
+    ) -> None:
         if total_units < 0:
             raise ContractError("total_units must be non-negative")
+        costs = {str(key): float(value) for key, value in (unit_costs or {}).items()}
+        if costs and (len(costs) != total_units or any(value <= 0 for value in costs.values())):
+            raise ContractError("progress cost inventory differs from static task total")
         self.context = context
         self.path = Path("/work/progress") / f"{context['stage']}.json"
         self.total_units = total_units
+        self.unit_costs = costs
+        self.total_cost = float(sum(costs.values()) if costs else total_units)
         self.sequence = 0
         self.completed_units = 0
         self.active: dict[str, Mapping[str, Any]] = {}
+        self.completed_task_ids: set[str] = set()
         self.started = datetime.now(timezone.utc).isoformat()
+        self.started_monotonic = time.monotonic()
         self.started_cpu = time.process_time()
         self.update(status="running", completed_units=0)
 
@@ -256,8 +269,11 @@ class Progress:
     ) -> None:
         if status not in {"pending", "running", "complete", "failed"}:
             raise ContractError("invalid progress status")
-        if not 0 <= completed_units <= self.total_units:
+        if not self.completed_units <= completed_units <= self.total_units:
             raise ContractError("invalid completed_units")
+        if status == "complete" and completed_units != self.total_units:
+            raise ContractError("complete progress must account for the static task total")
+        self.completed_units = completed_units
         self.sequence += 1
         usage = resource.getrusage(resource.RUSAGE_SELF) if resource is not None else None
         rendered_active = []
@@ -280,11 +296,28 @@ class Progress:
             rendered_active.append(item)
         output_root = Path("/work/output")
         output_bytes = sum(item.stat().st_size for item in output_root.rglob("*") if item.is_file()) if output_root.exists() else 0
+        if self.unit_costs:
+            completed_cost = float(sum(self.unit_costs[item] for item in self.completed_task_ids))
+        else:
+            completed_cost = float(completed_units)
+        completion = 1.0 if self.total_cost == 0 and status == "complete" else (
+            0.0 if self.total_cost == 0 else completed_cost / self.total_cost
+        )
+        elapsed = max(0.0, time.monotonic() - self.started_monotonic)
+        eta_seconds = None
+        if completed_cost > 0 and completed_cost < self.total_cost:
+            eta_seconds = elapsed * (self.total_cost - completed_cost) / completed_cost
+        elif completed_cost >= self.total_cost:
+            eta_seconds = 0.0
         payload = {
             "run_id": self.context["run_id"], "stage": self.context["stage"], "status": status,
             "progress_seq": self.sequence, "started_at_utc": self.started,
             "updated_at_utc": datetime.now(timezone.utc).isoformat(),
             "completed_units": completed_units, "total_units": self.total_units,
+            "completed_cost": completed_cost, "total_cost": self.total_cost,
+            "cost_weighted_completion": completion,
+            "cost_weighted_completion_percent": 100.0 * completion,
+            "eta_seconds": eta_seconds,
             "active_units": rendered_active, "last_completed_artifact": last_completed_artifact,
             "cpu_seconds": max(0.0, time.process_time() - self.started_cpu),
             "rss_bytes": 0 if usage is None else int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1),
@@ -297,8 +330,12 @@ class Progress:
         required = {"task_id", "family", "fold", "candidate", "seed"}
         if not task_id or not required.issubset(unit) or task_id in self.active:
             raise ContractError("active task identity is invalid")
+        if task_id in self.completed_task_ids:
+            raise ContractError("completed task cannot be started again")
+        if self.unit_costs and task_id not in self.unit_costs:
+            raise ContractError("active task is absent from static cost inventory")
         if self.completed_units + len(self.active) >= self.total_units:
-            self.total_units += 1
+            raise ContractError("active task exceeds static progress total")
         usage = resource.getrusage(resource.RUSAGE_SELF) if resource is not None else None
         pid = int(unit.get("pid", os.getpid()))
         worker_rss, worker_cpu = _process_usage(pid)
@@ -317,5 +354,27 @@ class Progress:
         if task_id not in self.active:
             raise ContractError("completed task was not active")
         self.active.pop(task_id)
-        self.completed_units += 1
-        self.update(status="running", completed_units=self.completed_units, active_units=list(self.active.values()))
+        self.completed_task_ids.add(task_id)
+        self.update(
+            status="running", completed_units=self.completed_units + 1,
+            active_units=list(self.active.values()),
+        )
+
+    def retry_unit(self, task_id: str) -> None:
+        """Remove a failed attempt without changing task identity or progress."""
+
+        if task_id not in self.active:
+            raise ContractError("retried task was not active")
+        self.active.pop(task_id)
+        self.update(
+            status="running", completed_units=self.completed_units,
+            active_units=list(self.active.values()),
+        )
+
+    def heartbeat(self) -> None:
+        """Write a real unchanged-state heartbeat with refreshed process usage."""
+
+        self.update(
+            status="running", completed_units=self.completed_units,
+            active_units=list(self.active.values()),
+        )

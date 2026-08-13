@@ -3,8 +3,10 @@ from __future__ import annotations
 from typing import Any
 from pathlib import Path
 
+import pytest
+
 from algobench.ml import stage_runtime
-from algobench.ml.contracts import load_contract_bundle
+from algobench.ml.contracts import ContractError, load_contract_bundle
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -25,7 +27,7 @@ def test_every_runtime_compute_leaf_has_one_executable_consumer_path() -> None:
     assert normalized["scheduler_backend"] == "process"
 
 
-def test_progress_tracks_real_discovered_tasks_and_active_resource_fields(monkeypatch) -> None:
+def test_progress_uses_static_total_and_tracks_active_resource_fields(monkeypatch) -> None:
     writes: list[dict[str, Any]] = []
     monkeypatch.setattr(
         stage_runtime,
@@ -33,7 +35,8 @@ def test_progress_tracks_real_discovered_tasks_and_active_resource_fields(monkey
         lambda _path, payload: writes.append(dict(payload)),
     )
     progress = stage_runtime.Progress(
-        {"run_id": "canary", "stage": "nonlinear"}, total_units=0,
+        {"run_id": "canary", "stage": "nonlinear"}, total_units=1,
+        unit_costs={"task-001": 16.0},
     )
     unit = {
         "task_id": "task-001", "family": "pspline_gam", "fold": "outer_1:inner_1",
@@ -50,8 +53,43 @@ def test_progress_tracks_real_discovered_tasks_and_active_resource_fields(monkey
     assert active[0]["rss_bytes"] >= 0
     assert active[0]["wall_seconds"] >= 0.0
     assert active[0]["cpu_seconds"] >= 0.0
+    assert writes[-1]["total_cost"] == 16.0
 
     progress.finish_unit("task-001")
     assert writes[-1]["active_units"] == []
     assert writes[-1]["completed_units"] == 1
     assert writes[-1]["total_units"] == 1
+    assert writes[-1]["cost_weighted_completion"] == 1.0
+    assert writes[-1]["eta_seconds"] == 0.0
+
+
+def test_progress_cost_weighting_heartbeat_and_total_never_change(monkeypatch) -> None:
+    writes: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        stage_runtime, "atomic_write_json",
+        lambda _path, payload: writes.append(dict(payload)),
+    )
+    progress = stage_runtime.Progress(
+        {"run_id": "weighted", "stage": "nonlinear"}, total_units=2,
+        unit_costs={"expensive": 9.0, "cheap": 1.0},
+    )
+    progress.start_unit({
+        "task_id": "expensive", "family": "pspline_gam", "fold": "outer_1",
+        "candidate": "c1", "seed": 20260804,
+    })
+    progress.heartbeat()
+    assert writes[-1]["progress_seq"] > writes[-2]["progress_seq"]
+    assert writes[-1]["total_units"] == 2
+    progress.finish_unit("expensive")
+    assert writes[-1]["cost_weighted_completion"] == 0.9
+    assert writes[-1]["eta_seconds"] is not None
+    progress.start_unit({
+        "task_id": "cheap", "family": "raw_ridge", "fold": "outer_2",
+        "candidate": "c2", "seed": 20260804,
+    })
+    with pytest.raises(ContractError, match="static cost inventory"):
+        progress.start_unit({
+            "task_id": "extra", "family": "raw_ridge", "fold": "outer_3",
+            "candidate": "c3", "seed": 20260804,
+        })
+    assert progress.total_units == 2
