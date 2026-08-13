@@ -1,0 +1,15 @@
+{
+  "schema_version": "intraday_ml_numeric_tolerance_evidence_v1",
+  "measured_at_utc": "2026-08-13T00:23:00Z",
+  "host": "dataserver-1",
+  "environment": "/home/wenjie/hdd-store/.venvs/sirui",
+  "comparison": "RandomForestRegressor n_jobs=1 versus n_jobs=4",
+  "repetitions": 30,
+  "tree_feature_threshold_value_bitwise_equal": true,
+  "observed_max_absolute_prediction_difference": 1.7763568394002505e-15,
+  "observed_max_difference_in_float64_epsilon": 8.0,
+  "approved_absolute_tolerance": 2e-15,
+  "relative_tolerance": 0.0,
+  "formal_random_forest_n_jobs": 1,
+  "research_contract_effect": "none; the tolerance applies only to cross-parallelism verification of identical fitted trees"
+}

@@ -75,7 +75,10 @@ def test_rf_tree_parallelism_preserves_tree_identity_and_prediction_tolerance() 
         and np.array_equal(left.tree_.value, right.tree_.value)
         for left, right in zip(serial.estimators_, parallel.estimators_, strict=True)
     )
-    assert np.allclose(serial.predict(x), parallel.predict(x), atol=1.0e-15, rtol=0.0)
+    # Parallel prediction reduces the same bitwise-identical trees in a
+    # scheduler-dependent order.  Thirty repetitions on the frozen server
+    # reached at most 8 eps (1.7763568394002505e-15).
+    assert np.allclose(serial.predict(x), parallel.predict(x), atol=2.0e-15, rtol=0.0)
 
 
 def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
