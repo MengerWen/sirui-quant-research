@@ -17,6 +17,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+MIN_DAILY_RANKIC_ROWS = 1_000
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
@@ -77,6 +78,12 @@ def _context_input(path: Path) -> RawLinearContextInput:
         mask = row_dates_array == value
         day_x = np.asarray(x[mask], dtype=np.float64)
         day_y = np.asarray(y[mask], dtype=np.float64)
+        if len(day_y) < MIN_DAILY_RANKIC_ROWS:
+            raise ContractError(
+                "raw-linear canary validation day is below the frozen "
+                f"daily RankIC minimum: {value.isoformat()} rows={len(day_y)} "
+                f"minimum={MIN_DAILY_RANKIC_ROWS}"
+            )
         validation.append(RawLinearValidationDay(
             value.isoformat(), day_x, day_y,
             np.ones(len(day_y), dtype=np.bool_), True,
