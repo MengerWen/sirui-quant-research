@@ -7,10 +7,24 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 from typing import Any, Callable, Mapping
 
 from .contracts import ContractError, canonical_json_bytes
 from .registry import _exclusive_lock
+
+
+def _replace_with_transient_retry(source: Path, target: Path) -> None:
+    """Atomically replace a file, tolerating only short-lived Windows readers."""
+
+    for attempt in range(6):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.02 * (attempt + 1))
 
 
 def sha256_file(path: Path) -> str:
@@ -28,7 +42,7 @@ def atomic_write_bytes(path: Path, content: bytes) -> None:
     try:
         with os.fdopen(descriptor, "wb") as handle:
             handle.write(content); handle.flush(); os.fsync(handle.fileno())
-        os.replace(temporary, path)
+        _replace_with_transient_retry(temporary, path)
         if os.name != "nt":
             directory = os.open(path.parent, os.O_RDONLY)
             try: os.fsync(directory)
@@ -55,7 +69,7 @@ def atomic_write_npz(path: Path, **arrays: Any) -> str:
         np.savez_compressed(temporary, **arrays)
         with temporary.open("r+b") as handle:
             os.fsync(handle.fileno())
-        os.replace(temporary, path)
+        _replace_with_transient_retry(temporary, path)
         return sha256_file(path)
     finally:
         if temporary.exists():

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from algobench.ml.contracts import ContractError, load_contract_bundle
+from algobench.ml.artifacts import atomic_write_json
 from algobench.ml.deterministic_reducer import (
     DeterministicReducer, load_task_shard, write_json_task_shard,
 )
@@ -189,3 +190,23 @@ def test_stable_family_adapter_api_preserves_task_identity(tmp_path: Path) -> No
     assert adapter.execute(task, context) == ("adapter", "run")
     with pytest.raises(ContractError, match="differs"):
         adapter.execute(_task("wrong", 0, family="xgboost"), context)
+
+
+def test_atomic_json_retries_transient_permission_error(tmp_path: Path, monkeypatch) -> None:
+    import algobench.ml.artifacts as artifacts
+
+    real_replace = artifacts.os.replace
+    attempts = 0
+
+    def transient(source, target):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise PermissionError("injected transient reader")
+        return real_replace(source, target)
+
+    monkeypatch.setattr(artifacts.os, "replace", transient)
+    path = tmp_path / "atomic.json"
+    atomic_write_json(path, {"status": "complete"})
+    assert attempts == 2
+    assert path.read_text(encoding="utf-8") == '{"status":"complete"}\n'
