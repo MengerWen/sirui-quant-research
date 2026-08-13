@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from algobench.ml import linear_models
 from algobench.ml.contracts import ContractError
 from algobench.ml.contracts import load_contract_bundle
 from algobench.ml.bootstrap import paired_one_se
@@ -16,6 +17,7 @@ from algobench.ml.linear_models import (
     LASSO_FRACTIONS,
     elastic_complexity_key,
     fit_coordinate_descent_path,
+    fit_coordinate_descent_path_candidates,
     fit_weighted_ridge,
     fit_weighted_ridge_path,
     weighted_lambda_max,
@@ -85,8 +87,16 @@ def test_lambda_max_is_fold_local_and_lasso_fraction_one_is_null_diagnostic() ->
 def test_elastic_net_path_converges_and_complexity_does_not_order_by_ratio_first(rho: float) -> None:
     x, y, weight = fixture()
     path = fit_coordinate_descent_path(x, y, weight, family="raw_elastic_net", fractions=ELASTIC_FRACTIONS, l1_ratio=rho)
+    diagnostic = fit_coordinate_descent_path_candidates(
+        x, y, weight, family="raw_elastic_net", fractions=ELASTIC_FRACTIONS, l1_ratio=rho,
+    )
     assert len(path) == 6
     assert all(item.converged and not item.diagnostic_only for item in path)
+    assert not diagnostic.failures
+    for strict, (fraction, retained) in zip(path, diagnostic.fits, strict=True):
+        assert fraction == pytest.approx(strict.normalized_lambda / weighted_lambda_max(x, y, weight, l1_ratio=rho))
+        assert np.array_equal(strict.coefficient, retained.coefficient)
+        assert strict.intercept == retained.intercept
     key = elastic_complexity_key(path[-1], l1_ratio=rho, candidate_order=4)
     assert key[0] == path[-1].nonzero_count
     assert key[1] == -path[-1].normalized_lambda
@@ -104,6 +114,35 @@ def test_coordinate_path_rejects_unfrozen_order_or_ratio() -> None:
         fit_coordinate_descent_path(x, y, weight, family="raw_lasso", fractions=[0.1, 0.3])
     with pytest.raises(ContractError, match="one of"):
         fit_coordinate_descent_path(x, y, weight, family="raw_elastic_net", fractions=[0.3], l1_ratio=0.2)
+
+
+def test_partial_coordinate_path_retains_converged_candidate_and_reports_only_failure(monkeypatch) -> None:
+    class FakeElasticNet:
+        def __init__(self, **_kwargs) -> None:
+            self.calls = 0
+
+        def set_params(self, **_kwargs):
+            return self
+
+        def fit(self, x, _y):
+            self.calls += 1
+            self.coef_ = np.full(x.shape[1], 0.1 * self.calls)
+            self.n_iter_ = 10 if self.calls == 1 else 50_000
+            self.dual_gap_ = 1.0e-9 if self.calls == 1 else 1.0e-4
+            return self
+
+    monkeypatch.setattr(linear_models, "ElasticNet", FakeElasticNet)
+    x, y, weight = fixture()
+    result = fit_coordinate_descent_path_candidates(
+        x, y, weight, family="raw_elastic_net", fractions=(0.3, 0.1), l1_ratio=0.1,
+    )
+    assert [fraction for fraction, _ in result.fits] == [0.3]
+    assert [failure.fraction for failure in result.failures] == [0.1]
+    assert result.fits[0][1].converged
+    with pytest.raises(ContractError, match="did not satisfy convergence"):
+        fit_coordinate_descent_path(
+            x, y, weight, family="raw_elastic_net", fractions=(0.3, 0.1), l1_ratio=0.1,
+        )
 
 
 def test_miniature_inner_select_outer_refit_oof_flow() -> None:

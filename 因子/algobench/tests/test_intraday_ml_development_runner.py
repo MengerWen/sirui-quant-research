@@ -57,8 +57,16 @@ def test_raw_linear_runner_publishes_label_free_oof_and_evaluation(tmp_path: Pat
     monkeypatch.setattr(development, "DevelopmentDataset", _FakeDataset)
     monkeypatch.setattr(development, "render_raw_linear_candidates", lambda table, feature_hash: candidates)
     monkeypatch.setattr(
+        development, "_fit_family_path_candidates",
+        lambda dataset, train_dates, family, half_life, subset: (
+            {item.candidate_id: _fit(item) for item in subset}, {},
+        ),
+    )
+    monkeypatch.setattr(
         development, "_fit_family_path",
-        lambda dataset, train_dates, family, half_life, subset: {item.candidate_id: _fit(item) for item in subset},
+        lambda dataset, train_dates, family, half_life, subset: {
+            item.candidate_id: _fit(item) for item in subset
+        },
     )
     manifest_path = tmp_path / "dataset.json"
     manifest_path.write_text(json.dumps({
@@ -93,6 +101,45 @@ def test_raw_linear_runner_publishes_label_free_oof_and_evaluation(tmp_path: Pat
     }
     daily = pd.read_parquet(output / "evaluation/RAW_LINEAR_DAILY_RANKIC.parquet")
     assert len(daily) == 3 and np.isfinite(daily["daily_rankic"]).all()
+
+
+def test_raw_inner_selection_isolates_only_the_nonconverged_path_candidate(monkeypatch) -> None:
+    candidates = tuple(
+        RawLinearCandidate(
+            f"raw_elastic_net__{name}", "raw_elastic_net", name, 120,
+            {"lambda_max_fraction": fraction, "l1_ratio": 0.1}, order,
+        )
+        for order, (name, fraction) in enumerate((("strong", 0.3), ("weak", 0.001)))
+    )
+    dataset = _FakeDataset({}, Path(), Path())
+    observed_paths = []
+
+    def partial_path(*args, **_kwargs):
+        observed_paths.append(tuple(item.candidate_id for item in args[4]))
+        return (
+            {candidates[0].candidate_id: _fit(candidates[0])},
+            {candidates[1].candidate_id: "raw_elastic_net coordinate descent did not satisfy convergence contract"},
+        )
+
+    monkeypatch.setattr(
+        development, "_fit_family_path_candidates",
+        partial_path,
+    )
+    selected, records, failures = development._raw_inner_selection(
+        dataset,
+        tuple({
+            "fold_id": f"inner_{fold:02d}", "train_dates": ["2025-01-01"],
+            "validation_dates": [f"2025-01-{day:02d}" for day in range(start, start + 5)],
+        } for fold, start in ((1, 2), (2, 7))),
+        {"raw_elastic_net": candidates}, candidates, failure_stage="inner",
+    )
+    assert selected["raw_elastic_net"] == candidates[0]
+    assert records[0]["selected_candidate_id"] == candidates[0].candidate_id
+    assert [item["candidate_id"] for item in failures] == [candidates[1].candidate_id]
+    assert observed_paths == [
+        tuple(item.candidate_id for item in candidates),
+        tuple(item.candidate_id for item in candidates),
+    ]
 
 
 def test_raw_linear_entrypoint_keywords_match_runner_signature() -> None:

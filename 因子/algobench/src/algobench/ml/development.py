@@ -20,7 +20,8 @@ from .contracts import ContractError, logical_hash
 from .bootstrap import paired_one_se
 from .linear_models import (
     ELASTIC_FRACTIONS, ELASTIC_L1_RATIOS, LASSO_FRACTIONS, RIDGE_LAMBDAS, LinearFit,
-    fit_coordinate_descent_path, fit_weighted_ridge_path,
+    fit_coordinate_descent_path, fit_coordinate_descent_path_candidates,
+    fit_weighted_ridge_path,
 )
 from .metrics import daily_rankic
 from .model_adapters import (
@@ -419,13 +420,13 @@ def render_raw_linear_candidates(candidate_table: Mapping[str, Any], feature_has
     return tuple(candidates)
 
 
-def _fit_family_path(
+def _fit_family_path_candidates(
     dataset: DevelopmentDataset,
     train_dates: Sequence[str],
     family: str,
     half_life: int,
     candidates: Sequence[RawLinearCandidate],
-) -> dict[str, LinearFit]:
+) -> tuple[dict[str, LinearFit], dict[str, str]]:
     x, y, weight = dataset.fit_arrays(train_dates, half_life)
     if family == "raw_ridge":
         requested = tuple(sorted(
@@ -433,27 +434,57 @@ def _fit_family_path(
         ))
         fits = fit_weighted_ridge_path(x, y, weight, normalized_lambdas=requested)
         lookup = {float(item.hyperparameters["normalized_lambda"]): item for item in candidates}
-        return {lookup[fit.normalized_lambda].candidate_id: fit for fit in fits}
+        return {lookup[fit.normalized_lambda].candidate_id: fit for fit in fits}, {}
     if family == "raw_lasso":
         requested = tuple(sorted(
             (float(item.hyperparameters["lambda_max_fraction"]) for item in candidates), reverse=True,
         ))
         path_fractions = (1.0, *requested)
-        fits = fit_coordinate_descent_path(x, y, weight, family="raw_lasso", fractions=path_fractions)
+        result = fit_coordinate_descent_path_candidates(
+            x, y, weight, family="raw_lasso", fractions=path_fractions,
+        )
         lookup = {float(item.hyperparameters["lambda_max_fraction"]): item for item in candidates}
-        return {lookup[fraction].candidate_id: fit for fraction, fit in zip(requested, fits[1:], strict=True)}
+        diagnostic_failures = [item for item in result.failures if item.fraction == 1.0]
+        if diagnostic_failures:
+            raise ContractError(diagnostic_failures[0].error)
+        fits = {
+            lookup[fraction].candidate_id: fit
+            for fraction, fit in result.fits if fraction in lookup
+        }
+        failures = {
+            lookup[item.fraction].candidate_id: item.error
+            for item in result.failures if item.fraction in lookup
+        }
+        return fits, failures
     output: dict[str, LinearFit] = {}
+    failures: dict[str, str] = {}
     for ratio in ELASTIC_L1_RATIOS:
         subset = [item for item in candidates if float(item.hyperparameters["l1_ratio"]) == ratio]
         if not subset:
             continue
         lookup = {float(item.hyperparameters["lambda_max_fraction"]): item for item in subset}
         requested = tuple(sorted(lookup, reverse=True))
-        fits = fit_coordinate_descent_path(
+        result = fit_coordinate_descent_path_candidates(
             x, y, weight, family="raw_elastic_net", fractions=requested, l1_ratio=ratio,
         )
-        output.update({lookup[fraction].candidate_id: fit for fraction, fit in zip(requested, fits, strict=True)})
-    return output
+        output.update({lookup[fraction].candidate_id: fit for fraction, fit in result.fits})
+        failures.update({lookup[item.fraction].candidate_id: item.error for item in result.failures})
+    return output, failures
+
+
+def _fit_family_path(
+    dataset: DevelopmentDataset,
+    train_dates: Sequence[str],
+    family: str,
+    half_life: int,
+    candidates: Sequence[RawLinearCandidate],
+) -> dict[str, LinearFit]:
+    fits, failures = _fit_family_path_candidates(
+        dataset, train_dates, family, half_life, candidates,
+    )
+    if failures:
+        raise ContractError(next(iter(failures.values())))
+    return fits
 
 
 def _candidate_rankic(day: DevelopmentDay, fit: LinearFit) -> tuple[float, np.ndarray]:
@@ -525,13 +556,35 @@ def _raw_inner_selection(
         validation_days = [dataset.day(value) for value in inner["validation_dates"]]
         for family, family_candidates in by_family.items():
             for half_life in HALF_LIVES:
-                subset = [item for item in family_candidates if item.half_life == half_life and item.candidate_id not in failed]
-                if not subset:
+                subset = [item for item in family_candidates if item.half_life == half_life]
+                if not subset or all(item.candidate_id in failed for item in subset):
                     continue
                 try:
-                    fits = _fit_family_path(dataset, inner["train_dates"], family, half_life, subset)
+                    fits, path_failures = _fit_family_path_candidates(
+                        dataset, inner["train_dates"], family, half_life, subset,
+                    )
+                    for candidate_id, error in path_failures.items():
+                        if candidate_id in failed:
+                            continue
+                        failed.add(candidate_id)
+                        failures.append({
+                            "stage": failure_stage, "inner_fold_id": inner["fold_id"],
+                            "candidate_id": candidate_id,
+                            "error_type": "ContractError", "error": error,
+                        })
                     for candidate_id, fit in fits.items():
-                        values = [_candidate_rankic(day, fit)[0] for day in validation_days if day.data_valid]
+                        if candidate_id in failed:
+                            continue
+                        try:
+                            values = [_candidate_rankic(day, fit)[0] for day in validation_days if day.data_valid]
+                        except Exception as exc:
+                            failed.add(candidate_id)
+                            failures.append({
+                                "stage": failure_stage, "inner_fold_id": inner["fold_id"],
+                                "candidate_id": candidate_id,
+                                "error_type": type(exc).__name__, "error": str(exc),
+                            })
+                            continue
                         inner_daily[candidate_id].extend(values)
                         inner_nonzero[candidate_id].append(fit.nonzero_count)
                 except Exception as exc:
@@ -547,7 +600,7 @@ def _raw_inner_selection(
     for family, family_candidates in by_family.items():
         eligible = [item for item in family_candidates if item.candidate_id not in failed and inner_daily[item.candidate_id]]
         lengths = {len(inner_daily[item.candidate_id]) for item in eligible}
-        if len(lengths) != 1:
+        if eligible and len(lengths) != 1:
             raise ContractError(f"{family} raw inner candidate RankIC is not aligned")
         usable = {item.candidate_id: inner_daily[item.candidate_id] for item in eligible}
         chosen, selector = _select_family(family_candidates, usable, inner_nonzero)

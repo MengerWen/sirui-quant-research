@@ -147,6 +147,20 @@ class CoordinateDescentPrecompute:
     y_mean: float
 
 
+@dataclass(frozen=True)
+class CoordinateDescentCandidateFailure:
+    fraction: float
+    iterations: int
+    dual_gap: float
+    error: str
+
+
+@dataclass(frozen=True)
+class CoordinateDescentPathResult:
+    fits: tuple[tuple[float, LinearFit], ...]
+    failures: tuple[CoordinateDescentCandidateFailure, ...]
+
+
 def prepare_coordinate_descent(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, l1_ratio: float,
 ) -> CoordinateDescentPrecompute:
@@ -160,7 +174,7 @@ def prepare_coordinate_descent(
     )
 
 
-def fit_coordinate_descent_path(
+def fit_coordinate_descent_path_candidates(
     x: np.ndarray,
     y: np.ndarray,
     sample_weight: np.ndarray,
@@ -169,7 +183,8 @@ def fit_coordinate_descent_path(
     fractions: Sequence[float],
     l1_ratio: float = 1.0,
     precomputed: CoordinateDescentPrecompute | None = None,
-) -> tuple[LinearFit, ...]:
+) -> CoordinateDescentPathResult:
+    """Fit a warm-start path while isolating individual nonconverged candidates."""
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
     if family == "raw_lasso" and l1_ratio != 1.0:
         raise ContractError("raw Lasso requires l1_ratio=1")
@@ -189,7 +204,8 @@ def fit_coordinate_descent_path(
         estimator = Lasso(alpha=1.0, fit_intercept=False, selection="cyclic", tol=1e-8, max_iter=50000, warm_start=True)
     else:
         estimator = ElasticNet(alpha=1.0, l1_ratio=l1_ratio, fit_intercept=False, selection="cyclic", tol=1e-8, max_iter=50000, warm_start=True)
-    fits: list[LinearFit] = []
+    fits: list[tuple[float, LinearFit]] = []
+    failures: list[CoordinateDescentCandidateFailure] = []
     for fraction in fractions:
         if fraction <= 0 or fraction > 1 or (family == "raw_elastic_net" and fraction == 1.0):
             raise ContractError("invalid lambda-max fraction")
@@ -201,15 +217,42 @@ def fit_coordinate_descent_path(
         dual_gap = float(estimator.dual_gap_)
         converged = iterations < 50000 and np.isfinite(dual_gap) and dual_gap <= 1.0e-7 and np.isfinite(coefficient).all()
         if not converged:
-            raise ContractError(f"{family} coordinate descent did not satisfy convergence contract")
-        fits.append(LinearFit(
+            failures.append(CoordinateDescentCandidateFailure(
+                fraction=float(fraction), iterations=iterations, dual_gap=dual_gap,
+                error=(
+                    f"{family} coordinate descent did not satisfy convergence contract: "
+                    f"fraction={float(fraction)}, iterations={iterations}, dual_gap={dual_gap}"
+                ),
+            ))
+            continue
+        fits.append((float(fraction), LinearFit(
             family=family, coefficient=coefficient, intercept=float(y_mean - x_mean @ coefficient),
             normalized_lambda=normalized_lambda, raw_alpha=normalized_lambda,
             converged=True, iterations=iterations, dual_gap=dual_gap, residual=None,
             nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
             diagnostic_only=(family == "raw_lasso" and fraction == 1.0),
-        ))
-    return tuple(fits)
+        )))
+    return CoordinateDescentPathResult(tuple(fits), tuple(failures))
+
+
+def fit_coordinate_descent_path(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    family: Literal["raw_lasso", "raw_elastic_net"],
+    fractions: Sequence[float],
+    l1_ratio: float = 1.0,
+    precomputed: CoordinateDescentPrecompute | None = None,
+) -> tuple[LinearFit, ...]:
+    """Fit the frozen path and fail when any requested candidate is ineligible."""
+    result = fit_coordinate_descent_path_candidates(
+        x, y, sample_weight, family=family, fractions=fractions,
+        l1_ratio=l1_ratio, precomputed=precomputed,
+    )
+    if result.failures:
+        raise ContractError(result.failures[0].error)
+    return tuple(fit for _, fit in result.fits)
 
 
 def elastic_complexity_key(fit: LinearFit, *, l1_ratio: float, candidate_order: int) -> tuple[int, float, int, int]:
