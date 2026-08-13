@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ast
+import inspect
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -91,6 +93,23 @@ def test_raw_linear_runner_publishes_label_free_oof_and_evaluation(tmp_path: Pat
     }
     daily = pd.read_parquet(output / "evaluation/RAW_LINEAR_DAILY_RANKIC.parquet")
     assert len(daily) == 3 and np.isfinite(daily["daily_rankic"]).all()
+
+
+def test_raw_linear_entrypoint_keywords_match_runner_signature() -> None:
+    """Keep the formal CLI wired to the concrete raw-linear runner contract."""
+
+    script_path = Path(__file__).resolve().parents[3] / "scripts/run_intraday_ml_development.py"
+    tree = ast.parse(script_path.read_text(encoding="utf-8"))
+    calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "run_raw_linear"
+    ]
+    assert len(calls) == 1
+    declared = set(inspect.signature(run_raw_linear).parameters)
+    passed = {keyword.arg for keyword in calls[0].keywords if keyword.arg is not None}
+    assert passed <= declared
 
 
 def test_all_predictive_batch_candidate_cross_products_are_typed_and_unique() -> None:
