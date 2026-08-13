@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path
 import tempfile
@@ -194,7 +195,12 @@ class ResourceScheduler:
                         ):
                             pending.remove(task)
                             attempts = 1
-                            marker = Path(marker_root) / f"{task.task_id}.pid"
+                            # Task IDs are opaque identities, not path segments.
+                            # Hashing also bounds filename length on every OS.
+                            marker_name = hashlib.sha256(
+                                task.task_id.encode("utf-8")
+                            ).hexdigest()
+                            marker = Path(marker_root) / f"{marker_name}.pid"
                             future = executor.submit(
                                 _execute, task.function, task.args, dict(task.kwargs or {}),
                                 str(marker),

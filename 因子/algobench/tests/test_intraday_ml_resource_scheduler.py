@@ -162,6 +162,16 @@ def test_three_token_scheduler_preserves_input_order_and_exact_task_identity() -
     assert all(isinstance(pid, int) and pid != os.getpid() for pid in starts.values())
 
 
+def test_scheduler_treats_task_ids_as_opaque_not_filesystem_paths() -> None:
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
+    task_id = "mode:fold/candidate?seed=20260804"
+    result = scheduler.run((ScheduledTask(
+        task_id, "xgboost", ResourceRequest(1, 1024**2), _square, (4,),
+    ),))
+    assert result[0].task_id == task_id
+    assert result[0].value == 16
+
+
 def test_worker_failure_retries_same_task_without_losing_completed_work(tmp_path: Path) -> None:
     marker = tmp_path / "failed.marker"
     scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
