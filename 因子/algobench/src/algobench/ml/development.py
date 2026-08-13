@@ -190,6 +190,7 @@ def run_protocol_core(
     atomic_write_json(weights_path, weights)
     result = {
         "schema_version": "intraday_ml_protocol_core_result_v1", "status": "complete",
+        "development_complete": False, "completion_scope": "protocol_core_batch",
         "dataset_manifest_sha256": sha256_file(dataset_manifest_path),
         "fold_manifest_path": str(folds_path.resolve()), "fold_manifest_sha256": sha256_file(folds_path),
         "weight_audit_path": str(weights_path.resolve()), "weight_audit_sha256": sha256_file(weights_path),
@@ -706,6 +707,7 @@ def run_raw_linear(
     atomic_write_json(failure_path, {"schema_version": "intraday_ml_candidate_failures_v1", "failures": failures})
     result = {
         "schema_version": "intraday_ml_development_result_v1", "status": "complete", "batch": "raw_linear",
+        "development_complete": False, "completion_scope": "family_batch",
         "candidate_count": len(candidates), "outer_fold_count": len(outer_folds),
         "prediction_row_count": len(predictions), "daily_rankic_row_count": len(daily_records),
         "candidate_failure_count": len({item["candidate_id"] for item in failures}),
@@ -1235,6 +1237,7 @@ def _run_predictive_batch_serial(
     atomic_write_json(failures_path, {"schema_version": "intraday_ml_candidate_failures_v1", "batch": batch, "failures": failures})
     result = {
         "schema_version": "intraday_ml_development_result_v1", "status": "complete", "batch": batch,
+        "development_complete": False, "completion_scope": "family_batch",
         "candidate_count": len(candidates), "prediction_row_count": len(frame),
         "daily_rankic_row_count": len(daily_records),
         "candidate_failure_count": len({item["candidate_id"] for item in failures}),
@@ -1544,6 +1547,7 @@ def run_predictive_batch(
     )
     result = {
         "schema_version": "intraday_ml_development_result_v1", "status": "complete", "batch": batch,
+        "development_complete": False, "completion_scope": "family_batch",
         "candidate_count": len(candidates), "prediction_row_count": len(predictions),
         "daily_rankic_row_count": len(daily),
         "candidate_failure_count": len({item["candidate_id"] for item in failures}),
@@ -1677,6 +1681,7 @@ def run_structural_diagnosis(
     atomic_write_json(summary_path, summary)
     result = {
         "schema_version": "intraday_ml_development_result_v1", "status": "complete",
+        "development_complete": False, "completion_scope": "diagnosis_batch",
         "batch": "structural_diagnosis", "diagnosis_path": str(summary_path.resolve()),
         "diagnosis_sha256": sha256_file(summary_path), "restricted_label_roles_opened": [],
     }
@@ -1741,6 +1746,7 @@ def run_combinations_portfolios(
     result_frame.to_parquet(path, index=False)
     result = {
         "schema_version": "intraday_ml_development_result_v1", "status": "complete",
+        "development_complete": False, "completion_scope": "portfolio_batch",
         "batch": "combinations_portfolios", "portfolio_path": str(path.resolve()),
         "portfolio_sha256": sha256_file(path), "row_count": len(result_frame),
         "pipeline_count": int(result_frame["pipeline_id"].nunique()),

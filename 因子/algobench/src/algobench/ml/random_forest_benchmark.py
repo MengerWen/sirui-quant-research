@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import subprocess
 import time
 from typing import Any, Mapping, Sequence
 
@@ -563,7 +564,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--candidate-workers", type=_parse_ladder, default=RF_CANDIDATE_WORKER_LADDER)
     parser.add_argument("--tree-n-jobs", type=_parse_ladder, default=RF_TREE_N_JOBS_RESEARCH_LADDER)
+    parser.add_argument("--expected-revision")
     args = parser.parse_args(argv)
+
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[4], text=True,
+    ).strip()
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain=v1"], cwd=Path(__file__).resolve().parents[4], text=True,
+    ).strip()
+    if args.expected_revision is not None and (
+        revision != args.expected_revision or status
+    ):
+        raise ContractError("RF canary checkout differs or is not clean")
 
     candidate_table = yaml.safe_load(args.candidate_table.read_text(encoding="utf-8"))
     candidates = frozen_random_forest_candidates(
@@ -585,8 +598,34 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_new_json(args.output_root / RF_ARTIFACT_FILENAMES[3], _cost_floor(payload))
         else:
             payload = build_comparison(args.output_root)
+            payload = {
+                **payload,
+                "status": "pass" if payload["exact_equivalence_gate"] == "pass" else "fail",
+                "business_run_revision": revision,
+                "observational_comparison_only": True,
+            }
             _write_new_json(args.output_root / RF_ARTIFACT_FILENAMES[2], payload)
         print(json.dumps({"phase": phase, "status": "complete"}, sort_keys=True))
+    if "comparison" in phases:
+        comparison_path = args.output_root / RF_ARTIFACT_FILENAMES[2]
+        comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+        passed = comparison["status"] == "pass"
+        result_path = args.output_root / "RF_CANARY_RESULT.json"
+        _write_new_json(result_path, {
+            "schema_version": "intraday_ml_rf_canary_result_v1",
+            "status": "complete" if passed else "failed",
+            "business_run_revision": revision,
+            "exact_equivalence_path": str((args.output_root / RF_ARTIFACT_FILENAMES[0]).resolve()),
+            "exact_equivalence_sha256": sha256_file(args.output_root / RF_ARTIFACT_FILENAMES[0]),
+            "parallel_scaling_path": str((args.output_root / RF_ARTIFACT_FILENAMES[1]).resolve()),
+            "parallel_scaling_sha256": sha256_file(args.output_root / RF_ARTIFACT_FILENAMES[1]),
+            "comparison_path": str(comparison_path.resolve()),
+            "comparison_sha256": sha256_file(comparison_path),
+            "restricted_label_roles_opened": [],
+            "eligible_as_parent": False,
+            "parent_eligibility": "canary_not_parent",
+        })
+        return 0 if passed else 2
     return 0
 
 

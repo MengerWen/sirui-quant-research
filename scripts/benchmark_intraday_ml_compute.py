@@ -785,20 +785,14 @@ def _run_task_process(
     return json.loads(result_path.read_text(encoding="utf-8"))
 
 
-def run_benchmark(args: argparse.Namespace) -> int:
-    _configure_single_thread()
-    sys.path.insert(0, str(PACKAGE_SRC))
-    import numpy as np
+def _materialize_task_manifest(subset_root: Path, output_root: Path) -> tuple[Path, dict[str, Any]]:
+    """Freeze the real-input representative inventory without executing it."""
+
     from algobench.ml.contracts import load_contract_bundle, logical_hash
 
-    output_root = args.output_root.resolve()
-    if output_root.exists() and any(output_root.iterdir()):
-        raise RuntimeError(f"immutable benchmark run root is not empty: {output_root}")
     tasks_root = output_root / "tasks"
-    results_root = output_root / "results"
     tasks_root.mkdir(parents=True, exist_ok=True)
-    results_root.mkdir(parents=True, exist_ok=True)
-    subset_manifest_path = args.subset_root / "BENCHMARK_SUBSET_MANIFEST.json"
+    subset_manifest_path = subset_root / "BENCHMARK_SUBSET_MANIFEST.json"
     subset_manifest = json.loads(subset_manifest_path.read_text(encoding="utf-8"))
     bundle = load_contract_bundle(CONFIG_ROOT)
     tasks, group_counts = _task_inventory(subset_manifest, bundle.candidates)
@@ -830,7 +824,40 @@ def run_benchmark(args: argparse.Namespace) -> int:
             "input_logical_sha256": task["input_logical_sha256"],
         })
     task_manifest["logical_sha256"] = logical_hash(task_manifest)
-    _write_new_json(output_root / "BENCHMARK_TASKS.json", task_manifest)
+    manifest_path = output_root / "BENCHMARK_TASKS.json"
+    _write_new_json(manifest_path, task_manifest)
+    return manifest_path, task_manifest
+
+
+def build_tasks(args: argparse.Namespace) -> int:
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    output_root = args.output_root.resolve()
+    if output_root.exists() and any(output_root.iterdir()):
+        raise RuntimeError(f"immutable task inventory root is not empty: {output_root}")
+    output_root.mkdir(parents=True, exist_ok=True)
+    manifest_path, manifest = _materialize_task_manifest(args.subset_root, output_root)
+    print(json.dumps({
+        "task_manifest": str(manifest_path),
+        "task_count": manifest["task_count"],
+        "logical_sha256": manifest["logical_sha256"],
+    }, sort_keys=True))
+    return 0
+
+
+def run_benchmark(args: argparse.Namespace) -> int:
+    _configure_single_thread()
+    sys.path.insert(0, str(PACKAGE_SRC))
+    import numpy as np
+    from algobench.ml.contracts import logical_hash
+
+    output_root = args.output_root.resolve()
+    if output_root.exists() and any(output_root.iterdir()):
+        raise RuntimeError(f"immutable benchmark run root is not empty: {output_root}")
+    results_root = output_root / "results"
+    results_root.mkdir(parents=True, exist_ok=True)
+    manifest_path, task_manifest = _materialize_task_manifest(args.subset_root, output_root)
+    group_counts = task_manifest["predictive_checkpoint_group_counts"]
 
     hardware = _hardware_baseline()
     benchmark_start = time.perf_counter()
@@ -869,7 +896,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
         "measurement_python": sys.version.split()[0],
         "measurement_venv": str(Path(sys.executable).resolve().parents[1]),
         "subset_manifest_sha256": _sha256(subset_manifest_path),
-        "task_manifest_sha256": _sha256(output_root / "BENCHMARK_TASKS.json"),
+        "task_manifest_sha256": _sha256(manifest_path),
         "benchmark_wall_seconds": benchmark_wall_seconds,
         "benchmark_process_workers": args.workers,
         "ten_minute_requirement_met": benchmark_wall_seconds <= 600.0,
@@ -931,6 +958,9 @@ def parse_args() -> argparse.Namespace:
     run.add_argument("--output-root", type=Path, required=True)
     run.add_argument("--per-task-timeout", type=int, default=300)
     run.add_argument("--workers", type=int, choices=range(1, 13), default=4)
+    task_build = subparsers.add_parser("build-tasks")
+    task_build.add_argument("--subset-root", type=Path, required=True)
+    task_build.add_argument("--output-root", type=Path, required=True)
     worker_parser = subparsers.add_parser("worker")
     worker_parser.add_argument("--task", type=Path, required=True)
     worker_parser.add_argument("--output", type=Path, required=True)
@@ -955,6 +985,8 @@ def main() -> int:
         return build_subset(args)
     if args.command == "run":
         return run_benchmark(args)
+    if args.command == "build-tasks":
+        return build_tasks(args)
     if args.command == "run-optimized":
         return run_optimized_benchmark(args)
     if args.command == "optimized-context-worker":

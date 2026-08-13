@@ -20,6 +20,7 @@ from algobench.ml.development import (
     run_combinations_portfolios,
 )
 from algobench.ml.runner import DEVELOPMENT_BATCHES
+from algobench.ml.family_execution import family_adapter_registry_record
 from algobench.ml.attribution import build_attribution_work_manifest, run_attribution_work_manifest
 from algobench.ml.stage_runtime import (
     Progress, add_common_stage_arguments, capability_path, configure_runtime_compute,
@@ -35,6 +36,13 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage=args.batch)
+        registry = {
+            **family_adapter_registry_record(),
+            "business_run_revision": context["expected_revision"],
+            "entrypoint": "scripts/run_intraday_ml_development.py",
+        }
+        registry_path = args.output_root / "FAMILY_ADAPTER_REGISTRY.json"
+        atomic_write_json(registry_path, registry)
         predictive_batch = args.batch in PREDICTIVE_BATCH_FAMILIES
         bundle = load_contract_bundle(args.config.parent)
         configure_runtime_compute(

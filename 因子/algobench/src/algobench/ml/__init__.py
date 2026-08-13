@@ -16,6 +16,14 @@ from .execution_contracts import (
     TaskSpec,
 )
 from .task_graph import TaskGraph
+from .family_execution import (
+    FAMILY_ADAPTER_REGISTRY,
+    FROZEN_PREDICTIVE_FAMILIES,
+    TaskInvocation,
+    UnifiedExecutionPlan,
+    build_unified_execution_plan,
+    run_unified_family_execution,
+)
 
 __all__ = [
     "ContractError",
@@ -31,4 +39,10 @@ __all__ = [
     "TaskGraph",
     "TaskShard",
     "TaskSpec",
+    "FAMILY_ADAPTER_REGISTRY",
+    "FROZEN_PREDICTIVE_FAMILIES",
+    "TaskInvocation",
+    "UnifiedExecutionPlan",
+    "build_unified_execution_plan",
+    "run_unified_family_execution",
 ]

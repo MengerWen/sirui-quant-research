@@ -455,6 +455,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     atomic_write_parquet(pd.DataFrame(lofo_records), lofo_path)
     result = {
         "schema_version": "intraday_ml_attribution_result_v1", "status": "complete",
+        "development_complete": False, "completion_scope": "attribution_batch",
         "unit_count": len(coverage), "coverage": coverage,
         "permutation_path": str(permutation_path.resolve()), "permutation_sha256": sha256_file(permutation_path),
         "native_path": str(native_path.resolve()), "native_sha256": sha256_file(native_path),

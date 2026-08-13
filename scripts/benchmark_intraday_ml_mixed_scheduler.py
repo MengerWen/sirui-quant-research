@@ -68,6 +68,8 @@ def _gpu_worker(input_path: str, output_path: str) -> dict[str, Any]:
         "peak_rss_bytes": result["peak_rss_kib"] * 1024,
         "peak_cuda_allocated_bytes": result["peak_cuda_allocated_bytes"],
         "gpu_utilization_mean_percent": result["gpu_utilization_mean_percent"],
+        "gpu_utilization_peak_percent": result["gpu_utilization_peak_percent"],
+        "nvidia_smi_peak_memory_mib": result["nvidia_smi_peak_memory_mib"],
         "family": "ae_ridge",
     }
 
@@ -88,22 +90,23 @@ def _selected_task_paths(manifest_path: Path) -> tuple[Path, list[Path]]:
 def _tasks(
     manifest_path: Path, ae_input: Path, output_root: Path,
 ):
-    from algobench.ml.resource_scheduler import ResourceRequest, ScheduledTask
+    from algobench.ml.execution_contracts import family_resource_policy
+    from algobench.ml.resource_scheduler import ScheduledTask
 
     pspline, xgboost = _selected_task_paths(manifest_path)
     tasks = [ScheduledTask(
-        "mixed-pspline", "pspline_gam", ResourceRequest(1, 16 * 1024**3),
+        "mixed-pspline", "pspline_gam", family_resource_policy("pspline_gam").request,
         _compute_worker, (str(pspline), str(output_root / "pspline.json")),
     )]
     tasks.extend(
         ScheduledTask(
-            f"mixed-xgboost-{index}", "xgboost", ResourceRequest(1, 2 * 1024**3),
+            f"mixed-xgboost-{index}", "xgboost", family_resource_policy("xgboost").request,
             _compute_worker, (str(path), str(output_root / f"xgboost_{index}.json")),
         )
         for index, path in enumerate(xgboost)
     )
     tasks.append(ScheduledTask(
-        "mixed-ae-gpu", "ae_ridge", ResourceRequest(1, 3 * 1024**3, 1),
+        "mixed-ae-gpu", "ae_ridge", family_resource_policy("ae_ridge").request,
         _gpu_worker, (str(ae_input), str(output_root / "ae_gpu.json")),
     ))
     return tuple(tasks)
@@ -117,7 +120,17 @@ def main() -> int:
     parser.add_argument("--task-manifest", type=Path, required=True)
     parser.add_argument("--ae-input", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--expected-revision", required=True)
     args = parser.parse_args()
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain=v1"], cwd=ROOT, text=True,
+    ).strip()
+    if revision != args.expected_revision or status:
+        raise RuntimeError("mixed canary checkout differs or is not clean")
+    if args.output_root.exists():
+        raise RuntimeError("mixed canary output root must be absent")
+    args.output_root.mkdir(parents=True)
     runtime = load_contract_bundle(ROOT / "因子/algobench/configs").stages["runtime_compute"]
     summaries = []
     for label, slots in (("serial", 1), ("parallel", 12)):
@@ -125,28 +138,93 @@ def main() -> int:
         contract["cpu"]["dispatch_slots"] = slots
         scheduler = ResourceScheduler({"runtime_compute": contract})
         started = time.perf_counter()
-        results = scheduler.run(_tasks(args.task_manifest, args.ae_input, args.output_root / label))
+        timeline: dict[str, dict[str, float]] = {}
+
+        def callback(event, task, detail):
+            if event in {"start", "complete"}:
+                timeline.setdefault(task.task_id, {})[event] = time.perf_counter() - started
+
+        results = scheduler.run(
+            _tasks(args.task_manifest, args.ae_input, args.output_root / label),
+            event_callback=callback,
+        )
         summaries.append({
             "label": label, "dispatch_slots": slots,
             "wall_seconds": time.perf_counter() - started,
             "result_hashes": {item.task_id: item.value["result_hash"] for item in results},
             "scheduler_contract": scheduler.contract_record(),
             "results": {item.task_id: item.value for item in results},
+            "timeline": timeline,
+            "scheduler_events": list(scheduler.events),
         })
-    payload = {
-        "schema_version": "intraday_ml_mixed_scheduler_canary_v1", "study_id": None,
+    parallel_timeline = summaries[1]["timeline"]
+    gpu_window = parallel_timeline.get("mixed-ae-gpu", {})
+    overlap_task_ids = [
+        task_id for task_id, window in parallel_timeline.items()
+        if task_id != "mixed-ae-gpu"
+        and {"start", "complete"}.issubset(window)
+        and {"start", "complete"}.issubset(gpu_window)
+        and max(window["start"], gpu_window["start"])
+        < min(window["complete"], gpu_window["complete"])
+    ]
+    hashes_equal = summaries[0]["result_hashes"] == summaries[1]["result_hashes"]
+    gpu_result = summaries[1]["results"]["mixed-ae-gpu"]
+    measurements_complete = bool(
+        gpu_result["peak_cuda_allocated_bytes"] > 0
+        and gpu_result["gpu_utilization_peak_percent"] is not None
+        and gpu_result["nvidia_smi_peak_memory_mib"] is not None
+    )
+    passed = bool(hashes_equal and overlap_task_ids and measurements_complete)
+    comparison = {
+        "schema_version": "intraday_ml_mixed_scheduler_comparison_v1",
+        "status": "pass" if passed else "fail",
+        "business_run_revision": args.expected_revision,
+        "observational_comparison_only": True,
+        "study_id": None,
         "task_manifest_sha256": _sha256(args.task_manifest), "ae_input_sha256": _sha256(args.ae_input),
         "serial": summaries[0], "parallel": summaries[1],
-        "serial_parallel_hashes_equal": summaries[0]["result_hashes"] == summaries[1]["result_hashes"],
+        "serial_parallel_hashes_equal": hashes_equal,
         "speedup": summaries[0]["wall_seconds"] / summaries[1]["wall_seconds"],
+        "cpu_gpu_overlap_verified": bool(overlap_task_ids),
+        "overlap_cpu_task_ids": overlap_task_ids,
+        "gpu_measurements_complete": measurements_complete,
         "restricted_label_roles_opened": [], "formal_research_run_started": False,
     }
-    _write_new(args.output_root / "MIXED_CANARY.json", payload)
+    comparison_path = args.output_root / "MIXED_SCHEDULER_COMPARISON.json"
+    _write_new(comparison_path, comparison)
+    ae_mixed_path = args.output_root / "AE_CPU_GPU_MIXED_COMPARISON.json"
+    _write_new(ae_mixed_path, {
+        "schema_version": "intraday_ml_ae_cpu_gpu_mixed_comparison_v1",
+        "status": "pass" if passed else "fail",
+        "business_run_revision": args.expected_revision,
+        "serial_parallel_hashes_equal": hashes_equal,
+        "cpu_gpu_overlap_verified": bool(overlap_task_ids),
+        "overlap_cpu_task_ids": overlap_task_ids,
+        "serial_ae": summaries[0]["results"]["mixed-ae-gpu"],
+        "parallel_ae": gpu_result,
+        "restricted_label_roles_opened": [],
+        "formal_research_run_started": False,
+    })
+    result_path = args.output_root / "MIXED_SCHEDULER_RESULT.json"
+    _write_new(result_path, {
+        "schema_version": "intraday_ml_mixed_scheduler_result_v1",
+        "status": "complete" if passed else "failed",
+        "business_run_revision": args.expected_revision,
+        "comparison_path": str(comparison_path.resolve()),
+        "comparison_sha256": _sha256(comparison_path),
+        "ae_cpu_gpu_comparison_path": str(ae_mixed_path.resolve()),
+        "ae_cpu_gpu_comparison_sha256": _sha256(ae_mixed_path),
+        "restricted_label_roles_opened": [],
+        "eligible_as_parent": False,
+        "parent_eligibility": "canary_not_parent",
+    })
     print(json.dumps({
-        "hashes_equal": payload["serial_parallel_hashes_equal"], "speedup": payload["speedup"],
+        "status": "pass" if passed else "fail",
+        "hashes_equal": hashes_equal, "speedup": comparison["speedup"],
+        "cpu_gpu_overlap_verified": bool(overlap_task_ids),
         "serial_wall": summaries[0]["wall_seconds"], "parallel_wall": summaries[1]["wall_seconds"],
     }, sort_keys=True))
-    return 0
+    return 0 if passed else 2
 
 
 if __name__ == "__main__":

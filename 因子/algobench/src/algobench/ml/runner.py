@@ -23,6 +23,14 @@ from .preprocessing import minimum_cross_section_count
 from .task_graph import TaskGraph
 
 
+def execute_unified_development(*args: Any, **kwargs: Any):
+    """Shared-runner entrypoint for the single-scheduler family framework."""
+
+    from .family_execution import run_unified_family_execution
+
+    return run_unified_family_execution(*args, **kwargs)
+
+
 DEVELOPMENT_BATCHES = (
     "protocol_core", "raw_linear", "structural_predictive", "nonlinear", "advanced_sparse",
     "autoencoder", "structural_diagnosis", "combinations_portfolios", "attribution", "pbo",

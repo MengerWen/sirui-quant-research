@@ -165,6 +165,7 @@ def worker(args: argparse.Namespace) -> int:
         "peak_rss_kib": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),
         "state_sha256": state.hexdigest(),
         "prediction_sha256": hashlib.sha256(np.ascontiguousarray(prediction).view(np.uint8)).hexdigest(),
+        "prediction_probe": np.asarray(prediction).ravel()[:2048].astype(float).tolist(),
         "selected_epoch": metadata["selected_epoch"], "monitor_losses": metadata["monitor_losses"],
         "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
         "torch_version": torch.__version__, "compiled_cuda": torch.version.cuda,
@@ -200,8 +201,21 @@ def run_comparison(args: argparse.Namespace) -> int:
     cpu = json.loads((output_root / "cpu.json").read_text(encoding="utf-8"))
     gpu_one = json.loads((output_root / "gpu_1.json").read_text(encoding="utf-8"))
     gpu_two = json.loads((output_root / "gpu_2.json").read_text(encoding="utf-8"))
+    cpu_probe = [float(item) for item in cpu["prediction_probe"]]
+    gpu_probe = [float(item) for item in gpu_one["prediction_probe"]]
+    if len(cpu_probe) != len(gpu_probe) or not cpu_probe:
+        raise RuntimeError("AE CPU/GPU prediction probes are unaligned")
+    cross_max_abs = max(abs(left - right) for left, right in zip(cpu_probe, gpu_probe, strict=True))
+    cross_tolerance_pass = all(
+        abs(left - right) <= 1.0e-5 + 1.0e-4 * abs(left)
+        for left, right in zip(cpu_probe, gpu_probe, strict=True)
+    )
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     summary = {
         "schema_version": "intraday_ml_ae_gpu_comparison_v1",
+        "status": "pass",
+        "business_run_revision": revision,
+        "observational_comparison_only": True,
         "input_path": str(args.input.resolve()), "input_sha256": _sha256(args.input),
         "cpu_wall_seconds": cpu["wall_seconds"], "gpu_wall_seconds": gpu_one["wall_seconds"],
         "gpu_speedup": cpu["wall_seconds"] / gpu_one["wall_seconds"],
@@ -209,7 +223,12 @@ def run_comparison(args: argparse.Namespace) -> int:
         "gpu_repeat_prediction_exact": gpu_one["prediction_sha256"] == gpu_two["prediction_sha256"],
         "gpu_selected_epoch_exact": gpu_one["selected_epoch"] == gpu_two["selected_epoch"],
         "cpu_gpu_cross_backend_equal": cpu["state_sha256"] == gpu_one["state_sha256"],
+        "cpu_gpu_prediction_probe_count": len(cpu_probe),
+        "cpu_gpu_prediction_max_abs": cross_max_abs,
+        "cpu_gpu_prediction_tolerance": {"atol": 1.0e-5, "rtol": 1.0e-4},
+        "cpu_gpu_prediction_tolerance_pass": cross_tolerance_pass,
         "gpu_peak_cuda_allocated_bytes": max(gpu_one["peak_cuda_allocated_bytes"], gpu_two["peak_cuda_allocated_bytes"]),
+        "gpu_utilization_samples": gpu_one["gpu_utilization_samples"] + gpu_two["gpu_utilization_samples"],
         "gpu_utilization_mean_percent": max(
             value for value in (gpu_one["gpu_utilization_mean_percent"], gpu_two["gpu_utilization_mean_percent"])
             if value is not None
@@ -222,10 +241,37 @@ def run_comparison(args: argparse.Namespace) -> int:
             and gpu_one["selected_epoch"] == gpu_two["selected_epoch"]
         ),
         "speedup_gate_at_least_4x": cpu["wall_seconds"] / gpu_one["wall_seconds"] >= 4.0,
+        "restricted_label_roles_opened": [],
+        "formal_research_run_started": False,
     }
-    _write_new(output_root / "AE_GPU_COMPARISON.json", summary)
+    passed = bool(
+        summary["determinism_pass"]
+        and summary["cpu_gpu_prediction_tolerance_pass"]
+        and summary["gpu_utilization_samples"] > 0
+    )
+    # GPU utilization and VRAM measurements are mandatory even when speedup is
+    # merely observational.
+    passed = bool(
+        passed
+        and summary["gpu_utilization_peak_percent"] is not None
+        and summary["nvidia_smi_peak_memory_mib"] is not None
+        and summary["gpu_peak_cuda_allocated_bytes"] > 0
+    )
+    summary["status"] = "pass" if passed else "fail"
+    equivalence_path = output_root / "AE_GPU_EQUIVALENCE.json"
+    _write_new(equivalence_path, summary)
+    _write_new(output_root / "AE_CANARY_RESULT.json", {
+        "schema_version": "intraday_ml_ae_canary_result_v1",
+        "status": "complete" if passed else "failed",
+        "business_run_revision": revision,
+        "equivalence_path": str(equivalence_path),
+        "equivalence_sha256": _sha256(equivalence_path),
+        "restricted_label_roles_opened": [],
+        "eligible_as_parent": False,
+        "parent_eligibility": "canary_not_parent",
+    })
     print(json.dumps(summary, sort_keys=True))
-    return 0
+    return 0 if passed else 2
 
 
 def main() -> int:
@@ -237,6 +283,7 @@ def main() -> int:
     build.add_argument("--output", type=Path, required=True)
     build.add_argument("--rows", type=int, default=100_000)
     build.add_argument("--half-life", type=int, default=60)
+    build.add_argument("--expected-revision")
     work = subparsers.add_parser("worker")
     work.add_argument("--input", type=Path, required=True)
     work.add_argument("--output", type=Path, required=True)
@@ -250,7 +297,17 @@ def main() -> int:
     run.add_argument("--latent-dimension", type=int, default=20)
     run.add_argument("--seed", type=int, default=20260804)
     run.add_argument("--batch-size", type=int, default=8192)
+    run.add_argument("--expected-revision")
     args = parser.parse_args()
+    if getattr(args, "expected_revision", None) is not None:
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+        ).strip()
+        status = subprocess.check_output(
+            ["git", "status", "--porcelain=v1"], cwd=ROOT, text=True,
+        ).strip()
+        if revision != args.expected_revision or status:
+            raise RuntimeError("AE canary checkout differs or is not clean")
     if args.command == "build":
         return build_subset(args)
     if args.command == "worker":
