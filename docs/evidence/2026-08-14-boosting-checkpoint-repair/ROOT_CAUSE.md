@@ -1,0 +1,9 @@
+# AdaBoost frozen-checkpoint root cause
+
+At `45d9a965a2e235c540b41ec0280a6e4cc77c85a3`, the first failing frozen-inventory task is `c72f422f15cc2b51fbe3e705ac673bb0498cab9843762499c7b886e82ad7c286` (source task `benchmark_01__outer_01__inner_01__adaboost__rep3__ff0bb8dcbca7`). It uses context `benchmark_01__outer_01__inner_01`, family AdaBoost, base `AB04`, `H=120`, seed `20260804`, and requested checkpoints `[100, 300, 600]`.
+
+The maximum-checkpoint fit succeeds. Scikit-learn 1.9.0 retains 149 estimators. Its `AdaBoostRegressor._boost` discards the next weak learner and returns `None` when that learner's weighted error is at least 0.5; `BaseWeightBoosting.fit` then terminates. Public `staged_predict` exposes exactly 149 stages, so checkpoint 100 is reachable while 300 and 600 are not.
+
+The old adapter at `model_adapters.py:389` returned predictors for all three candidates without checking `len(model.estimators_)`. `AdaCheckpointPredictor.predict` at old lines 60-63 raised only when a consumer later requested an unreachable stage. The old canary worker called every predictor during hash materialization at `benchmark_intraday_ml_family_adapters.py:98-101`, outside `execute_boosting_task_isolated`; the exception therefore escaped the process worker and terminated the shared scheduler. The formal generic selector similarly wrapped group fit and every sibling prediction in one `try` at old `development.py:897-922`, so one late failure incorrectly failed the whole checkpoint group.
+
+The defect is failure-boundary placement, not a model-fit, parameter, checkpoint-table, data, sample-weight, or reducer defect. The repair checks estimator reachability immediately after the single maximum-checkpoint fit, returns only reachable predictors, emits stable candidate failures for unreachable checkpoints, and catches late prediction errors at the candidate boundary.

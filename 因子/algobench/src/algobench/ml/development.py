@@ -29,8 +29,8 @@ from .metrics import daily_rankic
 from .model_adapters import (
     AutoencoderRepresentationCache, PCARepresentationCache, PSplineDesignCache,
     SparsePrecomputeCache,
-    PredictiveCandidate, checkpoint_group_key, fit_checkpoint_group,
-    fit_predictive_candidate, render_predictive_candidates,
+    CandidateFailure, CheckpointGroupResult, PredictiveCandidate,
+    checkpoint_group_key, fit_checkpoint_group_result, render_predictive_candidates,
 )
 from .orchestration import materialize_task_inventory
 from .splits import Fold, inner_walk_forward, outer_walk_forward, validate_accepted_dates
@@ -762,8 +762,8 @@ def _fit_generic(
     if task_callback is not None:
         task_callback("start", unit)
     try:
-        return fit_predictive_candidate(
-            candidate, x, y, weight, row_dates=row_dates, seed=seed,
+        result = fit_checkpoint_group_result(
+            (candidate,), x, y, weight, row_dates=row_dates, seed=seed,
             frozen_base_row=_base_row(candidate_table, candidate),
             fit_context_id=fit_context_id,
             ae_representation_cache=ae_representation_cache,
@@ -773,6 +773,12 @@ def _fit_generic(
             pspline_gram_row_block_size=pspline_gram_row_block_size,
             ae_device=ae_device,
         )
+        if result.failures:
+            failure = result.failures[0]
+            raise ContractError(
+                f"{failure.error_type}: {failure.candidate_id}: {failure.error}"
+            )
+        return result.predictors[candidate.candidate_id]
     finally:
         if task_callback is not None:
             task_callback("finish", unit)
@@ -793,35 +799,31 @@ def _fit_generic_groups(
     pspline_gram_row_block_size: int,
     ae_device: str,
     task_callback: TaskCallback | None = None,
-) -> Mapping[str, Any]:
+) -> CheckpointGroupResult:
     """Fit aligned checkpoint candidates without restarting the estimator."""
-    grouped: dict[tuple[object, ...], list[PredictiveCandidate]] = {}
-    for candidate in candidates:
-        grouped.setdefault(checkpoint_group_key(candidate), []).append(candidate)
-    output: dict[str, Any] = {}
-    for group in grouped.values():
-        representative = group[0]
-        x, y, weight, row_dates = dataset.fit_data(dates, representative.half_life)
-        unit = {"task_id": logical_hash([fit_context_id, [item.candidate_id for item in group], seed]), "family": representative.family, "fold": fit_context_id, "candidate": representative.candidate_id, "seed": seed}
+    if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
+        raise ContractError("generic checkpoint execution requires one aligned group")
+    representative = candidates[0]
+    x, y, weight, row_dates = dataset.fit_data(dates, representative.half_life)
+    unit = {"task_id": logical_hash([fit_context_id, [item.candidate_id for item in candidates], seed]), "family": representative.family, "fold": fit_context_id, "candidate": representative.candidate_id, "seed": seed}
+    if task_callback is not None:
+        task_callback("start", unit)
+    try:
+        return fit_checkpoint_group_result(
+            candidates, x, y, weight, row_dates=row_dates, seed=seed,
+            frozen_base_row=_base_row(candidate_table, representative),
+            fit_context_id=fit_context_id,
+            ae_representation_cache=ae_representation_cache,
+            pca_representation_cache=pca_representation_cache,
+            pspline_design_cache=pspline_design_cache,
+            sparse_precompute_cache=sparse_precompute_cache,
+            pspline_gram_row_block_size=pspline_gram_row_block_size,
+            ae_device=ae_device,
+            compute_rf_oob_diagnostic=False,
+        )
+    finally:
         if task_callback is not None:
-            task_callback("start", unit)
-        try:
-            output.update(fit_checkpoint_group(
-                group, x, y, weight, row_dates=row_dates, seed=seed,
-                frozen_base_row=_base_row(candidate_table, representative),
-                fit_context_id=fit_context_id,
-                ae_representation_cache=ae_representation_cache,
-                pca_representation_cache=pca_representation_cache,
-                pspline_design_cache=pspline_design_cache,
-                sparse_precompute_cache=sparse_precompute_cache,
-                pspline_gram_row_block_size=pspline_gram_row_block_size,
-                ae_device=ae_device,
-                compute_rf_oob_diagnostic=False,
-            ))
-        finally:
-            if task_callback is not None:
-                task_callback("finish", unit)
-    return output
+            task_callback("finish", unit)
 
 
 def _candidate_groups(candidates: Sequence[PredictiveCandidate]) -> tuple[tuple[PredictiveCandidate, ...], ...]:
@@ -829,6 +831,40 @@ def _candidate_groups(candidates: Sequence[PredictiveCandidate]) -> tuple[tuple[
     for candidate in candidates:
         grouped.setdefault(checkpoint_group_key(candidate), []).append(candidate)
     return tuple(tuple(value) for value in grouped.values())
+
+
+def _generic_failure_record(
+    failure: CandidateFailure,
+    *,
+    stage: str,
+    outer_fold_id: str,
+    inner_fold_id: str,
+    fit_result: CheckpointGroupResult | None = None,
+) -> dict[str, Any]:
+    diagnostics = None if fit_result is None else fit_result.diagnostics
+    return {
+        "stage": stage,
+        "failure_stage": failure.stage,
+        "outer_fold_id": outer_fold_id,
+        "inner_fold_id": inner_fold_id,
+        "candidate_id": failure.candidate_id,
+        "checkpoint": failure.checkpoint,
+        "error_type": failure.error_type,
+        "reason": failure.reason,
+        "error": failure.error,
+        "requested_checkpoints": (
+            [] if diagnostics is None else list(diagnostics.requested_checkpoints)
+        ),
+        "reached_stage_count": (
+            None if diagnostics is None else diagnostics.reached_stage_count
+        ),
+        "reached_checkpoints": (
+            [] if diagnostics is None else list(diagnostics.reached_checkpoints)
+        ),
+        "unreachable_checkpoints": (
+            [] if diagnostics is None else list(diagnostics.unreachable_checkpoints)
+        ),
+    }
 
 
 def _daily_prediction_values(
@@ -894,7 +930,7 @@ def _generic_inner_selection(
         active = [item for item in family_candidates if item.candidate_id not in failed]
         for group in _candidate_groups(active):
             try:
-                fitted = _fit_generic_groups(
+                fit_result = _fit_generic_groups(
                     dataset, inner["train_dates"], group, candidate_table, MODEL_SEEDS[0],
                     fit_context_id=f"{context_prefix}:{inner['fold_id']}",
                     ae_representation_cache=ae_representation_cache,
@@ -905,19 +941,51 @@ def _generic_inner_selection(
                     ae_device=ae_device,
                     task_callback=task_callback,
                 )
+            except Exception as exc:
+                fit_result = None
                 for candidate in group:
+                    failed.add(candidate.candidate_id)
+                    failures.append({
+                        "stage": "inner_broad", "failure_stage": "task",
+                        "outer_fold_id": outer_fold_id,
+                        "inner_fold_id": inner["fold_id"],
+                        "candidate_id": candidate.candidate_id,
+                        "checkpoint": candidate.checkpoint,
+                        "error_type": type(exc).__name__,
+                        "reason": "checkpoint_group_execution_failed",
+                        "error": str(exc), "requested_checkpoints": [],
+                        "reached_stage_count": None, "reached_checkpoints": [],
+                        "unreachable_checkpoints": [],
+                    })
+                continue
+            for failure in fit_result.failures:
+                failed.add(failure.candidate_id)
+                failures.append(_generic_failure_record(
+                    failure, stage="inner_broad", outer_fold_id=outer_fold_id,
+                    inner_fold_id=inner["fold_id"], fit_result=fit_result,
+                ))
+            for candidate in group:
+                if candidate.candidate_id in failed:
+                    continue
+                try:
                     values, scores = _daily_prediction_values(
-                        dataset, inner["validation_dates"], fitted[candidate.candidate_id],
+                        dataset, inner["validation_dates"],
+                        fit_result.predictors[candidate.candidate_id],
                     )
                     broad[candidate.candidate_id].extend(values)
                     broad_seed_scores[(inner["fold_id"], candidate.candidate_id)] = scores
-            except Exception as exc:
-                for candidate in group:
+                except Exception as exc:
                     failed.add(candidate.candidate_id)
                     failures.append({
                         "stage": "inner_broad", "outer_fold_id": outer_fold_id,
                         "inner_fold_id": inner["fold_id"], "candidate_id": candidate.candidate_id,
-                        "error_type": type(exc).__name__, "error": str(exc),
+                        "checkpoint": candidate.checkpoint,
+                        "failure_stage": "predict", "error_type": type(exc).__name__,
+                        "reason": "candidate_prediction_failed", "error": str(exc),
+                        "requested_checkpoints": list(fit_result.diagnostics.requested_checkpoints),
+                        "reached_stage_count": fit_result.diagnostics.reached_stage_count,
+                        "reached_checkpoints": list(fit_result.diagnostics.reached_checkpoints),
+                        "unreachable_checkpoints": list(fit_result.diagnostics.unreachable_checkpoints),
                     })
     aligned = {key: value for key, value in broad.items() if key not in failed and value}
     if not aligned:
@@ -950,10 +1018,16 @@ def _generic_inner_selection(
                 for item in active
             }
             for group in _candidate_groups(active):
-                try:
-                    for seed in MODEL_SEEDS[1:]:
-                        fitted = _fit_generic_groups(
-                            dataset, inner["train_dates"], group, candidate_table, seed,
+                for seed in MODEL_SEEDS[1:]:
+                    seed_group = tuple(
+                        item for item in group
+                        if item.candidate_id not in promotion_failed
+                    )
+                    if not seed_group:
+                        break
+                    try:
+                        fit_result = _fit_generic_groups(
+                            dataset, inner["train_dates"], seed_group, candidate_table, seed,
                             fit_context_id=f"{context_prefix}:{inner['fold_id']}",
                             ae_representation_cache=ae_representation_cache,
                             pca_representation_cache=pca_representation_cache,
@@ -963,23 +1037,75 @@ def _generic_inner_selection(
                             ae_device=ae_device,
                             task_callback=task_callback,
                         )
-                        for candidate in group:
+                    except Exception as exc:
+                        for candidate in seed_group:
+                            promotion_failed.add(candidate.candidate_id)
+                            final_daily.pop(candidate.candidate_id, None)
+                            failures.append({
+                                "stage": "inner_seed_promotion", "failure_stage": "task",
+                                "outer_fold_id": outer_fold_id,
+                                "inner_fold_id": inner["fold_id"],
+                                "candidate_id": candidate.candidate_id,
+                                "checkpoint": candidate.checkpoint,
+                                "error_type": type(exc).__name__,
+                                "reason": "checkpoint_group_execution_failed",
+                                "error": str(exc), "requested_checkpoints": [],
+                                "reached_stage_count": None, "reached_checkpoints": [],
+                                "unreachable_checkpoints": [],
+                            })
+                        continue
+                    for failure in fit_result.failures:
+                        promotion_failed.add(failure.candidate_id)
+                        final_daily.pop(failure.candidate_id, None)
+                        failures.append(_generic_failure_record(
+                            failure, stage="inner_seed_promotion",
+                            outer_fold_id=outer_fold_id,
+                            inner_fold_id=inner["fold_id"], fit_result=fit_result,
+                        ))
+                    for candidate in seed_group:
+                        if candidate.candidate_id in promotion_failed:
+                            continue
+                        try:
                             _, scores = _daily_prediction_values(
-                                dataset, inner["validation_dates"], fitted[candidate.candidate_id],
+                                dataset, inner["validation_dates"],
+                                fit_result.predictors[candidate.candidate_id],
                             )
                             per_candidate[candidate.candidate_id].append(scores)
-                    for candidate in group:
+                        except Exception as exc:
+                            promotion_failed.add(candidate.candidate_id)
+                            final_daily.pop(candidate.candidate_id, None)
+                            failures.append({
+                                "stage": "inner_seed_promotion", "failure_stage": "predict",
+                                "outer_fold_id": outer_fold_id,
+                                "inner_fold_id": inner["fold_id"],
+                                "candidate_id": candidate.candidate_id,
+                                "checkpoint": candidate.checkpoint,
+                                "error_type": type(exc).__name__,
+                                "reason": "candidate_prediction_failed", "error": str(exc),
+                                "requested_checkpoints": list(fit_result.diagnostics.requested_checkpoints),
+                                "reached_stage_count": fit_result.diagnostics.reached_stage_count,
+                                "reached_checkpoints": list(fit_result.diagnostics.reached_checkpoints),
+                                "unreachable_checkpoints": list(fit_result.diagnostics.unreachable_checkpoints),
+                            })
+                for candidate in group:
+                    if candidate.candidate_id in promotion_failed:
+                        continue
+                    try:
                         final_daily[candidate.candidate_id].extend(_rankics_from_scores(
                             dataset, _ensemble_seed_scores(per_candidate[candidate.candidate_id]),
                         ))
-                except Exception as exc:
-                    for candidate in group:
+                    except Exception as exc:
                         promotion_failed.add(candidate.candidate_id)
                         final_daily.pop(candidate.candidate_id, None)
                         failures.append({
-                            "stage": "inner_seed_promotion", "outer_fold_id": outer_fold_id,
+                            "stage": "inner_seed_promotion", "failure_stage": "reduction",
+                            "outer_fold_id": outer_fold_id,
                             "inner_fold_id": inner["fold_id"], "candidate_id": candidate.candidate_id,
-                            "error_type": type(exc).__name__, "error": str(exc),
+                            "checkpoint": candidate.checkpoint,
+                            "error_type": type(exc).__name__,
+                            "reason": "candidate_seed_reduction_failed", "error": str(exc),
+                            "requested_checkpoints": [], "reached_stage_count": None,
+                            "reached_checkpoints": [], "unreachable_checkpoints": [],
                         })
     else:
         final_daily = {item.candidate_id: aligned[item.candidate_id] for item in promoted}

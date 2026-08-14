@@ -113,7 +113,7 @@ _REGISTRATIONS = tuple([
     _registration(
         "regression_tree", "nonlinear",
         "algobench.ml.boosting_execution.BoostingExecutionAdapter",
-        "intraday_ml_boosting_adapter_v1",
+        "intraday_ml_boosting_adapter_v2",
     ),
     _registration(
         "random_forest", "nonlinear",
@@ -123,7 +123,7 @@ _REGISTRATIONS = tuple([
     *(
         _registration(
             family, "nonlinear", "algobench.ml.boosting_execution.BoostingExecutionAdapter",
-            "intraday_ml_boosting_adapter_v1",
+            "intraday_ml_boosting_adapter_v2",
         )
         for family in ("adaboost", "hist_gbrt")
     ),
@@ -134,7 +134,7 @@ _REGISTRATIONS = tuple([
     *(
         _registration(
             family, "nonlinear", "algobench.ml.boosting_execution.BoostingExecutionAdapter",
-            "intraday_ml_boosting_adapter_v1",
+            "intraday_ml_boosting_adapter_v2",
         )
         for family in ("lightgbm", "xgboost")
     ),
@@ -321,6 +321,7 @@ class UnifiedExecutionResult:
     result_path: Path
     scheduler_contract: Mapping[str, Any]
     scheduler_events: tuple[Mapping[str, Any], ...]
+    task_values: Mapping[str, Any]
 
 
 def run_unified_family_execution(
@@ -413,6 +414,7 @@ def run_unified_family_execution(
             "complete", business_revision, plan.graph.total_units,
             tuple(published), inventory_path, result_path,
             scheduler.contract_record(), tuple(scheduler.events),
+            {item.task_id: item.value for item in completed},
         )
     except BaseException as exc:
         failure_path = output_root / "DEVELOPMENT_FAILURE.json"

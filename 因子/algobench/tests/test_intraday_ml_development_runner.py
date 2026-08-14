@@ -13,7 +13,10 @@ from algobench.ml import development
 from algobench.ml.development import DevelopmentDay, RawLinearCandidate, run_raw_linear
 from algobench.ml.linear_models import LinearFit
 from algobench.ml.contracts import ContractError, load_contract_bundle
-from algobench.ml.model_adapters import PredictiveCandidate, render_predictive_candidates
+from algobench.ml.model_adapters import (
+    CandidateFailure, CheckpointGroupDiagnostics, CheckpointGroupResult,
+    PredictiveCandidate, render_predictive_candidates,
+)
 
 
 CONFIG_DIR = Path(__file__).parents[1] / "configs"
@@ -204,10 +207,17 @@ def test_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monke
 
     def fake_fit(_dataset, _dates, group, _table, seed, **_kwargs):
         calls.append((seed, tuple(item.candidate_id for item in group)))
-        return {
-            item.candidate_id: (item.order, seed)
-            for item in group
-        }
+        checkpoints = tuple(
+            int(item.checkpoint) for item in group if item.checkpoint is not None
+        )
+        return CheckpointGroupResult(
+            {item.candidate_id: (item.order, seed) for item in group}, (),
+            CheckpointGroupDiagnostics(
+                group[0].family, checkpoints,
+                max(checkpoints) if checkpoints else None,
+                checkpoints, (), "test_fixture",
+            ),
+        )
 
     def fake_predictions(_dataset, dates, predictor):
         order, seed = predictor
@@ -274,3 +284,69 @@ def test_all_failed_family_is_retained_without_crashing_selection(monkeypatch) -
     assert len(failures) == 1
     assert failures[0]["candidate_id"] == "ada_failed"
     assert failures[0]["error_type"] == "ContractError"
+
+
+def test_formal_generic_selection_keeps_reached_adaboost_checkpoint(monkeypatch) -> None:
+    candidates = tuple(PredictiveCandidate(
+        f"ada_{checkpoint}", "adaboost", "AB01", 120,
+        {"base_depth": 1, "learning_rate": 0.1}, checkpoint, order,
+    ) for order, checkpoint in enumerate((100, 300, 600)))
+    validation_dates = tuple(f"2025-01-{index:02d}" for index in range(1, 21))
+
+    class Dataset:
+        def day(self, value: str) -> DevelopmentDay:
+            target = np.linspace(-1.0, 1.0, 1000)
+            return DevelopmentDay(
+                value=value, codes=np.arange(1000).astype(str),
+                features=np.empty((1000, 0)), target=target, raw_return=target,
+                prediction_mask=np.ones(1000, dtype=bool),
+                evaluation_mask=np.ones(1000, dtype=bool), data_valid=True,
+                alpha_feature_valid_count=np.zeros(1000, dtype=np.int16),
+            )
+
+    def partial_fit(_dataset, _dates, group, _table, _seed, **_kwargs):
+        requested = tuple(int(item.checkpoint) for item in group)
+        if len(group) == 3:
+            failures = tuple(CandidateFailure(
+                item.candidate_id, item.family, item.checkpoint,
+                "checkpoint_reachability", "FrozenCheckpointUnavailable",
+                "sklearn_next_weak_learner_weighted_error_at_least_half",
+                "unreachable",
+            ) for item in group[1:])
+            return CheckpointGroupResult(
+                {group[0].candidate_id: group[0].order}, failures,
+                CheckpointGroupDiagnostics(
+                    "adaboost", requested, 149, (100,), (300, 600),
+                    "sklearn_next_weak_learner_weighted_error_at_least_half",
+                ),
+            )
+        return CheckpointGroupResult(
+            {group[0].candidate_id: group[0].order}, (),
+            CheckpointGroupDiagnostics(
+                "adaboost", requested, requested[-1], requested, (),
+                "requested_maximum_reached",
+            ),
+        )
+
+    def predictions(dataset, dates, _predictor):
+        scores = {value: dataset.day(value).raw_return.copy() for value in dates}
+        return [1.0] * len(dates), scores
+
+    monkeypatch.setattr(development, "_fit_generic_groups", partial_fit)
+    monkeypatch.setattr(development, "_daily_prediction_values", predictions)
+    chosen, record, failures = development._generic_inner_selection(
+        Dataset(), ({
+            "fold_id": "inner_01", "train_dates": ("2024-12-31",),
+            "validation_dates": validation_dates,
+        },), candidates, {}, outer_fold_id="outer_01",
+        ae_representation_cache={}, pca_representation_cache={},
+        pspline_design_cache={}, sparse_precompute_cache={},
+        pspline_gram_row_block_size=50_000, ae_device="cpu",
+    )
+    assert chosen == candidates[0]
+    assert record["status"] == "selected"
+    assert record["selected_candidate_id"] == candidates[0].candidate_id
+    assert [item["candidate_id"] for item in failures] == [
+        candidates[1].candidate_id, candidates[2].candidate_id,
+    ]
+    assert all(item["error_type"] == "FrozenCheckpointUnavailable" for item in failures)
