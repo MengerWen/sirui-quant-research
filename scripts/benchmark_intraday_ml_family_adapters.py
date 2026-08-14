@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -23,7 +24,10 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.algebra_execution import execute_algebra_candidates
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.ml.boosting_execution import BoostingFitData, execute_boosting_task
+from algobench.ml.boosting_execution import (
+    BoostingFitData, execute_boosting_task_isolated,
+    materialize_boosting_prediction_hashes,
+)
 from algobench.ml.boosting_tasks import BoostingTaskContext, build_boosting_task_graph
 from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
 from algobench.ml.execution_contracts import family_resource_policy, make_task_spec
@@ -95,19 +99,29 @@ def _arrays(task: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray, tuple[date
 def _boosting_worker(
     task_spec, fit_data: BoostingFitData, prediction_x: np.ndarray,
 ) -> dict[str, Any]:
-    outcome = execute_boosting_task(task_spec, fit_data)
-    prediction_hashes = {
-        candidate_id: _array_sha256(outcome.predictors[candidate_id].predict(prediction_x))
-        for candidate_id in outcome.candidate_ids
-    }
-    return {
-        "status": "complete",
+    outcome = execute_boosting_task_isolated(task_spec, fit_data)
+    predictions = materialize_boosting_prediction_hashes(
+        outcome, prediction_x, hash_function=_array_sha256,
+    )
+    payload = {
+        "status": (
+            "complete" if not predictions.failures
+            else "complete_with_candidate_failures"
+        ),
         "task_id": task_spec.task_id,
         "family": task_spec.family,
         "candidate_ids": list(outcome.candidate_ids),
-        "prediction_hashes": prediction_hashes,
-        "result_logical_hash": logical_hash(prediction_hashes),
+        "completed_candidate_ids": list(predictions.completed_candidate_ids),
+        "failed_candidate_ids": list(predictions.failed_candidate_ids),
+        "selection_eligible_candidate_ids": list(predictions.completed_candidate_ids),
+        "prediction_hashes": dict(predictions.prediction_hashes),
+        "failures": [item.to_dict() for item in predictions.failures],
+        "checkpoint_diagnostics": (
+            None if outcome.diagnostics is None else outcome.diagnostics.to_dict()
+        ),
     }
+    payload["result_logical_hash"] = logical_hash(payload)
+    return payload
 
 
 def _algebra_worker(
@@ -247,15 +261,61 @@ def _invocations(
     return tuple(invocations)
 
 
-def _family_task_hashes(mode_root: Path, families: Sequence[str]) -> dict[str, str]:
+def _family_task_metrics(mode_root: Path, families: Sequence[str]) -> dict[str, Any]:
     hashes = {}
+    wall_seconds = {}
     for family in families:
         payload = json.loads(
             (mode_root / "families" / family / "FAMILY_RESULT.json").read_text(encoding="utf-8")
         )
         for task in payload["tasks"]:
             hashes[str(task["task_id"])] = str(task["value_sha256"])
-    return hashes
+            wall_seconds[str(task["task_id"])] = float(task["wall_seconds"])
+    return {
+        "task_hashes": hashes,
+        "task_wall_seconds": wall_seconds,
+        "sum_task_wall_seconds": float(sum(wall_seconds.values())),
+        "max_task_wall_seconds": float(max(wall_seconds.values(), default=0.0)),
+    }
+
+
+def _boosting_logical_summary(
+    task_values: Mapping[str, Any],
+    task_order: Sequence[str],
+) -> dict[str, Any]:
+    completed: list[str] = []
+    failed: list[str] = []
+    eligible: list[str] = []
+    failures: list[dict[str, Any]] = []
+    prediction_hashes: dict[str, str] = {}
+    result_hashes: dict[str, str] = {}
+    diagnostics: dict[str, Any] = {}
+    for task_id in task_order:
+        value = dict(task_values[task_id])
+        for field, target in (
+            ("completed_candidate_ids", completed),
+            ("failed_candidate_ids", failed),
+            ("selection_eligible_candidate_ids", eligible),
+        ):
+            target.extend(f"{task_id}:{item}" for item in value[field])
+        failures.extend({"task_id": task_id, **item} for item in value["failures"])
+        prediction_hashes.update({
+            f"{task_id}:{candidate_id}": digest
+            for candidate_id, digest in value["prediction_hashes"].items()
+        })
+        result_hashes[task_id] = str(value["result_logical_hash"])
+        diagnostics[task_id] = value["checkpoint_diagnostics"]
+    payload = {
+        "completed_candidate_ids": completed,
+        "failed_candidate_ids": failed,
+        "selection_eligible_candidate_ids": eligible,
+        "failures": failures,
+        "prediction_hashes": prediction_hashes,
+        "task_result_logical_hashes": result_hashes,
+        "checkpoint_diagnostics": diagnostics,
+    }
+    payload["result_logical_hash"] = logical_hash(payload)
+    return payload
 
 
 def main() -> int:
@@ -293,22 +353,43 @@ def main() -> int:
             expected_families=families,
         )
         identity_payloads[mode] = [task.identity_payload() for task in plan.graph.tasks]
+        mode_started = time.perf_counter()
         result = run_unified_family_execution(
             plan, {"runtime_compute": contract},
             output_root=args.output_root / mode,
             scratch_root=args.scratch_root / mode,
             business_revision=args.expected_revision,
         )
+        metrics = _family_task_metrics(args.output_root / mode, families)
         summaries[mode] = {
             "dispatch_slots": slots,
             "pspline_concurrency": pspline_concurrency if args.suite == "algebra" else None,
-            "task_hashes": _family_task_hashes(args.output_root / mode, families),
+            **metrics,
+            "wall_seconds": float(time.perf_counter() - mode_started),
             "scheduler_contract": dict(result.scheduler_contract),
             "scheduler_events": [dict(item) for item in result.scheduler_events],
         }
+        if args.suite == "boosting":
+            summaries[mode]["candidate_results"] = _boosting_logical_summary(
+                result.task_values, plan.graph.task_ids,
+            )
     identity_equal = identity_payloads["serial"] == identity_payloads["resource_aware"]
     hashes_equal = summaries["serial"]["task_hashes"] == summaries["resource_aware"]["task_hashes"]
-    passed = identity_equal and hashes_equal
+    candidate_equivalence = None
+    if args.suite == "boosting":
+        left = summaries["serial"]["candidate_results"]
+        right = summaries["resource_aware"]["candidate_results"]
+        candidate_equivalence = {
+            "completed_candidate_ids_equal": left["completed_candidate_ids"] == right["completed_candidate_ids"],
+            "failed_candidate_ids_equal": left["failed_candidate_ids"] == right["failed_candidate_ids"],
+            "selection_eligible_candidate_ids_equal": left["selection_eligible_candidate_ids"] == right["selection_eligible_candidate_ids"],
+            "failure_records_equal": left["failures"] == right["failures"],
+            "prediction_hashes_equal": left["prediction_hashes"] == right["prediction_hashes"],
+            "result_logical_hash_equal": left["result_logical_hash"] == right["result_logical_hash"],
+        }
+    passed = identity_equal and hashes_equal and (
+        candidate_equivalence is None or all(candidate_equivalence.values())
+    )
     comparison_path = args.output_root / SUITE_OUTPUTS[args.suite]
     comparison = {
         "schema_version": f"intraday_ml_{args.suite}_family_comparison_v1",
@@ -331,13 +412,22 @@ def main() -> int:
         "families": list(families),
         "task_count": len(summaries["serial"]["task_hashes"]),
         "task_hashes_equal": hashes_equal,
+        "candidate_equivalence": candidate_equivalence,
+        "observed_wall_speedup": (
+            summaries["serial"]["wall_seconds"]
+            / summaries["resource_aware"]["wall_seconds"]
+        ),
         "serial": summaries["serial"],
         "resource_aware": summaries["resource_aware"],
         "restricted_label_roles_opened": [],
         "formal_research_run_started": False,
     }
     comparison_sha = atomic_write_json(comparison_path, comparison)
-    result_path = args.output_root / f"{args.suite.upper()}_CANARY_RESULT.json"
+    result_name = (
+        "BOOSTING_TREE_CANARY_RESULT.json"
+        if args.suite == "boosting" else f"{args.suite.upper()}_CANARY_RESULT.json"
+    )
+    result_path = args.output_root / result_name
     atomic_write_json(result_path, {
         "schema_version": f"intraday_ml_{args.suite}_canary_result_v1",
         "status": "complete" if passed else "failed",

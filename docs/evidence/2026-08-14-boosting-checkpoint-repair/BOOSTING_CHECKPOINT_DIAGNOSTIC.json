@@ -1,0 +1,42 @@
+{
+  "schema_version": "intraday_ml_boosting_checkpoint_root_cause_diagnostic_v1",
+  "status": "reproduced_on_old_integrated_revision",
+  "old_integrated_sha": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+  "sklearn_version": "1.9.0",
+  "task_id": "c72f422f15cc2b51fbe3e705ac673bb0498cab9843762499c7b886e82ad7c286",
+  "source_task_id": "benchmark_01__outer_01__inner_01__adaboost__rep3__ff0bb8dcbca7",
+  "context_id": "benchmark_01__outer_01__inner_01",
+  "family": "adaboost",
+  "base_id": "AB04",
+  "half_life_H": 120,
+  "seed": 20260804,
+  "candidate_ids": [
+    "adaboost__146bcca22ceb",
+    "adaboost__2ce5834da99d",
+    "adaboost__65ac39ce2c3c"
+  ],
+  "model_hyperparameters": {
+    "base_depth": 2,
+    "learning_rate": 0.1,
+    "loss": "linear",
+    "min_weight_fraction_leaf": 0.001
+  },
+  "requested_checkpoints": [100, 300, 600],
+  "len_model_estimators": 149,
+  "public_staged_prediction_count": 149,
+  "reached_checkpoints": [100],
+  "unreachable_checkpoints": [300, 600],
+  "early_termination_reason": "sklearn_next_weak_learner_weighted_error_at_least_half",
+  "fit_error": null,
+  "public_staged_predict_error": null,
+  "exception_escape_stage": "canary_worker_late_prediction_hash_materialization",
+  "reachable_prediction_hashes_using_frozen_canary_hash_convention": {
+    "100": "f1beac74653ef4445f82f0404bf4cc81b4cd6b11d25577ca2d84e648f680c862"
+  },
+  "context_npz_path": "/home/wenjie/hdd-store/scratch/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T110329Z_45d9a965/subset/context_01.npz",
+  "context_npz_sha256": "4f4dcbf4d86a93ea9c95a100daa7f4332accb6ffc5bdd93d74bb8633b0e3f4c3",
+  "old_failure_path": "/home/wenjie/hdd-store/outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T110329Z_45d9a965",
+  "old_failure_preserved": true,
+  "old_run_results_reused": false,
+  "readonly_inputs_reused": ["subset", "task_inventory", "context_npz"]
+}

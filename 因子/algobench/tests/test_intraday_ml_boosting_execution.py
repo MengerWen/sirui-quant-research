@@ -12,8 +12,10 @@ from algobench.ml.boosting_execution import (
     BoostingExecutionAdapter,
     BoostingFitData,
     BoostingFoldEvaluation,
+    BoostingTaskOutcome,
     compare_prediction_arrays,
     execute_boosting_task_isolated,
+    materialize_boosting_prediction_hashes,
     prediction_array_sha256,
     reduce_boosting_outcomes,
     select_boosting_candidate,
@@ -21,7 +23,11 @@ from algobench.ml.boosting_execution import (
 from algobench.ml.boosting_tasks import BoostingTaskContext, build_boosting_task_graph
 from algobench.ml.contracts import ContractError
 from algobench.ml.execution_contracts import ExecutionContext
-from algobench.ml.model_adapters import PredictiveCandidate, fit_checkpoint_group
+from algobench.ml.model_adapters import (
+    AdaCheckpointPredictor, CandidateFailure, CheckpointGroupDiagnostics,
+    CheckpointGroupResult, PredictiveCandidate, fit_checkpoint_group,
+    fit_checkpoint_group_result,
+)
 from algobench.ml.tree_models import render_lightgbm_config, render_xgboost_config
 
 
@@ -31,6 +37,29 @@ class _Predictor:
 
     def predict(self, x: np.ndarray) -> np.ndarray:
         return np.full(len(x), self.value, dtype=np.float64)
+
+
+class _FailingPredictor:
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        raise RuntimeError("injected late prediction failure")
+
+
+def _group_result(candidates, predictors, failures=()):
+    checkpoints = tuple(
+        int(item.checkpoint) for item in candidates if item.checkpoint is not None
+    )
+    reached = tuple(
+        int(item.checkpoint) for item in candidates
+        if item.checkpoint is not None and item.candidate_id in predictors
+    )
+    return CheckpointGroupResult(
+        predictors, tuple(failures), CheckpointGroupDiagnostics(
+            candidates[0].family, checkpoints,
+            max(reached) if reached else (None if not checkpoints else 0),
+            reached, tuple(item for item in checkpoints if item not in reached),
+            "test_fixture",
+        ),
+    )
 
 
 def _candidates(family: str = "adaboost") -> tuple[PredictiveCandidate, ...]:
@@ -64,9 +93,11 @@ def test_adapter_calls_checkpoint_group_once_and_reuses_returned_models(monkeypa
 
     def fake_fit(candidates, x, y, sample_weight, **kwargs):
         calls.append((tuple(item.checkpoint for item in candidates), kwargs["seed"]))
-        return {item.candidate_id: shared for item in candidates}
+        return _group_result(
+            candidates, {item.candidate_id: shared for item in candidates},
+        )
 
-    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group", fake_fit)
+    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group_result", fake_fit)
     graph = _graph(_candidates())
     adapter = BoostingExecutionAdapter("adaboost", lambda task, context: _fit_data())
     outcome = adapter.execute(
@@ -77,6 +108,108 @@ def test_adapter_calls_checkpoint_group_once_and_reuses_returned_models(monkeypa
     assert len({id(model) for model in outcome.predictors.values()}) == 1
     assert tuple(outcome.predictors) == tuple(item.candidate_id for item in _candidates())
     assert pickle.loads(pickle.dumps(outcome)).candidate_ids == outcome.candidate_ids
+
+
+class _FakeAdaModel:
+    def __init__(self, reached: int) -> None:
+        self.estimators_ = [object()] * reached
+        self.estimator_errors_ = np.ones(600, dtype=np.float64)
+        if reached:
+            self.estimator_errors_[reached - 1] = 0.25
+
+    def staged_predict(self, x: np.ndarray):
+        for stage in range(1, len(self.estimators_) + 1):
+            yield np.full(len(x), stage, dtype=np.float64)
+
+
+@pytest.mark.parametrize(
+    ("reached", "expected_reached", "expected_unreachable"),
+    (
+        (600, (100, 300, 600), ()),
+        (100, (100,), (300, 600)),
+        (350, (100, 300), (600,)),
+        (99, (), (100, 300, 600)),
+    ),
+)
+def test_adaboost_reachability_is_candidate_local_and_never_refits(
+    monkeypatch, reached, expected_reached, expected_unreachable,
+) -> None:
+    calls = []
+    model = _FakeAdaModel(reached)
+
+    def fake_fit(*args, n_estimators, **kwargs):
+        calls.append(n_estimators)
+        return model
+
+    monkeypatch.setattr("algobench.ml.model_adapters.fit_adaboost", fake_fit)
+    candidates = _candidates()
+    fit_data = _fit_data()
+    result = fit_checkpoint_group_result(
+        candidates, fit_data.x, fit_data.y, fit_data.sample_weight,
+        row_dates=fit_data.row_dates, seed=20260804,
+        frozen_base_row={"id": "AB01", **dict(candidates[0].hyperparameters)},
+    )
+    assert calls == [600]
+    assert result.diagnostics.reached_stage_count == reached
+    assert result.diagnostics.reached_checkpoints == expected_reached
+    assert result.diagnostics.unreachable_checkpoints == expected_unreachable
+    assert tuple(
+        item.checkpoint for item in candidates if item.candidate_id in result.predictors
+    ) == expected_reached
+    assert tuple(item.checkpoint for item in result.failures) == expected_unreachable
+    assert all(item.error_type == "FrozenCheckpointUnavailable" for item in result.failures)
+
+
+def test_reachable_adaboost_prediction_is_exact_public_staged_prediction(monkeypatch) -> None:
+    model = _FakeAdaModel(350)
+    monkeypatch.setattr("algobench.ml.model_adapters.fit_adaboost", lambda *args, **kwargs: model)
+    candidates = _candidates()
+    fit_data = _fit_data()
+    result = fit_checkpoint_group_result(
+        candidates, fit_data.x, fit_data.y, fit_data.sample_weight,
+        row_dates=fit_data.row_dates, seed=20260804,
+        frozen_base_row={"id": "AB01", **dict(candidates[0].hyperparameters)},
+    )
+    x = fit_data.x[:4]
+    staged = {
+        stage: prediction.copy()
+        for stage, prediction in enumerate(model.staged_predict(x), start=1)
+        if stage in (100, 300)
+    }
+    for candidate in candidates[:2]:
+        assert isinstance(result.predictors[candidate.candidate_id], AdaCheckpointPredictor)
+        assert np.array_equal(
+            result.predictors[candidate.candidate_id].predict(x),
+            staged[int(candidate.checkpoint)],
+        )
+    assert candidates[2].candidate_id not in result.predictors
+
+
+def test_late_prediction_failure_is_candidate_local() -> None:
+    candidates = _candidates()
+    failures = (CandidateFailure(
+        candidates[2].candidate_id, "adaboost", 600, "checkpoint_reachability",
+        "FrozenCheckpointUnavailable", "test_unreachable", "unreachable",
+    ),)
+    outcome = BoostingTaskOutcome(
+        "task", "adaboost", tuple(item.candidate_id for item in candidates), "partial",
+        {
+            candidates[0].candidate_id: _Predictor(1.0),
+            candidates[1].candidate_id: _FailingPredictor(),
+        },
+        failures,
+        CheckpointGroupDiagnostics(
+            "adaboost", (100, 300, 600), 350, (100, 300), (600,), "test",
+        ),
+    )
+    result = materialize_boosting_prediction_hashes(
+        outcome, np.zeros((5, 3), dtype=np.float64),
+    )
+    assert result.completed_candidate_ids == (candidates[0].candidate_id,)
+    assert result.failed_candidate_ids == (
+        candidates[1].candidate_id, candidates[2].candidate_id,
+    )
+    assert [item.stage for item in result.failures] == ["predict", "checkpoint_reachability"]
 
 
 @pytest.mark.parametrize(
@@ -105,9 +238,9 @@ def test_every_family_adapter_executes_one_checkpoint_group_fit(
     def fake_fit(group, *args, **kwargs):
         calls.append(tuple(item.checkpoint for item in group))
         shared = _Predictor(3.0)
-        return {item.candidate_id: shared for item in group}
+        return _group_result(group, {item.candidate_id: shared for item in group})
 
-    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group", fake_fit)
+    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group_result", fake_fit)
     outcome = execute_boosting_task_isolated(graph.tasks[0], _fit_data())
     assert outcome.status == "complete"
     assert calls == [checkpoints]
@@ -187,6 +320,61 @@ def test_library_booster_rendering_keeps_one_model_thread() -> None:
     assert xgboost["nthread"] == 1
 
 
+def test_partial_adaboost_group_retains_reached_candidate(monkeypatch) -> None:
+    candidates = _candidates()
+
+    def partial(group, *args, **kwargs):
+        failures = tuple(CandidateFailure(
+            item.candidate_id, item.family, item.checkpoint,
+            "checkpoint_reachability", "FrozenCheckpointUnavailable",
+            "test_early_stop", "unreachable",
+        ) for item in group[1:])
+        return _group_result(
+            group, {group[0].candidate_id: _Predictor(1.0)}, failures,
+        )
+
+    monkeypatch.setattr(
+        "algobench.ml.boosting_execution.fit_checkpoint_group_result", partial,
+    )
+    outcome = execute_boosting_task_isolated(_graph(candidates).tasks[0], _fit_data())
+    assert outcome.status == "partial"
+    assert tuple(outcome.predictors) == (candidates[0].candidate_id,)
+    assert tuple(item.candidate_id for item in outcome.failures) == tuple(
+        item.candidate_id for item in candidates[1:]
+    )
+
+
+def test_failed_adaboost_group_does_not_prevent_other_boosting_families(monkeypatch) -> None:
+    families = ("adaboost", "hist_gbrt", "lightgbm", "xgboost")
+    checkpoints = (100, 100, 200, 200)
+    hyperparameters = (
+        {"base_depth": 1, "learning_rate": 0.1},
+        {"max_depth": 2, "max_leaf_nodes": None, "learning_rate": 0.1},
+        {"num_leaves": 15, "learning_rate": 0.05},
+        {"max_depth": 3, "eta": 0.05},
+    )
+    candidates = tuple(
+        PredictiveCandidate(
+            f"{family}_candidate", family, f"B{order}", 120,
+            hyperparameters[order], checkpoints[order], order,
+        )
+        for order, family in enumerate(families)
+    )
+    graph = _graph(candidates)
+
+    def fake_fit(group, *args, **kwargs):
+        if group[0].family == "adaboost":
+            raise RuntimeError("injected AdaBoost fit failure")
+        return _group_result(group, {group[0].candidate_id: _Predictor(2.0)})
+
+    monkeypatch.setattr(
+        "algobench.ml.boosting_execution.fit_checkpoint_group_result", fake_fit,
+    )
+    outcomes = [execute_boosting_task_isolated(task, _fit_data()) for task in graph.tasks]
+    assert [item.family for item in outcomes] == list(families)
+    assert [item.status for item in outcomes] == ["failed", "complete", "complete", "complete"]
+
+
 def test_failure_is_isolated_to_one_task_and_random_completion_reduces_in_inventory_order(monkeypatch) -> None:
     first_candidates = _candidates()
     second_candidates = tuple(replace(item, base_id="AB02", candidate_id=f"other_{item.checkpoint}", order=item.order + 3) for item in first_candidates)
@@ -195,9 +383,11 @@ def test_failure_is_isolated_to_one_task_and_random_completion_reduces_in_invent
     def fake_fit(candidates, *args, **kwargs):
         if candidates[0].base_id == "AB01":
             raise RuntimeError("injected group failure")
-        return {item.candidate_id: _Predictor(2.0) for item in candidates}
+        return _group_result(
+            candidates, {item.candidate_id: _Predictor(2.0) for item in candidates},
+        )
 
-    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group", fake_fit)
+    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group_result", fake_fit)
     completion = [
         execute_boosting_task_isolated(task, _fit_data())
         for task in reversed(graph.tasks)
@@ -205,8 +395,9 @@ def test_failure_is_isolated_to_one_task_and_random_completion_reduces_in_invent
     reduced = reduce_boosting_outcomes(graph, completion)
     assert [item.task_id for item in reduced] == list(graph.task_ids)
     assert [item.status for item in reduced] == ["failed", "complete"]
-    assert reduced[0].failure is not None
-    assert reduced[0].failure.candidate_ids == tuple(item.candidate_id for item in first_candidates)
+    assert tuple(item.candidate_id for item in reduced[0].failures) == tuple(
+        item.candidate_id for item in first_candidates
+    )
     assert set(reduced[1].predictors) == {item.candidate_id for item in second_candidates}
 
 
@@ -215,9 +406,11 @@ def test_serial_and_randomized_reduction_have_identical_prediction_hashes(monkey
     graph = _graph(candidates, seeds=(20260804, 20260817, 20260831))
 
     def fake_fit(group, *args, seed, **kwargs):
-        return {item.candidate_id: _Predictor(seed + int(item.checkpoint)) for item in group}
+        return _group_result(group, {
+            item.candidate_id: _Predictor(seed + int(item.checkpoint)) for item in group
+        })
 
-    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group", fake_fit)
+    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group_result", fake_fit)
     serial = [execute_boosting_task_isolated(task, _fit_data()) for task in graph.tasks]
     shuffled = list(serial)
     random.Random(20260813).shuffle(shuffled)
@@ -240,12 +433,12 @@ def test_serial_and_parallel_execution_outputs_reduce_identically(monkeypatch) -
     graph = _graph(candidates, seeds=(20260804, 20260817, 20260831))
 
     def fake_fit(group, *args, seed, **kwargs):
-        return {
+        return _group_result(group, {
             item.candidate_id: _Predictor(float(seed + int(item.checkpoint)))
             for item in group
-        }
+        })
 
-    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group", fake_fit)
+    monkeypatch.setattr("algobench.ml.boosting_execution.fit_checkpoint_group_result", fake_fit)
     serial = [execute_boosting_task_isolated(task, _fit_data()) for task in graph.tasks]
     with ThreadPoolExecutor(max_workers=3) as executor:
         parallel = list(executor.map(
@@ -262,6 +455,48 @@ def test_serial_and_parallel_execution_outputs_reduce_identically(monkeypatch) -
         prediction_array_sha256(outcome.predictors[candidate.candidate_id].predict(x))
         for outcome in parallel for candidate in candidates
     ]
+
+
+def test_serial_parallel_candidate_failures_and_prediction_hashes_are_identical(monkeypatch) -> None:
+    candidates = _candidates()
+    graph = _graph(candidates, seeds=(20260804, 20260817, 20260831))
+
+    def partial(group, *args, seed, **kwargs):
+        failure = CandidateFailure(
+            group[2].candidate_id, group[2].family, group[2].checkpoint,
+            "checkpoint_reachability", "FrozenCheckpointUnavailable",
+            "test_early_stop", "unreachable",
+        )
+        return _group_result(group, {
+            group[0].candidate_id: _Predictor(float(seed)),
+            group[1].candidate_id: _FailingPredictor(),
+        }, (failure,))
+
+    monkeypatch.setattr(
+        "algobench.ml.boosting_execution.fit_checkpoint_group_result", partial,
+    )
+    serial = [execute_boosting_task_isolated(task, _fit_data()) for task in graph.tasks]
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        parallel = list(executor.map(
+            lambda task: execute_boosting_task_isolated(task, _fit_data()),
+            reversed(graph.tasks),
+        ))
+    x = np.zeros((11, 3), dtype=np.float64)
+
+    def summarize(values):
+        return [
+            (
+                item.task_id,
+                materialized.completed_candidate_ids,
+                materialized.failed_candidate_ids,
+                tuple((failure.error_type, failure.reason) for failure in materialized.failures),
+                dict(materialized.prediction_hashes),
+            )
+            for item in reduce_boosting_outcomes(graph, values)
+            for materialized in (materialize_boosting_prediction_hashes(item, x),)
+        ]
+
+    assert summarize(serial) == summarize(parallel)
 
 
 def _evaluation(candidate: PredictiveCandidate, fold: str, seed: int, quality: float) -> BoostingFoldEvaluation:

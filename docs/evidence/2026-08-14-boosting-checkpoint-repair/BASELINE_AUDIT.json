@@ -1,0 +1,39 @@
+{
+  "schema_version": "intraday_ml_boosting_checkpoint_repair_baseline_v1",
+  "recorded_date": "2026-08-14",
+  "old_integrated_sha": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+  "original_repository": {
+    "path": "D:/MG/！Internship/26 Summer/❗思瑞投资/sirui-quant-research",
+    "head": "c98324d136d0c83e21de430bbef96874bab66506",
+    "branch": "main",
+    "status": ["## main...origin/main [behind 13]"]
+  },
+  "integration_worktree": {
+    "path": "D:/MG/！Internship/26 Summer/❗思瑞投资/_codex_worktrees/ml-integration",
+    "head": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+    "branch": "codex/ml-integration",
+    "status": ["## codex/ml-integration"]
+  },
+  "origin_main_local_tracking": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+  "origin_main_ls_remote": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+  "existing_worktrees_before_repair_creation": [
+    {"branch": "main", "head": "c98324d136d0c83e21de430bbef96874bab66506"},
+    {"branch": "codex/ml-algebra-sparse-pspline", "head": "53830d9f1fc433d542f4b5e6b3190414d5decce7"},
+    {"branch": "codex/ml-boosting-trees", "head": "119bf5b81f4a13e0959f5243fc8341b2d4ae38ed"},
+    {"branch": "codex/ml-execution-core", "head": "c98324d136d0c83e21de430bbef96874bab66506"},
+    {"branch": "codex/ml-gpu-structural", "head": "01d2175a1ac46399052988318380e5275b6adb75"},
+    {"branch": "codex/ml-integration", "head": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3"},
+    {"branch": "codex/ml-random-forest", "head": "e63a4c4b808517fa9b1435fda527d2ce0b397040"},
+    {"branch": "codex/ml-raw-linear", "head": "0db4db368842b196ad6c16647028d096a037fe12"}
+  ],
+  "repair_worktree_pre_creation": {
+    "path_existed": false,
+    "branch_existed": false
+  },
+  "repair_worktree_created": {
+    "path": "D:/MG/！Internship/26 Summer/❗思瑞投资/_codex_worktrees/ml-boosting-checkpoint-repair",
+    "branch": "codex/ml-boosting-checkpoint-repair",
+    "head": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+    "status": ["## codex/ml-boosting-checkpoint-repair"]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "intraday_ml_boosting_checkpoint_numerical_equivalence_v1",
+  "status": "local_tests_complete_server_canary_pending",
+  "old_integrated_sha": "45d9a965a2e235c540b41ec0280a6e4cc77c85a3",
+  "reachable_checkpoint_contract": "np.array_equal against the same model public staged_predict output",
+  "unreachable_checkpoint_prediction_count": 0,
+  "checkpoint_independent_refit_count": 0,
+  "old_revision_real_input_checkpoint_100_prediction_sha256": "f1beac74653ef4445f82f0404bf4cc81b4cd6b11d25577ca2d84e648f680c862",
+  "new_revision_real_input_checkpoint_100_prediction_sha256": null,
+  "real_input_reachable_prediction_hash_equal": null,
+  "serial_parallel_equivalence": null,
+  "local_verification": {
+    "targeted_tests": "41 passed",
+    "full_intraday_ml_suite": "224 passed",
+    "full_suite_elapsed_seconds": 104.06,
+    "compile": "passed",
+    "git_diff_check": "passed",
+    "tolerance_changed": false,
+    "raw_regression_covered": true,
+    "random_forest_regression_covered": true,
+    "other_boosting_families_covered": true
+  }
+}

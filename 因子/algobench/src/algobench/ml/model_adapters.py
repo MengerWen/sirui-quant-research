@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import copy
 from typing import Any, Mapping, MutableMapping, Protocol, Sequence
+import warnings
 
 import numpy as np
 
@@ -37,6 +38,65 @@ class PredictiveCandidate:
     hyperparameters: Mapping[str, Any]
     checkpoint: int | None
     order: int
+
+
+@dataclass(frozen=True)
+class CandidateFailure:
+    """Stable candidate-local failure emitted without discarding siblings."""
+
+    candidate_id: str
+    family: str
+    checkpoint: int | None
+    stage: str
+    error_type: str
+    reason: str
+    error: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "candidate_id": self.candidate_id,
+            "family": self.family,
+            "checkpoint": self.checkpoint,
+            "stage": self.stage,
+            "error_type": self.error_type,
+            "reason": self.reason,
+            "error": self.error,
+        }
+
+
+@dataclass(frozen=True)
+class CheckpointGroupDiagnostics:
+    family: str
+    requested_checkpoints: tuple[int, ...]
+    reached_stage_count: int | None
+    reached_checkpoints: tuple[int, ...]
+    unreachable_checkpoints: tuple[int, ...]
+    termination_reason: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "family": self.family,
+            "requested_checkpoints": list(self.requested_checkpoints),
+            "reached_stage_count": self.reached_stage_count,
+            "reached_checkpoints": list(self.reached_checkpoints),
+            "unreachable_checkpoints": list(self.unreachable_checkpoints),
+            "termination_reason": self.termination_reason,
+        }
+
+
+@dataclass(frozen=True)
+class CheckpointGroupResult:
+    predictors: Mapping[str, Predictor]
+    failures: tuple[CandidateFailure, ...]
+    diagnostics: CheckpointGroupDiagnostics
+
+    def __post_init__(self) -> None:
+        predictors = dict(self.predictors)
+        failures = tuple(self.failures)
+        if set(predictors) & {item.candidate_id for item in failures}:
+            raise ContractError("checkpoint result marks one candidate successful and failed")
+        object.__setattr__(self, "predictors", predictors)
+        object.__setattr__(self, "failures", failures)
 
 
 @dataclass
@@ -339,7 +399,51 @@ def checkpoint_group_key(candidate: PredictiveCandidate) -> tuple[object, ...]:
     )
 
 
-def fit_checkpoint_group(
+def _fit_failure_result(
+    candidates: Sequence[PredictiveCandidate],
+    checkpoints: Sequence[int],
+    exc: Exception,
+) -> CheckpointGroupResult:
+    family = candidates[0].family
+    failures = tuple(
+        CandidateFailure(
+            item.candidate_id, item.family, item.checkpoint, "fit",
+            type(exc).__name__, "checkpoint_group_fit_failed", str(exc),
+        )
+        for item in candidates
+    )
+    return CheckpointGroupResult(
+        {}, failures,
+        CheckpointGroupDiagnostics(
+            family, tuple(int(item) for item in checkpoints), None, (),
+            tuple(int(item) for item in checkpoints), "fit_failed",
+        ),
+    )
+
+
+def _adaboost_termination_reason(
+    model: Any,
+    reached_stage_count: int,
+    requested_maximum: int,
+    fit_warnings: Sequence[warnings.WarningMessage],
+) -> str:
+    if reached_stage_count >= requested_maximum:
+        return "requested_maximum_reached"
+    if (
+        reached_stage_count > 0
+        and float(model.estimator_errors_[reached_stage_count - 1]) == 0.0
+    ):
+        return "sklearn_perfect_fit_zero_weighted_error"
+    if any("infinite values" in str(item.message) for item in fit_warnings):
+        return "sklearn_nonfinite_sample_weight_sum"
+    # With finite non-negative input weights, sklearn clips positive weights at
+    # epsilon and multiplies them only by positive factors.  After excluding
+    # perfect-fit and overflow exits, AdaBoostRegressor._boost can therefore
+    # return None here only when the next weak learner has weighted error >= .5.
+    return "sklearn_next_weak_learner_weighted_error_at_least_half"
+
+
+def fit_checkpoint_group_result(
     candidates: Sequence[PredictiveCandidate],
     x: np.ndarray,
     y: np.ndarray,
@@ -356,8 +460,8 @@ def fit_checkpoint_group(
     ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
-) -> Mapping[str, Predictor]:
-    """Fit one maximum-round model and expose every preregistered checkpoint."""
+) -> CheckpointGroupResult:
+    """Fit once and return reachable predictors plus candidate-local failures."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
         raise ContractError("checkpoint fit group is empty or not aligned")
     family = candidates[0].family
@@ -366,27 +470,69 @@ def fit_checkpoint_group(
         if len(candidates) != 1 or candidates[0].checkpoint is not None:
             raise ContractError("non-checkpoint candidates cannot share a checkpoint fit group")
         item = candidates[0]
-        return {item.candidate_id: fit_predictive_candidate(
-            item, x, y, sample_weight, row_dates=row_dates, seed=seed,
-            frozen_base_row=frozen_base_row,
-            fit_context_id=fit_context_id,
-            ae_representation_cache=ae_representation_cache,
-            pca_representation_cache=pca_representation_cache,
-            pspline_design_cache=pspline_design_cache,
-            pspline_gram_row_block_size=pspline_gram_row_block_size,
-            ae_device=ae_device,
-            sparse_precompute_cache=sparse_precompute_cache,
-            compute_rf_oob_diagnostic=compute_rf_oob_diagnostic,
-        )}
+        try:
+            predictor = fit_predictive_candidate(
+                item, x, y, sample_weight, row_dates=row_dates, seed=seed,
+                frozen_base_row=frozen_base_row,
+                fit_context_id=fit_context_id,
+                ae_representation_cache=ae_representation_cache,
+                pca_representation_cache=pca_representation_cache,
+                pspline_design_cache=pspline_design_cache,
+                pspline_gram_row_block_size=pspline_gram_row_block_size,
+                ae_device=ae_device,
+                sparse_precompute_cache=sparse_precompute_cache,
+                compute_rf_oob_diagnostic=compute_rf_oob_diagnostic,
+            )
+        except Exception as exc:
+            return _fit_failure_result(candidates, (), exc)
+        return CheckpointGroupResult(
+            {item.candidate_id: predictor}, (),
+            CheckpointGroupDiagnostics(family, (), None, (), (), "not_checkpointed"),
+        )
     maximum = int(checkpoints[-1])
     if family == "adaboost":
         hp = candidates[0].hyperparameters
-        model = fit_adaboost(
-            x, y, sample_weight, base_depth=int(hp["base_depth"]),
-            learning_rate=float(hp["learning_rate"]), seed32=seed,
-            n_estimators=maximum,
+        try:
+            with warnings.catch_warnings(record=True) as fit_warnings:
+                warnings.simplefilter("always")
+                model = fit_adaboost(
+                    x, y, sample_weight, base_depth=int(hp["base_depth"]),
+                    learning_rate=float(hp["learning_rate"]), seed32=seed,
+                    n_estimators=maximum,
+                )
+        except Exception as exc:
+            return _fit_failure_result(candidates, checkpoints, exc)
+        reached_stage_count = len(model.estimators_)
+        reached = tuple(int(item) for item in checkpoints if int(item) <= reached_stage_count)
+        unreachable = tuple(int(item) for item in checkpoints if int(item) > reached_stage_count)
+        reason = _adaboost_termination_reason(
+            model, reached_stage_count, maximum, fit_warnings,
         )
-        return {item.candidate_id: AdaCheckpointPredictor(model, int(item.checkpoint)) for item in candidates}
+        predictors = {
+            item.candidate_id: AdaCheckpointPredictor(model, int(item.checkpoint))
+            for item in candidates
+            if int(item.checkpoint) <= reached_stage_count
+        }
+        failures = tuple(
+            CandidateFailure(
+                item.candidate_id, item.family, item.checkpoint,
+                "checkpoint_reachability", "FrozenCheckpointUnavailable", reason,
+                (
+                    "AdaBoost fit reached "
+                    f"{reached_stage_count} stages; frozen checkpoint "
+                    f"{int(item.checkpoint)} is unreachable"
+                ),
+            )
+            for item in candidates
+            if int(item.checkpoint) > reached_stage_count
+        )
+        return CheckpointGroupResult(
+            predictors, failures,
+            CheckpointGroupDiagnostics(
+                family, tuple(int(item) for item in checkpoints), reached_stage_count,
+                reached, unreachable, reason,
+            ),
+        )
     if family == "hist_gbrt":
         # sklearn exposes no public iteration_range at prediction time.  Warm
         # start grows the same estimator and we snapshot it at each approved
@@ -394,24 +540,60 @@ def fit_checkpoint_group(
         hp = candidates[0].hyperparameters
         model = None
         snapshots: dict[int, Any] = {}
-        for checkpoint in checkpoints:
-            if model is None:
-                model, _ = fit_hist_gbrt_checkpoints(
-                    x, y, sample_weight, config=hp, seed32=seed,
-                    checkpoints=(int(checkpoint),),
-                )
-            else:
-                model.set_params(max_iter=int(checkpoint))
-                model.fit(x, y, sample_weight=sample_weight)
-            snapshots[int(checkpoint)] = copy.deepcopy(model)
-        return {item.candidate_id: snapshots[int(item.checkpoint)] for item in candidates}
+        try:
+            for checkpoint in checkpoints:
+                if model is None:
+                    model, _ = fit_hist_gbrt_checkpoints(
+                        x, y, sample_weight, config=hp, seed32=seed,
+                        checkpoints=(int(checkpoint),),
+                    )
+                else:
+                    model.set_params(max_iter=int(checkpoint))
+                    model.fit(x, y, sample_weight=sample_weight)
+                snapshots[int(checkpoint)] = copy.deepcopy(model)
+        except Exception as exc:
+            return _fit_failure_result(candidates, checkpoints, exc)
+        return CheckpointGroupResult(
+            {item.candidate_id: snapshots[int(item.checkpoint)] for item in candidates},
+            (), CheckpointGroupDiagnostics(
+                family, tuple(int(item) for item in checkpoints), maximum,
+                tuple(int(item) for item in checkpoints), (), "requested_maximum_reached",
+            ),
+        )
     if family in {"lightgbm", "xgboost"}:
         fit = fit_lightgbm if family == "lightgbm" else fit_xgboost
-        model = fit(
-            x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=maximum,
+        try:
+            model = fit(
+                x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=maximum,
+            )
+        except Exception as exc:
+            return _fit_failure_result(candidates, checkpoints, exc)
+        return CheckpointGroupResult(
+            {
+                item.candidate_id: BoosterPredictor(model, family, int(item.checkpoint))
+                for item in candidates
+            },
+            (), CheckpointGroupDiagnostics(
+                family, tuple(int(item) for item in checkpoints), maximum,
+                tuple(int(item) for item in checkpoints), (), "requested_maximum_reached",
+            ),
         )
-        return {
-            item.candidate_id: BoosterPredictor(model, family, int(item.checkpoint))
-            for item in candidates
-        }
     raise ContractError(f"family does not define checkpoint snapshots: {family}")
+
+
+def fit_checkpoint_group(
+    candidates: Sequence[PredictiveCandidate],
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    **kwargs: Any,
+) -> Mapping[str, Predictor]:
+    """Strict compatibility wrapper requiring every checkpoint to succeed."""
+
+    result = fit_checkpoint_group_result(candidates, x, y, sample_weight, **kwargs)
+    if result.failures:
+        first = result.failures[0]
+        raise ContractError(
+            f"{first.error_type}: {first.candidate_id}: {first.error}"
+        )
+    return result.predictors

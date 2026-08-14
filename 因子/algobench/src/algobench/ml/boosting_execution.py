@@ -14,7 +14,10 @@ from .contracts import ContractError, logical_hash
 from .deterministic_reducer import DeterministicReducer
 from .execution_contracts import ExecutionContext, FrozenMapping, TaskSpec
 from .metrics import daily_rankic
-from .model_adapters import PredictiveCandidate, Predictor, fit_checkpoint_group
+from .model_adapters import (
+    CandidateFailure, CheckpointGroupDiagnostics, PredictiveCandidate, Predictor,
+    fit_checkpoint_group_result,
+)
 from .task_graph import TaskGraph
 
 
@@ -53,31 +56,34 @@ class BoostingFitData:
 
 
 @dataclass(frozen=True)
-class BoostingTaskFailure:
-    task_id: str
-    family: str
-    candidate_ids: tuple[str, ...]
-    error_type: str
-    error: str
-
-
-@dataclass(frozen=True)
 class BoostingTaskOutcome:
     task_id: str
     family: str
     candidate_ids: tuple[str, ...]
     status: str
     predictors: Mapping[str, Predictor] = field(default_factory=dict)
-    failure: BoostingTaskFailure | None = None
+    failures: tuple[CandidateFailure, ...] = ()
+    diagnostics: CheckpointGroupDiagnostics | None = None
 
     def __post_init__(self) -> None:
         predictors = dict(self.predictors)
+        failures = tuple(self.failures)
         object.__setattr__(self, "predictors", FrozenMapping(predictors))
+        object.__setattr__(self, "failures", failures)
+        successful = tuple(item for item in self.candidate_ids if item in predictors)
+        failed = tuple(item.candidate_id for item in failures)
+        if len(set(failed)) != len(failed) or set(successful) & set(failed):
+            raise ContractError("boosting outcome candidate states overlap or duplicate")
+        if set(predictors) | set(failed) != set(self.candidate_ids):
+            raise ContractError("boosting outcome does not classify every candidate")
         if self.status == "complete":
-            if self.failure is not None or tuple(predictors) != self.candidate_ids:
+            if failures or tuple(predictors) != self.candidate_ids:
                 raise ContractError("complete boosting outcome identity differs")
+        elif self.status == "partial":
+            if not predictors or not failures:
+                raise ContractError("partial boosting outcome is malformed")
         elif self.status == "failed":
-            if self.failure is None or predictors:
+            if not failures or predictors:
                 raise ContractError("failed boosting outcome is malformed")
         else:
             raise ContractError("boosting outcome status is invalid")
@@ -109,10 +115,10 @@ def _task_candidates(task: TaskSpec) -> tuple[PredictiveCandidate, ...]:
 
 
 def execute_boosting_task(task: TaskSpec, fit_data: BoostingFitData) -> BoostingTaskOutcome:
-    """Execute exactly one checkpoint group and let failures propagate."""
+    """Execute one fit and retain every candidate that reached its checkpoint."""
 
     candidates = _task_candidates(task)
-    predictors = fit_checkpoint_group(
+    result = fit_checkpoint_group_result(
         candidates,
         fit_data.x,
         fit_data.y,
@@ -123,11 +129,14 @@ def execute_boosting_task(task: TaskSpec, fit_data: BoostingFitData) -> Boosting
         fit_context_id=str(task.selection_context["context_id"]),
         compute_rf_oob_diagnostic=False,
     )
-    if tuple(predictors) != tuple(item.candidate_id for item in candidates):
+    candidate_ids = tuple(item.candidate_id for item in candidates)
+    classified = set(result.predictors) | {item.candidate_id for item in result.failures}
+    if classified != set(candidate_ids):
         raise ContractError("boosting checkpoint fit returned different candidates")
+    status = "complete" if not result.failures else ("partial" if result.predictors else "failed")
     return BoostingTaskOutcome(
-        task.task_id, task.family, tuple(item.candidate_id for item in candidates),
-        "complete", predictors,
+        task.task_id, task.family, candidate_ids, status, result.predictors,
+        result.failures, result.diagnostics,
     )
 
 
@@ -143,11 +152,15 @@ def execute_boosting_task_isolated(
             candidate_ids = tuple(item.candidate_id for item in _task_candidates(task))
         except Exception:
             candidate_ids = tuple(filter(None, task.candidate.split("|")))
-        failure = BoostingTaskFailure(
-            task.task_id, task.family, candidate_ids, type(exc).__name__, str(exc),
+        failures = tuple(
+            CandidateFailure(
+                candidate_id, task.family, None, "task", type(exc).__name__,
+                "boosting_task_execution_failed", str(exc),
+            )
+            for candidate_id in candidate_ids
         )
         return BoostingTaskOutcome(
-            task.task_id, task.family, candidate_ids, "failed", failure=failure,
+            task.task_id, task.family, candidate_ids, "failed", failures=failures,
         )
 
 
@@ -157,7 +170,7 @@ class BoostingExecutionAdapter:
 
     family: str
     fit_data_loader: Callable[[TaskSpec, ExecutionContext], BoostingFitData]
-    API_VERSION: ClassVar[str] = "intraday_ml_boosting_adapter_v1"
+    API_VERSION: ClassVar[str] = "intraday_ml_boosting_adapter_v2"
 
     def __post_init__(self) -> None:
         if self.family not in BOOSTING_FAMILIES:
@@ -185,10 +198,10 @@ def reduce_boosting_outcomes(
                 "family": outcome.family,
                 "candidate_ids": outcome.candidate_ids,
                 "status": outcome.status,
-                "failure": None if outcome.failure is None else {
-                    "error_type": outcome.failure.error_type,
-                    "error": outcome.failure.error,
-                },
+                "failures": [item.to_dict() for item in outcome.failures],
+                "diagnostics": (
+                    None if outcome.diagnostics is None else outcome.diagnostics.to_dict()
+                ),
             }),
         )
     return tuple(value for _, value in reducer.ordered_items())
@@ -201,6 +214,54 @@ def prediction_array_sha256(values: np.ndarray) -> str:
     digest.update(str(array.shape).encode("ascii"))
     digest.update(array.view(np.uint8))
     return digest.hexdigest()
+
+
+@dataclass(frozen=True)
+class BoostingPredictionOutcome:
+    completed_candidate_ids: tuple[str, ...]
+    failed_candidate_ids: tuple[str, ...]
+    prediction_hashes: Mapping[str, str]
+    failures: tuple[CandidateFailure, ...]
+
+
+def materialize_boosting_prediction_hashes(
+    outcome: BoostingTaskOutcome,
+    x: np.ndarray,
+    *,
+    hash_function: Callable[[np.ndarray], str] = prediction_array_sha256,
+) -> BoostingPredictionOutcome:
+    """Hash predictions with a candidate-local late-prediction boundary."""
+
+    hashes: dict[str, str] = {}
+    failures = list(outcome.failures)
+    already_failed = {item.candidate_id for item in failures}
+    requested = () if outcome.diagnostics is None else outcome.diagnostics.requested_checkpoints
+    checkpoint_by_id = (
+        dict(zip(outcome.candidate_ids, requested, strict=True))
+        if len(requested) == len(outcome.candidate_ids) else {}
+    )
+    for candidate_id in outcome.candidate_ids:
+        if candidate_id in already_failed:
+            continue
+        predictor = outcome.predictors[candidate_id]
+        try:
+            hashes[candidate_id] = hash_function(predictor.predict(x))
+        except Exception as exc:
+            failures.append(CandidateFailure(
+                candidate_id, outcome.family, checkpoint_by_id.get(candidate_id),
+                "predict", type(exc).__name__,
+                "candidate_prediction_failed", str(exc),
+            ))
+    failed_ids = {item.candidate_id for item in failures}
+    failure_order = {item: index for index, item in enumerate(outcome.candidate_ids)}
+    ordered_failures = tuple(sorted(
+        failures, key=lambda item: failure_order[item.candidate_id],
+    ))
+    return BoostingPredictionOutcome(
+        tuple(item for item in outcome.candidate_ids if item in hashes),
+        tuple(item for item in outcome.candidate_ids if item in failed_ids),
+        FrozenMapping(hashes), ordered_failures,
+    )
 
 
 def compare_prediction_arrays(
