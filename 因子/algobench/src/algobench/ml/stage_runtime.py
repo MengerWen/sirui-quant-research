@@ -131,6 +131,29 @@ def capability_path(context: Mapping[str, Any], role: str) -> Path:
     return Path(matches[0]["virtual_path"])
 
 
+TORCH_RUNTIME_STAGES = frozenset({"autoencoder", "structural_diagnosis", "final_prediction"})
+
+
+def configure_torch_device_visibility(
+    normalized: Mapping[str, Any], *, stage: str,
+) -> str | None:
+    """Hide CUDA from CPU-only torch stages before torch is imported.
+
+    ``torch.manual_seed`` seeds every visible device.  Leaving a physical GPU
+    visible to a CPU-only process can therefore allocate a CUDA context even
+    when every tensor remains on CPU.  Preserve any administrator-provided GPU
+    mapping for approved GPU stages, but make the CPU-only contract explicit.
+    """
+
+    if stage not in TORCH_RUNTIME_STAGES:
+        return os.environ.get("CUDA_VISIBLE_DEVICES")
+    if int(normalized["gpu_workers"]) == 0:
+        if normalized["gpu_device"] != "cpu":
+            raise ContractError("zero-GPU runtime must use the CPU device")
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    return os.environ.get("CUDA_VISIBLE_DEVICES")
+
+
 def configure_runtime_compute(
     stage_contract: Mapping[str, Any], *, stage: str, output_root: Path,
 ) -> Mapping[str, Any]:
@@ -139,6 +162,7 @@ def configure_runtime_compute(
     global _THREADPOOL_LIMITER
     runtime = stage_contract.get("runtime_compute")
     normalized = resolve_runtime_compute(stage_contract)
+    cuda_visible_devices = configure_torch_device_visibility(normalized, stage=stage)
     library_threads = int(normalized["per_model_library_threads"])
     for name in THREAD_ENVIRONMENT_VARIABLES:
         os.environ[name] = str(library_threads)
@@ -153,7 +177,7 @@ def configure_runtime_compute(
     if invalid:
         raise ContractError(f"native thread pools differ from runtime contract: {invalid}")
     torch_record: Mapping[str, Any] | None = None
-    if stage in {"autoencoder", "structural_diagnosis", "final_prediction"}:
+    if stage in TORCH_RUNTIME_STAGES:
         import torch
 
         torch.use_deterministic_algorithms(True)
@@ -170,23 +194,26 @@ def configure_runtime_compute(
             or torch.get_num_interop_threads() != int(normalized["torch_num_interop_threads"])
         ):
             raise ContractError("torch thread contract did not take effect")
+        gpu_enabled = bool(normalized["gpu_workers"])
+        cuda_available = torch.cuda.is_available() if gpu_enabled else False
         torch_record = {
             "num_threads": torch.get_num_threads(),
             "num_interop_threads": torch.get_num_interop_threads(),
             "dataloader_workers": int(normalized["torch_dataloader_workers"]),
             "torch_version": torch.__version__,
             "torch_cuda_version": torch.version.cuda,
-            "cuda_available": torch.cuda.is_available(),
-            "device_count": torch.cuda.device_count(),
+            "cuda_visible_devices": cuda_visible_devices,
+            "cuda_available": cuda_available,
+            "device_count": torch.cuda.device_count() if gpu_enabled else 0,
             "device_name": (
-                torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+                torch.cuda.get_device_name(0) if cuda_available else None
             ),
             "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
             "mkldnn_enabled": torch.backends.mkldnn.enabled,
             "float32_matmul_precision": torch.get_float32_matmul_precision(),
         }
         if stage in {"autoencoder", "final_prediction"} and normalized["gpu_workers"]:
-            if not torch.cuda.is_available():
+            if not cuda_available:
                 raise ContractError("frozen CUDA backend is unavailable")
             if torch.cuda.get_device_properties(0).total_memory < int(normalized["gpu_memory_budget_bytes"]):
                 raise ContractError("GPU physical memory is below the frozen task budget")

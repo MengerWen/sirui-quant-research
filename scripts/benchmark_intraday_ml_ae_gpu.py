@@ -38,6 +38,16 @@ def _write_new(path: Path, payload: dict[str, Any]) -> None:
     os.replace(temporary, path)
 
 
+def configure_worker_device_visibility(device: str) -> str | None:
+    """Enforce CPU-only CUDA isolation before importing torch."""
+
+    if device == "cpu":
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    elif device != "cuda:0":
+        raise ValueError("AE benchmark device must be cpu or cuda:0")
+    return os.environ.get("CUDA_VISIBLE_DEVICES")
+
+
 def build_subset(args: argparse.Namespace) -> int:
     import numpy as np
     from algobench.ml.contracts import derive_total127_inventory, logical_hash
@@ -116,6 +126,7 @@ def _gpu_samples(stop: threading.Event, samples: list[tuple[int, int]]) -> None:
 
 
 def worker(args: argparse.Namespace) -> int:
+    cuda_visible_devices = configure_worker_device_visibility(args.device)
     import numpy as np
     import torch
     from algobench.ml.autoencoders import fit_autoencoder
@@ -169,7 +180,12 @@ def worker(args: argparse.Namespace) -> int:
         "selected_epoch": metadata["selected_epoch"], "monitor_losses": metadata["monitor_losses"],
         "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
         "torch_version": torch.__version__, "compiled_cuda": torch.version.cuda,
-        "driver_version": torch.cuda.driver_version() if hasattr(torch.cuda, "driver_version") else None,
+        "cuda_visible_devices": cuda_visible_devices,
+        "driver_version": (
+            torch.cuda.driver_version()
+            if args.device == "cuda:0" and hasattr(torch.cuda, "driver_version")
+            else None
+        ),
         "peak_cuda_allocated_bytes": torch.cuda.max_memory_allocated() if args.device == "cuda:0" else 0,
         "gpu_utilization_samples": len(samples),
         "gpu_utilization_mean_percent": (

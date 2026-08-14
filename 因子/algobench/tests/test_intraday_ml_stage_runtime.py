@@ -12,6 +12,28 @@ from algobench.ml.contracts import ContractError, load_contract_bundle
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 
 
+def test_cpu_only_torch_stage_hides_cuda_before_torch_import(monkeypatch) -> None:
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+
+    visibility = stage_runtime.configure_torch_device_visibility(
+        {"gpu_workers": 0, "gpu_device": "cpu"}, stage="autoencoder",
+    )
+
+    assert visibility == ""
+    assert stage_runtime.os.environ["CUDA_VISIBLE_DEVICES"] == ""
+
+
+def test_gpu_torch_stage_preserves_admin_device_mapping(monkeypatch) -> None:
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "2")
+
+    visibility = stage_runtime.configure_torch_device_visibility(
+        {"gpu_workers": 1, "gpu_device": "cuda:0"}, stage="autoencoder",
+    )
+
+    assert visibility == "2"
+    assert stage_runtime.os.environ["CUDA_VISIBLE_DEVICES"] == "2"
+
+
 def test_every_runtime_compute_leaf_has_one_executable_consumer_path() -> None:
     runtime = load_contract_bundle(CONFIG_DIR).stages["runtime_compute"]
     leaves = {
