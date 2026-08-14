@@ -80,8 +80,9 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
     if not 0 < dispatch_budget <= memory_high <= memory_max or swap_max != 0:
         raise ContractError("runtime memory contract is inconsistent")
     if (
-        allowed_families != ("ae_ridge", "raw_plus_ae_ridge")
-        or gpu_workers != 1 or gpu_device != "cuda:0" or gpu_memory_budget <= 0 or not gpu_lock
+        allowed_families
+        or gpu_workers != 0 or gpu_device != "cpu" or gpu_memory_budget != 0
+        or gpu_lock != "none"
     ):
         raise ContractError("runtime GPU contract is inconsistent")
     if (
@@ -184,7 +185,7 @@ def configure_runtime_compute(
             "mkldnn_enabled": torch.backends.mkldnn.enabled,
             "float32_matmul_precision": torch.get_float32_matmul_precision(),
         }
-        if stage in {"autoencoder", "final_prediction"}:
+        if stage in {"autoencoder", "final_prediction"} and normalized["gpu_workers"]:
             if not torch.cuda.is_available():
                 raise ContractError("frozen CUDA backend is unavailable")
             if torch.cuda.get_device_properties(0).total_memory < int(normalized["gpu_memory_budget_bytes"]):

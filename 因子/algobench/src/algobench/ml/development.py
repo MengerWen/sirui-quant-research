@@ -1176,8 +1176,10 @@ def _run_predictive_batch_serial(
         raise ContractError("runtime GPU routing contract is absent")
     allowed_gpu_families = tuple(gpu.get("allowed_families", ()))
     ae_device = str(gpu.get("device")) if batch == "autoencoder" else "cpu"
-    if batch == "autoencoder" and set(PREDICTIVE_BATCH_FAMILIES[batch]) != set(allowed_gpu_families):
-        raise ContractError("autoencoder batch and GPU family allowlist differ")
+    if batch == "autoencoder" and (
+        allowed_gpu_families or ae_device != "cpu" or int(gpu.get("workers", -1)) != 0
+    ):
+        raise ContractError("autoencoder batch must use the frozen CPU-only route")
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     batch_families = PREDICTIVE_BATCH_FAMILIES[batch]

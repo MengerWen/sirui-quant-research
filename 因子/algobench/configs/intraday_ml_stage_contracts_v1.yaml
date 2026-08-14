@@ -10,11 +10,11 @@ runtime_compute:
     torch_dataloader_workers: 0
   memory: {dispatch_budget: 72G, memory_high: 80G, memory_max: 96G, swap_max: 0}
   gpu:
-    allowed_families: [ae_ridge, raw_plus_ae_ridge]
-    workers: 1
-    device: "cuda:0"
-    memory_budget: 24G
-    exclusive_lock: gpu0
+    allowed_families: []
+    workers: 0
+    device: cpu
+    memory_budget: 0G
+    exclusive_lock: none
   scheduler:
     backend: process
     upward_adaptation: forbidden_after_freeze
@@ -40,7 +40,7 @@ environment_provisioning:
   approved_index: https://pypi.tuna.tsinghua.edu.cn/simple
   extra_indexes_forbidden: true
   cuda_capable_torch_environment_allowed: true
-  runtime_compute_device_remains: family_routed_cpu_with_frozen_gpu_allowlist
+  runtime_compute_device_remains: cpu_only_after_ae_gpu_numerical_equivalence_rejection
   runtime_venv: ${SIRUI_VENV}
   direct_requirements: requirements/server-py314.in
   environment_audit: <STUDY_ROOT>/runtime/ENVIRONMENT_AUDIT.json

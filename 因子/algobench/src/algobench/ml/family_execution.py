@@ -59,17 +59,17 @@ class FamilyAdapterRegistration:
         ):
             raise ContractError("family adapter registration is unsafe or incomplete")
         policy = family_resource_policy(self.family)
-        if self.family == "random_forest" and policy.max_concurrency > 4:
-            raise ContractError("RF family concurrency would oversubscribe production")
+        if self.family == "random_forest" and policy.max_concurrency != 12:
+            raise ContractError("RF outer-process concurrency differs from calibration V2")
         if self.family == "pspline_gam" and (
             policy.request.memory_bytes != 16 * 1024**3
-            or policy.max_concurrency != 2
+            or policy.max_concurrency != 1
         ):
             raise ContractError("P-spline memory token contract differs")
         if self.family in {"ae_ridge", "raw_plus_ae_ridge"} and (
-            policy.request.gpu_tokens != 1 or policy.max_concurrency != 1
+            policy.request.gpu_tokens != 0 or policy.max_concurrency != 1
         ):
-            raise ContractError("AE execution is not GPU-exclusive")
+            raise ContractError("AE execution is not CPU-only after GPU equivalence rejection")
 
     def to_dict(self) -> dict[str, Any]:
         policy = family_resource_policy(self.family)

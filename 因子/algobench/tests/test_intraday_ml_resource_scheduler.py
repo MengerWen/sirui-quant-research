@@ -38,7 +38,7 @@ def _contract():
 
 def test_production_cohorts_preserve_ae_reuse_and_resource_classes() -> None:
     assert _predictive_family_cohorts("autoencoder") == (("ae_ridge", "raw_plus_ae_ridge"),)
-    assert _predictive_resource_request(("ae_ridge", "raw_plus_ae_ridge")) == (1, 8 * 1024**3, 1)
+    assert _predictive_resource_request(("ae_ridge", "raw_plus_ae_ridge")) == (1, 8 * 1024**3, 0)
     assert _predictive_resource_request(("pspline_gam",)) == (1, 16 * 1024**3, 0)
     assert len(_predictive_family_cohorts("nonlinear")) == 7
 
@@ -156,7 +156,7 @@ def test_three_token_scheduler_preserves_input_order_and_exact_task_identity() -
     record = scheduler.contract_record()
     assert record["cpu_token_limit"] == 12
     assert record["memory_token_limit_bytes"] == 72 * 1024**3
-    assert record["gpu_token_limit"] == 1
+    assert record["gpu_token_limit"] == 0
     starts = {task.task_id: detail["pid"] for event, task, detail in events if event == "start"}
     assert set(starts) == {item.task_id for item in tasks}
     assert all(isinstance(pid, int) and pid != os.getpid() for pid in starts.values())

@@ -83,9 +83,11 @@ def test_registry_is_complete_single_scheduler_and_resource_safe() -> None:
     assert record["family_count"] == 16
     assert record["scheduler_count"] == 1
     assert all(item["nested_scheduler"] is False for item in record["families"])
-    assert FAMILY_ADAPTER_REGISTRY["random_forest"].to_dict()["max_concurrency"] == 4
+    assert FAMILY_ADAPTER_REGISTRY["raw_ridge"].to_dict()["max_concurrency"] == 10
+    assert FAMILY_ADAPTER_REGISTRY["random_forest"].to_dict()["max_concurrency"] == 12
     assert FAMILY_ADAPTER_REGISTRY["pspline_gam"].to_dict()["resource_request"]["memory_bytes"] == 16 * 1024**3
-    assert FAMILY_ADAPTER_REGISTRY["ae_ridge"].to_dict()["resource_request"]["gpu_tokens"] == 1
+    assert FAMILY_ADAPTER_REGISTRY["pspline_gam"].to_dict()["max_concurrency"] == 1
+    assert FAMILY_ADAPTER_REGISTRY["ae_ridge"].to_dict()["resource_request"]["gpu_tokens"] == 0
 
 
 def test_unified_plan_is_static_dense_and_rejects_nested_scheduler() -> None:

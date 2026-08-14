@@ -285,9 +285,9 @@ def _validate_stages(doc: Mapping[str, Any]) -> None:
     if set(gpu) != {"allowed_families", "workers", "device", "memory_budget", "exclusive_lock"}:
         raise ContractError("runtime GPU fields differ")
     if (
-        gpu["allowed_families"] != ["ae_ridge", "raw_plus_ae_ridge"]
-        or gpu["workers"] != 1 or gpu["device"] != "cuda:0"
-        or gpu["memory_budget"] != "24G" or gpu["exclusive_lock"] != "gpu0"
+        gpu["allowed_families"] != []
+        or gpu["workers"] != 0 or gpu["device"] != "cpu"
+        or gpu["memory_budget"] != "0G" or gpu["exclusive_lock"] != "none"
     ):
         raise ContractError("runtime GPU contract differs")
     scheduler = _mapping(runtime, "scheduler")

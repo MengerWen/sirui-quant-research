@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Study-free mixed CPU/memory/GPU scheduler canary."""
+"""Study-free mixed CPU/memory scheduler canary for resource contract V2."""
 
 from __future__ import annotations
 
@@ -52,17 +52,17 @@ def _compute_worker(task_path: str, output_path: str) -> dict[str, Any]:
     }
 
 
-def _gpu_worker(input_path: str, output_path: str) -> dict[str, Any]:
+def _ae_cpu_worker(input_path: str, output_path: str) -> dict[str, Any]:
     import benchmark_intraday_ml_ae_gpu as ae
 
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
     code = ae.worker(argparse.Namespace(
-        input=Path(input_path), output=output, device="cuda:0",
+        input=Path(input_path), output=output, device="cpu",
         latent_dimension=20, seed=20260804, batch_size=8192,
     ))
     if code != 0:
-        raise RuntimeError(f"GPU canary worker returned {code}")
+        raise RuntimeError(f"CPU AE canary worker returned {code}")
     result = json.loads(output.read_text(encoding="utf-8"))
     return {
         "result_hash": f"{result['state_sha256']}:{result['prediction_sha256']}",
@@ -107,8 +107,8 @@ def _tasks(
         for index, path in enumerate(xgboost)
     )
     tasks.append(ScheduledTask(
-        "mixed-ae-gpu", "ae_ridge", family_resource_policy("ae_ridge").request,
-        _gpu_worker, (str(ae_input), str(output_root / "ae_gpu.json")),
+        "mixed-ae-cpu", "ae_ridge", family_resource_policy("ae_ridge").request,
+        _ae_cpu_worker, (str(ae_input), str(output_root / "ae_cpu.json")),
     ))
     return tuple(tasks)
 
@@ -159,25 +159,24 @@ def main() -> int:
             "scheduler_events": list(scheduler.events),
         })
     parallel_timeline = summaries[1]["timeline"]
-    gpu_window = parallel_timeline.get("mixed-ae-gpu", {})
+    ae_window = parallel_timeline.get("mixed-ae-cpu", {})
     overlap_task_ids = [
         task_id for task_id, window in parallel_timeline.items()
-        if task_id != "mixed-ae-gpu"
+        if task_id != "mixed-ae-cpu"
         and {"start", "complete"}.issubset(window)
-        and {"start", "complete"}.issubset(gpu_window)
-        and max(window["start"], gpu_window["start"])
-        < min(window["complete"], gpu_window["complete"])
+        and {"start", "complete"}.issubset(ae_window)
+        and max(window["start"], ae_window["start"])
+        < min(window["complete"], ae_window["complete"])
     ]
     hashes_equal = summaries[0]["result_hashes"] == summaries[1]["result_hashes"]
-    gpu_result = summaries[1]["results"]["mixed-ae-gpu"]
-    measurements_complete = bool(
-        gpu_result["peak_cuda_allocated_bytes"] > 0
-        and gpu_result["gpu_utilization_peak_percent"] is not None
-        and gpu_result["nvidia_smi_peak_memory_mib"] is not None
+    ae_result = summaries[1]["results"]["mixed-ae-cpu"]
+    cpu_only_verified = bool(
+        ae_result["peak_cuda_allocated_bytes"] == 0
+        and summaries[1]["scheduler_contract"]["gpu_token_limit"] == 0
     )
-    passed = bool(hashes_equal and overlap_task_ids and measurements_complete)
+    passed = bool(hashes_equal and overlap_task_ids and cpu_only_verified)
     comparison = {
-        "schema_version": "intraday_ml_mixed_scheduler_comparison_v1",
+        "schema_version": "intraday_ml_mixed_scheduler_comparison_v2",
         "status": "pass" if passed else "fail",
         "business_run_revision": args.expected_revision,
         "observational_comparison_only": True,
@@ -186,35 +185,36 @@ def main() -> int:
         "serial": summaries[0], "parallel": summaries[1],
         "serial_parallel_hashes_equal": hashes_equal,
         "speedup": summaries[0]["wall_seconds"] / summaries[1]["wall_seconds"],
-        "cpu_gpu_overlap_verified": bool(overlap_task_ids),
+        "cpu_ae_overlap_observed": bool(overlap_task_ids),
         "overlap_cpu_task_ids": overlap_task_ids,
-        "gpu_measurements_complete": measurements_complete,
+        "ae_cpu_only_route_verified": cpu_only_verified,
+        "gpu_route_rejected_by_numerical_contract": True,
         "restricted_label_roles_opened": [], "formal_research_run_started": False,
     }
     comparison_path = args.output_root / "MIXED_SCHEDULER_COMPARISON.json"
     _write_new(comparison_path, comparison)
-    ae_mixed_path = args.output_root / "AE_CPU_GPU_MIXED_COMPARISON.json"
+    ae_mixed_path = args.output_root / "AE_CPU_MIXED_COMPARISON.json"
     _write_new(ae_mixed_path, {
-        "schema_version": "intraday_ml_ae_cpu_gpu_mixed_comparison_v1",
+        "schema_version": "intraday_ml_ae_cpu_mixed_comparison_v2",
         "status": "pass" if passed else "fail",
         "business_run_revision": args.expected_revision,
         "serial_parallel_hashes_equal": hashes_equal,
-        "cpu_gpu_overlap_verified": bool(overlap_task_ids),
+        "cpu_ae_overlap_observed": bool(overlap_task_ids),
         "overlap_cpu_task_ids": overlap_task_ids,
-        "serial_ae": summaries[0]["results"]["mixed-ae-gpu"],
-        "parallel_ae": gpu_result,
+        "serial_ae": summaries[0]["results"]["mixed-ae-cpu"],
+        "parallel_ae": ae_result,
         "restricted_label_roles_opened": [],
         "formal_research_run_started": False,
     })
     result_path = args.output_root / "MIXED_SCHEDULER_RESULT.json"
     _write_new(result_path, {
-        "schema_version": "intraday_ml_mixed_scheduler_result_v1",
+        "schema_version": "intraday_ml_mixed_scheduler_result_v2",
         "status": "complete" if passed else "failed",
         "business_run_revision": args.expected_revision,
         "comparison_path": str(comparison_path.resolve()),
         "comparison_sha256": _sha256(comparison_path),
-        "ae_cpu_gpu_comparison_path": str(ae_mixed_path.resolve()),
-        "ae_cpu_gpu_comparison_sha256": _sha256(ae_mixed_path),
+        "ae_cpu_comparison_path": str(ae_mixed_path.resolve()),
+        "ae_cpu_comparison_sha256": _sha256(ae_mixed_path),
         "restricted_label_roles_opened": [],
         "eligible_as_parent": False,
         "parent_eligibility": "canary_not_parent",
@@ -222,7 +222,7 @@ def main() -> int:
     print(json.dumps({
         "status": "pass" if passed else "fail",
         "hashes_equal": hashes_equal, "speedup": comparison["speedup"],
-        "cpu_gpu_overlap_verified": bool(overlap_task_ids),
+        "cpu_ae_overlap_observed": bool(overlap_task_ids),
         "serial_wall": summaries[0]["wall_seconds"], "parallel_wall": summaries[1]["wall_seconds"],
     }, sort_keys=True))
     return 0 if passed else 2

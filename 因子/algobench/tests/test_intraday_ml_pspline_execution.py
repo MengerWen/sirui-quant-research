@@ -83,17 +83,15 @@ def test_approved_pspline_tolerance_is_narrow_and_family_specific() -> None:
 
 def test_pspline_resource_metadata_bounds_memory_and_concurrency() -> None:
     one = pspline_resource_metadata(requested_concurrency=1)
-    two = pspline_resource_metadata(requested_concurrency=2)
     assert one["memory_bound"] is True
     assert one["resource_request"] == {
         "cpu_tokens": 1, "memory_bytes": 16 * 1024**3, "gpu_tokens": 0,
     }
-    assert one["max_concurrency"] == two["max_concurrency"] == 2
+    assert one["max_concurrency"] == 1
     assert one["effective_concurrency"] == 1
-    assert two["effective_concurrency"] == 2
     assert one["max_resident_designs_per_worker"] == 1
     with pytest.raises(ContractError, match="concurrency"):
-        pspline_resource_metadata(requested_concurrency=3)
+        pspline_resource_metadata(requested_concurrency=2)
 
 
 def test_pspline_failure_does_not_discard_other_candidates(monkeypatch) -> None:

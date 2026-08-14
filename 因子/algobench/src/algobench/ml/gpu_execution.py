@@ -1,4 +1,4 @@
-"""Family-specific deterministic GPU execution for predictive autoencoders.
+"""Family-specific deterministic device execution for predictive autoencoders.
 
 The shared scheduler owns dispatch.  This module owns exactly one scientific
 execution unit: all ``ae_ridge`` and ``raw_plus_ae_ridge`` heads for one
@@ -71,11 +71,11 @@ class AEHeadSpec:
 
 
 @dataclass(frozen=True)
-class AEGPUResourceMetadata:
+class AEResourceMetadata:
     """Family-owned metadata consumed by the existing three-token scheduler."""
 
     device: str
-    exclusive_lock: str
+    exclusive_lock: str | None
     request: ResourceRequest
     max_concurrency: int
     cpu_overlap_safe: bool
@@ -84,18 +84,18 @@ class AEGPUResourceMetadata:
     dataloader_workers: int
 
 
-def ae_gpu_resource_metadata() -> AEGPUResourceMetadata:
-    """Return the already-frozen scheduler request without modifying scheduler code."""
+def ae_resource_metadata() -> AEResourceMetadata:
+    """Return the calibrated CPU-only scheduler request for predictive AE work."""
 
     policy = cohort_resource_policy(AE_PREDICTIVE_FAMILIES)
-    if policy.request.gpu_tokens != 1 or policy.max_concurrency != 1:
-        raise ContractError("shared resource policy no longer provides exclusive AE GPU execution")
-    return AEGPUResourceMetadata(
-        device="cuda:0",
-        exclusive_lock="gpu0",
+    if policy.request.gpu_tokens != 0 or policy.max_concurrency != 1:
+        raise ContractError("shared resource policy no longer provides CPU-only AE execution")
+    return AEResourceMetadata(
+        device="cpu",
+        exclusive_lock=None,
         request=policy.request,
         max_concurrency=policy.max_concurrency,
-        cpu_overlap_safe=True,
+        cpu_overlap_safe=False,
         process_isolation_required=True,
         dtype=AEContract.dtype,
         dataloader_workers=AEContract.workers,

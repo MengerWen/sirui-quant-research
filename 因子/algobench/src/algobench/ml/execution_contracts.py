@@ -102,10 +102,13 @@ class FamilyResourcePolicy:
 
 _DEFAULT_POLICY = FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 12, 4.0)
 FAMILY_RESOURCE_POLICIES: Mapping[str, FamilyResourcePolicy] = MappingProxyType({
-    "pspline_gam": FamilyResourcePolicy(ResourceRequest(1, 16 * 1024**3), 2, 16.0),
-    "ae_ridge": FamilyResourcePolicy(ResourceRequest(1, 8 * 1024**3, 1), 1, 14.0),
-    "raw_plus_ae_ridge": FamilyResourcePolicy(ResourceRequest(1, 8 * 1024**3, 1), 1, 14.0),
-    "random_forest": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 10.0),
+    "raw_ridge": FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 10, 4.0),
+    "raw_lasso": FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 10, 4.0),
+    "raw_elastic_net": FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 10, 4.0),
+    "pspline_gam": FamilyResourcePolicy(ResourceRequest(1, 16 * 1024**3), 1, 16.0),
+    "ae_ridge": FamilyResourcePolicy(ResourceRequest(1, 8 * 1024**3), 1, 14.0),
+    "raw_plus_ae_ridge": FamilyResourcePolicy(ResourceRequest(1, 8 * 1024**3), 1, 14.0),
+    "random_forest": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 12, 10.0),
     "lightgbm": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 9.0),
     "xgboost": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 9.0),
 })
